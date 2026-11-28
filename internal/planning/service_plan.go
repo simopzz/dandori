@@ -88,20 +88,20 @@ type resolver struct {
 }
 
 // loadResolver is the signed-in User's resolver, read in `q`.
-func loadResolver(ctx context.Context, q db.Querier) (p resolver, err error) {
-	if p.library, err = recipes.LoadLibrary(ctx, q); err != nil {
-		return p, err
+func loadResolver(ctx context.Context, q db.Querier) (r resolver, err error) {
+	if r.library, err = recipes.LoadLibrary(ctx, q); err != nil {
+		return r, err
 	}
-	p.known, err = ingredients.LoadIngredients(ctx, q)
-	return p, err
+	r.known, err = ingredients.LoadIngredients(ctx, q)
+	return r, err
 }
 
 // approvedPlan is what `approved`, oldest first, plan together: each replacing, from its
 // first Slot to its last, what those before it planned (domain.Plan.With).
-func (p resolver) approvedPlan(approved []*storedProposal) domain.Plan {
+func (r resolver) approvedPlan(approved []*storedProposal) domain.Plan {
 	var plan domain.Plan
 	for _, sp := range approved {
-		plan = plan.With(sp.first, p.planOf(*sp))
+		plan = plan.With(sp.first, r.planOf(*sp))
 	}
 	return plan
 }
@@ -110,11 +110,11 @@ func (p resolver) approvedPlan(approved []*storedProposal) domain.Plan {
 // first, leave in place, as far as `c` lasts: Until the next Cycle's Delivery arrives.
 // One approved after `c`'s Delivery arrives keeps the freezer splits before it: the
 // Delivery was put away by those.
-func (p resolver) cyclePlan(c Cycle, own []*storedProposal, times domain.Times) domain.Plan {
+func (r resolver) cyclePlan(c Cycle, own []*storedProposal, times domain.Times) domain.Plan {
 	var plan domain.Plan
 	for _, sp := range own {
 		splits := plan.FreezerSplits
-		plan = plan.With(sp.first, p.planOf(*sp))
+		plan = plan.With(sp.first, r.planOf(*sp))
 		if sp.decided != nil && sp.decided.After(c.Delivery.Arrives()) {
 			plan.FreezerSplits = splits
 		}
@@ -199,7 +199,7 @@ func (s *Service) PlanningOf(ctx context.Context, c Cycle, zone *time.Location) 
 	var last lastRun
 	var portions []domain.Portion
 	var stored []storedDraft
-	var pp resolver
+	var r resolver
 	l, _, err := s.profile.Language(ctx)
 	if err != nil {
 		return p, err
@@ -230,7 +230,7 @@ func (s *Service) PlanningOf(ctx context.Context, c Cycle, zone *time.Location) 
 		if p.Notes, err = loadNotes(ctx, tx, id); err != nil {
 			return err
 		}
-		if pp, err = loadResolver(ctx, tx); err != nil {
+		if r, err = loadResolver(ctx, tx); err != nil {
 			return err
 		}
 		if pending != nil {
@@ -260,17 +260,17 @@ func (s *Service) PlanningOf(ctx context.Context, c Cycle, zone *time.Location) 
 	}
 	// Worked out again from today's Recipes, as the Verdict's days were: editing a Recipe
 	// changes only what is yet to be recorded.
-	plan := pp.cyclePlan(c, own, times)
-	before := pp.approvedPlan(earlier)
+	plan := r.cyclePlan(c, own, times)
+	before := r.approvedPlan(earlier)
 	// Every approved Plan's Planned Portions too: the forecast carry-over a Plan puts
 	// in Slots.
 	named := slices.Concat(portions, plan.Planned(), before.Planned())
 	if pending != nil {
-		drafted, err := readDrafts(l, pp.known, stored)
+		drafted, err := readDrafts(l, r.known, stored)
 		if err != nil {
 			return p, err
 		}
-		p.Proposal = pp.resolve(*pending, named, drafted...)
+		p.Proposal = r.resolve(*pending, named, drafted...)
 		if len(own) > 0 {
 			p.Proposal.Changed, p.Proposal.ChangedSessions = p.Proposal.Plan.Changes(plan, pending.first, named)
 			// Approved once the Delivery has arrived, it keeps the Plan's freezer splits.
@@ -281,7 +281,7 @@ func (s *Service) PlanningOf(ctx context.Context, c Cycle, zone *time.Location) 
 	}
 	if len(own) > 0 {
 		first := own[0].first
-		proposal := pp.resolve(*own[len(own)-1], portions)
+		proposal := r.resolve(*own[len(own)-1], portions)
 		proposal.Plan, proposal.Kept = plan, keptOf(plan.Kept, named)
 		planned := plan.Eaten(named)
 		_, proposal.Days = domain.PlanDays(before.Eaten(named), planned, first, lastDay(planned, first.On))
@@ -363,27 +363,27 @@ func keptOf(kept []domain.Kept, portions []domain.Portion) map[int64]domain.Port
 
 // resolve is `sp` as its Cycle page shows it, its Plan as planOf finds it with `drafted`,
 // and the Portions it puts in Slots found among `portions`.
-func (p resolver) resolve(sp storedProposal, portions []domain.Portion, drafted ...recipes.Drafted) *Proposal {
+func (r resolver) resolve(sp storedProposal, portions []domain.Portion, drafted ...recipes.Drafted) *Proposal {
 	return &Proposal{
-		ID: sp.id, Summary: sp.summary, Plan: p.planOf(sp, drafted...), Kept: keptOf(sp.kept, portions),
+		ID: sp.id, Summary: sp.summary, Plan: r.planOf(sp, drafted...), Kept: keptOf(sp.kept, portions),
 		Targets: sp.targets, Misses: sp.misses, Trailing: sp.trailing, Days: sp.days, Drafted: drafted,
 	}
 }
 
-// planOf is the Plan of `sp`, its Recipes and Ingredients found by id among `p`'s and its
+// planOf is the Plan of `sp`, its Recipes and Ingredients found by id among `r`'s and its
 // Recipe Drafts among `drafted`.
-func (p resolver) planOf(sp storedProposal, drafted ...recipes.Drafted) domain.Plan {
+func (r resolver) planOf(sp storedProposal, drafted ...recipes.Drafted) domain.Plan {
 	recipes := map[int64]*domain.Recipe{}
-	for i := range p.library {
-		recipes[p.library[i].ID] = &p.library[i]
+	for i := range r.library {
+		recipes[r.library[i].ID] = &r.library[i]
 	}
 	drafts := map[int64]*domain.Recipe{}
 	for i := range drafted {
 		drafts[drafted[i].ID] = &drafted[i].Recipe
 	}
 	ingredients := map[int64]*domain.Ingredient{}
-	for i := range p.known {
-		ingredients[p.known[i].ID] = &p.known[i]
+	for i := range r.known {
+		ingredients[r.known[i].ID] = &r.known[i]
 	}
 	plan := domain.Plan{Kept: sp.kept}
 	for _, ps := range sp.sessions {
