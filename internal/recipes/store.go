@@ -114,6 +114,12 @@ func loadTaken(ctx context.Context, q db.Querier, normalised string, except int6
 	return id, name, err
 }
 
+// LoadLibrary is the signed-in User's Recipe Library, read in `q`: their Recipes by name
+// with their Ingredients.
+func LoadLibrary(ctx context.Context, q db.Querier) ([]domain.Recipe, error) {
+	return loadRecipes(ctx, q, nil)
+}
+
 // loadRecipes is the signed-in User's Recipes by name with their Ingredients, or only the
 // one with the id `only`, if that isn't nil.
 func loadRecipes(ctx context.Context, q db.Querier, only *int64) ([]domain.Recipe, error) {

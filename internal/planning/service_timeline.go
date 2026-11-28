@@ -18,8 +18,8 @@ import (
 // Proposals leave it, Until the next Cycle's Delivery arrives; days between Cycles are in
 // none), those Cycles' Deliveries ordered and not put away yet, as they will be, the
 // Ledger and its Movements, the Portion each Planned Portion was prepared as, the
-// Portions, the known Ingredients and the Slot times. Its readers keep what falls in the
-// time they look at. A User without a Cycle has no more than that: they may have
+// Portions, the resolver of its Plans and the Slot times. Its readers keep what falls in
+// the time they look at. A User without a Cycle has no more than that: they may have
 // no Profile.
 type timeline struct {
 	cycles    []Cycle
@@ -29,33 +29,25 @@ type timeline struct {
 	ledger    domain.Ledger
 	madeFrom  map[int64]int64
 	portions  []domain.Portion
-	known     []domain.Ingredient
-	times     domain.Times
+	resolver
+	times domain.Times
 }
 
-// timeline is the signed-in User's timeline at `now`, its Recipes and Ingredients found
-// among their Recipe Library and Ingredients.
+// timeline is the signed-in User's timeline at `now`.
 func (s *Service) timeline(ctx context.Context, now time.Time) (t timeline, err error) {
-	library, err := s.recipes.Search(ctx, "")
-	if err != nil {
-		return t, err
-	}
-	known, err := s.ingredients.List(ctx)
-	if err != nil {
-		return t, err
-	}
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
-		t, err = loadTimeline(ctx, tx, now, library, known)
+		t, err = loadTimeline(ctx, tx, now)
 		return err
 	})
 	return t, err
 }
 
-// loadTimeline is the signed-in User's timeline at `now`, read in `q`, its Recipes and
-// Ingredients found among `library` and `known`.
-func loadTimeline(ctx context.Context, q db.Querier, now time.Time, library []domain.Recipe, known []domain.Ingredient) (t timeline, err error) {
-	t.known = known
+// loadTimeline is the signed-in User's timeline at `now`, read in `q`.
+func loadTimeline(ctx context.Context, q db.Querier, now time.Time) (t timeline, err error) {
 	if t.cycles, err = loadCycles(ctx, q, now.Location()); err != nil || len(t.cycles) == 0 {
+		return t, err
+	}
+	if t.resolver, err = loadResolver(ctx, q); err != nil {
 		return t, err
 	}
 	if t.times, err = profile.LoadSlotTimes(ctx, q); err != nil {
@@ -76,7 +68,7 @@ func loadTimeline(ctx context.Context, q db.Querier, now time.Time, library []do
 		if err != nil {
 			return t, err
 		}
-		p := cyclePlan(c, own, library, known, nil, t.times)
+		p := t.cyclePlan(c, own, t.times)
 		t.plan.PrepSessions = append(t.plan.PrepSessions, p.PrepSessions...)
 		t.plan.Kept = append(t.plan.Kept, p.Kept...)
 		if c.Delivery.State != domain.Ordered {
@@ -86,7 +78,7 @@ func loadTimeline(ctx context.Context, q db.Querier, now time.Time, library []do
 		if err != nil {
 			return t, err
 		}
-		lines := groceryLinesOf(known, fixed)
+		lines := groceryLinesOf(t.known, fixed)
 		t.ordered = append(t.ordered, domain.Arrival{At: c.Delivery.Arrives(), Put: domain.PutAway(lines, p.FreezerSplits), Ordered: true})
 	}
 	if t.movements, err = ledger.LoadMovements(ctx, q); err != nil {
