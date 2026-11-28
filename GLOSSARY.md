@@ -87,6 +87,10 @@ Whether an Ingredient usually kept in the freezer is used straight from frozen o
 The record of every Movement in the kitchen, in the order they happen; what the kitchen holds at any moment is what it adds up to then.
 _Avoid_: Inventory log, history
 
+**Kitchen Forecast**:
+What the kitchen will hold at a moment still to come: the Kitchen Ledger carried forward from what it holds now by every Movement the Plans and the Deliveries due by then would bring, in the order they would happen, as if each happened as planned. A Delivery still tentative brings its Grocery List as it stands.
+_Avoid_: Projection, expected stock
+
 **Movement**:
 One change to what the kitchen holds, with when it happened and what caused it: Stock Items delivered, put away or moved between Storage Locations (thawed included), used up by a Prep Session, or counted (spoiled stock included); Portions prepared, added, moved between Storage Locations (thawed included), counted, eaten or discarded. It is assumed when Dandori takes it to have happened as planned, and reported when the user says what happened (a Count, an Exception, a Delivery report), with a note of theirs if they like; nothing assumed needs the user's confirmation. An assumed Movement is recorded once, when its time passes, as the Plan and its Recipes were then: changing them later never changes it. A Movement never happened before one it was checked against: one recorded while another was being recorded, an assumed one included, happens no earlier than that one.
 _Avoid_: Transaction, delta, stock change
@@ -168,7 +172,7 @@ The user-editable link from an Ingredient to the Catalog Product preferred for b
 _Avoid_: Product match, SKU mapping
 
 **Grocery List**:
-What a Cycle's Plan needs minus the stock the kitchen will hold when its Delivery arrives (the Stock Items left once the current Cycle's Prep Sessions have used theirs up), rounded up to whole Catalog Products through each Ingredient's Product Mapping, grouped by aisle. An Ingredient with no Product Mapping is flagged and listed at what is needed, rounded up to a whole gram, millilitre or piece. It follows the Plan until its Delivery is marked ordered, which fixes it; so a Delivery is marked ordered only once its Cycle has a Plan. Once its Delivery arrives, ordered or not, everything on it becomes Stock Items, the rounding surplus included, put away as the Plan says; what came otherwise the user corrects with Counts and moves.
+What a Cycle's Plan needs minus the Stock Items of the Kitchen Forecast at its Delivery's arrival (those left once the current Cycle's Prep Sessions have used theirs up), rounded up to whole Catalog Products through each Ingredient's Product Mapping, grouped by aisle. An Ingredient with no Product Mapping is flagged and listed at what is needed, rounded up to a whole gram, millilitre or piece. It follows the Plan until its Delivery is marked ordered, which fixes it; so a Delivery is marked ordered only once its Cycle has a Plan. Once its Delivery arrives, ordered or not, everything on it as it stood then becomes Stock Items, the rounding surplus included, put away as the Plan says; what came otherwise the user corrects with Counts and moves.
 _Avoid_: Shopping list, order
 
 **Cart Fill**:
