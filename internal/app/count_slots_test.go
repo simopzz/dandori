@@ -38,6 +38,23 @@ func TestCountingPortionsDownKeepsTheOneFillingASlot(t *testing.T) {
 	s.DoesNotSee("lasagne")
 }
 
+// A Plan with a freezer split still keeps the Portion it puts in a Slot: friday's Plan
+// splits chicken breast to the freezer, and counting the lasagne down to one keeps the
+// one the snack eats.
+func TestCountingPortionsDownKeepsTheOneFillingASlotWithAFreezerSplit(t *testing.T) {
+	s := plannerWithKitchen(t, "ada@example.com")
+	plansFridayWithFreezerSplit(t, s)
+	s.Open("/plan")
+	s.Submits("approve")
+	s.IsConfirmed("Plan approved.")
+
+	s.CountsPortions(countLasagne, "1", "")
+	s.IsConfirmed("Counted lasagne: 1 in the freezer.")
+	s.At("Fri 17:05")
+	s.Open("/kitchen")
+	s.DoesNotSee("lasagne")
+}
+
 // Among Portions that each fill a Slot, counting down takes the one with the latest: with
 // the three lasagne at Friday's lunch, snack and dinner, counting down to two takes
 // dinner's, so by the snack none is left.

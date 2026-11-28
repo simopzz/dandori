@@ -32,32 +32,14 @@ func (s *Service) BringUpToNow(ctx context.Context, now time.Time) error {
 
 // upToNow is BringUpToNow, which records the scheduler's beat at `now` too when `beat`.
 func (s *Service) upToNow(ctx context.Context, now time.Time, beat bool) error {
-	due, upTo, cycled, err := s.dueAt(ctx, now)
+	due, cycled, err := s.dueAt(ctx, now)
 	if err != nil {
 		return err
 	}
-	// What a Plan needs is read only once a Slot of a User with a Cycle has passed: the
-	// kitchen reaches no further back than `upTo`. A User without one may have
-	// no Profile.
+	// A User without a Cycle may have no Profile.
 	var times domain.Times
 	if cycled {
 		if times, err = s.profile.SlotTimes(ctx); err != nil {
-			return err
-		}
-	}
-	var library []domain.Recipe
-	var known []domain.Ingredient
-	loaded := false
-	load := func() (err error) {
-		if library, err = s.recipes.Search(ctx, ""); err != nil {
-			return err
-		}
-		known, err = s.ingredients.List(ctx)
-		loaded = err == nil
-		return err
-	}
-	if cycled && domain.PassBetween(times, upTo, now) {
-		if err := load(); err != nil {
 			return err
 		}
 	}
@@ -75,14 +57,7 @@ func (s *Service) upToNow(ctx context.Context, now time.Time, beat bool) error {
 		passed := cycled && domain.PassBetween(times, from, now)
 		var t timeline
 		if passed {
-			if !loaded {
-				// The kitchen reached less far than `upTo` said: a first request racing
-				// another, before either made its row.
-				if err := load(); err != nil {
-					return err
-				}
-			}
-			if t, err = loadTimeline(ctx, tx, now, library, known); err != nil {
+			if t, err = loadTimeline(ctx, tx, now); err != nil {
 				return err
 			}
 		}
@@ -201,19 +176,16 @@ type arrival struct {
 }
 
 // dueAt is what each of the signed-in User's Deliveries arrived by `now` and not put away
-// yet brings, by its Cycle's id, nothing for a Cycle without a Plan, how far their
-// kitchen has been brought up to now (ledger.SaveUpTo), and whether they have any Cycle.
-func (s *Service) dueAt(ctx context.Context, now time.Time) (_ map[int64]arrival, upTo time.Time, cycled bool, err error) {
+// yet brings, by its Cycle's id, nothing for a Cycle without a Plan, and whether they
+// have any Cycle.
+func (s *Service) dueAt(ctx context.Context, now time.Time) (_ map[int64]arrival, cycled bool, err error) {
 	var cycles []Cycle
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
-		if upTo, err = ledger.LoadUpTo(ctx, tx, now); err != nil {
-			return err
-		}
 		cycles, err = loadCycles(ctx, tx, now.Location())
 		return err
 	})
 	if err != nil {
-		return nil, upTo, false, err
+		return nil, false, err
 	}
 	due := map[int64]arrival{}
 	for _, c := range cycles {
@@ -222,11 +194,11 @@ func (s *Service) dueAt(ctx context.Context, now time.Time) (_ map[int64]arrival
 		}
 		list, plan, err := s.groceryList(ctx, c, now)
 		if err != nil && !errors.Is(err, ErrNoPlan) {
-			return nil, upTo, true, err
+			return nil, true, err
 		}
 		due[c.ID] = arrival{state: c.Delivery.State, list: list, splits: plan.FreezerSplits}
 	}
-	return due, upTo, len(cycles) > 0, nil
+	return due, len(cycles) > 0, nil
 }
 
 // Beat brings every User's kitchen up to `at`, the scheduler's beat, and records the beat
