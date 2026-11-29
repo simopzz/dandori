@@ -101,8 +101,8 @@ func TestADeliveryHasArrivedByTheClockBeforeItIsPutAway(t *testing.T) {
 	s.Follows("Grocery List")
 	mark := apptest.Form(t, s.Page().Body, "mark-ordered")
 
-	// Stands in for a kitchen not brought up to now yet: putting the Delivery away leaves
-	// it as it was.
+	// Stands in for a Delivery not put away yet: its stored state stays as it was, though
+	// the kitchen is brought up to now.
 	s.Exec(t, `
 		CREATE FUNCTION keep_from_put_away() RETURNS trigger LANGUAGE plpgsql AS $$
 		BEGIN

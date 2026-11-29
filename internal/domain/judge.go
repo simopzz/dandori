@@ -50,7 +50,7 @@ func Judge(plan Plan, cycle Cycle, from Slot, profile Profile, current Plan, lot
 	if cycle.Delivery.ArrivedBy(now) || cycle.Delivery.State == Ordered {
 		v.Broken = append(v.Broken, NeedsMoreThanHeld(plan, stock)...)
 	}
-	if !cycle.Delivery.SetsSplits(now) {
+	if !cycle.Delivery.SetsSplits(now) { // arrived: any split it names is ignored
 		v.Broken = append(v.Broken, SplitsAfterPutAway(plan)...)
 	}
 	v.Broken = append(v.Broken, StartsInThePast(from, profile.SlotTimes, now)...)

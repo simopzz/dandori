@@ -45,7 +45,7 @@ func window(ctx context.Context, d domain.Delivery) string {
 // cycleView is what the Cycle page shows: the Cycle, nil when there's none, upcoming or
 // current, how planning it stands, why its latest planning Run failed, if it did, why a
 // decision or planning was refused, if one was, the Planning Note typed with it, and the
-// Cycles it links, if any, at `now`.
+// Cycles it links, if any, as it stands when the page is shown.
 type cycleView struct {
 	Cycle    *Cycle
 	Planning Planning

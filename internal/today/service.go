@@ -225,7 +225,7 @@ func (s *Service) At(ctx context.Context, now time.Time) (Day, error) {
 		switch {
 		case st != planning.Planned:
 			d.Reminders = append(d.Reminders, Reminder{CycleID: c.ID, Next: c == upcoming, Standing: st})
-		case c.Delivery.State == domain.Tentative && d.Due == nil: // the current Cycle's has arrived; a Delivery due links its list itself
+		case c.Delivery.State == domain.Tentative && !c.Delivery.ArrivedBy(now) && d.Due == nil: // a Delivery due links its list itself
 			d.OrderNext = c.ID
 		}
 	}
