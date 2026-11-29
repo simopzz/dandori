@@ -65,17 +65,18 @@ func lock(ctx context.Context, q db.Querier) error {
 }
 
 // LoadMovements is the signed-in User's Kitchen Ledger in the order it happened, those of
-// one moment in the order they were written. It has no WHERE on purpose: run in
-// db.AsUser, row-level security leaves only their rows.
-func LoadMovements(ctx context.Context, q db.Querier) ([]domain.Movement, error) {
-	return loadMovements(ctx, q, `TRUE`)
+// one moment in the order they were written, each Slot's day in `zone`. It has no WHERE
+// on purpose: run in db.AsUser, row-level security leaves only their rows.
+func LoadMovements(ctx context.Context, q db.Querier, zone *time.Location) ([]domain.Movement, error) {
+	return loadMovements(ctx, q, zone, `TRUE`)
 }
 
 // LoadIngredientLedger is the Ledger of the signed-in User's Movements of the Ingredient
 // `id`, with the time of their latest Movement of any Ingredient, for a reader or a write
-// that needs only `id`. Its max has no WHERE on purpose, as LoadMovements.
-func LoadIngredientLedger(ctx context.Context, q db.Querier, id int64) (domain.Ledger, error) {
-	movements, err := loadMovements(ctx, q, `ingredient_id = $1`, id)
+// that needs only `id`, each Slot's day in `zone`. Its max has no WHERE on purpose,
+// as LoadMovements.
+func LoadIngredientLedger(ctx context.Context, q db.Querier, id int64, zone *time.Location) (domain.Ledger, error) {
+	movements, err := loadMovements(ctx, q, zone, `ingredient_id = $1`, id)
 	if err != nil {
 		return domain.Ledger{}, err
 	}
@@ -90,8 +91,8 @@ func LoadIngredientLedger(ctx context.Context, q db.Querier, id int64) (domain.L
 }
 
 // loadMovements is the signed-in User's Movements that `where` keeps, with `args`, in the
-// order LoadMovements gives them.
-func loadMovements(ctx context.Context, q db.Querier, where string, args ...any) ([]domain.Movement, error) {
+// order LoadMovements gives them, each Slot's day in `zone`.
+func loadMovements(ctx context.Context, q db.Querier, zone *time.Location, where string, args ...any) ([]domain.Movement, error) {
 	rows, err := q.Query(ctx, `
 		SELECT happened_at, coalesce(ingredient_id, 0), storage_location, coalesce(moved_to, ''), change,
 			cause_kind, coalesce(believed, 0), coalesce(stated, 0), coalesce(note, ''),
@@ -114,9 +115,7 @@ func loadMovements(ctx context.Context, q db.Querier, where string, args ...any)
 		m.Change, m.Cause = domain.QuantityOf(change), domain.Cause(cause)
 		m.Believed, m.Stated = domain.QuantityOf(believed), domain.QuantityOf(stated)
 		if on != nil {
-			// shortcut: its day at midnight in UTC, there being no zone here; only its
-			// date and kind are read. Worth a zone if a reader compares it with a time.
-			m.Slot = domain.Slot{On: *on, Kind: domain.SlotKind(kind)}
+			m.Slot = domain.Slot{On: time.Date(on.Year(), on.Month(), on.Day(), 0, 0, 0, 0, zone), Kind: domain.SlotKind(kind)}
 		}
 		return m, err
 	})

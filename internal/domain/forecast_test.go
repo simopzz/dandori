@@ -72,11 +72,27 @@ func TestTheKitchenForecastWalksTheSameFromWhereverItWasRecorded(t *testing.T) {
 	}
 }
 
-// A Cycle's own tentative Delivery brings nothing to its own forecast: its Grocery List
-// is what its Plan needs beyond what the kitchen holds as it arrives, and its first Slot
-// holds no more than that. The next Cycle's list counts what the earlier tentative
-// Delivery brings: Thursday buys 51 g of skyr for the 50.5 g it needs, so Monday's 100.5
-// g needs 100 g.
+// A Cycle's own tentative Delivery brings nothing to its own forecast, so its Grocery
+// List is what its Plan needs beyond what the forecast holds at its first Slot: 600 g of
+// chicken breast less the 200 g held is 400 g. Walked for anyone else, the Delivery
+// arrives with those 400 g.
+func TestACyclesOwnTentativeDeliveryDoesntChangeItsOwnList(t *testing.T) {
+	first := slot(5, domain.Dinner)
+	c := plannedCycle(2, 5, 18, 19, 8, domain.Tentative, time.Time{}, session(21, slot(6, domain.Lunch), breast, 600, planned(2, domain.Fridge, nil)))
+	f := domain.Forecast(domain.Kitchen{Ledger: fridgeLedger(200, breast), UpTo: at(2, "10:00"), Times: domain.DefaultSlotTimes, Cycles: []domain.PlannedCycle{c}})
+	held, _ := f.AtSlot(first)
+	list := f.Cycle(2).List.Lines
+	if want := c.Plan.GroceryList(held).Lines; !reflect.DeepEqual(list, want) || !reflect.DeepEqual(list, []domain.GroceryLine{line(breast, 400)}) {
+		t.Errorf("List = %+v, want %+v, what the Plan needs beyond its first Slot's 200 g", list, want)
+	}
+	arrived := f.Through(first.At(domain.DefaultSlotTimes)).Arrivals
+	if want := []domain.Arriving{{Cycle: 2, Lines: list}}; !reflect.DeepEqual(arrived, want) {
+		t.Errorf("Through(first Slot) arrivals = %+v, want %+v", arrived, want)
+	}
+}
+
+// The next Cycle's list counts what the earlier tentative Delivery brings: Thursday buys
+// 51 g of skyr for the 50.5 g it needs, so Monday's 100.5 g needs 100 g.
 func TestATentativeDeliveryBringsItsGroceryListToTheCyclesAfterIt(t *testing.T) {
 	fri, tue := slot(6, domain.Lunch), slot(10, domain.Lunch)
 	k := domain.Kitchen{
@@ -90,10 +106,6 @@ func TestATentativeDeliveryBringsItsGroceryListToTheCyclesAfterIt(t *testing.T) 
 	f := domain.Forecast(k)
 	if got, want := f.Cycle(2).List.Lines, []domain.GroceryLine{line(breast, 400), line(skyr, 51)}; !reflect.DeepEqual(got, want) {
 		t.Errorf("Thursday's list = %+v, want %+v", got, want)
-	}
-	held, _ := f.AtSlot(slot(5, domain.Dinner))
-	if got := held[key(breast, domain.Fridge)]; got != grams(200) {
-		t.Errorf("Thursday's first Slot holds %v of chicken breast, want 200 g: its own tentative Delivery brings nothing", got.Number())
 	}
 	if got, want := f.Cycle(3).List.Lines, []domain.GroceryLine{line(skyr, 100)}; !reflect.DeepEqual(got, want) {
 		t.Errorf("Monday's list = %+v, want %+v: the half gram left from Thursday's counts", got, want)

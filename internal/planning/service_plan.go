@@ -44,7 +44,7 @@ func (s *Service) kitchenAt(ctx context.Context, c Cycle, first domain.Slot, now
 	if err != nil {
 		return k, err
 	}
-	k.resolver, k.portions = t.resolver, t.portions
+	k.resolver, k.portions = t.resolver, t.kitchen.Portions
 	k.standing = k.approvedPlan(approved)
 	f := t.forecast()
 	fc := f.Cycle(c.ID)
@@ -125,8 +125,8 @@ func PortionSlots(ctx context.Context, q db.Querier, now time.Time) (map[int64]t
 		return nil, err
 	}
 	slots := map[int64]time.Time{}
-	for id, s := range t.plan.Filled(t.madeFrom, t.times, now) {
-		slots[id] = s.At(t.times)
+	for id, s := range t.forecast().Plan().Filled(t.kitchen.MadeFrom, t.kitchen.Times, now) {
+		slots[id] = s.At(t.kitchen.Times)
 	}
 	return slots, nil
 }

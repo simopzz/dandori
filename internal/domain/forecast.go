@@ -19,7 +19,7 @@ type Kitchen struct {
 	Cycles   []PlannedCycle
 }
 
-// PlannedCycle is the Cycle `ID` with its Plan, its freezer splits those in force, as far
+// PlannedCycle is the Cycle ID with its Plan, its freezer splits those in force, as far
 // as it lasts, whether it has a Plan at all, and its Grocery List's Fixed lines once its
 // Delivery is ordered or put away.
 type PlannedCycle struct {
@@ -137,7 +137,7 @@ func (f KitchenForecast) walk(to time.Time, own int64) Walked {
 	return w
 }
 
-// Arriving is a Delivery of the Cycle `Cycle` arriving in a walk, with the Grocery List
+// Arriving is a Delivery of the Cycle Cycle arriving in a walk, with the Grocery List
 // Lines it brings.
 type Arriving struct {
 	Cycle int64

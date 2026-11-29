@@ -47,14 +47,16 @@ func (s *Service) PlanAt(ctx context.Context, now time.Time, slots []domain.Slot
 	}
 	y, m, d := now.Date()
 	today := time.Date(y, m, d, 0, 0, 0, 0, now.Location())
-	through := domain.Slot{On: today, Kind: domain.Dinner}.At(t.times)
+	k := t.kitchen
+	through := domain.Slot{On: today, Kind: domain.Dinner}.At(k.Times)
 	for _, slot := range slots {
-		if at := slot.At(t.times); at.After(through) {
+		if at := slot.At(k.Times); at.After(through) {
 			through = at
 		}
 	}
-	w := t.forecast().Through(through)
-	held, eaten := t.ledger.PortionsAt(now), map[int64]bool{}
+	forecast := t.forecast()
+	plan, w := forecast.Plan(), forecast.Through(through)
+	held, eaten := k.Ledger.PortionsAt(now), map[int64]bool{}
 	for _, m := range t.movements {
 		if m.Cause == domain.PortionEaten {
 			for _, id := range m.Portions {
@@ -64,18 +66,18 @@ func (s *Service) PlanAt(ctx context.Context, now time.Time, slots []domain.Slot
 	}
 	for i := range out {
 		f := &out[i]
-		fill(f, t.plan, t.portions)
-		for _, ps := range t.plan.PrepSessions {
+		fill(f, plan, k.Portions)
+		for _, ps := range plan.PrepSessions {
 			if !ps.At.Equal(f.Slot) {
 				continue
 			}
 			session := Session{PrepSession: ps}
-			if f.Slot.At(t.times).After(now) {
+			if f.Slot.At(k.Times).After(now) {
 				session.TakesFrom = w.TakesFrom(ps)
 			}
 			f.Sessions = append(f.Sessions, session)
 		}
-		id, ok := t.plan.Filling(f.Slot, t.madeFrom)
+		id, ok := plan.Filling(f.Slot, k.MadeFrom)
 		if !ok {
 			continue // nothing fills it, or not prepared yet
 		}
