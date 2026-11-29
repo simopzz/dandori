@@ -5,11 +5,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/jackc/pgx/v5"
-
-	"github.com/simopzz/dandori/internal/db"
 	"github.com/simopzz/dandori/internal/domain"
-	"github.com/simopzz/dandori/internal/ledger"
 )
 
 // Filled is a Slot as the Plan fills it, for Today.
@@ -29,7 +25,7 @@ type Filled struct {
 }
 
 // Session is a Prep Session at a Slot Today shows, with where each of its Ingredients
-// would be taken from, by Ingredient id (domain.Ledger.TakesFrom): nil once its Slot's
+// would be taken from, by Ingredient id (domain.Walked.TakesFrom): nil once its Slot's
 // time has passed, as it took them.
 type Session struct {
 	domain.PrepSession
@@ -37,10 +33,9 @@ type Session struct {
 }
 
 // PlanAt is each of `slots` as the signed-in User's Plans fill them at `now`, in the same
-// order, and the thaws of their kitchen on the evening of `now`'s day, after dinner:
-// until then, worked out as the step will, on the kitchen as it holds `now`, through the
-// Plan's Slots and the ordered Deliveries up to then; after, those it recorded. A User
-// without a Cycle has none filled and no thaws.
+// order, and the thaws of their kitchen on the evening of `now`'s day: those it recorded,
+// or the Kitchen Forecast's walked through tonight. A User without a Cycle has none
+// filled and no thaws.
 func (s *Service) PlanAt(ctx context.Context, now time.Time, slots []domain.Slot) ([]Filled, []domain.Thaw, error) {
 	out := make([]Filled, len(slots))
 	for i, slot := range slots {
@@ -50,7 +45,18 @@ func (s *Service) PlanAt(ctx context.Context, now time.Time, slots []domain.Slot
 	if err != nil || len(t.cycles) == 0 {
 		return out, nil, err
 	}
-	held, eaten := t.ledger.PortionsAt(now), map[int64]bool{}
+	y, m, d := now.Date()
+	today := time.Date(y, m, d, 0, 0, 0, 0, now.Location())
+	k := t.kitchen
+	through := domain.Slot{On: today, Kind: domain.Dinner}.At(k.Times)
+	for _, slot := range slots {
+		if at := slot.At(k.Times); at.After(through) {
+			through = at
+		}
+	}
+	forecast := t.forecast()
+	plan, w := forecast.Plan(), forecast.Through(through)
+	held, eaten := k.Ledger.PortionsAt(now), map[int64]bool{}
 	for _, m := range t.movements {
 		if m.Cause == domain.PortionEaten {
 			for _, id := range m.Portions {
@@ -60,27 +66,18 @@ func (s *Service) PlanAt(ctx context.Context, now time.Time, slots []domain.Slot
 	}
 	for i := range out {
 		f := &out[i]
-		fill(f, t.plan, t.portions)
-		var sessions []domain.PrepSession
-		for _, ps := range t.plan.PrepSessions {
-			if ps.At.Equal(f.Slot) {
-				sessions = append(sessions, ps)
+		fill(f, plan, k.Portions)
+		for _, ps := range plan.PrepSessions {
+			if !ps.At.Equal(f.Slot) {
+				continue
 			}
-		}
-		var from []map[int64][]domain.StorageLocation
-		if f.Slot.At(t.times).After(now) {
-			// shortcut: the kitchen as it holds now, before the day's earlier Prep
-			// Sessions use their share; worth walking them if a Slot's
-			// places mislead.
-			from = t.ledger.TakesFrom(now, sessions)
-		}
-		for j, ps := range sessions {
-			f.Sessions = append(f.Sessions, Session{PrepSession: ps})
-			if from != nil {
-				f.Sessions[j].TakesFrom = from[j]
+			session := Session{PrepSession: ps}
+			if f.Slot.At(k.Times).After(now) {
+				session.TakesFrom = w.TakesFrom(ps)
 			}
+			f.Sessions = append(f.Sessions, session)
 		}
-		id, ok := t.plan.Filling(f.Slot, t.madeFrom)
+		id, ok := plan.Filling(f.Slot, k.MadeFrom)
 		if !ok {
 			continue // nothing fills it, or not prepared yet
 		}
@@ -90,36 +87,7 @@ func (s *Service) PlanAt(ctx context.Context, now time.Time, slots []domain.Slot
 		}
 		f.Missing = !isHeld && !eaten[id]
 	}
-	thaws, err := s.thawsTonight(ctx, t, now)
-	return out, thaws, err
-}
-
-// thawsTonight is the thaws of `t`'s kitchen on the evening of `now`'s day, as Today
-// shows them.
-func (s *Service) thawsTonight(ctx context.Context, t timeline, now time.Time) ([]domain.Thaw, error) {
-	y, m, d := now.Date()
-	tonight := domain.Slot{On: time.Date(y, m, d, 0, 0, 0, 0, now.Location()), Kind: domain.Dinner}.At(t.times)
-	portions := t.portions // by id, and those the Plan prepares by now by PlannedID
-	var thawed []domain.Movement
-	if !now.Before(tonight) {
-		err := db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
-			thawed, err = ledger.LoadThawed(ctx, tx, tonight, now.Location())
-			return err
-		})
-		return domain.ThawsOf(thawed, t.known, portions), err
-	}
-	// shortcut: a tentative Delivery due before tonight isn't put away here, as it will
-	// be; worth upgrading if Today's list differs from what tonight thaws.
-	written, made := t.ledger.UpToNow(t.plan, t.madeFrom, t.ordered, t.times, now, tonight)
-	for _, p := range made {
-		portions = append(portions, domain.Portion{ID: domain.PlannedID(p.Planned), Name: p.Name, Nutrition: p.Nutrition})
-	}
-	for _, m := range written {
-		if m.Cause == domain.Thawed {
-			thawed = append(thawed, m)
-		}
-	}
-	return domain.ThawsOf(thawed, t.known, portions), nil
+	return out, w.Thaws(today), nil
 }
 
 // fill gives `f` the name of the Portion `p` puts in its Slot, the Prep Session it comes

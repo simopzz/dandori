@@ -65,17 +65,18 @@ func lock(ctx context.Context, q db.Querier) error {
 }
 
 // LoadMovements is the signed-in User's Kitchen Ledger in the order it happened, those of
-// one moment in the order they were written. It has no WHERE on purpose: run in
-// db.AsUser, row-level security leaves only their rows.
-func LoadMovements(ctx context.Context, q db.Querier) ([]domain.Movement, error) {
-	return loadMovements(ctx, q, `TRUE`)
+// one moment in the order they were written, each Slot's day in `zone`. It has no WHERE
+// on purpose: run in db.AsUser, row-level security leaves only their rows.
+func LoadMovements(ctx context.Context, q db.Querier, zone *time.Location) ([]domain.Movement, error) {
+	return loadMovements(ctx, q, zone, `TRUE`)
 }
 
 // LoadIngredientLedger is the Ledger of the signed-in User's Movements of the Ingredient
 // `id`, with the time of their latest Movement of any Ingredient, for a reader or a write
-// that needs only `id`. Its max has no WHERE on purpose, as LoadMovements.
-func LoadIngredientLedger(ctx context.Context, q db.Querier, id int64) (domain.Ledger, error) {
-	movements, err := loadMovements(ctx, q, `ingredient_id = $1`, id)
+// that needs only `id`, each Slot's day in `zone`. Its max has no WHERE on purpose,
+// as LoadMovements.
+func LoadIngredientLedger(ctx context.Context, q db.Querier, id int64, zone *time.Location) (domain.Ledger, error) {
+	movements, err := loadMovements(ctx, q, zone, `ingredient_id = $1`, id)
 	if err != nil {
 		return domain.Ledger{}, err
 	}
@@ -90,11 +91,12 @@ func LoadIngredientLedger(ctx context.Context, q db.Querier, id int64) (domain.L
 }
 
 // loadMovements is the signed-in User's Movements that `where` keeps, with `args`, in the
-// order LoadMovements gives them.
-func loadMovements(ctx context.Context, q db.Querier, where string, args ...any) ([]domain.Movement, error) {
+// order LoadMovements gives them, each Slot's day in `zone`.
+func loadMovements(ctx context.Context, q db.Querier, zone *time.Location, where string, args ...any) ([]domain.Movement, error) {
 	rows, err := q.Query(ctx, `
 		SELECT happened_at, coalesce(ingredient_id, 0), storage_location, coalesce(moved_to, ''), change,
 			cause_kind, coalesce(believed, 0), coalesce(stated, 0), coalesce(note, ''),
+			coalesce(cause_ref, 0), slot_on, coalesce(slot_kind, ''),
 			ARRAY(SELECT portion_id FROM movement_portion WHERE movement_id = movement.id ORDER BY portion_id)
 		FROM movement WHERE `+where+` ORDER BY happened_at, id`, args...)
 	if err != nil {
@@ -102,15 +104,19 @@ func loadMovements(ctx context.Context, q db.Querier, where string, args ...any)
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (domain.Movement, error) {
 		var (
-			m                   domain.Movement
-			location, to, cause string
-			change, believed    float64
-			stated              float64
+			m                         domain.Movement
+			location, to, cause, kind string
+			change, believed          float64
+			stated                    float64
+			on                        *time.Time
 		)
-		err := row.Scan(&m.At, &m.Key.Ingredient, &location, &to, &change, &cause, &believed, &stated, &m.Note, &m.Portions)
+		err := row.Scan(&m.At, &m.Key.Ingredient, &location, &to, &change, &cause, &believed, &stated, &m.Note, &m.PrepSession, &on, &kind, &m.Portions)
 		m.Key.Location, m.To = domain.StorageLocation(location), domain.StorageLocation(to)
 		m.Change, m.Cause = domain.QuantityOf(change), domain.Cause(cause)
 		m.Believed, m.Stated = domain.QuantityOf(believed), domain.QuantityOf(stated)
+		if on != nil {
+			m.Slot = domain.Slot{On: time.Date(on.Year(), on.Month(), on.Day(), 0, 0, 0, 0, zone), Kind: domain.SlotKind(kind)}
+		}
 		return m, err
 	})
 }
@@ -266,12 +272,6 @@ func WithMovements(ctx context.Context, q db.Querier) (map[int64]bool, error) {
 		with[id] = true
 	}
 	return with, err
-}
-
-// LoadThawed is the signed-in User's thawed Movements from `since` on, in the order they
-// happened, each with the Slot it is for, its day in `loc`.
-func LoadThawed(ctx context.Context, q db.Querier, since time.Time, loc *time.Location) ([]domain.Movement, error) {
-	return loadAssumed(ctx, q, loc, `cause_kind = $1 AND happened_at >= $2`, string(domain.Thawed), since)
 }
 
 // LoadAssumed is the signed-in User's Movements assumed at a Slot after `since` and up to

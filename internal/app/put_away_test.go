@@ -136,3 +136,18 @@ func TestACycleArrivingWithoutAPlanDeliversNothing(t *testing.T) {
 	s.Open("/plan/cycles/1")
 	s.Sees("Delivered on Thu, Nov 5 Never marked ordered")
 }
+
+// A Delivery never marked ordered brings its Grocery List as it stood when it arrived,
+// however late the step runs. The clock jumps from Thursday evening to Saturday after
+// Sunday's Delivery has arrived, so one step brings in both Friday's lunch, which uses up
+// 375 g of rice, and that Delivery: it still fixes the 25 g of rice the page
+// showed before.
+func TestALateStepPutsAwayTheGroceryListAsItStoodAtArrival(t *testing.T) {
+	s := sundayAfterFriday(t, 1.5)
+	s.Follows("Grocery List")
+	s.Sees("01 To buy rice (25 g) yogurt (250 g)")
+	s.At("Sat 20:05")
+	s.Open("/plan/cycles/2/grocery-list")
+	s.Sees("Delivered on Sat, Nov 7 Never marked ordered")
+	s.Sees("01 To buy rice 25 g yogurt 250 g")
+}

@@ -90,7 +90,7 @@ func (h Handlers) stockItem(w http.ResponseWriter, r *http.Request) *StockItemMo
 		return nil
 	}
 	location := domain.StorageLocation(r.URL.Query().Get("location"))
-	item, err := h.Service.StockItemMovements(r.Context(), id, location)
+	item, err := h.Service.StockItemMovements(r.Context(), id, location, h.Clock.Now().Location())
 	if err != nil {
 		httpx.ServerError(w, r, h.Log, "load a Stock Item's Movements", err)
 		return nil

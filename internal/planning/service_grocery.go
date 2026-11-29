@@ -24,9 +24,9 @@ var (
 
 // GroceryListOf is the Grocery List of the signed-in User's Cycle `c` at `now`: once its
 // Delivery is marked ordered, or has arrived, the lines fixed then; until then, its Plan
-// against the kitchen forecast at its first Slot, once the approved Prep Sessions before
-// it have used up theirs. The Staples to check are always those its Plan uses. It is
-// ErrNoPlan while `c` has no Plan, as a Cycle with no Slot never does.
+// against the Kitchen Forecast as its Delivery arrives (domain.KitchenForecast.Cycle).
+// The Staples to check are always those its Plan uses. It is ErrNoPlan while `c` has no
+// Plan, as a Cycle with no Slot never does.
 func (s *Service) GroceryListOf(ctx context.Context, c Cycle, now time.Time) (domain.GroceryList, error) {
 	list, _, err := s.groceryList(ctx, c, now)
 	return list, err
@@ -34,26 +34,15 @@ func (s *Service) GroceryListOf(ctx context.Context, c Cycle, now time.Time) (do
 
 // groceryList is GroceryListOf `c` at `now`, with the Plan it follows.
 func (s *Service) groceryList(ctx context.Context, c Cycle, now time.Time) (domain.GroceryList, domain.Plan, error) {
-	times, err := s.profile.SlotTimes(ctx)
+	t, err := s.timeline(ctx, now)
 	if err != nil {
 		return domain.GroceryList{}, domain.Plan{}, err
 	}
-	slots := c.Slots(times)
-	if len(slots) == 0 {
+	fc := t.forecast().Cycle(c.ID)
+	if !fc.Planned {
 		return domain.GroceryList{}, domain.Plan{}, ErrNoPlan
 	}
-	k, err := s.kitchenAt(ctx, c, slots[0], times, now)
-	if err != nil {
-		return domain.GroceryList{}, domain.Plan{}, err
-	}
-	if !k.planned {
-		return domain.GroceryList{}, domain.Plan{}, ErrNoPlan
-	}
-	list := k.plan.GroceryList(k.forecast.Stock)
-	if c.Delivery.State != domain.Tentative {
-		list.Lines = k.fixed
-	}
-	return list, k.plan, nil
+	return fc.List, fc.Plan, nil
 }
 
 // findOrderable is the Cycle `id` while its Delivery can be marked ordered, or that

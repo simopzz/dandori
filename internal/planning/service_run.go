@@ -150,7 +150,7 @@ func (s *Service) start(ctx context.Context, c Cycle, from domain.Slot, now time
 	if err != nil {
 		return 0, err
 	}
-	k, err := s.kitchenAt(ctx, c, slots[0], p.SlotTimes, now)
+	k, err := s.kitchenAt(ctx, c, slots[0], now)
 	if err != nil {
 		return 0, err
 	}
@@ -162,14 +162,14 @@ func (s *Service) start(ctx context.Context, c Cycle, from domain.Slot, now time
 	if err != nil {
 		return 0, err
 	}
-	library, known, held, portions, current, forecast := k.library, k.known, k.held, k.portions, k.plan, k.forecast
+	library, known, portions, current := k.library, k.known, k.portions, k.plan
 	earlier := k.standing.Eaten(portions)
 	trailing, _ := domain.PlanDays(earlier, nil, slots[0], slots[0].On)
 	if note != "" {
 		notes = append([]string{note}, notes...)
 	}
 	b := planBrief{
-		cycle: c.Cycle, from: slots[0], profile: p, current: current, lots: forecast.Lots, stock: forecast.Stock, earlier: earlier, now: s.clock.Now,
+		cycle: c.Cycle, from: slots[0], profile: p, current: current, lots: k.lots, stock: k.stock, earlier: earlier, now: s.clock.Now,
 		library: library, known: known, checks: s.checks, zone: now.Location(),
 		leave: func(ctx context.Context, plan domain.Plan, v domain.Verdict, summary string, drafted []*recipes.Drafted) {
 			runID := runs.IDFrom(ctx)
@@ -178,10 +178,9 @@ func (s *Service) start(ctx context.Context, c Cycle, from domain.Slot, now time
 			})
 		},
 	}
-	_, free := current.Replace(slots[0], slots[len(slots)-1], forecast.Lots)
-	told := forecast
-	told.Lots = free
-	prompt := planPrompt(c, p, slots, brief, notes, now, held.Held, told, current, portions, trailing)
+	told := k
+	_, told.lots = current.Replace(slots[0], slots[len(slots)-1], k.lots)
+	prompt := planPrompt(c, p, slots, brief, notes, now, told, trailing)
 	asked, _, _ := strings.Cut(prompt, "\n")
 	return s.runs.Start(ctx, planningKind, asked, b.brief(p.Language, planStable(p, library, known), prompt), func(tx pgx.Tx, runID int64) error {
 		// The planning lock first, as in Drop, so a reject and a drop never deadlock.

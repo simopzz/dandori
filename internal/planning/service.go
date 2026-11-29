@@ -16,7 +16,6 @@ import (
 	"github.com/simopzz/dandori/internal/db"
 	"github.com/simopzz/dandori/internal/domain"
 	"github.com/simopzz/dandori/internal/ingredients"
-	"github.com/simopzz/dandori/internal/kitchen"
 	"github.com/simopzz/dandori/internal/profile"
 	"github.com/simopzz/dandori/internal/runs"
 )
@@ -38,14 +37,13 @@ type Cycle struct {
 	domain.Cycle
 }
 
-// Service is the signed-in User's Cycles and planning them. It reads the Profile, the
-// Recipe Library and the kitchen through their Services, and starts planning Runs.
+// Service is the signed-in User's Cycles and planning them. It reads the Profile and the
+// Ingredients through their Services, and starts planning Runs.
 type Service struct {
 	pool        *pgxpool.Pool
 	runs        *runs.Engine
 	profile     *profile.Service
 	ingredients *ingredients.Service
-	kitchen     *kitchen.Service
 	clock       clock.Clock
 	// checks is how many times a planning Run may call check_plan.
 	checks int
@@ -53,8 +51,8 @@ type Service struct {
 
 // New creates the Service, its planning Runs allowed `checks` calls to check_plan each,
 // DefaultChecks when 0.
-func New(pool *pgxpool.Pool, c clock.Clock, engine *runs.Engine, prof *profile.Service, ings *ingredients.Service, kit *kitchen.Service, checks int) *Service {
-	return &Service{pool: pool, clock: c, runs: engine, profile: prof, ingredients: ings, kitchen: kit, checks: cmp.Or(checks, DefaultChecks)}
+func New(pool *pgxpool.Pool, c clock.Clock, engine *runs.Engine, prof *profile.Service, ings *ingredients.Service, checks int) *Service {
+	return &Service{pool: pool, clock: c, runs: engine, profile: prof, ingredients: ings, checks: cmp.Or(checks, DefaultChecks)}
 }
 
 // Now is the signed-in User's `current` and `upcoming` Cycles at `now`, each nil when

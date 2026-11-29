@@ -68,7 +68,7 @@ func (s *Service) Contents(ctx context.Context, now time.Time) (Contents, error)
 		if err != nil {
 			return err
 		}
-		movements, err := ledger.LoadMovements(ctx, tx)
+		movements, err := ledger.LoadMovements(ctx, tx, now.Location())
 		if err != nil {
 			return err
 		}
@@ -101,9 +101,9 @@ type StockItemMovements struct {
 
 // StockItemMovements is the Stock Item of the Ingredient `id` in `location` with its
 // Movements, none if nothing has moved there, or nil if the signed-in User has no such
-// Ingredient or `location` is no Storage Location. One counted to nothing, or whose
-// Ingredient is now a Staple, keeps them.
-func (s *Service) StockItemMovements(ctx context.Context, id int64, location domain.StorageLocation) (*StockItemMovements, error) {
+// Ingredient or `location` is no Storage Location, their Slots' days in `zone`. One
+// counted to nothing, or whose Ingredient is now a Staple, keeps them.
+func (s *Service) StockItemMovements(ctx context.Context, id int64, location domain.StorageLocation, zone *time.Location) (*StockItemMovements, error) {
 	if !slices.Contains(domain.StorageLocations, location) {
 		return nil, nil
 	}
@@ -113,7 +113,7 @@ func (s *Service) StockItemMovements(ctx context.Context, id int64, location dom
 		if err != nil || !ok {
 			return err
 		}
-		l, err := ledger.LoadIngredientLedger(ctx, tx, id)
+		l, err := ledger.LoadIngredientLedger(ctx, tx, id, zone)
 		if err != nil {
 			return err
 		}
@@ -136,7 +136,7 @@ type Holding struct {
 // it at `now`, or nil if they have no such Ingredient.
 func (s *Service) Holding(ctx context.Context, now time.Time, id int64) (holding *Holding, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		l, err := ledger.LoadIngredientLedger(ctx, tx, id)
+		l, err := ledger.LoadIngredientLedger(ctx, tx, id, now.Location())
 		if err != nil {
 			return err
 		}
@@ -194,7 +194,7 @@ type Recorded struct {
 // Ingredient. Counting a Staple is ErrStaple, with what was read.
 func (s *Service) Count(ctx context.Context, now time.Time, id int64, location domain.StorageLocation, stated, note string) (rec *Recorded, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		return ledger.WriteIngredient(ctx, tx, id, func(l domain.Ledger) ([]domain.Movement, error) {
+		return ledger.WriteIngredient(ctx, tx, id, now.Location(), func(l domain.Ledger) ([]domain.Movement, error) {
 			holding, err := loadHolding(ctx, tx, l, now, id)
 			if err != nil || holding == nil {
 				return nil, err
@@ -224,7 +224,7 @@ func (s *Service) AddPortions(ctx context.Context, now time.Time, typed domain.T
 		return p, problems, nil
 	}
 	err := db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		return ledger.Write(ctx, tx, func(l domain.Ledger) ([]domain.Movement, error) {
+		return ledger.Write(ctx, tx, now.Location(), func(l domain.Ledger) ([]domain.Movement, error) {
 			portions, err := ledger.LoadPortions(ctx, tx)
 			if err != nil {
 				return nil, err
@@ -262,7 +262,7 @@ func loadLot(ctx context.Context, q db.Querier, l domain.Ledger, now time.Time, 
 // such Portion.
 func (s *Service) PortionLot(ctx context.Context, now time.Time, key domain.LotKey) (lot *domain.PortionLot, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		movements, err := ledger.LoadMovements(ctx, tx)
+		movements, err := ledger.LoadMovements(ctx, tx, now.Location())
 		if err != nil {
 			return err
 		}
@@ -282,7 +282,7 @@ type LotMovements struct {
 // User has no such Portion.
 func (s *Service) LotMovements(ctx context.Context, now time.Time, key domain.LotKey) (item *LotMovements, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		movements, err := ledger.LoadMovements(ctx, tx)
+		movements, err := ledger.LoadMovements(ctx, tx, now.Location())
 		if err != nil {
 			return err
 		}
@@ -313,7 +313,7 @@ type RecordedPortions struct {
 // nil if the signed-in User has no such Portion.
 func (s *Service) writeLot(ctx context.Context, now time.Time, key domain.LotKey, write func(pgx.Tx, domain.Ledger, []domain.Portion, *RecordedPortions) error) (rec *RecordedPortions, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		return ledger.Write(ctx, tx, func(l domain.Ledger) ([]domain.Movement, error) {
+		return ledger.Write(ctx, tx, now.Location(), func(l domain.Ledger) ([]domain.Movement, error) {
 			lot, portions, err := loadLot(ctx, tx, l, now, key)
 			if err != nil || lot == nil {
 				return nil, err
@@ -380,7 +380,7 @@ func (s *Service) MovePortions(ctx context.Context, now time.Time, key domain.Lo
 // nil if the signed-in User has no such Ingredient.
 func (s *Service) Move(ctx context.Context, now time.Time, id int64, from, to domain.StorageLocation, moved, note string) (rec *Recorded, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		return ledger.WriteIngredient(ctx, tx, id, func(l domain.Ledger) ([]domain.Movement, error) {
+		return ledger.WriteIngredient(ctx, tx, id, now.Location(), func(l domain.Ledger) ([]domain.Movement, error) {
 			holding, err := loadHolding(ctx, tx, l, now, id)
 			if err != nil || holding == nil {
 				return nil, err
