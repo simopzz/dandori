@@ -196,7 +196,7 @@ func (s *Service) At(ctx context.Context, now time.Time) (Day, error) {
 		Slots: domain.TodayAt(now, times), Times: times, Beat: beat, Beaten: beaten,
 		Offer: offer(current, upcoming, now),
 	}
-	if upcoming != nil && !now.Before(upcoming.Delivery.On) && now.Before(upcoming.Delivery.Arrives()) {
+	if upcoming != nil && !now.Before(upcoming.Delivery.On) && !upcoming.Delivery.ArrivedBy(now) {
 		d.Due = upcoming
 	}
 	if d.Offer != NoOffer {

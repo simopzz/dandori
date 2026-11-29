@@ -50,7 +50,7 @@ func (s *Service) groceryList(ctx context.Context, c Cycle, now time.Time) (doma
 // or current.
 func findOrderable(ctx context.Context, tx pgx.Tx, id int64, now time.Time) (Cycle, error) {
 	c, err := findOpen(ctx, tx, id, now)
-	if err == nil && !c.Delivery.Arrives().After(now) { // by the clock: a due Delivery may not be put away yet
+	if err == nil && c.Delivery.ArrivedBy(now) {
 		return c, ErrArrived
 	}
 	return c, err
@@ -115,7 +115,7 @@ func (s *Service) UndoOrdered(ctx context.Context, id int64, now time.Time) erro
 }
 
 // PutAway is where a Delivery puts its Grocery List, as Today shows it: its lines
-// (domain.PutAway), and whether it has arrived.
+// (domain.PutAway), and whether it has arrived (domain.Delivery.ArrivedBy).
 type PutAway struct {
 	Lines   []domain.PutAwayLine
 	Arrived bool
@@ -144,7 +144,7 @@ func (s *Service) PutAwayAt(ctx context.Context, now time.Time) (*PutAway, error
 		if len(lines) == 0 {
 			return nil, nil
 		}
-		return &PutAway{Lines: lines, Arrived: c.Delivery.State == domain.Arrived}, nil
+		return &PutAway{Lines: lines, Arrived: c.Delivery.ArrivedBy(now)}, nil
 	}
 	return nil, nil
 }

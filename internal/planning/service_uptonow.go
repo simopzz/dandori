@@ -50,7 +50,7 @@ func (s *Service) upToNow(ctx context.Context, now time.Time, beat bool) error {
 			return err
 		}
 		due := slices.ContainsFunc(cycles, func(c Cycle) bool {
-			return c.Delivery.State != domain.Arrived && !c.Delivery.Arrives().After(now)
+			return c.Delivery.State != domain.Arrived && c.Delivery.ArrivedBy(now) // not put away yet
 		})
 		// A User without a Cycle may have no Profile.
 		passed := false

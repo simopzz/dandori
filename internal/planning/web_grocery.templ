@@ -33,8 +33,8 @@ func tentativeURL(id int64) templ.SafeURL {
 templ groceryPage(now time.Time, c Cycle, list *domain.GroceryList, refusal error) {
 	@web.Layout(web.T(ctx, msgGroceryListTitle), web.PlanTab) {
 		@web.PageHeaderBeside("献立", web.T(ctx, msgGroceryList), dates(ctx, c), now) {
-			@deliveryLine(c, nil)
-			if c.Delivery.State != domain.Arrived {
+			@deliveryLine(now, c, nil)
+			if !c.Delivery.ArrivedBy(now) {
 				<p class="lede">{ web.T(ctx, msgGroceryHint) }</p>
 			}
 			<p class="lede">
@@ -60,7 +60,7 @@ templ groceryPage(now time.Time, c Cycle, list *domain.GroceryList, refusal erro
 					@web.Rows() {
 						for _, line := range list.Lines {
 							@web.Row() {
-								if c.Delivery.State == domain.Arrived {
+								if c.Delivery.ArrivedBy(now) {
 									@web.RowTitle(line.Ingredient.Name, false, "", false)
 									@web.QuantityFigure(line.Quantity, line.Ingredient.Unit)
 								} else {
@@ -84,7 +84,7 @@ templ groceryPage(now time.Time, c Cycle, list *domain.GroceryList, refusal erro
 					}
 				}
 			}
-			if c.Delivery.State != domain.Arrived {
+			if !c.Delivery.ArrivedBy(now) {
 				@orderForm(c)
 			}
 		}

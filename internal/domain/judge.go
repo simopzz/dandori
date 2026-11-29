@@ -47,11 +47,10 @@ func Judge(plan Plan, cycle Cycle, from Slot, profile Profile, current Plan, lot
 	var v Verdict
 	v.Broken = append(HardRules(plan, slots, unslotted), RecipesUnfit(plan, profile.Appliances)...)
 	v.Broken = append(v.Broken, NoEveningToThaw(plan, frozen, stock, now, cycle.Delivery.Arrives())...)
-	arrived := !cycle.Delivery.Arrives().After(now)
-	if arrived || cycle.Delivery.State == Ordered {
+	if cycle.Delivery.ArrivedBy(now) || cycle.Delivery.State == Ordered {
 		v.Broken = append(v.Broken, NeedsMoreThanHeld(plan, stock)...)
 	}
-	if arrived {
+	if !cycle.Delivery.SetsSplits(now) {
 		v.Broken = append(v.Broken, SplitsAfterPutAway(plan)...)
 	}
 	v.Broken = append(v.Broken, StartsInThePast(from, profile.SlotTimes, now)...)

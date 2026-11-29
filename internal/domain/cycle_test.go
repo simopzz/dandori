@@ -116,6 +116,33 @@ func TestACyclesStatus(t *testing.T) {
 	}
 }
 
+// A Delivery has arrived once its window has ended, by the clock, whether or not it is
+// put away yet. It is put away by the freezer splits of its Plan as it stood then: a Plan
+// Proposal decided before the arrival sets them, and one decided after is ignored.
+func TestADeliveryArrivesByTheClockAndIsPutAwayByTheSplitsDecidedBefore(t *testing.T) {
+	d := cycle(2, "18:00", "20:00", 10).Delivery
+	d.State = domain.Ordered
+	tests := []struct {
+		name            string
+		now             time.Time
+		arrived, splits bool
+	}{
+		{"before its window ends", at(2, "19:59"), false, true},
+		{"as its window ends", at(2, "20:00"), true, false},
+		{"the day after", at(3, "09:00"), true, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := d.ArrivedBy(tt.now); got != tt.arrived {
+				t.Errorf("ArrivedBy = %v, want %v", got, tt.arrived)
+			}
+			if got := d.SetsSplits(tt.now); got != tt.splits {
+				t.Errorf("SetsSplits = %v, want %v", got, tt.splits)
+			}
+		})
+	}
+}
+
 // A Cycle's Slots run from the first Slot after its Delivery window's end to the last of
 // its end date, every kind every day, or to the last before the next Cycle's Delivery
 // arrives, when it comes first: the later Slots of that day are the next Cycle's.

@@ -83,11 +83,11 @@ func groceryPage(now time.Time, c Cycle, list *domain.GroceryList, refusal error
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				templ_7745c5c3_Err = deliveryLine(c, nil).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = deliveryLine(now, c, nil).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				if c.Delivery.State != domain.Arrived {
+				if !c.Delivery.ArrivedBy(now) {
 					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<p class=\"lede\">")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
@@ -254,7 +254,7 @@ func groceryPage(now time.Time, c Cycle, list *domain.GroceryList, refusal error
 										}()
 									}
 									ctx = templ.InitializeContext(ctx)
-									if c.Delivery.State == domain.Arrived {
+									if c.Delivery.ArrivedBy(now) {
 										templ_7745c5c3_Err = web.RowTitle(line.Ingredient.Name, false, "", false).Render(ctx, templ_7745c5c3_Buffer)
 										if templ_7745c5c3_Err != nil {
 											return templ_7745c5c3_Err
@@ -373,7 +373,7 @@ func groceryPage(now time.Time, c Cycle, list *domain.GroceryList, refusal error
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				if c.Delivery.State != domain.Arrived {
+				if !c.Delivery.ArrivedBy(now) {
 					templ_7745c5c3_Err = orderForm(c).Render(ctx, templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
