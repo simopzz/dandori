@@ -25,12 +25,12 @@ func lockPlanning(ctx context.Context, q db.Querier) error {
 
 // loadNow reads the signed-in User's `current` and `upcoming` Cycles at `now`, each nil
 // when they have none, as loadCycles has them.
-func loadNow(ctx context.Context, q db.Querier, now time.Time) (current, upcoming *Cycle, err error) {
+func loadNow(ctx context.Context, q db.Querier, now time.Time) (current, upcoming *domain.Cycle, err error) {
 	cycles, err := loadCycles(ctx, q, now.Location())
 	if err != nil {
 		return nil, nil, err
 	}
-	for i, status := range domain.CycleStatuses(plain(cycles), now) {
+	for i, status := range domain.CycleStatuses(cycles, now) {
 		switch status {
 		case domain.Current:
 			current = &cycles[i]
@@ -45,7 +45,7 @@ func loadNow(ctx context.Context, q db.Querier, now time.Time) (current, upcomin
 // its dates as days in `zone`, each lasting Until the next one's Delivery arrives and its
 // Delivery Arrived once put away. It has no WHERE on purpose: run in db.AsUser, row-level
 // security leaves only their rows.
-func loadCycles(ctx context.Context, q db.Querier, zone *time.Location) ([]Cycle, error) {
+func loadCycles(ctx context.Context, q db.Querier, zone *time.Location) ([]domain.Cycle, error) {
 	rows, err := q.Query(ctx, `
 		SELECT id, delivery_on, extract(epoch FROM window_from)::int / 60, extract(epoch FROM window_to)::int / 60, ends_on, ordered_at,
 			put_away_at IS NOT NULL
@@ -53,8 +53,8 @@ func loadCycles(ctx context.Context, q db.Querier, zone *time.Location) ([]Cycle
 	if err != nil {
 		return nil, err
 	}
-	cycles, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (Cycle, error) {
-		var c Cycle
+	cycles, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (domain.Cycle, error) {
+		var c domain.Cycle
 		var ordered *time.Time
 		var away bool
 		err := row.Scan(&c.ID, &c.Delivery.On, &c.Delivery.From, &c.Delivery.To, &c.Ends, &ordered, &away)
@@ -71,15 +71,6 @@ func loadCycles(ctx context.Context, q db.Querier, zone *time.Location) ([]Cycle
 		cycles[i-1].Until = cycles[i].Delivery.Arrives()
 	}
 	return cycles, err
-}
-
-// plain is `cycles` without their ids.
-func plain(cycles []Cycle) []domain.Cycle {
-	p := make([]domain.Cycle, len(cycles))
-	for i, c := range cycles {
-		p[i] = c.Cycle
-	}
-	return p
 }
 
 // saveCycle adds `c` to the signed-in User's Cycles, and is its `id`.

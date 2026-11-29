@@ -49,7 +49,7 @@ func (s *Service) upToNow(ctx context.Context, now time.Time, beat bool) error {
 		if err != nil {
 			return err
 		}
-		due := slices.ContainsFunc(cycles, func(c Cycle) bool {
+		due := slices.ContainsFunc(cycles, func(c domain.Cycle) bool {
 			return c.Delivery.State != domain.Arrived && c.Delivery.ArrivedBy(now) // not put away yet
 		})
 		// A User without a Cycle may have no Profile.
@@ -90,7 +90,7 @@ func (s *Service) upToNow(ctx context.Context, now time.Time, beat bool) error {
 		if err != nil || len(busy) == 0 {
 			return err
 		}
-		for i, status := range domain.CycleStatuses(plain(cycles), now) {
+		for i, status := range domain.CycleStatuses(cycles, now) {
 			c := cycles[i]
 			if status != domain.Closed || !slices.Contains(busy, c.ID) {
 				continue

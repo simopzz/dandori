@@ -328,7 +328,7 @@ func page(now time.Time, d Day) templ.Component {
 
 // deliveryDue says `c`'s Delivery is due today, in its window, linking its Grocery List,
 // and that it isn't marked ordered yet while it is tentative.
-func deliveryDue(c *planning.Cycle) templ.Component {
+func deliveryDue(c *domain.Cycle) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {

@@ -31,12 +31,6 @@ var (
 	ErrOrdered = errors.New("the Delivery is marked ordered")
 )
 
-// Cycle is one of the User's Cycles, by its id.
-type Cycle struct {
-	ID int64
-	domain.Cycle
-}
-
 // Service is the signed-in User's Cycles and planning them. It reads the Profile and the
 // Ingredients through their Services, and starts planning Runs.
 type Service struct {
@@ -57,7 +51,7 @@ func New(pool *pgxpool.Pool, c clock.Clock, engine *runs.Engine, prof *profile.S
 
 // Now is the signed-in User's `current` and `upcoming` Cycles at `now`, each nil when
 // they have none.
-func (s *Service) Now(ctx context.Context, now time.Time) (current, upcoming *Cycle, err error) {
+func (s *Service) Now(ctx context.Context, now time.Time) (current, upcoming *domain.Cycle, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
 		current, upcoming, err = loadNow(ctx, tx, now)
 		return err
@@ -190,7 +184,7 @@ func (s *Service) Drop(ctx context.Context, id int64, now time.Time) error {
 
 // Find is the signed-in User's Cycle `id` while it is upcoming or current at `now`; once
 // it has closed, or when they have none, it is ErrNoCycle.
-func (s *Service) Find(ctx context.Context, id int64, now time.Time) (c Cycle, err error) {
+func (s *Service) Find(ctx context.Context, id int64, now time.Time) (c domain.Cycle, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
 		c, err = findOpen(ctx, tx, id, now)
 		return err
@@ -199,19 +193,19 @@ func (s *Service) Find(ctx context.Context, id int64, now time.Time) (c Cycle, e
 }
 
 // findOpen is the Cycle `id` while it is upcoming or current at `now`, else ErrNoCycle.
-func findOpen(ctx context.Context, tx pgx.Tx, id int64, now time.Time) (Cycle, error) {
+func findOpen(ctx context.Context, tx pgx.Tx, id int64, now time.Time) (domain.Cycle, error) {
 	current, upcoming, err := loadNow(ctx, tx, now)
-	for _, open := range []*Cycle{current, upcoming} {
+	for _, open := range []*domain.Cycle{current, upcoming} {
 		if open != nil && open.ID == id {
 			return *open, err
 		}
 	}
-	return Cycle{}, cmp.Or(err, ErrNoCycle)
+	return domain.Cycle{}, cmp.Or(err, ErrNoCycle)
 }
 
 // Upcoming is the signed-in User's Cycle `id` while it is upcoming at `now`; otherwise it
 // is ErrNoCycle.
-func (s *Service) Upcoming(ctx context.Context, id int64, now time.Time) (c Cycle, err error) {
+func (s *Service) Upcoming(ctx context.Context, id int64, now time.Time) (c domain.Cycle, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
 		c, err = findUpcoming(ctx, tx, id, now)
 		return err
@@ -220,13 +214,13 @@ func (s *Service) Upcoming(ctx context.Context, id int64, now time.Time) (c Cycl
 }
 
 // findUpcoming is the Cycle `id` while it is upcoming at `now`, and ErrNoCycle otherwise.
-func findUpcoming(ctx context.Context, tx pgx.Tx, id int64, now time.Time) (Cycle, error) {
+func findUpcoming(ctx context.Context, tx pgx.Tx, id int64, now time.Time) (domain.Cycle, error) {
 	_, upcoming, err := loadNow(ctx, tx, now)
 	if err != nil {
-		return Cycle{}, err
+		return domain.Cycle{}, err
 	}
 	if upcoming == nil || upcoming.ID != id {
-		return Cycle{}, ErrNoCycle
+		return domain.Cycle{}, ErrNoCycle
 	}
 	return *upcoming, nil
 }

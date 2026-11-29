@@ -31,7 +31,7 @@ type cycleKitchen struct {
 
 // kitchenAt is the cycleKitchen of the signed-in User's Cycle `c` at `now`, its forecast
 // at the Slot `first`.
-func (s *Service) kitchenAt(ctx context.Context, c Cycle, first domain.Slot, now time.Time) (k cycleKitchen, err error) {
+func (s *Service) kitchenAt(ctx context.Context, c domain.Cycle, first domain.Slot, now time.Time) (k cycleKitchen, err error) {
 	var t timeline
 	var approved []*storedProposal
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
@@ -98,7 +98,7 @@ func (r resolver) approvedPlan(approved []*storedProposal) domain.Plan {
 // cyclePlan is `c`'s Plan by `times`, what `own`, its approved Plan Proposals oldest
 // first, leave in place, as far as `c` lasts: Until the next Cycle's Delivery arrives.
 // Its freezer splits are those its Delivery is put away by (domain.Delivery.SetsSplits).
-func (r resolver) cyclePlan(c Cycle, own []*storedProposal, times domain.Times) domain.Plan {
+func (r resolver) cyclePlan(c domain.Cycle, own []*storedProposal, times domain.Times) domain.Plan {
 	var plan domain.Plan
 	for _, sp := range own {
 		splits := plan.FreezerSplits
@@ -170,7 +170,7 @@ type Planning struct {
 
 // PlanningOf is how planning the signed-in User's Cycle `c` stands at `now`, its days in
 // `now`'s zone: its Plan as far as `c` lasts, Until the next Cycle's Delivery arrives.
-func (s *Service) PlanningOf(ctx context.Context, c Cycle, now time.Time) (Planning, error) {
+func (s *Service) PlanningOf(ctx context.Context, c domain.Cycle, now time.Time) (Planning, error) {
 	zone := now.Location()
 	id := c.ID
 	var p Planning

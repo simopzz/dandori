@@ -62,7 +62,7 @@ type Day struct {
 	Thaws []domain.Thaw
 	// Due is the upcoming Cycle on its Delivery's day until the Delivery arrives, and
 	// nil otherwise.
-	Due *planning.Cycle
+	Due *domain.Cycle
 	// Assumed is what Dandori assumed since the User last looked.
 	Assumed Assumed
 }
@@ -166,7 +166,7 @@ const openNextDays = 3
 
 // offer is what Today offers at `now` about opening a Cycle, with the User's `current`
 // and `upcoming` Cycles, each nil when they have none.
-func offer(current, upcoming *planning.Cycle, now time.Time) Offer {
+func offer(current, upcoming *domain.Cycle, now time.Time) Offer {
 	switch {
 	case upcoming != nil:
 		return NoOffer
@@ -214,7 +214,7 @@ func (s *Service) At(ctx context.Context, now time.Time) (Day, error) {
 	if d.Filled, d.Thaws, err = s.planning.PlanAt(ctx, now, append([]domain.Slot{d.Slots.First}, d.Slots.Later...)); err != nil {
 		return Day{}, err
 	}
-	for _, c := range []*planning.Cycle{current, upcoming} {
+	for _, c := range []*domain.Cycle{current, upcoming} {
 		if c == nil {
 			continue
 		}

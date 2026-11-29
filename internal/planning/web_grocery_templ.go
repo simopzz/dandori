@@ -38,7 +38,7 @@ func tentativeURL(id int64) templ.SafeURL {
 // arrives after a checkbox kept only in the page, 02 the Staples to check the kitchen
 // still holds, then, until the Delivery arrives, marking it ordered or, once it is,
 // undoing that. While `c` has no Plan, `list` nil, it says to plan it first.
-func groceryPage(now time.Time, c Cycle, list *domain.GroceryList, refusal error) templ.Component {
+func groceryPage(now time.Time, c domain.Cycle, list *domain.GroceryList, refusal error) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -393,7 +393,7 @@ func groceryPage(now time.Time, c Cycle, list *domain.GroceryList, refusal error
 
 // orderForm marks `c`'s Delivery ordered while it is tentative, and undoes that once it
 // is ordered, each with a hint of what it does.
-func orderForm(c Cycle) templ.Component {
+func orderForm(c domain.Cycle) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {

@@ -125,7 +125,7 @@ func planStable(p domain.Profile, library []domain.Recipe, known []domain.Ingred
 // Cycle's, eats from then on, which it replaces, `k`'s Portions naming the Portions
 // without a Slot it puts in Slots, and what the `trailing` seven days before from eat as
 // approved Plans fill them.
-func planPrompt(c Cycle, p domain.Profile, planned []domain.Slot, brief string, notes []string, now time.Time, k cycleKitchen, trailing []domain.Day) string {
+func planPrompt(c domain.Cycle, p domain.Profile, planned []domain.Slot, brief string, notes []string, now time.Time, k cycleKitchen, trailing []domain.Day) string {
 	current, portions := k.plan, k.portions
 	slots, from := c.Slots(p.SlotTimes), planned[0]
 	var b strings.Builder

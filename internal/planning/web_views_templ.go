@@ -28,7 +28,7 @@ type OpenForm struct {
 	Values, Errs map[string]string
 	Refusal      error
 	// Upcoming is the upcoming Cycle while it refuses opening another.
-	Upcoming *Cycle
+	Upcoming *domain.Cycle
 }
 
 // dropSheetID is the id of the sheet asking before dropping the upcoming Cycle.
@@ -47,7 +47,7 @@ func window(ctx context.Context, d domain.Delivery) string {
 // decision or planning was refused, if one was, the Planning Note typed with it, and the
 // Cycles it links, if any, as it stands when the page is shown.
 type cycleView struct {
-	Cycle    *Cycle
+	Cycle    *domain.Cycle
 	Planning Planning
 	Failure  string
 	Refusal  error
@@ -71,7 +71,7 @@ func (v cycleView) droppable() bool {
 // cycleLinks are the User's current and upcoming Cycles, which the Cycle page links while
 // they have both, with how planning the upcoming one stands.
 type cycleLinks struct {
-	Current, Upcoming Cycle
+	Current, Upcoming domain.Cycle
 	Planning          Planning
 }
 
@@ -407,7 +407,7 @@ func planningTag(p Planning) templ.Component {
 }
 
 // dates are `c`'s Delivery's date and its end date, as the Cycle's title shows them.
-func dates(ctx context.Context, c Cycle) string {
+func dates(ctx context.Context, c domain.Cycle) string {
 	return web.Tf(ctx, msgDates, web.ShortDate(ctx, c.Delivery.On), web.ShortDate(ctx, c.Ends))
 }
 
@@ -849,7 +849,7 @@ func beingPlanned(runID int64) templ.Component {
 
 // runAbout is what a planning Run's page tells of its Cycle `c`: a line naming it,
 // linking to the Cycle page, and, after a failed Run, Plan again.
-func runAbout(c Cycle, again bool) templ.Component {
+func runAbout(c domain.Cycle, again bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -1192,7 +1192,7 @@ func checkURL(id int64) templ.SafeURL { return templ.SafeURL(fmt.Sprintf("/plan/
 // checkPage is the Kitchen Check before planning `c`: why planning is refused, if it is,
 // what the kitchen holds today with a Count for each, and one button that confirms it and
 // starts planning.
-func checkPage(now time.Time, c Cycle, contents kitchen.Contents, refusal error) templ.Component {
+func checkPage(now time.Time, c domain.Cycle, contents kitchen.Contents, refusal error) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -1711,7 +1711,7 @@ type planDay struct {
 
 // days are the days of `c` that `p` fills a Slot or prepares food on, in order, each's
 // Slots in the order of the day.
-func days(c Cycle, p Proposal) []planDay {
+func days(c domain.Cycle, p Proposal) []planDay {
 	var out []planDay
 	for on := c.Delivery.On; !on.After(c.Ends); on = on.AddDate(0, 0, 1) {
 		d := planDay{on: on}
@@ -1914,7 +1914,7 @@ func openPage(now time.Time, f OpenForm) templ.Component {
 
 // refusalAlert says why opening a Cycle is refused as a whole, linking to what to do
 // about it, or is nothing.
-func refusalAlert(err error, upcoming *Cycle) templ.Component {
+func refusalAlert(err error, upcoming *domain.Cycle) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -2053,7 +2053,7 @@ func refusalAlert(err error, upcoming *Cycle) templ.Component {
 
 // dropPage is the step asking before dropping `c` as a page of its own, for a browser
 // without htmx.
-func dropPage(now time.Time, c Cycle) templ.Component {
+func dropPage(now time.Time, c domain.Cycle) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -2106,7 +2106,7 @@ func dropPage(now time.Time, c Cycle) templ.Component {
 
 // dropStep asks before dropping `c`, with a link back unless `back` is "", as in
 // its sheet.
-func dropStep(c Cycle, back templ.SafeURL) templ.Component {
+func dropStep(c domain.Cycle, back templ.SafeURL) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {

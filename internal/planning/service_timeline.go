@@ -22,7 +22,7 @@ import (
 // Its readers keep what falls in the time they look at. A User without a Cycle has no
 // more than that: they may have no Profile.
 type timeline struct {
-	cycles    []Cycle
+	cycles    []domain.Cycle
 	kitchen   domain.Kitchen
 	movements []domain.Movement
 	resolver
@@ -66,7 +66,7 @@ func loadTimeline(ctx context.Context, q db.Querier, now time.Time) (t timeline,
 		if err != nil {
 			return t, err
 		}
-		pc := domain.PlannedCycle{ID: c.ID, Cycle: c.Cycle, Plan: t.cyclePlan(c, own, t.kitchen.Times), Planned: len(own) > 0}
+		pc := domain.PlannedCycle{Cycle: c, Plan: t.cyclePlan(c, own, t.kitchen.Times), Planned: len(own) > 0}
 		if c.Delivery.State != domain.Tentative {
 			fixed, err := loadGroceryLines(ctx, q, c.ID)
 			if err != nil {

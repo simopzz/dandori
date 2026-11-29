@@ -30,7 +30,7 @@ func tentativeURL(id int64) templ.SafeURL {
 // arrives after a checkbox kept only in the page, 02 the Staples to check the kitchen
 // still holds, then, until the Delivery arrives, marking it ordered or, once it is,
 // undoing that. While `c` has no Plan, `list` nil, it says to plan it first.
-templ groceryPage(now time.Time, c Cycle, list *domain.GroceryList, refusal error) {
+templ groceryPage(now time.Time, c domain.Cycle, list *domain.GroceryList, refusal error) {
 	{{ arrived := c.Delivery.ArrivedBy(now) }}
 	@web.Layout(web.T(ctx, msgGroceryListTitle), web.PlanTab) {
 		@web.PageHeaderBeside("献立", web.T(ctx, msgGroceryList), dates(ctx, c), now) {
@@ -94,7 +94,7 @@ templ groceryPage(now time.Time, c Cycle, list *domain.GroceryList, refusal erro
 
 // orderForm marks `c`'s Delivery ordered while it is tentative, and undoes that once it
 // is ordered, each with a hint of what it does.
-templ orderForm(c Cycle) {
+templ orderForm(c domain.Cycle) {
 	<div class="section">
 		if c.Delivery.State == domain.Ordered {
 			<form novalidate id="undo-ordered" class="stack" method="post" action={ tentativeURL(c.ID) }>
