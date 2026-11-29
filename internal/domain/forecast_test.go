@@ -4,111 +4,207 @@ import (
 	"reflect"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/simopzz/dandori/internal/domain"
 )
 
-// The kitchen forecast at a Slot is what the kitchen holds now plus what the Plan brings
-// at the Slots still to come before it: Prep Sessions using up stock and preparing
-// Portions, and Portions without a Slot eaten. What the Plan brings before now, or from
-// that Slot on, changes nothing.
-func TestTheKitchenForecastAtASlot(t *testing.T) {
-	now, at := at(3, "08:00"), slot(5, domain.Breakfast)
-	lasagne := func(ids ...int64) []domain.PortionLot {
-		return []domain.PortionLot{{Name: "lasagne", Location: domain.Freezer, IDs: ids}}
+// skyr is an Ingredient kept in the fridge, weighed to the tenth of a gram.
+var skyr = domain.Ingredient{ID: 4, Name: "skyr", Unit: domain.Grams, Usual: domain.Fridge}
+
+// plannedCycle is the Cycle `id` whose Delivery comes on the day of November `on` from
+// `from` to `to` o'clock, in `state`, lasting to the day `ends`, Until `until` when not
+// zero, planning `sessions`.
+func plannedCycle(id int64, on, from, to, ends int, state domain.DeliveryState, until time.Time, sessions ...domain.PrepSession) domain.PlannedCycle {
+	c := domain.Cycle{Delivery: domain.Delivery{On: day(on), From: domain.TimeOfDay(from * 60), To: domain.TimeOfDay(to * 60), State: state}, Ends: day(ends), Until: until}
+	return domain.PlannedCycle{ID: id, Cycle: c, Plan: domain.Plan{PrepSessions: sessions}, Planned: len(sessions) > 0}
+}
+
+// countedOn1 is the Counts on the 1st that the fridge holds `quantity` of each `ings`.
+func countedOn1(quantity float64, ings ...domain.Ingredient) []domain.Movement {
+	var ms []domain.Movement
+	for _, ing := range ings {
+		ms = append(ms, domain.Movement{At: at(1, "10:00"), Key: key(ing, domain.Fridge), Change: grams(quantity), Cause: domain.Counted, Stated: grams(quantity)})
 	}
-	kept := func(portion int64, s domain.Slot) domain.Plan {
-		return domain.Plan{Kept: []domain.Kept{{Portion: portion, At: s}}}
+	return ms
+}
+
+// fridgeLedger is the Ledger of countedOn1.
+func fridgeLedger(quantity float64, ings ...domain.Ingredient) domain.Ledger {
+	return domain.NewLedger(countedOn1(quantity, ings...))
+}
+
+// line is a Grocery List line buying `quantity` of `ing`.
+func line(ing domain.Ingredient, quantity float64) domain.GroceryLine {
+	return domain.GroceryLine{Ingredient: ing, Quantity: grams(quantity)}
+}
+
+// Walking the forecast from Monday to Saturday records what walking it to Wednesday does,
+// then what walking on from there does: how far the kitchen was brought up to now changes
+// nothing it will hold.
+func TestTheKitchenForecastWalksTheSameFromWhereverItWasRecorded(t *testing.T) {
+	tue, thu, fri := slot(3, domain.Lunch), slot(5, domain.Dinner), slot(6, domain.Lunch)
+	k := domain.Kitchen{
+		Ledger: fridgeLedger(500, breast), UpTo: at(2, "10:00"), Times: domain.DefaultSlotTimes,
+		Cycles: []domain.PlannedCycle{
+			plannedCycle(1, 2, 8, 9, 4, domain.Arrived, at(5, "19:00"), session(11, tue, breast, 300, planned(1, domain.Fridge, &thu))),
+			plannedCycle(2, 5, 18, 19, 8, domain.Tentative, time.Time{}, session(21, fri, breast, 600, planned(2, domain.Fridge, nil))),
+		},
 	}
-	eats := func(s domain.Slot) domain.PlannedPortion {
-		return domain.PlannedPortion{Location: domain.Fridge, EatAt: &s}
+	whole := domain.Forecast(k).Through(at(7, "21:00"))
+
+	first := domain.Forecast(k).Through(at(4, "21:00"))
+	k.Ledger, k.UpTo = domain.NewLedger(slices.Concat(countedOn1(500, breast), first.Written)), at(4, "21:00")
+	k.MadeFrom = map[int64]int64{}
+	for _, p := range first.Made {
+		k.MadeFrom[p.Planned] = domain.PlannedID(p.Planned)
 	}
-	// chiliIn is the Portions of chili prepared in `location`, by PlannedID.
-	chiliIn := func(location domain.StorageLocation, ids ...int64) domain.PortionLot {
-		return domain.PortionLot{Name: "Chili", Location: location, Nutrition: chili.NutritionPerPortion().Nutrition, IDs: ids}
+	rest := domain.Forecast(k).Through(at(7, "21:00"))
+
+	if got := slices.Concat(first.Written, rest.Written); !reflect.DeepEqual(got, whole.Written) {
+		t.Errorf("Through(Wednesday) then on = %+v,\nwant %+v", got, whole.Written)
 	}
-	// sets is a Prep Session at kind on day setting out quantity of ing, eaten there.
-	sets := func(day int, kind domain.SlotKind, ing domain.Ingredient, quantity float64) domain.Plan {
-		ps := setsOut(day, ing, quantity)
-		ps.At, ps.Portions = slot(day, kind), []domain.PlannedPortion{eats(slot(day, kind))}
-		return domain.Plan{PrepSessions: []domain.PrepSession{ps}}
+	if got := slices.Concat(first.Arrivals, rest.Arrivals); !reflect.DeepEqual(got, whole.Arrivals) {
+		t.Errorf("arrivals = %+v, want %+v", got, whole.Arrivals)
 	}
-	cooks := domain.Plan{PrepSessions: []domain.PrepSession{{At: slot(4, domain.Dinner), Recipe: &chili, Size: 1, Portions: []domain.PlannedPortion{
-		{ID: 1, Location: domain.Fridge, EatAt: in(slot(4, domain.Dinner))}, {ID: 2, Location: domain.Fridge, EatAt: in(slot(5, domain.Dinner))}, {ID: 3, Location: domain.Freezer},
-	}}}}
-	// cooksEarlier prepares at lunch instead, and puts its frozen Portion at the snack.
-	cooksEarlier := domain.Plan{PrepSessions: slices.Clone(cooks.PrepSessions), Kept: []domain.Kept{{Portion: domain.PlannedID(3), At: slot(4, domain.Snack)}}}
-	cooksEarlier.PrepSessions[0].At = slot(4, domain.Lunch)
-	tests := []struct {
-		name  string
-		plan  domain.Plan
-		stock map[domain.StockKey]domain.Quantity
-		want  domain.Forecast
-	}{
-		{"no Plan: what the kitchen holds now", domain.Plan{}, stock(500, 400, 0),
-			domain.Forecast{Stock: stock(500, 400, 0), Lots: lasagne(7, 8, 9)}},
-		{"a Prep Session to come uses up stock outside the freezer", sets(4, domain.Dinner, breast, 300), stock(500, 400, 0),
-			domain.Forecast{Stock: stock(200, 400, 0), Lots: lasagne(7, 8, 9)}},
-		{"then what the freezer holds", sets(4, domain.Dinner, breast, 600), stock(500, 400, 0),
-			domain.Forecast{Stock: stock(0, 300, 0), Lots: lasagne(7, 8, 9)}},
-		{"and never below nothing", sets(4, domain.Dinner, breast, 1000), stock(500, 400, 0),
-			domain.Forecast{Stock: stock(0, 0, 0), Lots: lasagne(7, 8, 9)}},
-		{"a Prep Session already past changes nothing", sets(3, domain.Breakfast, breast, 300), stock(500, 400, 0),
-			domain.Forecast{Stock: stock(500, 400, 0), Lots: lasagne(7, 8, 9)}},
-		{"nor one at the Slot itself", sets(5, domain.Breakfast, breast, 300), stock(500, 400, 0),
-			domain.Forecast{Stock: stock(500, 400, 0), Lots: lasagne(7, 8, 9)}},
-		{"its Portions not eaten before the Slot are left without one, by PlannedID", cooks, nil,
-			domain.Forecast{Lots: append(lasagne(7, 8, 9), chiliIn(domain.Fridge, -2), chiliIn(domain.Freezer, -3))}},
-		{"one it puts in a Slot before the Slot is gone", cooksEarlier, nil,
-			domain.Forecast{Lots: append(lasagne(7, 8, 9), chiliIn(domain.Fridge, -2))}},
-		{"a Portion without a Slot eaten before the Slot is gone", kept(8, slot(4, domain.Lunch)), nil,
-			domain.Forecast{Lots: lasagne(7, 9)}},
-		{"one eaten from the Slot on is left", kept(8, slot(5, domain.Lunch)), nil,
-			domain.Forecast{Lots: lasagne(7, 8, 9)}},
-		{"one eaten already is as the kitchen holds it", kept(8, slot(2, domain.Lunch)), nil,
-			domain.Forecast{Lots: lasagne(7, 8, 9)}},
-		{"a lot all eaten is none", domain.Plan{Kept: []domain.Kept{{Portion: 7, At: slot(3, domain.Lunch)}, {Portion: 8, At: slot(3, domain.Dinner)}, {Portion: 9, At: slot(4, domain.Lunch)}}}, nil,
-			domain.Forecast{}},
+	if want := []domain.Arriving{{Cycle: 2, Lines: []domain.GroceryLine{line(breast, 400)}}}; !reflect.DeepEqual(whole.Arrivals, want) {
+		t.Errorf("Thursday's tentative Delivery brings %+v, want %+v: 600 g less the 200 g Tuesday leaves", whole.Arrivals, want)
 	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			got := tt.plan.Forecast(tt.stock, lasagne(7, 8, 9), domain.DefaultSlotTimes, now, at)
-			if !reflect.DeepEqual(got, tt.want) {
-				t.Errorf("Forecast() = %+v, want %+v", got, tt.want)
+}
+
+// A Cycle's own tentative Delivery brings nothing to its own forecast: its Grocery List
+// is what its Plan needs beyond what the kitchen holds as it arrives, and its first Slot
+// holds no more than that. The next Cycle's list counts what the earlier tentative
+// Delivery brings: Thursday buys 51 g of skyr for the 50.5 g it needs, so Monday's 100.5
+// g needs 100 g.
+func TestATentativeDeliveryBringsItsGroceryListToTheCyclesAfterIt(t *testing.T) {
+	fri, tue := slot(6, domain.Lunch), slot(10, domain.Lunch)
+	k := domain.Kitchen{
+		Ledger: fridgeLedger(200, breast), UpTo: at(2, "10:00"), Times: domain.DefaultSlotTimes,
+		Cycles: []domain.PlannedCycle{
+			plannedCycle(2, 5, 18, 19, 8, domain.Tentative, at(9, "19:00"),
+				session(21, fri, breast, 600, planned(2, domain.Fridge, nil)), session(22, fri, skyr, 50.5, planned(3, domain.Fridge, nil))),
+			plannedCycle(3, 9, 18, 19, 12, domain.Tentative, time.Time{}, session(31, tue, skyr, 100.5, planned(4, domain.Fridge, nil))),
+		},
+	}
+	f := domain.Forecast(k)
+	if got, want := f.Cycle(2).List.Lines, []domain.GroceryLine{line(breast, 400), line(skyr, 51)}; !reflect.DeepEqual(got, want) {
+		t.Errorf("Thursday's list = %+v, want %+v", got, want)
+	}
+	held, _ := f.AtSlot(slot(5, domain.Dinner))
+	if got := held[key(breast, domain.Fridge)]; got != grams(200) {
+		t.Errorf("Thursday's first Slot holds %v of chicken breast, want 200 g: its own tentative Delivery brings nothing", got.Number())
+	}
+	if got, want := f.Cycle(3).List.Lines, []domain.GroceryLine{line(skyr, 100)}; !reflect.DeepEqual(got, want) {
+		t.Errorf("Monday's list = %+v, want %+v: the half gram left from Thursday's counts", got, want)
+	}
+}
+
+// An ordered Delivery brings its fixed lines, put away by its Plan's freezer splits, to
+// its own forecast too.
+func TestAnOrderedDeliveryBringsItsFixedLines(t *testing.T) {
+	c := plannedCycle(2, 5, 18, 19, 8, domain.Ordered, time.Time{}, session(21, slot(6, domain.Lunch), breast, 600, planned(2, domain.Fridge, nil)))
+	c.Fixed = []domain.GroceryLine{line(breast, 400), line(peas, 200)}
+	c.Plan.FreezerSplits = []domain.RecipeIngredient{{Ingredient: breast, Quantity: grams(300)}}
+	f := domain.Forecast(domain.Kitchen{Ledger: fridgeLedger(100, breast), UpTo: at(2, "10:00"), Times: domain.DefaultSlotTimes, Cycles: []domain.PlannedCycle{c}})
+	got := f.Cycle(2)
+	if !reflect.DeepEqual(got.List.Lines, c.Fixed) {
+		t.Errorf("List = %+v, want the fixed lines %+v", got.List.Lines, c.Fixed)
+	}
+	wantPut := []domain.PutAwayLine{
+		{GroceryLine: line(breast, 100), Location: domain.Fridge},
+		{GroceryLine: line(breast, 300), Location: domain.Freezer},
+		{GroceryLine: line(peas, 200), Location: domain.Freezer},
+	}
+	if !reflect.DeepEqual(got.Put, wantPut) {
+		t.Errorf("Put = %+v, want %+v", got.Put, wantPut)
+	}
+	held, _ := f.AtSlot(slot(5, domain.Dinner))
+	if want := stock(200, 300, 200); !reflect.DeepEqual(held, want) {
+		t.Errorf("AtSlot() = %+v, want %+v", held, want)
+	}
+}
+
+// The evening before Thursday's lunch thaws the frozen chicken breast it needs unless an
+// ordered Delivery due before that lunch brings it fresh. A tentative one isn't held:
+// tonight can't know what it will bring.
+func TestAnEveningThawHoldsOnlyAnOrderedDeliveryDueAfterIt(t *testing.T) {
+	lunch := slot(5, domain.Lunch)
+	for _, tt := range []struct {
+		state  domain.DeliveryState
+		thawed bool
+	}{{domain.Ordered, false}, {domain.Tentative, true}} {
+		t.Run(string(tt.state), func(t *testing.T) {
+			c := plannedCycle(2, 5, 9, 10, 8, tt.state, time.Time{}, session(21, lunch, breast, 500, planned(2, domain.Fridge, nil)))
+			if tt.state == domain.Ordered {
+				c.Fixed = []domain.GroceryLine{line(breast, 500)}
+			}
+			frozen := domain.NewLedger([]domain.Movement{{At: at(1, "10:00"), Key: key(breast, domain.Freezer), Change: grams(300), Cause: domain.Counted, Stated: grams(300)}})
+			w := domain.Forecast(domain.Kitchen{Ledger: frozen, UpTo: at(2, "10:00"), Times: domain.DefaultSlotTimes, Known: []domain.Ingredient{breast}, Cycles: []domain.PlannedCycle{c}}).Through(at(4, "21:00"))
+			var want []domain.Thaw
+			if tt.thawed {
+				want = []domain.Thaw{domain.StockThaw(lunch, 21, breast, grams(300))}
+			}
+			if got := w.Thaws(day(4)); !reflect.DeepEqual(got, want) {
+				t.Errorf("Thaws(Wednesday) = %+v, want %+v", got, want)
 			}
 		})
 	}
 }
 
-// The kitchen forecast at an upcoming Cycle's first Slot adds its fixed Grocery List, put
-// away, once its Delivery is ordered: 400 g of chicken breast, 300 g of it split to the
-// freezer, and 200 g of frozen peas. While it is tentative it adds nothing: what's
-// missing is what the list buys.
-func TestTheKitchenForecastWithAnOrderedDelivery(t *testing.T) {
-	lines := []domain.GroceryLine{{Ingredient: breast, Quantity: grams(400)}, {Ingredient: peas, Quantity: grams(200)}}
-	splits := []domain.RecipeIngredient{{Ingredient: breast, Quantity: grams(300)}}
-	f := domain.Forecast{Stock: stock(100, 0, 50)}
+// The forecast at a Slot is what the kitchen holds as it comes: the Prep Sessions before
+// it, from how far the kitchen was brought up to now, have used up their stock and
+// prepared their Portions, held as Portion Lots by PlannedID until eaten, and the
+// Portions without a Slot it puts in Slots before it are eaten. Nothing at the Slot
+// itself has happened.
+func TestTheKitchenForecastAtASlot(t *testing.T) {
+	at5 := slot(5, domain.Breakfast)
+	lasagne := func(ids ...int64) domain.PortionLot {
+		return domain.PortionLot{Name: "lasagne", Location: domain.Freezer, IDs: ids}
+	}
+	breastLot := func(location domain.StorageLocation, ids ...int64) domain.PortionLot {
+		return domain.PortionLot{Name: "chicken breast", Location: location, IDs: ids}
+	}
 	tests := []struct {
 		name  string
-		state domain.DeliveryState
-		want  domain.Forecast
+		plan  domain.Plan
+		stock domain.Quantity
+		lots  []domain.PortionLot
 	}{
-		{"tentative: nothing arrives yet", domain.Tentative, domain.Forecast{Stock: stock(100, 0, 50)}},
-		{"ordered: the fixed lines, put away", domain.Ordered, domain.Forecast{Stock: stock(200, 300, 250), Arriving: []domain.PutAwayLine{
-			{GroceryLine: domain.GroceryLine{Ingredient: breast, Quantity: grams(100)}, Location: domain.Fridge},
-			{GroceryLine: domain.GroceryLine{Ingredient: breast, Quantity: grams(300)}, Location: domain.Freezer},
-			{GroceryLine: domain.GroceryLine{Ingredient: peas, Quantity: grams(200)}, Location: domain.Freezer},
-		}}},
+		{"no Plan: what the kitchen holds now", domain.Plan{}, grams(500), []domain.PortionLot{lasagne(7, 8, 9)}},
+		{"a Prep Session to come uses up its stock", domain.Plan{PrepSessions: []domain.PrepSession{session(1, slot(4, domain.Dinner), breast, 300, planned(1, domain.Fridge, in(slot(4, domain.Dinner))))}},
+			grams(200), []domain.PortionLot{lasagne(7, 8, 9)}},
+		{"and never below nothing", domain.Plan{PrepSessions: []domain.PrepSession{session(1, slot(4, domain.Dinner), breast, 900, planned(1, domain.Fridge, in(slot(4, domain.Dinner))))}},
+			0, []domain.PortionLot{lasagne(7, 8, 9)}},
+		{"one before the kitchen was brought up to now changes nothing", domain.Plan{PrepSessions: []domain.PrepSession{session(1, slot(3, domain.Breakfast), breast, 300, planned(1, domain.Fridge, nil))}},
+			grams(500), []domain.PortionLot{lasagne(7, 8, 9)}},
+		{"nor its own Prep Session", domain.Plan{PrepSessions: []domain.PrepSession{session(1, at5, breast, 300, planned(1, domain.Fridge, nil))}},
+			grams(500), []domain.PortionLot{lasagne(7, 8, 9)}},
+		{"its Portions not eaten before the Slot are held, by PlannedID", domain.Plan{PrepSessions: []domain.PrepSession{session(1, slot(4, domain.Dinner), breast, 100,
+			planned(1, domain.Fridge, in(slot(4, domain.Dinner))), planned(2, domain.Fridge, in(slot(5, domain.Dinner))), planned(3, domain.Freezer, nil))}},
+			grams(200), []domain.PortionLot{breastLot(domain.Fridge, -2), breastLot(domain.Freezer, -3), lasagne(7, 8, 9)}},
+		{"a Portion without a Slot eaten before the Slot is gone", domain.Plan{Kept: []domain.Kept{{Portion: 8, At: slot(4, domain.Lunch)}}},
+			grams(500), []domain.PortionLot{lasagne(7, 9)}},
+		{"one eaten at the Slot is left, thawed for it the evening before", domain.Plan{Kept: []domain.Kept{{Portion: 8, At: at5}}},
+			grams(500), []domain.PortionLot{{Name: "lasagne", Location: domain.Fridge, IDs: []int64{8}}, lasagne(7, 9)}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := f.WithOrdered(domain.Delivery{State: tt.state}, lines, splits)
-			if !reflect.DeepEqual(got, tt.want) {
-				t.Errorf("WithOrdered() = %+v, want %+v", got, tt.want)
+			ms := countedOn1(500, breast)
+			ms = append(ms, domain.NewLedger(ms).AddPortions(at(1, "11:00"), domain.Freezer, []int64{7, 8, 9}, ""))
+			c := plannedCycle(1, 2, 8, 9, 8, domain.Arrived, time.Time{})
+			c.Plan = tt.plan
+			f := domain.Forecast(domain.Kitchen{
+				Ledger: domain.NewLedger(ms), UpTo: at(3, "10:00"), Times: domain.DefaultSlotTimes, Cycles: []domain.PlannedCycle{c},
+				Portions: []domain.Portion{{ID: 7, Name: "lasagne"}, {ID: 8, Name: "lasagne"}, {ID: 9, Name: "lasagne"}},
+			})
+			stock, lots := f.AtSlot(at5)
+			if got := stock[key(breast, domain.Fridge)]; got != tt.stock {
+				t.Errorf("AtSlot() holds %v g of chicken breast, want %v", got.Number(), tt.stock.Number())
+			}
+			if !reflect.DeepEqual(lots, tt.lots) {
+				t.Errorf("AtSlot() lots = %+v, want %+v", lots, tt.lots)
 			}
 		})
-	}
-	if want := stock(100, 0, 50); !reflect.DeepEqual(f.Stock, want) {
-		t.Errorf("WithOrdered() changed the forecast it was given: %+v, want %+v", f.Stock, want)
 	}
 }

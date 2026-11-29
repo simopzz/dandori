@@ -18,10 +18,11 @@ type GroceryLine struct {
 	Quantity   Quantity
 }
 
-// GroceryList is the Grocery List of `p` against `stock`, the kitchen forecast at its
-// first Slot: what its Prep Sessions need of each Ingredient minus what `stock` holds of
-// it in every Storage Location, rounded up to a whole unit, listed only above zero, in
-// name order. A Staple is never a line: those `p` uses are named apart, in name order.
+// GroceryList is the Grocery List of `p` against `stock`, the Kitchen Forecast as its
+// Delivery arrives: what its Prep Sessions need of each Ingredient minus what `stock`
+// holds of it in every Storage Location, rounded up to a whole unit, listed only above
+// zero, in name order. A Staple is never a line: those `p` uses are named apart, in
+// name order.
 func (p Plan) GroceryList(stock map[StockKey]Quantity) GroceryList {
 	var list GroceryList
 	need := map[int64]Quantity{}

@@ -95,6 +95,7 @@ func loadMovements(ctx context.Context, q db.Querier, where string, args ...any)
 	rows, err := q.Query(ctx, `
 		SELECT happened_at, coalesce(ingredient_id, 0), storage_location, coalesce(moved_to, ''), change,
 			cause_kind, coalesce(believed, 0), coalesce(stated, 0), coalesce(note, ''),
+			coalesce(cause_ref, 0), slot_on, coalesce(slot_kind, ''),
 			ARRAY(SELECT portion_id FROM movement_portion WHERE movement_id = movement.id ORDER BY portion_id)
 		FROM movement WHERE `+where+` ORDER BY happened_at, id`, args...)
 	if err != nil {
@@ -102,15 +103,21 @@ func loadMovements(ctx context.Context, q db.Querier, where string, args ...any)
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (domain.Movement, error) {
 		var (
-			m                   domain.Movement
-			location, to, cause string
-			change, believed    float64
-			stated              float64
+			m                         domain.Movement
+			location, to, cause, kind string
+			change, believed          float64
+			stated                    float64
+			on                        *time.Time
 		)
-		err := row.Scan(&m.At, &m.Key.Ingredient, &location, &to, &change, &cause, &believed, &stated, &m.Note, &m.Portions)
+		err := row.Scan(&m.At, &m.Key.Ingredient, &location, &to, &change, &cause, &believed, &stated, &m.Note, &m.PrepSession, &on, &kind, &m.Portions)
 		m.Key.Location, m.To = domain.StorageLocation(location), domain.StorageLocation(to)
 		m.Change, m.Cause = domain.QuantityOf(change), domain.Cause(cause)
 		m.Believed, m.Stated = domain.QuantityOf(believed), domain.QuantityOf(stated)
+		if on != nil {
+			// shortcut: its day at midnight in UTC, there being no zone here; only its
+			// date and kind are read. Worth a zone if a reader compares it with a time.
+			m.Slot = domain.Slot{On: *on, Kind: domain.SlotKind(kind)}
+		}
 		return m, err
 	})
 }
@@ -266,12 +273,6 @@ func WithMovements(ctx context.Context, q db.Querier) (map[int64]bool, error) {
 		with[id] = true
 	}
 	return with, err
-}
-
-// LoadThawed is the signed-in User's thawed Movements from `since` on, in the order they
-// happened, each with the Slot it is for, its day in `loc`.
-func LoadThawed(ctx context.Context, q db.Querier, since time.Time, loc *time.Location) ([]domain.Movement, error) {
-	return loadAssumed(ctx, q, loc, `cause_kind = $1 AND happened_at >= $2`, string(domain.Thawed), since)
 }
 
 // LoadAssumed is the signed-in User's Movements assumed at a Slot after `since` and up to

@@ -13,7 +13,7 @@ var (
 	salt  = domain.Ingredient{ID: 12, Name: "salt", Unit: domain.Grams, Usual: domain.Pantry, Staple: true}
 )
 
-// The Grocery List of a Plan against the kitchen forecast is, per Ingredient, what its
+// The Grocery List of a Plan against the Kitchen Forecast is, per Ingredient, what its
 // Prep Sessions need minus what the forecast holds of it in every Storage Location,
 // freezer included, listed only above zero, in name order, rounded up to whole units.
 // Staples are never lines: those the Plan uses are named apart, once each.

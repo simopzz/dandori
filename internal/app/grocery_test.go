@@ -80,9 +80,9 @@ func sundayAfterFriday(t *testing.T, size float64) *apptest.Scenario {
 }
 
 // An upcoming Cycle planned and approved links its Grocery List from the Cycle page: what
-// its Plan needs beyond the kitchen forecast at its first Slot, once the current Cycle's
-// Plan has used up its own, with the Staples it uses to check apart. Sunday's 450 g of
-// rice less the 425 g Friday leaves is 25 g.
+// its Plan needs beyond the Kitchen Forecast as its Delivery arrives, once the current
+// Cycle's Plan has used up its own, with the Staples it uses to check apart. Sunday's 450
+// g of rice less the 425 g Friday leaves is 25 g.
 func TestAPlannedCyclesGroceryList(t *testing.T) {
 	s := sundayAfterFriday(t, 1.5)
 	s.Follows("Grocery List")

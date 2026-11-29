@@ -11,59 +11,48 @@ import (
 	"github.com/simopzz/dandori/internal/db"
 	"github.com/simopzz/dandori/internal/domain"
 	"github.com/simopzz/dandori/internal/ingredients"
-	"github.com/simopzz/dandori/internal/kitchen"
 	"github.com/simopzz/dandori/internal/ledger"
 	"github.com/simopzz/dandori/internal/recipes"
 	"github.com/simopzz/dandori/internal/runs"
 )
 
-// cycleKitchen is what planning a Cycle, or shopping for it, reads of the kitchen at a
-// Slot: the Recipe Library and the known Ingredients, what the kitchen holds and its
-// Portions, what every approved Plan Proposal plans together, the Cycle's own Plan,
-// whether it has one, its Grocery List's lines once fixed, in name order, and the kitchen
-// forecast at that Slot.
+// cycleKitchen is what planning a Cycle reads of the kitchen at a Slot: the resolver of
+// its Plans, the Portions, what every approved Plan Proposal plans together, the Cycle's
+// own Plan, what its Delivery brings once ordered, put away, and the Kitchen Forecast at
+// that Slot (domain.KitchenForecast.AtSlot): its stock and its Portion Lots.
 type cycleKitchen struct {
 	resolver
-	held           kitchen.Contents
 	portions       []domain.Portion
 	standing, plan domain.Plan
-	planned        bool
-	fixed          []domain.GroceryLine
-	forecast       domain.Forecast
+	arriving       []domain.PutAwayLine
+	stock          map[domain.StockKey]domain.Quantity
+	lots           []domain.PortionLot
 }
 
-// kitchenAt is the cycleKitchen of the signed-in User's Cycle `c` at `now` by `times`,
-// its forecast at the Slot `first`, once the approved Prep Sessions before it have used
-// up theirs and an ordered Delivery of `c`'s has brought its fixed lines.
-func (s *Service) kitchenAt(ctx context.Context, c Cycle, first domain.Slot, times domain.Times, now time.Time) (k cycleKitchen, err error) {
-	if k.held, err = s.kitchen.Contents(ctx, now); err != nil {
-		return k, err
-	}
-	var approved, own []*storedProposal
-	var lines map[int64]domain.Quantity
+// kitchenAt is the cycleKitchen of the signed-in User's Cycle `c` at `now`, its forecast
+// at the Slot `first`.
+func (s *Service) kitchenAt(ctx context.Context, c Cycle, first domain.Slot, now time.Time) (k cycleKitchen, err error) {
+	var t timeline
+	var approved []*storedProposal
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
-		if k.resolver, err = loadResolver(ctx, tx); err != nil {
+		if t, err = loadTimeline(ctx, tx, now); err != nil {
 			return err
 		}
-		if approved, err = loadApproved(ctx, tx, first.On.AddDate(0, 0, -7), now.Location()); err != nil {
-			return err
-		}
-		if own, err = loadPlanOf(ctx, tx, c.ID, now.Location()); err != nil {
-			return err
-		}
-		if lines, err = loadGroceryLines(ctx, tx, c.ID); err != nil {
-			return err
-		}
-		k.portions, err = ledger.LoadPortions(ctx, tx)
+		approved, err = loadApproved(ctx, tx, first.On.AddDate(0, 0, -7), now.Location())
 		return err
 	})
 	if err != nil {
 		return k, err
 	}
-	k.fixed = groceryLinesOf(k.known, lines)
+	k.resolver, k.portions = t.resolver, t.portions
 	k.standing = k.approvedPlan(approved)
-	k.plan, k.planned = k.cyclePlan(c, own, times), len(own) > 0
-	k.forecast = k.standing.Forecast(stockOf(k.held.Held), k.held.Portions, times, now, first).WithOrdered(c.Delivery, k.fixed, k.plan.FreezerSplits)
+	f := t.forecast()
+	fc := f.Cycle(c.ID)
+	k.plan = fc.Plan
+	if c.Delivery.State == domain.Ordered {
+		k.arriving = fc.Put
+	}
+	k.stock, k.lots = f.AtSlot(first)
 	return k, nil
 }
 
@@ -123,15 +112,6 @@ func (r resolver) cyclePlan(c Cycle, own []*storedProposal, times domain.Times) 
 		plan = plan.Until(c.Until, times)
 	}
 	return plan
-}
-
-// stockOf is what `held` holds of each Stock Item.
-func stockOf(held []kitchen.Held) map[domain.StockKey]domain.Quantity {
-	stock := map[domain.StockKey]domain.Quantity{}
-	for _, h := range held {
-		stock[domain.StockKey{Ingredient: h.Ingredient.ID, Location: h.Location}] = h.Item.Held
-	}
-	return stock
 }
 
 // PortionSlots is the time of the Slot after `now` each Portion the signed-in User's

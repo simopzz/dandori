@@ -13,6 +13,9 @@ type Arrival struct {
 	At      time.Time
 	Put     []PutAwayLine
 	Ordered bool
+	// arrive, when set, is what it puts away instead of Put, given the stock the kitchen
+	// holds as it arrives: a tentative Delivery's Grocery List as it stands then.
+	arrive func(stock map[StockKey]Quantity) []PutAwayLine
 }
 
 // PreparedPortion is a Portion a Prep Session prepares from its Planned Portion Planned,
@@ -54,6 +57,14 @@ type happening struct {
 // `to` doesn't happen: an evening's thaw counts it held. Each Movement is dated at its
 // time, or the latest Movement's if that is later (WriteAt).
 func (l Ledger) UpToNow(p Plan, madeFrom map[int64]int64, arrivals []Arrival, times Times, from, to time.Time) (written []Movement, made []PreparedPortion) {
+	w := l.walk(p, madeFrom, arrivals, times, from, to)
+	return w.Written, w.Made
+}
+
+// walk is UpToNow, with the Ledger it leaves and where each Prep Session it walks takes
+// its Ingredients from (TakesFrom), by the Prep Session's id.
+func (l Ledger) walk(p Plan, madeFrom map[int64]int64, arrivals []Arrival, times Times, from, to time.Time) (w Walked) {
+	w.takes = map[int64]map[int64][]StorageLocation{}
 	in := func(s Slot) bool { t := s.At(times); return t.After(from) && !t.After(to) }
 	var happenings []happening
 	for _, a := range arrivals {
@@ -98,8 +109,13 @@ func (l Ledger) UpToNow(p Plan, madeFrom map[int64]int64, arrivals []Arrival, ti
 		var ms []Movement
 		switch e.step {
 		case arrives:
-			ms = l.Deliver(e.at, e.arrival.Put)
+			put := e.arrival.Put
+			if e.arrival.arrive != nil {
+				put = e.arrival.arrive(l.stock(l.WriteAt(e.at)))
+			}
+			ms = l.Deliver(e.at, put)
 		case usesUp:
+			w.takes[e.session.ID] = l.TakesFrom(l.WriteAt(e.at), []PrepSession{e.session})[0]
 			ms = l.usesUp(e.at, e.session)
 		case prepares:
 			var portions []PreparedPortion
@@ -107,16 +123,17 @@ func (l Ledger) UpToNow(p Plan, madeFrom map[int64]int64, arrivals []Arrival, ti
 			for _, pp := range portions {
 				prepared[pp.Planned] = PlannedID(pp.Planned)
 			}
-			made = append(made, portions...)
+			w.Made = append(w.Made, portions...)
 		case eats:
 			ms = l.eats(e.at, p, e.slot, prepared)
 		case thaws:
 			ms = l.thaw(e.at, p, e.day, arrivals, prepared, times)
 		}
 		l = l.with(ms)
-		written = append(written, ms...)
+		w.Written = append(w.Written, ms...)
 	}
-	return written, made
+	w.ledger = l
+	return w
 }
 
 // thaw is the Movements, written at `now`, of the evening's thaw into the fridge for the

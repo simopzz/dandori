@@ -13,7 +13,6 @@ import (
 
 	"github.com/simopzz/dandori/internal/agent"
 	"github.com/simopzz/dandori/internal/domain"
-	"github.com/simopzz/dandori/internal/kitchen"
 	"github.com/simopzz/dandori/internal/recipes"
 	"github.com/simopzz/dandori/internal/runs"
 )
@@ -120,13 +119,14 @@ func planStable(p domain.Profile, library []domain.Recipe, known []domain.Ingred
 
 // planPrompt is what a planning Run of `c`'s Slots `planned`, from the first on, is told
 // after its stable block: the Cycle and its Slots, today, the User's Language, the
-// Planning Brief or its low-care default, the Planning Notes newest first, the kitchen
-// forecast `f` at the first of the Stock Items `held` at `now`, the Portions without a
-// Slot being those it may put in Slots, what an ordered Delivery brings, that a current
-// Cycle gets no more, what `current`, the Cycle's Plan, eats from then on, which it
-// replaces, `portions` naming the Portions without a Slot it puts in Slots, and what the
-// `trailing` seven days before from eat as approved Plans fill them.
-func planPrompt(c Cycle, p domain.Profile, planned []domain.Slot, brief string, notes []string, now time.Time, held []kitchen.Held, f domain.Forecast, current domain.Plan, portions []domain.Portion, trailing []domain.Day) string {
+// Planning Brief or its low-care default, the Planning Notes newest first, the Kitchen
+// Forecast at the first, `k`, its Portion Lots being those it may put in Slots, what an
+// ordered Delivery brings, that a current Cycle gets no more, what `k`'s Plan, the
+// Cycle's, eats from then on, which it replaces, `k`'s Portions naming the Portions
+// without a Slot it puts in Slots, and what the `trailing` seven days before from eat as
+// approved Plans fill them.
+func planPrompt(c Cycle, p domain.Profile, planned []domain.Slot, brief string, notes []string, now time.Time, k cycleKitchen, trailing []domain.Day) string {
+	current, portions := k.plan, k.portions
 	slots, from := c.Slots(p.SlotTimes), planned[0]
 	var b strings.Builder
 	fmt.Fprintf(&b, "Plan the Cycle whose Delivery comes on %s, %s to %s, ending on %s.\n",
@@ -144,38 +144,40 @@ func planPrompt(c Cycle, p domain.Profile, planned []domain.Slot, brief string, 
 	}
 
 	fmt.Fprintf(&b, "\nWhat the kitchen will hold at %s, the first Slot to plan: what it holds now, as approved Plans leave it by then.\nPortions without a Slot:\n", from)
-	if len(f.Lots) == 0 {
+	if len(k.lots) == 0 {
 		b.WriteString("(none)\n")
 	}
-	for _, lot := range f.Lots {
+	for _, lot := range k.lots {
 		for _, id := range lot.IDs {
 			fmt.Fprintf(&b, "- Portion %d: %s, %s, each %s\n", id, lot.Name, lot.Location, describeNutrition(lot.Nutrition, false, false))
 		}
 	}
 	b.WriteString("Stock Items:\n")
 	arriving := map[domain.StockKey]domain.Quantity{}
-	for _, l := range f.Arriving {
+	for _, l := range k.arriving {
 		arriving[l.Key()] += l.Quantity
 	}
 	told := 0
-	for _, h := range held {
-		key := domain.StockKey{Ingredient: h.Ingredient.ID, Location: h.Location}
-		left := f.Stock[key] - arriving[key]
-		if left <= 0 {
-			continue
+	for _, location := range domain.StorageLocations {
+		for _, ing := range k.known {
+			key := domain.StockKey{Ingredient: ing.ID, Location: location}
+			left := k.stock[key] - arriving[key]
+			if left <= 0 {
+				continue
+			}
+			told++
+			fmt.Fprintf(&b, "- %g %s %s (Ingredient %d), %s\n", left.Number(), ing.Unit, ing.Name, ing.ID, location)
 		}
-		told++
-		fmt.Fprintf(&b, "- %g %s %s (Ingredient %d), %s\n", left.Number(), h.Ingredient.Unit, h.Ingredient.Name, h.Ingredient.ID, h.Location)
 	}
 	if told == 0 {
 		b.WriteString("(none)\n")
 	}
 	if c.Delivery.State == domain.Ordered {
 		b.WriteString("Its Delivery is ordered, so it brings only these, put away where they go, besides the Stock Items above:\n")
-		if len(f.Arriving) == 0 {
+		if len(k.arriving) == 0 {
 			b.WriteString("(nothing)\n")
 		}
-		for _, l := range f.Arriving {
+		for _, l := range k.arriving {
 			fmt.Fprintf(&b, "- %g %s %s (Ingredient %d), %s\n", l.Quantity.Number(), l.Ingredient.Unit, l.Ingredient.Name, l.Ingredient.ID, l.Location)
 		}
 	}
