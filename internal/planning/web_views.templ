@@ -37,7 +37,7 @@ func window(ctx context.Context, d domain.Delivery) string {
 // cycleView is what the Cycle page shows: the Cycle, nil when there's none, upcoming or
 // current, how planning it stands, why its latest planning Run failed, if it did, why a
 // decision or planning was refused, if one was, the Planning Note typed with it, and the
-// Cycles it links, if any.
+// Cycles it links, if any, as it stands when the page is shown.
 type cycleView struct {
 	Cycle    *Cycle
 	Planning Planning
@@ -45,17 +45,18 @@ type cycleView struct {
 	Refusal  error
 	Note     string
 	Links    *cycleLinks
+	now      time.Time
 }
 
 // listed reports whether the Cycle of `v` has a Grocery List: one with a Plan does.
 func (v cycleView) listed() bool { return v.Cycle != nil && v.Planning.Plan != nil }
 
 // upcoming reports whether the Cycle of `v` is upcoming: its Delivery hasn't arrived.
-func (v cycleView) upcoming() bool { return v.Cycle != nil && v.Cycle.Delivery.State != domain.Arrived }
+func (v cycleView) upcoming() bool { return v.Cycle != nil && !v.Cycle.Delivery.ArrivedBy(v.now) }
 
 // droppable reports whether the Cycle of `v` can be dropped: only an upcoming one whose
 // Delivery is tentative can.
-func (v cycleView) droppable() bool { return v.Cycle != nil && v.Cycle.Delivery.State == domain.Tentative }
+func (v cycleView) droppable() bool { return v.upcoming() && v.Cycle.Delivery.State == domain.Tentative }
 
 // cycleLinks are the User's current and upcoming Cycles, which the Cycle page links while
 // they have both, with how planning the upcoming one stands.

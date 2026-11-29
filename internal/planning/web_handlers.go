@@ -132,7 +132,7 @@ func (h Handlers) cycle(w http.ResponseWriter, r *http.Request, status int, id i
 		httpx.ServerError(w, r, h.Log, "load the User's Cycles", err)
 		return
 	}
-	v := cycleView{Cycle: cmp.Or(current, upcoming), Refusal: refusal, Note: r.PostFormValue("note")}
+	v := cycleView{Cycle: cmp.Or(current, upcoming), Refusal: refusal, Note: r.PostFormValue("note"), now: now}
 	switch {
 	case id == 0:
 	case current != nil && current.ID == id:
@@ -144,7 +144,7 @@ func (h Handlers) cycle(w http.ResponseWriter, r *http.Request, status int, id i
 		return
 	}
 	if v.Cycle != nil {
-		if v.Planning, err = h.Service.PlanningOf(ctx, *v.Cycle, now.Location()); err != nil {
+		if v.Planning, err = h.Service.PlanningOf(ctx, *v.Cycle, now); err != nil {
 			httpx.ServerError(w, r, h.Log, "load how planning the Cycle stands", err)
 			return
 		}
@@ -155,7 +155,7 @@ func (h Handlers) cycle(w http.ResponseWriter, r *http.Request, status int, id i
 	if current != nil && upcoming != nil {
 		v.Links = &cycleLinks{Current: *current, Upcoming: *upcoming, Planning: v.Planning}
 		if !v.upcoming() {
-			if v.Links.Planning, err = h.Service.PlanningOf(ctx, *upcoming, now.Location()); err != nil {
+			if v.Links.Planning, err = h.Service.PlanningOf(ctx, *upcoming, now); err != nil {
 				httpx.ServerError(w, r, h.Log, "load how planning the upcoming Cycle stands", err)
 				return
 			}

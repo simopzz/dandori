@@ -181,7 +181,7 @@ func planPrompt(c Cycle, p domain.Profile, planned []domain.Slot, brief string, 
 			fmt.Fprintf(&b, "- %g %s %s (Ingredient %d), %s\n", l.Quantity.Number(), l.Ingredient.Unit, l.Ingredient.Name, l.Ingredient.ID, l.Location)
 		}
 	}
-	if !c.Delivery.Arrives().After(now) {
+	if c.Delivery.ArrivedBy(now) {
 		b.WriteString("This Cycle is current: its Delivery has arrived and none comes before it ends, so no Prep Session may need more of an Ingredient than the kitchen will hold then, Staples aside, which it always holds. Its Delivery is put away too, so name no freezer split.\n")
 	}
 	if eats := eatenFrom(current, planned, portions); len(eats) > 0 {

@@ -92,6 +92,38 @@ func TestTheDeliveryIsPutAwayWhenItArrives(t *testing.T) {
 	s.Sees("01 To buy yogurt 150 g")
 }
 
+// A Delivery has arrived once its window has ended, by the clock, even before it is put
+// away: its Cycle and Grocery List say it was delivered, and marking it ordered is
+// refused, saying why.
+func TestADeliveryHasArrivedByTheClockBeforeItIsPutAway(t *testing.T) {
+	s := plannerWithKitchen(t, "ada@example.com")
+	plansFridaySplitting(t, s)
+	s.Follows("Grocery List")
+	mark := apptest.Form(t, s.Page().Body, "mark-ordered")
+
+	// Stands in for a Delivery not put away yet: its stored state stays as it was, though
+	// the kitchen is brought up to now.
+	s.Exec(t, `
+		CREATE FUNCTION keep_from_put_away() RETURNS trigger LANGUAGE plpgsql AS $$
+		BEGIN
+			RETURN NULL;
+		END $$;
+		CREATE TRIGGER keep_from_put_away BEFORE UPDATE ON cycle FOR EACH ROW
+			WHEN (OLD.put_away_at IS NULL AND NEW.put_away_at IS NOT NULL) EXECUTE FUNCTION keep_from_put_away();`)
+	s.At("Thu 20:00")
+
+	s.Open("/plan/cycles/1")
+	s.Sees("Delivered on Thu, Nov 5 Never marked ordered")
+	s.DoesNotSee("Tentative")
+	s.Follows("Grocery List")
+	s.Sees("Delivered on Thu, Nov 5")
+	if strings.Contains(s.Page().Body, `type="checkbox"`) {
+		t.Error("the Grocery List of a Delivery arrived has a checkbox")
+	}
+	s.DoesNotSee("Mark ordered")
+	refusedWith(t, s.PostForm(t, mark.Action, mark.Values), "The Delivery has arrived: its Grocery List stays as it came.")
+}
+
 // A Delivery is put away once, however many beats and requests pass its window's end.
 func TestADeliveryIsPutAwayOnce(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")

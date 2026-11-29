@@ -46,7 +46,7 @@ templ proposalPage(now time.Time, v cycleView) {
 // has one.
 templ cycleHeader(now time.Time, v cycleView, ds []proposalDay) {
 	@web.PageHeaderBeside("献立", web.T(ctx, msgCycle), dates(ctx, *v.Cycle), now) {
-		@deliveryLine(*v.Cycle, ds)
+		@deliveryLine(now, *v.Cycle, ds)
 		if v.listed() {
 			<p class="lede">
 				@web.TextLink(templ.Attributes{"href": string(groceryURL(v.Cycle.ID))}) {
@@ -72,30 +72,31 @@ templ dropSection(c Cycle, droppable bool) {
 	}
 }
 
-// deliveryLine is the soft line under the Cycle's title: its Delivery's day and window,
-// Ordered or Tentative until it arrives, then the day it was delivered on, Never marked
-// ordered when so, and the Slot the first day is planned from when it is planned
+// deliveryLine is the soft line under the Cycle's title at `now`: its Delivery's day and
+// window, Ordered or Tentative until it arrives, then the day it was delivered on, Never
+// marked ordered when so, and the Slot the first day is planned from when it is planned
 // only partly.
-templ deliveryLine(c Cycle, ds []proposalDay) {
+templ deliveryLine(now time.Time, c Cycle, ds []proposalDay) {
+	{{ arrived := c.Delivery.ArrivedBy(now) }}
 	<p class="lede">
-		if c.Delivery.State == domain.Arrived {
+		if arrived {
 			{ web.Tf(ctx, msgDeliveredOn, web.ShortDate(ctx, c.Delivery.On)) }
 		} else {
 			{ web.T(ctx, msgDelivery) + " " + web.Tf(ctx, msgWindow, web.ShortDate(ctx, c.Delivery.On), web.TimeOfDay(ctx, c.Delivery.From), web.TimeOfDay(ctx, c.Delivery.To)) }
 		}
-		if c.Delivery.NeverOrdered() {
+		if c.Delivery.NeverOrdered(now) {
 			{ " " }
 			@web.Tag(false, "") {
 				{ web.T(ctx, msgNeverOrderedTag) }
 			}
 		}
-		if tag, ok := deliveryTags[c.Delivery.State]; ok {
+		if tag, ok := deliveryTags[c.Delivery.State]; ok && !arrived {
 			{ " " }
 			@web.Tag(false, "") {
 				{ web.T(ctx, tag) }
 			}
 		}
-		if c.Delivery.State == domain.Tentative {
+		if c.Delivery.State == domain.Tentative && !arrived {
 			{ " " }
 			// A span: web.Hint is a <p>, which can't sit in the lede.
 			<span class="hint">{ web.T(ctx, msgTentativeHint) }</span>

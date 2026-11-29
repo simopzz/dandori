@@ -97,14 +97,13 @@ func (r resolver) approvedPlan(approved []*storedProposal) domain.Plan {
 
 // cyclePlan is `c`'s Plan by `times`, what `own`, its approved Plan Proposals oldest
 // first, leave in place, as far as `c` lasts: Until the next Cycle's Delivery arrives.
-// One approved after `c`'s Delivery arrives keeps the freezer splits before it: the
-// Delivery was put away by those.
+// Its freezer splits are those its Delivery is put away by (domain.Delivery.SetsSplits).
 func (r resolver) cyclePlan(c Cycle, own []*storedProposal, times domain.Times) domain.Plan {
 	var plan domain.Plan
 	for _, sp := range own {
 		splits := plan.FreezerSplits
 		plan = plan.With(sp.first, r.planOf(*sp))
-		if sp.decided != nil && sp.decided.After(c.Delivery.Arrives()) {
+		if sp.decided != nil && !c.Delivery.SetsSplits(*sp.decided) {
 			plan.FreezerSplits = splits
 		}
 	}
@@ -169,9 +168,10 @@ type Planning struct {
 	Notes          []string
 }
 
-// PlanningOf is how planning the signed-in User's Cycle `c` stands, its days in `zone`:
-// its Plan as far as `c` lasts, Until the next Cycle's Delivery arrives.
-func (s *Service) PlanningOf(ctx context.Context, c Cycle, zone *time.Location) (Planning, error) {
+// PlanningOf is how planning the signed-in User's Cycle `c` stands at `now`, its days in
+// `now`'s zone: its Plan as far as `c` lasts, Until the next Cycle's Delivery arrives.
+func (s *Service) PlanningOf(ctx context.Context, c Cycle, now time.Time) (Planning, error) {
+	zone := now.Location()
 	id := c.ID
 	var p Planning
 	var pending *storedProposal
@@ -253,8 +253,8 @@ func (s *Service) PlanningOf(ctx context.Context, c Cycle, zone *time.Location) 
 		p.Proposal = r.resolve(*pending, named, drafted...)
 		if len(own) > 0 {
 			p.Proposal.Changed, p.Proposal.ChangedSessions = p.Proposal.Plan.Changes(plan, pending.first, named)
-			// Approved once the Delivery has arrived, it keeps the Plan's freezer splits.
-			if c.Delivery.Arrives().After(s.clock.Now()) {
+			// Approved now, would it set the splits the Delivery is put away by?
+			if c.Delivery.SetsSplits(now) {
 				p.Proposal.ChangedSplits, p.Proposal.SplitsChanged = p.Proposal.Plan.SplitChanges(plan)
 			}
 		}

@@ -31,10 +31,11 @@ func tentativeURL(id int64) templ.SafeURL {
 // still holds, then, until the Delivery arrives, marking it ordered or, once it is,
 // undoing that. While `c` has no Plan, `list` nil, it says to plan it first.
 templ groceryPage(now time.Time, c Cycle, list *domain.GroceryList, refusal error) {
+	{{ arrived := c.Delivery.ArrivedBy(now) }}
 	@web.Layout(web.T(ctx, msgGroceryListTitle), web.PlanTab) {
 		@web.PageHeaderBeside("献立", web.T(ctx, msgGroceryList), dates(ctx, c), now) {
-			@deliveryLine(c, nil)
-			if c.Delivery.State != domain.Arrived {
+			@deliveryLine(now, c, nil)
+			if !arrived {
 				<p class="lede">{ web.T(ctx, msgGroceryHint) }</p>
 			}
 			<p class="lede">
@@ -60,7 +61,7 @@ templ groceryPage(now time.Time, c Cycle, list *domain.GroceryList, refusal erro
 					@web.Rows() {
 						for _, line := range list.Lines {
 							@web.Row() {
-								if c.Delivery.State == domain.Arrived {
+								if arrived {
 									@web.RowTitle(line.Ingredient.Name, false, "", false)
 									@web.QuantityFigure(line.Quantity, line.Ingredient.Unit)
 								} else {
@@ -84,7 +85,7 @@ templ groceryPage(now time.Time, c Cycle, list *domain.GroceryList, refusal erro
 					}
 				}
 			}
-			if c.Delivery.State != domain.Arrived {
+			if !arrived {
 				@orderForm(c)
 			}
 		}

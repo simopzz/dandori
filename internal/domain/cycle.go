@@ -36,17 +36,28 @@ type Delivery struct {
 	On       time.Time
 	From, To TimeOfDay
 	// State is never stored with the Delivery a planning Run names: it had arrived.
+	// Whether it has arrived is ArrivedBy, by the clock: Arrived only records it
+	// put away.
 	State DeliveryState `json:"-"`
 	// OrderedAt is when the User marked it ordered: zero while it never was.
 	OrderedAt time.Time `json:"-"`
 }
 
-// NeverOrdered reports whether `d` arrived without the User marking it ordered: its
-// Grocery List was fixed at arrival.
-func (d Delivery) NeverOrdered() bool { return d.State == Arrived && d.OrderedAt.IsZero() }
+// NeverOrdered reports whether `d` has arrived by `now` without the User marking it
+// ordered: its Grocery List is fixed at arrival.
+func (d Delivery) NeverOrdered(now time.Time) bool { return d.ArrivedBy(now) && d.OrderedAt.IsZero() }
+
+// ArrivedBy reports whether `d` has arrived by `now`: its window has ended. It may not be
+// put away yet, its State not Arrived, until the kitchen is brought up to now.
+func (d Delivery) ArrivedBy(now time.Time) bool { return !d.Arrives().After(now) }
+
+// SetsSplits reports whether a Plan of `d`'s Cycle decided at `decided` sets the freezer
+// splits `d` is put away by: one decided before `d` arrives does. One decided after keeps
+// the splits of the Plan as it stood when `d` arrived.
+func (d Delivery) SetsSplits(decided time.Time) bool { return !d.ArrivedBy(decided) }
 
 // DeliveryState is where a Delivery is: tentative until the User marks it ordered, which
-// they can undo, and arrived, neither, once its Cycle is current.
+// they can undo, and arrived, neither, once it is put away.
 type DeliveryState string
 
 const (
@@ -122,7 +133,7 @@ func ParseCycle(l Language, typed map[string]string, now time.Time) (Cycle, map[
 	case problems[CycleTo] != "":
 	case problems[CycleFrom] == "" && c.Delivery.To <= c.Delivery.From:
 		problems[CycleTo] = NotAfterFrom
-	case problems[CycleDelivery] == "" && !c.Delivery.Arrives().After(now):
+	case problems[CycleDelivery] == "" && c.Delivery.ArrivedBy(now):
 		problems[CycleTo] = AlreadyEnded
 	}
 	if typed[CycleEnds] == "" {
@@ -150,9 +161,9 @@ func CycleStatuses(cycles []Cycle, now time.Time) []CycleStatus {
 	statuses := make([]CycleStatus, len(cycles))
 	for i, c := range cycles {
 		switch {
-		case c.Delivery.Arrives().After(now):
+		case !c.Delivery.ArrivedBy(now):
 			statuses[i] = Upcoming
-		case i+1 < len(cycles) && !cycles[i+1].Delivery.Arrives().After(now):
+		case i+1 < len(cycles) && cycles[i+1].Delivery.ArrivedBy(now):
 			statuses[i] = Closed
 		default:
 			statuses[i] = Current
