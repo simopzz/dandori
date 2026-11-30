@@ -72,6 +72,10 @@ _Avoid_: Cook session, batch, meal prep, direct meal
 One ready-to-eat serving produced by a Prep Session, or added by the user without one (someone else cooked it, or Dandori never saw it made), with a name and estimated nutritional values; kept in a Storage Location and assigned to at most one Slot.
 _Avoid_: Serving, leftover
 
+**Planned Portion**:
+A Portion a Prep Session of a Plan will prepare: where it will be kept and the Slot, if any, it will fill. Its name and nutritional values are its Prep Session's until it is prepared, when it becomes a Portion with its own; until then a Plan Proposal may replace it.
+_Avoid_: Future Portion
+
 **Portion Lot**:
 The alike Portions (same name and nutritional values) kept in one Storage Location: to Portions what a Stock Item is to an Ingredient. It has no identity beyond what they share, so the same food in another Storage Location is another Portion Lot.
 _Avoid_: Portion group

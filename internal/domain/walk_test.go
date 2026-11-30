@@ -182,7 +182,7 @@ func TestAPrepSessionPreparesItsPortions(t *testing.T) {
 	}
 	// 125 g of rice a Portion: 437.5 kcal, 8.75 g protein, 97.5 g carbs, 1.25 g fat.
 	bowl := nutrition(438, 9, 98, 1, domain.Unknown, domain.Unknown)
-	wantMade := []domain.PreparedPortion{{Planned: 21, Name: "Rice bowl", Nutrition: bowl}, {Planned: 22, Name: "Rice bowl", Nutrition: bowl}, {Planned: 23, Name: "Rice bowl", Nutrition: bowl}}
+	wantMade := []domain.Portion{{ID: domain.PlannedID(21), Name: "Rice bowl", Nutrition: bowl}, {ID: domain.PlannedID(22), Name: "Rice bowl", Nutrition: bowl}, {ID: domain.PlannedID(23), Name: "Rice bowl", Nutrition: bowl}}
 	if !reflect.DeepEqual(made, wantMade) {
 		t.Errorf("prepared %+v, want %+v", made, wantMade)
 	}

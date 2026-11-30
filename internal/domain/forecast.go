@@ -129,10 +129,7 @@ func (f KitchenForecast) walk(to time.Time, own int64) Walked {
 	}
 	w := f.k.Ledger.walk(f.plan, f.k.MadeFrom, arrivals, f.k.Times, f.k.UpTo, to)
 	w.Arrivals, w.lists, w.known, w.times = arrived, lists, f.k.Known, f.k.Times
-	w.portions = slices.Clone(f.k.Portions)
-	for _, p := range w.Made {
-		w.portions = append(w.portions, Portion{ID: PlannedID(p.Planned), Name: p.Name, Nutrition: p.Nutrition})
-	}
+	w.portions = append(slices.Clone(f.k.Portions), w.Made...)
 	return w
 }
 
@@ -148,7 +145,7 @@ type Arriving struct {
 // order they do.
 type Walked struct {
 	Written  []Movement
-	Made     []PreparedPortion
+	Made     []Portion
 	Arrivals []Arriving
 	ledger   Ledger
 	takes    map[int64]map[int64][]StorageLocation

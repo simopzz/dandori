@@ -87,7 +87,7 @@ func CountToNothing(ctx context.Context, q db.Querier, now time.Time, id int64) 
 // transaction, and is their ids, for the Movement that adds them, inside Write. It holds
 // the kitchen first, as Write does, so the Portion Lots a Count or move read don't change
 // under it.
-func SavePortions(ctx context.Context, q db.Querier, p domain.NewPortions) ([]int64, error) {
+func SavePortions(ctx context.Context, q db.Querier, p domain.AddedPortions) ([]int64, error) {
 	if err := lock(ctx, q); err != nil {
 		return nil, err
 	}
@@ -114,10 +114,10 @@ func SaveUpTo(ctx context.Context, q db.Querier, now time.Time, beat bool) (from
 	return from, saveBeat(ctx, q, now)
 }
 
-// SavePrepared saves, in `q`'s transaction, inside Write, the Portions `made` that
-// `written`, about to be written, list by their PlannedIDs, and lists them by their ids
-// in place of those.
-func SavePrepared(ctx context.Context, q db.Querier, made []domain.PreparedPortion, written []domain.Movement) error {
+// SavePrepared saves, in `q`'s transaction, inside Write, the Portions `made`, each with
+// its Planned Portion's PlannedID as id, that `written`, about to be written, lists, and
+// lists them by their saved ids in place of those.
+func SavePrepared(ctx context.Context, q db.Querier, made []domain.Portion, written []domain.Movement) error {
 	ids, err := savePrepared(ctx, q, made)
 	if err != nil {
 		return err
@@ -125,7 +125,7 @@ func SavePrepared(ctx context.Context, q db.Querier, made []domain.PreparedPorti
 	for _, m := range written {
 		for i, id := range m.Portions {
 			if id < 0 {
-				m.Portions[i] = ids[domain.PlannedID(id)]
+				m.Portions[i] = ids[id]
 			}
 		}
 	}

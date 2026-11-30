@@ -18,14 +18,6 @@ type Arrival struct {
 	arrive func(stock map[StockKey]Quantity) []PutAwayLine
 }
 
-// PreparedPortion is a Portion a Prep Session prepares from its Planned Portion Planned,
-// with its name and values per Portion.
-type PreparedPortion struct {
-	Planned   int64
-	Name      string
-	Nutrition Nutrition
-}
-
 // step is what happens at a moment, in the order steps at one moment happen.
 type step int
 
@@ -56,7 +48,7 @@ type happening struct {
 // and at dinner's time of day the thaw for the next day of `p` (thaw). An arrival after
 // `to` doesn't happen: an evening's thaw counts it held. Each Movement is dated at its
 // time, or the latest Movement's if that is later (WriteAt).
-func (l Ledger) UpToNow(p Plan, madeFrom map[int64]int64, arrivals []Arrival, times Times, from, to time.Time) (written []Movement, made []PreparedPortion) {
+func (l Ledger) UpToNow(p Plan, madeFrom map[int64]int64, arrivals []Arrival, times Times, from, to time.Time) (written []Movement, made []Portion) {
 	w := l.walk(p, madeFrom, arrivals, times, from, to)
 	return w.Written, w.Made
 }
@@ -118,10 +110,10 @@ func (l Ledger) walk(p Plan, madeFrom map[int64]int64, arrivals []Arrival, times
 			w.takes[e.session.ID] = l.TakesFrom(l.WriteAt(e.at), []PrepSession{e.session})[0]
 			ms = l.usesUp(e.at, e.session)
 		case prepares:
-			var portions []PreparedPortion
+			var portions []Portion
 			ms, portions = l.prepares(e.at, e.session)
-			for _, pp := range portions {
-				prepared[pp.Planned] = PlannedID(pp.Planned)
+			for _, made := range portions {
+				prepared[PlannedID(made.ID)] = made.ID
 			}
 			w.Made = append(w.Made, portions...)
 		case eats:
@@ -245,8 +237,8 @@ func (l Ledger) stock(at time.Time) map[StockKey]Quantity {
 }
 
 // prepares is the Movements, written at `now`, of `ps` preparing its Portions, one per
-// Storage Location, and those Portions.
-func (l Ledger) prepares(now time.Time, ps PrepSession) (ms []Movement, made []PreparedPortion) {
+// Storage Location, and those Portions, each with its Planned Portion's PlannedID as id.
+func (l Ledger) prepares(now time.Time, ps PrepSession) (ms []Movement, made []Portion) {
 	at := l.WriteAt(now)
 	name, n := ps.Name(), ps.NutritionPerPortion().Nutrition
 	for _, location := range StorageLocations {
@@ -254,7 +246,7 @@ func (l Ledger) prepares(now time.Time, ps PrepSession) (ms []Movement, made []P
 		for _, pp := range ps.Portions {
 			if pp.Location == location {
 				ids = append(ids, PlannedID(pp.ID))
-				made = append(made, PreparedPortion{Planned: pp.ID, Name: name, Nutrition: n})
+				made = append(made, Portion{ID: PlannedID(pp.ID), Name: name, Nutrition: n})
 			}
 		}
 		if len(ids) > 0 {
