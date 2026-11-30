@@ -12,7 +12,7 @@ type Verdict struct {
 	Broken         []Violation
 	Trailing, Days []Day
 	Misses         []Miss
-	MadeForAfter   []MadeForAfter
+	MadeForAfter   []PortionLot
 }
 
 // Judge is the Verdict on `plan`, a draft of `cycle`'s Slots by `profile`'s Slot times

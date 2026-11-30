@@ -169,6 +169,12 @@ func (p Portion) alike(other Portion) bool {
 	return portionName(p.Name) == portionName(other.Name) && p.Nutrition == other.Nutrition
 }
 
+// alike says whether `g` and `other` are one Portion Lot: their Portions are alike, in
+// the same Storage Location.
+func (g PortionLot) alike(other PortionLot) bool {
+	return g.Location == other.Location && Portion{Name: g.Name, Nutrition: g.Nutrition}.alike(Portion{Name: other.Name, Nutrition: other.Nutrition})
+}
+
 // portionName is the key two alike Portions' names share.
 func portionName(name string) string { return strings.ToLower(strings.TrimSpace(name)) }
 

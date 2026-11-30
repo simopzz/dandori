@@ -278,23 +278,21 @@ func TestJudgeGivesTheTargetsAndSoftRulesADraftMisses(t *testing.T) {
 }
 
 // Judge gives the Portions a draft makes with no Slot, made for after the Cycle, as the
-// kitchen will hold them: how many of each name, ignoring case and surrounding space, in
-// each Storage Location, in the order the draft first makes them.
+// Portion Lots the kitchen will hold them in, names alike ignoring case and surrounding
+// space, in the order the draft first makes them.
 func TestJudgeGivesThePortionsMadeForAfterTheCycle(t *testing.T) {
 	j := friday()
 	bowl := &j.plan.PrepSessions[1]
 	bowl.Portions = append(bowl.Portions, domain.PlannedPortion{Location: domain.Fridge}, domain.PlannedPortion{Location: domain.Freezer})
 	chili := domain.Recipe{Name: "Chili"}
+	renamed := *bowl.Recipe
+	renamed.Name = " rice BOWL"
 	j.plan.PrepSessions = append(j.plan.PrepSessions,
 		domain.PrepSession{At: slot(6, domain.Dinner), Recipe: &chili, Size: 1, Portions: []domain.PlannedPortion{{Location: domain.Fridge}}},
-		domain.PrepSession{At: slot(6, domain.Dinner), Recipe: &domain.Recipe{Name: " rice BOWL"}, Size: 1, Portions: []domain.PlannedPortion{{Location: domain.Freezer}}},
+		domain.PrepSession{At: slot(6, domain.Dinner), Recipe: &renamed, Size: bowl.Size, Portions: []domain.PlannedPortion{{Location: domain.Freezer}}},
 	)
-	want := []domain.MadeForAfter{
-		{Name: "Rice bowl", Location: domain.Freezer, Portions: 3},
-		{Name: "Rice bowl", Location: domain.Fridge, Portions: 1},
-		{Name: "Chili", Location: domain.Fridge, Portions: 1},
-	}
-	if got := j.judge().MadeForAfter; !slices.Equal(got, want) {
+	want := []string{"Rice bowl: 3 in freezer", "Rice bowl: 1 in fridge", "Chili: 1 in fridge"}
+	if got := lotLines(j.judge().MadeForAfter); !slices.Equal(got, want) {
 		t.Errorf("Judge() made for after the Cycle %+v, want %+v", got, want)
 	}
 }

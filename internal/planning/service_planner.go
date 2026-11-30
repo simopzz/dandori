@@ -462,8 +462,8 @@ func (pb *planBrief) results(v domain.Verdict) string {
 	if len(v.MadeForAfter) > 0 {
 		n, made := 0, make([]string, len(v.MadeForAfter))
 		for i, m := range v.MadeForAfter {
-			n += m.Portions
-			made[i] = fmt.Sprintf("%s: %d, in the %s", m.Name, m.Portions, m.Location)
+			n += m.Count()
+			made[i] = fmt.Sprintf("%s: %d, in the %s", m.Name, m.Count(), m.Location)
 		}
 		portions := "Portions"
 		if n == 1 {
