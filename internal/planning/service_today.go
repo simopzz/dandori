@@ -56,14 +56,7 @@ func (s *Service) PlanAt(ctx context.Context, now time.Time, slots []domain.Slot
 	}
 	forecast := t.forecast()
 	plan, w := forecast.Plan(), forecast.Through(through)
-	held, eaten := k.Ledger.PortionsAt(now), map[int64]bool{}
-	for _, m := range t.movements {
-		if m.Cause == domain.PortionEaten {
-			for _, id := range m.Portions {
-				eaten[id] = true
-			}
-		}
-	}
+	held, eaten := k.Ledger.PortionsAt(now), k.Ledger.Eaten()
 	for i := range out {
 		f := &out[i]
 		fill(f, plan, k.Portions)

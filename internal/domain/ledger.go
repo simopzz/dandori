@@ -259,6 +259,19 @@ func (l Ledger) PortionsAt(at time.Time) map[int64]StorageLocation {
 	return where
 }
 
+// Eaten is the ids of the Portions the Ledger records eaten.
+func (l Ledger) Eaten() map[int64]bool {
+	eaten := map[int64]bool{}
+	for _, m := range l.movements {
+		if m.Cause == PortionEaten {
+			for _, id := range m.Portions {
+				eaten[id] = true
+			}
+		}
+	}
+	return eaten
+}
+
 // placePortions updates `where` with what `m` does to the Portions it lists: a move takes
 // them to To, a Count down or eating removes them, and anything else puts them in
 // Key's place.

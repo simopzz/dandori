@@ -320,3 +320,19 @@ func TestAPortionLotHoldsAtMost99(t *testing.T) {
 		t.Errorf("a move past 99: %q, want %q", problem, domain.TooManyAlike)
 	}
 }
+
+// A Portion eaten is eaten; one moved, counted or thrown out is not.
+func TestTheLedgerSaysWhichPortionsWereEaten(t *testing.T) {
+	at := func(hour int) time.Time { return time.Date(2026, 11, 2, hour, 0, 0, 0, time.UTC) }
+	fridge := domain.StockKey{Location: domain.Fridge}
+	l := domain.NewLedger([]domain.Movement{
+		{At: at(10), Key: fridge, Portions: []int64{1, 2, 3, 4, 5}, Change: whole(5), Cause: domain.Added},
+		{At: at(11), Key: fridge, To: domain.Freezer, Portions: []int64{2}, Change: whole(1), Cause: domain.Moved},
+		{At: at(12), Key: fridge, Portions: []int64{3}, Change: whole(-1), Cause: domain.Counted, Believed: whole(4), Stated: whole(3)},
+		{At: at(13), Key: fridge, Portions: []int64{4}, Cause: domain.Counted, Believed: whole(3), Stated: whole(3)},
+		{At: at(14), Key: fridge, Portions: []int64{1, 5}, Change: whole(-2), Cause: domain.PortionEaten},
+	})
+	if got, want := l.Eaten(), map[int64]bool{1: true, 5: true}; !reflect.DeepEqual(got, want) {
+		t.Errorf("Eaten = %v, want %v", got, want)
+	}
+}
