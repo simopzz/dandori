@@ -18,39 +18,34 @@ type Portion struct {
 	Nutrition Nutrition
 }
 
-// NewPortions are Portions no Prep Session produced, as the User adds them.
-type NewPortions struct {
-	Name      string
-	HowMany   int
-	Location  StorageLocation
-	Nutrition Nutrition
-	Note      string
+// AddedPortions are Portions the User adds without a Prep Session: HowMany alike Like,
+// which has no id, put in Location by one Movement with the User's Note.
+type AddedPortions struct {
+	Like     Portion
+	HowMany  int
+	Location StorageLocation
+	Note     string
 }
 
-// TypedPortions are Portions as the User typed them, Nutrition by field.
-type TypedPortions struct {
-	Name, HowMany, Note string
-	Location            StorageLocation
-	Nutrition           map[string]string
-}
-
-// ParsePortions reads Portions as `typed`, with why each field is refused, by field, if
-// any is: they need a name, how many, a Storage Location and the values every food has.
-func ParsePortions(typed TypedPortions) (NewPortions, map[string]Problem) {
-	nutrition, problems := ParseNutrition(typed.Nutrition)
-	name := strings.TrimSpace(typed.Name)
+// ParsePortions reads the Portions the User adds as `typed`, by field, with why each
+// field is refused, by field, if any is: they need a name, how many, a Storage Location
+// and the values every food has.
+func ParsePortions(typed map[string]string) (AddedPortions, map[string]Problem) {
+	nutrition, problems := ParseNutrition(typed)
+	name := strings.TrimSpace(typed["name"])
 	if name == "" {
 		problems["name"] = Required
 	}
-	howMany, problem := ParseHowMany(typed.HowMany)
+	howMany, problem := ParseHowMany(typed["how_many"])
 	if problem != "" {
 		problems["how_many"] = problem
 	}
-	if !slices.Contains(StorageLocations, typed.Location) {
+	location := StorageLocation(typed["location"])
+	if !slices.Contains(StorageLocations, location) {
 		problems["location"] = Required
 	}
-	return NewPortions{
-		Name: name, HowMany: howMany, Location: typed.Location, Nutrition: nutrition, Note: strings.TrimSpace(typed.Note),
+	return AddedPortions{
+		Like: Portion{Name: name, Nutrition: nutrition}, HowMany: howMany, Location: location, Note: strings.TrimSpace(typed["note"]),
 	}, problems
 }
 
@@ -103,8 +98,8 @@ func (g PortionLot) CheckFits(more int) Problem {
 func portionCount(n int) Quantity { return QuantityOf(float64(n)) }
 
 // MoreAlike are the Portions a Count of `stated` adds to `g`, above what it holds.
-func (g PortionLot) MoreAlike(stated Quantity) NewPortions {
-	return NewPortions{Name: g.Name, HowMany: int((stated - g.held()).Number()), Location: g.Location, Nutrition: g.Nutrition}
+func (g PortionLot) MoreAlike(stated Quantity) AddedPortions {
+	return AddedPortions{Like: Portion{Name: g.Name, Nutrition: g.Nutrition}, HowMany: int((stated - g.held()).Number()), Location: g.Location}
 }
 
 // takes is the `n` Portions of `g` a Count down takes: those without a Slot, oldest

@@ -88,23 +88,26 @@ func TestAddingPortionsIsOneMovement(t *testing.T) {
 }
 
 func TestParsePortions(t *testing.T) {
-	values := map[string]string{"kcal": "620", "protein": "32", "carbs": "58", "fat": "28", "fibre": "", "sugar": "8"}
-	want := domain.NewPortions{
-		Name: "Lasagne", HowMany: 3, Location: domain.Freezer, Note: "from Sunday",
-		Nutrition: domain.Nutrition{Kcal: domain.Known(620), Protein: domain.Known(32), Carbs: domain.Known(58), Fat: domain.Known(28), Sugar: domain.Known(8)},
+	want := domain.AddedPortions{
+		Like: domain.Portion{
+			Name:      "Lasagne",
+			Nutrition: domain.Nutrition{Kcal: domain.Known(620), Protein: domain.Known(32), Carbs: domain.Known(58), Fat: domain.Known(28), Sugar: domain.Known(8)},
+		},
+		HowMany: 3, Location: domain.Freezer, Note: "from Sunday",
 	}
 
-	got, problems := domain.ParsePortions(domain.TypedPortions{
-		Name: " Lasagne ", HowMany: "3", Location: domain.Freezer, Nutrition: values, Note: " from Sunday ",
+	got, problems := domain.ParsePortions(map[string]string{
+		"name": " Lasagne ", "how_many": "3", "location": "freezer", "note": " from Sunday ",
+		"kcal": "620", "protein": "32", "carbs": "58", "fat": "28", "fibre": "", "sugar": "8",
 	})
 	if len(problems) != 0 || !reflect.DeepEqual(got, want) {
 		t.Errorf("ParsePortions = %+v, %v; want %+v and no problems", got, problems, want)
 	}
 
 	// Everything refused is refused at once, an optional value only if it is garbled.
-	_, problems = domain.ParsePortions(domain.TypedPortions{
-		Name: "  ", HowMany: "100", Location: "garage",
-		Nutrition: map[string]string{"kcal": "", "protein": "x", "carbs": "1", "fat": "1", "fibre": "-1", "sugar": ""},
+	_, problems = domain.ParsePortions(map[string]string{
+		"name": "  ", "how_many": "100", "location": "garage",
+		"kcal": "", "protein": "x", "carbs": "1", "fat": "1", "fibre": "-1", "sugar": "",
 	})
 	wantProblems := map[string]domain.Problem{
 		"name": domain.Required, "how_many": domain.TooLarge, "location": domain.Required,
@@ -240,7 +243,7 @@ func TestCountingPortions(t *testing.T) {
 func TestCountingUpAddsMoreAlike(t *testing.T) {
 	values := domain.Nutrition{Kcal: domain.Known(620)}
 	lot := domain.PortionLot{Name: "Lasagne", Nutrition: values, Location: domain.Freezer, IDs: []int64{1}}
-	want := domain.NewPortions{Name: "Lasagne", HowMany: 2, Location: domain.Freezer, Nutrition: values}
+	want := domain.AddedPortions{Like: domain.Portion{Name: "Lasagne", Nutrition: values}, HowMany: 2, Location: domain.Freezer}
 	if got := lot.MoreAlike(whole(3)); !reflect.DeepEqual(got, want) {
 		t.Errorf("MoreAlike = %+v, want %+v", got, want)
 	}

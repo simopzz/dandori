@@ -151,22 +151,23 @@ func saveMovement(ctx context.Context, q db.Querier, m domain.Movement) error {
 }
 
 // savePortions saves how many Portions `p` says for the signed-in User, and is their ids.
-func savePortions(ctx context.Context, q db.Querier, p domain.NewPortions) ([]int64, error) {
-	n := p.Nutrition
+func savePortions(ctx context.Context, q db.Querier, p domain.AddedPortions) ([]int64, error) {
+	n := p.Like.Nutrition
 	rows, err := q.Query(ctx, `
 		INSERT INTO portion (name, kcal, protein, carbs, fat, fibre, sugar)
 		SELECT $1, $2, $3, $4, $5, $6, $7 FROM generate_series(1, $8::int)
 		RETURNING id`,
-		p.Name, n.Kcal.Value, n.Protein.Value, n.Carbs.Value, n.Fat.Value, known(n.Fibre), known(n.Sugar), p.HowMany)
+		p.Like.Name, n.Kcal.Value, n.Protein.Value, n.Carbs.Value, n.Fat.Value, known(n.Fibre), known(n.Sugar), p.HowMany)
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, pgx.RowTo[int64])
 }
 
-// savePrepared saves the Portions `made` for the signed-in User, each recording its
-// Planned Portion, and is their ids by Planned Portion.
-func savePrepared(ctx context.Context, q db.Querier, made []domain.PreparedPortion) (map[int64]int64, error) {
+// savePrepared saves the Portions `made`, each with its Planned Portion's PlannedID as
+// id, for the signed-in User, each recording its Planned Portion, and is their saved ids
+// by those PlannedIDs.
+func savePrepared(ctx context.Context, q db.Querier, made []domain.Portion) (map[int64]int64, error) {
 	ids := map[int64]int64{}
 	for _, p := range made {
 		n := p.Nutrition
@@ -174,11 +175,11 @@ func savePrepared(ctx context.Context, q db.Querier, made []domain.PreparedPorti
 		err := q.QueryRow(ctx, `
 			INSERT INTO portion (name, kcal, protein, carbs, fat, fibre, sugar, planned_portion_id)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
-			p.Name, n.Kcal.Value, n.Protein.Value, n.Carbs.Value, n.Fat.Value, known(n.Fibre), known(n.Sugar), p.Planned).Scan(&id)
+			p.Name, n.Kcal.Value, n.Protein.Value, n.Carbs.Value, n.Fat.Value, known(n.Fibre), known(n.Sugar), domain.PlannedID(p.ID)).Scan(&id)
 		if err != nil {
 			return nil, err
 		}
-		ids[p.Planned] = id
+		ids[p.ID] = id
 	}
 	return ids, nil
 }

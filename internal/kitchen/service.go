@@ -218,7 +218,7 @@ func (s *Service) Count(ctx context.Context, now time.Time, id int64, location d
 // AddPortions adds at `now` the Portions in `typed`, as domain.ParsePortions reads them:
 // each Portion a row of its own and one Movement that lists them. Refused, as also when
 // the Portion Lot they join can't fit them, it writes nothing and says why, by field.
-func (s *Service) AddPortions(ctx context.Context, now time.Time, typed domain.TypedPortions) (domain.NewPortions, map[string]domain.Problem, error) {
+func (s *Service) AddPortions(ctx context.Context, now time.Time, typed map[string]string) (domain.AddedPortions, map[string]domain.Problem, error) {
 	p, problems := domain.ParsePortions(typed)
 	if len(problems) > 0 {
 		return p, problems, nil
@@ -229,7 +229,7 @@ func (s *Service) AddPortions(ctx context.Context, now time.Time, typed domain.T
 			if err != nil {
 				return nil, err
 			}
-			lot := domain.LotLike(portions, l.PortionsAt(l.WriteAt(now)), domain.Portion{Name: p.Name, Nutrition: p.Nutrition}, p.Location)
+			lot := domain.LotLike(portions, l.PortionsAt(l.WriteAt(now)), p.Like, p.Location)
 			if problem := lot.CheckFits(p.HowMany); problem != "" {
 				problems["how_many"] = problem
 				return nil, nil
