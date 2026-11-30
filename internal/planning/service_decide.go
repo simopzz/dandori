@@ -65,7 +65,7 @@ func (s *Service) Approve(ctx context.Context, id int64, now time.Time) error {
 				return err
 			}
 		}
-		return decide(ctx, tx, id, Approved, now)
+		return decide(ctx, tx, id, domain.Approved, now)
 	})
 }
 
@@ -77,7 +77,7 @@ func (s *Service) Approve(ctx context.Context, id int64, now time.Time) error {
 func (s *Service) Reject(ctx context.Context, id int64, note string, now time.Time) (runID int64, err error) {
 	note = strings.TrimSpace(note)
 	if note == "" {
-		return 0, db.AsUser(ctx, s.pool, func(tx pgx.Tx) error { return decide(ctx, tx, id, Rejected, now) })
+		return 0, db.AsUser(ctx, s.pool, func(tx pgx.Tx) error { return decide(ctx, tx, id, domain.Rejected, now) })
 	}
 	var cycleID int64
 	var first domain.Slot
@@ -93,7 +93,7 @@ func (s *Service) Reject(ctx context.Context, id int64, note string, now time.Ti
 		return 0, err
 	}
 	return s.start(ctx, c, first, now, note, eitherWay, func(tx pgx.Tx) error {
-		if err := decide(ctx, tx, id, Rejected, now); err != nil {
+		if err := decide(ctx, tx, id, domain.Rejected, now); err != nil {
 			return err
 		}
 		return saveNote(ctx, tx, cycleID, note, now, &id)

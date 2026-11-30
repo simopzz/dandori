@@ -26,7 +26,7 @@ templ proposalPage(now time.Time, v cycleView) {
 	@web.SideColumn(proposalSection(p, ds, v.Planning.Notes, v.Note, v.Note != "" || errors.Is(v.Refusal, ErrStartsInThePast) || clashed(v.Refusal))) {
 		@web.Section(2, web.T(ctx, msgDays)) {
 			@figureHeads(p.Targets)
-			@daysBefore(p.Trailing)
+			@daysBefore(p.Verdict.Trailing)
 			for _, d := range ds {
 				@web.Group(dayTitle(ctx, d), dayLine(p.Targets, d), false) {
 					@dayBody(d)
@@ -130,7 +130,7 @@ templ proposalSection(p Proposal, ds []proposalDay, notes []string, note string,
 // naming each Target's unit and bounds, those missed marked, and the line saying when a
 // figure is marked; nothing when no day is judged.
 templ averages(p Proposal) {
-	if judged := domain.Judged(p.Days); len(judged) > 0 {
+	if judged := domain.Judged(p.Verdict.Days); len(judged) > 0 {
 		{{ avg := domain.Average(judged) }}
 		@web.RowsHead(web.T(ctx, msgAverage))
 		@figureHeads(p.Targets)
@@ -219,9 +219,9 @@ func changedDays(ds []proposalDay) (first, last time.Time, ok bool) {
 // Portion eaten back to back; the Portions carried in left unused; then, as information,
 // the Portions made for after the Cycle.
 templ missRows(p Proposal) {
-	{{ off := daysOff(p.Misses) }}
+	{{ off := daysOff(p.Verdict.Misses) }}
 	{{ after := p.Plan.MadeForAfter() }}
-	if len(off) > 0 || slices.ContainsFunc(p.Misses, notTargets) || len(after) > 0 {
+	if len(off) > 0 || slices.ContainsFunc(p.Verdict.Misses, notTargets) || len(after) > 0 {
 		@web.Rows() {
 			if len(off) > 0 {
 				@web.Row() {
@@ -244,7 +244,7 @@ templ missRows(p Proposal) {
 					</span>
 				}
 			}
-			for _, m := range p.Misses {
+			for _, m := range p.Verdict.Misses {
 				if m.Rule == domain.RuleBackToBack {
 					@web.Row() {
 						@web.Icon("repeat")
@@ -252,7 +252,7 @@ templ missRows(p Proposal) {
 					}
 				}
 			}
-			for _, m := range p.Misses {
+			for _, m := range p.Verdict.Misses {
 				if m.Rule == domain.RuleUnusedPortion {
 					@web.Row() {
 						@web.Icon("package")
@@ -516,8 +516,8 @@ func proposalDays(c domain.Cycle, p Proposal) []proposalDay {
 	for _, d := range days(c, p) {
 		byDay[d.on] = d
 	}
-	out := make([]proposalDay, len(p.Days))
-	for i, d := range p.Days {
+	out := make([]proposalDay, len(p.Verdict.Days))
+	for i, d := range p.Verdict.Days {
 		out[i] = proposalDay{Day: d, planDay: byDay[d.On]}
 	}
 	if len(p.Plan.FreezerSplits) == 0 && !p.SplitsChanged {

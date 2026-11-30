@@ -62,11 +62,11 @@ func loadTimeline(ctx context.Context, q db.Querier, now time.Time) (t timeline,
 		if !c.Until.IsZero() && !c.Until.After(since) && c.Delivery.State == domain.Arrived {
 			continue
 		}
-		own, err := loadPlanOf(ctx, q, c.ID, now.Location())
+		own, err := loadPlanOf(ctx, q, c.ID, t.resolver, now.Location())
 		if err != nil {
 			return t, err
 		}
-		pc := domain.PlannedCycle{Cycle: c, Plan: t.cyclePlan(c, own, t.kitchen.Times), Planned: len(own) > 0}
+		pc := domain.PlannedCycle{Cycle: c, Plan: c.PlanOf(own, t.kitchen.Times), Planned: len(own) > 0}
 		if c.Delivery.State != domain.Tentative {
 			fixed, err := loadGroceryLines(ctx, q, c.ID)
 			if err != nil {
