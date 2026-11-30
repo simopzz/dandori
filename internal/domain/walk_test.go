@@ -195,7 +195,7 @@ func TestTheWalkRecordsWhatThePlanAssumed(t *testing.T) {
 	lasagne := domain.Movement{At: at(5, "10:00"), Key: domain.StockKey{Location: domain.Freezer}, Portions: []int64{7}, Change: grams(1), Cause: domain.Added}
 	yogurtAtBreakfast := domain.Plan{PrepSessions: []domain.PrepSession{session(4, breakfast, plainYogurt, 150, planned(41, domain.Fridge, &breakfast))}}
 	delivery := func(when time.Time) []domain.Arrival {
-		return []domain.Arrival{{At: when, Put: []domain.PutAwayLine{{GroceryLine: domain.GroceryLine{Ingredient: plainYogurt, Quantity: grams(150)}, Location: domain.Fridge}}}}
+		return []domain.Arrival{{At: when, Put: []domain.PutAwayLine{{Ingredient: plainYogurt, Quantity: grams(150), Location: domain.Fridge}}}}
 	}
 	delivered := func(when time.Time) domain.Movement {
 		return domain.Movement{At: when, Key: key(plainYogurt, domain.Fridge), Change: grams(150), Cause: domain.Delivered}
@@ -438,8 +438,8 @@ func TestTheEveningBeforeThaws(t *testing.T) {
 	}
 	delivery := func(ordered bool) []domain.Arrival {
 		return []domain.Arrival{{At: at(7, "10:00"), Ordered: ordered, Put: []domain.PutAwayLine{
-			{GroceryLine: domain.GroceryLine{Ingredient: breast, Quantity: grams(200)}, Location: domain.Fridge},
-			{GroceryLine: domain.GroceryLine{Ingredient: breast, Quantity: grams(100)}, Location: domain.Freezer},
+			{Ingredient: breast, Quantity: grams(200), Location: domain.Fridge},
+			{Ingredient: breast, Quantity: grams(100), Location: domain.Freezer},
 		}}}
 	}
 	tests := []struct {

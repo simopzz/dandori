@@ -117,16 +117,16 @@ func TestATentativeDeliveryBringsItsGroceryListToTheCyclesAfterIt(t *testing.T) 
 func TestAnOrderedDeliveryBringsItsFixedLines(t *testing.T) {
 	c := plannedCycle(2, 5, 18, 19, 8, domain.Ordered, time.Time{}, session(21, slot(6, domain.Lunch), breast, 600, planned(2, domain.Fridge, nil)))
 	c.Fixed = []domain.GroceryLine{line(breast, 400), line(peas, 200)}
-	c.Plan.FreezerSplits = []domain.RecipeIngredient{{Ingredient: breast, Quantity: grams(300)}}
+	c.Plan.FreezerSplits = []domain.FreezerSplit{{Ingredient: breast, Quantity: grams(300)}}
 	f := domain.Forecast(domain.Kitchen{Ledger: fridgeLedger(100, breast), UpTo: at(2, "10:00"), Times: domain.DefaultSlotTimes, Cycles: []domain.PlannedCycle{c}})
 	got := f.Cycle(2)
 	if !reflect.DeepEqual(got.List.Lines, c.Fixed) {
 		t.Errorf("List = %+v, want the fixed lines %+v", got.List.Lines, c.Fixed)
 	}
 	wantPut := []domain.PutAwayLine{
-		{GroceryLine: line(breast, 100), Location: domain.Fridge},
-		{GroceryLine: line(breast, 300), Location: domain.Freezer},
-		{GroceryLine: line(peas, 200), Location: domain.Freezer},
+		{Ingredient: breast, Quantity: grams(100), Location: domain.Fridge},
+		{Ingredient: breast, Quantity: grams(300), Location: domain.Freezer},
+		{Ingredient: peas, Quantity: grams(200), Location: domain.Freezer},
 	}
 	if !reflect.DeepEqual(got.Put, wantPut) {
 		t.Errorf("Put = %+v, want %+v", got.Put, wantPut)

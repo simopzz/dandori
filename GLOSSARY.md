@@ -175,6 +175,10 @@ _Avoid_: Product match, SKU mapping
 What a Cycle's Plan needs minus the Stock Items of the Kitchen Forecast at its Delivery's arrival (those left once the current Cycle's Prep Sessions have used theirs up), rounded up to whole Catalog Products through each Ingredient's Product Mapping, grouped by aisle. An Ingredient with no Product Mapping is flagged and listed at what is needed, rounded up to a whole gram, millilitre or piece. It follows the Plan until its Delivery is marked ordered, which fixes it; so a Delivery is marked ordered only once its Cycle has a Plan. Once its Delivery arrives, ordered or not, everything on it as it stood then becomes Stock Items, the rounding surplus included, put away as the Plan says; what came otherwise the user corrects with Counts and moves.
 _Avoid_: Shopping list, order
 
+**Freezer Split**:
+How much of an Ingredient a Delivery brings that the Plan sends to the freezer when it is put away, instead of the Ingredient's usual Storage Location: some of a fresh Ingredient used late in the Cycle. It is part of the Plan, not of a Recipe or the Grocery List.
+_Avoid_: Freezer share
+
 **Cart Fill**:
 Adding the Grocery List to the user's online supermarket cart, while its Delivery is still tentative. It stops at the cart: no checkout or payment.
 _Avoid_: Order, purchase, checkout

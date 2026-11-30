@@ -465,7 +465,7 @@ func loadPlan(ctx context.Context, q db.Querier, id int64, r resolver, zone *tim
 		return plan, err
 	}
 	rows, _ = q.Query(ctx, `SELECT ingredient_id, quantity::float8 FROM freezer_split WHERE plan_proposal_id = $1 ORDER BY position`, id)
-	splits, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (fs domain.RecipeIngredient, err error) {
+	splits, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (fs domain.FreezerSplit, err error) {
 		var quantity float64
 		err = row.Scan(&fs.Ingredient.ID, &quantity)
 		fs.Quantity = domain.QuantityOf(quantity)
@@ -492,7 +492,7 @@ func loadPlan(ctx context.Context, q db.Querier, id int64, r resolver, zone *tim
 	}
 	for _, fs := range splits {
 		if ing := known[fs.Ingredient.ID]; ing != nil {
-			plan.FreezerSplits = append(plan.FreezerSplits, domain.RecipeIngredient{Ingredient: *ing, Quantity: fs.Quantity})
+			plan.FreezerSplits = append(plan.FreezerSplits, domain.FreezerSplit{Ingredient: *ing, Quantity: fs.Quantity})
 		}
 	}
 	return plan, nil

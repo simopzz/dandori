@@ -14,7 +14,7 @@ import (
 func cooked(first domain.Slot, decided time.Time, split float64) domain.PlanProposal {
 	return domain.PlanProposal{First: first, Status: domain.Approved, DecidedAt: decided, Plan: domain.Plan{
 		PrepSessions:  []domain.PrepSession{{At: first, Recipe: &chili, Size: 1, Portions: []domain.PlannedPortion{eaten(new(first))}}},
-		FreezerSplits: []domain.RecipeIngredient{{Ingredient: yogurt, Quantity: grams(split)}},
+		FreezerSplits: []domain.FreezerSplit{{Ingredient: yogurt, Quantity: grams(split)}},
 	}}
 }
 
@@ -59,7 +59,7 @@ func TestACyclesPlanIsWhatItsApprovedPlanProposalsLeaveInPlace(t *testing.T) {
 			got := c.PlanOf([]domain.PlanProposal{first, tt.later}, domain.DefaultSlotTimes)
 			want := domain.Plan{
 				PrepSessions:  []domain.PrepSession{first.Plan.PrepSessions[0], tt.later.Plan.PrepSessions[0]},
-				FreezerSplits: []domain.RecipeIngredient{{Ingredient: yogurt, Quantity: grams(tt.splits)}},
+				FreezerSplits: []domain.FreezerSplit{{Ingredient: yogurt, Quantity: grams(tt.splits)}},
 			}
 			if !reflect.DeepEqual(got, want) {
 				t.Errorf("got %+v, want %+v", got, want)
@@ -70,7 +70,7 @@ func TestACyclesPlanIsWhatItsApprovedPlanProposalsLeaveInPlace(t *testing.T) {
 		c := c
 		c.Until = cycle(4, "09:00", "10:00", 12).Delivery.Arrives()
 		got := c.PlanOf([]domain.PlanProposal{first, cooked(slot(4, domain.Lunch), at(2, "19:00"), 200)}, domain.DefaultSlotTimes)
-		want := domain.Plan{PrepSessions: first.Plan.PrepSessions, FreezerSplits: []domain.RecipeIngredient{{Ingredient: yogurt, Quantity: grams(200)}}}
+		want := domain.Plan{PrepSessions: first.Plan.PrepSessions, FreezerSplits: []domain.FreezerSplit{{Ingredient: yogurt, Quantity: grams(200)}}}
 		if !reflect.DeepEqual(got, want) {
 			t.Errorf("got %+v, want %+v", got, want)
 		}

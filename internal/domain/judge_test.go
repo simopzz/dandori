@@ -155,18 +155,18 @@ func TestJudgeGivesTheHardRulesADraftBreaks(t *testing.T) {
 			j.plan.PrepSessions[1].Recipe = &bowl
 		}, nil},
 		{"on the current Cycle, a freezer split", func(j *judging) {
-			j.plan.FreezerSplits = []domain.RecipeIngredient{{Ingredient: plainYogurt, Quantity: grams(200)}}
+			j.plan.FreezerSplits = []domain.FreezerSplit{{Ingredient: plainYogurt, Quantity: grams(200)}}
 		}, []string{"split-after-put-away: 200 g yogurt is split to the freezer, and the Delivery is already put away"}},
 		{"on the upcoming Cycle, whose Delivery brings the rest and is yet to be put away", func(j *judging) {
 			j.now = at(5, "19:00")
 			j.stock = nil
-			j.plan.FreezerSplits = []domain.RecipeIngredient{{Ingredient: plainYogurt, Quantity: grams(200)}}
+			j.plan.FreezerSplits = []domain.FreezerSplit{{Ingredient: plainYogurt, Quantity: grams(200)}}
 		}, nil},
 		{"on the upcoming Cycle, whose Delivery is ordered, more than carry-over and the fixed Grocery List", func(j *judging) {
 			j.now = at(5, "19:00")
 			j.cycle.Delivery.State = domain.Ordered
 			j.stock = held(200, 100)
-			j.plan.FreezerSplits = []domain.RecipeIngredient{{Ingredient: plainYogurt, Quantity: grams(50)}}
+			j.plan.FreezerSplits = []domain.FreezerSplit{{Ingredient: plainYogurt, Quantity: grams(50)}}
 		}, []string{
 			"more-than-held: yogurt at breakfast on Fri 6 Nov needs 150 g yogurt, and the kitchen will hold only 100 g",
 			"more-than-held: Rice bowl at lunch on Fri 6 Nov needs 375 g rice, and the kitchen will hold only 200 g",

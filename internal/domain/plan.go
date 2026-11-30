@@ -21,7 +21,7 @@ type Plan struct {
 	Kept         []Kept
 	// FreezerSplits are how much of each Ingredient goes in the freezer when the Delivery
 	// is put away.
-	FreezerSplits []RecipeIngredient
+	FreezerSplits []FreezerSplit
 }
 
 // Until is `p` as far as `until` by `times`, when the next Cycle's Delivery arrives
