@@ -273,7 +273,7 @@ templ slotRow(f planning.Filled, times domain.Times) {
 		@web.FoldRow(web.SlotLine(f.Slot.Kind, when, title, false, "", nil, from, web.Tf(ctx, msgStartAt, web.Time(ctx, start)))) {
 			for _, ps := range cooked {
 				@web.RowsHead(ps.Name())
-				@web.IngredientRowsWith(ps.Ingredients(), nil, places(ps.TakesFrom))
+				@web.IngredientRowsWith(ps.Ingredients(), places(ps.TakesFrom))
 				@web.TextLink(templ.Attributes{"href": fmt.Sprintf("/recipes/%d", ps.Recipe.ID)}) {
 					{ web.T(ctx, msgRecipeSteps) }
 				}
