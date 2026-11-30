@@ -303,6 +303,14 @@ templ Figures() {
 	</span>
 }
 
+// IngredientLine is an amount of an Ingredient laid out as a Row's: `ing`'s name, with a
+// New Tag when it isn't saved yet and marked Changed when `changed`, then `q` in
+// its unit.
+templ IngredientLine(ing domain.Ingredient, q domain.Quantity, changed bool) {
+	@RowTitle(ing.Name, ing.IsNew(), T(ctx, msgNew), changed)
+	@QuantityFigure(q, ing.Unit)
+}
+
 // IngredientRows lists `ingredients`, each its name and its quantity in its unit, with a
 // New Tag on one not yet saved, as a Recipe Draft's new Ingredient is.
 templ IngredientRows(ingredients []domain.RecipeIngredient) {
@@ -350,8 +358,7 @@ templ IngredientRowsWith(ingredients []domain.RecipeIngredient, meta func(domain
 	@Rows() {
 		for _, ri := range ingredients {
 			@Row() {
-				@RowTitle(ri.Ingredient.Name, ri.Ingredient.IsNew(), T(ctx, msgNew), false)
-				@QuantityFigure(ri.Quantity, ri.Ingredient.Unit)
+				@IngredientLine(ri.Ingredient, ri.Quantity, false)
 				if meta != nil {
 					if c := meta(ri.Ingredient); c != nil {
 						<span class="row-meta">

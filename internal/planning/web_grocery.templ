@@ -62,8 +62,7 @@ templ groceryPage(now time.Time, c domain.Cycle, list *domain.GroceryList, refus
 						for _, line := range list.Lines {
 							@web.Row() {
 								if arrived {
-									@web.RowTitle(line.Ingredient.Name, false, "", false)
-									@web.QuantityFigure(line.Quantity, line.Ingredient.Unit)
+									@web.IngredientLine(line.Ingredient, line.Quantity, false)
 								} else {
 									@web.Check(line.Ingredient.Name, web.Quantity(ctx, line.Quantity, line.Ingredient.Unit)) {
 										<input type="checkbox"/>
