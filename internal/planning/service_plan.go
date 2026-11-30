@@ -1,7 +1,6 @@
 package planning
 
 import (
-	"cmp"
 	"context"
 	"slices"
 	"time"
@@ -10,7 +9,6 @@ import (
 
 	"github.com/simopzz/dandori/internal/db"
 	"github.com/simopzz/dandori/internal/domain"
-	"github.com/simopzz/dandori/internal/ingredients"
 	"github.com/simopzz/dandori/internal/ledger"
 	"github.com/simopzz/dandori/internal/recipes"
 	"github.com/simopzz/dandori/internal/runs"
@@ -33,19 +31,19 @@ type cycleKitchen struct {
 // at the Slot `first`.
 func (s *Service) kitchenAt(ctx context.Context, c domain.Cycle, first domain.Slot, now time.Time) (k cycleKitchen, err error) {
 	var t timeline
-	var approved []*storedProposal
+	var approved []domain.PlanProposal
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
 		if t, err = loadTimeline(ctx, tx, now); err != nil {
 			return err
 		}
-		approved, err = loadApproved(ctx, tx, first.On.AddDate(0, 0, -7), now.Location())
+		approved, err = loadApproved(ctx, tx, first.On.AddDate(0, 0, -7), t.resolver, now.Location())
 		return err
 	})
 	if err != nil {
 		return k, err
 	}
 	k.resolver, k.portions = t.resolver, t.kitchen.Portions
-	k.standing = k.approvedPlan(approved)
+	k.standing = domain.LeftInPlace(approved)
 	f := t.forecast()
 	fc := f.Cycle(c.ID)
 	k.plan = fc.Plan
@@ -68,51 +66,6 @@ func groceryLinesOf(known []domain.Ingredient, fixed map[int64]domain.Quantity) 
 	return lines
 }
 
-// resolver is what the signed-in User's stored Plan Proposals are resolved against, their
-// Recipe Library and their Ingredients, in name order: planning gets a domain.Plan only
-// through it, so each Prep Session has its Recipe and Ingredient.
-type resolver struct {
-	library []domain.Recipe
-	known   []domain.Ingredient
-}
-
-// loadResolver is the signed-in User's resolver, read in `q`.
-func loadResolver(ctx context.Context, q db.Querier) (r resolver, err error) {
-	if r.library, err = recipes.LoadLibrary(ctx, q); err != nil {
-		return r, err
-	}
-	r.known, err = ingredients.LoadIngredients(ctx, q)
-	return r, err
-}
-
-// approvedPlan is what `approved`, oldest first, plan together: each replacing, from its
-// first Slot to its last, what those before it planned (domain.Plan.With).
-func (r resolver) approvedPlan(approved []*storedProposal) domain.Plan {
-	var plan domain.Plan
-	for _, sp := range approved {
-		plan = plan.With(sp.first, r.planOf(*sp))
-	}
-	return plan
-}
-
-// cyclePlan is `c`'s Plan by `times`, what `own`, its approved Plan Proposals oldest
-// first, leave in place, as far as `c` lasts: Until the next Cycle's Delivery arrives.
-// Its freezer splits are those its Delivery is put away by (domain.Delivery.SetsSplits).
-func (r resolver) cyclePlan(c domain.Cycle, own []*storedProposal, times domain.Times) domain.Plan {
-	var plan domain.Plan
-	for _, sp := range own {
-		splits := plan.FreezerSplits
-		plan = plan.With(sp.first, r.planOf(*sp))
-		if sp.decided != nil && !c.Delivery.SetsSplits(*sp.decided) {
-			plan.FreezerSplits = splits
-		}
-	}
-	if !c.Until.IsZero() {
-		plan = plan.Until(c.Until, times)
-	}
-	return plan
-}
-
 // PortionSlots is the time of the Slot after `now` each Portion the signed-in User's
 // kitchen may hold fills, by its id, in the approved Plans of their Cycles: the earliest,
 // for one filling more than one (domain.Plan.Filled). The kitchen feature, which this one
@@ -130,24 +83,18 @@ func PortionSlots(ctx context.Context, q db.Querier, now time.Time) (map[int64]t
 	return slots, nil
 }
 
-// Proposal is a Plan Proposal as its Cycle page shows it: its Plan, the Portions without
-// a Slot it puts in Slots by id, the planner's summary, the Targets it aimed at, the soft
-// rules it breaks, and the Recipe Drafts it prepares, while pending. It has its day table
-// too: the days it plans and, for a pending one, the seven days before its first Slot; as
-// judged while pending, worked out from today's Recipes once approved. Pending with the
-// Cycle's Plan to replace, it has what it changes of that Plan: the Slots it fills with
-// other food, and the indexes of its Prep Sessions the Plan has none alike of; and before
-// the Delivery, the indexes of its freezer splits the Plan has none alike of, and whether
-// it changes the Plan's freezer splits at all.
+// Proposal is a Plan Proposal as its Cycle page shows it, with the Portions without a
+// Slot it puts in Slots by id, and the Recipe Drafts it prepares, while pending. Its
+// Verdict's days are its day table: the days it plans and, for a pending one, the seven
+// days before its first Slot; as judged while pending, worked out from today's Recipes
+// once approved. Pending with the Cycle's Plan to replace, it has what it changes of that
+// Plan: the Slots it fills with other food, and the indexes of its Prep Sessions the Plan
+// has none alike of; and before the Delivery, the indexes of its freezer splits the Plan
+// has none alike of, and whether it changes the Plan's freezer splits at all.
 type Proposal struct {
-	ID              int64
-	Plan            domain.Plan
+	domain.PlanProposal
 	Kept            map[int64]domain.Portion
-	Summary         string
-	Targets         domain.Targets
-	Misses          []domain.Miss
 	Drafted         []recipes.Drafted
-	Trailing, Days  []domain.Day
 	Changed         []domain.Slot
 	ChangedSessions []int
 	ChangedSplits   []int
@@ -174,12 +121,11 @@ func (s *Service) PlanningOf(ctx context.Context, c domain.Cycle, now time.Time)
 	zone := now.Location()
 	id := c.ID
 	var p Planning
-	var pending *storedProposal
-	var own, earlier []*storedProposal
+	var pending *domain.PlanProposal
+	var drafted []recipes.Drafted
+	var own, earlier []domain.PlanProposal
 	var last lastRun
 	var portions []domain.Portion
-	var stored []storedDraft
-	var r resolver
 	l, _, err := s.profile.Language(ctx)
 	if err != nil {
 		return p, err
@@ -194,29 +140,25 @@ func (s *Service) PlanningOf(ctx context.Context, c domain.Cycle, now time.Time)
 		if last, err = loadLastRun(ctx, tx, id, zone); err != nil {
 			return err
 		}
-		if pending, err = loadPending(ctx, tx, id, zone); err != nil {
+		r, err := loadResolver(ctx, tx)
+		if err != nil {
 			return err
 		}
-		if own, err = loadPlanOf(ctx, tx, id, zone); err != nil || (pending == nil && len(own) == 0) {
+		if pending, drafted, err = loadPending(ctx, tx, id, r, l, zone); err != nil {
+			return err
+		}
+		if own, err = loadPlanOf(ctx, tx, id, r, zone); err != nil || (pending == nil && len(own) == 0) {
 			return err
 		}
 		first := pending
 		if len(own) > 0 {
-			first = own[0]
+			first = &own[0]
 		}
-		if earlier, err = loadApproved(ctx, tx, first.first.On.AddDate(0, 0, -7), zone); err != nil {
+		if earlier, err = loadApproved(ctx, tx, first.First.On.AddDate(0, 0, -7), r, zone); err != nil {
 			return err
 		}
 		if p.Notes, err = loadNotes(ctx, tx, id); err != nil {
 			return err
-		}
-		if r, err = loadResolver(ctx, tx); err != nil {
-			return err
-		}
-		if pending != nil {
-			if stored, err = loadDrafts(ctx, tx, pending.id); err != nil {
-				return err
-			}
 		}
 		portions, err = ledger.LoadPortions(ctx, tx)
 		return err
@@ -240,31 +182,27 @@ func (s *Service) PlanningOf(ctx context.Context, c domain.Cycle, now time.Time)
 	}
 	// Worked out again from today's Recipes, as the Verdict's days were: editing a Recipe
 	// changes only what is yet to be recorded.
-	plan := r.cyclePlan(c, own, times)
-	before := r.approvedPlan(earlier)
+	plan := c.PlanOf(own, times)
+	before := domain.LeftInPlace(earlier)
 	// Every approved Plan's Planned Portions too: the forecast carry-over a Plan puts
 	// in Slots.
 	named := slices.Concat(portions, plan.Planned(), before.Planned())
 	if pending != nil {
-		drafted, err := readDrafts(l, r.known, stored)
-		if err != nil {
-			return p, err
-		}
-		p.Proposal = r.resolve(*pending, named, drafted...)
+		p.Proposal = &Proposal{PlanProposal: *pending, Kept: keptOf(pending.Plan.Kept, named), Drafted: drafted}
 		if len(own) > 0 {
-			p.Proposal.Changed, p.Proposal.ChangedSessions = p.Proposal.Plan.Changes(plan, pending.first, named)
+			p.Proposal.Changed, p.Proposal.ChangedSessions = pending.Plan.Changes(plan, pending.First, named)
 			// Approved now, would it set the splits the Delivery is put away by?
 			if c.Delivery.SetsSplits(now) {
-				p.Proposal.ChangedSplits, p.Proposal.SplitsChanged = p.Proposal.Plan.SplitChanges(plan)
+				p.Proposal.ChangedSplits, p.Proposal.SplitsChanged = pending.Plan.SplitChanges(plan)
 			}
 		}
 	}
 	if len(own) > 0 {
-		first := own[0].first
-		proposal := r.resolve(*own[len(own)-1], portions)
-		proposal.Plan, proposal.Kept = plan, keptOf(plan.Kept, named)
+		first := own[0].First
+		proposal := &Proposal{PlanProposal: own[len(own)-1], Kept: keptOf(plan.Kept, named)}
+		proposal.Plan = plan
 		planned := plan.Eaten(named)
-		_, proposal.Days = domain.PlanDays(before.Eaten(named), planned, first, lastDay(planned, first.On))
+		_, proposal.Verdict.Days = domain.PlanDays(before.Eaten(named), planned, first, lastDay(planned, first.On))
 		p.Plan = proposal
 	}
 	return p, nil
@@ -305,19 +243,6 @@ func (s *Service) Drafted(ctx context.Context, id int64) (rec domain.Recipe, cyc
 	return d.Recipe, cycleID, err
 }
 
-// readDrafts are the Recipe Drafts `stored`, read for a User speaking `l` against their
-// Ingredients, `known`.
-func readDrafts(l domain.Language, known []domain.Ingredient, stored []storedDraft) ([]recipes.Drafted, error) {
-	drafted := make([]recipes.Drafted, len(stored))
-	for i, d := range stored {
-		var err error
-		if drafted[i], err = recipes.ReadStored(l, known, d.id, d.doc); err != nil {
-			return nil, err
-		}
-	}
-	return drafted, nil
-}
-
 // lastDay is the last day `planned` puts a Portion in a Slot on, `first` when none
 // is later.
 func lastDay(planned []domain.Eaten, first time.Time) time.Time {
@@ -339,41 +264,4 @@ func keptOf(kept []domain.Kept, portions []domain.Portion) map[int64]domain.Port
 		}
 	}
 	return out
-}
-
-// resolve is `sp` as its Cycle page shows it, its Plan as planOf finds it with `drafted`,
-// and the Portions it puts in Slots found among `portions`.
-func (r resolver) resolve(sp storedProposal, portions []domain.Portion, drafted ...recipes.Drafted) *Proposal {
-	return &Proposal{
-		ID: sp.id, Summary: sp.summary, Plan: r.planOf(sp, drafted...), Kept: keptOf(sp.kept, portions),
-		Targets: sp.targets, Misses: sp.misses, Trailing: sp.trailing, Days: sp.days, Drafted: drafted,
-	}
-}
-
-// planOf is the Plan of `sp`, its Recipes and Ingredients found by id among `r`'s and its
-// Recipe Drafts among `drafted`.
-func (r resolver) planOf(sp storedProposal, drafted ...recipes.Drafted) domain.Plan {
-	recipes := map[int64]*domain.Recipe{}
-	for i := range r.library {
-		recipes[r.library[i].ID] = &r.library[i]
-	}
-	drafts := map[int64]*domain.Recipe{}
-	for i := range drafted {
-		drafts[drafted[i].ID] = &drafted[i].Recipe
-	}
-	ingredients := map[int64]*domain.Ingredient{}
-	for i := range r.known {
-		ingredients[r.known[i].ID] = &r.known[i]
-	}
-	plan := domain.Plan{Kept: sp.kept}
-	for _, ps := range sp.sessions {
-		ps.Recipe, ps.Ingredient = cmp.Or(recipes[ps.recipeID], drafts[ps.draftID]), ingredients[ps.ingredientID]
-		plan.PrepSessions = append(plan.PrepSessions, ps.PrepSession)
-	}
-	for _, fs := range sp.splits {
-		if ing := ingredients[fs.Ingredient.ID]; ing != nil {
-			plan.FreezerSplits = append(plan.FreezerSplits, domain.RecipeIngredient{Ingredient: *ing, Quantity: fs.Quantity})
-		}
-	}
-	return plan
 }

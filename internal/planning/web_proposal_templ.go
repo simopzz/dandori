@@ -85,7 +85,7 @@ func proposalPage(now time.Time, v cycleView) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = daysBefore(p.Trailing).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = daysBefore(p.Verdict.Trailing).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -630,7 +630,7 @@ func averages(p Proposal) templ.Component {
 			templ_7745c5c3_Var29 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		if judged := domain.Judged(p.Days); len(judged) > 0 {
+		if judged := domain.Judged(p.Verdict.Days); len(judged) > 0 {
 			avg := domain.Average(judged)
 			templ_7745c5c3_Err = web.RowsHead(web.T(ctx, msgAverage)).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
@@ -972,9 +972,9 @@ func missRows(p Proposal) templ.Component {
 			templ_7745c5c3_Var42 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		off := daysOff(p.Misses)
+		off := daysOff(p.Verdict.Misses)
 		after := p.Plan.MadeForAfter()
-		if len(off) > 0 || slices.ContainsFunc(p.Misses, notTargets) || len(after) > 0 {
+		if len(off) > 0 || slices.ContainsFunc(p.Verdict.Misses, notTargets) || len(after) > 0 {
 			templ_7745c5c3_Var43 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 				templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 				templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
@@ -1099,7 +1099,7 @@ func missRows(p Proposal) templ.Component {
 						return templ_7745c5c3_Err
 					}
 				}
-				for _, m := range p.Misses {
+				for _, m := range p.Verdict.Misses {
 					if m.Rule == domain.RuleBackToBack {
 						templ_7745c5c3_Var50 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 							templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -1142,7 +1142,7 @@ func missRows(p Proposal) templ.Component {
 						}
 					}
 				}
-				for _, m := range p.Misses {
+				for _, m := range p.Verdict.Misses {
 					if m.Rule == domain.RuleUnusedPortion {
 						templ_7745c5c3_Var52 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 							templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -2139,8 +2139,8 @@ func proposalDays(c domain.Cycle, p Proposal) []proposalDay {
 	for _, d := range days(c, p) {
 		byDay[d.on] = d
 	}
-	out := make([]proposalDay, len(p.Days))
-	for i, d := range p.Days {
+	out := make([]proposalDay, len(p.Verdict.Days))
+	for i, d := range p.Verdict.Days {
 		out[i] = proposalDay{Day: d, planDay: byDay[d.On]}
 	}
 	if len(p.Plan.FreezerSplits) == 0 && !p.SplitsChanged {

@@ -15,7 +15,7 @@ One supermarket delivery: its date and time window. It is tentative until the us
 _Avoid_: Order, shipment
 
 **Plan**:
-The Prep Sessions of a Cycle together with the Portion filling each of its Slots. There is one Plan per Cycle, and it changes only through an approved Plan Proposal.
+The Prep Sessions of a Cycle together with the Portion filling each of its Slots. There is one Plan per Cycle: what its approved Plan Proposals leave in place, each replacing the Plan from its first Slot on.
 _Avoid_: Schedule, meal plan
 
 **Slot**:
@@ -23,7 +23,7 @@ A specific eating occasion within a Cycle (breakfast, lunch, dinner or snack on 
 _Avoid_: Meal, time block
 
 **Plan Proposal**:
-A set of changes to a Cycle's Plan, produced by the agent, that takes effect only when the user approves it. Opening a Cycle, Exceptions, Delivery reports, Cart Fill substitutions and the user asking for changes all lead to one.
+A set of changes to a Cycle's Plan from its first Slot on, produced by the agent, that takes effect only when the user approves it. Opening a Cycle, Exceptions, Delivery reports, Cart Fill substitutions and the user asking for changes all lead to one.
 _Avoid_: Recalculation, auto-update
 
 **Verdict**:
