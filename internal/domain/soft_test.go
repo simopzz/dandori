@@ -241,6 +241,23 @@ func TestPortionsMadeForAfterAreItsPortionLots(t *testing.T) {
 	}
 }
 
+// Portions carried in and left unused are a miss for each Portion Lot the kitchen holds:
+// alike-named Lots with different values are two.
+func TestUnusedPortionsAreAMissForEachPortionLot(t *testing.T) {
+	held := []domain.PortionLot{
+		{Name: "lasagne", Location: domain.Freezer, IDs: []int64{1, 2}},
+		{Name: "Lasagne", Nutrition: chiliEaten(nil, nil, nil).NutritionPerPortion().Nutrition, Location: domain.Freezer, IDs: []int64{3}},
+	}
+	want := []domain.Miss{
+		{Rule: domain.RuleUnusedPortion, Name: "lasagne", Location: domain.Freezer, Count: 1, Held: 2},
+		{Rule: domain.RuleUnusedPortion, Name: "Lasagne", Location: domain.Freezer, Count: 1, Held: 1},
+	}
+	plan := domain.Plan{Kept: []domain.Kept{{Portion: 1, At: slot(2, domain.Lunch)}}}
+	if got := plan.SoftMisses(held, domain.Plan{}); !slices.EqualFunc(got, want, sameMiss) {
+		t.Errorf("SoftMisses() = %+v,\nwant %+v", got, want)
+	}
+}
+
 // lotLines are `lots` as lines naming each one's Portions and where they are held.
 func lotLines(lots []domain.PortionLot) []string {
 	var lines []string
