@@ -2,8 +2,8 @@ package domain
 
 import "time"
 
-// PlanProposal is a set of changes to a Cycle's Plan from its First Slot on, made by a
-// planning Run, that takes effect only once the User approves it.
+// PlanProposal is a set of changes to a Cycle's Plan from its First Slot to its last,
+// made by a planning Run, that takes effect only once the User approves it.
 type PlanProposal struct {
 	ID int64
 	// First is the Slot it replaces the Cycle's Plan from: its Plan fills no Slot
