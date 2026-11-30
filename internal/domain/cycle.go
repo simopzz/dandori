@@ -85,6 +85,8 @@ func (d Delivery) at(t TimeOfDay) time.Time {
 // Cycle is the stretch one Delivery has to last, to its end date: a day at midnight in
 // the clock's zone.
 type Cycle struct {
+	// ID is the Cycle's id, 0 for one not stored yet.
+	ID       int64
 	Delivery Delivery
 	Ends     time.Time
 	// Until is when the next Cycle's Delivery arrives, zero while none is opened: the

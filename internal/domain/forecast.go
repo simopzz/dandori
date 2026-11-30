@@ -19,11 +19,10 @@ type Kitchen struct {
 	Cycles   []PlannedCycle
 }
 
-// PlannedCycle is the Cycle ID with its Plan, its freezer splits those in force, as far
-// as it lasts, whether it has a Plan at all, and its Grocery List's Fixed lines once its
+// PlannedCycle is a Cycle with its Plan, its freezer splits those in force, as far as it
+// lasts, whether it has a Plan at all, and its Grocery List's Fixed lines once its
 // Delivery is ordered or put away.
 type PlannedCycle struct {
-	ID      int64
 	Cycle   Cycle
 	Plan    Plan
 	Planned bool
@@ -66,7 +65,7 @@ type CycleForecast struct {
 // the forecast holds as its Delivery arrives, before it brings anything. A Cycle not
 // among the Kitchen's has none.
 func (f KitchenForecast) Cycle(id int64) CycleForecast {
-	i := slices.IndexFunc(f.k.Cycles, func(c PlannedCycle) bool { return c.ID == id })
+	i := slices.IndexFunc(f.k.Cycles, func(c PlannedCycle) bool { return c.Cycle.ID == id })
 	if i < 0 {
 		return CycleForecast{}
 	}
@@ -91,7 +90,7 @@ func (f KitchenForecast) AtSlot(s Slot) (map[StockKey]Quantity, []PortionLot) {
 	var own int64
 	for _, c := range f.k.Cycles {
 		if slices.ContainsFunc(c.Cycle.Slots(f.k.Times), s.Equal) {
-			own = c.ID
+			own = c.Cycle.ID
 		}
 	}
 	w := f.walk(s.At(f.k.Times).Add(-time.Nanosecond), own)
@@ -118,10 +117,10 @@ func (f KitchenForecast) walk(to time.Time, own int64) Walked {
 			lines := c.Fixed
 			if !a.Ordered {
 				lines = c.Plan.GroceryList(stock).Lines
-				lists[c.ID] = lines
+				lists[c.Cycle.ID] = lines
 			}
-			arrived = append(arrived, Arriving{Cycle: c.ID, Lines: lines})
-			if !a.Ordered && c.ID == own {
+			arrived = append(arrived, Arriving{Cycle: c.Cycle.ID, Lines: lines})
+			if !a.Ordered && c.Cycle.ID == own {
 				return nil
 			}
 			return PutAway(lines, c.Plan.FreezerSplits)

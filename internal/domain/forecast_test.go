@@ -16,8 +16,8 @@ var skyr = domain.Ingredient{ID: 4, Name: "skyr", Unit: domain.Grams, Usual: dom
 // `from` to `to` o'clock, in `state`, lasting to the day `ends`, Until `until` when not
 // zero, planning `sessions`.
 func plannedCycle(id int64, on, from, to, ends int, state domain.DeliveryState, until time.Time, sessions ...domain.PrepSession) domain.PlannedCycle {
-	c := domain.Cycle{Delivery: domain.Delivery{On: day(on), From: domain.TimeOfDay(from * 60), To: domain.TimeOfDay(to * 60), State: state}, Ends: day(ends), Until: until}
-	return domain.PlannedCycle{ID: id, Cycle: c, Plan: domain.Plan{PrepSessions: sessions}, Planned: len(sessions) > 0}
+	c := domain.Cycle{ID: id, Delivery: domain.Delivery{On: day(on), From: domain.TimeOfDay(from * 60), To: domain.TimeOfDay(to * 60), State: state}, Ends: day(ends), Until: until}
+	return domain.PlannedCycle{Cycle: c, Plan: domain.Plan{PrepSessions: sessions}, Planned: len(sessions) > 0}
 }
 
 // countedOn1 is the Counts on the 1st that the fridge holds `quantity` of each `ings`.

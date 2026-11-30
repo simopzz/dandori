@@ -240,7 +240,7 @@ func cycleHeader(now time.Time, v cycleView, ds []proposalDay) templ.Component {
 
 // dropSection is Section 03, dropping the Cycle `c`, apart at the end, only
 // while `droppable`.
-func dropSection(c Cycle, droppable bool) templ.Component {
+func dropSection(c domain.Cycle, droppable bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -334,7 +334,7 @@ func dropSection(c Cycle, droppable bool) templ.Component {
 // window, Ordered or Tentative until it arrives, then the day it was delivered on, Never
 // marked ordered when so, and the Slot the first day is planned from when it is planned
 // only partly.
-func deliveryLine(now time.Time, c Cycle, ds []proposalDay) templ.Component {
+func deliveryLine(now time.Time, c domain.Cycle, ds []proposalDay) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -2134,7 +2134,7 @@ type proposalDay struct {
 // proposalDays are the days `p` plans of `c`, each with what fills its Slots and what is
 // prepared on it, and the Delivery's day with `p`'s freezer splits, first, if it has any
 // or changes the Plan's.
-func proposalDays(c Cycle, p Proposal) []proposalDay {
+func proposalDays(c domain.Cycle, p Proposal) []proposalDay {
 	byDay := map[time.Time]planDay{}
 	for _, d := range days(c, p) {
 		byDay[d.on] = d

@@ -125,14 +125,16 @@ func (s *Service) StartPlanning(ctx context.Context, id int64, now time.Time) (i
 
 // firstSlot is where planning `c` starts, the first Slot still to come from it on: its
 // Delivery's day's breakfast, no later than its first Slot.
-func firstSlot(c Cycle) domain.Slot { return domain.Slot{On: c.Delivery.On, Kind: domain.Breakfast} }
+func firstSlot(c domain.Cycle) domain.Slot {
+	return domain.Slot{On: c.Delivery.On, Kind: domain.Breakfast}
+}
 
 // start starts a planning Run of `c` at `now` from the Slot `from`, or the first still to
 // come once that has passed, asking `wants` of `c`'s Plan, told every Planning Note of
 // `c`, newest first, `note` first if not "", and is the Run's id. It replaces `c`'s Plan,
 // if `c` has one, from that Slot on. `before`, if set, runs in the transaction recording
 // the Run, before it is told whether it is `c`'s turn: an error from it starts nothing.
-func (s *Service) start(ctx context.Context, c Cycle, from domain.Slot, now time.Time, note string, wants plans, before func(tx pgx.Tx) error) (int64, error) {
+func (s *Service) start(ctx context.Context, c domain.Cycle, from domain.Slot, now time.Time, note string, wants plans, before func(tx pgx.Tx) error) (int64, error) {
 	p, err := s.profile.Profile(ctx)
 	if err != nil {
 		return 0, err
@@ -169,7 +171,7 @@ func (s *Service) start(ctx context.Context, c Cycle, from domain.Slot, now time
 		notes = append([]string{note}, notes...)
 	}
 	b := planBrief{
-		cycle: c.Cycle, from: slots[0], profile: p, current: current, lots: k.lots, stock: k.stock, earlier: earlier, now: s.clock.Now,
+		cycle: c, from: slots[0], profile: p, current: current, lots: k.lots, stock: k.stock, earlier: earlier, now: s.clock.Now,
 		library: library, known: known, checks: s.checks, zone: now.Location(),
 		leave: func(ctx context.Context, plan domain.Plan, v domain.Verdict, summary string, drafted []*recipes.Drafted) {
 			runID := runs.IDFrom(ctx)
@@ -253,7 +255,7 @@ func (s *Service) AskForChanges(ctx context.Context, id int64, note string, now 
 // CycleOfRun is the Cycle the signed-in User's planning Run `runID` plans, while it is
 // upcoming or current at `now`, and whether that Run is the `latest` of its Cycle. It is
 // ErrNoCycle once the Cycle has closed or been dropped.
-func (s *Service) CycleOfRun(ctx context.Context, runID int64, now time.Time) (c Cycle, latest bool, err error) {
+func (s *Service) CycleOfRun(ctx context.Context, runID int64, now time.Time) (c domain.Cycle, latest bool, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
 		id, err := cycleOfRun(ctx, tx, runID)
 		if err != nil {

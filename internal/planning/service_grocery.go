@@ -27,13 +27,13 @@ var (
 // against the Kitchen Forecast as its Delivery arrives (domain.KitchenForecast.Cycle).
 // The Staples to check are always those its Plan uses. It is ErrNoPlan while `c` has no
 // Plan, as a Cycle with no Slot never does.
-func (s *Service) GroceryListOf(ctx context.Context, c Cycle, now time.Time) (domain.GroceryList, error) {
+func (s *Service) GroceryListOf(ctx context.Context, c domain.Cycle, now time.Time) (domain.GroceryList, error) {
 	list, _, err := s.groceryList(ctx, c, now)
 	return list, err
 }
 
 // groceryList is GroceryListOf `c` at `now`, with the Plan it follows.
-func (s *Service) groceryList(ctx context.Context, c Cycle, now time.Time) (domain.GroceryList, domain.Plan, error) {
+func (s *Service) groceryList(ctx context.Context, c domain.Cycle, now time.Time) (domain.GroceryList, domain.Plan, error) {
 	t, err := s.timeline(ctx, now)
 	if err != nil {
 		return domain.GroceryList{}, domain.Plan{}, err
@@ -48,7 +48,7 @@ func (s *Service) groceryList(ctx context.Context, c Cycle, now time.Time) (doma
 // findOrderable is the Cycle `id` while its Delivery can be marked ordered, or that
 // undone, at `now`: ErrArrived once it has arrived, and ErrNoCycle unless it is upcoming
 // or current.
-func findOrderable(ctx context.Context, tx pgx.Tx, id int64, now time.Time) (Cycle, error) {
+func findOrderable(ctx context.Context, tx pgx.Tx, id int64, now time.Time) (domain.Cycle, error) {
 	c, err := findOpen(ctx, tx, id, now)
 	if err == nil && c.Delivery.ArrivedBy(now) {
 		return c, ErrArrived
@@ -62,7 +62,7 @@ func findOrderable(ctx context.Context, tx pgx.Tx, id int64, now time.Time) (Cyc
 // Proposal of it is pending or a planning Run of it going, and ErrNoPlan while it has no
 // Plan. Once marked, it changes nothing.
 func (s *Service) MarkOrdered(ctx context.Context, id int64, now time.Time) error {
-	var c Cycle
+	var c domain.Cycle
 	err := db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
 		c, err = findOrderable(ctx, tx, id, now)
 		return err
@@ -129,7 +129,7 @@ func (s *Service) PutAwayAt(ctx context.Context, now time.Time) (*PutAway, error
 	if err != nil {
 		return nil, err
 	}
-	for _, c := range []*Cycle{upcoming, current} {
+	for _, c := range []*domain.Cycle{upcoming, current} {
 		if c == nil || now.Before(c.Delivery.Starts()) || !now.Before(c.Delivery.PutAwayEnds()) {
 			continue
 		}
