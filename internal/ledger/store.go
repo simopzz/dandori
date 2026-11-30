@@ -164,9 +164,8 @@ func savePortions(ctx context.Context, q db.Querier, p domain.AddedPortions) ([]
 	return pgx.CollectRows(rows, pgx.RowTo[int64])
 }
 
-// savePrepared saves the Portions `made`, each with its Planned Portion's PlannedID as
-// id, for the signed-in User, each recording its Planned Portion, and is their saved ids
-// by those PlannedIDs.
+// savePrepared saves the Portions `made` for the signed-in User, each recording the
+// Planned Portion its PlannedID id names, and is their saved ids by those PlannedIDs.
 func savePrepared(ctx context.Context, q db.Querier, made []domain.Portion) (map[int64]int64, error) {
 	ids := map[int64]int64{}
 	for _, p := range made {

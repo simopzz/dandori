@@ -28,8 +28,8 @@ type AddedPortions struct {
 }
 
 // ParsePortions reads the Portions the User adds as `typed`, by field, with why each
-// field is refused, by field, if any is: they need a name, how many, a Storage Location
-// and the values every food has.
+// field is refused, if any is: they need a name, how many, a Storage Location and the
+// values every food has.
 func ParsePortions(typed map[string]string) (AddedPortions, map[string]Problem) {
 	nutrition, problems := ParseNutrition(typed)
 	name := strings.TrimSpace(typed["name"])
