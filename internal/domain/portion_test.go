@@ -321,7 +321,7 @@ func TestAPortionLotHoldsAtMost99(t *testing.T) {
 	}
 }
 
-// A Portion eaten is eaten; one moved, counted or thrown out is not.
+// A Portion eaten is eaten; one moved, counted or counted away (discarded) is not.
 func TestTheLedgerSaysWhichPortionsWereEaten(t *testing.T) {
 	at := func(hour int) time.Time { return time.Date(2026, 11, 2, hour, 0, 0, 0, time.UTC) }
 	fridge := domain.StockKey{Location: domain.Fridge}
