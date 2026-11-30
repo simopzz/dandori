@@ -610,8 +610,7 @@ templ dayBody(d proposalDay) {
 			@web.Rows() {
 				for i, fs := range d.splits {
 					@web.Row() {
-						@web.RowTitle(fs.Ingredient.Name, false, "", slices.Contains(d.changedSplits, i))
-						@web.QuantityFigure(fs.Quantity, fs.Ingredient.Unit)
+						@web.IngredientLine(fs.Ingredient, fs.Quantity, slices.Contains(d.changedSplits, i))
 					}
 				}
 			}

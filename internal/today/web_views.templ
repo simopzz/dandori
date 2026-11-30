@@ -114,8 +114,7 @@ templ putAwayList(p *PutAway) {
 			@web.Rows() {
 				for _, l := range p.Lines {
 					@web.Row() {
-						@web.RowTitle(l.Ingredient.Name, false, "", false)
-						@web.QuantityFigure(l.Quantity, l.Ingredient.Unit)
+						@web.IngredientLine(l.Ingredient, l.Quantity, false)
 						<span class="row-meta">{ web.T(ctx, web.InLocations[l.Location]) }</span>
 						@kitchen.StockItemActions(l.Ingredient, l.Location, kitchen.BackToToday, p.Arrived, p.Kitchen.Holds(l.Key()))
 					}
@@ -136,8 +135,7 @@ templ thaws(d Day) {
 					if p, ok := t.Portion(); ok {
 						@web.RowTitle(p.Name, false, "", false)
 					} else if ing, quantity, ok := t.Ingredient(); ok {
-						@web.RowTitle(ing.Name, false, "", false)
-						@web.QuantityFigure(quantity, ing.Unit)
+						@web.IngredientLine(ing, quantity, false)
 					}
 					<span class="row-meta">{ web.Tf(ctx, msgForTomorrow, web.T(ctx, web.SlotKindNames[t.For().Kind])) }</span>
 				}
