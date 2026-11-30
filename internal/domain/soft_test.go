@@ -1,6 +1,7 @@
 package domain_test
 
 import (
+	"fmt"
 	"slices"
 	"testing"
 	"time"
@@ -193,7 +194,7 @@ func TestPortionsLeftWithoutASlot(t *testing.T) {
 		name    string
 		plan    domain.Plan
 		misses  []domain.Miss
-		madeFor []domain.MadeForAfter
+		madeFor []string
 	}{
 		{"carried in and left unused", domain.Plan{Kept: []domain.Kept{{Portion: 2, At: slot(2, domain.Lunch)}, {Portion: 4, At: slot(3, domain.Lunch)}}}, []domain.Miss{
 			{Rule: domain.RuleUnusedPortion, Name: "lasagne", Location: domain.Freezer, Count: 2, Held: 3},
@@ -202,21 +203,68 @@ func TestPortionsLeftWithoutASlot(t *testing.T) {
 		{"made by the Plan with no Slot", domain.Plan{
 			Kept:         []domain.Kept{{Portion: 1}, {Portion: 2}, {Portion: 3}, {Portion: 4}},
 			PrepSessions: []domain.PrepSession{chiliEaten(in(slot(2, domain.Dinner)), nil, nil), rice},
-		}, nil, []domain.MadeForAfter{
-			{Name: "Chili", Location: domain.Fridge, Portions: 2},
-			{Name: "Rice bowl", Location: domain.Freezer, Portions: 1},
-		}},
+		}, nil, []string{"Chili: 2 in fridge", "Rice bowl: 1 in freezer"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			if got := tt.plan.SoftMisses(lasagne, domain.Plan{}); !slices.EqualFunc(got, tt.misses, sameMiss) {
 				t.Errorf("SoftMisses() = %+v,\nwant %+v", got, tt.misses)
 			}
-			if got := tt.plan.MadeForAfter(); !slices.Equal(got, tt.madeFor) {
+			if got := lotLines(tt.plan.MadeForAfter()); !slices.Equal(got, tt.madeFor) {
 				t.Errorf("MadeForAfter() = %+v, want %+v", got, tt.madeFor)
 			}
 		})
 	}
+}
+
+// Portions a Plan makes with no Slot are one line for each Portion Lot the kitchen will
+// hold them in: Prep Sessions of one Recipe at two sizes make two Lots, at one size one.
+func TestPortionsMadeForAfterAreItsPortionLots(t *testing.T) {
+	at := func(size float64) domain.PrepSession {
+		return domain.PrepSession{At: slot(2, domain.Dinner), Recipe: &chili, Size: size, Portions: []domain.PlannedPortion{{Location: domain.Freezer}}}
+	}
+	tests := []struct {
+		name  string
+		sizes []float64
+		want  []string
+	}{
+		{"at different sizes", []float64{1, 2}, []string{"Chili: 1 in freezer", "Chili: 1 in freezer"}},
+		{"at the same size", []float64{2, 2}, []string{"Chili: 2 in freezer"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			plan := domain.Plan{PrepSessions: []domain.PrepSession{at(tt.sizes[0]), at(tt.sizes[1])}}
+			if got := lotLines(plan.MadeForAfter()); !slices.Equal(got, tt.want) {
+				t.Errorf("MadeForAfter() = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+// Portions carried in and left unused are a miss for each Portion Lot the kitchen holds:
+// alike-named Lots with different values are two.
+func TestUnusedPortionsAreAMissForEachPortionLot(t *testing.T) {
+	held := []domain.PortionLot{
+		{Name: "lasagne", Location: domain.Freezer, IDs: []int64{1, 2}},
+		{Name: "Lasagne", Nutrition: chiliEaten(nil, nil, nil).NutritionPerPortion().Nutrition, Location: domain.Freezer, IDs: []int64{3}},
+	}
+	want := []domain.Miss{
+		{Rule: domain.RuleUnusedPortion, Name: "lasagne", Location: domain.Freezer, Count: 1, Held: 2},
+		{Rule: domain.RuleUnusedPortion, Name: "Lasagne", Location: domain.Freezer, Count: 1, Held: 1},
+	}
+	plan := domain.Plan{Kept: []domain.Kept{{Portion: 1, At: slot(2, domain.Lunch)}}}
+	if got := plan.SoftMisses(held, domain.Plan{}); !slices.EqualFunc(got, want, sameMiss) {
+		t.Errorf("SoftMisses() = %+v,\nwant %+v", got, want)
+	}
+}
+
+// lotLines are `lots` as lines naming each one's Portions and where they are held.
+func lotLines(lots []domain.PortionLot) []string {
+	var lines []string
+	for _, l := range lots {
+		lines = append(lines, fmt.Sprintf("%s: %d in %s", l.Name, l.Count(), l.Location))
+	}
+	return lines
 }
 
 // A Portion held by PlannedID, not yet prepared, left without a Slot is a miss when an

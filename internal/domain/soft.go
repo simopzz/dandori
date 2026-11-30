@@ -328,17 +328,11 @@ func (p Plan) SoftMisses(held []PortionLot, kept Plan) []Miss {
 				left++
 			}
 		}
-		i := slices.IndexFunc(unused, func(m Miss) bool {
-			return m.Location == lot.Location && portionName(m.Name) == portionName(lot.Name)
-		})
-		if i < 0 {
-			unused = append(unused, Miss{Rule: RuleUnusedPortion, Name: lot.Name, Location: lot.Location})
-			i = len(unused) - 1
+		if left > 0 {
+			unused = append(unused, Miss{Rule: RuleUnusedPortion, Name: lot.Name, Location: lot.Location, Count: left, Held: lot.Count()})
 		}
-		unused[i].Count += left
-		unused[i].Held += len(lot.IDs)
 	}
-	return append(ms, slices.DeleteFunc(unused, func(m Miss) bool { return m.Count == 0 })...)
+	return append(ms, unused...)
 }
 
 // eating is a Portion of a Prep Session eaten On a day, Placed by the Plan judged.
@@ -369,31 +363,19 @@ func backToBack(name string, eats []eating) []Miss {
 	return []Miss{{Rule: RuleBackToBack, Name: name, Days: close}}
 }
 
-// MadeForAfter is Portions a Plan makes with no Slot, to eat after the Cycle, grouped as
-// the kitchen will hold them, as the unused Portions' miss groups them: how many of Name,
-// ignoring case and surrounding space, it keeps in Location.
-type MadeForAfter struct {
-	Name     string
-	Location StorageLocation
-	Portions int
-}
-
-// MadeForAfter are the Portions `p`'s Prep Sessions make with no Slot, in the order `p`
-// first makes each.
-func (p Plan) MadeForAfter() []MadeForAfter {
-	var made []MadeForAfter
+// MadeForAfter are the Portions `p`'s Prep Sessions make with no Slot, to eat after the
+// Cycle, as the Portion Lots the kitchen will hold them in: each Prep Session's
+// Unslotted, alike Lots of different ones merged, in the order `p` first makes each.
+func (p Plan) MadeForAfter() []PortionLot {
+	var made []PortionLot
 	for _, ps := range p.PrepSessions {
-		for _, pp := range ps.Portions {
-			if pp.EatAt != nil {
+		for _, lot := range ps.Unslotted() {
+			i := slices.IndexFunc(made, lot.alike)
+			if i < 0 {
+				made = append(made, lot)
 				continue
 			}
-			i := slices.IndexFunc(made, func(m MadeForAfter) bool {
-				return m.Location == pp.Location && portionName(m.Name) == portionName(ps.Name())
-			})
-			if i < 0 {
-				made, i = append(made, MadeForAfter{Name: ps.Name(), Location: pp.Location}), len(made)
-			}
-			made[i].Portions++
+			made[i].IDs = append(made[i].IDs, lot.IDs...)
 		}
 	}
 	return made
