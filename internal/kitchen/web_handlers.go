@@ -211,7 +211,7 @@ func (h Handlers) AddPortions(w http.ResponseWriter, r *http.Request) {
 	}
 	web.Answer{
 		Trigger: MovementSaved + ", " + web.CloseSheet, RedirectTo: "/kitchen",
-		Notice: web.Tf(ctx, msgAddedPortions, p.Like.Name, p.HowMany, web.T(ctx, toLocations[p.Location])),
+		Notice: web.Tf(ctx, msgAddedPortions, p.Name, p.HowMany, web.T(ctx, toLocations[p.Location])),
 	}.Write(w, r, h.Log)
 }
 

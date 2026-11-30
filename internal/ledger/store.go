@@ -152,12 +152,12 @@ func saveMovement(ctx context.Context, q db.Querier, m domain.Movement) error {
 
 // savePortions saves how many Portions `p` says for the signed-in User, and is their ids.
 func savePortions(ctx context.Context, q db.Querier, p domain.AddedPortions) ([]int64, error) {
-	n := p.Like.Nutrition
+	n := p.Nutrition
 	rows, err := q.Query(ctx, `
 		INSERT INTO portion (name, kcal, protein, carbs, fat, fibre, sugar)
 		SELECT $1, $2, $3, $4, $5, $6, $7 FROM generate_series(1, $8::int)
 		RETURNING id`,
-		p.Like.Name, n.Kcal.Value, n.Protein.Value, n.Carbs.Value, n.Fat.Value, known(n.Fibre), known(n.Sugar), p.HowMany)
+		p.Name, n.Kcal.Value, n.Protein.Value, n.Carbs.Value, n.Fat.Value, known(n.Fibre), known(n.Sugar), p.HowMany)
 	if err != nil {
 		return nil, err
 	}

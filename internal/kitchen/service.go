@@ -229,7 +229,7 @@ func (s *Service) AddPortions(ctx context.Context, now time.Time, typed map[stri
 			if err != nil {
 				return nil, err
 			}
-			lot := domain.LotLike(portions, l.PortionsAt(l.WriteAt(now)), p.Like, p.Location)
+			lot := domain.LotLike(portions, l.PortionsAt(l.WriteAt(now)), domain.Portion{Name: p.Name, Nutrition: p.Nutrition}, p.Location)
 			if problem := lot.CheckFits(p.HowMany); problem != "" {
 				problems["how_many"] = problem
 				return nil, nil

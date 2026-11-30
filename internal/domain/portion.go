@@ -18,13 +18,14 @@ type Portion struct {
 	Nutrition Nutrition
 }
 
-// AddedPortions are Portions the User adds without a Prep Session: HowMany alike Like,
-// which has no id, put in Location by one Movement with the User's Note.
+// AddedPortions are Portions the User adds without a Prep Session: HowMany alike, with a
+// Name and Nutrition per Portion, put in Location by one Movement with the User's Note.
 type AddedPortions struct {
-	Like     Portion
-	HowMany  int
-	Location StorageLocation
-	Note     string
+	Name      string
+	Nutrition Nutrition
+	HowMany   int
+	Location  StorageLocation
+	Note      string
 }
 
 // ParsePortions reads the Portions the User adds as `typed`, by field, with why each
@@ -45,7 +46,7 @@ func ParsePortions(typed map[string]string) (AddedPortions, map[string]Problem) 
 		problems["location"] = Required
 	}
 	return AddedPortions{
-		Like: Portion{Name: name, Nutrition: nutrition}, HowMany: howMany, Location: location, Note: strings.TrimSpace(typed["note"]),
+		Name: name, Nutrition: nutrition, HowMany: howMany, Location: location, Note: strings.TrimSpace(typed["note"]),
 	}, problems
 }
 
@@ -99,7 +100,7 @@ func portionCount(n int) Quantity { return QuantityOf(float64(n)) }
 
 // MoreAlike are the Portions a Count of `stated` adds to `g`, above what it holds.
 func (g PortionLot) MoreAlike(stated Quantity) AddedPortions {
-	return AddedPortions{Like: Portion{Name: g.Name, Nutrition: g.Nutrition}, HowMany: int((stated - g.held()).Number()), Location: g.Location}
+	return AddedPortions{Name: g.Name, Nutrition: g.Nutrition, HowMany: int((stated - g.held()).Number()), Location: g.Location}
 }
 
 // takes is the `n` Portions of `g` a Count down takes: those without a Slot, oldest

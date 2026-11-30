@@ -89,11 +89,9 @@ func TestAddingPortionsIsOneMovement(t *testing.T) {
 
 func TestParsePortions(t *testing.T) {
 	want := domain.AddedPortions{
-		Like: domain.Portion{
-			Name:      "Lasagne",
-			Nutrition: domain.Nutrition{Kcal: domain.Known(620), Protein: domain.Known(32), Carbs: domain.Known(58), Fat: domain.Known(28), Sugar: domain.Known(8)},
-		},
-		HowMany: 3, Location: domain.Freezer, Note: "from Sunday",
+		Name:      "Lasagne",
+		Nutrition: domain.Nutrition{Kcal: domain.Known(620), Protein: domain.Known(32), Carbs: domain.Known(58), Fat: domain.Known(28), Sugar: domain.Known(8)},
+		HowMany:   3, Location: domain.Freezer, Note: "from Sunday",
 	}
 
 	got, problems := domain.ParsePortions(map[string]string{
@@ -243,7 +241,7 @@ func TestCountingPortions(t *testing.T) {
 func TestCountingUpAddsMoreAlike(t *testing.T) {
 	values := domain.Nutrition{Kcal: domain.Known(620)}
 	lot := domain.PortionLot{Name: "Lasagne", Nutrition: values, Location: domain.Freezer, IDs: []int64{1}}
-	want := domain.AddedPortions{Like: domain.Portion{Name: "Lasagne", Nutrition: values}, HowMany: 2, Location: domain.Freezer}
+	want := domain.AddedPortions{Name: "Lasagne", Nutrition: values, HowMany: 2, Location: domain.Freezer}
 	if got := lot.MoreAlike(whole(3)); !reflect.DeepEqual(got, want) {
 		t.Errorf("MoreAlike = %+v, want %+v", got, want)
 	}
