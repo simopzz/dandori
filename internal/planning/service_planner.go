@@ -701,7 +701,7 @@ func (pb *planBrief) read(input json.RawMessage) (domain.Plan, []string) {
 		case fs.Quantity <= 0:
 			problems = append(problems, fmt.Sprintf("freezer_splits.%d: give the quantity, above 0", i))
 		default:
-			plan.FreezerSplits = append(plan.FreezerSplits, domain.RecipeIngredient{Ingredient: *ing, Quantity: domain.QuantityOf(fs.Quantity)})
+			plan.FreezerSplits = append(plan.FreezerSplits, domain.FreezerSplit{Ingredient: *ing, Quantity: domain.QuantityOf(fs.Quantity)})
 		}
 	}
 	return plan, append(problems, plan.Unreadable()...)

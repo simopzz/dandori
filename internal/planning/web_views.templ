@@ -420,7 +420,7 @@ type planDay struct {
 	changed         bool
 	// splits are the Plan's freezer splits, on its Delivery's day only, with the indexes
 	// of those a Plan Proposal changes, and whether it changes them at all.
-	splits        []domain.RecipeIngredient
+	splits        []domain.FreezerSplit
 	changedSplits []int
 	splitsChanged bool
 }

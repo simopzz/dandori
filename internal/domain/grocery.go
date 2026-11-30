@@ -52,11 +52,19 @@ func (p Plan) GroceryList(stock map[StockKey]Quantity) GroceryList {
 	return list
 }
 
+// FreezerSplit is how much of an Ingredient a Delivery brings that the Plan sends to the
+// freezer when it is put away, instead of the Ingredient's usual Storage Location.
+type FreezerSplit struct {
+	Ingredient Ingredient
+	Quantity   Quantity
+}
+
 // PutAwayLine is how much of a Grocery List line goes in one Storage Location when its
-// Delivery is put away.
+// Delivery is put away: that Location's share of the line.
 type PutAwayLine struct {
-	GroceryLine
-	Location StorageLocation
+	Ingredient Ingredient
+	Quantity   Quantity
+	Location   StorageLocation
 }
 
 // Key is the Stock Item `l` goes to.
@@ -68,7 +76,7 @@ func (l PutAwayLine) Key() StockKey {
 // `splits`: each line in its Ingredient's usual Storage Location, but for what a split
 // sends to the freezer, never more than the line brings. A split of an Ingredient no line
 // buys puts nothing away: stock already in the kitchen stays where it is.
-func PutAway(lines []GroceryLine, splits []RecipeIngredient) []PutAwayLine {
+func PutAway(lines []GroceryLine, splits []FreezerSplit) []PutAwayLine {
 	var put []PutAwayLine
 	for _, l := range lines {
 		var frozen Quantity
@@ -82,10 +90,10 @@ func PutAway(lines []GroceryLine, splits []RecipeIngredient) []PutAwayLine {
 		}
 		frozen = min(frozen, l.Quantity)
 		if rest := l.Quantity - frozen; rest > 0 {
-			put = append(put, PutAwayLine{GroceryLine{l.Ingredient, rest}, l.Ingredient.Usual})
+			put = append(put, PutAwayLine{l.Ingredient, rest, l.Ingredient.Usual})
 		}
 		if frozen > 0 {
-			put = append(put, PutAwayLine{GroceryLine{l.Ingredient, frozen}, Freezer})
+			put = append(put, PutAwayLine{l.Ingredient, frozen, Freezer})
 		}
 	}
 	return put

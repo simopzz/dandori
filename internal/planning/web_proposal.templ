@@ -607,7 +607,14 @@ templ dayBody(d proposalDay) {
 	if len(d.splits) > 0 || d.splitsChanged {
 		@web.RowsHead(web.T(ctx, msgToFreezer))
 		if len(d.splits) > 0 {
-			@web.IngredientRowsWith(d.splits, d.changedSplits, nil)
+			@web.Rows() {
+				for i, fs := range d.splits {
+					@web.Row() {
+						@web.RowTitle(fs.Ingredient.Name, false, "", slices.Contains(d.changedSplits, i))
+						@web.QuantityFigure(fs.Quantity, fs.Ingredient.Unit)
+					}
+				}
+			}
 		} else {
 			@web.Rows() {
 				@web.Row() {
