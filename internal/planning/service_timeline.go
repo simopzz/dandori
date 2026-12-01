@@ -18,13 +18,12 @@ import (
 // together (each Cycle's as its approved Plan Proposals leave it, Until the next Cycle's
 // Delivery arrives; days between Cycles are in none), the Kitchen those Cycles' forecast
 // is carried forward from (its Ledger, the Portion each Planned Portion was prepared as,
-// the Portions and the Slot times), the Ledger's Movements and the resolver of its Plans.
-// Its readers keep what falls in the time they look at. A User without a Cycle has no
-// more than that: they may have no Profile.
+// the Portions and the Slot times) and the resolver of its Plans. Its readers keep what
+// falls in the time they look at. A User without a Cycle has no more than that: they may
+// have no Profile.
 type timeline struct {
-	cycles    []domain.Cycle
-	kitchen   domain.Kitchen
-	movements []domain.Movement
+	cycles  []domain.Cycle
+	kitchen domain.Kitchen
 	resolver
 }
 
@@ -76,10 +75,11 @@ func loadTimeline(ctx context.Context, q db.Querier, now time.Time) (t timeline,
 		}
 		t.kitchen.Cycles = append(t.kitchen.Cycles, pc)
 	}
-	if t.movements, err = ledger.LoadMovements(ctx, q, now.Location()); err != nil {
+	movements, err := ledger.LoadMovements(ctx, q, now.Location())
+	if err != nil {
 		return t, err
 	}
-	t.kitchen.Ledger, t.kitchen.Known = domain.NewLedger(t.movements), t.known
+	t.kitchen.Ledger, t.kitchen.Known = domain.NewLedger(movements), t.known
 	if t.kitchen.MadeFrom, err = ledger.LoadMadeFrom(ctx, q); err != nil {
 		return t, err
 	}
