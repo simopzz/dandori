@@ -37,9 +37,9 @@ type Recipe struct {
 // IsDraft reports whether `r` is a Recipe Draft's, not in the Recipe Library yet.
 func (r Recipe) IsDraft() bool { return r.ID == 0 }
 
-// NutritionWithFloors is one Portion's nutritional values as a Recipe is written.
-// FibreFloor and SugarFloor say the value is at least that much, since some of its
-// Ingredients don't know it; when none does, it is Unknown.
+// NutritionWithFloors is nutritional values: a Portion's as its Recipe is written, or a
+// day's total or average. FibreFloor and SugarFloor say the value is at least that much,
+// since some of its Ingredients don't know it; when none does, it is Unknown.
 type NutritionWithFloors struct {
 	Nutrition
 	FibreFloor, SugarFloor bool

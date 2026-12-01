@@ -45,13 +45,13 @@ type PlanDay struct {
 	PartlyPlanned bool
 }
 
-// Days is each day from `first` to `last`, at midnight, with what `eaten` puts in
+// Days is each day from `first` to `last`, at midnight, with what `slotNutrition` puts in
 // its Slots.
-func Days(eaten []SlotNutrition, first, last time.Time) []PlanDay {
+func Days(slotNutrition []SlotNutrition, first, last time.Time) []PlanDay {
 	var days []PlanDay
 	for on := first; !on.After(last); on = on.AddDate(0, 0, 1) {
 		var ns []NutritionWithFloors
-		for _, e := range eaten {
+		for _, e := range slotNutrition {
 			if e.Slot.On.Format(time.DateOnly) == on.Format(time.DateOnly) {
 				ns = append(ns, e.Nutrition)
 			}

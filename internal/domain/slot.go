@@ -38,7 +38,7 @@ type SlotTimesByDay interface {
 	On(day time.Time) SlotTimes
 }
 
-// SlotTimesChange is the Profile's times of day across a change of them: Before up to the
+// SlotTimesChange is the Profile's times of day across a change of them: Before until the
 // day From, the one after the day of the change, and After from it on. A change takes
 // effect from the next day so that a Slot that has passed stays passed. From is zero when
 // there's no change to wait for.
