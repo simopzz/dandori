@@ -87,14 +87,14 @@ func (s *Service) SetSlotTimes(ctx context.Context, typed map[string]string) (t 
 	return t, wait, nil, err
 }
 
-// Targets is the signed-in User's Targets; `set` is false until they save theirs, when
-// only the tolerance is.
-func (s *Service) Targets(ctx context.Context) (t domain.Targets, set bool, err error) {
+// Targets is the signed-in User's Targets: only the tolerance until they save
+// theirs (Targets.Saved).
+func (s *Service) Targets(ctx context.Context) (t domain.Targets, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		t, set, err = LoadTargets(ctx, tx)
+		t, err = LoadTargets(ctx, tx)
 		return err
 	})
-	return t, set, err
+	return t, err
 }
 
 // SetTargets saves `typed` as the signed-in User's Targets, by field, unless a field is
@@ -187,7 +187,7 @@ func (s *Service) Profile(ctx context.Context) (p domain.Profile, err error) {
 		if p.SlotTimes, err = LoadSlotTimes(ctx, tx); err != nil {
 			return err
 		}
-		if p.Targets, p.TargetsSet, err = LoadTargets(ctx, tx); err != nil {
+		if p.Targets, err = LoadTargets(ctx, tx); err != nil {
 			return err
 		}
 		if p.MealOut, err = loadMealOut(ctx, tx); err != nil {

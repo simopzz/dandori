@@ -159,7 +159,7 @@ func (h Handlers) asSaved(ctx context.Context) (f profileForms, err error) {
 		return f, err
 	}
 	f.Times = shownTimes(ctx, p.SlotTimes.Now, wait)
-	f.Targets = shownTargets(p.Targets, p.TargetsSet)
+	f.Targets = shownTargets(p.Targets)
 	f.MealOut = MealOutForm{Values: ingredients.ValuesOf(p.MealOut)}
 	f.Foods.Exclusions, f.Foods.Allergies = p.Exclusions, p.Allergies
 	f.Appliances = p.Appliances
@@ -199,11 +199,11 @@ func (h Handlers) answerRefused(w http.ResponseWriter, r *http.Request, why http
 	web.Answer{Status: http.StatusUnprocessableEntity, Page: page, Fragment: section}.Write(w, r, h.Log)
 }
 
-// shownTargets is `t` as the Targets form shows it, only its tolerance until it is set.
-func shownTargets(t domain.Targets, set bool) TargetsForm {
-	f := TargetsForm{Set: set, Values: map[string]string{}}
+// shownTargets is `t` as the Targets form shows it, only its tolerance until it is saved.
+func shownTargets(t domain.Targets) TargetsForm {
+	f := TargetsForm{Saved: t.Saved(), Values: map[string]string{}}
 	for field, n := range t.ByField() {
-		if set || field == domain.TargetTolerance {
+		if f.Saved || field == domain.TargetTolerance {
 			f.Values[field] = strconv.Itoa(n)
 		}
 	}
@@ -224,7 +224,7 @@ func (h Handlers) SaveTargets(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if len(problems) == 0 {
-		h.answerSaved(w, r, targetsForm(shownTargets(t, true)))
+		h.answerSaved(w, r, targetsForm(shownTargets(t)))
 		return
 	}
 	errs := map[string]string{}
@@ -232,7 +232,7 @@ func (h Handlers) SaveTargets(w http.ResponseWriter, r *http.Request) {
 		errs[field] = web.T(ctx, web.ProblemMessage(problem, numberProblems))
 	}
 	h.answerRefused(w, r, refusedTargets, errs, func(f *profileForms) templ.Component {
-		f.Targets = TargetsForm{Values: typed, Errs: errs, Set: f.Targets.Set}
+		f.Targets = TargetsForm{Values: typed, Errs: errs, Saved: f.Targets.Saved}
 		return targetsForm(f.Targets)
 	})
 }

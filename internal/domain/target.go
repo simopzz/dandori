@@ -43,6 +43,10 @@ type Targets struct {
 	Kcal, Protein, Fibre, Sugar, Tolerance int
 }
 
+// Saved reports whether the User has saved `t`: ParseTargets refuses a Target below 1, so
+// only Targets never saved have no calories, and only their Tolerance.
+func (t Targets) Saved() bool { return t.Kcal > 0 }
+
 // ByField is `t` by its fields, as typed.
 func (t Targets) ByField() map[string]int {
 	return map[string]int{

@@ -200,11 +200,11 @@ func (s *Service) At(ctx context.Context, now time.Time) (Day, error) {
 		d.Due = upcoming
 	}
 	if d.Offer != NoOffer {
-		_, set, err := s.profile.Targets(ctx)
+		targets, err := s.profile.Targets(ctx)
 		if err != nil {
 			return Day{}, err
 		}
-		if !set {
+		if !targets.Saved() {
 			d.Offer = TargetsFirst
 		}
 	}

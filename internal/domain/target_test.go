@@ -7,6 +7,16 @@ import (
 	"github.com/simopzz/dandori/internal/domain"
 )
 
+func TestTargetsAreSavedOnceParsed(t *testing.T) {
+	parsed, problems := domain.ParseTargets(map[string]string{"kcal": "1", "protein": "1", "fibre": "1", "sugar": "1", "tolerance": "5"})
+	if len(problems) != 0 || !parsed.Saved() {
+		t.Errorf("the smallest Targets ParseTargets takes, %+v, aren't Saved", parsed)
+	}
+	if unsaved := (domain.Targets{Tolerance: 5}); unsaved.Saved() {
+		t.Errorf("Targets with only a tolerance, %+v, are Saved", unsaved)
+	}
+}
+
 func TestParseTargets(t *testing.T) {
 	valid := map[string]string{"kcal": "2200", "protein": "130", "fibre": "30", "sugar": "50", "tolerance": "5"}
 	with := func(field, typed string) map[string]string {

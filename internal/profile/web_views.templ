@@ -64,10 +64,10 @@ type profileForms struct {
 }
 
 // TargetsForm is the Targets as shown, by field: as saved or as typed, with why each
-// field was refused. Set is whether the User has saved theirs.
+// field was refused. Saved is whether the User has saved theirs.
 type TargetsForm struct {
 	Values, Errs map[string]string
-	Set          bool
+	Saved        bool
 }
 
 // TimesForm is the time of day of each kind of Slot as shown, by SlotKind: as saved or as
@@ -197,7 +197,7 @@ templ sectionForm(s section) {
 // planning needs them.
 templ targetsForm(f TargetsForm) {
 	@sectionForm(targetsSection) {
-		if !f.Set {
+		if !f.Saved {
 			@web.Hint() {
 				{ web.T(ctx, msgTargetsNeeded) }
 			}
