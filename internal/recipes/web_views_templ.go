@@ -27,7 +27,7 @@ const pasteSheetID = "paste"
 // library is the Recipe Library page: the Recipe Drafts to check, and the User's Recipes
 // a search for `q` found, with the search once there is something to search. Its primary
 // action pastes a recipe, in a sheet, or writes one, on a page of its own.
-func library(now time.Time, drafts []Draft, recipes []domain.Recipe, q string) templ.Component {
+func library(now time.Time, drafts []PastedRecipeDraft, recipes []domain.Recipe, q string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -729,10 +729,10 @@ func recipePage(now time.Time, rec domain.Recipe) templ.Component {
 	})
 }
 
-// DraftedRecipe is the planner's Recipe Draft `rec`, as its Plan Proposal shows it: its
-// name over its Ingredients, each new one marked New with its proposed values, then
-// its steps.
-func DraftedRecipe(rec domain.Recipe) templ.Component {
+// ProposalRecipeDraftRecipe is the planner's Recipe Draft `rec`, as its Plan Proposal
+// shows it: its name over its Ingredients, each new one marked New with its proposed
+// values, then its steps.
+func ProposalRecipeDraftRecipe(rec domain.Recipe) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {

@@ -584,7 +584,7 @@ func proposalSection(p Proposal, ds []proposalDay, notes []string, note string, 
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = draftedRows(p.Drafted).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = recipeDraftRows(p.RecipeDrafts).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1237,9 +1237,9 @@ func missRows(p Proposal) templ.Component {
 	})
 }
 
-// draftedRows are the Recipe Drafts a Plan Proposal prepares, a line each naming it and
-// how many new Ingredients it has, which opens it in a sheet.
-func draftedRows(drafted []recipes.Drafted) templ.Component {
+// recipeDraftRows are the Recipe Drafts a Plan Proposal prepares, a line each naming it
+// and how many new Ingredients it has, which opens it in a sheet.
+func recipeDraftRows(recipeDrafts []recipes.ProposalRecipeDraft) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -1260,7 +1260,7 @@ func draftedRows(drafted []recipes.Drafted) templ.Component {
 			templ_7745c5c3_Var56 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		if len(drafted) > 0 {
+		if len(recipeDrafts) > 0 {
 			templ_7745c5c3_Var57 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 				templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 				templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
@@ -1273,7 +1273,7 @@ func draftedRows(drafted []recipes.Drafted) templ.Component {
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				for _, d := range drafted {
+				for _, d := range recipeDrafts {
 					templ_7745c5c3_Var58 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 						templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 						templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
@@ -1462,7 +1462,7 @@ func draftPage(now time.Time, rec domain.Recipe, cycleID int64) templ.Component 
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = recipes.DraftedRecipe(rec).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = recipes.ProposalRecipeDraftRecipe(rec).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

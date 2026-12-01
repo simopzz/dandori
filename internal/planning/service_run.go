@@ -161,10 +161,10 @@ func (s *Service) start(ctx context.Context, c domain.Cycle, from domain.Slot, n
 	b := planBrief{
 		cycle: c, from: slots[0], profile: p, current: current, lots: k.lots, stock: k.stock, earlier: earlier, now: s.clock.Now,
 		library: library, known: known, checks: s.checks, zone: now.Location(),
-		leave: func(ctx context.Context, plan domain.Plan, v domain.Verdict, summary string, drafted []*recipes.Drafted) {
+		leave: func(ctx context.Context, plan domain.Plan, v domain.Verdict, summary string, recipeDrafts []*recipes.ProposalRecipeDraft) {
 			runID := runs.IDFrom(ctx)
 			s.runs.Leaves(ctx, func(ctx context.Context, tx pgx.Tx) error {
-				return submit(ctx, tx, runID, plan, p.Targets, v, summary, drafted)
+				return submit(ctx, tx, runID, plan, p.Targets, v, summary, recipeDrafts)
 			})
 		},
 	}

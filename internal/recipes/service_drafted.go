@@ -15,9 +15,9 @@ import (
 // Plan Proposal that prepares them, accepted into the Recipe Library when it is approved,
 // and never listed with the User's own Recipe Drafts.
 
-// Drafted is a planner's Recipe Draft: its id once stored with its Plan Proposal, and the
-// Recipe it drafts, its new Ingredients without an id.
-type Drafted struct {
+// ProposalRecipeDraft is a planner's Recipe Draft: its id once stored with its Plan
+// Proposal, and the Recipe it drafts, its new Ingredients without an id.
+type ProposalRecipeDraft struct {
 	ID     int64
 	Recipe domain.Recipe
 	doc    []byte
@@ -32,16 +32,16 @@ func (e *ClashError) Error() string {
 	return fmt.Sprintf("the Recipe Draft %q no longer fits the Recipe Library", e.Name)
 }
 
-// DraftSchema is draft_recipe's input: a Recipe as submit_recipe takes it.
-var DraftSchema = submitRecipeSchema
+// ProposalRecipeDraftSchema is draft_recipe's input: a Recipe as submit_recipe takes it.
+var ProposalRecipeDraftSchema = submitRecipeSchema
 
-// ReadDraft reads `input`, a Recipe the planner drafts for a User speaking `l`, against
-// their Ingredients, `known`, and their Recipe Library, or is why it can't be drafted:
-// what submit_recipe says, and a name already in the Recipe Library.
-func ReadDraft(l domain.Language, known []domain.Ingredient, library []domain.Recipe, input json.RawMessage) (Drafted, error) {
-	var p parsedRecipe
+// ReadProposalRecipeDraft reads `input`, a Recipe the planner drafts for a User speaking
+// `l`, against their Ingredients, `known`, and their Recipe Library, or is why it can't
+// be drafted: what submit_recipe says, and a name already in the Recipe Library.
+func ReadProposalRecipeDraft(l domain.Language, known []domain.Ingredient, library []domain.Recipe, input json.RawMessage) (ProposalRecipeDraft, error) {
+	var p unresolvedRecipe
 	if err := json.Unmarshal(input, &p); err != nil {
-		return Drafted{}, fmt.Errorf("the Recipe does not match the schema: %w", err)
+		return ProposalRecipeDraft{}, fmt.Errorf("the Recipe does not match the schema: %w", err)
 	}
 	rec, problems := p.recipe(l, known)
 	for _, r := range library {
@@ -50,7 +50,7 @@ func ReadDraft(l domain.Language, known []domain.Ingredient, library []domain.Re
 		}
 	}
 	if err := fixThese(problems); err != nil {
-		return Drafted{}, err
+		return ProposalRecipeDraft{}, err
 	}
 	for i, ri := range rec.Ingredients {
 		if !ri.Ingredient.IsNew() {
@@ -58,35 +58,35 @@ func ReadDraft(l domain.Language, known []domain.Ingredient, library []domain.Re
 		}
 	}
 	doc, err := json.Marshal(p)
-	return Drafted{Recipe: rec, doc: doc}, err
+	return ProposalRecipeDraft{Recipe: rec, doc: doc}, err
 }
 
-// Document is `d` as stored, for ReadStored to read back.
-func (d Drafted) Document() []byte { return d.doc }
+// Document is `d` as stored, for ReadStoredProposalRecipeDraft to read back.
+func (d ProposalRecipeDraft) Document() []byte { return d.doc }
 
-// ReadStored is the Recipe Draft `id` stored as `doc`, its Recipe read for a User
-// speaking `l`, each Ingredient resolved by name to theirs, `known`.
-func ReadStored(l domain.Language, known []domain.Ingredient, id int64, doc []byte) (Drafted, error) {
-	d := Drafted{ID: id, doc: doc}
-	var p parsedRecipe
+// ReadStoredProposalRecipeDraft is the Recipe Draft `id` stored as `doc`, its Recipe read
+// for a User speaking `l`, each Ingredient resolved by name to theirs, `known`.
+func ReadStoredProposalRecipeDraft(l domain.Language, known []domain.Ingredient, id int64, doc []byte) (ProposalRecipeDraft, error) {
+	d := ProposalRecipeDraft{ID: id, doc: doc}
+	var p unresolvedRecipe
 	err := json.Unmarshal(doc, &p)
 	d.Recipe, _ = p.recipe(l, known)
 	return d, err
 }
 
-// AcceptDrafted adds each of `drafted`, a Plan Proposal's Recipe Drafts for the signed-in
-// User, who speaks `l`, to their Recipe Library as drafted, with its new Ingredients, in
-// the caller's transaction; `accepted` maps each Recipe Draft's id to its Recipe's. One
-// that no longer fits the Recipe Library is a *ClashError.
-func AcceptDrafted(ctx context.Context, q db.Querier, l domain.Language, drafted []Drafted) (accepted map[int64]int64, err error) {
+// AcceptProposalRecipeDrafts adds each of `recipeDrafts`, a Plan Proposal's Recipe Drafts
+// for the signed-in User, who speaks `l`, to their Recipe Library as drafted, with its
+// new Ingredients, in the caller's transaction; `accepted` maps each Recipe Draft's id to
+// its Recipe's. One that no longer fits the Recipe Library is a *ClashError.
+func AcceptProposalRecipeDrafts(ctx context.Context, q db.Querier, l domain.Language, recipeDrafts []ProposalRecipeDraft) (accepted map[int64]int64, err error) {
 	accepted = map[int64]int64{}
 	added := map[string]bool{} // the Ingredients an earlier one added, by normalised name
-	for _, d := range drafted {
+	for _, d := range recipeDrafts {
 		known, err := ingredients.LoadIngredients(ctx, q) // again: an earlier one may have added an Ingredient this one uses
 		if err != nil {
 			return nil, err
 		}
-		var p parsedRecipe
+		var p unresolvedRecipe
 		if err := json.Unmarshal(d.doc, &p); err != nil {
 			return nil, err
 		}

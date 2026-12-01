@@ -94,7 +94,7 @@ func PortionSlots(ctx context.Context, q db.Querier, now time.Time) (map[int64]t
 type Proposal struct {
 	domain.PlanProposal
 	Kept            map[int64]domain.Portion
-	Drafted         []recipes.Drafted
+	RecipeDrafts    []recipes.ProposalRecipeDraft
 	Changed         []domain.Slot
 	ChangedSessions []int
 	ChangedSplits   []int
@@ -122,7 +122,7 @@ func (s *Service) PlanningOf(ctx context.Context, c domain.Cycle, now time.Time)
 	id := c.ID
 	var p Planning
 	var pending *domain.PlanProposal
-	var drafted []recipes.Drafted
+	var recipeDrafts []recipes.ProposalRecipeDraft
 	var own, earlier []domain.PlanProposal
 	var last lastRun
 	var portions []domain.Portion
@@ -144,7 +144,7 @@ func (s *Service) PlanningOf(ctx context.Context, c domain.Cycle, now time.Time)
 		if err != nil {
 			return err
 		}
-		if pending, drafted, err = loadPending(ctx, tx, id, r, l, zone); err != nil {
+		if pending, recipeDrafts, err = loadPending(ctx, tx, id, r, l, zone); err != nil {
 			return err
 		}
 		if own, err = loadPlanOf(ctx, tx, id, r, zone); err != nil || (pending == nil && len(own) == 0) {
@@ -188,7 +188,7 @@ func (s *Service) PlanningOf(ctx context.Context, c domain.Cycle, now time.Time)
 	// in Slots.
 	named := slices.Concat(portions, plan.Planned(), before.Planned())
 	if pending != nil {
-		p.Proposal = &Proposal{PlanProposal: *pending, Kept: keptOf(pending.Plan.Kept, named), Drafted: drafted}
+		p.Proposal = &Proposal{PlanProposal: *pending, Kept: keptOf(pending.Plan.Kept, named), RecipeDrafts: recipeDrafts}
 		if len(own) > 0 {
 			p.Proposal.Changed, p.Proposal.ChangedSessions = pending.Plan.Changes(plan, pending.First, named)
 			// Approved now, would it set the splits the Delivery is put away by?
@@ -208,15 +208,15 @@ func (s *Service) PlanningOf(ctx context.Context, c domain.Cycle, now time.Time)
 	return p, nil
 }
 
-// Drafted is the Recipe Draft `id` of the signed-in User's pending Plan Proposal, for
+// RecipeDraft is the Recipe Draft `id` of the signed-in User's pending Plan Proposal, for
 // them speaking in their Language, with the id of the Cycle it plans, or ErrNoProposal
 // when that doesn't prepare it.
-func (s *Service) Drafted(ctx context.Context, id int64) (rec domain.Recipe, cycleID int64, err error) {
+func (s *Service) RecipeDraft(ctx context.Context, id int64) (rec domain.Recipe, cycleID int64, err error) {
 	l, _, err := s.profile.Language(ctx)
 	if err != nil {
 		return rec, 0, err
 	}
-	var stored []storedDraft
+	var stored []storedRecipeDraft
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
 		proposalID, err := pendingID(ctx, tx)
 		if err != nil {
@@ -225,13 +225,13 @@ func (s *Service) Drafted(ctx context.Context, id int64) (rec domain.Recipe, cyc
 		if cycleID, err = cycleOfProposal(ctx, tx, proposalID); err != nil {
 			return err
 		}
-		stored, err = loadDrafts(ctx, tx, proposalID)
+		stored, err = loadRecipeDrafts(ctx, tx, proposalID)
 		return err
 	})
 	if err != nil {
 		return rec, 0, err
 	}
-	i := slices.IndexFunc(stored, func(d storedDraft) bool { return d.id == id })
+	i := slices.IndexFunc(stored, func(d storedRecipeDraft) bool { return d.id == id })
 	if i < 0 {
 		return rec, 0, ErrNoProposal
 	}
@@ -239,7 +239,7 @@ func (s *Service) Drafted(ctx context.Context, id int64) (rec domain.Recipe, cyc
 	if err != nil {
 		return rec, 0, err
 	}
-	d, err := recipes.ReadStored(l, known, id, stored[i].doc)
+	d, err := recipes.ReadStoredProposalRecipeDraft(l, known, id, stored[i].doc)
 	return d.Recipe, cycleID, err
 }
 

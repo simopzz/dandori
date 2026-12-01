@@ -200,12 +200,12 @@ func goingRun(ctx context.Context, q db.Querier, id int64) (runID int64, err err
 
 // submit stores `plan`, summed up by `summary`, as the pending Plan Proposal of the
 // planning Run `runID`, with the Targets it aimed at, its Verdict `v`'s days and misses,
-// and those of the Recipe Drafts `drafted` that it prepares, as the Run is stored
+// and those of the Recipe Drafts `recipeDrafts` that it prepares, as the Run is stored
 // succeeded: a Run cancelled meanwhile, by the User, its Cycle dropped or a Delivery
 // taken as arrived, never stores it, and the unique index keeps a second one from
 // pending. One stored after its Cycle closed, before its Delivery was taken as arrived,
 // is rejected once it is.
-func submit(ctx context.Context, q db.Querier, runID int64, plan domain.Plan, targets domain.Targets, v domain.Verdict, summary string, drafted []*recipes.Drafted) error {
+func submit(ctx context.Context, q db.Querier, runID int64, plan domain.Plan, targets domain.Targets, v domain.Verdict, summary string, recipeDrafts []*recipes.ProposalRecipeDraft) error {
 	var id int64
 	misses := v.Misses
 	if misses == nil {
@@ -231,11 +231,11 @@ func submit(ctx context.Context, q db.Querier, runID int64, plan domain.Plan, ta
 		switch {
 		case ps.Recipe != nil && ps.Recipe.IsDraft():
 			if _, ok := saved[ps.Recipe]; !ok {
-				i := slices.IndexFunc(drafted, func(d *recipes.Drafted) bool { return &d.Recipe == ps.Recipe })
+				i := slices.IndexFunc(recipeDrafts, func(d *recipes.ProposalRecipeDraft) bool { return &d.Recipe == ps.Recipe })
 				if i < 0 {
 					return errors.New("a Prep Session prepares a Recipe neither in the Recipe Library nor drafted")
 				}
-				if saved[ps.Recipe], err = saveDraft(ctx, q, id, drafted[i].Document()); err != nil {
+				if saved[ps.Recipe], err = saveRecipeDraft(ctx, q, id, recipeDrafts[i].Document()); err != nil {
 					return err
 				}
 			}
@@ -338,7 +338,7 @@ func scanProposal(row pgx.Row, zone *time.Location) (p domain.PlanProposal, err 
 // loadPending reads the signed-in User's pending Plan Proposal of the Cycle `id`, its
 // days in `zone`, resolved by `r` with its Recipe Drafts, read for them speaking `l`, or
 // nil when it has none.
-func loadPending(ctx context.Context, q db.Querier, id int64, r resolver, l domain.Language, zone *time.Location) (*domain.PlanProposal, []recipes.Drafted, error) {
+func loadPending(ctx context.Context, q db.Querier, id int64, r resolver, l domain.Language, zone *time.Location) (*domain.PlanProposal, []recipes.ProposalRecipeDraft, error) {
 	p, err := scanProposal(q.QueryRow(ctx, `
 		SELECT `+proposalColumns+` FROM plan_proposal pp JOIN cycle_run cr ON cr.run_id = pp.run_id
 		WHERE cr.cycle_id = $1 AND pp.status = $2`, id, domain.Pending), zone)
@@ -348,16 +348,16 @@ func loadPending(ctx context.Context, q db.Querier, id int64, r resolver, l doma
 	if err != nil {
 		return nil, nil, err
 	}
-	stored, err := loadDrafts(ctx, q, p.ID)
+	stored, err := loadRecipeDrafts(ctx, q, p.ID)
 	if err != nil {
 		return nil, nil, err
 	}
-	drafted, err := readDrafts(l, r.known, stored)
+	recipeDrafts, err := readRecipeDrafts(l, r.known, stored)
 	if err != nil {
 		return nil, nil, err
 	}
-	p.Plan, err = loadPlan(ctx, q, p.ID, r, zone, drafted...)
-	return &p, drafted, err
+	p.Plan, err = loadPlan(ctx, q, p.ID, r, zone, recipeDrafts...)
+	return &p, recipeDrafts, err
 }
 
 // loadApproved reads the signed-in User's approved Plan Proposals, of any Cycle, that put
@@ -414,8 +414,9 @@ func loadProposals(ctx context.Context, q db.Querier, rows pgx.Rows, r resolver,
 
 // loadPlan reads the Plan of the Plan Proposal `id`, its Prep Sessions, the Portions
 // without a Slot it puts in Slots and its freezer splits, their days in `zone`, its
-// Recipes and Ingredients found by id among `r`'s and its Recipe Drafts among `drafted`.
-func loadPlan(ctx context.Context, q db.Querier, id int64, r resolver, zone *time.Location, drafted ...recipes.Drafted) (plan domain.Plan, err error) {
+// Recipes and Ingredients found by id among `r`'s and its Recipe Drafts
+// among `recipeDrafts`.
+func loadPlan(ctx context.Context, q db.Querier, id int64, r resolver, zone *time.Location, recipeDrafts ...recipes.ProposalRecipeDraft) (plan domain.Plan, err error) {
 	in := func(t time.Time) time.Time { return inZone(t, zone) }
 	rows, err := q.Query(ctx, `
 		SELECT s.id, s.prepared_on, s.prepared_kind, coalesce(s.recipe_id, 0), coalesce(s.draft_id, 0), coalesce(s.size, 0)::float8,
@@ -478,16 +479,16 @@ func loadPlan(ctx context.Context, q db.Querier, id int64, r resolver, zone *tim
 	for i := range r.library {
 		library[r.library[i].ID] = &r.library[i]
 	}
-	drafts := map[int64]*domain.Recipe{}
-	for i := range drafted {
-		drafts[drafted[i].ID] = &drafted[i].Recipe
+	byDraftID := map[int64]*domain.Recipe{}
+	for i := range recipeDrafts {
+		byDraftID[recipeDrafts[i].ID] = &recipeDrafts[i].Recipe
 	}
 	known := map[int64]*domain.Ingredient{}
 	for i := range r.known {
 		known[r.known[i].ID] = &r.known[i]
 	}
 	for _, ps := range sessions {
-		ps.Recipe, ps.Ingredient = cmp.Or(library[ps.recipeID], drafts[ps.draftID]), known[ps.ingredientID]
+		ps.Recipe, ps.Ingredient = cmp.Or(library[ps.recipeID], byDraftID[ps.draftID]), known[ps.ingredientID]
 		plan.PrepSessions = append(plan.PrepSessions, ps.PrepSession)
 	}
 	for _, fs := range splits {
@@ -575,52 +576,52 @@ func pendingID(ctx context.Context, q db.Querier) (id int64, err error) {
 	return id, err
 }
 
-// storedDraft is a planner's Recipe Draft as stored with its Plan Proposal: its id, and
-// the Recipe it drafts as draft_recipe took it.
-type storedDraft struct {
+// storedRecipeDraft is a planner's Recipe Draft as stored with its Plan Proposal: its id,
+// and the Recipe it drafts as draft_recipe took it.
+type storedRecipeDraft struct {
 	id  int64
 	doc []byte
 }
 
-// saveDraft stores `doc` as a Recipe Draft of the Plan Proposal `proposalID`, and is
-// its `id`.
-func saveDraft(ctx context.Context, q db.Querier, proposalID int64, doc []byte) (id int64, err error) {
+// saveRecipeDraft stores `doc` as a Recipe Draft of the Plan Proposal `proposalID`, and
+// is its `id`.
+func saveRecipeDraft(ctx context.Context, q db.Querier, proposalID int64, doc []byte) (id int64, err error) {
 	err = q.QueryRow(ctx, `INSERT INTO proposal_recipe_draft (plan_proposal_id, document) VALUES ($1, $2) RETURNING id`,
 		proposalID, doc).Scan(&id)
 	return id, err
 }
 
-// loadDrafts are the Recipe Drafts of the signed-in User's Plan Proposal `proposalID`, in
-// the order drafted.
-func loadDrafts(ctx context.Context, q db.Querier, proposalID int64) ([]storedDraft, error) {
+// loadRecipeDrafts are the Recipe Drafts of the signed-in User's Plan Proposal
+// `proposalID`, in the order drafted.
+func loadRecipeDrafts(ctx context.Context, q db.Querier, proposalID int64) ([]storedRecipeDraft, error) {
 	rows, _ := q.Query(ctx, `SELECT id, document FROM proposal_recipe_draft WHERE plan_proposal_id = $1 ORDER BY id`, proposalID)
-	return pgx.CollectRows(rows, scanDraft)
+	return pgx.CollectRows(rows, scanRecipeDraft)
 }
 
-// deleteDrafts deletes the Recipe Drafts of the Plan Proposal `proposalID`, and is them,
-// in the order drafted.
-func deleteDrafts(ctx context.Context, q db.Querier, proposalID int64) ([]storedDraft, error) {
+// deleteRecipeDrafts deletes the Recipe Drafts of the Plan Proposal `proposalID`, and is
+// them, in the order drafted.
+func deleteRecipeDrafts(ctx context.Context, q db.Querier, proposalID int64) ([]storedRecipeDraft, error) {
 	rows, _ := q.Query(ctx, `
 		WITH deleted AS (DELETE FROM proposal_recipe_draft WHERE plan_proposal_id = $1 RETURNING id, document)
 		SELECT id, document FROM deleted ORDER BY id`, proposalID)
-	return pgx.CollectRows(rows, scanDraft)
+	return pgx.CollectRows(rows, scanRecipeDraft)
 }
 
-// readDrafts are the Recipe Drafts `stored`, read for a User speaking `l` against their
-// Ingredients, `known`.
-func readDrafts(l domain.Language, known []domain.Ingredient, stored []storedDraft) ([]recipes.Drafted, error) {
-	drafted := make([]recipes.Drafted, len(stored))
+// readRecipeDrafts are the Recipe Drafts `stored`, read for a User speaking `l` against
+// their Ingredients, `known`.
+func readRecipeDrafts(l domain.Language, known []domain.Ingredient, stored []storedRecipeDraft) ([]recipes.ProposalRecipeDraft, error) {
+	recipeDrafts := make([]recipes.ProposalRecipeDraft, len(stored))
 	for i, d := range stored {
 		var err error
-		if drafted[i], err = recipes.ReadStored(l, known, d.id, d.doc); err != nil {
+		if recipeDrafts[i], err = recipes.ReadStoredProposalRecipeDraft(l, known, d.id, d.doc); err != nil {
 			return nil, err
 		}
 	}
-	return drafted, nil
+	return recipeDrafts, nil
 }
 
-// scanDraft reads a Recipe Draft's id and document.
-func scanDraft(row pgx.CollectableRow) (d storedDraft, err error) {
+// scanRecipeDraft reads a Recipe Draft's id and document.
+func scanRecipeDraft(row pgx.CollectableRow) (d storedRecipeDraft, err error) {
 	return d, row.Scan(&d.id, &d.doc)
 }
 

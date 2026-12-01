@@ -44,7 +44,7 @@ func (s *Service) Approve(ctx context.Context, id int64, now time.Time) error {
 				return ErrStartsInThePast
 			}
 		}
-		stored, err := deleteDrafts(ctx, tx, id) // their Prep Sessions' deferred key waits for prepareAccepted
+		stored, err := deleteRecipeDrafts(ctx, tx, id) // their Prep Sessions' deferred key waits for prepareAccepted
 		if err != nil {
 			return err
 		}
@@ -52,11 +52,11 @@ func (s *Service) Approve(ctx context.Context, id int64, now time.Time) error {
 		if err != nil {
 			return err
 		}
-		drafted, err := readDrafts(p.Language, known, stored)
+		recipeDrafts, err := readRecipeDrafts(p.Language, known, stored)
 		if err != nil {
 			return err
 		}
-		accepted, err := recipes.AcceptDrafted(ctx, tx, p.Language, drafted)
+		accepted, err := recipes.AcceptProposalRecipeDrafts(ctx, tx, p.Language, recipeDrafts)
 		if err != nil {
 			return err
 		}

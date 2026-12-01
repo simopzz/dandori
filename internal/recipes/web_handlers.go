@@ -41,7 +41,7 @@ type Handlers struct {
 // Library is the Recipe Library page, searched for its query q.
 func (h Handlers) Library(w http.ResponseWriter, r *http.Request) {
 	ctx, q := r.Context(), r.URL.Query().Get("q")
-	drafts, err := h.Service.Drafts(ctx)
+	drafts, err := h.Service.PastedRecipeDrafts(ctx)
 	if err != nil {
 		httpx.ServerError(w, r, h.Log, "list the Recipe Drafts", err)
 		return
@@ -98,15 +98,16 @@ func (h Handlers) Paste(w http.ResponseWriter, r *http.Request) {
 	web.Answer{RedirectTo: "/runs/" + strconv.FormatInt(id, 10)}.Write(w, r, h.Log)
 }
 
-// ShowDraft is the Recipe form to check a Recipe Draft with, holding what was parsed.
-func (h Handlers) ShowDraft(w http.ResponseWriter, r *http.Request) {
+// ShowRecipeDraft is the Recipe form to check a Recipe Draft with, holding what
+// was parsed.
+func (h Handlers) ShowRecipeDraft(w http.ResponseWriter, r *http.Request) {
 	id, ok := httpx.PathID(w, r)
 	if !ok {
 		return
 	}
 	ctx := r.Context()
-	rec, pasted, err := h.Service.FindDraft(ctx, web.LanguageOf(ctx), id)
-	if errors.Is(err, ErrNoDraft) {
+	rec, pasted, err := h.Service.FindRecipeDraft(ctx, web.LanguageOf(ctx), id)
+	if errors.Is(err, ErrNoRecipeDraft) {
 		http.NotFound(w, r)
 		return
 	}
@@ -124,21 +125,23 @@ func (h Handlers) ShowDraft(w http.ResponseWriter, r *http.Request) {
 	httpx.Render(w, r, h.Log, http.StatusOK, formPage(h.Clock.Now(), f))
 }
 
-// Accept adds the Recipe posted, as checked from the Recipe Draft in the path, to the
-// Recipe Library, and deletes the Recipe Draft.
-func (h Handlers) Accept(w http.ResponseWriter, r *http.Request) {
+// AcceptRecipeDraft adds the Recipe posted, as checked from the Recipe Draft in the path,
+// to the Recipe Library, and deletes the Recipe Draft.
+func (h Handlers) AcceptRecipeDraft(w http.ResponseWriter, r *http.Request) {
 	if id, ok := httpx.PathID(w, r); ok {
 		h.save(w, r, 0, id)
 	}
 }
 
-// ShowDiscard asks once before discarding the Recipe Draft in the path, as a page.
-func (h Handlers) ShowDiscard(w http.ResponseWriter, r *http.Request) {
+// ShowDiscardRecipeDraft asks once before discarding the Recipe Draft in the path, as
+// a page.
+func (h Handlers) ShowDiscardRecipeDraft(w http.ResponseWriter, r *http.Request) {
 	h.showRemoval(w, r, false, h.discarding)
 }
 
-// ShowDiscardSheet is ShowDiscard as the body of the sheet over the Recipe Draft.
-func (h Handlers) ShowDiscardSheet(w http.ResponseWriter, r *http.Request) {
+// ShowDiscardRecipeDraftSheet is ShowDiscardRecipeDraft as the body of the sheet over the
+// Recipe Draft.
+func (h Handlers) ShowDiscardRecipeDraftSheet(w http.ResponseWriter, r *http.Request) {
 	h.showRemoval(w, r, true, h.discarding)
 }
 
@@ -154,7 +157,7 @@ func (h Handlers) ShowDeleteSheet(w http.ResponseWriter, r *http.Request) {
 
 // discarding is the step asking before discarding the Recipe Draft `id`.
 func (h Handlers) discarding(ctx context.Context, id int64) (removal, error) {
-	rec, _, err := h.Service.FindDraft(ctx, web.LanguageOf(ctx), id)
+	rec, _, err := h.Service.FindRecipeDraft(ctx, web.LanguageOf(ctx), id)
 	return removal{
 		Title: msgDiscardDraft, Remove: msgDiscard, Question: web.Tf(ctx, msgDiscardAsk, rec.Name),
 		Action: draftURL(id) + "/discard", Back: draftURL(id),
@@ -179,7 +182,7 @@ func (h Handlers) showRemoval(w http.ResponseWriter, r *http.Request, sheet bool
 		return
 	}
 	step, err := find(r.Context(), id)
-	if errors.Is(err, ErrNoRecipe) || errors.Is(err, ErrNoDraft) {
+	if errors.Is(err, ErrNoRecipe) || errors.Is(err, ErrNoRecipeDraft) {
 		http.NotFound(w, r)
 		return
 	}
@@ -194,15 +197,15 @@ func (h Handlers) showRemoval(w http.ResponseWriter, r *http.Request, sheet bool
 	httpx.Render(w, r, h.Log, http.StatusOK, removePage(h.Clock.Now(), step))
 }
 
-// Discard deletes the Recipe Draft in the path.
-func (h Handlers) Discard(w http.ResponseWriter, r *http.Request) {
+// DiscardRecipeDraft deletes the Recipe Draft in the path.
+func (h Handlers) DiscardRecipeDraft(w http.ResponseWriter, r *http.Request) {
 	id, ok := httpx.PathID(w, r)
 	if !ok {
 		return
 	}
 	ctx := r.Context()
-	name, err := h.Service.Discard(ctx, id)
-	if errors.Is(err, ErrNoDraft) {
+	name, err := h.Service.DiscardRecipeDraft(ctx, id)
+	if errors.Is(err, ErrNoRecipeDraft) {
 		http.NotFound(w, r)
 		return
 	}
@@ -229,8 +232,8 @@ func (h Handlers) RunPage() runs.KindPage {
 // draftPage is the page of the Recipe Draft the signed-in User's parse Run `runID` left,
 // or "" if it left none: a Run's page links to it.
 func (h Handlers) draftPage(ctx context.Context, runID int64) (string, error) {
-	id, err := h.Service.DraftOf(ctx, runID)
-	if errors.Is(err, ErrNoDraft) {
+	id, err := h.Service.RecipeDraftOf(ctx, runID)
+	if errors.Is(err, ErrNoRecipeDraft) {
 		return "", nil
 	}
 	if err != nil {
@@ -396,7 +399,7 @@ func (h Handlers) save(w http.ResponseWriter, r *http.Request, id, draftID int64
 	var pasted string
 	if draftID != 0 {
 		pasted, err = h.Service.Pasted(ctx, draftID)
-		if errors.Is(err, ErrNoDraft) {
+		if errors.Is(err, ErrNoRecipeDraft) {
 			http.NotFound(w, r)
 			return
 		}
@@ -446,14 +449,14 @@ func (h Handlers) save(w http.ResponseWriter, r *http.Request, id, draftID int64
 	notice := msgAdded
 	switch {
 	case draftID != 0:
-		id, err = h.Service.Accept(ctx, web.LanguageOf(ctx), draftID, rec)
+		id, err = h.Service.AcceptRecipeDraft(ctx, web.LanguageOf(ctx), draftID, rec)
 	case id == 0:
 		id, err = h.Service.Add(ctx, web.LanguageOf(ctx), rec)
 	default:
 		notice = msgSaved
 		err = h.Service.Edit(ctx, web.LanguageOf(ctx), id, rec)
 	}
-	if errors.Is(err, ErrNoRecipe) || errors.Is(err, ErrNoDraft) {
+	if errors.Is(err, ErrNoRecipe) || errors.Is(err, ErrNoRecipeDraft) {
 		http.NotFound(w, r)
 		return
 	}

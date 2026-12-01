@@ -22,9 +22,10 @@ const parseKind runs.Kind = "parse"
 // parseEffort is how hard the model thinks reading a recipe.
 const parseEffort = agent.EffortMedium
 
-// parsedRecipe is a Recipe as the model submits it, and as its Recipe Draft is stored:
-// its Ingredients by name, with values proposed for those that aren't known.
-type parsedRecipe struct {
+// unresolvedRecipe is a Recipe as the model submits it, in a parse Run or drafted by the
+// planner, and as its Recipe Draft is stored: its Ingredients named, not yet resolved to
+// the User's, with values proposed for those that aren't known.
+type unresolvedRecipe struct {
 	Name          string                 `json:"name"`
 	Portions      int                    `json:"portions"`
 	ActiveMinutes int                    `json:"active_minutes"`
@@ -32,10 +33,10 @@ type parsedRecipe struct {
 	SlotKinds     []domain.SlotKind      `json:"slot_kinds"`
 	Appliances    []domain.ApplianceKind `json:"appliances"`
 	Steps         []string               `json:"steps"`
-	Ingredients   []parsedIngredient     `json:"ingredients"`
+	Ingredients   []unresolvedIngredient `json:"ingredients"`
 }
 
-type parsedIngredient struct {
+type unresolvedIngredient struct {
 	Name     string      `json:"name"`
 	Quantity float64     `json:"quantity"`
 	Unit     domain.Unit `json:"unit"`
@@ -59,7 +60,7 @@ type proposedIngredient struct {
 // recipe is `p` for a User speaking `l`, each Ingredient resolved by name to the one of
 // `known` it is, if any, and otherwise new with the values proposed. `problems` are what
 // `p` has that a Recipe can't, by field path, as the model is told.
-func (p parsedRecipe) recipe(l domain.Language, known []domain.Ingredient) (rec domain.Recipe, problems map[string]string) {
+func (p unresolvedRecipe) recipe(l domain.Language, known []domain.Ingredient) (rec domain.Recipe, problems map[string]string) {
 	problems = map[string]string{}
 	rec = domain.Recipe{
 		Name: strings.TrimSpace(p.Name), Portions: p.Portions,
@@ -259,8 +260,8 @@ func (s *Service) parseBrief(l domain.Language, text string, known []domain.Ingr
 		Prompt: prompt.String(),
 		Effort: parseEffort,
 		Ended: func(ctx context.Context, said string) error {
-			_, err := s.DraftOf(ctx, runs.IDFrom(ctx))
-			if errors.Is(err, ErrNoDraft) {
+			_, err := s.RecipeDraftOf(ctx, runs.IDFrom(ctx))
+			if errors.Is(err, ErrNoRecipeDraft) {
 				return &agent.Failure{Reason: agent.NoResult, Detail: said}
 			}
 			return err
@@ -270,7 +271,7 @@ func (s *Service) parseBrief(l domain.Language, text string, known []domain.Ingr
 			Description: "Submit the parsed Recipe as a Recipe Draft for the user to check. Replaces any earlier submission.",
 			InputSchema: submitRecipeSchema,
 			Run: func(ctx context.Context, input json.RawMessage) (string, error) {
-				var p parsedRecipe
+				var p unresolvedRecipe
 				if err := json.Unmarshal(input, &p); err != nil {
 					return "", fmt.Errorf("the Recipe does not match the schema: %w", err)
 				}

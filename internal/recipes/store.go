@@ -189,32 +189,32 @@ func storeDraft(ctx context.Context, q db.Querier, runID int64, doc []byte) erro
 	return err
 }
 
-// loadDraftID is the `id` of the Recipe Draft the Run `runID` left, or ErrNoDraft.
+// loadDraftID is the `id` of the Recipe Draft the Run `runID` left, or ErrNoRecipeDraft.
 func loadDraftID(ctx context.Context, q db.Querier, runID int64) (id int64, err error) {
 	err = q.QueryRow(ctx, `SELECT id FROM recipe_draft WHERE run_id = $1`, runID).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return 0, ErrNoDraft
+		return 0, ErrNoRecipeDraft
 	}
 	return id, err
 }
 
 // loadDraft is the document of the Recipe Draft `id` and the text its Run read, or
-// ErrNoDraft unless its Run has succeeded: while it goes the model may still change it,
-// and a failed or cancelled Run's is never checked.
+// ErrNoRecipeDraft unless its Run has succeeded: while it goes the model may still change
+// it, and a failed or cancelled Run's is never checked.
 func loadDraft(ctx context.Context, q db.Querier, id int64) (doc []byte, pasted string, err error) {
 	err = q.QueryRow(ctx, `
 		SELECT d.document, r.asked FROM recipe_draft d JOIN run r ON r.id = d.run_id
 		WHERE d.id = $1 AND r.status = $2`, id, runs.Succeeded).Scan(&doc, &pasted)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, "", ErrNoDraft
+		return nil, "", ErrNoRecipeDraft
 	}
 	return doc, pasted, err
 }
 
-// CountDrafts is how many Recipe Drafts the signed-in User has or may yet have, their
-// Runs going or succeeded, for the Profile's Food Terms. Like CountRecipes, row-level
-// security leaves their rows.
-func CountDrafts(ctx context.Context, q db.Querier) (int, error) {
+// CountPastedRecipeDrafts is how many pasted Recipe Drafts the signed-in User has or may
+// yet have, their Runs going or succeeded, for the Profile's Food Terms. Like
+// CountRecipes, row-level security leaves their rows.
+func CountPastedRecipeDrafts(ctx context.Context, q db.Querier) (int, error) {
 	var n int
 	err := q.QueryRow(ctx, `
 		SELECT count(*) FROM recipe_draft d JOIN run r ON r.id = d.run_id
@@ -231,7 +231,7 @@ func CountParsing(ctx context.Context, q db.Querier) (int, error) {
 }
 
 // loadDrafts are the Recipe Drafts whose Runs have succeeded, newest first.
-func loadDrafts(ctx context.Context, q db.Querier) ([]Draft, error) {
+func loadDrafts(ctx context.Context, q db.Querier) ([]PastedRecipeDraft, error) {
 	rows, err := q.Query(ctx, `
 		SELECT d.id, d.document->>'name', r.started_at FROM recipe_draft d JOIN run r ON r.id = d.run_id
 		WHERE r.status = $1
@@ -239,20 +239,20 @@ func loadDrafts(ctx context.Context, q db.Querier) ([]Draft, error) {
 	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (d Draft, err error) {
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (d PastedRecipeDraft, err error) {
 		return d, row.Scan(&d.ID, &d.Name, &d.StartedAt)
 	})
 }
 
-// deleteDraft deletes the Recipe Draft `id` and is its `name`, or ErrNoDraft unless its
-// Run has succeeded, as loadDraft has it.
+// deleteDraft deletes the Recipe Draft `id` and is its `name`, or ErrNoRecipeDraft unless
+// its Run has succeeded, as loadDraft has it.
 func deleteDraft(ctx context.Context, q db.Querier, id int64) (name string, err error) {
 	err = q.QueryRow(ctx, `
 		DELETE FROM recipe_draft d USING run r
 		WHERE d.id = $1 AND r.id = d.run_id AND r.status = $2
 		RETURNING d.document->>'name'`, id, runs.Succeeded).Scan(&name)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return "", ErrNoDraft
+		return "", ErrNoRecipeDraft
 	}
 	return name, err
 }

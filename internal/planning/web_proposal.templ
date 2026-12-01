@@ -120,7 +120,7 @@ templ proposalSection(p Proposal, ds []proposalDay, notes []string, note string,
 			@averages(p)
 			@changedRow(ds)
 			@missRows(p)
-			@draftedRows(p.Drafted)
+			@recipeDraftRows(p.RecipeDrafts)
 			@decision(p, notes, note, reject)
 		}
 	</div>
@@ -270,12 +270,12 @@ templ missRows(p Proposal) {
 	}
 }
 
-// draftedRows are the Recipe Drafts a Plan Proposal prepares, a line each naming it and
-// how many new Ingredients it has, which opens it in a sheet.
-templ draftedRows(drafted []recipes.Drafted) {
-	if len(drafted) > 0 {
+// recipeDraftRows are the Recipe Drafts a Plan Proposal prepares, a line each naming it
+// and how many new Ingredients it has, which opens it in a sheet.
+templ recipeDraftRows(recipeDrafts []recipes.ProposalRecipeDraft) {
+	if len(recipeDrafts) > 0 {
 		@web.Rows() {
-			for _, d := range drafted {
+			for _, d := range recipeDrafts {
 				@web.Row() {
 					@web.Icon("book-open")
 					<span class="row-title">
@@ -319,7 +319,7 @@ templ draftPage(now time.Time, rec domain.Recipe, cycleID int64) {
 				}
 			</p>
 		}
-		@recipes.DraftedRecipe(rec)
+		@recipes.ProposalRecipeDraftRecipe(rec)
 	}
 }
 
