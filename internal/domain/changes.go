@@ -85,7 +85,7 @@ func (p Plan) fills(portions []Portion) map[string]fill {
 		}
 	}
 	for _, k := range p.Kept {
-		if i := slices.IndexFunc(portions, func(portion Portion) bool { return portion.ID == k.Portion }); i >= 0 {
+		if i := slices.IndexFunc(portions, func(portion Portion) bool { return portion.ID == k.PortionID }); i >= 0 {
 			out[k.At.key()] = fill{at: k.At, name: portions[i].Name, nutrition: portions[i].Nutrition}
 		}
 	}

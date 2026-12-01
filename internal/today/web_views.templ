@@ -398,10 +398,10 @@ templ assumedMovement(a Assumed, m domain.Movement) {
 				{ touched(a, m) }
 			}
 		</span>
-		if len(m.Portions) > 0 {
-			<span class="row-figure">{ web.Tf(ctx, web.TimesCount, len(m.Portions)) }</span>
+		if len(m.PortionIDs) > 0 {
+			<span class="row-figure">{ web.Tf(ctx, web.TimesCount, len(m.PortionIDs)) }</span>
 		} else {
-			@web.QuantityFigure(max(m.Change, -m.Change), a.Ingredients[m.Key.Ingredient].Unit)
+			@web.QuantityFigure(max(m.Change, -m.Change), a.Ingredients[m.Key.IngredientID].Unit)
 		}
 		<span class="row-meta">
 			<span>{ kitchen.CauseName(ctx, m.Cause) }</span>
@@ -412,10 +412,10 @@ templ assumedMovement(a Assumed, m domain.Movement) {
 
 // touched is the name of what `m` touched: its first Portion's, or its Ingredient's.
 func touched(a Assumed, m domain.Movement) string {
-	if len(m.Portions) > 0 {
-		return a.PortionNames[m.Portions[0]]
+	if len(m.PortionIDs) > 0 {
+		return a.PortionNames[m.PortionIDs[0]]
 	}
-	return a.Ingredients[m.Key.Ingredient].Name
+	return a.Ingredients[m.Key.IngredientID].Name
 }
 
 // assumedTitle sums up `r`: for a Slot, each Prep Session it prepared, how many of its

@@ -77,21 +77,21 @@ type PlannedPortion struct {
 // but not yet in the Kitchen Ledger: its `id` negated, so it is never a Ledger Portion's.
 func PlannedID(id int64) int64 { return -id }
 
-// Kept puts the Portion without a Slot whose id is Portion in the Slot At: one the
+// Kept puts the Portion without a Slot whose id is PortionID in the Slot At: one the
 // Kitchen Ledger holds, or a Planned Portion by its PlannedID.
 type Kept struct {
-	Portion int64
-	At      Slot
+	PortionID int64
+	At        Slot
 }
 
 // PlannedSlot is a Slot At a Plan puts a Portion in, and that Portion: a Planned Portion,
 // with the Prep Session From it when the Plan holds that, or the Portion the Kitchen
-// Ledger holds whose id is Portion.
+// Ledger holds whose id is PortionID.
 type PlannedSlot struct {
-	At      Slot
-	From    *PrepSession
-	Planned *PlannedPortion
-	Portion int64
+	At        Slot
+	From      *PrepSession
+	Planned   *PlannedPortion
+	PortionID int64
 }
 
 // PlannedSlots is every Slot `p` puts a Portion in, and that Portion: first those its
@@ -117,10 +117,10 @@ func (p Plan) PlannedSlots() []PlannedSlot {
 
 // kept is the Slot `k` puts its Portion in, resolving a Planned Portion's PlannedID.
 func (p Plan) kept(k Kept) PlannedSlot {
-	if k.Portion > 0 {
-		return PlannedSlot{At: k.At, Portion: k.Portion}
+	if k.PortionID > 0 {
+		return PlannedSlot{At: k.At, PortionID: k.PortionID}
 	}
-	id := PlannedID(k.Portion)
+	id := PlannedID(k.PortionID)
 	for i := range p.PrepSessions {
 		ps := &p.PrepSessions[i]
 		for j, pp := range ps.Portions {
@@ -222,10 +222,10 @@ func (p Plan) Unreadable() []string {
 	}
 	put := map[int64]bool{}
 	for _, k := range p.Kept {
-		if put[k.Portion] {
-			problems = append(problems, fmt.Sprintf("Portion %d is put in two Slots", k.Portion))
+		if put[k.PortionID] {
+			problems = append(problems, fmt.Sprintf("Portion %d is put in two Slots", k.PortionID))
 		}
-		put[k.Portion] = true
+		put[k.PortionID] = true
 	}
 	return problems
 }
@@ -357,12 +357,12 @@ func HardRules(p Plan, slots []Slot, unslotted []Portion) []Violation {
 		names[u.ID] = u.Name
 	}
 	for _, k := range p.Kept {
-		name, ok := names[k.Portion]
+		name, ok := names[k.PortionID]
 		if !ok {
-			add(RuleUnknownPortion, "Portion %d put in %s is not a Portion without a Slot", k.Portion, k.At)
+			add(RuleUnknownPortion, "Portion %d put in %s is not a Portion without a Slot", k.PortionID, k.At)
 			continue
 		}
-		fill(k.At, fmt.Sprintf("Portion %d (%s)", k.Portion, name))
+		fill(k.At, fmt.Sprintf("Portion %d (%s)", k.PortionID, name))
 	}
 	for _, s := range slots {
 		if _, ok := filled[s.key()]; !ok {

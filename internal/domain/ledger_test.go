@@ -87,10 +87,10 @@ func TestCheckMove(t *testing.T) {
 func onMonday(hour int) time.Time { return time.Date(2026, time.November, 2, hour, 0, 0, 0, time.UTC) }
 
 var (
-	riceFridge  = domain.StockKey{Ingredient: 1, Location: domain.Fridge}
-	riceFreezer = domain.StockKey{Ingredient: 1, Location: domain.Freezer}
-	ricePantry  = domain.StockKey{Ingredient: 1, Location: domain.Pantry}
-	eggFridge   = domain.StockKey{Ingredient: 2, Location: domain.Fridge}
+	riceFridge  = domain.StockKey{IngredientID: 1, Location: domain.Fridge}
+	riceFreezer = domain.StockKey{IngredientID: 1, Location: domain.Freezer}
+	ricePantry  = domain.StockKey{IngredientID: 1, Location: domain.Pantry}
+	eggFridge   = domain.StockKey{IngredientID: 2, Location: domain.Fridge}
 )
 
 // counted is a Count at `hour` of `key`, which believed it held `believed` and was
@@ -114,7 +114,7 @@ func lastLinesAgree(t *testing.T, movements []domain.Movement) {
 	for _, m := range movements {
 		keys := []domain.StockKey{m.Key}
 		if m.Cause == domain.Moved {
-			keys = append(keys, domain.StockKey{Ingredient: m.Key.Ingredient, Location: m.To})
+			keys = append(keys, domain.StockKey{IngredientID: m.Key.IngredientID, Location: m.To})
 		}
 		for _, key := range keys {
 			touched := l.Movements(key)
@@ -186,7 +186,7 @@ func TestTheLedgerAddsUpToAMoment(t *testing.T) {
 // A move is one Movement that takes its quantity from one Stock Item and gives it to
 // another of the same Ingredient, at one moment.
 func TestAMoveTakesFromOneStockItemAndGivesToAnother(t *testing.T) {
-	other := domain.StockKey{Ingredient: 2, Location: domain.Freezer}
+	other := domain.StockKey{IngredientID: 2, Location: domain.Freezer}
 	movements := []domain.Movement{
 		counted(9, riceFridge, 0, 8000),
 		counted(9, other, 0, 500),
@@ -303,7 +303,7 @@ func TestAStockItemsMovements(t *testing.T) {
 		{"the source of a move", movements, riceFridge, []shown{{8, 0, 8000}, {10, 8000, 4000}, {11, 4000, 3500}, {13, 3500, 3500}}},
 		{"the target, then the source", movements, riceFreezer, []shown{{9, 0, 1000}, {10, 1000, 5000}, {12, 5000, 0}}},
 		{"a target alone", movements, ricePantry, []shown{{12, 0, 5000}}},
-		{"nothing touched it", movements, domain.StockKey{Ingredient: 3, Location: domain.Pantry}, nil},
+		{"nothing touched it", movements, domain.StockKey{IngredientID: 3, Location: domain.Pantry}, nil},
 		{
 			"a Count after a Movement dated before it but recorded after it",
 			[]domain.Movement{counted(9, riceFridge, 0, 8000), moved(10, riceFridge, domain.Freezer, 3000), counted(11, riceFridge, 8000, 6000)},

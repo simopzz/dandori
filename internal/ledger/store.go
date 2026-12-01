@@ -110,7 +110,7 @@ func loadMovements(ctx context.Context, q db.Querier, zone *time.Location, where
 			stated                    float64
 			on                        *time.Time
 		)
-		err := row.Scan(&m.At, &m.Key.Ingredient, &location, &to, &change, &cause, &believed, &stated, &m.Note, &m.PrepSession, &on, &kind, &m.Portions)
+		err := row.Scan(&m.At, &m.Key.IngredientID, &location, &to, &change, &cause, &believed, &stated, &m.Note, &m.PrepSessionID, &on, &kind, &m.PortionIDs)
 		m.Key.Location, m.To = domain.StorageLocation(location), domain.StorageLocation(to)
 		m.Change, m.Cause = domain.QuantityOf(change), domain.Cause(cause)
 		m.Believed, m.Stated = domain.QuantityOf(believed), domain.QuantityOf(stated)
@@ -141,12 +141,12 @@ func saveMovement(ctx context.Context, q db.Querier, m domain.Movement) error {
 			cause_ref, slot_on, slot_kind)
 		VALUES ($1, NULLIF($2::bigint, 0), $3, NULLIF($4, ''), $5, $6, $7, $8, NULLIF($9, ''), NULLIF($10::bigint, 0), $11, $12)
 		RETURNING id`,
-		m.At, m.Key.Ingredient, string(m.Key.Location), string(m.To), m.Change.Number(), string(m.Cause),
-		believed, stated, m.Note, m.PrepSession, slotOn, slotKind).Scan(&id)
-	if err != nil || len(m.Portions) == 0 {
+		m.At, m.Key.IngredientID, string(m.Key.Location), string(m.To), m.Change.Number(), string(m.Cause),
+		believed, stated, m.Note, m.PrepSessionID, slotOn, slotKind).Scan(&id)
+	if err != nil || len(m.PortionIDs) == 0 {
 		return err
 	}
-	_, err = q.Exec(ctx, `INSERT INTO movement_portion (movement_id, portion_id) SELECT $1, unnest($2::bigint[])`, id, m.Portions)
+	_, err = q.Exec(ctx, `INSERT INTO movement_portion (movement_id, portion_id) SELECT $1, unnest($2::bigint[])`, id, m.PortionIDs)
 	return err
 }
 
@@ -298,7 +298,7 @@ func loadAssumed(ctx context.Context, q db.Querier, loc *time.Location, where st
 			change                    float64
 			on                        time.Time
 		)
-		err := row.Scan(&m.At, &m.Key.Ingredient, &location, &to, &change, &cause, &m.PrepSession, &on, &kind, &m.Portions)
+		err := row.Scan(&m.At, &m.Key.IngredientID, &location, &to, &change, &cause, &m.PrepSessionID, &on, &kind, &m.PortionIDs)
 		m.Key.Location, m.To = domain.StorageLocation(location), domain.StorageLocation(to)
 		m.Change, m.Cause = domain.QuantityOf(change), domain.Cause(cause)
 		m.Slot = domain.Slot{On: time.Date(on.Year(), on.Month(), on.Day(), 0, 0, 0, 0, loc), Kind: domain.SlotKind(kind)}

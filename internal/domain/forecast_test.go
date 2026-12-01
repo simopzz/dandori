@@ -67,7 +67,7 @@ func TestTheKitchenForecastWalksTheSameFromWhereverItWasRecorded(t *testing.T) {
 	if got := slices.Concat(first.Arrivals, rest.Arrivals); !reflect.DeepEqual(got, whole.Arrivals) {
 		t.Errorf("arrivals = %+v, want %+v", got, whole.Arrivals)
 	}
-	if want := []domain.Arriving{{Cycle: 2, Lines: []domain.GroceryLine{line(breast, 400)}}}; !reflect.DeepEqual(whole.Arrivals, want) {
+	if want := []domain.Arriving{{CycleID: 2, Lines: []domain.GroceryLine{line(breast, 400)}}}; !reflect.DeepEqual(whole.Arrivals, want) {
 		t.Errorf("Thursday's tentative Delivery brings %+v, want %+v: 600 g less the 200 g Tuesday leaves", whole.Arrivals, want)
 	}
 }
@@ -86,7 +86,7 @@ func TestACyclesOwnTentativeDeliveryDoesntChangeItsOwnList(t *testing.T) {
 		t.Errorf("List = %+v, want %+v, what the Plan needs beyond its first Slot's 200 g", list, want)
 	}
 	arrived := f.Through(first.At(domain.DefaultSlotTimes)).Arrivals
-	if want := []domain.Arriving{{Cycle: 2, Lines: list}}; !reflect.DeepEqual(arrived, want) {
+	if want := []domain.Arriving{{CycleID: 2, Lines: list}}; !reflect.DeepEqual(arrived, want) {
 		t.Errorf("Through(first Slot) arrivals = %+v, want %+v", arrived, want)
 	}
 }
@@ -195,9 +195,9 @@ func TestTheKitchenForecastAtASlot(t *testing.T) {
 		{"its Portions not eaten before the Slot are held, by PlannedID", domain.Plan{PrepSessions: []domain.PrepSession{session(1, slot(4, domain.Dinner), breast, 100,
 			planned(1, domain.Fridge, in(slot(4, domain.Dinner))), planned(2, domain.Fridge, in(slot(5, domain.Dinner))), planned(3, domain.Freezer, nil))}},
 			grams(200), []domain.PortionLot{breastLot(domain.Fridge, -2), breastLot(domain.Freezer, -3), lasagne(7, 8, 9)}},
-		{"a Portion without a Slot eaten before the Slot is gone", domain.Plan{Kept: []domain.Kept{{Portion: 8, At: slot(4, domain.Lunch)}}},
+		{"a Portion without a Slot eaten before the Slot is gone", domain.Plan{Kept: []domain.Kept{{PortionID: 8, At: slot(4, domain.Lunch)}}},
 			grams(500), []domain.PortionLot{lasagne(7, 9)}},
-		{"one eaten at the Slot is left, thawed for it the evening before", domain.Plan{Kept: []domain.Kept{{Portion: 8, At: at5}}},
+		{"one eaten at the Slot is left, thawed for it the evening before", domain.Plan{Kept: []domain.Kept{{PortionID: 8, At: at5}}},
 			grams(500), []domain.PortionLot{{Name: "lasagne", Location: domain.Fridge, IDs: []int64{8}}, lasagne(7, 9)}},
 	}
 	for _, tt := range tests {

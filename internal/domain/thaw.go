@@ -16,16 +16,17 @@ const RuleNoEveningToThaw Rule = "no-evening-to-thaw"
 // StockThaw and PortionThaw are the only ways to make one, so exactly one of the two
 // is set.
 type Thaw struct {
-	slot        Slot
-	prepSession int64
-	ingredient  *Ingredient
-	quantity    Quantity
-	portion     *Portion
+	slot          Slot
+	prepSessionID int64
+	ingredient    *Ingredient
+	quantity      Quantity
+	portion       *Portion
 }
 
-// StockThaw is the thaw of `quantity` of `ing` for the Prep Session `ps` at `s`.
-func StockThaw(s Slot, ps int64, ing Ingredient, quantity Quantity) Thaw {
-	return Thaw{slot: s, prepSession: ps, ingredient: &ing, quantity: quantity}
+// StockThaw is the thaw of `quantity` of `ing` for the Prep Session `prepSessionID`
+// at `s`.
+func StockThaw(s Slot, prepSessionID int64, ing Ingredient, quantity Quantity) Thaw {
+	return Thaw{slot: s, prepSessionID: prepSessionID, ingredient: &ing, quantity: quantity}
 }
 
 // PortionThaw is the thaw of the Portion `p` filling `s`.
@@ -102,7 +103,7 @@ func NeedsMoreThanHeld(p Plan, stock map[StockKey]Quantity) []Violation {
 		for _, ri := range ps.Ingredients() {
 			var held Quantity
 			for _, loc := range StorageLocations {
-				held += max(0, left[StockKey{Ingredient: ri.Ingredient.ID, Location: loc}])
+				held += max(0, left[StockKey{IngredientID: ri.Ingredient.ID, Location: loc}])
 			}
 			if !ri.Ingredient.Staple && held < ri.Quantity {
 				unit := ri.Ingredient.Unit
@@ -123,7 +124,7 @@ func useUp(stock map[StockKey]Quantity, ri RecipeIngredient) (thawed Quantity) {
 	for _, took := range usesFrom(stock, ri) {
 		need -= took.Quantity
 	}
-	return take(stock, StockKey{Ingredient: ri.Ingredient.ID, Location: Freezer}, need)
+	return take(stock, StockKey{IngredientID: ri.Ingredient.ID, Location: Freezer}, need)
 }
 
 // took is how much of a Stock Item a Prep Session took.
@@ -145,7 +146,7 @@ func usesFrom(stock map[StockKey]Quantity, ri RecipeIngredient) []took {
 		if loc == Freezer && !ri.Ingredient.UseFromFrozen {
 			continue
 		}
-		key := StockKey{Ingredient: ri.Ingredient.ID, Location: loc}
+		key := StockKey{IngredientID: ri.Ingredient.ID, Location: loc}
 		if q := take(stock, key, need); q > 0 {
 			need -= q
 			taken = append(taken, took{key, q})
@@ -176,8 +177,8 @@ func NoEveningToThaw(p Plan, frozen map[int64]bool, stock map[StockKey]Quantity,
 	}
 	passed := func(s Slot) bool { return !now.Before(s.On) }
 	for _, k := range p.Kept {
-		if frozen[k.Portion] && passed(k.At) {
-			add("Portion %d is frozen, and the evening before %s to thaw it has passed", k.Portion, k.At)
+		if frozen[k.PortionID] && passed(k.At) {
+			add("Portion %d is frozen, and the evening before %s to thaw it has passed", k.PortionID, k.At)
 		}
 	}
 	for _, t := range p.Thaws(stock) {
@@ -201,12 +202,12 @@ func NoEveningToThaw(p Plan, frozen map[int64]bool, stock map[StockKey]Quantity,
 func ThawsOf(thawed []Movement, known []Ingredient, portions []Portion) []Thaw {
 	var thaws []Thaw
 	for _, m := range thawed {
-		if len(m.Portions) > 0 {
-			if i := slices.IndexFunc(portions, func(p Portion) bool { return p.ID == m.Portions[0] }); i >= 0 {
+		if len(m.PortionIDs) > 0 {
+			if i := slices.IndexFunc(portions, func(p Portion) bool { return p.ID == m.PortionIDs[0] }); i >= 0 {
 				thaws = append(thaws, PortionThaw(m.Slot, portions[i]))
 			}
-		} else if i := slices.IndexFunc(known, func(ing Ingredient) bool { return ing.ID == m.Key.Ingredient }); i >= 0 {
-			thaws = append(thaws, StockThaw(m.Slot, m.PrepSession, known[i], m.Change))
+		} else if i := slices.IndexFunc(known, func(ing Ingredient) bool { return ing.ID == m.Key.IngredientID }); i >= 0 {
+			thaws = append(thaws, StockThaw(m.Slot, m.PrepSessionID, known[i], m.Change))
 		}
 	}
 	return thaws

@@ -24,9 +24,9 @@ func setsOut(day int, ing domain.Ingredient, quantity float64) domain.PrepSessio
 // stock is what the kitchen holds of chicken breast and peas, by Storage Location.
 func stock(breastFridge, breastFreezer, peasFreezer float64) map[domain.StockKey]domain.Quantity {
 	return map[domain.StockKey]domain.Quantity{
-		{Ingredient: breast.ID, Location: domain.Fridge}:  grams(breastFridge),
-		{Ingredient: breast.ID, Location: domain.Freezer}: grams(breastFreezer),
-		{Ingredient: peas.ID, Location: domain.Freezer}:   grams(peasFreezer),
+		{IngredientID: breast.ID, Location: domain.Fridge}:  grams(breastFridge),
+		{IngredientID: breast.ID, Location: domain.Freezer}: grams(breastFreezer),
+		{IngredientID: peas.ID, Location: domain.Freezer}:   grams(peasFreezer),
 	}
 }
 
@@ -72,7 +72,7 @@ func TestPrepSessionsUseUpStockAndThawTheRest(t *testing.T) {
 func TestFreezerIngredientsCanNeedThawing(t *testing.T) {
 	chicken := domain.Ingredient{ID: 3, Name: "whole chicken", Unit: domain.Grams, Usual: domain.Freezer}
 	plan := domain.Plan{PrepSessions: []domain.PrepSession{setsOut(6, chicken, 300)}}
-	stock := map[domain.StockKey]domain.Quantity{{Ingredient: chicken.ID, Location: domain.Freezer}: grams(500)}
+	stock := map[domain.StockKey]domain.Quantity{{IngredientID: chicken.ID, Location: domain.Freezer}: grams(500)}
 	got := plan.Thaws(stock)
 	want := []domain.Thaw{domain.StockThaw(slot(6, domain.Dinner), 0, chicken, grams(300))}
 	if !reflect.DeepEqual(got, want) {
@@ -86,7 +86,7 @@ func TestFreezerIngredientsCanNeedThawing(t *testing.T) {
 func TestFrozenFoodNeedsAnEveningLeftToThaw(t *testing.T) {
 	frozen := map[int64]bool{9: true}
 	kept := func(portion int64, s domain.Slot) domain.Plan {
-		return domain.Plan{Kept: []domain.Kept{{Portion: portion, At: s}}}
+		return domain.Plan{Kept: []domain.Kept{{PortionID: portion, At: s}}}
 	}
 	freezes := func(prepared, eaten domain.Slot) domain.Plan {
 		return domain.Plan{PrepSessions: []domain.PrepSession{{At: prepared, Recipe: &chili, Size: 1, Portions: []domain.PlannedPortion{
@@ -127,7 +127,7 @@ func TestBeforeItArrivesTheDeliveryBringsFreshWhatThereIsNoEveningToThaw(t *test
 	if vs := domain.NoEveningToThaw(cooks, nil, stock(0, 400, 0), now, arrives); len(vs) != 0 {
 		t.Errorf("freezer stock today, the Delivery to come: NoEveningToThaw() = %v, want none", vs)
 	}
-	thaws := domain.Plan{Kept: []domain.Kept{{Portion: 9, At: slot(3, domain.Dinner)}}}
+	thaws := domain.Plan{Kept: []domain.Kept{{PortionID: 9, At: slot(3, domain.Dinner)}}}
 	if vs := domain.NoEveningToThaw(thaws, map[int64]bool{9: true}, nil, now, arrives); len(vs) != 1 {
 		t.Errorf("a frozen Portion today, the Delivery to come: NoEveningToThaw() = %v, want 1", vs)
 	}
@@ -140,8 +140,8 @@ func TestThawedMovementsAreToldAsThaws(t *testing.T) {
 	lunch, snack := slot(7, domain.Lunch), slot(7, domain.Snack)
 	lasagne := domain.Portion{ID: 7, Name: "lasagne"}
 	thawed := []domain.Movement{
-		{Key: domain.StockKey{Ingredient: breast.ID, Location: domain.Freezer}, To: domain.Fridge, Change: grams(200), Cause: domain.Thawed, PrepSession: 3, Slot: lunch},
-		{Key: domain.StockKey{Location: domain.Freezer}, To: domain.Fridge, Portions: []int64{7}, Change: grams(1), Cause: domain.Thawed, Slot: snack},
+		{Key: domain.StockKey{IngredientID: breast.ID, Location: domain.Freezer}, To: domain.Fridge, Change: grams(200), Cause: domain.Thawed, PrepSessionID: 3, Slot: lunch},
+		{Key: domain.StockKey{Location: domain.Freezer}, To: domain.Fridge, PortionIDs: []int64{7}, Change: grams(1), Cause: domain.Thawed, Slot: snack},
 	}
 	got := domain.ThawsOf(thawed, []domain.Ingredient{peas, breast}, []domain.Portion{{ID: 6, Name: "chili"}, lasagne})
 	want := []domain.Thaw{domain.StockThaw(lunch, 3, breast, grams(200)), domain.PortionThaw(snack, lasagne)}

@@ -20,7 +20,7 @@ var (
 func TestTheGroceryListOfAPlan(t *testing.T) {
 	plan := func(sessions ...domain.PrepSession) domain.Plan { return domain.Plan{PrepSessions: sessions} }
 	held := func(ing domain.Ingredient, loc domain.StorageLocation, v float64) map[domain.StockKey]domain.Quantity {
-		return map[domain.StockKey]domain.Quantity{{Ingredient: ing.ID, Location: loc}: domain.QuantityOf(v)}
+		return map[domain.StockKey]domain.Quantity{{IngredientID: ing.ID, Location: loc}: domain.QuantityOf(v)}
 	}
 	line := func(ing domain.Ingredient, v float64) domain.GroceryLine {
 		return domain.GroceryLine{Ingredient: ing, Quantity: domain.QuantityOf(v)}
@@ -36,7 +36,7 @@ func TestTheGroceryListOfAPlan(t *testing.T) {
 			domain.GroceryList{Lines: []domain.GroceryLine{line(breast, 500)}}},
 		{"less what the forecast holds, freezer included",
 			plan(setsOut(4, breast, 300), setsOut(5, breast, 200)),
-			map[domain.StockKey]domain.Quantity{{Ingredient: breast.ID, Location: domain.Fridge}: 2000, {Ingredient: breast.ID, Location: domain.Freezer}: 1000},
+			map[domain.StockKey]domain.Quantity{{IngredientID: breast.ID, Location: domain.Fridge}: 2000, {IngredientID: breast.ID, Location: domain.Freezer}: 1000},
 			domain.GroceryList{Lines: []domain.GroceryLine{line(breast, 200)}}},
 		{"nothing when it holds enough", plan(setsOut(4, breast, 300)), held(breast, domain.Freezer, 300), domain.GroceryList{}},
 		{"in name order", plan(setsOut(4, onion, 1), setsOut(5, breast, 100), setsOut(6, peas, 50)), nil,

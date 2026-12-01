@@ -163,18 +163,18 @@ func (l Ledger) thaw(now time.Time, p Plan, day time.Time, arrivals []Arrival, p
 		}
 		for _, put := range a.Put {
 			if put.Location != Freezer || put.Ingredient.UseFromFrozen {
-				stock[StockKey{Ingredient: put.Ingredient.ID, Location: put.Location}] += put.Quantity
+				stock[StockKey{IngredientID: put.Ingredient.ID, Location: put.Location}] += put.Quantity
 			}
 		}
 	}
 	var ms []Movement
 	for _, t := range (Plan{PrepSessions: sessions}).Thaws(stock) {
-		ms = append(ms, Movement{At: at, Key: StockKey{Ingredient: t.ingredient.ID, Location: Freezer}, To: Fridge, Change: t.quantity, Cause: Thawed, PrepSession: t.prepSession, Slot: t.slot})
+		ms = append(ms, Movement{At: at, Key: StockKey{IngredientID: t.ingredient.ID, Location: Freezer}, To: Fridge, Change: t.quantity, Cause: Thawed, PrepSessionID: t.prepSessionID, Slot: t.slot})
 	}
 	where := l.PortionsAt(at)
 	for _, s := range slots {
 		if id, ok := p.Filling(s, prepared); ok && where[id] == Freezer {
-			ms = append(ms, Movement{At: at, Key: StockKey{Location: Freezer}, To: Fridge, Portions: []int64{id}, Change: portionCount(1), Cause: Thawed, Slot: s})
+			ms = append(ms, Movement{At: at, Key: StockKey{Location: Freezer}, To: Fridge, PortionIDs: []int64{id}, Change: portionCount(1), Cause: Thawed, Slot: s})
 		}
 	}
 	return ms
@@ -199,7 +199,7 @@ func (l Ledger) usesUp(now time.Time, ps PrepSession) []Movement {
 			continue
 		}
 		for _, t := range usesFrom(stock, ri) {
-			used = append(used, Movement{At: at, Key: t.Key, Change: -t.Quantity, Cause: UsedUp, PrepSession: ps.ID, Slot: ps.At})
+			used = append(used, Movement{At: at, Key: t.Key, Change: -t.Quantity, Cause: UsedUp, PrepSessionID: ps.ID, Slot: ps.At})
 		}
 	}
 	return used
@@ -250,7 +250,7 @@ func (l Ledger) prepares(now time.Time, ps PrepSession) (ms []Movement, made []P
 			}
 		}
 		if len(ids) > 0 {
-			ms = append(ms, Movement{At: at, Key: StockKey{Location: location}, Portions: ids, Change: portionCount(len(ids)), Cause: Prepared, PrepSession: ps.ID, Slot: ps.At})
+			ms = append(ms, Movement{At: at, Key: StockKey{Location: location}, PortionIDs: ids, Change: portionCount(len(ids)), Cause: Prepared, PrepSessionID: ps.ID, Slot: ps.At})
 		}
 	}
 	return ms, made
@@ -266,23 +266,23 @@ func (l Ledger) eats(now time.Time, p Plan, s Slot, prepared map[int64]int64) []
 	if !ok || !held {
 		return nil
 	}
-	return []Movement{{At: at, Key: StockKey{Location: location}, Portions: []int64{id}, Change: -portionCount(1), Cause: PortionEaten, Slot: s}}
+	return []Movement{{At: at, Key: StockKey{Location: location}, PortionIDs: []int64{id}, Change: -portionCount(1), Cause: PortionEaten, Slot: s}}
 }
 
-// Filling is the Portion filling the Slot `s` of `p`, `madeFrom` giving the Portion each
-// Planned Portion was prepared as: a Planned Portion eaten there, or a Portion without a
-// Slot put there, one the kitchen held or a Planned Portion by its PlannedID, of
-// whichever Cycle's Prep Session. `ok` is false when none does, or a Planned Portion
-// filling it isn't prepared yet.
-func (p Plan) Filling(s Slot, madeFrom map[int64]int64) (portion int64, ok bool) {
+// Filling is the id of the Portion filling the Slot `s` of `p`, `madeFrom` giving the
+// Portion each Planned Portion was prepared as: a Planned Portion eaten there, or a
+// Portion without a Slot put there, one the kitchen held or a Planned Portion by its
+// PlannedID, of whichever Cycle's Prep Session. `ok` is false when none does, or a
+// Planned Portion filling it isn't prepared yet.
+func (p Plan) Filling(s Slot, madeFrom map[int64]int64) (portionID int64, ok bool) {
 	for _, slot := range p.PlannedSlots() {
 		switch {
 		case !slot.At.Equal(s):
 		case slot.Planned != nil:
-			portion, ok = madeFrom[slot.Planned.ID]
-			return portion, ok
+			portionID, ok = madeFrom[slot.Planned.ID]
+			return portionID, ok
 		default:
-			return slot.Portion, true
+			return slot.PortionID, true
 		}
 	}
 	return 0, false

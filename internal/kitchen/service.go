@@ -56,7 +56,7 @@ type Contents struct {
 // Holds reports whether `c` holds anything of the Stock Item `key`.
 func (c Contents) Holds(key domain.StockKey) bool {
 	return slices.ContainsFunc(c.Held, func(h Held) bool {
-		return h.Ingredient.ID == key.Ingredient && h.Location == key.Location
+		return h.Ingredient.ID == key.IngredientID && h.Location == key.Location
 	})
 }
 
@@ -81,7 +81,7 @@ func (s *Service) Contents(ctx context.Context, now time.Time) (Contents, error)
 		items := l.At(now)
 		for _, location := range domain.StorageLocations {
 			for _, ing := range ings {
-				item := items[domain.StockKey{Ingredient: ing.ID, Location: location}]
+				item := items[domain.StockKey{IngredientID: ing.ID, Location: location}]
 				if item.Held > 0 {
 					c.Held = append(c.Held, Held{Ingredient: ing, Location: location, Item: item})
 				}
@@ -117,7 +117,7 @@ func (s *Service) StockItemMovements(ctx context.Context, id int64, location dom
 		if err != nil {
 			return err
 		}
-		touched := l.Movements(domain.StockKey{Ingredient: id, Location: location})
+		touched := l.Movements(domain.StockKey{IngredientID: id, Location: location})
 		slices.Reverse(touched)
 		item = &StockItemMovements{Ingredient: ing, Location: location, Movements: touched}
 		return nil
@@ -208,7 +208,7 @@ func (s *Service) Count(ctx context.Context, now time.Time, id int64, location d
 			case holding.Ingredient.Staple:
 				return nil, ErrStaple
 			}
-			rec.Movement = l.Count(now, domain.StockKey{Ingredient: id, Location: location}, q, strings.TrimSpace(note))
+			rec.Movement = l.Count(now, domain.StockKey{IngredientID: id, Location: location}, q, strings.TrimSpace(note))
 			return []domain.Movement{rec.Movement}, nil
 		})
 	})
@@ -319,7 +319,7 @@ func (s *Service) writeLot(ctx context.Context, now time.Time, key domain.LotKey
 				return nil, err
 			}
 			rec = &RecordedPortions{Lot: *lot}
-			if err := write(tx, l, portions, rec); err != nil || len(rec.Movement.Portions) == 0 {
+			if err := write(tx, l, portions, rec); err != nil || len(rec.Movement.PortionIDs) == 0 {
 				return nil, err
 			}
 			return []domain.Movement{rec.Movement}, nil
@@ -391,7 +391,7 @@ func (s *Service) Move(ctx context.Context, now time.Time, id int64, from, to do
 				return nil, nil
 			}
 			var problem domain.Problem
-			if rec.Movement, problem = l.Move(now, domain.StockKey{Ingredient: id, Location: from}, to, q, strings.TrimSpace(note)); problem != "" {
+			if rec.Movement, problem = l.Move(now, domain.StockKey{IngredientID: id, Location: from}, to, q, strings.TrimSpace(note)); problem != "" {
 				rec.Problems["quantity"] = problem
 				return nil, nil
 			}

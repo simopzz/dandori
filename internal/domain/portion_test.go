@@ -121,11 +121,11 @@ func TestParsePortions(t *testing.T) {
 func TestPortionsFollowTheirMovements(t *testing.T) {
 	at := func(hour int) time.Time { return time.Date(2026, 11, 2, hour, 0, 0, 0, time.UTC) }
 	l := domain.NewLedger([]domain.Movement{
-		{At: at(10), Key: domain.StockKey{Location: domain.Freezer}, Portions: []int64{1, 2, 3}, Change: domain.QuantityOf(3), Cause: domain.Added},
-		{At: at(11), Key: domain.StockKey{Location: domain.Freezer}, To: domain.Fridge, Portions: []int64{1}, Change: domain.QuantityOf(1), Cause: domain.Moved},
-		{At: at(12), Key: domain.StockKey{Location: domain.Freezer}, Portions: []int64{2}, Change: domain.QuantityOf(-1), Cause: domain.Counted, Believed: domain.QuantityOf(2), Stated: domain.QuantityOf(1)},
-		{At: at(13), Key: domain.StockKey{Location: domain.Freezer}, Portions: []int64{4}, Change: domain.QuantityOf(1), Cause: domain.Counted, Believed: domain.QuantityOf(1), Stated: domain.QuantityOf(2)},
-		{At: at(14), Key: domain.StockKey{Location: domain.Freezer}, Portions: []int64{3, 4}, Cause: domain.Counted, Believed: domain.QuantityOf(2), Stated: domain.QuantityOf(2)},
+		{At: at(10), Key: domain.StockKey{Location: domain.Freezer}, PortionIDs: []int64{1, 2, 3}, Change: domain.QuantityOf(3), Cause: domain.Added},
+		{At: at(11), Key: domain.StockKey{Location: domain.Freezer}, To: domain.Fridge, PortionIDs: []int64{1}, Change: domain.QuantityOf(1), Cause: domain.Moved},
+		{At: at(12), Key: domain.StockKey{Location: domain.Freezer}, PortionIDs: []int64{2}, Change: domain.QuantityOf(-1), Cause: domain.Counted, Believed: domain.QuantityOf(2), Stated: domain.QuantityOf(1)},
+		{At: at(13), Key: domain.StockKey{Location: domain.Freezer}, PortionIDs: []int64{4}, Change: domain.QuantityOf(1), Cause: domain.Counted, Believed: domain.QuantityOf(1), Stated: domain.QuantityOf(2)},
+		{At: at(14), Key: domain.StockKey{Location: domain.Freezer}, PortionIDs: []int64{3, 4}, Cause: domain.Counted, Believed: domain.QuantityOf(2), Stated: domain.QuantityOf(2)},
 	})
 	cases := []struct {
 		hour int
@@ -161,17 +161,17 @@ func TestLotOf(t *testing.T) {
 	}
 	where := map[int64]domain.StorageLocation{2: domain.Freezer, 3: domain.Freezer, 4: domain.Freezer}
 
-	got, ok := domain.LotOf(portions, where, domain.LotKey{Portion: 3, Location: domain.Freezer})
+	got, ok := domain.LotOf(portions, where, domain.LotKey{PortionID: 3, Location: domain.Freezer})
 	want := domain.PortionLot{Name: "lasagne", Nutrition: values, Location: domain.Freezer, IDs: []int64{2, 3}}
 	if !ok || !reflect.DeepEqual(got, want) {
 		t.Errorf("LotOf = %+v, %v; want %+v", got, ok, want)
 	}
-	got, ok = domain.LotOf(portions, where, domain.LotKey{Portion: 1, Location: domain.Fridge})
+	got, ok = domain.LotOf(portions, where, domain.LotKey{PortionID: 1, Location: domain.Fridge})
 	want = domain.PortionLot{Name: "Lasagne", Nutrition: values, Location: domain.Fridge}
 	if !ok || !reflect.DeepEqual(got, want) {
 		t.Errorf("LotOf a place holding none = %+v, %v; want %+v", got, ok, want)
 	}
-	if _, ok := domain.LotOf(portions, where, domain.LotKey{Portion: 9, Location: domain.Freezer}); ok {
+	if _, ok := domain.LotOf(portions, where, domain.LotKey{PortionID: 9, Location: domain.Freezer}); ok {
 		t.Error("an unknown Portion has a lot")
 	}
 }
@@ -231,8 +231,8 @@ func TestCountingPortions(t *testing.T) {
 			m.Key.Location != domain.Freezer || m.Note != "note" || !m.At.Equal(now) {
 			t.Errorf("%s: the Movement is %+v", c.name, m)
 		}
-		if !reflect.DeepEqual(m.Portions, c.wantPortions) {
-			t.Errorf("%s: it lists %v, want %v", c.name, m.Portions, c.wantPortions)
+		if !reflect.DeepEqual(m.PortionIDs, c.wantPortions) {
+			t.Errorf("%s: it lists %v, want %v", c.name, m.PortionIDs, c.wantPortions)
 		}
 	}
 }
@@ -256,7 +256,7 @@ func TestMovingPortions(t *testing.T) {
 	m, problem := domain.NewLedger(nil).MovePortions(now, lot, fridge, whole(2), "to thaw")
 	want := domain.Movement{
 		At: now, Key: domain.StockKey{Location: domain.Freezer}, To: domain.Fridge, Change: whole(2),
-		Cause: domain.Moved, Portions: []int64{1, 2}, Note: "to thaw",
+		Cause: domain.Moved, PortionIDs: []int64{1, 2}, Note: "to thaw",
 	}
 	if problem != "" || !reflect.DeepEqual(m, want) {
 		t.Errorf("MovePortions = %+v, %q; want %+v", m, problem, want)
@@ -276,12 +276,12 @@ func TestLotMovements(t *testing.T) {
 	freezer := domain.StockKey{Location: domain.Freezer}
 	portions := []domain.Portion{{ID: 1, Name: "lasagne"}, {ID: 2, Name: "lasagne"}, {ID: 3, Name: "lasagne"}, {ID: 4, Name: "lasagne"}, {ID: 9, Name: "chili"}}
 	l := domain.NewLedger([]domain.Movement{
-		{At: at(8), Key: freezer, Portions: []int64{1}, Change: whole(1), Cause: domain.Added},
-		{At: at(9), Key: freezer, Portions: []int64{1}, Change: whole(-1), Cause: domain.Counted, Believed: whole(1), Stated: whole(0)},
-		{At: at(10), Key: freezer, Portions: []int64{2, 3, 4}, Change: whole(3), Cause: domain.Added},
-		{At: at(10), Key: freezer, Portions: []int64{9}, Change: whole(1), Cause: domain.Added},
-		{At: at(11), Key: freezer, Portions: []int64{2}, Change: whole(-1), Cause: domain.Counted, Believed: whole(3), Stated: whole(2)},
-		{At: at(12), Key: freezer, To: domain.Fridge, Portions: []int64{3}, Change: whole(1), Cause: domain.Moved},
+		{At: at(8), Key: freezer, PortionIDs: []int64{1}, Change: whole(1), Cause: domain.Added},
+		{At: at(9), Key: freezer, PortionIDs: []int64{1}, Change: whole(-1), Cause: domain.Counted, Believed: whole(1), Stated: whole(0)},
+		{At: at(10), Key: freezer, PortionIDs: []int64{2, 3, 4}, Change: whole(3), Cause: domain.Added},
+		{At: at(10), Key: freezer, PortionIDs: []int64{9}, Change: whole(1), Cause: domain.Added},
+		{At: at(11), Key: freezer, PortionIDs: []int64{2}, Change: whole(-1), Cause: domain.Counted, Believed: whole(3), Stated: whole(2)},
+		{At: at(12), Key: freezer, To: domain.Fridge, PortionIDs: []int64{3}, Change: whole(1), Cause: domain.Moved},
 	})
 
 	type row struct {
@@ -291,7 +291,7 @@ func TestLotMovements(t *testing.T) {
 	check := func(location domain.StorageLocation, id int64, want []row) {
 		t.Helper()
 		var got []row
-		for _, m := range l.LotMovements(portions, domain.LotKey{Portion: id, Location: location}) {
+		for _, m := range l.LotMovements(portions, domain.LotKey{PortionID: id, Location: location}) {
 			got = append(got, row{m.At.Hour(), m.Before.Number(), m.After.Number()})
 		}
 		if !reflect.DeepEqual(got, want) {
@@ -326,11 +326,11 @@ func TestTheLedgerSaysWhichPortionsWereEaten(t *testing.T) {
 	at := func(hour int) time.Time { return time.Date(2026, 11, 2, hour, 0, 0, 0, time.UTC) }
 	fridge := domain.StockKey{Location: domain.Fridge}
 	l := domain.NewLedger([]domain.Movement{
-		{At: at(10), Key: fridge, Portions: []int64{1, 2, 3, 4, 5}, Change: whole(5), Cause: domain.Added},
-		{At: at(11), Key: fridge, To: domain.Freezer, Portions: []int64{2}, Change: whole(1), Cause: domain.Moved},
-		{At: at(12), Key: fridge, Portions: []int64{3}, Change: whole(-1), Cause: domain.Counted, Believed: whole(4), Stated: whole(3)},
-		{At: at(13), Key: fridge, Portions: []int64{4}, Cause: domain.Counted, Believed: whole(3), Stated: whole(3)},
-		{At: at(14), Key: fridge, Portions: []int64{1, 5}, Change: whole(-2), Cause: domain.PortionEaten},
+		{At: at(10), Key: fridge, PortionIDs: []int64{1, 2, 3, 4, 5}, Change: whole(5), Cause: domain.Added},
+		{At: at(11), Key: fridge, To: domain.Freezer, PortionIDs: []int64{2}, Change: whole(1), Cause: domain.Moved},
+		{At: at(12), Key: fridge, PortionIDs: []int64{3}, Change: whole(-1), Cause: domain.Counted, Believed: whole(4), Stated: whole(3)},
+		{At: at(13), Key: fridge, PortionIDs: []int64{4}, Cause: domain.Counted, Believed: whole(3), Stated: whole(3)},
+		{At: at(14), Key: fridge, PortionIDs: []int64{1, 5}, Change: whole(-2), Cause: domain.PortionEaten},
 	})
 	if got, want := l.Eaten(), map[int64]bool{1: true, 5: true}; !reflect.DeepEqual(got, want) {
 		t.Errorf("Eaten = %v, want %v", got, want)

@@ -76,7 +76,7 @@ func (s *Service) upToNow(ctx context.Context, now time.Time, beat bool) error {
 				k.Ledger = l
 				w := domain.Forecast(k).Through(now)
 				for _, a := range w.Arrivals {
-					if _, err := putAway(ctx, tx, a.Cycle, now, a.Lines); err != nil {
+					if _, err := putAway(ctx, tx, a.CycleID, now, a.Lines); err != nil {
 						return nil, err
 					}
 				}

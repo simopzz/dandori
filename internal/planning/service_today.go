@@ -95,7 +95,7 @@ func fill(f *Filled, p domain.Plan, portions []domain.Portion) {
 		case slot.Planned != nil: // another Cycle's Plan prepares it
 			return
 		default:
-			if i := slices.IndexFunc(portions, func(p domain.Portion) bool { return p.ID == slot.Portion }); i >= 0 {
+			if i := slices.IndexFunc(portions, func(p domain.Portion) bool { return p.ID == slot.PortionID }); i >= 0 {
 				f.Name = portions[i].Name
 			}
 			return

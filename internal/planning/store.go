@@ -268,10 +268,10 @@ func submit(ctx context.Context, q db.Querier, runID int64, plan domain.Plan, ta
 	}
 	for _, k := range plan.Kept {
 		var portion, planned *int64
-		if k.Portion < 0 {
-			planned = new(domain.PlannedID(k.Portion)) // PlannedID negates both ways
+		if k.PortionID < 0 {
+			planned = new(domain.PlannedID(k.PortionID)) // PlannedID negates both ways
 		} else {
-			portion = &k.Portion
+			portion = &k.PortionID
 		}
 		_, err := q.Exec(ctx, `INSERT INTO kept_portion (plan_proposal_id, portion_id, planned_portion_id, eat_on, eat_kind) VALUES ($1, $2, $3, $4, $5)`,
 			id, portion, planned, k.At.On.Format(time.DateOnly), k.At.Kind)
@@ -458,7 +458,7 @@ func loadPlan(ctx context.Context, q db.Querier, id int64, r resolver, zone *tim
 		SELECT coalesce(portion_id, -planned_portion_id), eat_on, eat_kind FROM kept_portion
 		WHERE plan_proposal_id = $1 ORDER BY eat_on`, id) // -: domain.PlannedID
 	plan.Kept, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (k domain.Kept, err error) {
-		err = row.Scan(&k.Portion, &k.At.On, &k.At.Kind)
+		err = row.Scan(&k.PortionID, &k.At.On, &k.At.Kind)
 		k.At.On = in(k.At.On)
 		return k, err
 	})

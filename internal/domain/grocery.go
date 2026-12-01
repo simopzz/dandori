@@ -43,7 +43,7 @@ func (p Plan) GroceryList(stock map[StockKey]Quantity) GroceryList {
 		}
 		short := need[ing.ID]
 		for _, loc := range StorageLocations {
-			short -= max(0, stock[StockKey{Ingredient: ing.ID, Location: loc}])
+			short -= max(0, stock[StockKey{IngredientID: ing.ID, Location: loc}])
 		}
 		if short > 0 {
 			list.Lines = append(list.Lines, GroceryLine{Ingredient: ing, Quantity: short.RoundUp()})
@@ -69,7 +69,7 @@ type PutAwayLine struct {
 
 // Key is the Stock Item `l` goes to.
 func (l PutAwayLine) Key() StockKey {
-	return StockKey{Ingredient: l.Ingredient.ID, Location: l.Location}
+	return StockKey{IngredientID: l.Ingredient.ID, Location: l.Location}
 }
 
 // PutAway is where the Delivery bringing `lines` puts them, by the Plan's freezer

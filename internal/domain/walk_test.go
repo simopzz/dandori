@@ -12,7 +12,7 @@ import (
 
 // key is the Stock Item of `ing` in `location`.
 func key(ing domain.Ingredient, location domain.StorageLocation) domain.StockKey {
-	return domain.StockKey{Ingredient: ing.ID, Location: location}
+	return domain.StockKey{IngredientID: ing.ID, Location: location}
 }
 
 // holds is a Count on the 5th that `ing` in `location` holds `quantity`.
@@ -37,7 +37,7 @@ func ptr[T any](v T) *T { return &v }
 
 // usedUp is what the Prep Session `ps` at `s` used up of `k`, `quantity`, at `when`.
 func usedUp(when time.Time, k domain.StockKey, quantity float64, ps int64, s domain.Slot) domain.Movement {
-	return domain.Movement{At: when, Key: k, Change: -grams(quantity), Cause: domain.UsedUp, PrepSession: ps, Slot: s}
+	return domain.Movement{At: when, Key: k, Change: -grams(quantity), Cause: domain.UsedUp, PrepSessionID: ps, Slot: s}
 }
 
 // prepared is the Portions the Prep Session `ps` at `s` prepared in `location` at `when`
@@ -47,12 +47,12 @@ func prepared(when time.Time, location domain.StorageLocation, ps int64, s domai
 	for i, id := range planned {
 		ids[i] = domain.PlannedID(id)
 	}
-	return domain.Movement{At: when, Key: domain.StockKey{Location: location}, Portions: ids, Change: grams(float64(len(ids))), Cause: domain.Prepared, PrepSession: ps, Slot: s}
+	return domain.Movement{At: when, Key: domain.StockKey{Location: location}, PortionIDs: ids, Change: grams(float64(len(ids))), Cause: domain.Prepared, PrepSessionID: ps, Slot: s}
 }
 
 // ate is the Portion `portion` filling `s` eaten from `location` at `when`.
 func ate(when time.Time, location domain.StorageLocation, portion int64, s domain.Slot) domain.Movement {
-	return domain.Movement{At: when, Key: domain.StockKey{Location: location}, Portions: []int64{portion}, Change: -grams(1), Cause: domain.PortionEaten, Slot: s}
+	return domain.Movement{At: when, Key: domain.StockKey{Location: location}, PortionIDs: []int64{portion}, Change: -grams(1), Cause: domain.PortionEaten, Slot: s}
 }
 
 // A Prep Session uses up each Ingredient once: the Stock Items outside the freezer, the
@@ -192,7 +192,7 @@ func TestAPrepSessionPreparesItsPortions(t *testing.T) {
 // arrival, used up, prepared, eaten, each dated at its time or the latest Movement's.
 func TestTheWalkRecordsWhatThePlanAssumed(t *testing.T) {
 	breakfast, lunch, snack := slot(6, domain.Breakfast), slot(6, domain.Lunch), slot(6, domain.Snack)
-	lasagne := domain.Movement{At: at(5, "10:00"), Key: domain.StockKey{Location: domain.Freezer}, Portions: []int64{7}, Change: grams(1), Cause: domain.Added}
+	lasagne := domain.Movement{At: at(5, "10:00"), Key: domain.StockKey{Location: domain.Freezer}, PortionIDs: []int64{7}, Change: grams(1), Cause: domain.Added}
 	yogurtAtBreakfast := domain.Plan{PrepSessions: []domain.PrepSession{session(4, breakfast, plainYogurt, 150, planned(41, domain.Fridge, &breakfast))}}
 	delivery := func(when time.Time) []domain.Arrival {
 		return []domain.Arrival{{At: when, Put: []domain.PutAwayLine{{Ingredient: plainYogurt, Quantity: grams(150), Location: domain.Fridge}}}}
@@ -220,15 +220,15 @@ func TestTheWalkRecordsWhatThePlanAssumed(t *testing.T) {
 	}{
 		{
 			name:   "a kept Portion eaten from where the kitchen holds it",
-			ledger: []domain.Movement{lasagne, {At: at(5, "12:00"), Key: domain.StockKey{Location: domain.Freezer}, To: domain.Fridge, Portions: []int64{7}, Change: grams(1), Cause: domain.Moved}},
-			plan:   domain.Plan{Kept: []domain.Kept{{Portion: 7, At: snack}}},
+			ledger: []domain.Movement{lasagne, {At: at(5, "12:00"), Key: domain.StockKey{Location: domain.Freezer}, To: domain.Fridge, PortionIDs: []int64{7}, Change: grams(1), Cause: domain.Moved}},
+			plan:   domain.Plan{Kept: []domain.Kept{{PortionID: 7, At: snack}}},
 			from:   at(6, "16:00"), to: at(6, "17:00"),
 			want: []domain.Movement{ate(at(6, "17:00"), domain.Fridge, 7, snack)},
 		},
 		{
 			name:   "a Portion the kitchen doesn't hold is not eaten",
-			ledger: []domain.Movement{lasagne, {At: at(5, "12:00"), Key: domain.StockKey{Location: domain.Freezer}, Portions: []int64{7}, Change: -grams(1), Cause: domain.Counted, Believed: grams(1)}},
-			plan:   domain.Plan{Kept: []domain.Kept{{Portion: 7, At: snack}}},
+			ledger: []domain.Movement{lasagne, {At: at(5, "12:00"), Key: domain.StockKey{Location: domain.Freezer}, PortionIDs: []int64{7}, Change: -grams(1), Cause: domain.Counted, Believed: grams(1)}},
+			plan:   domain.Plan{Kept: []domain.Kept{{PortionID: 7, At: snack}}},
 			from:   at(6, "16:00"), to: at(6, "17:00"),
 		},
 		{
@@ -296,9 +296,9 @@ func TestTheSlotsAPlanPutsAPortionIn(t *testing.T) {
 			planned(51, domain.Fridge, ptr(slot(6, domain.Dinner))), planned(52, domain.Freezer, nil),
 		}}},
 		Kept: []domain.Kept{
-			{Portion: 7, At: slot(7, domain.Lunch)},
-			{Portion: domain.PlannedID(52), At: slot(8, domain.Lunch)},
-			{Portion: domain.PlannedID(61), At: slot(8, domain.Dinner)}, // of another Cycle's Prep Session
+			{PortionID: 7, At: slot(7, domain.Lunch)},
+			{PortionID: domain.PlannedID(52), At: slot(8, domain.Lunch)},
+			{PortionID: domain.PlannedID(61), At: slot(8, domain.Dinner)}, // of another Cycle's Prep Session
 		},
 	}
 	ps := &plan.PrepSessions[0]
@@ -307,7 +307,7 @@ func TestTheSlotsAPlanPutsAPortionIn(t *testing.T) {
 		want domain.PlannedSlot
 	}{
 		{"a Portion eaten where it's prepared", domain.PlannedSlot{At: slot(6, domain.Dinner), From: ps, Planned: &ps.Portions[0]}},
-		{"a kept Portion the kitchen holds", domain.PlannedSlot{At: slot(7, domain.Lunch), Portion: 7}},
+		{"a kept Portion the kitchen holds", domain.PlannedSlot{At: slot(7, domain.Lunch), PortionID: 7}},
 		{"a kept Planned Portion of the Plan", domain.PlannedSlot{At: slot(8, domain.Lunch), From: ps, Planned: &ps.Portions[1]}},
 		{"a kept Planned Portion of another Cycle's Prep Session", domain.PlannedSlot{At: slot(8, domain.Dinner), Planned: &domain.PlannedPortion{ID: 61}}},
 	}
@@ -333,8 +333,8 @@ func TestThePortionFillingASlot(t *testing.T) {
 			planned(51, domain.Fridge, ptr(slot(6, domain.Dinner))), planned(52, domain.Fridge, ptr(slot(8, domain.Lunch))), planned(53, domain.Freezer, nil),
 		}}},
 		Kept: []domain.Kept{
-			{Portion: 7, At: slot(7, domain.Lunch)},
-			{Portion: domain.PlannedID(61), At: slot(7, domain.Dinner)}, // of another Cycle's Prep Session
+			{PortionID: 7, At: slot(7, domain.Lunch)},
+			{PortionID: domain.PlannedID(61), At: slot(7, domain.Dinner)}, // of another Cycle's Prep Session
 		},
 	}
 	madeFrom := map[int64]int64{51: 101, 61: 102}
@@ -369,8 +369,8 @@ func TestTheSlotEachPortionFills(t *testing.T) {
 			planned(51, domain.Fridge, ptr(slot(6, domain.Dinner))), planned(52, domain.Fridge, ptr(slot(8, domain.Lunch))), planned(53, domain.Freezer, nil),
 		}}},
 		Kept: []domain.Kept{
-			{Portion: 7, At: slot(8, domain.Dinner)},
-			{Portion: 7, At: slot(7, domain.Lunch)}, // the upcoming Cycle's Plan, placing it again
+			{PortionID: 7, At: slot(8, domain.Dinner)},
+			{PortionID: 7, At: slot(7, domain.Lunch)}, // the upcoming Cycle's Plan, placing it again
 		},
 	}
 	got := plan.Filled(map[int64]int64{51: 101}, domain.DefaultSlotTimes, at(1, "00:00"))
@@ -384,9 +384,9 @@ func TestTheSlotEachPortionFills(t *testing.T) {
 // Cycle's Plan, still read a day after it closes, doesn't hide the next Cycle's.
 func TestTheSlotAPortionFillsAfterAPassedOne(t *testing.T) {
 	plan := domain.Plan{Kept: []domain.Kept{
-		{Portion: 7, At: slot(5, domain.Dinner)}, // the closed Cycle's Plan
-		{Portion: 7, At: slot(8, domain.Lunch)},  // the next Cycle's, placing it again
-		{Portion: 8, At: slot(5, domain.Lunch)},  // in a passed Slot only
+		{PortionID: 7, At: slot(5, domain.Dinner)}, // the closed Cycle's Plan
+		{PortionID: 7, At: slot(8, domain.Lunch)},  // the next Cycle's, placing it again
+		{PortionID: 8, At: slot(5, domain.Lunch)},  // in a passed Slot only
 	}}
 	got := plan.Filled(nil, domain.DefaultSlotTimes, at(6, "10:00"))
 	want := map[int64]domain.Slot{7: slot(8, domain.Lunch)}
@@ -421,7 +421,7 @@ func TestASlotPassesBetween(t *testing.T) {
 // thawed is what the evening at `when` thawed of `k` into the fridge, `quantity`, for the
 // Prep Session `ps` at `s`.
 func thawed(when time.Time, k domain.StockKey, quantity float64, ps int64, s domain.Slot) domain.Movement {
-	return domain.Movement{At: when, Key: k, To: domain.Fridge, Change: grams(quantity), Cause: domain.Thawed, PrepSession: ps, Slot: s}
+	return domain.Movement{At: when, Key: k, To: domain.Fridge, Change: grams(quantity), Cause: domain.Thawed, PrepSessionID: ps, Slot: s}
 }
 
 // The evening before a day of the Plan, after that dinner's own Movements, thaws into the
@@ -431,8 +431,8 @@ func thawed(when time.Time, k domain.StockKey, quantity float64, ps int64, s dom
 // not thawed.
 func TestTheEveningBeforeThaws(t *testing.T) {
 	tonight, dinner, lunch := at(6, "20:00"), slot(6, domain.Dinner), slot(7, domain.Lunch)
-	lasagne := domain.Movement{At: at(5, "10:00"), Key: domain.StockKey{Location: domain.Freezer}, Portions: []int64{7}, Change: grams(1), Cause: domain.Added}
-	chili := domain.Movement{At: at(5, "10:00"), Key: domain.StockKey{Location: domain.Fridge}, Portions: []int64{8}, Change: grams(1), Cause: domain.Added}
+	lasagne := domain.Movement{At: at(5, "10:00"), Key: domain.StockKey{Location: domain.Freezer}, PortionIDs: []int64{7}, Change: grams(1), Cause: domain.Added}
+	chili := domain.Movement{At: at(5, "10:00"), Key: domain.StockKey{Location: domain.Fridge}, PortionIDs: []int64{8}, Change: grams(1), Cause: domain.Added}
 	cooks := func(ing domain.Ingredient) domain.Plan {
 		return domain.Plan{PrepSessions: []domain.PrepSession{session(3, lunch, ing, 300, planned(31, domain.Fridge, &lunch))}}
 	}
@@ -488,16 +488,16 @@ func TestTheEveningBeforeThaws(t *testing.T) {
 		{
 			name:   "a frozen Portion filling the next day's Slot, after that dinner's own Movements",
 			ledger: []domain.Movement{lasagne, chili},
-			plan:   domain.Plan{Kept: []domain.Kept{{Portion: 8, At: dinner}, {Portion: 7, At: lunch}}},
+			plan:   domain.Plan{Kept: []domain.Kept{{PortionID: 8, At: dinner}, {PortionID: 7, At: lunch}}},
 			want: []domain.Movement{
 				ate(tonight, domain.Fridge, 8, dinner),
-				{At: tonight, Key: domain.StockKey{Location: domain.Freezer}, To: domain.Fridge, Portions: []int64{7}, Change: grams(1), Cause: domain.Thawed, Slot: lunch},
+				{At: tonight, Key: domain.StockKey{Location: domain.Freezer}, To: domain.Fridge, PortionIDs: []int64{7}, Change: grams(1), Cause: domain.Thawed, Slot: lunch},
 			},
 		},
 		{
 			name:   "a Portion in the fridge not thawed",
 			ledger: []domain.Movement{chili},
-			plan:   domain.Plan{Kept: []domain.Kept{{Portion: 8, At: lunch}}},
+			plan:   domain.Plan{Kept: []domain.Kept{{PortionID: 8, At: lunch}}},
 		},
 	}
 	for _, tt := range tests {

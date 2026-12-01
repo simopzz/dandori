@@ -2589,13 +2589,13 @@ func MovementsLink(m domain.Movement) templ.Component {
 // suffix to their path: "" for the page, "/sheet" for the sheet's body.
 func movementsURL(m domain.Movement) func(suffix string) templ.SafeURL {
 	location := LeftIn(m)
-	if len(m.Portions) > 0 {
+	if len(m.PortionIDs) > 0 {
 		return func(suffix string) templ.SafeURL {
-			return portionURL("/kitchen/portions/movements"+suffix, m.Portions[0], location)
+			return portionURL("/kitchen/portions/movements"+suffix, m.PortionIDs[0], location)
 		}
 	}
 	return func(suffix string) templ.SafeURL {
-		return stockItemURL("/kitchen/movements"+suffix, m.Key.Ingredient, location)
+		return stockItemURL("/kitchen/movements"+suffix, m.Key.IngredientID, location)
 	}
 }
 
