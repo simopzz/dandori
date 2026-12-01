@@ -80,19 +80,19 @@ func (l Ledger) walk(p Plan, madeFrom map[int64]int64, arrivals []Arrival, times
 		}
 	}
 	for _, ps := range p.PrepSessions {
-		thawFor(ps.At.On)
-		if in(ps.At) {
-			at := ps.At.At(times)
+		thawFor(ps.Slot.On)
+		if in(ps.Slot) {
+			at := ps.Slot.At(times)
 			happenings = append(happenings, happening{at: at, step: usesUp, session: ps}, happening{at: at, step: prepares, session: ps})
 		}
 		for _, pp := range ps.Portions {
-			if pp.EatAt != nil {
-				fill(*pp.EatAt)
+			if pp.Slot != nil {
+				fill(*pp.Slot)
 			}
 		}
 	}
-	for _, k := range p.Kept {
-		fill(k.At)
+	for _, k := range p.UnslottedPortions {
+		fill(k.Slot)
 	}
 	slices.SortStableFunc(happenings, func(a, b happening) int { return cmp.Or(a.at.Compare(b.at), cmp.Compare(a.step, b.step)) })
 	prepared := map[int64]int64{}
@@ -139,19 +139,19 @@ func (l Ledger) thaw(now time.Time, p Plan, day time.Time, arrivals []Arrival, p
 	var sessions []PrepSession
 	var slots []Slot
 	for _, ps := range p.PrepSessions {
-		if ps.At.On.Equal(day) {
+		if ps.Slot.On.Equal(day) {
 			sessions = append(sessions, ps)
-			slots = append(slots, ps.At)
+			slots = append(slots, ps.Slot)
 		}
 		for _, pp := range ps.Portions {
-			if pp.EatAt != nil && pp.EatAt.On.Equal(day) {
-				slots = append(slots, *pp.EatAt)
+			if pp.Slot != nil && pp.Slot.On.Equal(day) {
+				slots = append(slots, *pp.Slot)
 			}
 		}
 	}
-	for _, k := range p.Kept {
-		if k.At.On.Equal(day) {
-			slots = append(slots, k.At)
+	for _, k := range p.UnslottedPortions {
+		if k.Slot.On.Equal(day) {
+			slots = append(slots, k.Slot)
 		}
 	}
 	slices.SortStableFunc(slots, func(a, b Slot) int { return a.At(times).Compare(b.At(times)) })
@@ -199,7 +199,7 @@ func (l Ledger) usesUp(now time.Time, ps PrepSession) []Movement {
 			continue
 		}
 		for _, t := range usesFrom(stock, ri) {
-			used = append(used, Movement{At: at, Key: t.Key, Change: -t.Quantity, Cause: UsedUp, PrepSessionID: ps.ID, Slot: ps.At})
+			used = append(used, Movement{At: at, Key: t.Key, Change: -t.Quantity, Cause: UsedUp, PrepSessionID: ps.ID, Slot: ps.Slot})
 		}
 	}
 	return used
@@ -250,7 +250,7 @@ func (l Ledger) prepares(now time.Time, ps PrepSession) (ms []Movement, made []P
 			}
 		}
 		if len(ids) > 0 {
-			ms = append(ms, Movement{At: at, Key: StockKey{Location: location}, PortionIDs: ids, Change: portionCount(len(ids)), Cause: Prepared, PrepSessionID: ps.ID, Slot: ps.At})
+			ms = append(ms, Movement{At: at, Key: StockKey{Location: location}, PortionIDs: ids, Change: portionCount(len(ids)), Cause: Prepared, PrepSessionID: ps.ID, Slot: ps.Slot})
 		}
 	}
 	return ms, made
@@ -277,9 +277,9 @@ func (l Ledger) eats(now time.Time, p Plan, s Slot, prepared map[int64]int64) []
 func (p Plan) Filling(s Slot, madeFrom map[int64]int64) (portionID int64, ok bool) {
 	for _, slot := range p.PlannedSlots() {
 		switch {
-		case !slot.At.Equal(s):
-		case slot.Planned != nil:
-			portionID, ok = madeFrom[slot.Planned.ID]
+		case !slot.Slot.Equal(s):
+		case slot.PlannedPortion != nil:
+			portionID, ok = madeFrom[slot.PlannedPortion.ID]
 			return portionID, ok
 		default:
 			return slot.PortionID, true
@@ -293,12 +293,12 @@ func (p Plan) Filling(s Slot, madeFrom map[int64]int64) (portionID int64, ok boo
 func (p Plan) Filled(madeFrom map[int64]int64, times Times, now time.Time) map[int64]Slot {
 	filled := map[int64]Slot{}
 	for _, slot := range p.PlannedSlots() {
-		if !slot.At.At(times).After(now) {
+		if !slot.Slot.At(times).After(now) {
 			continue
 		}
-		if id, ok := p.Filling(slot.At, madeFrom); ok {
-			if was, seen := filled[id]; !seen || slot.At.Before(was) {
-				filled[id] = slot.At
+		if id, ok := p.Filling(slot.Slot, madeFrom); ok {
+			if was, seen := filled[id]; !seen || slot.Slot.Before(was) {
+				filled[id] = slot.Slot
 			}
 		}
 	}

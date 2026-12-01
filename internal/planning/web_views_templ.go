@@ -1534,9 +1534,9 @@ func prepSession(ps domain.PrepSession) templ.Component {
 							return templ_7745c5c3_Err
 						}
 						var templ_7745c5c3_Var74 string
-						templ_7745c5c3_Var74, templ_7745c5c3_Err = templ.JoinStringErrs(eatenAt(ctx, pp.EatAt))
+						templ_7745c5c3_Var74, templ_7745c5c3_Err = templ.JoinStringErrs(eatenAt(ctx, pp.Slot))
 						if templ_7745c5c3_Err != nil {
-							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_views.templ`, Line: 347, Col: 53}
+							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_views.templ`, Line: 347, Col: 52}
 						}
 						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var74))
 						if templ_7745c5c3_Err != nil {
@@ -1720,18 +1720,18 @@ func days(c domain.Cycle, p Proposal) []planDay {
 			changed := slices.ContainsFunc(p.Changed, at.Equal)
 			for i, ps := range p.Plan.PrepSessions {
 				for _, pp := range ps.Portions {
-					if pp.EatAt != nil && pp.EatAt.Equal(at) {
+					if pp.Slot != nil && pp.Slot.Equal(at) {
 						d.filled = append(d.filled, filledSlot{kind: k, name: ps.Name(), size: ps.Size, nutrition: ps.NutritionPerPortion(),
 							from: &p.Plan.PrepSessions[i], location: pp.Location, changed: changed})
 					}
 				}
-				if ps.At.Equal(at) {
+				if ps.Slot.Equal(at) {
 					d.sessions = append(d.sessions, ps)
 					d.changedSessions = append(d.changedSessions, slices.Contains(p.ChangedSessions, i))
 				}
 			}
-			for _, kept := range p.Plan.Kept {
-				if kept.At.Equal(at) {
+			for _, kept := range p.Plan.UnslottedPortions {
+				if kept.Slot.Equal(at) {
 					portion := p.Kept[kept.PortionID]
 					d.filled = append(d.filled, filledSlot{kind: k, name: portion.Name, nutrition: domain.PortionNutrition{Nutrition: portion.Nutrition}, changed: changed})
 				}

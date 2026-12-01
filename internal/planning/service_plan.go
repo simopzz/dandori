@@ -43,7 +43,7 @@ func (s *Service) kitchenAt(ctx context.Context, c domain.Cycle, first domain.Sl
 		return k, err
 	}
 	k.resolver, k.portions = t.resolver, t.kitchen.Portions
-	k.standing = domain.LeftInPlace(approved)
+	k.standing = domain.ApprovedPlan(approved)
 	f := t.forecast()
 	fc := f.Cycle(c.ID)
 	k.plan = fc.Plan
@@ -84,7 +84,7 @@ func PortionSlots(ctx context.Context, q db.Querier, now time.Time) (map[int64]t
 }
 
 // Proposal is a Plan Proposal as its Cycle page shows it, with the Portions without a
-// Slot it puts in Slots by id, and the Recipe Drafts it prepares, while pending. Its
+// Slot it puts in Slots by id, and the Recipe Drafts it prepares, while pending. Its Plan
 // Verdict's days are its day table: the days it plans and, for a pending one, the seven
 // days before its first Slot; as judged while pending, worked out from today's Recipes
 // once approved. Pending with the Cycle's Plan to replace, it has what it changes of that
@@ -154,7 +154,7 @@ func (s *Service) PlanningOf(ctx context.Context, c domain.Cycle, now time.Time)
 		if len(own) > 0 {
 			first = &own[0]
 		}
-		if earlier, err = loadApproved(ctx, tx, first.First.On.AddDate(0, 0, -7), r, zone); err != nil {
+		if earlier, err = loadApproved(ctx, tx, first.FirstSlot.On.AddDate(0, 0, -7), r, zone); err != nil {
 			return err
 		}
 		if p.Notes, err = loadNotes(ctx, tx, id); err != nil {
@@ -180,17 +180,17 @@ func (s *Service) PlanningOf(ctx context.Context, c domain.Cycle, now time.Time)
 	if err != nil {
 		return p, err
 	}
-	// Worked out again from today's Recipes, as the Verdict's days were: editing a Recipe
-	// changes only what is yet to be recorded.
-	plan := c.PlanOf(own, times)
-	before := domain.LeftInPlace(earlier)
+	// Worked out again from today's Recipes, as the Plan Verdict's days were: editing a
+	// Recipe changes only what is yet to be recorded.
+	plan := c.Plan(own, times)
+	before := domain.ApprovedPlan(earlier)
 	// Every approved Plan's Planned Portions too: the forecast carry-over a Plan puts
 	// in Slots.
-	named := slices.Concat(portions, plan.Planned(), before.Planned())
+	named := slices.Concat(portions, plan.PlannedPortions(), before.PlannedPortions())
 	if pending != nil {
-		p.Proposal = &Proposal{PlanProposal: *pending, Kept: keptOf(pending.Plan.Kept, named), RecipeDrafts: recipeDrafts}
+		p.Proposal = &Proposal{PlanProposal: *pending, Kept: keptOf(pending.Plan.UnslottedPortions, named), RecipeDrafts: recipeDrafts}
 		if len(own) > 0 {
-			p.Proposal.Changed, p.Proposal.ChangedSessions = pending.Plan.Changes(plan, pending.First, named)
+			p.Proposal.Changed, p.Proposal.ChangedSessions = pending.Plan.Changes(plan, pending.FirstSlot, named)
 			// Approved now, would it set the splits the Delivery is put away by?
 			if c.Delivery.SetsSplits(now) {
 				p.Proposal.ChangedSplits, p.Proposal.SplitsChanged = pending.Plan.SplitChanges(plan)
@@ -198,8 +198,8 @@ func (s *Service) PlanningOf(ctx context.Context, c domain.Cycle, now time.Time)
 		}
 	}
 	if len(own) > 0 {
-		first := own[0].First
-		proposal := &Proposal{PlanProposal: own[len(own)-1], Kept: keptOf(plan.Kept, named)}
+		first := own[0].FirstSlot
+		proposal := &Proposal{PlanProposal: own[len(own)-1], Kept: keptOf(plan.UnslottedPortions, named)}
 		proposal.Plan = plan
 		planned := plan.Eaten(named)
 		_, proposal.Verdict.Days = domain.PlanDays(before.Eaten(named), planned, first, lastDay(planned, first.On))
@@ -256,10 +256,10 @@ func lastDay(planned []domain.Eaten, first time.Time) time.Time {
 }
 
 // keptOf are the Portions of `portions` that `kept` puts in Slots, by id.
-func keptOf(kept []domain.Kept, portions []domain.Portion) map[int64]domain.Portion {
+func keptOf(kept []domain.UnslottedPortion, portions []domain.Portion) map[int64]domain.Portion {
 	out := map[int64]domain.Portion{}
 	for _, portion := range portions {
-		if slices.ContainsFunc(kept, func(k domain.Kept) bool { return k.PortionID == portion.ID }) {
+		if slices.ContainsFunc(kept, func(k domain.UnslottedPortion) bool { return k.PortionID == portion.ID }) {
 			out[portion.ID] = portion
 		}
 	}

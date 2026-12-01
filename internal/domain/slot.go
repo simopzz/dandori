@@ -170,3 +170,21 @@ func SlotPassesBetween(times Times, from, to time.Time) bool {
 	}
 	return false
 }
+
+// Before reports whether `s` comes earlier than `o`.
+func (s Slot) Before(o Slot) bool {
+	if !s.On.Equal(o.On) {
+		return s.On.Before(o.On)
+	}
+	return slices.Index(SlotKinds, s.Kind) < slices.Index(SlotKinds, o.Kind)
+}
+
+// String is `s` as the planner reads it: "dinner on Thu 5 Nov".
+func (s Slot) String() string { return string(s.Kind) + " on " + s.On.Format(PlannerDay) }
+
+// key is `s` as a map key: Slots on the same day in different zones are the same Slot.
+func (s Slot) key() string { return s.On.Format(time.DateOnly) + " " + string(s.Kind) }
+
+// Equal reports whether `s` and `o` are the same Slot: the same kind on the same day, in
+// whatever zone each is.
+func (s Slot) Equal(o Slot) bool { return s.key() == o.key() }

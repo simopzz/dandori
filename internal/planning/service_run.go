@@ -161,7 +161,7 @@ func (s *Service) start(ctx context.Context, c domain.Cycle, from domain.Slot, n
 	b := planBrief{
 		cycle: c, from: slots[0], profile: p, current: current, lots: k.lots, stock: k.stock, earlier: earlier, now: s.clock.Now,
 		library: library, known: known, checks: s.checks, zone: now.Location(),
-		leave: func(ctx context.Context, plan domain.Plan, v domain.Verdict, summary string, recipeDrafts []*recipes.ProposalRecipeDraft) {
+		leave: func(ctx context.Context, plan domain.Plan, v domain.PlanVerdict, summary string, recipeDrafts []*recipes.ProposalRecipeDraft) {
 			runID := runs.IDFrom(ctx)
 			s.runs.Leaves(ctx, func(ctx context.Context, tx pgx.Tx) error {
 				return submit(ctx, tx, runID, plan, p.Targets, v, summary, recipeDrafts)
@@ -169,7 +169,7 @@ func (s *Service) start(ctx context.Context, c domain.Cycle, from domain.Slot, n
 		},
 	}
 	told := k
-	_, told.lots = current.Replace(slots[0], slots[len(slots)-1], k.lots)
+	_, told.lots = current.KeptAndFreed(slots[0], slots[len(slots)-1], k.lots)
 	prompt := planPrompt(c, p, slots, brief, notes, now, told, trailing)
 	asked, _, _ := strings.Cut(prompt, "\n")
 	return s.runs.Start(ctx, planningKind, asked, b.brief(p.Language, planStable(p, library, known), prompt), func(tx pgx.Tx, runID int64) error {

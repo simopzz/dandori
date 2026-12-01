@@ -18,14 +18,14 @@ func TestWhatAPlanProposalReplacesAndKeeps(t *testing.T) {
 	// cooks is a Prep Session of chili at s, its Portions eaten at each of at, nil kept
 	// for later, with the ids 1, 2 and on.
 	cooks := func(s domain.Slot, at ...*domain.Slot) domain.PrepSession {
-		ps := domain.PrepSession{At: s, Recipe: &chili, Size: 1}
+		ps := domain.PrepSession{Slot: s, Recipe: &chili, Size: 1}
 		for i, e := range at {
-			ps.Portions = append(ps.Portions, domain.PlannedPortion{ID: int64(i + 1), Location: domain.Fridge, EatAt: e})
+			ps.Portions = append(ps.Portions, domain.PlannedPortion{ID: int64(i + 1), Location: domain.Fridge, Slot: e})
 		}
 		return ps
 	}
-	plan := func(kept []domain.Kept, sessions ...domain.PrepSession) domain.Plan {
-		return domain.Plan{PrepSessions: sessions, Kept: kept}
+	plan := func(kept []domain.UnslottedPortion, sessions ...domain.PrepSession) domain.Plan {
+		return domain.Plan{PrepSessions: sessions, UnslottedPortions: kept}
 	}
 	lasagne := func(ids ...int64) domain.PortionLot {
 		return domain.PortionLot{Name: "lasagne", Location: domain.Freezer, IDs: ids}
@@ -55,57 +55,57 @@ func TestWhatAPlanProposalReplacesAndKeeps(t *testing.T) {
 			plan(nil, cooks(slot(4, domain.Dinner), in(slot(4, domain.Dinner)), nil)), []domain.PortionLot{lasagne(7, 8)},
 			plan(nil, cooks(slot(4, domain.Dinner), in(slot(4, domain.Dinner)), nil)), []domain.PortionLot{lasagne(7, 8), planned(-2)}},
 		{"a Portion the Plan put in a Slot before the first stays there; one put from the first on is free again",
-			plan([]domain.Kept{{PortionID: 7, At: slot(4, domain.Dinner)}, {PortionID: 8, At: slot(7, domain.Lunch)}}), []domain.PortionLot{lasagne(7, 8, 9)},
-			plan([]domain.Kept{{PortionID: 7, At: slot(4, domain.Dinner)}}), []domain.PortionLot{lasagne(8, 9)}},
+			plan([]domain.UnslottedPortion{{PortionID: 7, Slot: slot(4, domain.Dinner)}, {PortionID: 8, Slot: slot(7, domain.Lunch)}}), []domain.PortionLot{lasagne(7, 8, 9)},
+			plan([]domain.UnslottedPortion{{PortionID: 7, Slot: slot(4, domain.Dinner)}}), []domain.PortionLot{lasagne(8, 9)}},
 		{"a Portion the Kitchen Forecast holds already by PlannedID is free once",
 			plan(nil, cooks(slot(4, domain.Dinner), in(slot(4, domain.Dinner)), nil)), []domain.PortionLot{planned(-2)},
 			plan(nil, cooks(slot(4, domain.Dinner), in(slot(4, domain.Dinner)), nil)), []domain.PortionLot{planned(-2)}},
 		{"after the last Slot nothing is replaced, nor free",
-			plan([]domain.Kept{{PortionID: 9, At: slot(9, domain.Dinner)}}, cooks(slot(9, domain.Lunch), in(slot(9, domain.Lunch)), nil)), []domain.PortionLot{lasagne(9)},
-			plan([]domain.Kept{{PortionID: 9, At: slot(9, domain.Dinner)}}, cooks(slot(9, domain.Lunch), in(slot(9, domain.Lunch)), nil)), nil},
+			plan([]domain.UnslottedPortion{{PortionID: 9, Slot: slot(9, domain.Dinner)}}, cooks(slot(9, domain.Lunch), in(slot(9, domain.Lunch)), nil)), []domain.PortionLot{lasagne(9)},
+			plan([]domain.UnslottedPortion{{PortionID: 9, Slot: slot(9, domain.Dinner)}}, cooks(slot(9, domain.Lunch), in(slot(9, domain.Lunch)), nil)), nil},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			kept, free := tt.plan.Replace(first, last, tt.lots)
+			kept, free := tt.plan.KeptAndFreed(first, last, tt.lots)
 			if !reflect.DeepEqual(kept, tt.kept) {
-				t.Errorf("Replace() kept %+v,\nwant %+v", kept, tt.kept)
+				t.Errorf("KeptAndFreed() kept %+v,\nwant %+v", kept, tt.kept)
 			}
 			if !reflect.DeepEqual(free, tt.free) {
-				t.Errorf("Replace() freed %+v,\nwant %+v", free, tt.free)
+				t.Errorf("KeptAndFreed() freed %+v,\nwant %+v", free, tt.free)
 			}
 		})
 	}
 }
 
-// Approving a Plan Proposal makes the Plan what Replace keeps of it with the Plan
+// Approving a Plan Proposal makes the Plan what KeptAndFreed keeps of it with the Plan
 // Proposal's Plan: a kept Prep Session's Portion it puts in a Slot again is eaten there.
 func TestApprovingAPlanProposalReplacesThePlanFromItsFirstSlot(t *testing.T) {
-	bowl := domain.PrepSession{At: slot(5, domain.Lunch), Recipe: &chili, Size: 1, Portions: []domain.PlannedPortion{
-		{ID: 1, Location: domain.Fridge, EatAt: in(slot(5, domain.Lunch))},
-		{ID: 2, Location: domain.Freezer, EatAt: in(slot(6, domain.Lunch))},
+	bowl := domain.PrepSession{Slot: slot(5, domain.Lunch), Recipe: &chili, Size: 1, Portions: []domain.PlannedPortion{
+		{ID: 1, Location: domain.Fridge, Slot: in(slot(5, domain.Lunch))},
+		{ID: 2, Location: domain.Freezer, Slot: in(slot(6, domain.Lunch))},
 	}}
-	soup := domain.PrepSession{At: slot(5, domain.Dinner), Ingredient: &yogurt, Quantity: grams(150), Portions: []domain.PlannedPortion{
-		{ID: 3, Location: domain.Fridge, EatAt: in(slot(5, domain.Dinner))},
+	soup := domain.PrepSession{Slot: slot(5, domain.Dinner), Ingredient: &yogurt, Quantity: grams(150), Portions: []domain.PlannedPortion{
+		{ID: 3, Location: domain.Fridge, Slot: in(slot(5, domain.Dinner))},
 	}}
-	plan := domain.Plan{PrepSessions: []domain.PrepSession{bowl, soup}, Kept: []domain.Kept{{PortionID: 7, At: slot(6, domain.Dinner)}}}
+	plan := domain.Plan{PrepSessions: []domain.PrepSession{bowl, soup}, UnslottedPortions: []domain.UnslottedPortion{{PortionID: 7, Slot: slot(6, domain.Dinner)}}}
 	proposal := domain.Plan{
-		PrepSessions: []domain.PrepSession{{At: slot(5, domain.Dinner), Ingredient: &yogurt, Quantity: grams(200), Portions: []domain.PlannedPortion{
-			{Location: domain.Fridge, EatAt: in(slot(5, domain.Dinner))},
+		PrepSessions: []domain.PrepSession{{Slot: slot(5, domain.Dinner), Ingredient: &yogurt, Quantity: grams(200), Portions: []domain.PlannedPortion{
+			{Location: domain.Fridge, Slot: in(slot(5, domain.Dinner))},
 		}}},
-		Kept: []domain.Kept{{PortionID: -2, At: slot(6, domain.Dinner)}, {PortionID: 7, At: slot(6, domain.Lunch)}},
+		UnslottedPortions: []domain.UnslottedPortion{{PortionID: -2, Slot: slot(6, domain.Dinner)}, {PortionID: 7, Slot: slot(6, domain.Lunch)}},
 	}
 
 	got := plan.With(slot(5, domain.Dinner), proposal)
 	moved := bowl
-	moved.Portions = []domain.PlannedPortion{bowl.Portions[0], {ID: 2, Location: domain.Freezer, EatAt: in(slot(6, domain.Dinner))}}
+	moved.Portions = []domain.PlannedPortion{bowl.Portions[0], {ID: 2, Location: domain.Freezer, Slot: in(slot(6, domain.Dinner))}}
 	want := domain.Plan{
-		PrepSessions: []domain.PrepSession{moved, proposal.PrepSessions[0]},
-		Kept:         []domain.Kept{{PortionID: 7, At: slot(6, domain.Lunch)}},
+		PrepSessions:      []domain.PrepSession{moved, proposal.PrepSessions[0]},
+		UnslottedPortions: []domain.UnslottedPortion{{PortionID: 7, Slot: slot(6, domain.Lunch)}},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("With() = %+v,\nwant %+v", got, want)
 	}
-	if plan.PrepSessions[0].Portions[1].EatAt.Kind != domain.Lunch {
+	if plan.PrepSessions[0].Portions[1].Slot.Kind != domain.Lunch {
 		t.Error("approving a Plan Proposal changed the Plan it replaced")
 	}
 }

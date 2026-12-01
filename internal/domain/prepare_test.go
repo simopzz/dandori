@@ -12,7 +12,7 @@ import (
 func TestAPrepSessionIsPreparedFromItsStartToItsSlot(t *testing.T) {
 	bowl := riceBowl
 	bowl.TotalMinutes = 25
-	cooked := domain.PrepSession{At: slot(6, domain.Lunch), Recipe: &bowl, Size: 1}
+	cooked := domain.PrepSession{Slot: slot(6, domain.Lunch), Recipe: &bowl, Size: 1}
 	if start, ok := cooked.Start(domain.DefaultSlotTimes); !ok || !start.Equal(at(6, "12:35")) {
 		t.Errorf("a 25-minute Recipe for a 1 pm lunch starts at %v (%v), want 12:35", start, ok)
 	}

@@ -412,10 +412,10 @@ func TestAPlanningRunEndingWithoutAPlanProposalFailsWithTheModelsLastMessage(t *
 	s.Sees("The model ended without a Plan Proposal. The kitchen is empty; I can't plan this.")
 }
 
-// check_plan gives the planner the draft's Verdict: each day's nutrition, the Targets'
-// results and the soft misses, then the Portions made for after the Cycle as information.
-// Once its calls are spent, it says to submit the best draft, which submit_plan
-// still stores.
+// check_plan gives the planner the draft's Plan Verdict: each day's nutrition, the
+// Targets' results and the soft misses, then the Portions made for after the Cycle as
+// information. Once its calls are spent, it says to submit the best draft, which
+// submit_plan still stores.
 func TestCheckPlanReportsAVerdictAndItsCallsRunOut(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com", apptest.WithConfig(func(c *app.Config) { c.PlanChecks = 2 }))
 	check := fakellm.Then(func(req agent.Request) fakellm.Step { return fakellm.CallTool("check_plan", fridayDraft(t, req)) })

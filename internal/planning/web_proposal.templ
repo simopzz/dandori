@@ -26,7 +26,7 @@ templ proposalPage(now time.Time, v cycleView) {
 	@web.SideColumn(proposalSection(p, ds, v.Planning.Notes, v.Note, v.Note != "" || errors.Is(v.Refusal, ErrStartsInThePast) || clashed(v.Refusal))) {
 		@web.Section(2, web.T(ctx, msgDays)) {
 			@figureHeads(p.Targets)
-			@daysBefore(p.Verdict.Trailing)
+			@daysBefore(p.Verdict.TrailingDays)
 			for _, d := range ds {
 				@web.Group(dayTitle(ctx, d), dayLine(p.Targets, d), false) {
 					@dayBody(d)
@@ -220,7 +220,7 @@ func changedDays(ds []proposalDay) (first, last time.Time, ok bool) {
 // the Portions made for after the Cycle.
 templ missRows(p Proposal) {
 	{{ off := daysOff(p.Verdict.Misses) }}
-	{{ after := p.Plan.MadeForAfter() }}
+	{{ after := p.Plan.LotsForAfterCycle() }}
 	if len(off) > 0 || slices.ContainsFunc(p.Verdict.Misses, notTargets) || len(after) > 0 {
 		@web.Rows() {
 			if len(off) > 0 {
@@ -654,12 +654,12 @@ func source(ctx context.Context, f filledSlot, on time.Time) string {
 		return web.T(ctx, msgInTheKitchen)
 	case f.from.Recipe == nil:
 		return web.T(ctx, web.InLocations[f.location])
-	case f.from.At.On.Equal(on) && f.from.Recipe.IsDraft():
+	case f.from.Slot.On.Equal(on) && f.from.Recipe.IsDraft():
 		return web.T(ctx, msgNewRecipeSource)
-	case f.from.At.On.Equal(on):
+	case f.from.Slot.On.Equal(on):
 		return web.T(ctx, msgCookedThatDay)
 	}
-	return web.Tf(ctx, msgCookedOn, web.ShortDate(ctx, f.from.At.On), web.T(ctx, web.InLocations[f.location]))
+	return web.Tf(ctx, msgCookedOn, web.ShortDate(ctx, f.from.Slot.On), web.T(ctx, web.InLocations[f.location]))
 }
 
 // cookedRow is `ps`, a Prep Session of a Recipe, as a row that opens, marked Changed when
@@ -674,7 +674,7 @@ templ cookedRow(ps domain.PrepSession, changed bool) {
 			@web.Rows() {
 				for _, pp := range later {
 					@web.Row() {
-						<span class="row-title">{ laterSlot(ctx, pp.EatAt) }</span>
+						<span class="row-title">{ laterSlot(ctx, pp.Slot) }</span>
 						<span class="row-meta">{ web.Capitalised(web.T(ctx, web.InLocations[pp.Location])) }</span>
 					}
 				}
@@ -696,7 +696,7 @@ templ cookedLine(ps domain.PrepSession, changed bool) {
 func eatenLater(ps domain.PrepSession) []domain.PlannedPortion {
 	var later []domain.PlannedPortion
 	for _, pp := range ps.Portions {
-		if pp.EatAt == nil || !pp.EatAt.On.Equal(ps.At.On) {
+		if pp.Slot == nil || !pp.Slot.On.Equal(ps.Slot.On) {
 			later = append(later, pp)
 		}
 	}

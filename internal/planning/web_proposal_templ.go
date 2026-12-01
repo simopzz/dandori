@@ -85,7 +85,7 @@ func proposalPage(now time.Time, v cycleView) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = daysBefore(p.Verdict.Trailing).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = daysBefore(p.Verdict.TrailingDays).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -973,7 +973,7 @@ func missRows(p Proposal) templ.Component {
 		}
 		ctx = templ.ClearChildren(ctx)
 		off := daysOff(p.Verdict.Misses)
-		after := p.Plan.MadeForAfter()
+		after := p.Plan.LotsForAfterCycle()
 		if len(off) > 0 || slices.ContainsFunc(p.Verdict.Misses, notTargets) || len(after) > 0 {
 			templ_7745c5c3_Var43 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 				templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -2486,12 +2486,12 @@ func source(ctx context.Context, f filledSlot, on time.Time) string {
 		return web.T(ctx, msgInTheKitchen)
 	case f.from.Recipe == nil:
 		return web.T(ctx, web.InLocations[f.location])
-	case f.from.At.On.Equal(on) && f.from.Recipe.IsDraft():
+	case f.from.Slot.On.Equal(on) && f.from.Recipe.IsDraft():
 		return web.T(ctx, msgNewRecipeSource)
-	case f.from.At.On.Equal(on):
+	case f.from.Slot.On.Equal(on):
 		return web.T(ctx, msgCookedThatDay)
 	}
-	return web.Tf(ctx, msgCookedOn, web.ShortDate(ctx, f.from.At.On), web.T(ctx, web.InLocations[f.location]))
+	return web.Tf(ctx, msgCookedOn, web.ShortDate(ctx, f.from.Slot.On), web.T(ctx, web.InLocations[f.location]))
 }
 
 // cookedRow is `ps`, a Prep Session of a Recipe, as a row that opens, marked Changed when
@@ -2573,9 +2573,9 @@ func cookedRow(ps domain.PrepSession, changed bool) templ.Component {
 								return templ_7745c5c3_Err
 							}
 							var templ_7745c5c3_Var109 string
-							templ_7745c5c3_Var109, templ_7745c5c3_Err = templ.JoinStringErrs(laterSlot(ctx, pp.EatAt))
+							templ_7745c5c3_Var109, templ_7745c5c3_Err = templ.JoinStringErrs(laterSlot(ctx, pp.Slot))
 							if templ_7745c5c3_Err != nil {
-								return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_proposal.templ`, Line: 677, Col: 56}
+								return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_proposal.templ`, Line: 677, Col: 55}
 							}
 							_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var109))
 							if templ_7745c5c3_Err != nil {
@@ -2688,7 +2688,7 @@ func cookedLine(ps domain.PrepSession, changed bool) templ.Component {
 func eatenLater(ps domain.PrepSession) []domain.PlannedPortion {
 	var later []domain.PlannedPortion
 	for _, pp := range ps.Portions {
-		if pp.EatAt == nil || !pp.EatAt.On.Equal(ps.At.On) {
+		if pp.Slot == nil || !pp.Slot.On.Equal(ps.Slot.On) {
 			later = append(later, pp)
 		}
 	}

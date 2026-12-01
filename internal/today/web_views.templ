@@ -335,15 +335,15 @@ func source(ctx context.Context, f planning.Filled) string {
 		return web.T(ctx, msgNotInTheKitchen)
 	case f.From == nil:
 		return web.T(ctx, msgInTheKitchen)
-	case f.From.At.Equal(f.Slot) && f.From.Recipe != nil:
+	case f.From.Slot.Equal(f.Slot) && f.From.Recipe != nil:
 		return web.T(ctx, msgCookedThen)
-	case f.From.At.Equal(f.Slot):
+	case f.From.Slot.Equal(f.Slot):
 		ri := f.From.Ingredients()[0] // one without a Recipe sets out its one Ingredient
 		return web.Tf(ctx, msgSetOut, web.Quantity(ctx, ri.Quantity, ri.Ingredient.Unit), ri.Ingredient.Name)
-	case f.From.At.On.Equal(f.Slot.On):
-		return web.Tf(ctx, msgFromEarlier, web.T(ctx, web.SlotKindNames[f.From.At.Kind]), web.T(ctx, web.InLocations[f.Location]))
+	case f.From.Slot.On.Equal(f.Slot.On):
+		return web.Tf(ctx, msgFromEarlier, web.T(ctx, web.SlotKindNames[f.From.Slot.Kind]), web.T(ctx, web.InLocations[f.Location]))
 	}
-	return web.Tf(ctx, msgFromEarlier, web.ShortDate(ctx, f.From.At.On), web.T(ctx, web.InLocations[f.Location]))
+	return web.Tf(ctx, msgFromEarlier, web.ShortDate(ctx, f.From.Slot.On), web.T(ctx, web.InLocations[f.Location]))
 }
 
 // sectionAfter is the number of a Section after the first Slot's and each of the numbered

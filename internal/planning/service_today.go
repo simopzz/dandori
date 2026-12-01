@@ -61,7 +61,7 @@ func (s *Service) PlanAt(ctx context.Context, now time.Time, slots []domain.Slot
 		f := &out[i]
 		fill(f, plan, k.Portions)
 		for _, ps := range plan.PrepSessions {
-			if !ps.At.Equal(f.Slot) {
+			if !ps.Slot.Equal(f.Slot) {
 				continue
 			}
 			session := Session{PrepSession: ps}
@@ -88,11 +88,11 @@ func (s *Service) PlanAt(ctx context.Context, now time.Time, slots []domain.Slot
 func fill(f *Filled, p domain.Plan, portions []domain.Portion) {
 	for _, slot := range p.PlannedSlots() {
 		switch {
-		case !slot.At.Equal(f.Slot):
-		case slot.From != nil:
-			f.Name, f.From, f.Location = slot.From.Name(), slot.From, slot.Planned.Location
+		case !slot.Slot.Equal(f.Slot):
+		case slot.PrepSession != nil:
+			f.Name, f.From, f.Location = slot.PrepSession.Name(), slot.PrepSession, slot.PlannedPortion.Location
 			return
-		case slot.Planned != nil: // another Cycle's Plan prepares it
+		case slot.PlannedPortion != nil: // another Cycle's Plan prepares it
 			return
 		default:
 			if i := slices.IndexFunc(portions, func(p domain.Portion) bool { return p.ID == slot.PortionID }); i >= 0 {
