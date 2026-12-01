@@ -95,6 +95,31 @@ Rules code review checks against. Each says what it protects.
   and leaves what to make of it to the Service. *Protects: SQL or a page link
   landing in the wrong tier shows in the file name and fails CI, and a store
   stays the bottom of its feature.*
+- **A file is named for the main concept it holds**, after its tier
+  prefix. *Protects: the file a concept lives in is found by its name.*
+
+## Names
+
+These hold for type, function, method, field, parameter and result names,
+test names included. Locals and receivers keep Go's short names.
+
+- **A name says what the thing is or returns, as a glossary noun.** It
+  fails as an adjective with no noun (`AssumedRow`, `Kept`), as a name that
+  only repeats its receiver (`Plan.Planned`), as a term without its owner
+  (`Verdict` for the Plan Verdict), as a name that says something false
+  (`Plan.Replace`, which replaces nothing), or as a word the code uses for
+  something else (`At` for a `Slot`, where `At` is a time). *Protects: code
+  reads in the model's words, without its doc comment.*
+- **A name that holds an id says whose**: `PortionID`, never `Portion` for
+  an `int64`, nor a bare `id` only the comment explains (`Ledger.HeldAt(at,
+  id)` takes an `ingredientID`). A bare `id` stays where the function and
+  its receiver already say whose it is. *Protects: an id is never read as
+  the thing it points at.*
+- **A concept the code names has a glossary term, or a Go name built from
+  the glossary's phrases.** A domain concept gets a term in `GLOSSARY.md`;
+  machinery (the beat, `agent.Brief`, the floating Notice) gets a name built
+  from the phrases the glossary uses. *Protects: no concept has a name only
+  the code knows.*
 
 ## Types
 
