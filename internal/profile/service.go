@@ -51,7 +51,7 @@ func (s *Service) Language(ctx context.Context) (l domain.Language, ok bool, err
 
 // SlotTimes is the signed-in User's time of day of each kind of Slot across their last
 // change, which they have once they have chosen their Language.
-func (s *Service) SlotTimes(ctx context.Context) (t domain.TimesChange, err error) {
+func (s *Service) SlotTimes(ctx context.Context) (t domain.SlotTimesChange, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
 		t, err = LoadSlotTimes(ctx, tx)
 		return err
@@ -190,7 +190,7 @@ func (s *Service) Profile(ctx context.Context) (p domain.Profile, err error) {
 		if p.Targets, err = LoadTargets(ctx, tx); err != nil {
 			return err
 		}
-		if p.MealOut, err = loadMealOut(ctx, tx); err != nil {
+		if p.MealOutEstimate, err = loadMealOutEstimate(ctx, tx); err != nil {
 			return err
 		}
 		if p.Exclusions, p.Allergies, err = loadFoods(ctx, tx); err != nil {

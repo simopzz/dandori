@@ -28,14 +28,14 @@ func TestClosestIngredientSuggestsTheKnownIngredientANearMissMeant(t *testing.T)
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, ok := domain.ClosestIngredient(domain.Italian, tt.typed, known)
+			got, ok := domain.ClosestIngredientName(domain.Italian, tt.typed, known)
 			if got != tt.want || ok != tt.suggested {
-				t.Errorf("ClosestIngredient(%q) = %q, %v; want %q, %v", tt.typed, got, ok, tt.want, tt.suggested)
+				t.Errorf("ClosestIngredientName(%q) = %q, %v; want %q, %v", tt.typed, got, ok, tt.want, tt.suggested)
 			}
 		})
 	}
-	if got, ok := domain.ClosestIngredient(domain.Italian, "petto di polo", nil); ok {
-		t.Errorf("ClosestIngredient with no known Ingredients = %q, want none", got)
+	if got, ok := domain.ClosestIngredientName(domain.Italian, "petto di polo", nil); ok {
+		t.Errorf("ClosestIngredientName with no known Ingredients = %q, want none", got)
 	}
 }
 
@@ -54,18 +54,18 @@ func TestClosestIngredientInEnglish(t *testing.T) {
 		{"egg white", "", false},
 	}
 	for _, tt := range tests {
-		got, ok := domain.ClosestIngredient(domain.English, tt.typed, known)
+		got, ok := domain.ClosestIngredientName(domain.English, tt.typed, known)
 		if got != tt.want || ok != tt.suggested {
-			t.Errorf("ClosestIngredient(%q) = %q, %v; want %q, %v", tt.typed, got, ok, tt.want, tt.suggested)
+			t.Errorf("ClosestIngredientName(%q) = %q, %v; want %q, %v", tt.typed, got, ok, tt.want, tt.suggested)
 		}
 	}
 }
 
 // Of names equally alike, the one first alphabetically is suggested.
 func TestClosestIngredientBreaksATieByName(t *testing.T) {
-	got, ok := domain.ClosestIngredient(domain.Italian, "basmati", []string{"basmatu", "basmato"})
+	got, ok := domain.ClosestIngredientName(domain.Italian, "basmati", []string{"basmatu", "basmato"})
 	if !ok || got != "basmato" {
-		t.Errorf(`ClosestIngredient("basmati") = %q, %v; want "basmato", true`, got, ok)
+		t.Errorf(`ClosestIngredientName("basmati") = %q, %v; want "basmato", true`, got, ok)
 	}
 }
 
@@ -85,9 +85,9 @@ func TestClosestIngredientSuggestsANameOneSlipAway(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, ok := domain.ClosestIngredient(domain.Italian, tt.typed, []string{"aglio", "zucca"})
+			got, ok := domain.ClosestIngredientName(domain.Italian, tt.typed, []string{"aglio", "zucca"})
 			if got != tt.want || ok != tt.suggested {
-				t.Errorf("ClosestIngredient(%q) = %q, %v; want %q, %v", tt.typed, got, ok, tt.want, tt.suggested)
+				t.Errorf("ClosestIngredientName(%q) = %q, %v; want %q, %v", tt.typed, got, ok, tt.want, tt.suggested)
 			}
 		})
 	}
@@ -96,9 +96,9 @@ func TestClosestIngredientSuggestsANameOneSlipAway(t *testing.T) {
 // A name that is a known name, as it normalises, is that one, not its neighbour a slip
 // away, so the Service can refuse it as taken.
 func TestClosestIngredientPrefersTheSameNameToOneASlipAway(t *testing.T) {
-	got, ok := domain.ClosestIngredient(domain.Italian, "Mele", []string{"mela", "mele"})
+	got, ok := domain.ClosestIngredientName(domain.Italian, "Mele", []string{"mela", "mele"})
 	if !ok || got != "mele" {
-		t.Errorf(`ClosestIngredient("Mele") = %q, %v; want "mele", true`, got, ok)
+		t.Errorf(`ClosestIngredientName("Mele") = %q, %v; want "mele", true`, got, ok)
 	}
 }
 

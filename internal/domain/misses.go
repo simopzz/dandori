@@ -8,55 +8,55 @@ import (
 	"time"
 )
 
-// Eaten is what a Plan puts in one Slot: the values of the Portion filling it.
-type Eaten struct {
-	At        Slot
-	Nutrition PortionNutrition
+// SlotNutrition is what a Plan puts in one Slot: the values of the Portion filling it.
+type SlotNutrition struct {
+	Slot      Slot
+	Nutrition NutritionWithFloors
 }
 
-// Eaten is what `p` puts in each Slot, `kept` being the Portions without a Slot it may
-// put in them. One it puts in a Slot that isn't among `kept` is left out: SlotViolations
-// says why.
-func (p Plan) Eaten(kept []Portion) []Eaten {
-	var out []Eaten
+// SlotNutrition is what `p` puts in each Slot, `unslotted` being the Portions without a
+// Slot it may put in them. One it puts in a Slot that isn't among `unslotted` is left
+// out: SlotViolations says why.
+func (p Plan) SlotNutrition(unslotted []Portion) []SlotNutrition {
+	var out []SlotNutrition
 	for _, slot := range p.PlannedSlots() {
 		if slot.PrepSession != nil {
-			out = append(out, Eaten{At: slot.Slot, Nutrition: slot.PrepSession.NutritionPerPortion()})
+			out = append(out, SlotNutrition{Slot: slot.Slot, Nutrition: slot.PrepSession.NutritionPerPortion()})
 			continue
 		}
 		id := slot.PortionID
 		if slot.PlannedPortion != nil {
 			id = PlannedID(slot.PlannedPortion.ID)
 		}
-		if i := slices.IndexFunc(kept, func(portion Portion) bool { return portion.ID == id }); i >= 0 {
-			out = append(out, Eaten{At: slot.Slot, Nutrition: PortionNutrition{Nutrition: kept[i].Nutrition}})
+		if i := slices.IndexFunc(unslotted, func(portion Portion) bool { return portion.ID == id }); i >= 0 {
+			out = append(out, SlotNutrition{Slot: slot.Slot, Nutrition: NutritionWithFloors{Nutrition: unslotted[i].Nutrition}})
 		}
 	}
 	return out
 }
 
-// Day is what one day's Slots eat, as far as Plans fill them: Filled is how many they
-// fill, none on a day no Plan covers. Partly is a Plan's first day it fills only from a
-// later Slot on: shown, never judged against the Targets.
-type Day struct {
-	On        time.Time
-	Nutrition PortionNutrition
-	Filled    int
-	Partly    bool
+// PlanDay is what one day's Slots eat, as far as Plans fill them: FilledSlots is how many
+// they fill, none on a day no Plan covers. PartlyPlanned is a Plan's first day it fills
+// only from a later Slot on: shown, never judged against the Targets.
+type PlanDay struct {
+	On            time.Time
+	Nutrition     NutritionWithFloors
+	FilledSlots   int
+	PartlyPlanned bool
 }
 
-// Days is each day from `first` to `last`, at midnight, with what `eaten` puts in
+// Days is each day from `first` to `last`, at midnight, with what `slotNutrition` puts in
 // its Slots.
-func Days(eaten []Eaten, first, last time.Time) []Day {
-	var days []Day
+func Days(slotNutrition []SlotNutrition, first, last time.Time) []PlanDay {
+	var days []PlanDay
 	for on := first; !on.After(last); on = on.AddDate(0, 0, 1) {
-		var ns []PortionNutrition
-		for _, e := range eaten {
-			if e.At.On.Format(time.DateOnly) == on.Format(time.DateOnly) {
+		var ns []NutritionWithFloors
+		for _, e := range slotNutrition {
+			if e.Slot.On.Format(time.DateOnly) == on.Format(time.DateOnly) {
 				ns = append(ns, e.Nutrition)
 			}
 		}
-		days = append(days, Day{On: on, Nutrition: sum(ns), Filled: len(ns)})
+		days = append(days, PlanDay{On: on, Nutrition: sum(ns), FilledSlots: len(ns)})
 	}
 	return days
 }
@@ -65,8 +65,8 @@ func Days(eaten []Eaten, first, last time.Time) []Day {
 // that much when another doesn't know it or knows only at least so much. Unknown when
 // none knows it, never 0. Calories and protein every food knows, so they are
 // never floors.
-func sum(ns []PortionNutrition) PortionNutrition {
-	add := func(value func(PortionNutrition) (Amount, bool)) (Amount, bool) {
+func sum(ns []NutritionWithFloors) NutritionWithFloors {
+	add := func(value func(NutritionWithFloors) (Amount, bool)) (Amount, bool) {
 		var total float64
 		var known, floor bool
 		for _, n := range ns {
@@ -82,20 +82,20 @@ func sum(ns []PortionNutrition) PortionNutrition {
 		}
 		return Known(total), floor
 	}
-	var s PortionNutrition
-	s.Kcal, _ = add(func(n PortionNutrition) (Amount, bool) { return n.Kcal, false })
-	s.Protein, _ = add(func(n PortionNutrition) (Amount, bool) { return n.Protein, false })
-	s.Carbs, _ = add(func(n PortionNutrition) (Amount, bool) { return n.Carbs, false })
-	s.Fat, _ = add(func(n PortionNutrition) (Amount, bool) { return n.Fat, false })
-	s.Fibre, s.FibreFloor = add(func(n PortionNutrition) (Amount, bool) { return n.Fibre, n.FibreFloor })
-	s.Sugar, s.SugarFloor = add(func(n PortionNutrition) (Amount, bool) { return n.Sugar, n.SugarFloor })
+	var s NutritionWithFloors
+	s.Kcal, _ = add(func(n NutritionWithFloors) (Amount, bool) { return n.Kcal, false })
+	s.Protein, _ = add(func(n NutritionWithFloors) (Amount, bool) { return n.Protein, false })
+	s.Carbs, _ = add(func(n NutritionWithFloors) (Amount, bool) { return n.Carbs, false })
+	s.Fat, _ = add(func(n NutritionWithFloors) (Amount, bool) { return n.Fat, false })
+	s.Fibre, s.FibreFloor = add(func(n NutritionWithFloors) (Amount, bool) { return n.Fibre, n.FibreFloor })
+	s.Sugar, s.SugarFloor = add(func(n NutritionWithFloors) (Amount, bool) { return n.Sugar, n.SugarFloor })
 	return s
 }
 
 // Average is `days`' nutrition averaged over them, a floor staying a floor: what a day
 // doesn't know counts as at least none.
-func Average(days []Day) PortionNutrition {
-	ns := make([]PortionNutrition, len(days))
+func Average(days []PlanDay) NutritionWithFloors {
+	ns := make([]NutritionWithFloors, len(days))
 	for i, d := range days {
 		ns[i] = d.Nutrition
 	}
@@ -107,7 +107,7 @@ func Average(days []Day) PortionNutrition {
 }
 
 // Of is `n`'s value of `target`, and whether it is only at least that.
-func (n PortionNutrition) Of(target Target) (Amount, bool) {
+func (n NutritionWithFloors) Of(target TargetKind) (Amount, bool) {
 	switch target {
 	case TargetKcal:
 		return n.Kcal, false
@@ -122,7 +122,7 @@ func (n PortionNutrition) Of(target Target) (Amount, bool) {
 }
 
 // Aim is `t`'s daily goal for `target`.
-func (t Targets) Aim(target Target) int {
+func (t Targets) Aim(target TargetKind) int {
 	switch target {
 	case TargetKcal:
 		return t.Kcal
@@ -138,7 +138,7 @@ func (t Targets) Aim(target Target) int {
 
 // Bounds are the least and the most `target` allows a day: calories within the tolerance
 // either side, protein and fibre floors with no most, sugar a ceiling with no least.
-func (t Targets) Bounds(target Target) (lo, hi float64) {
+func (t Targets) Bounds(target TargetKind) (lo, hi float64) {
 	aim := float64(t.Aim(target))
 	switch target {
 	case TargetKcal:
@@ -152,7 +152,7 @@ func (t Targets) Bounds(target Target) (lo, hi float64) {
 // Missed reports whether `n`'s value of `target` misses `t`, rounded to whole as it is
 // shown. One unknown never does, and one known only to be at least an amount does only
 // when that is already too much.
-func (t Targets) Missed(target Target, n PortionNutrition) bool {
+func (t Targets) Missed(target TargetKind, n NutritionWithFloors) bool {
 	a, floor := n.Of(target)
 	if !a.Known {
 		return false
@@ -181,7 +181,7 @@ const (
 // of the Held there.
 type Miss struct {
 	Rule         Rule
-	Target       Target
+	Target       TargetKind
 	Value        int
 	Floor, Under bool
 	On           time.Time
@@ -211,25 +211,26 @@ func (m Miss) Describe(t Targets) string {
 		if m.Under {
 			way = "under"
 		}
-		return fmt.Sprintf("%s: %s%d%% %s %s", m.On.Format(PlannerDay), least, m.Value, way, m.Target)
+		return fmt.Sprintf("%s: %s%d%% %s %s", m.On.Format(PlannerDayLayout), least, m.Value, way, m.Target)
 	case RuleBackToBack:
 		days := make([]string, len(m.Days))
 		for i, d := range m.Days {
-			days[i] = d.Format(PlannerDay)
+			days[i] = d.Format(PlannerDayLayout)
 		}
 		return fmt.Sprintf("%s eaten back to back, %s", m.Name, strings.Join(days, " and "))
 	}
 	return fmt.Sprintf("%s: %d of %d left unused, in the %s", m.Name, m.Count, m.Held, m.Location)
 }
 
-// PlannerDay is how the planner is told a day, as Slot.String tells it.
-const PlannerDay = "Mon 2 Jan"
+// PlannerDayLayout is how the planner is told a day, as Slot.String tells it.
+const PlannerDayLayout = "Mon 2 Jan"
 
-// Judged are the days of `days` the Targets are judged over: those not planned partly.
-func Judged(days []Day) []Day {
-	var judged []Day
+// JudgedDays are the days of `days` the Targets are judged over: those not
+// planned partly.
+func JudgedDays(days []PlanDay) []PlanDay {
+	var judged []PlanDay
 	for _, d := range days {
-		if !d.Partly {
+		if !d.PartlyPlanned {
 			judged = append(judged, d)
 		}
 	}
@@ -238,21 +239,21 @@ func Judged(days []Day) []Day {
 
 // Misses are the Targets `t` misses over the days judged of `days`: the average against
 // each Target, then each day more than maxOff off one. None when no day is judged.
-func (t Targets) Misses(days []Day) []Miss {
-	judged := Judged(days)
+func (t Targets) Misses(days []PlanDay) []Miss {
+	judged := JudgedDays(days)
 	if len(judged) == 0 {
 		return nil
 	}
 	var ms []Miss
 	avg := Average(judged)
-	for _, target := range Aimed {
+	for _, target := range TargetKinds {
 		if t.Missed(target, avg) {
 			a, floor := avg.Of(target)
 			ms = append(ms, Miss{Rule: RuleTargetAverage, Target: target, Value: int(math.Round(a.Value)), Floor: floor})
 		}
 	}
 	for _, d := range judged {
-		for _, target := range Aimed {
+		for _, target := range TargetKinds {
 			if m, off := t.DayOff(target, d); off {
 				ms = append(ms, m)
 			}
@@ -264,9 +265,9 @@ func (t Targets) Misses(days []Day) []Miss {
 // DayOff is how far `d` is off `target` past maxOff, and whether it is, or can be known
 // to be: calories either way, protein and fibre under, sugar over. A day planned only
 // partly never is.
-func (t Targets) DayOff(target Target, d Day) (Miss, bool) {
+func (t Targets) DayOff(target TargetKind, d PlanDay) (Miss, bool) {
 	a, floor := d.Nutrition.Of(target)
-	if !a.Known || d.Partly {
+	if !a.Known || d.PartlyPlanned {
 		return Miss{}, false
 	}
 	aim, v := float64(t.Aim(target)), math.Round(a.Value)
@@ -383,18 +384,19 @@ func (p Plan) LotsForAfterCycle() []PortionLot {
 
 // PlanDays are a Plan's `days` from its `first` Slot to `last`, beside the seven days
 // before them: what earlier Plans put in Slots before `first`, `earlier`, and what the
-// Plan puts in its own, `planned`. A first day it fills only from lunch on is Partly.
-func PlanDays(earlier, planned []Eaten, first Slot, last time.Time) (trailing, days []Day) {
+// Plan puts in its own, `planned`. A first day it fills only from lunch on
+// is PartlyPlanned.
+func PlanDays(earlier, planned []SlotNutrition, first Slot, last time.Time) (trailing, days []PlanDay) {
 	all := slices.Clone(planned)
 	for _, e := range earlier {
-		if e.At.Before(first) {
+		if e.Slot.Before(first) {
 			all = append(all, e)
 		}
 	}
 	trailing = Days(all, first.On.AddDate(0, 0, -7), first.On.AddDate(0, 0, -1))
 	days = Days(all, first.On, last)
 	if first.Kind != SlotKinds[0] && len(days) > 0 {
-		days[0].Partly = true
+		days[0].PartlyPlanned = true
 	}
 	return trailing, days
 }

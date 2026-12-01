@@ -73,7 +73,7 @@ func planStable(p domain.Profile, library []domain.Recipe, known []domain.Ingred
 	b.WriteString("Profile:\n")
 	fmt.Fprintf(&b, "- Targets a day: %d kcal (within %d%%), at least %d g protein, at least %d g fibre, at most %d g sugar.\n",
 		t.Kcal, t.Tolerance, t.Protein, t.Fibre, t.Sugar)
-	fmt.Fprintf(&b, "- A Meal Out is estimated at %s.\n", describeNutrition(p.MealOut, false, false))
+	fmt.Fprintf(&b, "- A Meal Out is estimated at %s.\n", describeNutrition(p.MealOutEstimate, false, false))
 	fmt.Fprintf(&b, "- Excludes: %s.\n", listOrNone(p.Exclusions))
 	fmt.Fprintf(&b, "- Allergic to: %s.\n", listOrNone(p.Allergies))
 	var owned []string
@@ -95,7 +95,7 @@ func planStable(p domain.Profile, library []domain.Recipe, known []domain.Ingred
 			ings = append(ings, fmt.Sprintf("%g %s %s (Ingredient %d)", ri.Quantity.Number(), ri.Ingredient.Unit, ri.Ingredient.Name, ri.Ingredient.ID))
 		}
 		fmt.Fprintf(&b, "- Recipe %d: %s, %d Portions as written, each %s; %d active of %d total minutes; for %s; needs %s. Ingredients: %s.\n",
-			r.ID, r.Name, r.Portions, describeNutrition(n.Nutrition, n.FibreFloor, n.SugarFloor), r.ActiveMinutes, r.TotalMinutes,
+			r.ID, r.Name, r.PortionsAsWritten, describeNutrition(n.Nutrition, n.FibreFloor, n.SugarFloor), r.ActiveMinutes, r.TotalMinutes,
 			strings.Join(domain.Codes(r.SlotKinds), ", "), listOrNone(domain.Codes(r.Appliances)), strings.Join(ings, ", "))
 	}
 
@@ -112,7 +112,7 @@ func planStable(p domain.Profile, library []domain.Recipe, known []domain.Ingred
 		if ing.UseFromFrozen {
 			useFromFrozen = ", use directly from frozen"
 		}
-		fmt.Fprintf(&b, "- Ingredient %d: %s, in %s, usually in the %s%s%s, per %s %s\n", ing.ID, ing.Name, ing.Unit, ing.Usual, useFromFrozen, staple, per(ing.Unit), describeNutrition(ing.Nutrition, false, false))
+		fmt.Fprintf(&b, "- Ingredient %d: %s, in %s, usually in the %s%s%s, per %s %s\n", ing.ID, ing.Name, ing.Unit, ing.UsualLocation, useFromFrozen, staple, per(ing.Unit), describeNutrition(ing.Nutrition, false, false))
 	}
 	return strings.TrimSpace(b.String())
 }
@@ -125,7 +125,7 @@ func planStable(p domain.Profile, library []domain.Recipe, known []domain.Ingred
 // Cycle's, eats from then on, which it replaces, `k`'s Portions naming the Portions
 // without a Slot it puts in Slots, and what the `trailing` seven days before from eat as
 // approved Plans fill them.
-func planPrompt(c domain.Cycle, p domain.Profile, planned []domain.Slot, brief string, notes []string, now time.Time, k cycleKitchen, trailing []domain.Day) string {
+func planPrompt(c domain.Cycle, p domain.Profile, planned []domain.Slot, brief string, notes []string, now time.Time, k cycleKitchen, trailing []domain.PlanDay) string {
 	current, portions := k.plan, k.portions
 	slots, from := c.Slots(p.SlotTimes), planned[0]
 	var b strings.Builder
@@ -194,10 +194,10 @@ func planPrompt(c domain.Cycle, p domain.Profile, planned []domain.Slot, brief s
 	b.WriteString("\nWhat the seven days before the first Slot to plan eat, as approved Plans fill them. They are past: shown, never made up for.\n")
 	for _, d := range trailing {
 		eats := "no Plan"
-		if d.Filled > 0 {
+		if d.FilledSlots > 0 {
 			eats = describeDay(d.Nutrition, nil)
 		}
-		fmt.Fprintf(&b, "- %s: %s\n", d.On.Format(domain.PlannerDay), eats)
+		fmt.Fprintf(&b, "- %s: %s\n", d.On.Format(domain.PlannerDayLayout), eats)
 	}
 	return strings.TrimSpace(b.String())
 }
@@ -238,9 +238,9 @@ const longDate = "Monday 2 January 2006"
 
 // describeDay is `n`'s values of what the Targets aim at, as the planner reads them,
 // those missed marked, if `missed` says.
-func describeDay(n domain.PortionNutrition, missed func(domain.Target) (missed, under bool)) string {
-	parts := make([]string, len(domain.Aimed))
-	for i, target := range domain.Aimed {
+func describeDay(n domain.NutritionWithFloors, missed func(domain.TargetKind) (missed, under bool)) string {
+	parts := make([]string, len(domain.TargetKinds))
+	for i, target := range domain.TargetKinds {
 		a, floor := n.Of(target)
 		name := string(target) // a Target's code is a plain English word
 		switch {
@@ -264,16 +264,16 @@ func describeDay(n domain.PortionNutrition, missed func(domain.Target) (missed, 
 
 // dayMissed reports which Targets the day `d` misses as a soft rule does: by more
 // than 25%.
-func dayMissed(t domain.Targets, d domain.Day) func(domain.Target) (missed, under bool) {
-	return func(target domain.Target) (bool, bool) {
+func dayMissed(t domain.Targets, d domain.PlanDay) func(domain.TargetKind) (missed, under bool) {
+	return func(target domain.TargetKind) (bool, bool) {
 		m, off := t.DayOff(target, d)
 		return off, m.Under
 	}
 }
 
 // averageMissed reports which Targets the average `avg` misses, and whether under them.
-func averageMissed(t domain.Targets, avg domain.PortionNutrition) func(domain.Target) (missed, under bool) {
-	return func(target domain.Target) (bool, bool) {
+func averageMissed(t domain.Targets, avg domain.NutritionWithFloors) func(domain.TargetKind) (missed, under bool) {
+	return func(target domain.TargetKind) (bool, bool) {
 		a, _ := avg.Of(target)
 		lo, _ := t.Bounds(target)
 		return t.Missed(target, avg), math.Round(a.Value) < lo
@@ -282,7 +282,7 @@ func averageMissed(t domain.Targets, avg domain.PortionNutrition) func(domain.Ta
 
 // missOf is whether `missed` says `target` is missed, and if so whether `under` it;
 // nothing is missed when `missed` is nil.
-func missOf(missed func(domain.Target) (bool, bool), target domain.Target) (off, under bool) {
+func missOf(missed func(domain.TargetKind) (bool, bool), target domain.TargetKind) (off, under bool) {
 	if missed == nil {
 		return false, false
 	}
@@ -345,7 +345,7 @@ type planBrief struct {
 	current domain.Plan
 	lots    []domain.PortionLot
 	stock   map[domain.StockKey]domain.Quantity
-	earlier []domain.Eaten
+	earlier []domain.SlotNutrition
 	now     func() time.Time
 	library []domain.Recipe
 	known   []domain.Ingredient
@@ -430,15 +430,15 @@ func (pb *planBrief) judge(plan domain.Plan) domain.PlanVerdict {
 // Portions it makes for after the Cycle.
 func (pb *planBrief) results(v domain.PlanVerdict) string {
 	days, misses := v.Days, v.Misses
-	judged := domain.Judged(days)
+	judged := domain.JudgedDays(days)
 	t := pb.profile.Targets
 	lo, hi := t.Bounds(domain.TargetKcal)
 	var b strings.Builder
 	fmt.Fprintf(&b, "Each day it plans, against the Targets (%.0f–%.0f kcal, at least %d g protein, at least %d g fibre, at most %d g sugar):\n",
 		lo, hi, t.Protein, t.Fibre, t.Sugar)
 	for _, d := range days {
-		on := d.On.Format(domain.PlannerDay)
-		if d.Partly {
+		on := d.On.Format(domain.PlannerDayLayout)
+		if d.PartlyPlanned {
 			on += ", partly planned, so not judged"
 		}
 		fmt.Fprintf(&b, "- %s: %s\n", on, describeDay(d.Nutrition, dayMissed(t, d)))

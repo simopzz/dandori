@@ -158,7 +158,7 @@ func newValues(ing domain.Ingredient) templ.Component {
 // perPortion is one Portion's nutritional values, fibre and sugar a floor when some of
 // the Recipe's Ingredients don't know them, and a dash a screen reader says is unknown
 // when none does.
-templ perPortion(n domain.PortionNutrition) {
+templ perPortion(n domain.NutritionWithFloors) {
 	<p class="row-meta">
 		<span>
 			@web.Amount(n.Kcal, false, web.T(ctx, msgKcalUnit))
@@ -486,10 +486,10 @@ templ recipeFacts(rec domain.Recipe) {
 	<dl>
 		<dt>{ web.T(ctx, msgMakes) }</dt>
 		<dd>
-			if rec.Portions == 1 {
+			if rec.PortionsAsWritten == 1 {
 				{ web.T(ctx, msgMakesOne) }
 			} else {
-				{ web.Tf(ctx, msgMakesValue, rec.Portions) }
+				{ web.Tf(ctx, msgMakesValue, rec.PortionsAsWritten) }
 			}
 		</dd>
 		<dt>{ web.T(ctx, msgActiveShort) }</dt>

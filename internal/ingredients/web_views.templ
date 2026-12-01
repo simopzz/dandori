@@ -169,7 +169,7 @@ templ rowSummary(ing domain.Ingredient) {
 		}
 	}
 	<span class="row-meta">
-		<span>{ web.T(ctx, StorageLocationNames[ing.Usual]) }</span>
+		<span>{ web.T(ctx, StorageLocationNames[ing.UsualLocation]) }</span>
 		@NutritionFacts(web.T(ctx, perUnit[ing.Unit]), ing.Nutrition)
 	</span>
 }
@@ -256,7 +256,7 @@ templ stapleCheck(staple bool) {
 
 // movementsURL is the page of `ing`'s Movements in its usual Storage Location.
 func movementsURL(ing domain.Ingredient) string {
-	query := url.Values{"ingredient": {strconv.FormatInt(ing.ID, 10)}, "location": {string(ing.Usual)}}
+	query := url.Values{"ingredient": {strconv.FormatInt(ing.ID, 10)}, "location": {string(ing.UsualLocation)}}
 	return "/kitchen/movements?" + query.Encode()
 }
 

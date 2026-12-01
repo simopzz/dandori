@@ -42,10 +42,10 @@ type Ingredient struct {
 	Unit Unit
 	// Nutrition is per 100 g, per 100 ml or per piece, as Unit says.
 	Nutrition Nutrition
-	// Usual is the Storage Location it is usually kept in.
-	Usual StorageLocation
+	// UsualLocation is the Storage Location it is usually kept in.
+	UsualLocation StorageLocation
 	// UseFromFrozen says freezer stock is used without thawing. It is meaningful only
-	// when Usual is Freezer.
+	// when UsualLocation is Freezer.
 	UseFromFrozen bool
 	Staple        bool
 }
@@ -153,10 +153,10 @@ func (i Ingredient) Problems() map[string]Problem {
 	if !slices.Contains(Units, i.Unit) {
 		problems["unit"] = Required
 	}
-	if !slices.Contains(StorageLocations, i.Usual) {
+	if !slices.Contains(StorageLocations, i.UsualLocation) {
 		problems["usual"] = Required
 	}
-	if i.UseFromFrozen && i.Usual != Freezer {
+	if i.UseFromFrozen && i.UsualLocation != Freezer {
 		problems["use_from_frozen"] = Required
 	}
 	return problems

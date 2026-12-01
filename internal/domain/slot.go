@@ -32,28 +32,28 @@ type SlotTimes map[SlotKind]TimeOfDay
 // On is `times` on any day.
 func (times SlotTimes) On(time.Time) SlotTimes { return times }
 
-// Times is the time of day of each SlotKind on a day, `day` at midnight in the clock's
-// zone: SlotTimes, the same every day, or a TimesChange.
-type Times interface {
+// SlotTimesByDay is the time of day of each SlotKind on a day, `day` at midnight in the
+// clock's zone: SlotTimes, the same every day, or a SlotTimesChange.
+type SlotTimesByDay interface {
 	On(day time.Time) SlotTimes
 }
 
-// TimesChange is the Profile's times of day across a change of them: Was before the day
-// From, the one after the day of the change, and Now from it on. A change takes effect
-// from the next day so that a Slot that has passed stays passed. From is zero when
+// SlotTimesChange is the Profile's times of day across a change of them: Before until the
+// day From, the one after the day of the change, and After from it on. A change takes
+// effect from the next day so that a Slot that has passed stays passed. From is zero when
 // there's no change to wait for.
-type TimesChange struct {
-	Was, Now SlotTimes
-	From     time.Time
+type SlotTimesChange struct {
+	Before, After SlotTimes
+	From          time.Time
 }
 
 // On is the times of day in force on `day`, From and `day` each read as a date in its
 // own zone.
-func (c TimesChange) On(day time.Time) SlotTimes {
+func (c SlotTimesChange) On(day time.Time) SlotTimes {
 	if DateOf(day).Before(DateOf(c.From)) {
-		return c.Was
+		return c.Before
 	}
-	return c.Now
+	return c.After
 }
 
 // DateOf is the date of `t` in its zone, as midnight UTC: dates from different zones
@@ -95,7 +95,7 @@ type Slot struct {
 }
 
 // At is when `s` is, by `times`, on the wall clock of its day.
-func (s Slot) At(times Times) time.Time {
+func (s Slot) At(times SlotTimesByDay) time.Time {
 	y, m, d := s.On.Date()
 	t := s.TimeOfDay(times)
 	return time.Date(y, m, d, int(t/60), int(t%60), 0, 0, s.On.Location())
@@ -106,7 +106,7 @@ func (s Slot) At(times Times) time.Time {
 func ThawSlot(day time.Time) Slot { return Slot{On: day.AddDate(0, 0, -1), Kind: Dinner} }
 
 // TimeOfDay is `s`'s time of day by `times`, those in force on its day.
-func (s Slot) TimeOfDay(times Times) TimeOfDay { return times.On(s.On)[s.Kind] }
+func (s Slot) TimeOfDay(times SlotTimesByDay) TimeOfDay { return times.On(s.On)[s.Kind] }
 
 // SlotNowFor is how long a Slot is now after its time of day, its last minute included.
 const SlotNowFor = time.Hour
@@ -124,7 +124,7 @@ type DaySlots struct {
 // up to and including SlotNowFor after, to the minute; the latest such is First.
 // Otherwise First is the next Slot, tomorrow's breakfast once dinner's hour is past, and
 // a dinner whose hour runs past midnight is still now after it.
-func DaySlotsAt(now time.Time, times Times) DaySlots {
+func DaySlotsAt(now time.Time, times SlotTimesByDay) DaySlots {
 	y, m, d := now.Date()
 	today := time.Date(y, m, d, 0, 0, 0, 0, now.Location())
 	var slots []Slot
@@ -159,7 +159,7 @@ func DaySlotsAt(now time.Time, times Times) DaySlots {
 
 // SlotPassesBetween reports whether the time of day of some Slot, by `times`, falls after
 // `from` and by `to`, its days those of `to`'s zone, the clock's.
-func SlotPassesBetween(times Times, from, to time.Time) bool {
+func SlotPassesBetween(times SlotTimesByDay, from, to time.Time) bool {
 	y, m, d := from.In(to.Location()).Date()
 	for day := time.Date(y, m, d, 0, 0, 0, 0, to.Location()); !day.After(to); day = day.AddDate(0, 0, 1) {
 		for _, k := range SlotKinds {
@@ -180,7 +180,7 @@ func (s Slot) Before(o Slot) bool {
 }
 
 // String is `s` as the planner reads it: "dinner on Thu 5 Nov".
-func (s Slot) String() string { return string(s.Kind) + " on " + s.On.Format(PlannerDay) }
+func (s Slot) String() string { return string(s.Kind) + " on " + s.On.Format(PlannerDayLayout) }
 
 // key is `s` as a map key: Slots on the same day in different zones are the same Slot.
 func (s Slot) key() string { return s.On.Format(time.DateOnly) + " " + string(s.Kind) }

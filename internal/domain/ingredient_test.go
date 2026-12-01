@@ -93,7 +93,7 @@ func TestAnAmountIsReadAsTyped(t *testing.T) {
 // protein, carbs and fat; its fibre and sugar may be unknown.
 func TestAnIngredientNeedsItsFourNutritionalValues(t *testing.T) {
 	egg := domain.Ingredient{
-		Name: "egg", Unit: domain.Pieces, Usual: domain.Fridge,
+		Name: "egg", Unit: domain.Pieces, UsualLocation: domain.Fridge,
 		Nutrition: domain.Nutrition{Kcal: domain.Known(70), Protein: domain.Known(6.3), Carbs: domain.Known(0.4), Fat: domain.Known(4.8)},
 	}
 	if got := egg.Problems(); len(got) != 0 {
@@ -116,7 +116,7 @@ func TestAnIngredientNeedsItsFourNutritionalValues(t *testing.T) {
 	}
 
 	odd := egg
-	odd.Unit, odd.Usual = "cup", "cellar"
+	odd.Unit, odd.UsualLocation = "cup", "cellar"
 	if got := odd.Problems(); got["unit"] != domain.Required || got["usual"] != domain.Required {
 		t.Errorf("an Ingredient in cups kept in the cellar has problems %v, want unit and usual", got)
 	}

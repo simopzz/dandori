@@ -362,7 +362,7 @@ templ foundList(found []domain.Ingredient, staple, q string) {
 						hx-target={ "#" + web.SideSheetBody(countSheetID) }
 						hx-swap="innerHTML"
 					>{ ing.Name }</a>
-					<span class="row-meta">{ web.T(ctx, ingredients.StorageLocationNames[ing.Usual]) }</span>
+					<span class="row-meta">{ web.T(ctx, ingredients.StorageLocationNames[ing.UsualLocation]) }</span>
 				}
 			}
 		}

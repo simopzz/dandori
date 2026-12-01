@@ -18,18 +18,18 @@ const (
 	MaxTolerance = 20
 )
 
-// Target is one of the daily goals a Plan aims at, named as its field is typed.
-type Target string
+// TargetKind is one of the daily goals a Plan aims at, named as its field is typed.
+type TargetKind string
 
 const (
-	TargetKcal    Target = "kcal"
-	TargetProtein Target = "protein"
-	TargetFibre   Target = "fibre"
-	TargetSugar   Target = "sugar"
+	TargetKcal    TargetKind = "kcal"
+	TargetProtein TargetKind = "protein"
+	TargetFibre   TargetKind = "fibre"
+	TargetSugar   TargetKind = "sugar"
 )
 
-// Aimed are the Targets, in the order they are shown.
-var Aimed = []Target{TargetKcal, TargetProtein, TargetFibre, TargetSugar}
+// TargetKinds are the Targets, in the order they are shown.
+var TargetKinds = []TargetKind{TargetKcal, TargetProtein, TargetFibre, TargetSugar}
 
 // TargetTolerance is the field of the calorie tolerance, as typed.
 const TargetTolerance = "tolerance"

@@ -27,17 +27,17 @@ func ParseLanguage(code string) (Language, bool) {
 // that brings one (Ingredients, Recipes, the Profile's exclusions) adds its count here
 // and to Any.
 type FoodTerms struct {
-	Ingredients int
-	Portions    int
-	Recipes     int
-	Drafts      int
-	Exclusions  int
-	Allergies   int
+	Ingredients  int
+	Portions     int
+	Recipes      int
+	RecipeDrafts int
+	Exclusions   int
+	Allergies    int
 }
 
 // Any reports whether the User has written any Food Term.
 func (f FoodTerms) Any() bool {
-	return f.Ingredients > 0 || f.Portions > 0 || f.Recipes > 0 || f.Drafts > 0 || f.Exclusions > 0 || f.Allergies > 0
+	return f.Ingredients > 0 || f.Portions > 0 || f.Recipes > 0 || f.RecipeDrafts > 0 || f.Exclusions > 0 || f.Allergies > 0
 }
 
 // LanguageCanChange reports whether a User who has written `f` can still change their

@@ -26,7 +26,7 @@ type RecipeIngredient struct {
 type Recipe struct {
 	ID                          int64
 	Name                        string
-	Portions                    int
+	PortionsAsWritten           int
 	ActiveMinutes, TotalMinutes int
 	SlotKinds                   []SlotKind
 	Appliances                  []ApplianceKind
@@ -37,10 +37,10 @@ type Recipe struct {
 // IsDraft reports whether `r` is a Recipe Draft's, not in the Recipe Library yet.
 func (r Recipe) IsDraft() bool { return r.ID == 0 }
 
-// PortionNutrition is one Portion's nutritional values as a Recipe is written. FibreFloor
-// and SugarFloor say the value is at least that much, since some of its Ingredients don't
-// know it; when none does, it is Unknown.
-type PortionNutrition struct {
+// NutritionWithFloors is nutritional values: a Portion's as its Recipe is written, or a
+// day's total or average. FibreFloor and SugarFloor say the value is at least that much,
+// since some of its Ingredients don't know it; when none does, it is Unknown.
+type NutritionWithFloors struct {
 	Nutrition
 	FibreFloor, SugarFloor bool
 }
@@ -71,7 +71,7 @@ func (r Recipe) Problems(l Language) (map[string]Problem, []map[string]Problem) 
 	if strings.TrimSpace(r.Name) == "" {
 		problems["name"] = Required
 	}
-	if r.Portions < 1 {
+	if r.PortionsAsWritten < 1 {
 		problems["portions"] = NotWhole
 	}
 	if r.TotalMinutes <= 0 {
@@ -107,16 +107,16 @@ func (r Recipe) Problems(l Language) (map[string]Problem, []map[string]Problem) 
 
 // NutritionPerPortion is `r`'s Ingredients' nutritional values divided over its Portions,
 // each rounded to a whole number, a floor rounded down.
-func (r Recipe) NutritionPerPortion() PortionNutrition {
-	if r.Portions < 1 {
-		return PortionNutrition{}
+func (r Recipe) NutritionPerPortion() NutritionWithFloors {
+	if r.PortionsAsWritten < 1 {
+		return NutritionWithFloors{}
 	}
-	return perPortion(r.Ingredients, float64(r.Portions))
+	return perPortion(r.Ingredients, float64(r.PortionsAsWritten))
 }
 
 // perPortion is `ingredients`' nutritional values divided over `portions`, which needn't
 // be whole, each rounded to a whole number, a floor rounded down.
-func perPortion(ingredients []RecipeIngredient, portions float64) PortionNutrition {
+func perPortion(ingredients []RecipeIngredient, portions float64) NutritionWithFloors {
 	amount := func(value func(Nutrition) Amount) (Amount, bool) {
 		var total float64
 		var known, unknown bool
@@ -137,7 +137,7 @@ func perPortion(ingredients []RecipeIngredient, portions float64) PortionNutriti
 		}
 		return Known(math.Round(total / portions)), false
 	}
-	var n PortionNutrition
+	var n NutritionWithFloors
 	n.Kcal, _ = amount(func(n Nutrition) Amount { return n.Kcal })
 	n.Protein, _ = amount(func(n Nutrition) Amount { return n.Protein })
 	n.Carbs, _ = amount(func(n Nutrition) Amount { return n.Carbs })

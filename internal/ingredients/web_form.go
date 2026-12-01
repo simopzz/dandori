@@ -40,7 +40,7 @@ type EditForm struct {
 // editFormOf is the edit form of `ing` as it is, before anything is typed.
 func editFormOf(ing domain.Ingredient) EditForm {
 	return EditForm{ID: ing.ID, AddForm: AddForm{
-		Name: ing.Name, Unit: string(ing.Unit), Usual: string(ing.Usual), UseFromFrozen: ing.UseFromFrozen, Staple: ing.Staple, Values: ValuesOf(ing.Nutrition),
+		Name: ing.Name, Unit: string(ing.Unit), Usual: string(ing.UsualLocation), UseFromFrozen: ing.UseFromFrozen, Staple: ing.Staple, Values: ValuesOf(ing.Nutrition),
 	}}
 }
 
@@ -73,7 +73,7 @@ func parseAddForm(r *http.Request) (domain.Ingredient, AddForm) {
 	nutrition, problems := domain.ParseNutrition(f.Values)
 	f.Errs = NutritionErrs(ctx, problems)
 	ing := domain.Ingredient{
-		Name: f.Name, Unit: domain.Unit(f.Unit), Usual: domain.StorageLocation(f.Usual), UseFromFrozen: f.UseFromFrozen, Staple: f.Staple,
+		Name: f.Name, Unit: domain.Unit(f.Unit), UsualLocation: domain.StorageLocation(f.Usual), UseFromFrozen: f.UseFromFrozen, Staple: f.Staple,
 		Nutrition: nutrition,
 	}
 	for field, problem := range ing.Problems() {

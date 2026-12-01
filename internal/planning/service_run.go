@@ -153,7 +153,7 @@ func (s *Service) start(ctx context.Context, c domain.Cycle, from domain.Slot, n
 		return 0, err
 	}
 	library, known, portions, current := k.library, k.known, k.portions, k.plan
-	earlier := k.standing.Eaten(portions)
+	earlier := k.standing.SlotNutrition(portions)
 	trailing, _ := domain.PlanDays(earlier, nil, slots[0], slots[0].On)
 	if note != "" {
 		notes = append([]string{note}, notes...)

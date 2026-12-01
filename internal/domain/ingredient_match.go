@@ -17,13 +17,13 @@ const suggestionSimilarity = 0.5
 // word finds the name it is in.
 const searchSimilarity = 0.3
 
-// ClosestIngredient is the `known` Ingredient name most like `name`, the one a mistyped
-// name most likely meant, if any is alike enough to suggest. Both are compared as
-// NormaliseIngredientName reduces them in `l`, so a size word counts for nothing. A known
-// name the same as `name` comes first, then one a slip away, since a slip breaks too many
-// of a short word's trigrams; then likeness, which is trigram similarity as Postgres's
-// pg_trgm computes it. Ties go to the name first alphabetically.
-func ClosestIngredient(l Language, name string, known []string) (string, bool) {
+// ClosestIngredientName is the `known` Ingredient name most like `name`, the one a
+// mistyped name most likely meant, if any is alike enough to suggest. Both are compared
+// as NormaliseIngredientName reduces them in `l`, so a size word counts for nothing. A
+// known name the same as `name` comes first, then one a slip away, since a slip breaks
+// too many of a short word's trigrams; then likeness, which is trigram similarity as
+// Postgres's pg_trgm computes it. Ties go to the name first alphabetically.
+func ClosestIngredientName(l Language, name string, known []string) (string, bool) {
 	normalised := NormaliseIngredientName(l, name)
 	typed := trigrams(normalised)
 	var best, slip string

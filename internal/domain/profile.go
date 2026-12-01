@@ -6,9 +6,9 @@ package domain
 // isn't part of it.
 type Profile struct {
 	Language              Language
-	SlotTimes             TimesChange
+	SlotTimes             SlotTimesChange
 	Targets               Targets
-	MealOut               Nutrition
+	MealOutEstimate       Nutrition
 	Exclusions, Allergies []string
 	Appliances            Appliances
 }
