@@ -19,7 +19,7 @@ const pasteSheetID = "paste"
 // library is the Recipe Library page: the Recipe Drafts to check, and the User's Recipes
 // a search for `q` found, with the search once there is something to search. Its primary
 // action pastes a recipe, in a sheet, or writes one, on a page of its own.
-templ library(now time.Time, drafts []Draft, recipes []domain.Recipe, q string) {
+templ library(now time.Time, drafts []PastedRecipeDraft, recipes []domain.Recipe, q string) {
 	@web.Layout(web.T(ctx, msgRecipesTitle), web.RecipesTab) {
 		@web.PageHeader("レシピ", web.T(ctx, msgRecipes), now)
 		if len(drafts) > 0 {
@@ -137,10 +137,10 @@ templ recipePage(now time.Time, rec domain.Recipe) {
 	}
 }
 
-// DraftedRecipe is the planner's Recipe Draft `rec`, as its Plan Proposal shows it: its
-// name over its Ingredients, each new one marked New with its proposed values, then
-// its steps.
-templ DraftedRecipe(rec domain.Recipe) {
+// ProposalRecipeDraftRecipe is the planner's Recipe Draft `rec`, as its Plan Proposal
+// shows it: its name over its Ingredients, each new one marked New with its proposed
+// values, then its steps.
+templ ProposalRecipeDraftRecipe(rec domain.Recipe) {
 	@web.Section(1, web.Data(rec.Name)) {
 		@web.IngredientRowsWith(rec.Ingredients, newValues)
 	}

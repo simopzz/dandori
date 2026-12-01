@@ -331,13 +331,13 @@ func parenthesised(note string) string {
 	return "(" + note + ")"
 }
 
-// planBrief is what one planning Run judges drafts by, domain.Judge's inputs: the Cycle,
-// the first Slot it plans, the Profile, the Cycle's Plan it replaces, if any, the Portion
-// Lots without a Slot, what the kitchen holds of each Stock Item, what approved Plans put
-// in Slots before, and the clock. It has the Recipe Library and Ingredients the drafts'
-// ids name, the zone their days are in, how many check_plan calls it has, and how it
-// leaves its Plan Proposal, stored only as the Run is stored succeeded; then the
-// Run's state.
+// planBrief is what one planning Run judges draft Plans by, domain.Judge's inputs: the
+// Cycle, the first Slot it plans, the Profile, the Cycle's Plan it replaces, if any, the
+// Portion Lots without a Slot, what the kitchen holds of each Stock Item, what approved
+// Plans put in Slots before, and the clock. It has the Recipe Library and Ingredients the
+// draft Plans' ids name, the zone their days are in, how many check_plan calls it has,
+// and how it leaves its Plan Proposal, stored only as the Run is stored succeeded; then
+// the Run's state.
 type planBrief struct {
 	cycle   domain.Cycle
 	from    domain.Slot
@@ -351,14 +351,14 @@ type planBrief struct {
 	known   []domain.Ingredient
 	zone    *time.Location
 	checks  int
-	leave   func(ctx context.Context, plan domain.Plan, v domain.Verdict, summary string, drafted []*recipes.Drafted)
+	leave   func(ctx context.Context, plan domain.Plan, v domain.Verdict, summary string, recipeDrafts []*recipes.ProposalRecipeDraft)
 
-	drafted []*recipes.Drafted // the Recipe Drafts, the first id -1, the next -2
-	drafts  []domain.Plan
-	checked int
-	broken  []string // each submit breaking a hard rule, what it broke
-	chosen  *domain.Plan
-	verdict domain.Verdict // the Verdict on chosen, stored with it
+	recipeDrafts []*recipes.ProposalRecipeDraft // the Recipe Drafts, the first id -1, the next -2
+	draftPlans   []domain.Plan
+	checked      int
+	broken       []string // each submit breaking a hard rule, what it broke
+	chosen       *domain.Plan
+	verdict      domain.Verdict // the Verdict on chosen, stored with it
 }
 
 // brief is the planning Run's Brief, for a User speaking `l`, told `stable`
@@ -373,14 +373,14 @@ func (pb *planBrief) brief(l domain.Language, stable, prompt string) agent.Brief
 			if pb.chosen == nil {
 				return &agent.Failure{Reason: agent.NoResult, Detail: said}
 			}
-			pb.leave(ctx, *pb.chosen, pb.verdict, said, pb.drafted)
+			pb.leave(ctx, *pb.chosen, pb.verdict, said, pb.recipeDrafts)
 			return nil
 		},
 		Tools: []agent.Tool{
 			{
 				Name:        "check_plan",
 				Description: fmt.Sprintf("Check a whole draft Plan, from the first Slot to plan to the Cycle's last. Stores nothing: gives the draft an id for submit_plan, lists every hard rule it breaks, and gives each day's nutrition, the Targets' results and the soft rules it breaks. %d calls per Run.", pb.checks),
-				InputSchema: draftSchema,
+				InputSchema: draftPlanSchema,
 				Run:         pb.check,
 			},
 			{
@@ -392,8 +392,8 @@ func (pb *planBrief) brief(l domain.Language, stable, prompt string) agent.Brief
 			{
 				Name:        "draft_recipe",
 				Description: "Draft a new Recipe, written as the user's Recipe Library holds them, and get its id, a negative number, to prepare it by as a recipe_id in check_plan. Drafting a name drafted before replaces that draft, keeping its id.",
-				InputSchema: recipes.DraftSchema,
-				Run:         func(_ context.Context, input json.RawMessage) (string, error) { return pb.draft(l, input) },
+				InputSchema: recipes.ProposalRecipeDraftSchema,
+				Run:         func(_ context.Context, input json.RawMessage) (string, error) { return pb.draftRecipe(l, input) },
 			},
 		},
 	}
@@ -410,8 +410,8 @@ func (pb *planBrief) check(_ context.Context, input json.RawMessage) (string, er
 	if len(problems) > 0 {
 		return "", errors.New("the draft can't be read; fix these and check it again:\n- " + strings.Join(problems, "\n- "))
 	}
-	pb.drafts = append(pb.drafts, plan)
-	id := len(pb.drafts)
+	pb.draftPlans = append(pb.draftPlans, plan)
+	id := len(pb.draftPlans)
 	v := pb.judge(plan)
 	left := fmt.Sprintf("%d of %d check_plan calls left.", pb.checks-pb.checked, pb.checks)
 	if len(v.Broken) == 0 {
@@ -474,8 +474,8 @@ func (pb *planBrief) results(v domain.Verdict) string {
 	return strings.TrimSpace(b.String())
 }
 
-// submit chooses the draft named as the Plan Proposal if it keeps every hard rule, and
-// fails the Run after attempts that break one.
+// submit chooses the draft Plan named as the Plan Proposal if it keeps every hard rule,
+// and fails the Run after attempts that break one.
 func (pb *planBrief) submit(_ context.Context, input json.RawMessage) (string, error) {
 	if pb.chosen != nil {
 		return "", fmt.Errorf("a Plan Proposal is already stored: end your turn with a short summary of it, in %s", languageNames[pb.profile.Language])
@@ -483,10 +483,10 @@ func (pb *planBrief) submit(_ context.Context, input json.RawMessage) (string, e
 	var in struct {
 		DraftID int `json:"draft_id"`
 	}
-	if err := json.Unmarshal(input, &in); err != nil || in.DraftID < 1 || in.DraftID > len(pb.drafts) {
+	if err := json.Unmarshal(input, &in); err != nil || in.DraftID < 1 || in.DraftID > len(pb.draftPlans) {
 		return "", fmt.Errorf("there is no draft %d: check a draft with check_plan first", in.DraftID)
 	}
-	plan := pb.drafts[in.DraftID-1]
+	plan := pb.draftPlans[in.DraftID-1]
 	v := pb.judge(plan)
 	vs := v.Broken
 	if len(vs) == 0 {
@@ -502,19 +502,19 @@ func (pb *planBrief) submit(_ context.Context, input json.RawMessage) (string, e
 	return "", fmt.Errorf("draft %d breaks these hard rules (submit %d of %d):\n%s", in.DraftID, len(pb.broken), attempts, listViolations(vs))
 }
 
-// draft reads `input` as a Recipe Draft for a User speaking `l`, replacing the one of the
-// same name if any, and gives its id, or says what to fix.
-func (pb *planBrief) draft(l domain.Language, input json.RawMessage) (string, error) {
-	d, err := recipes.ReadDraft(l, pb.known, pb.library, input)
+// draftRecipe reads `input` as a Recipe Draft for a User speaking `l`, replacing the one
+// of the same name if any, and gives its id, or says what to fix.
+func (pb *planBrief) draftRecipe(l domain.Language, input json.RawMessage) (string, error) {
+	d, err := recipes.ReadProposalRecipeDraft(l, pb.known, pb.library, input)
 	if err != nil {
 		return "", err
 	}
 	name := domain.NormaliseRecipeName(d.Recipe.Name)
-	i := slices.IndexFunc(pb.drafted, func(e *recipes.Drafted) bool { return domain.NormaliseRecipeName(e.Recipe.Name) == name })
+	i := slices.IndexFunc(pb.recipeDrafts, func(e *recipes.ProposalRecipeDraft) bool { return domain.NormaliseRecipeName(e.Recipe.Name) == name })
 	if i < 0 {
-		pb.drafted, i = append(pb.drafted, &d), len(pb.drafted)
+		pb.recipeDrafts, i = append(pb.recipeDrafts, &d), len(pb.recipeDrafts)
 	} else {
-		*pb.drafted[i] = d
+		*pb.recipeDrafts[i] = d
 	}
 	return fmt.Sprintf("Drafted Recipe %d: %s. Prepare it in check_plan with recipe_id %d.", draftID(i), d.Recipe.Name, draftID(i)), nil
 }
@@ -532,8 +532,8 @@ func listViolations(vs []domain.Violation) string {
 	return strings.Join(lines, "\n")
 }
 
-// draftSchema is a draft Plan as check_plan takes it.
-var draftSchema = json.RawMessage(fmt.Sprintf(`{
+// draftPlanSchema is a draft Plan as check_plan takes it.
+var draftPlanSchema = json.RawMessage(fmt.Sprintf(`{
   "type": "object",
   "properties": {
     "prep_sessions": {
@@ -602,8 +602,8 @@ func enumOf[K ~string](kinds []K) []byte {
 	return b
 }
 
-// draft is a draft Plan as the model gives it.
-type draft struct {
+// draftPlan is a draft Plan as the model gives it.
+type draftPlan struct {
 	PrepSessions []struct {
 		On           string          `json:"on"`
 		Kind         domain.SlotKind `json:"kind"`
@@ -632,7 +632,7 @@ type draft struct {
 // names nothing, a Slot that isn't one, a Prep Session of both or neither a Recipe and an
 // Ingredient, a freezer split of nothing, and what domain.Plan.Unreadable finds.
 func (pb *planBrief) read(input json.RawMessage) (domain.Plan, []string) {
-	var d draft
+	var d draftPlan
 	if err := json.Unmarshal(input, &d); err != nil {
 		return domain.Plan{}, []string{"the draft does not match the schema: " + err.Error()}
 	}
@@ -648,8 +648,8 @@ func (pb *planBrief) read(input json.RawMessage) (domain.Plan, []string) {
 	for i := range pb.library {
 		recipes[pb.library[i].ID] = &pb.library[i]
 	}
-	for i, drafted := range pb.drafted {
-		recipes[draftID(i)] = &drafted.Recipe
+	for i, recipeDraft := range pb.recipeDrafts {
+		recipes[draftID(i)] = &recipeDraft.Recipe
 	}
 	ingredients := map[int64]*domain.Ingredient{}
 	for i := range pb.known {

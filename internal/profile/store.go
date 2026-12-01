@@ -209,7 +209,7 @@ func loadFoodTerms(ctx context.Context, q db.Querier) (domain.FoodTerms, error) 
 	if err != nil {
 		return domain.FoodTerms{}, err
 	}
-	drafts, err := recipes.CountDrafts(ctx, q)
+	drafts, err := recipes.CountPastedRecipeDrafts(ctx, q)
 	if err != nil {
 		return domain.FoodTerms{}, err
 	}

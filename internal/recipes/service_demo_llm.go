@@ -39,7 +39,7 @@ func (DemoLLM) Send(_ context.Context, req agent.Request) (agent.Response, error
 	}
 	prompt := last[0].Text
 	p := demoRecipes[l]
-	p.Ingredients = append([]parsedIngredient(nil), p.Ingredients...)
+	p.Ingredients = append([]unresolvedIngredient(nil), p.Ingredients...)
 	if name := pastedName(prompt); name != "" {
 		p.Name = name
 	}
@@ -96,12 +96,12 @@ func knownUnits(l domain.Language, prompt string) map[string]domain.Unit {
 func value(v float64) *float64 { return &v }
 
 // demoRecipes are what DemoLLM submits in each Language, before it names one.
-var demoRecipes = map[domain.Language]parsedRecipe{
+var demoRecipes = map[domain.Language]unresolvedRecipe{
 	domain.English: {
 		Name: "Pasta and chickpeas", Portions: 2, ActiveMinutes: 10, TotalMinutes: 25,
 		SlotKinds: []domain.SlotKind{domain.Lunch, domain.Dinner}, Appliances: []domain.ApplianceKind{domain.Hob},
 		Steps: []string{"Soften the garlic in the oil.", "Add the chickpeas and water, then the pasta.", "Cook until the pasta is done."},
-		Ingredients: []parsedIngredient{
+		Ingredients: []unresolvedIngredient{
 			{Name: "dried pasta", Quantity: 160, Unit: domain.Grams, New: &proposedIngredient{
 				Kcal: value(355), Protein: value(12.5), Carbs: value(71), Fat: value(1.5), Fibre: value(3), Sugar: value(3.5), Usual: domain.Pantry}},
 			{Name: "chickpeas", Quantity: 240, Unit: domain.Grams, New: &proposedIngredient{
@@ -116,7 +116,7 @@ var demoRecipes = map[domain.Language]parsedRecipe{
 		Name: "Pasta e ceci", Portions: 2, ActiveMinutes: 10, TotalMinutes: 25,
 		SlotKinds: []domain.SlotKind{domain.Lunch, domain.Dinner}, Appliances: []domain.ApplianceKind{domain.Hob},
 		Steps: []string{"Fai appassire l'aglio nell'olio.", "Aggiungi i ceci e l'acqua, poi la pasta.", "Cuoci finché la pasta è pronta."},
-		Ingredients: []parsedIngredient{
+		Ingredients: []unresolvedIngredient{
 			{Name: "pasta secca", Quantity: 160, Unit: domain.Grams, New: &proposedIngredient{
 				Kcal: value(355), Protein: value(12.5), Carbs: value(71), Fat: value(1.5), Fibre: value(3), Sugar: value(3.5), Usual: domain.Pantry}},
 			{Name: "ceci", Quantity: 240, Unit: domain.Grams, New: &proposedIngredient{

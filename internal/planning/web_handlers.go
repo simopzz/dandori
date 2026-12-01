@@ -267,11 +267,13 @@ func (h Handlers) refused(w http.ResponseWriter, r *http.Request, id int64, what
 	h.cycle(w, r, http.StatusUnprocessableEntity, id, err)
 }
 
-// ShowDraft is the pending Plan Proposal's Recipe Draft in the path, as a page.
-func (h Handlers) ShowDraft(w http.ResponseWriter, r *http.Request) { h.showDraft(w, r, false) }
+// ShowRecipeDraft is the pending Plan Proposal's Recipe Draft in the path, as a page.
+func (h Handlers) ShowRecipeDraft(w http.ResponseWriter, r *http.Request) { h.showDraft(w, r, false) }
 
-// ShowDraftSheet is ShowDraft as the body of the sheet over the Cycle page.
-func (h Handlers) ShowDraftSheet(w http.ResponseWriter, r *http.Request) { h.showDraft(w, r, true) }
+// ShowRecipeDraftSheet is ShowRecipeDraft as the body of the sheet over the Cycle page.
+func (h Handlers) ShowRecipeDraftSheet(w http.ResponseWriter, r *http.Request) {
+	h.showDraft(w, r, true)
+}
 
 // showDraft answers with the Recipe Draft in the path: as its sheet's body when `sheet`,
 // else as a page. One the User's pending Plan Proposal doesn't prepare is unknown.
@@ -280,7 +282,7 @@ func (h Handlers) showDraft(w http.ResponseWriter, r *http.Request, sheet bool) 
 	if !ok {
 		return
 	}
-	rec, cycleID, err := h.Service.Drafted(r.Context(), id)
+	rec, cycleID, err := h.Service.RecipeDraft(r.Context(), id)
 	if errors.Is(err, ErrNoProposal) {
 		http.NotFound(w, r)
 		return
@@ -290,7 +292,7 @@ func (h Handlers) showDraft(w http.ResponseWriter, r *http.Request, sheet bool) 
 		return
 	}
 	if sheet {
-		httpx.Render(w, r, h.Log, http.StatusOK, recipes.DraftedRecipe(rec))
+		httpx.Render(w, r, h.Log, http.StatusOK, recipes.ProposalRecipeDraftRecipe(rec))
 		return
 	}
 	httpx.Render(w, r, h.Log, http.StatusOK, draftPage(h.Clock.Now(), rec, cycleID))
