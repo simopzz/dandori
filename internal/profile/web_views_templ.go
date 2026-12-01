@@ -218,10 +218,10 @@ type profileForms struct {
 }
 
 // TargetsForm is the Targets as shown, by field: as saved or as typed, with why each
-// field was refused. Set is whether the User has saved theirs.
+// field was refused. Saved is whether the User has saved theirs.
 type TargetsForm struct {
 	Values, Errs map[string]string
-	Set          bool
+	Saved        bool
 }
 
 // TimesForm is the time of day of each kind of Slot as shown, by SlotKind: as saved or as
@@ -814,7 +814,7 @@ func targetsForm(f TargetsForm) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			if !f.Set {
+			if !f.Saved {
 				templ_7745c5c3_Var38 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 					templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 					templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)

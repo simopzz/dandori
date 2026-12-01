@@ -116,11 +116,11 @@ func (s *Service) Refusal(ctx context.Context, now time.Time) error {
 
 // refusal is why the signed-in User can't open a Cycle at `now`, read in `tx`, or nil.
 func refusal(ctx context.Context, tx pgx.Tx, now time.Time) error {
-	_, set, err := profile.LoadTargets(ctx, tx)
+	targets, err := profile.LoadTargets(ctx, tx)
 	if err != nil {
 		return err
 	}
-	if !set {
+	if !targets.Saved() {
 		return ErrNoTargets
 	}
 	_, upcoming, err := loadNow(ctx, tx, now)
