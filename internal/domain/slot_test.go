@@ -37,12 +37,12 @@ func slot(day int, kind domain.SlotKind) domain.Slot {
 func TestTodayIsTheSlotNowOrNext(t *testing.T) {
 	late := domain.SlotTimes{domain.Breakfast: 9 * 60, domain.Lunch: 13 * 60, domain.Snack: 17 * 60, domain.Dinner: 23*60 + 30}
 	tests := []struct {
-		name      string
-		at        time.Time
-		times     domain.SlotTimes
-		wantFirst domain.Slot
-		wantNow   bool
-		wantLater []domain.SlotKind
+		name                string
+		at                  time.Time
+		times               domain.SlotTimes
+		wantFirst           domain.Slot
+		wantFirstHasStarted bool
+		wantLater           []domain.SlotKind
 	}{
 		{"before breakfast", at(2, "06:30"), domain.DefaultSlotTimes, slot(2, domain.Breakfast), false, []domain.SlotKind{domain.Lunch, domain.Snack, domain.Dinner}},
 		{"just after midnight", at(2, "00:00"), domain.DefaultSlotTimes, slot(2, domain.Breakfast), false, []domain.SlotKind{domain.Lunch, domain.Snack, domain.Dinner}},
@@ -61,20 +61,20 @@ func TestTodayIsTheSlotNowOrNext(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := domain.TodayAt(tt.at, tt.times)
-			if !got.First.On.Equal(tt.wantFirst.On) || got.First.Kind != tt.wantFirst.Kind || got.Now != tt.wantNow {
-				t.Errorf("TodayAt(%s) first = %s on %s, now %v; want %s on %s, now %v", tt.at.Format("Jan 2 15:04:05"),
-					got.First.Kind, got.First.On.Format(time.DateOnly), got.Now, tt.wantFirst.Kind, tt.wantFirst.On.Format(time.DateOnly), tt.wantNow)
+			got := domain.DaySlotsAt(tt.at, tt.times)
+			if !got.First.On.Equal(tt.wantFirst.On) || got.First.Kind != tt.wantFirst.Kind || got.FirstHasStarted != tt.wantFirstHasStarted {
+				t.Errorf("DaySlotsAt(%s) first = %s on %s, started %v; want %s on %s, started %v", tt.at.Format("Jan 2 15:04:05"),
+					got.First.Kind, got.First.On.Format(time.DateOnly), got.FirstHasStarted, tt.wantFirst.Kind, tt.wantFirst.On.Format(time.DateOnly), tt.wantFirstHasStarted)
 			}
 			var later []domain.SlotKind
 			for _, s := range got.Later {
 				if !s.On.Equal(at(tt.at.Day(), "00:00")) {
-					t.Errorf("TodayAt(%s) has a later Slot on %s, not today", tt.at.Format("Jan 2 15:04"), s.On.Format(time.DateOnly))
+					t.Errorf("DaySlotsAt(%s) has a later Slot on %s, not today", tt.at.Format("Jan 2 15:04"), s.On.Format(time.DateOnly))
 				}
 				later = append(later, s.Kind)
 			}
 			if !slices.Equal(later, tt.wantLater) {
-				t.Errorf("TodayAt(%s) later = %v, want %v", tt.at.Format("Jan 2 15:04"), later, tt.wantLater)
+				t.Errorf("DaySlotsAt(%s) later = %v, want %v", tt.at.Format("Jan 2 15:04"), later, tt.wantLater)
 			}
 		})
 	}
@@ -83,9 +83,9 @@ func TestTodayIsTheSlotNowOrNext(t *testing.T) {
 // A Slot's time of day is on the wall clock, on a day the clocks go back as on any other.
 func TestASlotIsAtItsTimeOfDayOnTheWallClock(t *testing.T) {
 	// Sunday 25 October 2026: Rome's clocks go back at 03:00.
-	got := domain.TodayAt(time.Date(2026, time.October, 25, 8, 30, 0, 0, rome), domain.DefaultSlotTimes)
-	if got.First.Kind != domain.Breakfast || !got.Now {
-		t.Errorf("at 08:30 on the day the clocks go back, first = %s, now %v; want breakfast, now", got.First.Kind, got.Now)
+	got := domain.DaySlotsAt(time.Date(2026, time.October, 25, 8, 30, 0, 0, rome), domain.DefaultSlotTimes)
+	if got.First.Kind != domain.Breakfast || !got.FirstHasStarted {
+		t.Errorf("at 08:30 on the day the clocks go back, first = %s, started %v; want breakfast, started", got.First.Kind, got.FirstHasStarted)
 	}
 }
 

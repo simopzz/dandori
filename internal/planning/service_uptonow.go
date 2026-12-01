@@ -59,7 +59,7 @@ func (s *Service) upToNow(ctx context.Context, now time.Time, beat bool) error {
 			if err != nil {
 				return err
 			}
-			passed = domain.PassBetween(times, from, now)
+			passed = domain.SlotPassesBetween(times, from, now)
 		}
 		var t timeline
 		if due || passed {

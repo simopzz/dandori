@@ -108,8 +108,9 @@ test names included. Locals and receivers keep Go's short names.
   only repeats its receiver (`Plan.Planned`), as a term without its owner
   (`Verdict` for the Plan Verdict), as a name that says something false
   (`Plan.Replace`, which replaces nothing), or as a word the code uses for
-  something else (`At` for a `Slot`, where `At` is a time). *Protects: code
-  reads in the model's words, without its doc comment.*
+  something else (`At` for a `Slot`, where `At` is a time). A field may take
+  its noun from its type's name: `DaySlots.First` is the first Slot.
+  *Protects: code reads in the model's words, without its doc comment.*
 - **A name that holds an id says whose**: `PortionID`, never `Portion` for
   an `int64`, nor a bare `id` only the comment explains (`Ledger.HeldAt(at,
   id)` takes an `ingredientID`). A bare `id` stays where the function and

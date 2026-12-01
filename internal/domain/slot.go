@@ -108,58 +108,58 @@ func ThawEvening(day time.Time) Slot { return Slot{On: day.AddDate(0, 0, -1), Ki
 // TimeOfDay is `s`'s time of day by `times`, those in force on its day.
 func (s Slot) TimeOfDay(times Times) TimeOfDay { return times.On(s.On)[s.Kind] }
 
-// NowFor is how long a Slot is now after its time of day, its last minute included.
-const NowFor = time.Hour
+// SlotNowFor is how long a Slot is now after its time of day, its last minute included.
+const SlotNowFor = time.Hour
 
-// Today is the day's Slots as Today shows them at a moment.
-type Today struct {
-	// First is the Slot now, or the next one when none is.
-	First Slot
-	Now   bool
+// DaySlots is the day's Slots as Today shows them at a moment.
+type DaySlots struct {
+	// First is the Slot now, or the next one when none is: FirstHasStarted tells which.
+	First           Slot
+	FirstHasStarted bool
 	// Later are the day's Slots after First.
 	Later []Slot
 }
 
-// TodayAt is the day's Slots at `at`, by `times`. A Slot is now from its time of day up
-// to and including NowFor after, to the minute; the latest such is First. Otherwise First
-// is the next Slot, tomorrow's breakfast once dinner's hour is past, and a dinner whose
-// hour runs past midnight is still now after it.
-func TodayAt(at time.Time, times Times) Today {
-	y, m, d := at.Date()
-	today := time.Date(y, m, d, 0, 0, 0, 0, at.Location())
+// DaySlotsAt is the day's Slots at `now`, by `times`. A Slot is now from its time of day
+// up to and including SlotNowFor after, to the minute; the latest such is First.
+// Otherwise First is the next Slot, tomorrow's breakfast once dinner's hour is past, and
+// a dinner whose hour runs past midnight is still now after it.
+func DaySlotsAt(now time.Time, times Times) DaySlots {
+	y, m, d := now.Date()
+	today := time.Date(y, m, d, 0, 0, 0, 0, now.Location())
 	var slots []Slot
 	for _, day := range []time.Time{today.AddDate(0, 0, -1), today, today.AddDate(0, 0, 1)} {
 		for _, k := range SlotKinds {
 			slots = append(slots, Slot{On: day, Kind: k})
 		}
 	}
-	minute := at.Truncate(time.Minute)
-	first, now := -1, false
+	minute := now.Truncate(time.Minute)
+	first, started := -1, false
 	for i, s := range slots {
-		if start := s.At(times); !at.Before(start) && !minute.After(start.Add(NowFor)) {
-			first, now = i, true
+		if start := s.At(times); !now.Before(start) && !minute.After(start.Add(SlotNowFor)) {
+			first, started = i, true
 		}
 	}
-	if !now {
+	if !started {
 		for i, s := range slots {
-			if s.At(times).After(at) {
+			if s.At(times).After(now) {
 				first = i
 				break
 			}
 		}
 	}
-	t := Today{First: slots[first], Now: now}
+	ds := DaySlots{First: slots[first], FirstHasStarted: started}
 	for _, s := range slots[first+1:] {
 		if s.On.Equal(today) {
-			t.Later = append(t.Later, s)
+			ds.Later = append(ds.Later, s)
 		}
 	}
-	return t
+	return ds
 }
 
-// PassBetween reports whether the time of day of some Slot, by `times`, falls after
+// SlotPassesBetween reports whether the time of day of some Slot, by `times`, falls after
 // `from` and by `to`, its days those of `to`'s zone, the clock's.
-func PassBetween(times Times, from, to time.Time) bool {
+func SlotPassesBetween(times Times, from, to time.Time) bool {
 	y, m, d := from.In(to.Location()).Date()
 	for day := time.Date(y, m, d, 0, 0, 0, 0, to.Location()); !day.After(to); day = day.AddDate(0, 0, 1) {
 		for _, k := range SlotKinds {

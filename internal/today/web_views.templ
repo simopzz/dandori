@@ -213,7 +213,7 @@ func firstText(ctx context.Context, now time.Time, d Day) string {
 	first := d.Slots.First
 	kind, at := web.T(ctx, web.SlotKindNames[first.Kind]), web.Data(web.TimeOfDay(ctx, first.TimeOfDay(d.Times)))
 	switch {
-	case d.Slots.Now:
+	case d.Slots.FirstHasStarted:
 		return web.Tf(ctx, msgNowAt, kind, at)
 	case first.On.After(now):
 		return web.Tf(ctx, msgNextTomorrowAt, kind, at)
@@ -382,8 +382,8 @@ templ assumedList(d Day) {
 }
 
 // forTomorrow says a row of thaws is for the next day's Slots, and nothing of a Slot's.
-func forTomorrow(ctx context.Context, r domain.AssumedRow) string {
-	if !r.Thaws {
+func forTomorrow(ctx context.Context, r domain.AssumedMovementsAtSlot) string {
+	if !r.AreThaws {
 		return ""
 	}
 	return web.T(ctx, msgForTomorrowsSlots)
@@ -422,9 +422,9 @@ func touched(a Assumed, m domain.Movement) string {
 // Portions the Slot ate and how many it kept, then each Portion from earlier it ate, or
 // its kind when it only used up stock; for the evening's thaws, what each took out of
 // the freezer.
-func assumedTitle(ctx context.Context, a Assumed, r domain.AssumedRow) string {
+func assumedTitle(ctx context.Context, a Assumed, r domain.AssumedMovementsAtSlot) string {
 	var parts []string
-	if r.Thaws {
+	if r.AreThaws {
 		for _, m := range r.Movements {
 			if name := touched(a, m); !slices.Contains(parts, name) {
 				parts = append(parts, name)
@@ -432,17 +432,17 @@ func assumedTitle(ctx context.Context, a Assumed, r domain.AssumedRow) string {
 		}
 		return web.Tf(ctx, msgOutOfTheFreezer, strings.Join(parts, ", "))
 	}
-	for _, p := range r.Summary() {
-		name := a.PortionNames[p.Portion]
-		if p.Prepared == 0 {
-			parts = append(parts, web.Tf(ctx, msgEatenPart, name))
+	for _, p := range r.Portions() {
+		name := a.PortionNames[p.PortionID]
+		if p.PreparedCount == 0 {
+			parts = append(parts, web.Tf(ctx, msgEatenPortions, name))
 			continue
 		}
-		part := []string{web.Tf(ctx, msgPreparedPart, name)}
-		if p.Eaten > 0 {
-			part = append(part, web.Tf(ctx, msgEatenCount, p.Eaten))
+		part := []string{web.Tf(ctx, msgPreparedPortions, name)}
+		if p.EatenCount > 0 {
+			part = append(part, web.Tf(ctx, msgEatenCount, p.EatenCount))
 		}
-		if kept := p.Prepared - p.Eaten; kept > 0 {
+		if kept := p.PreparedCount - p.EatenCount; kept > 0 {
 			part = append(part, web.Tf(ctx, msgKeptCount, kept))
 		}
 		parts = append(parts, strings.Join(part, ", "))

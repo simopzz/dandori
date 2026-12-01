@@ -37,7 +37,7 @@ func New(pool *pgxpool.Pool, profile *profile.Service, ledger *ledger.Service, p
 
 // Day is what Today shows at a moment.
 type Day struct {
-	Slots domain.Today
+	Slots domain.DaySlots
 	Times domain.Times
 	// Filled are Slots.First, then each of Slots.Later, as the Plan fills them.
 	Filled []planning.Filled
@@ -70,7 +70,7 @@ type Day struct {
 // Assumed is what Dandori assumed since the User's visit to Today before, or since the
 // start of the day if that is earlier, with what it touched by id.
 type Assumed struct {
-	Days         []domain.AssumedDay
+	Days         []domain.AssumedMovementsDay
 	Ingredients  map[int64]domain.Ingredient
 	PortionNames map[int64]string
 }
@@ -92,7 +92,7 @@ func (s *Service) assumed(ctx context.Context, now time.Time) (a Assumed, err er
 		if err != nil {
 			return err
 		}
-		if a.Days = domain.AssumedByDay(movements); len(a.Days) == 0 {
+		if a.Days = domain.AssumedMovementsByDay(movements); len(a.Days) == 0 {
 			return nil
 		}
 		ings, err := ingredients.LoadIngredients(ctx, tx)
@@ -193,7 +193,7 @@ func (s *Service) At(ctx context.Context, now time.Time) (Day, error) {
 		return Day{}, err
 	}
 	d := Day{
-		Slots: domain.TodayAt(now, times), Times: times, Beat: beat, Beaten: beaten,
+		Slots: domain.DaySlotsAt(now, times), Times: times, Beat: beat, Beaten: beaten,
 		Offer: offer(current, upcoming, now),
 	}
 	if upcoming != nil && !now.Before(upcoming.Delivery.On) && !upcoming.Delivery.ArrivedBy(now) {
