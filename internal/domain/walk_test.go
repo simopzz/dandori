@@ -411,8 +411,8 @@ func TestASlotPassesBetween(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := domain.PassBetween(domain.DefaultSlotTimes, tt.from, tt.to); got != tt.want {
-				t.Errorf("PassBetween(%s, %s) = %v, want %v", tt.from, tt.to, got, tt.want)
+			if got := domain.SlotPassesBetween(domain.DefaultSlotTimes, tt.from, tt.to); got != tt.want {
+				t.Errorf("SlotPassesBetween(%s, %s) = %v, want %v", tt.from, tt.to, got, tt.want)
 			}
 		})
 	}
