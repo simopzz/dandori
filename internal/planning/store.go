@@ -499,10 +499,10 @@ func loadPlan(ctx context.Context, q db.Querier, id int64, r resolver, zone *tim
 	return plan, nil
 }
 
-// loadStanding is what how planning the signed-in User's Cycle `id` stands is read from,
-// by its planning Runs and their Plan Proposals: whether one is `pending`, one `going`,
-// one approved so it is `planned`, and whether the latest `failed`.
-func loadStanding(ctx context.Context, q db.Querier, id int64) (pending, going, planned, failed bool, err error) {
+// loadPlanningStatus reads what the planning status of the signed-in User's Cycle `id`
+// comes from, in its planning Runs and their Plan Proposals: whether one is `pending`,
+// one `going`, one approved so it is `planned`, and whether the latest `failed`.
+func loadPlanningStatus(ctx context.Context, q db.Querier, id int64) (pending, going, planned, failed bool, err error) {
 	err = q.QueryRow(ctx, `
 		SELECT coalesce(bool_or(pp.status = $2), false), coalesce(bool_or(r.status = $3), false),
 			coalesce(bool_or(pp.status = $4), false), coalesce((array_agg(r.status ORDER BY r.id DESC))[1] = $5, false)

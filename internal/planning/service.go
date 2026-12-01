@@ -101,7 +101,7 @@ func (p Planning) PlanningStatus() PlanningStatus {
 // PlanningStatusOf is how planning the signed-in User's Cycle `id` stands.
 func (s *Service) PlanningStatusOf(ctx context.Context, id int64) (st PlanningStatus, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		pending, going, planned, failed, err := loadStanding(ctx, tx, id)
+		pending, going, planned, failed, err := loadPlanningStatus(ctx, tx, id)
 		st = planningStatus(pending, going, planned, failed)
 		return err
 	})

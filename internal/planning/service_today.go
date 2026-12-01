@@ -11,8 +11,8 @@ import (
 // FilledSlot is a Slot as the Plan fills it, for Today.
 type FilledSlot struct {
 	Slot domain.Slot
-	// PortionName is the Portion filling the Slot's, "" when none does: no Plan holds
-	// the Slot.
+	// PortionName is the name of the Portion filling the Slot, "" when none does: no Plan
+	// holds the Slot.
 	PortionName string
 	// PrepSession is the Prep Session the Portion comes from, nil for one already in the
 	// kitchen, and StorageLocation where it is kept: where the kitchen holds it, once
