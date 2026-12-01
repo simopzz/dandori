@@ -45,10 +45,10 @@ func (s *Service) kitchenAt(ctx context.Context, c domain.Cycle, first domain.Sl
 	k.resolver, k.portions = t.resolver, t.kitchen.Portions
 	k.standing = domain.ApprovedPlan(approved)
 	f := t.forecast()
-	fc := f.Cycle(c.ID)
+	fc := f.CycleForecast(c.ID)
 	k.plan = fc.Plan
 	if c.Delivery.State == domain.Ordered {
-		k.arriving = fc.Put
+		k.arriving = fc.PutAwayLines
 	}
 	k.stock, k.lots = f.AtSlot(first)
 	return k, nil
@@ -68,16 +68,16 @@ func groceryLinesOf(known []domain.Ingredient, fixed map[int64]domain.Quantity) 
 
 // PortionSlots is the time of the Slot after `now` each Portion the signed-in User's
 // kitchen may hold fills, by its id, in the approved Plans of their Cycles: the earliest,
-// for one filling more than one (domain.Plan.Filled). The kitchen feature, which this one
-// depends on, reads it in its own transaction, and app wires it: a read, made only of
-// store reads.
+// for one filling more than one (domain.Plan.NextSlotByPortionID). The kitchen feature,
+// which this one depends on, reads it in its own transaction, and app wires it: a read,
+// made only of store reads.
 func PortionSlots(ctx context.Context, q db.Querier, now time.Time) (map[int64]time.Time, error) {
 	t, err := loadTimeline(ctx, q, now)
 	if err != nil || len(t.cycles) == 0 {
 		return nil, err
 	}
 	slots := map[int64]time.Time{}
-	for id, s := range t.forecast().Plan().Filled(t.kitchen.MadeFrom, t.kitchen.Times, now) {
+	for id, s := range t.forecast().Plan().NextSlotByPortionID(t.kitchen.PortionIDByPlannedID, t.kitchen.Times, now) {
 		slots[id] = s.At(t.kitchen.Times)
 	}
 	return slots, nil

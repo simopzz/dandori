@@ -23,7 +23,7 @@ import (
 // have no Profile.
 type timeline struct {
 	cycles  []domain.Cycle
-	kitchen domain.Kitchen
+	kitchen domain.KitchenNow
 	resolver
 }
 
@@ -50,10 +50,10 @@ func loadTimeline(ctx context.Context, q db.Querier, now time.Time) (t timeline,
 	if t.kitchen.Times, err = profile.LoadSlotTimes(ctx, q); err != nil {
 		return t, err
 	}
-	if t.kitchen.UpTo, err = ledger.LoadUpTo(ctx, q, now); err != nil {
+	if t.kitchen.BroughtUpTo, err = ledger.LoadUpTo(ctx, q, now); err != nil {
 		return t, err
 	}
-	since := t.kitchen.UpTo
+	since := t.kitchen.BroughtUpTo
 	if dayBefore := now.AddDate(0, 0, -1); dayBefore.Before(since) {
 		since = dayBefore
 	}
@@ -65,13 +65,13 @@ func loadTimeline(ctx context.Context, q db.Querier, now time.Time) (t timeline,
 		if err != nil {
 			return t, err
 		}
-		pc := domain.PlannedCycle{Cycle: c, Plan: c.Plan(own, t.kitchen.Times), Planned: len(own) > 0}
+		pc := domain.PlannedCycle{Cycle: c, Plan: c.Plan(own, t.kitchen.Times), HasPlan: len(own) > 0}
 		if c.Delivery.State != domain.Tentative {
 			fixed, err := loadGroceryLines(ctx, q, c.ID)
 			if err != nil {
 				return t, err
 			}
-			pc.Fixed = groceryLinesOf(t.known, fixed)
+			pc.FixedLines = groceryLinesOf(t.known, fixed)
 		}
 		t.kitchen.Cycles = append(t.kitchen.Cycles, pc)
 	}
@@ -79,8 +79,8 @@ func loadTimeline(ctx context.Context, q db.Querier, now time.Time) (t timeline,
 	if err != nil {
 		return t, err
 	}
-	t.kitchen.Ledger, t.kitchen.Known = domain.NewLedger(movements), t.known
-	if t.kitchen.MadeFrom, err = ledger.LoadMadeFrom(ctx, q); err != nil {
+	t.kitchen.Ledger, t.kitchen.Ingredients = domain.NewLedger(movements), t.known
+	if t.kitchen.PortionIDByPlannedID, err = ledger.LoadMadeFrom(ctx, q); err != nil {
 		return t, err
 	}
 	t.kitchen.Portions, err = ledger.LoadPortions(ctx, q)

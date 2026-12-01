@@ -1047,15 +1047,15 @@ func contentsList(now time.Time, contents Contents) templ.Component {
 							if templ_7745c5c3_Err != nil {
 								return templ_7745c5c3_Err
 							}
-							if !h.Item.Counted.IsZero() {
+							if !h.Item.CountedAt.IsZero() {
 								templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 36, "<span class=\"row-meta\">")
 								if templ_7745c5c3_Err != nil {
 									return templ_7745c5c3_Err
 								}
 								var templ_7745c5c3_Var51 string
-								templ_7745c5c3_Var51, templ_7745c5c3_Err = templ.JoinStringErrs(countedText(ctx, now, h.Item.Counted.In(now.Location())))
+								templ_7745c5c3_Var51, templ_7745c5c3_Err = templ.JoinStringErrs(countedText(ctx, now, h.Item.CountedAt.In(now.Location())))
 								if templ_7745c5c3_Err != nil {
-									return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/kitchen/web_views.templ`, Line: 192, Col: 88}
+									return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/kitchen/web_views.templ`, Line: 192, Col: 90}
 								}
 								_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var51))
 								if templ_7745c5c3_Err != nil {
@@ -1287,7 +1287,7 @@ func movementsBody(now time.Time, item StockItemMovements, inSheet bool) templ.C
 // movementRows are Movements in `location`, newest first, or that there are none, each
 // with its cause, what it held before and after, in `unit`, when it happened and
 // its note.
-func movementRows(now time.Time, movements []domain.StockMovement, location domain.StorageLocation, unit domain.Unit) templ.Component {
+func movementRows(now time.Time, movements []domain.MovementAndHeld, location domain.StorageLocation, unit domain.Unit) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -1380,9 +1380,9 @@ func movementRows(now time.Time, movements []domain.StockMovement, location doma
 							return templ_7745c5c3_Err
 						}
 						var templ_7745c5c3_Var65 string
-						templ_7745c5c3_Var65, templ_7745c5c3_Err = templ.JoinStringErrs(web.Tf(ctx, msgBeforeAfter, web.Quantity(ctx, m.Before, unit), web.Quantity(ctx, m.After, unit)))
+						templ_7745c5c3_Var65, templ_7745c5c3_Err = templ.JoinStringErrs(web.Tf(ctx, msgBeforeAfter, web.Quantity(ctx, m.HeldBefore, unit), web.Quantity(ctx, m.HeldAfter, unit)))
 						if templ_7745c5c3_Err != nil {
-							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/kitchen/web_views.templ`, Line: 276, Col: 128}
+							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/kitchen/web_views.templ`, Line: 276, Col: 136}
 						}
 						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var65))
 						if templ_7745c5c3_Err != nil {
@@ -2595,7 +2595,7 @@ func movementsURL(m domain.Movement) func(suffix string) templ.SafeURL {
 		}
 	}
 	return func(suffix string) templ.SafeURL {
-		return stockItemURL("/kitchen/movements"+suffix, m.Key.IngredientID, location)
+		return stockItemURL("/kitchen/movements"+suffix, m.StockKey.IngredientID, location)
 	}
 }
 
@@ -2604,7 +2604,7 @@ func LeftIn(m domain.Movement) domain.StorageLocation {
 	if m.To != "" {
 		return m.To
 	}
-	return m.Key.Location
+	return m.StockKey.Location
 }
 
 // lotMovementsPage is a Lot's Movements as a page of their own, for a browser without

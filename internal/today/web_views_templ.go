@@ -742,9 +742,9 @@ func thaws(d Day) templ.Component {
 							return templ_7745c5c3_Err
 						}
 						var templ_7745c5c3_Var33 string
-						templ_7745c5c3_Var33, templ_7745c5c3_Err = templ.JoinStringErrs(web.Tf(ctx, msgForTomorrow, web.T(ctx, web.SlotKindNames[t.For().Kind])))
+						templ_7745c5c3_Var33, templ_7745c5c3_Err = templ.JoinStringErrs(web.Tf(ctx, msgForTomorrow, web.T(ctx, web.SlotKindNames[t.Slot().Kind])))
 						if templ_7745c5c3_Err != nil {
-							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/today/web_views.templ`, Line: 140, Col: 102}
+							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/today/web_views.templ`, Line: 140, Col: 103}
 						}
 						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var33))
 						if templ_7745c5c3_Err != nil {
@@ -1722,7 +1722,7 @@ func assumedMovement(a Assumed, m domain.Movement) templ.Component {
 					return templ_7745c5c3_Err
 				}
 			} else {
-				templ_7745c5c3_Err = web.QuantityFigure(max(m.Change, -m.Change), a.Ingredients[m.Key.IngredientID].Unit).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = web.QuantityFigure(max(m.Change, -m.Change), a.Ingredients[m.StockKey.IngredientID].Unit).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -1772,7 +1772,7 @@ func touched(a Assumed, m domain.Movement) string {
 	if len(m.PortionIDs) > 0 {
 		return a.PortionNames[m.PortionIDs[0]]
 	}
-	return a.Ingredients[m.Key.IngredientID].Name
+	return a.Ingredients[m.StockKey.IngredientID].Name
 }
 
 // assumedTitle sums up `r`: for a Slot, each Prep Session it prepared, how many of its

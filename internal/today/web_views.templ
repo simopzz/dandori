@@ -137,7 +137,7 @@ templ thaws(d Day) {
 					} else if ing, quantity, ok := t.Ingredient(); ok {
 						@web.IngredientLine(ing, quantity, false)
 					}
-					<span class="row-meta">{ web.Tf(ctx, msgForTomorrow, web.T(ctx, web.SlotKindNames[t.For().Kind])) }</span>
+					<span class="row-meta">{ web.Tf(ctx, msgForTomorrow, web.T(ctx, web.SlotKindNames[t.Slot().Kind])) }</span>
 				}
 			}
 		}
@@ -401,7 +401,7 @@ templ assumedMovement(a Assumed, m domain.Movement) {
 		if len(m.PortionIDs) > 0 {
 			<span class="row-figure">{ web.Tf(ctx, web.TimesCount, len(m.PortionIDs)) }</span>
 		} else {
-			@web.QuantityFigure(max(m.Change, -m.Change), a.Ingredients[m.Key.IngredientID].Unit)
+			@web.QuantityFigure(max(m.Change, -m.Change), a.Ingredients[m.StockKey.IngredientID].Unit)
 		}
 		<span class="row-meta">
 			<span>{ kitchen.CauseName(ctx, m.Cause) }</span>
@@ -415,7 +415,7 @@ func touched(a Assumed, m domain.Movement) string {
 	if len(m.PortionIDs) > 0 {
 		return a.PortionNames[m.PortionIDs[0]]
 	}
-	return a.Ingredients[m.Key.IngredientID].Name
+	return a.Ingredients[m.StockKey.IngredientID].Name
 }
 
 // assumedTitle sums up `r`: for a Slot, each Prep Session it prepared, how many of its

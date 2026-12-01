@@ -112,10 +112,10 @@ test names included. Locals and receivers keep Go's short names.
   its noun from the type that holds it: `DaySlots.First` is the first Slot.
   *Protects: code reads in the model's words, without its doc comment.*
 - **A name that holds an id says whose**: `PortionID`, never `Portion` for
-  an `int64`, nor a bare `id` only the comment explains (`Ledger.HeldAt(at,
-  id)` takes an `ingredientID`). A bare `id` stays where the function and
-  its receiver already say whose it is. *Protects: an id is never read as
-  the thing it points at.*
+  an `int64`, nor a bare `id` only the comment explains
+  (`KitchenLedger.IngredientHeldAt(at, id)` takes an `ingredientID`). A bare
+  `id` stays where the function and its receiver already say whose it is.
+  *Protects: an id is never read as the thing it points at.*
 - **A concept the code names has a glossary term, or a Go name built from
   the glossary's phrases.** A domain concept gets a term in `GLOSSARY.md`;
   machinery (the beat, `agent.Brief`, the floating Notice) gets a name built

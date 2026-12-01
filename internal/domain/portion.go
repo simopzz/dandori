@@ -104,11 +104,11 @@ func (g PortionLot) MoreAlike(stated Quantity) AddedPortions {
 }
 
 // takes is the `n` Portions of `g` a Count down takes: those without a Slot, oldest
-// first, then the latest Slot. `slots` has the time of each one's Slot.
-func (g PortionLot) takes(n int, slots map[int64]time.Time) []int64 {
+// first, then the latest Slot. `slotTimes` has the time of each one's Slot.
+func (g PortionLot) takes(n int, slotTimes map[int64]time.Time) []int64 {
 	order := slices.Clone(g.IDs)
 	slices.SortStableFunc(order, func(a, b int64) int {
-		slotA, slotB := slots[a], slots[b]
+		slotA, slotB := slotTimes[a], slotTimes[b]
 		if slotA.IsZero() != slotB.IsZero() {
 			if slotA.IsZero() {
 				return -1

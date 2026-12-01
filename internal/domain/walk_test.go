@@ -17,7 +17,7 @@ func key(ing domain.Ingredient, location domain.StorageLocation) domain.StockKey
 
 // holds is a Count on the 5th that `ing` in `location` holds `quantity`.
 func holds(ing domain.Ingredient, location domain.StorageLocation, quantity float64) domain.Movement {
-	return domain.Movement{At: at(5, "10:00"), Key: key(ing, location), Change: grams(quantity), Cause: domain.Counted, Stated: grams(quantity)}
+	return domain.Movement{At: at(5, "10:00"), StockKey: key(ing, location), Change: grams(quantity), Cause: domain.Counted, Stated: grams(quantity)}
 }
 
 // session is the Prep Session `id` at `s` setting out `quantity` of `ing` for each
@@ -37,7 +37,7 @@ func ptr[T any](v T) *T { return &v }
 
 // usedUp is what the Prep Session `ps` at `s` used up of `k`, `quantity`, at `when`.
 func usedUp(when time.Time, k domain.StockKey, quantity float64, ps int64, s domain.Slot) domain.Movement {
-	return domain.Movement{At: when, Key: k, Change: -grams(quantity), Cause: domain.UsedUp, PrepSessionID: ps, Slot: s}
+	return domain.Movement{At: when, StockKey: k, Change: -grams(quantity), Cause: domain.UsedUp, PrepSessionID: ps, Slot: s}
 }
 
 // prepared is the Portions the Prep Session `ps` at `s` prepared in `location` at `when`
@@ -47,12 +47,12 @@ func prepared(when time.Time, location domain.StorageLocation, ps int64, s domai
 	for i, id := range planned {
 		ids[i] = domain.PlannedID(id)
 	}
-	return domain.Movement{At: when, Key: domain.StockKey{Location: location}, PortionIDs: ids, Change: grams(float64(len(ids))), Cause: domain.Prepared, PrepSessionID: ps, Slot: s}
+	return domain.Movement{At: when, StockKey: domain.StockKey{Location: location}, PortionIDs: ids, Change: grams(float64(len(ids))), Cause: domain.Prepared, PrepSessionID: ps, Slot: s}
 }
 
 // ate is the Portion `portion` filling `s` eaten from `location` at `when`.
 func ate(when time.Time, location domain.StorageLocation, portion int64, s domain.Slot) domain.Movement {
-	return domain.Movement{At: when, Key: domain.StockKey{Location: location}, PortionIDs: []int64{portion}, Change: -grams(1), Cause: domain.PortionEaten, Slot: s}
+	return domain.Movement{At: when, StockKey: domain.StockKey{Location: location}, PortionIDs: []int64{portion}, Change: -grams(1), Cause: domain.PortionEaten, Slot: s}
 }
 
 // A Prep Session uses up each Ingredient once: the Stock Items outside the freezer, the
@@ -127,7 +127,7 @@ func TestAPrepSessionUsesUpItsIngredients(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			plan := domain.Plan{PrepSessions: tt.sessions}
-			walked, _ := domain.NewLedger(tt.ledger).UpToNow(plan, nil, nil, domain.DefaultSlotTimes, at(6, "12:00"), at(6, "21:00"))
+			walked, _ := domain.NewLedger(tt.ledger).MovementsUpTo(plan, nil, nil, domain.DefaultSlotTimes, at(6, "12:00"), at(6, "21:00"))
 			var got []domain.Movement
 			for _, m := range walked {
 				if m.Cause == domain.UsedUp {
@@ -151,7 +151,7 @@ func TestAWalkCrossesTheDayTimesOfDayChange(t *testing.T) {
 		session(2, seventh, plainRice, 100, planned(21, domain.Fridge, nil)),
 	}}
 	got, _ := domain.NewLedger([]domain.Movement{holds(plainRice, domain.Pantry, 800)}).
-		UpToNow(plan, nil, nil, change, at(6, "13:05"), at(7, "14:00"))
+		MovementsUpTo(plan, nil, nil, change, at(6, "13:05"), at(7, "14:00"))
 	want := []domain.Movement{
 		usedUp(at(7, "13:30"), key(plainRice, domain.Pantry), 100, 2, seventh),
 		prepared(at(7, "13:30"), domain.Fridge, 2, seventh, 21),
@@ -169,7 +169,7 @@ func TestAPrepSessionPreparesItsPortions(t *testing.T) {
 		planned(21, domain.Fridge, &lunch), planned(22, domain.Fridge, ptr(slot(8, domain.Lunch))), planned(23, domain.Freezer, nil),
 	}}}}
 	got, made := domain.NewLedger([]domain.Movement{holds(plainRice, domain.Pantry, 800)}).
-		UpToNow(plan, nil, nil, domain.DefaultSlotTimes, at(6, "12:00"), at(6, "13:00"))
+		MovementsUpTo(plan, nil, nil, domain.DefaultSlotTimes, at(6, "12:00"), at(6, "13:00"))
 	noon := at(6, "13:00")
 	want := []domain.Movement{
 		usedUp(noon, key(plainRice, domain.Pantry), 375, 2, lunch),
@@ -192,13 +192,13 @@ func TestAPrepSessionPreparesItsPortions(t *testing.T) {
 // arrival, used up, prepared, eaten, each dated at its time or the latest Movement's.
 func TestTheWalkRecordsWhatThePlanAssumed(t *testing.T) {
 	breakfast, lunch, snack := slot(6, domain.Breakfast), slot(6, domain.Lunch), slot(6, domain.Snack)
-	lasagne := domain.Movement{At: at(5, "10:00"), Key: domain.StockKey{Location: domain.Freezer}, PortionIDs: []int64{7}, Change: grams(1), Cause: domain.Added}
+	lasagne := domain.Movement{At: at(5, "10:00"), StockKey: domain.StockKey{Location: domain.Freezer}, PortionIDs: []int64{7}, Change: grams(1), Cause: domain.Added}
 	yogurtAtBreakfast := domain.Plan{PrepSessions: []domain.PrepSession{session(4, breakfast, plainYogurt, 150, planned(41, domain.Fridge, &breakfast))}}
 	delivery := func(when time.Time) []domain.Arrival {
-		return []domain.Arrival{{At: when, Put: []domain.PutAwayLine{{Ingredient: plainYogurt, Quantity: grams(150), Location: domain.Fridge}}}}
+		return []domain.Arrival{{At: when, PutAwayLines: []domain.PutAwayLine{{Ingredient: plainYogurt, Quantity: grams(150), Location: domain.Fridge}}}}
 	}
 	delivered := func(when time.Time) domain.Movement {
-		return domain.Movement{At: when, Key: key(plainYogurt, domain.Fridge), Change: grams(150), Cause: domain.Delivered}
+		return domain.Movement{At: when, StockKey: key(plainYogurt, domain.Fridge), Change: grams(150), Cause: domain.Delivered}
 	}
 	riceAt := func(id int64, s domain.Slot) domain.PrepSession {
 		return session(id, s, plainRice, 100, planned(id*10, domain.Fridge, &s))
@@ -220,14 +220,14 @@ func TestTheWalkRecordsWhatThePlanAssumed(t *testing.T) {
 	}{
 		{
 			name:   "a kept Portion eaten from where the kitchen holds it",
-			ledger: []domain.Movement{lasagne, {At: at(5, "12:00"), Key: domain.StockKey{Location: domain.Freezer}, To: domain.Fridge, PortionIDs: []int64{7}, Change: grams(1), Cause: domain.Moved}},
+			ledger: []domain.Movement{lasagne, {At: at(5, "12:00"), StockKey: domain.StockKey{Location: domain.Freezer}, To: domain.Fridge, PortionIDs: []int64{7}, Change: grams(1), Cause: domain.Moved}},
 			plan:   domain.Plan{UnslottedPortions: []domain.UnslottedPortion{{PortionID: 7, Slot: snack}}},
 			from:   at(6, "16:00"), to: at(6, "17:00"),
 			want: []domain.Movement{ate(at(6, "17:00"), domain.Fridge, 7, snack)},
 		},
 		{
 			name:   "a Portion the kitchen doesn't hold is not eaten",
-			ledger: []domain.Movement{lasagne, {At: at(5, "12:00"), Key: domain.StockKey{Location: domain.Freezer}, PortionIDs: []int64{7}, Change: -grams(1), Cause: domain.Counted, Believed: grams(1)}},
+			ledger: []domain.Movement{lasagne, {At: at(5, "12:00"), StockKey: domain.StockKey{Location: domain.Freezer}, PortionIDs: []int64{7}, Change: -grams(1), Cause: domain.Counted, Believed: grams(1)}},
 			plan:   domain.Plan{UnslottedPortions: []domain.UnslottedPortion{{PortionID: 7, Slot: snack}}},
 			from:   at(6, "16:00"), to: at(6, "17:00"),
 		},
@@ -255,7 +255,7 @@ func TestTheWalkRecordsWhatThePlanAssumed(t *testing.T) {
 		},
 		{
 			name:   "dated at the latest Movement when that is later",
-			ledger: []domain.Movement{{At: at(6, "13:30"), Key: key(plainRice, domain.Pantry), Change: grams(400), Cause: domain.Counted, Stated: grams(400)}},
+			ledger: []domain.Movement{{At: at(6, "13:30"), StockKey: key(plainRice, domain.Pantry), Change: grams(400), Cause: domain.Counted, Stated: grams(400)}},
 			plan:   domain.Plan{PrepSessions: []domain.PrepSession{riceAt(1, lunch)}},
 			from:   at(6, "12:00"), to: at(6, "13:05"),
 			want: cooked(at(6, "13:30"), 1, lunch),
@@ -278,7 +278,7 @@ func TestTheWalkRecordsWhatThePlanAssumed(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, _ := domain.NewLedger(tt.ledger).UpToNow(tt.plan, nil, tt.arrivals, domain.DefaultSlotTimes, tt.from, tt.to)
+			got, _ := domain.NewLedger(tt.ledger).MovementsUpTo(tt.plan, nil, tt.arrivals, domain.DefaultSlotTimes, tt.from, tt.to)
 			if !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("the walk\n%+v, want\n%+v", got, tt.want)
 			}
@@ -337,7 +337,7 @@ func TestThePortionFillingASlot(t *testing.T) {
 			{PortionID: domain.PlannedID(61), Slot: slot(7, domain.Dinner)}, // of another Cycle's Prep Session
 		},
 	}
-	madeFrom := map[int64]int64{51: 101, 61: 102}
+	portionIDByPlannedID := map[int64]int64{51: 101, 61: 102}
 	tests := []struct {
 		name string
 		at   domain.Slot
@@ -352,17 +352,17 @@ func TestThePortionFillingASlot(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, ok := plan.Filling(tt.at, madeFrom)
+			got, ok := plan.FillingPortionID(tt.at, portionIDByPlannedID)
 			if got != tt.want || ok != tt.ok {
-				t.Errorf("Filling(%s) = %d, %v, want %d, %v", tt.at, got, ok, tt.want, tt.ok)
+				t.Errorf("FillingPortionID(%s) = %d, %v, want %d, %v", tt.at, got, ok, tt.want, tt.ok)
 			}
 		})
 	}
 }
 
-// The Slot each Portion fills is the one Filling finds it in: a Planned Portion once
-// prepared, a kept Portion, and the earliest for one two Plans put in two Slots. One not
-// prepared yet fills none.
+// The Slot each Portion fills is the one FillingPortionID finds it in: a Planned Portion
+// once prepared, a kept Portion, and the earliest for one two Plans put in two Slots. One
+// not prepared yet fills none.
 func TestTheSlotEachPortionFills(t *testing.T) {
 	plan := domain.Plan{
 		PrepSessions: []domain.PrepSession{{ID: 5, Slot: slot(6, domain.Dinner), Ingredient: &plainRice, Quantity: grams(100), Portions: []domain.PlannedPortion{
@@ -373,10 +373,10 @@ func TestTheSlotEachPortionFills(t *testing.T) {
 			{PortionID: 7, Slot: slot(7, domain.Lunch)}, // the upcoming Cycle's Plan, placing it again
 		},
 	}
-	got := plan.Filled(map[int64]int64{51: 101}, domain.DefaultSlotTimes, at(1, "00:00"))
+	got := plan.NextSlotByPortionID(map[int64]int64{51: 101}, domain.DefaultSlotTimes, at(1, "00:00"))
 	want := map[int64]domain.Slot{101: slot(6, domain.Dinner), 7: slot(7, domain.Lunch)}
 	if !maps.EqualFunc(got, want, domain.Slot.Equal) {
-		t.Errorf("Filled() = %v, want %v", got, want)
+		t.Errorf("NextSlotByPortionID() = %v, want %v", got, want)
 	}
 }
 
@@ -388,10 +388,10 @@ func TestTheSlotAPortionFillsAfterAPassedOne(t *testing.T) {
 		{PortionID: 7, Slot: slot(8, domain.Lunch)},  // the next Cycle's, placing it again
 		{PortionID: 8, Slot: slot(5, domain.Lunch)},  // in a passed Slot only
 	}}
-	got := plan.Filled(nil, domain.DefaultSlotTimes, at(6, "10:00"))
+	got := plan.NextSlotByPortionID(nil, domain.DefaultSlotTimes, at(6, "10:00"))
 	want := map[int64]domain.Slot{7: slot(8, domain.Lunch)}
 	if !maps.EqualFunc(got, want, domain.Slot.Equal) {
-		t.Errorf("Filled() = %v, want %v", got, want)
+		t.Errorf("NextSlotByPortionID() = %v, want %v", got, want)
 	}
 }
 
@@ -421,7 +421,7 @@ func TestASlotPassesBetween(t *testing.T) {
 // thawed is what the evening at `when` thawed of `k` into the fridge, `quantity`, for the
 // Prep Session `ps` at `s`.
 func thawed(when time.Time, k domain.StockKey, quantity float64, ps int64, s domain.Slot) domain.Movement {
-	return domain.Movement{At: when, Key: k, To: domain.Fridge, Change: grams(quantity), Cause: domain.Thawed, PrepSessionID: ps, Slot: s}
+	return domain.Movement{At: when, StockKey: k, To: domain.Fridge, Change: grams(quantity), Cause: domain.Thawed, PrepSessionID: ps, Slot: s}
 }
 
 // The evening before a day of the Plan, after that dinner's own Movements, thaws into the
@@ -431,13 +431,13 @@ func thawed(when time.Time, k domain.StockKey, quantity float64, ps int64, s dom
 // not thawed.
 func TestTheEveningBeforeThaws(t *testing.T) {
 	tonight, dinner, lunch := at(6, "20:00"), slot(6, domain.Dinner), slot(7, domain.Lunch)
-	lasagne := domain.Movement{At: at(5, "10:00"), Key: domain.StockKey{Location: domain.Freezer}, PortionIDs: []int64{7}, Change: grams(1), Cause: domain.Added}
-	chili := domain.Movement{At: at(5, "10:00"), Key: domain.StockKey{Location: domain.Fridge}, PortionIDs: []int64{8}, Change: grams(1), Cause: domain.Added}
+	lasagne := domain.Movement{At: at(5, "10:00"), StockKey: domain.StockKey{Location: domain.Freezer}, PortionIDs: []int64{7}, Change: grams(1), Cause: domain.Added}
+	chili := domain.Movement{At: at(5, "10:00"), StockKey: domain.StockKey{Location: domain.Fridge}, PortionIDs: []int64{8}, Change: grams(1), Cause: domain.Added}
 	cooks := func(ing domain.Ingredient) domain.Plan {
 		return domain.Plan{PrepSessions: []domain.PrepSession{session(3, lunch, ing, 300, planned(31, domain.Fridge, &lunch))}}
 	}
 	delivery := func(ordered bool) []domain.Arrival {
-		return []domain.Arrival{{At: at(7, "10:00"), Ordered: ordered, Put: []domain.PutAwayLine{
+		return []domain.Arrival{{At: at(7, "10:00"), Ordered: ordered, PutAwayLines: []domain.PutAwayLine{
 			{Ingredient: breast, Quantity: grams(200), Location: domain.Fridge},
 			{Ingredient: breast, Quantity: grams(100), Location: domain.Freezer},
 		}}}
@@ -491,7 +491,7 @@ func TestTheEveningBeforeThaws(t *testing.T) {
 			plan:   domain.Plan{UnslottedPortions: []domain.UnslottedPortion{{PortionID: 8, Slot: dinner}, {PortionID: 7, Slot: lunch}}},
 			want: []domain.Movement{
 				ate(tonight, domain.Fridge, 8, dinner),
-				{At: tonight, Key: domain.StockKey{Location: domain.Freezer}, To: domain.Fridge, PortionIDs: []int64{7}, Change: grams(1), Cause: domain.Thawed, Slot: lunch},
+				{At: tonight, StockKey: domain.StockKey{Location: domain.Freezer}, To: domain.Fridge, PortionIDs: []int64{7}, Change: grams(1), Cause: domain.Thawed, Slot: lunch},
 			},
 		},
 		{
@@ -502,12 +502,12 @@ func TestTheEveningBeforeThaws(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, _ := domain.NewLedger(tt.ledger).UpToNow(tt.plan, nil, tt.arrivals, domain.DefaultSlotTimes, at(6, "19:00"), at(6, "21:00"))
+			got, _ := domain.NewLedger(tt.ledger).MovementsUpTo(tt.plan, nil, tt.arrivals, domain.DefaultSlotTimes, at(6, "19:00"), at(6, "21:00"))
 			if !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("the walk\n%+v, want\n%+v", got, tt.want)
 			}
 			after := domain.NewLedger(append(slices.Clone(tt.ledger), got...))
-			if again, _ := after.UpToNow(tt.plan, nil, tt.arrivals, domain.DefaultSlotTimes, at(6, "21:00"), at(6, "22:00")); len(again) != 0 {
+			if again, _ := after.MovementsUpTo(tt.plan, nil, tt.arrivals, domain.DefaultSlotTimes, at(6, "21:00"), at(6, "22:00")); len(again) != 0 {
 				t.Errorf("an hour later the walk wrote %+v, want nothing", again)
 			}
 		})

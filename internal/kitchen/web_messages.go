@@ -157,12 +157,12 @@ var causeNames = map[domain.Cause]web.Message{
 func CauseName(ctx context.Context, c domain.Cause) string { return web.T(ctx, causeNames[c]) }
 
 // causeText tells the cause of `m` as a Movement of the Stock Item in `location`.
-func causeText(ctx context.Context, m domain.StockMovement, location domain.StorageLocation) string {
+func causeText(ctx context.Context, m domain.MovementAndHeld, location domain.StorageLocation) string {
 	switch {
 	case m.Cause != domain.Moved:
 		return CauseName(ctx, m.Cause)
 	case m.To == location:
-		return web.T(ctx, movedFromLocations[m.Key.Location])
+		return web.T(ctx, movedFromLocations[m.StockKey.Location])
 	}
 	return web.T(ctx, movedToLocations[m.To])
 }

@@ -25,8 +25,8 @@ type Filled struct {
 }
 
 // Session is a Prep Session at a Slot Today shows, with where each of its Ingredients
-// would be taken from, by Ingredient id (domain.Walked.TakesFrom): nil once its Slot's
-// time has passed, as it took them.
+// would be taken from, by Ingredient id (domain.Walk.TakesFrom): nil once its Slot's time
+// has passed, as it took them.
 type Session struct {
 	domain.PrepSession
 	TakesFrom map[int64][]domain.StorageLocation
@@ -56,7 +56,7 @@ func (s *Service) PlanAt(ctx context.Context, now time.Time, slots []domain.Slot
 	}
 	forecast := t.forecast()
 	plan, w := forecast.Plan(), forecast.Through(through)
-	held, eaten := k.Ledger.PortionsAt(now), k.Ledger.Eaten()
+	held, eaten := k.Ledger.PortionLocationsAt(now), k.Ledger.EatenPortionIDs()
 	for i := range out {
 		f := &out[i]
 		fill(f, plan, k.Portions)
@@ -70,7 +70,7 @@ func (s *Service) PlanAt(ctx context.Context, now time.Time, slots []domain.Slot
 			}
 			f.Sessions = append(f.Sessions, session)
 		}
-		id, ok := plan.Filling(f.Slot, k.MadeFrom)
+		id, ok := plan.FillingPortionID(f.Slot, k.PortionIDByPlannedID)
 		if !ok {
 			continue // nothing fills it, or not prepared yet
 		}

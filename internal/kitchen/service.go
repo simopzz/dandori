@@ -77,8 +77,8 @@ func (s *Service) Contents(ctx context.Context, now time.Time) (Contents, error)
 			return err
 		}
 		l := domain.NewLedger(movements)
-		c.Portions = domain.PortionLots(portions, l.PortionsAt(now))
-		items := l.At(now)
+		c.Portions = domain.PortionLots(portions, l.PortionLocationsAt(now))
+		items := l.StockItemsAt(now)
 		for _, location := range domain.StorageLocations {
 			for _, ing := range ings {
 				item := items[domain.StockKey{IngredientID: ing.ID, Location: location}]
@@ -96,7 +96,7 @@ func (s *Service) Contents(ctx context.Context, now time.Time) (Contents, error)
 type StockItemMovements struct {
 	Ingredient domain.Ingredient
 	Location   domain.StorageLocation
-	Movements  []domain.StockMovement
+	Movements  []domain.MovementAndHeld
 }
 
 // StockItemMovements is the Stock Item of the Ingredient `id` in `location` with its
@@ -148,12 +148,12 @@ func (s *Service) Holding(ctx context.Context, now time.Time, id int64) (holding
 
 // loadHolding is the Holding of the Ingredient `id`, or nil if there is none, as a
 // Movement written at `now` would find it in `l`.
-func loadHolding(ctx context.Context, q db.Querier, l domain.Ledger, now time.Time, id int64) (*Holding, error) {
+func loadHolding(ctx context.Context, q db.Querier, l domain.KitchenLedger, now time.Time, id int64) (*Holding, error) {
 	ing, ok, err := ingredients.LoadIngredient(ctx, q, id)
 	if err != nil || !ok {
 		return nil, err
 	}
-	return &Holding{Ingredient: ing, Held: l.HeldAt(l.WriteAt(now), id)}, nil
+	return &Holding{Ingredient: ing, Held: l.IngredientHeldAt(l.WriteAt(now), id)}, nil
 }
 
 // Countable is the signed-in User's Ingredients a search for `query` finds, Staples left
@@ -194,7 +194,7 @@ type Recorded struct {
 // Ingredient. Counting a Staple is ErrStaple, with what was read.
 func (s *Service) Count(ctx context.Context, now time.Time, id int64, location domain.StorageLocation, stated, note string) (rec *Recorded, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		return ledger.WriteIngredient(ctx, tx, id, now.Location(), func(l domain.Ledger) ([]domain.Movement, error) {
+		return ledger.WriteIngredient(ctx, tx, id, now.Location(), func(l domain.KitchenLedger) ([]domain.Movement, error) {
 			holding, err := loadHolding(ctx, tx, l, now, id)
 			if err != nil || holding == nil {
 				return nil, err
@@ -224,12 +224,12 @@ func (s *Service) AddPortions(ctx context.Context, now time.Time, typed map[stri
 		return p, problems, nil
 	}
 	err := db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		return ledger.Write(ctx, tx, now.Location(), func(l domain.Ledger) ([]domain.Movement, error) {
+		return ledger.Write(ctx, tx, now.Location(), func(l domain.KitchenLedger) ([]domain.Movement, error) {
 			portions, err := ledger.LoadPortions(ctx, tx)
 			if err != nil {
 				return nil, err
 			}
-			lot := domain.LotLike(portions, l.PortionsAt(l.WriteAt(now)), domain.Portion{Name: p.Name, Nutrition: p.Nutrition}, p.Location)
+			lot := domain.LotLike(portions, l.PortionLocationsAt(l.WriteAt(now)), domain.Portion{Name: p.Name, Nutrition: p.Nutrition}, p.Location)
 			if problem := lot.CheckFits(p.HowMany); problem != "" {
 				problems["how_many"] = problem
 				return nil, nil
@@ -246,12 +246,12 @@ func (s *Service) AddPortions(ctx context.Context, now time.Time, typed map[stri
 
 // loadLot is the Portion Lot `key` names, as a Movement written at `now` would find it in
 // `l`, with the signed-in User's Portions; or nil if they have no such Portion.
-func loadLot(ctx context.Context, q db.Querier, l domain.Ledger, now time.Time, key domain.LotKey) (*domain.PortionLot, []domain.Portion, error) {
+func loadLot(ctx context.Context, q db.Querier, l domain.KitchenLedger, now time.Time, key domain.LotKey) (*domain.PortionLot, []domain.Portion, error) {
 	portions, err := ledger.LoadPortions(ctx, q)
 	if err != nil {
 		return nil, nil, err
 	}
-	lot, ok := domain.LotOf(portions, l.PortionsAt(l.WriteAt(now)), key)
+	lot, ok := domain.LotOf(portions, l.PortionLocationsAt(l.WriteAt(now)), key)
 	if !ok {
 		return nil, nil, nil
 	}
@@ -275,7 +275,7 @@ func (s *Service) PortionLot(ctx context.Context, now time.Time, key domain.LotK
 // LotMovements is a Portion Lot with its Movements, newest first.
 type LotMovements struct {
 	Lot       domain.PortionLot
-	Movements []domain.StockMovement
+	Movements []domain.MovementAndHeld
 }
 
 // LotMovements is the Portion Lot `key` names with its Movements, or nil if the signed-in
@@ -311,9 +311,9 @@ type RecordedPortions struct {
 // writeLot holds the kitchen, reads the Portion Lot `key` names, and has `write` fill in
 // the Movement to record of it, if any: one that lists no Portion records nothing. It is
 // nil if the signed-in User has no such Portion.
-func (s *Service) writeLot(ctx context.Context, now time.Time, key domain.LotKey, write func(pgx.Tx, domain.Ledger, []domain.Portion, *RecordedPortions) error) (rec *RecordedPortions, err error) {
+func (s *Service) writeLot(ctx context.Context, now time.Time, key domain.LotKey, write func(pgx.Tx, domain.KitchenLedger, []domain.Portion, *RecordedPortions) error) (rec *RecordedPortions, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		return ledger.Write(ctx, tx, now.Location(), func(l domain.Ledger) ([]domain.Movement, error) {
+		return ledger.Write(ctx, tx, now.Location(), func(l domain.KitchenLedger) ([]domain.Movement, error) {
 			lot, portions, err := loadLot(ctx, tx, l, now, key)
 			if err != nil || lot == nil {
 				return nil, err
@@ -334,7 +334,7 @@ func (s *Service) writeLot(ctx context.Context, now time.Time, key domain.LotKey
 // first, then the one with the latest Slot. A Count of nothing where nothing is held, as
 // from a form another write has overtaken, lists no Portion, so records nothing.
 func (s *Service) CountPortions(ctx context.Context, now time.Time, key domain.LotKey, stated, note string) (*RecordedPortions, error) {
-	return s.writeLot(ctx, now, key, func(tx pgx.Tx, l domain.Ledger, _ []domain.Portion, rec *RecordedPortions) (err error) {
+	return s.writeLot(ctx, now, key, func(tx pgx.Tx, l domain.KitchenLedger, _ []domain.Portion, rec *RecordedPortions) (err error) {
 		q, problems := domain.ParsePortionCount(key.Location, stated)
 		if rec.Problems = problems; len(problems) > 0 {
 			return nil
@@ -356,15 +356,16 @@ func (s *Service) CountPortions(ctx context.Context, now time.Time, key domain.L
 
 // MovePortions records at `now` a move of some of the Portion Lot `key` names to another
 // Storage Location, of what the User typed, as domain.ParseMove reads it, once the
-// kitchen is held; one domain.Ledger.MovePortions refuses is a problem of its quantity.
+// kitchen is held; one domain.KitchenLedger.MovePortions refuses is a problem of
+// its quantity.
 func (s *Service) MovePortions(ctx context.Context, now time.Time, key domain.LotKey, to domain.StorageLocation, moved, note string) (*RecordedPortions, error) {
-	return s.writeLot(ctx, now, key, func(_ pgx.Tx, l domain.Ledger, portions []domain.Portion, rec *RecordedPortions) error {
+	return s.writeLot(ctx, now, key, func(_ pgx.Tx, l domain.KitchenLedger, portions []domain.Portion, rec *RecordedPortions) error {
 		q, problems := domain.ParseMove(domain.PortionUnit, key.Location, to, moved)
 		if rec.Problems = problems; len(problems) > 0 {
 			return nil
 		}
 		like := domain.Portion{Name: rec.Lot.Name, Nutrition: rec.Lot.Nutrition}
-		target := domain.LotLike(portions, l.PortionsAt(l.WriteAt(now)), like, to)
+		target := domain.LotLike(portions, l.PortionLocationsAt(l.WriteAt(now)), like, to)
 		var problem domain.Problem
 		if rec.Movement, problem = l.MovePortions(now, rec.Lot, target, q, strings.TrimSpace(note)); problem != "" {
 			rec.Problems["quantity"] = problem
@@ -380,7 +381,7 @@ func (s *Service) MovePortions(ctx context.Context, now time.Time, key domain.Lo
 // nil if the signed-in User has no such Ingredient.
 func (s *Service) Move(ctx context.Context, now time.Time, id int64, from, to domain.StorageLocation, moved, note string) (rec *Recorded, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		return ledger.WriteIngredient(ctx, tx, id, now.Location(), func(l domain.Ledger) ([]domain.Movement, error) {
+		return ledger.WriteIngredient(ctx, tx, id, now.Location(), func(l domain.KitchenLedger) ([]domain.Movement, error) {
 			holding, err := loadHolding(ctx, tx, l, now, id)
 			if err != nil || holding == nil {
 				return nil, err

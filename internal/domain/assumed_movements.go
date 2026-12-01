@@ -32,7 +32,7 @@ func AssumedMovementsByDay(ms []Movement) []AssumedMovementsDay {
 		}
 		key := AssumedMovementsAtSlot{Slot: m.Slot, AreThaws: m.Cause == Thawed}
 		if key.AreThaws {
-			key.Slot = ThawEvening(m.Slot.On)
+			key.Slot = ThawSlot(m.Slot.On)
 		}
 		i := slices.IndexFunc(rows, func(r AssumedMovementsAtSlot) bool { return r.Slot.Equal(key.Slot) && r.AreThaws == key.AreThaws })
 		if i < 0 {

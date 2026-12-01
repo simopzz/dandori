@@ -28,8 +28,8 @@ func TestEveryCauseIsTold(t *testing.T) {
 					if from == to {
 						continue
 					}
-					m := domain.StockMovement{Movement: domain.Movement{
-						Cause: cause, To: to, Key: domain.StockKey{Location: from},
+					m := domain.MovementAndHeld{Movement: domain.Movement{
+						Cause: cause, To: to, StockKey: domain.StockKey{Location: from},
 					}}
 					for _, location := range []domain.StorageLocation{from, to} {
 						if causeText(ctx, m, location) == "" {
