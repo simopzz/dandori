@@ -630,7 +630,7 @@ func averages(p Proposal) templ.Component {
 			templ_7745c5c3_Var29 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		if judged := domain.Judged(p.Verdict.Days); len(judged) > 0 {
+		if judged := domain.JudgedDays(p.Verdict.Days); len(judged) > 0 {
 			avg := domain.Average(judged)
 			templ_7745c5c3_Err = web.RowsHead(web.T(ctx, msgAverage)).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
@@ -703,7 +703,7 @@ func figureHeads(t domain.Targets) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		for _, target := range domain.Aimed {
+		for _, target := range domain.TargetKinds {
 			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "<span><span>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -740,7 +740,7 @@ func figureHeads(t domain.Targets) templ.Component {
 
 // figureLine is `n`'s values of what the Targets aim at, whole, a column each, named for
 // a screen reader, those missed marked worth weighing, under or over, if `missed` says.
-func figureLine(n domain.PortionNutrition, missed func(domain.Target) (bool, bool)) templ.Component {
+func figureLine(n domain.NutritionWithFloors, missed func(domain.TargetKind) (bool, bool)) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -773,7 +773,7 @@ func figureLine(n domain.PortionNutrition, missed func(domain.Target) (bool, boo
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			for _, target := range domain.Aimed {
+			for _, target := range domain.TargetKinds {
 				a, floor := n.Of(target)
 				a.Value = math.Round(a.Value)
 				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "<span><span class=\"sr-only\">")
@@ -926,11 +926,11 @@ func changedRow(ds []proposalDay) templ.Component {
 
 // changedRange is the days from `first` to `last` as dayRange reads them: one when they
 // are the same.
-func changedRange(first, last time.Time) []domain.Day {
+func changedRange(first, last time.Time) []domain.PlanDay {
 	if first.Equal(last) {
-		return []domain.Day{{On: first}}
+		return []domain.PlanDay{{On: first}}
 	}
-	return []domain.Day{{On: first}, {On: last}}
+	return []domain.PlanDay{{On: first}, {On: last}}
 }
 
 // changedDays are the `first` and `last` of `ds`, in order, marked changed, `ok` false
@@ -1924,7 +1924,7 @@ func earlierNotes(notes []string) templ.Component {
 // daysBefore are the days before a Plan Proposal, `trailing`, folded into one Group: how
 // many an approved Plan covered and how many none did; opened, each covered day with its
 // figures, and the days no Plan covered collapsed into ranges.
-func daysBefore(trailing []domain.Day) templ.Component {
+func daysBefore(trailing []domain.PlanDay) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -1983,7 +1983,7 @@ func daysBefore(trailing []domain.Day) templ.Component {
 								}()
 							}
 							ctx = templ.InitializeContext(ctx)
-							if r[0].Filled == 0 {
+							if r[0].FilledSlots == 0 {
 								templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 55, "<span class=\"row-title\">")
 								if templ_7745c5c3_Err != nil {
 									return templ_7745c5c3_Err
@@ -2085,10 +2085,10 @@ func text(s string) templ.Component {
 
 // beforeLine says how many of the days before an approved Plan covered, and how many none
 // did, leaving out a count of none.
-func beforeLine(ctx context.Context, trailing []domain.Day) string {
+func beforeLine(ctx context.Context, trailing []domain.PlanDay) string {
 	planned := 0
 	for _, d := range trailing {
-		if d.Filled > 0 {
+		if d.FilledSlots > 0 {
 			planned++
 		}
 	}
@@ -2104,20 +2104,20 @@ func beforeLine(ctx context.Context, trailing []domain.Day) string {
 
 // dayRuns are `days` split into runs: each day a Plan covered alone, and the days in a
 // row no Plan covered together.
-func dayRuns(days []domain.Day) [][]domain.Day {
-	var runs [][]domain.Day
+func dayRuns(days []domain.PlanDay) [][]domain.PlanDay {
+	var runs [][]domain.PlanDay
 	for i, d := range days {
-		if n := len(runs); n > 0 && d.Filled == 0 && days[i-1].Filled == 0 {
+		if n := len(runs); n > 0 && d.FilledSlots == 0 && days[i-1].FilledSlots == 0 {
 			runs[n-1] = append(runs[n-1], d)
 		} else {
-			runs = append(runs, []domain.Day{d})
+			runs = append(runs, []domain.PlanDay{d})
 		}
 	}
 	return runs
 }
 
 // dayRange is the days `r`, as their first and last, or the one day.
-func dayRange(ctx context.Context, r []domain.Day) string {
+func dayRange(ctx context.Context, r []domain.PlanDay) string {
 	if len(r) == 1 {
 		return web.ShortDate(ctx, r[0].On)
 	}
@@ -2127,7 +2127,7 @@ func dayRange(ctx context.Context, r []domain.Day) string {
 // proposalDay is a day a Plan Proposal plans: its nutrition, whether partly, its Slots
 // filled and its Prep Sessions.
 type proposalDay struct {
-	domain.Day
+	domain.PlanDay
 	planDay
 }
 
@@ -2141,13 +2141,13 @@ func proposalDays(c domain.Cycle, p Proposal) []proposalDay {
 	}
 	out := make([]proposalDay, len(p.Verdict.Days))
 	for i, d := range p.Verdict.Days {
-		out[i] = proposalDay{Day: d, planDay: byDay[d.On]}
+		out[i] = proposalDay{PlanDay: d, planDay: byDay[d.On]}
 	}
 	if len(p.Plan.FreezerSplits) == 0 && !p.SplitsChanged {
 		return out
 	}
 	if len(out) == 0 || !out[0].On.Equal(c.Delivery.On) {
-		out = append([]proposalDay{{Day: domain.Day{On: c.Delivery.On}, planDay: planDay{on: c.Delivery.On}}}, out...)
+		out = append([]proposalDay{{PlanDay: domain.PlanDay{On: c.Delivery.On}, planDay: planDay{on: c.Delivery.On}}}, out...)
 	}
 	out[0].splits, out[0].changedSplits, out[0].splitsChanged = p.Plan.FreezerSplits, p.ChangedSplits, p.SplitsChanged
 	out[0].changed = out[0].changed || p.SplitsChanged
@@ -2168,7 +2168,7 @@ func firstFilled(ds []proposalDay) proposalDay {
 // plannedFrom is the Slot `d` is planned from, its first filled, and whether that is `d`
 // being planned only partly: a Plan fills every Slot from its first on.
 func (d proposalDay) plannedFrom() (domain.SlotKind, bool) {
-	if !d.Partly || len(d.filled) == 0 {
+	if !d.PartlyPlanned || len(d.filled) == 0 {
 		return "", false
 	}
 	return d.filled[0].kind, true
@@ -2222,7 +2222,7 @@ func dayLine(t domain.Targets, d proposalDay) templ.Component {
 			}
 		}
 		if len(d.filled) > 0 {
-			templ_7745c5c3_Err = figureLine(d.Nutrition, dayMissed(t, d.Day)).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = figureLine(d.Nutrition, dayMissed(t, d.PlanDay)).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

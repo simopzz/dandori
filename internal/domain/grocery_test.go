@@ -9,8 +9,8 @@ import (
 
 // onion and salt are Ingredients to shop for: one counted in pieces, one a Staple.
 var (
-	onion = domain.Ingredient{ID: 11, Name: "onion", Unit: domain.Pieces, Usual: domain.Pantry}
-	salt  = domain.Ingredient{ID: 12, Name: "salt", Unit: domain.Grams, Usual: domain.Pantry, Staple: true}
+	onion = domain.Ingredient{ID: 11, Name: "onion", Unit: domain.Pieces, UsualLocation: domain.Pantry}
+	salt  = domain.Ingredient{ID: 12, Name: "salt", Unit: domain.Grams, UsualLocation: domain.Pantry, Staple: true}
 )
 
 // The Grocery List of a Plan against the Kitchen Forecast is, per Ingredient, what its

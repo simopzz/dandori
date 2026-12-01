@@ -85,12 +85,12 @@ func PutAway(lines []GroceryLine, splits []FreezerSplit) []PutAwayLine {
 				frozen += s.Quantity
 			}
 		}
-		if l.Ingredient.Usual == Freezer {
+		if l.Ingredient.UsualLocation == Freezer {
 			frozen = l.Quantity
 		}
 		frozen = min(frozen, l.Quantity)
 		if rest := l.Quantity - frozen; rest > 0 {
-			put = append(put, PutAwayLine{l.Ingredient, rest, l.Ingredient.Usual})
+			put = append(put, PutAwayLine{l.Ingredient, rest, l.Ingredient.UsualLocation})
 		}
 		if frozen > 0 {
 			put = append(put, PutAwayLine{l.Ingredient, frozen, Freezer})

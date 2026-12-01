@@ -31,7 +31,7 @@ func TestRecipeNutritionPerPortionIsDerivedFromItsIngredients(t *testing.T) {
 	// 600 g chicken + 30 ml oil + 3 eggs + 240 g rice, over three Portions: kcal
 	// 660+246+210+840 = 1956 → 652; protein 138+0+18.9+18 = 174.9 → 58; carbs
 	// 0+0+1.2+187.2 = 188.4 → 63; fat 9+27.3+14.4+2.16 = 52.86 → 18.
-	r := domain.Recipe{Portions: 3, Ingredients: []domain.RecipeIngredient{
+	r := domain.Recipe{PortionsAsWritten: 3, Ingredients: []domain.RecipeIngredient{
 		{Ingredient: chicken, Quantity: grams(600)},
 		{Ingredient: oil, Quantity: grams(30)},
 		{Ingredient: egg, Quantity: grams(3)},
@@ -66,7 +66,7 @@ func TestRecipeNutritionPerPortionIsAFloorWhenAValueIsUnknown(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := domain.Recipe{Portions: 1, Ingredients: tt.ingredients}.NutritionPerPortion()
+			got := domain.Recipe{PortionsAsWritten: 1, Ingredients: tt.ingredients}.NutritionPerPortion()
 			if got.Fibre != tt.want || got.FibreFloor != tt.floor {
 				t.Errorf("fibre = %+v, floor %v; want %+v, floor %v", got.Fibre, got.FibreFloor, tt.want, tt.floor)
 			}
@@ -76,7 +76,7 @@ func TestRecipeNutritionPerPortionIsAFloorWhenAValueIsUnknown(t *testing.T) {
 
 // Fibre and sugar are each their own floor.
 func TestRecipeNutritionPerPortionFloorsFibreAndSugarApart(t *testing.T) {
-	got := domain.Recipe{Portions: 1, Ingredients: []domain.RecipeIngredient{
+	got := domain.Recipe{PortionsAsWritten: 1, Ingredients: []domain.RecipeIngredient{
 		{Ingredient: egg, Quantity: grams(2)}, {Ingredient: rice, Quantity: grams(100)},
 	}}.NutritionPerPortion()
 	if got.FibreFloor || !got.SugarFloor {
@@ -87,7 +87,7 @@ func TestRecipeNutritionPerPortionFloorsFibreAndSugarApart(t *testing.T) {
 func TestRecipeValidation(t *testing.T) {
 	valid := func() domain.Recipe {
 		return domain.Recipe{
-			Name: "Chicken and rice", Portions: 3, ActiveMinutes: 20, TotalMinutes: 40,
+			Name: "Chicken and rice", PortionsAsWritten: 3, ActiveMinutes: 20, TotalMinutes: 40,
 			SlotKinds: []domain.SlotKind{domain.Dinner},
 			Ingredients: []domain.RecipeIngredient{
 				{Ingredient: chicken, Quantity: grams(600)},
@@ -109,7 +109,7 @@ func TestRecipeValidation(t *testing.T) {
 		{name: "no name", change: func(r *domain.Recipe) { r.Name = "  " }, want: problems{"name": domain.Required}},
 		{name: "no Ingredient", change: func(r *domain.Recipe) { r.Ingredients = nil }, want: problems{"ingredients": domain.Required}},
 		{name: "no kind of Slot", change: func(r *domain.Recipe) { r.SlotKinds = nil }, want: problems{"slots": domain.Required}},
-		{name: "no Portion as written", change: func(r *domain.Recipe) { r.Portions = 0 }, want: problems{"portions": domain.NotWhole}},
+		{name: "no Portion as written", change: func(r *domain.Recipe) { r.PortionsAsWritten = 0 }, want: problems{"portions": domain.NotWhole}},
 		{name: "total minutes of 0", change: func(r *domain.Recipe) { r.TotalMinutes, r.ActiveMinutes = 0, 0 }, want: problems{"total": domain.NotAboveZero}},
 		{name: "active minutes above total", change: func(r *domain.Recipe) { r.ActiveMinutes = 41 }, want: problems{"active": domain.AboveTotal}},
 		{name: "a quantity of 0", change: func(r *domain.Recipe) { r.Ingredients[1].Quantity = 0 }, rows: map[int]problems{1: {"quantity": domain.NotAboveZero}}},
@@ -123,7 +123,7 @@ func TestRecipeValidation(t *testing.T) {
 			r.Ingredients[1].Ingredient = large
 		}, rows: map[int]problems{1: {"name": domain.ListedTwice}}},
 		{name: "a new Ingredient missing what it needs", change: func(r *domain.Recipe) {
-			r.Ingredients[0].Ingredient = domain.Ingredient{Name: "tofu", Unit: domain.Grams, Usual: domain.Fridge}
+			r.Ingredients[0].Ingredient = domain.Ingredient{Name: "tofu", Unit: domain.Grams, UsualLocation: domain.Fridge}
 		}, rows: map[int]problems{0: {"kcal": domain.Required, "protein": domain.Required, "carbs": domain.Required, "fat": domain.Required}}},
 	}
 	for _, tt := range tests {

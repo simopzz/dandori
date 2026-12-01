@@ -158,9 +158,9 @@ func (h Handlers) asSaved(ctx context.Context) (f profileForms, err error) {
 	if err != nil {
 		return f, err
 	}
-	f.Times = shownTimes(ctx, p.SlotTimes.Now, wait)
+	f.Times = shownTimes(ctx, p.SlotTimes.After, wait)
 	f.Targets = shownTargets(p.Targets)
-	f.MealOut = MealOutForm{Values: ingredients.ValuesOf(p.MealOut)}
+	f.MealOut = MealOutForm{Values: ingredients.ValuesOf(p.MealOutEstimate)}
 	f.Foods.Exclusions, f.Foods.Allergies = p.Exclusions, p.Allergies
 	f.Appliances = p.Appliances
 	f.Brief, err = h.Service.Brief(ctx)

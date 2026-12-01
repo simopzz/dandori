@@ -41,7 +41,7 @@ func postedCountForm(r *http.Request, ing domain.Ingredient, problems map[string
 		Errs: map[string]string{}, Back: backOf(r.PostForm),
 	}
 	if _, refused := problems["location"]; refused {
-		f.Errs["location"], f.Location = web.T(ctx, msgChooseWhere), ing.Usual
+		f.Errs["location"], f.Location = web.T(ctx, msgChooseWhere), ing.UsualLocation
 	}
 	if problem, refused := problems["stated"]; refused {
 		f.Errs["stated"] = web.T(ctx, web.ProblemMessage(problem, problemMessages))

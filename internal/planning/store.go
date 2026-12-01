@@ -327,7 +327,7 @@ func scanProposal(row pgx.Row, zone *time.Location) (p domain.PlanProposal, err 
 		p.DecidedAt = *decided
 	}
 	p.FirstSlot.On = inZone(p.FirstSlot.On, zone)
-	for _, d := range [][]domain.Day{p.Verdict.TrailingDays, p.Verdict.Days} {
+	for _, d := range [][]domain.PlanDay{p.Verdict.TrailingDays, p.Verdict.Days} {
 		for i := range d {
 			d[i].On = inZone(d[i].On, zone)
 		}

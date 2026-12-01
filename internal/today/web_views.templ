@@ -259,7 +259,7 @@ templ startLine(s domain.Slot, ps domain.PrepSession) {
 // their Ingredients, each with where it is taken from, and a link to each Recipe. A Slot
 // with such a Prep Session and no Portion takes the Prep Session's name; a Slot with
 // neither is its kind and time.
-templ slotRow(f planning.Filled, times domain.Times) {
+templ slotRow(f planning.Filled, times domain.SlotTimesByDay) {
 	{{ when := web.Time(ctx, f.Slot.At(times)) }}
 	{{ cooked := recipesOf(f.Sessions) }}
 	if len(cooked) > 0 {

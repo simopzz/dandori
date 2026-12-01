@@ -138,9 +138,9 @@ func TestClosestIngredientFindsRealSlips(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.typed, func(t *testing.T) {
-			got, ok := domain.ClosestIngredient(tt.language, tt.typed, kitchenNames[tt.language])
+			got, ok := domain.ClosestIngredientName(tt.language, tt.typed, kitchenNames[tt.language])
 			if !ok || got != tt.want {
-				t.Errorf("ClosestIngredient(%q) = %q, %v; want %q", tt.typed, got, ok, tt.want)
+				t.Errorf("ClosestIngredientName(%q) = %q, %v; want %q", tt.typed, got, ok, tt.want)
 			}
 		})
 	}
@@ -165,9 +165,9 @@ func TestClosestIngredientsKnownLimits(t *testing.T) {
 		{domain.Italian, "gallette di riso", "gallette di mais"},
 	}
 	for _, tt := range suggestsAnotherFood {
-		got, ok := domain.ClosestIngredient(tt.language, tt.typed, without(kitchenNames[tt.language], tt.typed))
+		got, ok := domain.ClosestIngredientName(tt.language, tt.typed, without(kitchenNames[tt.language], tt.typed))
 		if !ok || got != tt.want {
-			t.Errorf("ClosestIngredient(%q) = %q, %v; want %q", tt.typed, got, ok, tt.want)
+			t.Errorf("ClosestIngredientName(%q) = %q, %v; want %q", tt.typed, got, ok, tt.want)
 		}
 	}
 	misses := []struct {
@@ -177,8 +177,8 @@ func TestClosestIngredientsKnownLimits(t *testing.T) {
 		{domain.Italian, "cuscus"}, {domain.Italian, "agglo"}, {domain.Italian, "te"},
 	}
 	for _, tt := range misses {
-		if got, ok := domain.ClosestIngredient(tt.language, tt.typed, kitchenNames[tt.language]); ok {
-			t.Errorf("ClosestIngredient(%q) = %q; this limit is gone, move it to the slips it finds", tt.typed, got)
+		if got, ok := domain.ClosestIngredientName(tt.language, tt.typed, kitchenNames[tt.language]); ok {
+			t.Errorf("ClosestIngredientName(%q) = %q; this limit is gone, move it to the slips it finds", tt.typed, got)
 		}
 	}
 }
@@ -207,7 +207,7 @@ func TestSlipsOfKitchenNames(t *testing.T) {
 				b := band(name)
 				total[b]++
 				slips++
-				if got, ok := domain.ClosestIngredient(l, typo, names); ok && got == name {
+				if got, ok := domain.ClosestIngredientName(l, typo, names); ok && got == name {
 					suggested[b]++
 				}
 				found := domain.SearchNames(typo, names)
@@ -237,7 +237,7 @@ func TestMostKitchenNamesSuggestNoOther(t *testing.T) {
 	for l, names := range kitchenNames {
 		suggesting := 0
 		for _, name := range names {
-			if _, ok := domain.ClosestIngredient(l, name, without(names, name)); ok {
+			if _, ok := domain.ClosestIngredientName(l, name, without(names, name)); ok {
 				suggesting++
 			}
 		}

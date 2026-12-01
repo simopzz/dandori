@@ -38,7 +38,7 @@ func New(pool *pgxpool.Pool, profile *profile.Service, ledger *ledger.Service, p
 // Day is what Today shows at a moment.
 type Day struct {
 	Slots domain.DaySlots
-	Times domain.Times
+	Times domain.SlotTimesByDay
 	// Filled are Slots.First, then each of Slots.Later, as the Plan fills them.
 	Filled []planning.Filled
 	// Beat is when the scheduler last brought the kitchen up to now; Beaten is false

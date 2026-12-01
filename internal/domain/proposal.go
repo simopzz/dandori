@@ -50,7 +50,7 @@ func ApprovedPlan(approved []PlanProposal) Plan {
 // first, leave in place as far as `c` lasts: Until the next Cycle's Delivery arrives. Its
 // freezer splits are those of the last one approved before its Delivery arrived, which it
 // is put away by (Delivery.SetsSplits).
-func (c Cycle) Plan(approved []PlanProposal, times Times) Plan {
+func (c Cycle) Plan(approved []PlanProposal, times SlotTimesByDay) Plan {
 	var plan Plan
 	for _, p := range approved {
 		splits := plan.FreezerSplits

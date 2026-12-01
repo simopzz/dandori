@@ -1395,7 +1395,7 @@ func checkPage(now time.Time, c domain.Cycle, contents kitchen.Contents, refusal
 }
 
 // kcalProtein is `n`'s calories and protein, whole, as a Slot's row shows them.
-func kcalProtein(n domain.PortionNutrition) templ.Component {
+func kcalProtein(n domain.NutritionWithFloors) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -1688,7 +1688,7 @@ type filledSlot struct {
 	kind      domain.SlotKind
 	name      string
 	size      float64
-	nutrition domain.PortionNutrition
+	nutrition domain.NutritionWithFloors
 	from      *domain.PrepSession
 	location  domain.StorageLocation
 	changed   bool
@@ -1733,7 +1733,7 @@ func days(c domain.Cycle, p Proposal) []planDay {
 			for _, kept := range p.Plan.UnslottedPortions {
 				if kept.Slot.Equal(at) {
 					portion := p.Kept[kept.PortionID]
-					d.filled = append(d.filled, filledSlot{kind: k, name: portion.Name, nutrition: domain.PortionNutrition{Nutrition: portion.Nutrition}, changed: changed})
+					d.filled = append(d.filled, filledSlot{kind: k, name: portion.Name, nutrition: domain.NutritionWithFloors{Nutrition: portion.Nutrition}, changed: changed})
 				}
 			}
 			d.changed = d.changed || changed || slices.Contains(d.changedSessions, true)
@@ -2137,7 +2137,7 @@ func dropStep(c domain.Cycle, back templ.SafeURL) templ.Component {
 
 // bounds are what `t` allows a day of `target`, as a column's head shows them: calories'
 // range, a floor as ≥ and a ceiling as ≤, each said in words to a screen reader.
-func bounds(t domain.Targets, target domain.Target) templ.Component {
+func bounds(t domain.Targets, target domain.TargetKind) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -2328,7 +2328,7 @@ func worthWeighing(under bool) templ.Component {
 }
 
 // targetMessages head the day table's column of each Target, and name it in a line.
-var targetMessages = map[domain.Target]struct{ head, word web.Message }{
+var targetMessages = map[domain.TargetKind]struct{ head, word web.Message }{
 	domain.TargetKcal:    {msgCalories, msgCaloriesWord},
 	domain.TargetProtein: {msgProtein, msgProteinWord},
 	domain.TargetFibre:   {msgFibre, msgFibreWord},

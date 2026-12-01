@@ -28,7 +28,7 @@ type Plan struct {
 // before `p` ends: its Prep Sessions after `until` go, its Portions eaten after `until`
 // carry over without a Slot, and those without a Slot it put in Slots after `until` stay
 // without one. `p` is left as it was.
-func (p Plan) Until(until time.Time, times Times) Plan {
+func (p Plan) Until(until time.Time, times SlotTimesByDay) Plan {
 	after := func(s Slot) bool { return s.At(times).After(until) }
 	cut := Plan{FreezerSplits: p.FreezerSplits}
 	for _, ps := range p.PrepSessions {
@@ -166,7 +166,7 @@ func (ps PrepSession) Ingredients() []RecipeIngredient {
 	}
 	out := make([]RecipeIngredient, len(ps.Recipe.Ingredients))
 	for i, ri := range ps.Recipe.Ingredients {
-		out[i] = scaled(ri.Ingredient, ri.Quantity.Number()*n/float64(ps.Recipe.Portions)*ps.Size)
+		out[i] = scaled(ri.Ingredient, ri.Quantity.Number()*n/float64(ps.Recipe.PortionsAsWritten)*ps.Size)
 	}
 	return out
 }
@@ -181,7 +181,7 @@ func scaled(ing Ingredient, v float64) RecipeIngredient {
 
 // Start is when to begin preparing `ps` for its Slot by `times`, its Recipe's total
 // minutes before, and false for one without a Recipe, set out at its Slot.
-func (ps PrepSession) Start(times Times) (time.Time, bool) {
+func (ps PrepSession) Start(times SlotTimesByDay) (time.Time, bool) {
 	if ps.Recipe == nil {
 		return time.Time{}, false
 	}
@@ -190,18 +190,18 @@ func (ps PrepSession) Start(times Times) (time.Time, bool) {
 
 // Preparing is whether `ps` is being prepared at `now` by `times`: from its Start until
 // its Slot's time.
-func (ps PrepSession) Preparing(now time.Time, times Times) bool {
+func (ps PrepSession) Preparing(now time.Time, times SlotTimesByDay) bool {
 	start, ok := ps.Start(times)
 	return ok && !now.Before(start) && now.Before(ps.Slot.At(times))
 }
 
 // NutritionPerPortion is one of `ps`'s Portions' nutritional values: its Recipe's Portion
 // as written scaled by its size, or its Ingredient at its quantity.
-func (ps PrepSession) NutritionPerPortion() PortionNutrition {
+func (ps PrepSession) NutritionPerPortion() NutritionWithFloors {
 	if ps.Recipe == nil {
 		return perPortion([]RecipeIngredient{{Ingredient: *ps.Ingredient, Quantity: ps.Quantity}}, 1)
 	}
-	return perPortion(ps.Recipe.Ingredients, float64(ps.Recipe.Portions)/ps.Size)
+	return perPortion(ps.Recipe.Ingredients, float64(ps.Recipe.PortionsAsWritten)/ps.Size)
 }
 
 // Unreadable is why `p` can't be read as a Plan, one line each: a Portion size outside
@@ -296,7 +296,7 @@ func (r Rule) BlocksApproval() bool {
 
 // StartsInThePast is the violation of a Plan whose `first` Slot has passed at `now`, its
 // time of day by `times` reached, or none.
-func StartsInThePast(first Slot, times Times, now time.Time) []Violation {
+func StartsInThePast(first Slot, times SlotTimesByDay, now time.Time) []Violation {
 	if first.At(times).After(now) {
 		return nil
 	}
@@ -392,7 +392,7 @@ func (p Plan) FillingPortionID(s Slot, portionIDByPlannedID map[int64]int64) (po
 // NextSlotByPortionID is the Slot after `now` by `times` each Portion fills in `p`, by
 // its id, as FillingPortionID finds it with `portionIDByPlannedID`: the earliest, for one
 // filling more than one.
-func (p Plan) NextSlotByPortionID(portionIDByPlannedID map[int64]int64, times Times, now time.Time) map[int64]Slot {
+func (p Plan) NextSlotByPortionID(portionIDByPlannedID map[int64]int64, times SlotTimesByDay, now time.Time) map[int64]Slot {
 	filled := map[int64]Slot{}
 	for _, slot := range p.PlannedSlots() {
 		if !slot.Slot.At(times).After(now) {

@@ -11,7 +11,7 @@ import (
 
 // chili is a Recipe written for 4 Portions: 400 g of mince and 2 onions, 300 kcal and 25
 // g protein a Portion, its fibre unknown in the mince.
-var chili = domain.Recipe{ID: 7, Name: "Chili", Portions: 4, Ingredients: []domain.RecipeIngredient{
+var chili = domain.Recipe{ID: 7, Name: "Chili", PortionsAsWritten: 4, Ingredients: []domain.RecipeIngredient{
 	{Ingredient: domain.Ingredient{Name: "beef mince", Unit: domain.Grams, Nutrition: nutrition(250, 20, 0, 18, domain.Unknown, domain.Known(0))}, Quantity: grams(400)},
 	{Ingredient: domain.Ingredient{Name: "onion", Unit: domain.Pieces, Nutrition: nutrition(100, 10, 10, 2, domain.Known(3), domain.Known(4))}, Quantity: grams(2)},
 }}
@@ -256,5 +256,31 @@ func TestAPlanUntilTheNextDeliveryArrives(t *testing.T) {
 	}
 	if plan.PrepSessions[0].Portions[1].Slot == nil {
 		t.Error("cutting a Plan changed the Plan cut")
+	}
+}
+
+// A Prep Session of a Recipe starts its Recipe's total minutes before its Slot, and is
+// being prepared from then until its Slot's time; one without a Recipe has no start.
+func TestAPrepSessionIsPreparedFromItsStartToItsSlot(t *testing.T) {
+	bowl := riceBowl
+	bowl.TotalMinutes = 25
+	cooked := domain.PrepSession{Slot: slot(6, domain.Lunch), Recipe: &bowl, Size: 1}
+	if start, ok := cooked.Start(domain.DefaultSlotTimes); !ok || !start.Equal(at(6, "12:35")) {
+		t.Errorf("a 25-minute Recipe for a 1 pm lunch starts at %v (%v), want 12:35", start, ok)
+	}
+	for _, tt := range []struct {
+		at   string
+		want bool
+	}{{"12:34", false}, {"12:35", true}, {"12:59", true}, {"13:00", false}} {
+		if got := cooked.Preparing(at(6, tt.at), domain.DefaultSlotTimes); got != tt.want {
+			t.Errorf("preparing at %s = %v, want %v", tt.at, got, tt.want)
+		}
+	}
+	setOut := session(1, slot(6, domain.Lunch), plainYogurt, 150)
+	if _, ok := setOut.Start(domain.DefaultSlotTimes); ok {
+		t.Error("a Prep Session without a Recipe has a start")
+	}
+	if setOut.Preparing(at(6, "12:59"), domain.DefaultSlotTimes) {
+		t.Error("a Prep Session without a Recipe is being prepared")
 	}
 }

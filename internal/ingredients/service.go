@@ -267,7 +267,7 @@ func (s *Service) Suggest(ctx context.Context, l domain.Language, name string) (
 // closeTo is the name of the one of `known` that `name` is close to without being the
 // same food, or "" if there is none.
 func closeTo(l domain.Language, name string, known []domain.Ingredient) string {
-	closest, ok := domain.ClosestIngredient(l, name, names(known))
+	closest, ok := domain.ClosestIngredientName(l, name, names(known))
 	if !ok || domain.NormaliseIngredientName(l, closest) == domain.NormaliseIngredientName(l, name) {
 		return ""
 	}

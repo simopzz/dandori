@@ -201,8 +201,8 @@ func (s *Service) PlanningOf(ctx context.Context, c domain.Cycle, now time.Time)
 		first := own[0].FirstSlot
 		proposal := &Proposal{PlanProposal: own[len(own)-1], Kept: keptOf(plan.UnslottedPortions, named)}
 		proposal.Plan = plan
-		planned := plan.Eaten(named)
-		_, proposal.Verdict.Days = domain.PlanDays(before.Eaten(named), planned, first, lastDay(planned, first.On))
+		planned := plan.SlotNutrition(named)
+		_, proposal.Verdict.Days = domain.PlanDays(before.SlotNutrition(named), planned, first, lastDay(planned, first.On))
 		p.Plan = proposal
 	}
 	return p, nil
@@ -245,11 +245,11 @@ func (s *Service) RecipeDraft(ctx context.Context, id int64) (rec domain.Recipe,
 
 // lastDay is the last day `planned` puts a Portion in a Slot on, `first` when none
 // is later.
-func lastDay(planned []domain.Eaten, first time.Time) time.Time {
+func lastDay(planned []domain.SlotNutrition, first time.Time) time.Time {
 	last := first
 	for _, e := range planned {
-		if e.At.On.After(last) {
-			last = e.At.On
+		if e.Slot.On.After(last) {
+			last = e.Slot.On
 		}
 	}
 	return last

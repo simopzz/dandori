@@ -63,7 +63,7 @@ type proposedIngredient struct {
 func (p unresolvedRecipe) recipe(l domain.Language, known []domain.Ingredient) (rec domain.Recipe, problems map[string]string) {
 	problems = map[string]string{}
 	rec = domain.Recipe{
-		Name: strings.TrimSpace(p.Name), Portions: p.Portions,
+		Name: strings.TrimSpace(p.Name), PortionsAsWritten: p.Portions,
 		ActiveMinutes: p.ActiveMinutes, TotalMinutes: p.TotalMinutes,
 		SlotKinds: p.SlotKinds, Appliances: p.Appliances, Steps: nonBlank(p.Steps),
 	}
@@ -92,7 +92,7 @@ func (p unresolvedRecipe) recipe(l domain.Language, known []domain.Ingredient) (
 			unresolved[i] = true
 			ing = domain.Ingredient{Name: strings.TrimSpace(pi.Name), Unit: pi.Unit}
 		case !isKnown:
-			ing = domain.Ingredient{Name: strings.TrimSpace(pi.Name), Unit: pi.Unit, Usual: pi.New.Usual, UseFromFrozen: pi.New.UseFromFrozen, Staple: pi.New.Staple}
+			ing = domain.Ingredient{Name: strings.TrimSpace(pi.Name), Unit: pi.Unit, UsualLocation: pi.New.Usual, UseFromFrozen: pi.New.UseFromFrozen, Staple: pi.New.Staple}
 			ing.Nutrition = domain.Nutrition{
 				Kcal: amount(problems, at+".new.kcal", pi.New.Kcal), Protein: amount(problems, at+".new.protein_g", pi.New.Protein),
 				Carbs: amount(problems, at+".new.carbs_g", pi.New.Carbs), Fat: amount(problems, at+".new.fat_g", pi.New.Fat),

@@ -127,7 +127,7 @@ templ pastFold(p Proposal, past []proposalDay) {
 				for _, d := range past {
 					@web.Row() {
 						<span class="row-title">{ web.ShortDate(ctx, d.On) }</span>
-						@figureLine(d.Nutrition, dayMissed(p.Targets, d.Day))
+						@figureLine(d.Nutrition, dayMissed(p.Targets, d.PlanDay))
 					}
 				}
 			}

@@ -29,7 +29,7 @@ func saveIngredient(ctx context.Context, q db.Querier, ing domain.Ingredient, no
 		ON CONFLICT (user_id, normalised_name) DO NOTHING
 		RETURNING id`,
 		ing.Name, normalised, string(ing.Unit), n.Kcal.Value, n.Protein.Value, n.Carbs.Value, n.Fat.Value,
-		nullable(n.Fibre), nullable(n.Sugar), string(ing.Usual), useFromFrozen(ing), ing.Staple).Scan(&id)
+		nullable(n.Fibre), nullable(n.Sugar), string(ing.UsualLocation), useFromFrozen(ing), ing.Staple).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return 0, false, nil
 	}
@@ -77,7 +77,7 @@ func scanIngredient(row pgx.Row) (domain.Ingredient, error) {
 		fibre, sugar              *float64
 	)
 	err := row.Scan(&ing.ID, &ing.Name, &unit, &kcal, &protein, &carbs, &fat, &fibre, &sugar, &usual, &useFromFrozen, &ing.Staple)
-	ing.Unit, ing.Usual = domain.Unit(unit), domain.StorageLocation(usual)
+	ing.Unit, ing.UsualLocation = domain.Unit(unit), domain.StorageLocation(usual)
 	ing.UseFromFrozen = useFromFrozen != nil && *useFromFrozen
 	ing.Nutrition = domain.Nutrition{
 		Kcal: domain.Known(kcal), Protein: domain.Known(protein), Carbs: domain.Known(carbs), Fat: domain.Known(fat),
@@ -111,14 +111,14 @@ func updateIngredient(ctx context.Context, q db.Querier, id int64, ing domain.In
 			fat = $8, fibre = $9, sugar = $10, storage_location = $11, use_from_frozen = $12, staple = $13
 		WHERE id = $1`,
 		id, ing.Name, normalised, string(ing.Unit), n.Kcal.Value, n.Protein.Value, n.Carbs.Value, n.Fat.Value,
-		nullable(n.Fibre), nullable(n.Sugar), string(ing.Usual), useFromFrozen(ing), ing.Staple)
+		nullable(n.Fibre), nullable(n.Sugar), string(ing.UsualLocation), useFromFrozen(ing), ing.Staple)
 	return err
 }
 
 // useFromFrozen is the stored value: null unless the Ingredient is usually kept in
 // the freezer.
 func useFromFrozen(ing domain.Ingredient) *bool {
-	if ing.Usual != domain.Freezer {
+	if ing.UsualLocation != domain.Freezer {
 		return nil
 	}
 	return &ing.UseFromFrozen

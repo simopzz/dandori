@@ -15,7 +15,7 @@ type KitchenNow struct {
 	PortionIDByPlannedID map[int64]int64
 	Portions             []Portion
 	Ingredients          []Ingredient
-	Times                Times
+	Times                SlotTimesByDay
 	Cycles               []PlannedCycle
 }
 
@@ -154,7 +154,7 @@ type Walk struct {
 	lists    map[int64][]GroceryLine
 	portions []Portion
 	known    []Ingredient
-	times    Times
+	times    SlotTimesByDay
 }
 
 // Thaws are the Thaws on the evening of `day`, at its dinner's time, recorded already or

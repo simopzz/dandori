@@ -48,14 +48,14 @@ type happening struct {
 // used up, prepared, eaten, and at dinner's time of day the thaw for the next day of `p`
 // (thaw). An arrival after `to` doesn't happen: an evening's thaw counts it held. Each
 // Movement is dated at its time, or the latest Movement's if that is later (WriteAt).
-func (l KitchenLedger) MovementsUpTo(p Plan, portionIDByPlannedID map[int64]int64, arrivals []Arrival, times Times, from, to time.Time) (written []Movement, made []Portion) {
+func (l KitchenLedger) MovementsUpTo(p Plan, portionIDByPlannedID map[int64]int64, arrivals []Arrival, times SlotTimesByDay, from, to time.Time) (written []Movement, made []Portion) {
 	w := l.walk(p, portionIDByPlannedID, arrivals, times, from, to)
 	return w.Written, w.Made
 }
 
 // walk is MovementsUpTo, with the KitchenLedger it leaves and where each Prep Session it
 // walks takes its Ingredients from (TakesFrom), by the Prep Session's id.
-func (l KitchenLedger) walk(p Plan, portionIDByPlannedID map[int64]int64, arrivals []Arrival, times Times, from, to time.Time) (w Walk) {
+func (l KitchenLedger) walk(p Plan, portionIDByPlannedID map[int64]int64, arrivals []Arrival, times SlotTimesByDay, from, to time.Time) (w Walk) {
 	w.takes = map[int64]map[int64][]StorageLocation{}
 	in := func(s Slot) bool { t := s.At(times); return t.After(from) && !t.After(to) }
 	var happenings []happening
@@ -134,7 +134,7 @@ func (l KitchenLedger) walk(p Plan, portionIDByPlannedID map[int64]int64, arriva
 // `arrivals` still to come, Ordered and due before the day's first Slot, held where it is
 // put away, and every frozen Portion filling one of its Slots. A freezer split of an
 // Ingredient not used from frozen isn't held: there is no evening left to thaw it.
-func (l KitchenLedger) thaw(now time.Time, p Plan, day time.Time, arrivals []Arrival, prepared map[int64]int64, times Times) []Movement {
+func (l KitchenLedger) thaw(now time.Time, p Plan, day time.Time, arrivals []Arrival, prepared map[int64]int64, times SlotTimesByDay) []Movement {
 	at := l.WriteAt(now)
 	var sessions []PrepSession
 	var slots []Slot

@@ -324,7 +324,7 @@ templ checkPage(now time.Time, c domain.Cycle, contents kitchen.Contents, refusa
 }
 
 // kcalProtein is `n`'s calories and protein, whole, as a Slot's row shows them.
-templ kcalProtein(n domain.PortionNutrition) {
+templ kcalProtein(n domain.NutritionWithFloors) {
 	{{ kcal, _ := n.Of(domain.TargetKcal) }}
 	{{ protein, floor := n.Of(domain.TargetProtein) }}
 	{{ kcal.Value, protein.Value = math.Round(kcal.Value), math.Round(protein.Value) }}
@@ -404,7 +404,7 @@ type filledSlot struct {
 	kind      domain.SlotKind
 	name      string
 	size      float64
-	nutrition domain.PortionNutrition
+	nutrition domain.NutritionWithFloors
 	from      *domain.PrepSession
 	location  domain.StorageLocation
 	changed   bool
@@ -449,7 +449,7 @@ func days(c domain.Cycle, p Proposal) []planDay {
 			for _, kept := range p.Plan.UnslottedPortions {
 				if kept.Slot.Equal(at) {
 					portion := p.Kept[kept.PortionID]
-					d.filled = append(d.filled, filledSlot{kind: k, name: portion.Name, nutrition: domain.PortionNutrition{Nutrition: portion.Nutrition}, changed: changed})
+					d.filled = append(d.filled, filledSlot{kind: k, name: portion.Name, nutrition: domain.NutritionWithFloors{Nutrition: portion.Nutrition}, changed: changed})
 				}
 			}
 			d.changed = d.changed || changed || slices.Contains(d.changedSessions, true)
@@ -519,7 +519,7 @@ templ dropStep(c domain.Cycle, back templ.SafeURL) {
 
 // bounds are what `t` allows a day of `target`, as a column's head shows them: calories'
 // range, a floor as ≥ and a ceiling as ≤, each said in words to a screen reader.
-templ bounds(t domain.Targets, target domain.Target) {
+templ bounds(t domain.Targets, target domain.TargetKind) {
 	switch target {
 		case domain.TargetKcal:
 			{{ lo, hi := t.Bounds(target) }}
@@ -551,7 +551,7 @@ templ worthWeighing(under bool) {
 }
 
 // targetMessages head the day table's column of each Target, and name it in a line.
-var targetMessages = map[domain.Target]struct{ head, word web.Message }{
+var targetMessages = map[domain.TargetKind]struct{ head, word web.Message }{
 	domain.TargetKcal:    {msgCalories, msgCaloriesWord},
 	domain.TargetProtein: {msgProtein, msgProteinWord},
 	domain.TargetFibre:   {msgFibre, msgFibreWord},

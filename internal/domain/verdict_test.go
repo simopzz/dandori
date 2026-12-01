@@ -17,9 +17,9 @@ import (
 // fridge (id 4), none with a Slot.
 var (
 	fridayCycle = domain.Cycle{Delivery: domain.Delivery{On: day(5), From: 18 * 60, To: 20 * 60}, Ends: day(6)}
-	plainRice   = domain.Ingredient{ID: 1, Name: "rice", Unit: domain.Grams, Usual: domain.Pantry, Nutrition: nutrition(350, 7, 78, 1, domain.Unknown, domain.Unknown)}
-	plainYogurt = domain.Ingredient{ID: 2, Name: "yogurt", Unit: domain.Grams, Usual: domain.Fridge, Nutrition: nutrition(60, 10, 4, 0, domain.Unknown, domain.Unknown)}
-	riceBowl    = domain.Recipe{ID: 1, Name: "Rice bowl", Portions: 2, SlotKinds: []domain.SlotKind{domain.Lunch, domain.Dinner},
+	plainRice   = domain.Ingredient{ID: 1, Name: "rice", Unit: domain.Grams, UsualLocation: domain.Pantry, Nutrition: nutrition(350, 7, 78, 1, domain.Unknown, domain.Unknown)}
+	plainYogurt = domain.Ingredient{ID: 2, Name: "yogurt", Unit: domain.Grams, UsualLocation: domain.Fridge, Nutrition: nutrition(60, 10, 4, 0, domain.Unknown, domain.Unknown)}
+	riceBowl    = domain.Recipe{ID: 1, Name: "Rice bowl", PortionsAsWritten: 2, SlotKinds: []domain.SlotKind{domain.Lunch, domain.Dinner},
 		Appliances: []domain.ApplianceKind{domain.Hob, domain.Microwave}, Ingredients: []domain.RecipeIngredient{{Ingredient: plainRice, Quantity: grams(200)}}}
 	kitchenLots = []domain.PortionLot{
 		{Name: "lasagne", Location: domain.Freezer, Nutrition: nutrition(620, 32, 60, 25, domain.Known(4), domain.Known(8)), IDs: []int64{1, 2, 3}},
@@ -35,7 +35,7 @@ type judging struct {
 	profile domain.Profile
 	current domain.Plan
 	stock   map[domain.StockKey]domain.Quantity
-	earlier []domain.Eaten
+	earlier []domain.SlotNutrition
 	now     time.Time
 }
 
@@ -65,7 +65,7 @@ func friday() judging {
 		},
 		from: slot(6, domain.Breakfast),
 		profile: domain.Profile{
-			SlotTimes:  domain.TimesChange{Now: domain.DefaultSlotTimes},
+			SlotTimes:  domain.SlotTimesChange{After: domain.DefaultSlotTimes},
 			Targets:    domain.Targets{Kcal: 2200, Protein: 130, Fibre: 30, Sugar: 50, Tolerance: 8},
 			Appliances: domain.Appliances{domain.Hob: "", domain.Microwave: ""},
 		},
@@ -200,7 +200,7 @@ func TestJudgeGivesTheHardRulesADraftBreaks(t *testing.T) {
 // it plans only from lunch on is partly planned, eating what they put at its breakfast.
 func TestJudgeGivesADraftsDaysAndTheSevenBefore(t *testing.T) {
 	n := values(500, 30, g(5), g(5), false, false)
-	earlier := []domain.Eaten{{At: slot(5, domain.Dinner), Nutrition: n}, {At: slot(6, domain.Breakfast), Nutrition: n}}
+	earlier := []domain.SlotNutrition{{Slot: slot(5, domain.Dinner), Nutrition: n}, {Slot: slot(6, domain.Breakfast), Nutrition: n}}
 	tests := []struct {
 		name     string
 		change   func(*judging)
@@ -223,7 +223,7 @@ func TestJudgeGivesADraftsDaysAndTheSevenBefore(t *testing.T) {
 			v := j.judge()
 			var trailing []int
 			for _, d := range v.TrailingDays {
-				trailing = append(trailing, d.Filled)
+				trailing = append(trailing, d.FilledSlots)
 			}
 			if !slices.Equal(trailing, tt.trailing) || !v.TrailingDays[0].On.Equal(time.Date(2026, time.October, 30, 0, 0, 0, 0, rome)) {
 				t.Errorf("the seven days before filled %v from %v, want %v from Fri 30 Oct", trailing, v.TrailingDays[0].On, tt.trailing)
@@ -231,8 +231,8 @@ func TestJudgeGivesADraftsDaysAndTheSevenBefore(t *testing.T) {
 			if len(v.Days) != 1 || !v.Days[0].On.Equal(day(6)) {
 				t.Fatalf("Judge() planned %+v, want Friday alone", v.Days)
 			}
-			if d := v.Days[0]; d.Filled != tt.filled || d.Nutrition.Kcal.Value != tt.kcal || d.Partly != tt.partly {
-				t.Errorf("Friday filled %d with %v kcal, partly %v; want %d with %v, partly %v", d.Filled, d.Nutrition.Kcal.Value, d.Partly, tt.filled, tt.kcal, tt.partly)
+			if d := v.Days[0]; d.FilledSlots != tt.filled || d.Nutrition.Kcal.Value != tt.kcal || d.PartlyPlanned != tt.partly {
+				t.Errorf("Friday filled %d with %v kcal, partly %v; want %d with %v, partly %v", d.FilledSlots, d.Nutrition.Kcal.Value, d.PartlyPlanned, tt.filled, tt.kcal, tt.partly)
 			}
 		})
 	}

@@ -68,7 +68,7 @@ func blankForm(known []domain.Ingredient) RecipeForm {
 // formOf is the form to edit `rec` with, holding it as it is.
 func formOf(ctx context.Context, rec domain.Recipe, known []domain.Ingredient) RecipeForm {
 	f := RecipeForm{
-		ID: rec.ID, Name: rec.Name, Portions: strconv.Itoa(rec.Portions), Active: strconv.Itoa(rec.ActiveMinutes),
+		ID: rec.ID, Name: rec.Name, Portions: strconv.Itoa(rec.PortionsAsWritten), Active: strconv.Itoa(rec.ActiveMinutes),
 		Total: strconv.Itoa(rec.TotalMinutes), Appliances: domain.Codes(rec.Appliances), Steps: rec.Steps,
 		Slots: domain.Codes(rec.SlotKinds), Known: known, Errs: map[string]string{},
 	}
@@ -77,9 +77,9 @@ func formOf(ctx context.Context, rec domain.Recipe, known []domain.Ingredient) R
 			Name: ri.Ingredient.Name, Quantity: web.Number(ctx, ri.Quantity.Number()), Unit: string(ri.Ingredient.Unit),
 		}
 		if ri.Ingredient.IsNew() { // a Recipe Draft's new Ingredient, its proposed values shown to confirm
-			row.New, row.Usual, row.UseFromFrozen, row.Staple = true, string(ri.Ingredient.Usual), ri.Ingredient.UseFromFrozen, ri.Ingredient.Staple
+			row.New, row.Usual, row.UseFromFrozen, row.Staple = true, string(ri.Ingredient.UsualLocation), ri.Ingredient.UseFromFrozen, ri.Ingredient.Staple
 			row.Values = ingredients.ValuesOf(ri.Ingredient.Nutrition)
-			row.Suggested, _ = domain.ClosestIngredient(web.LanguageOf(ctx), ri.Ingredient.Name, namesOf(known))
+			row.Suggested, _ = domain.ClosestIngredientName(web.LanguageOf(ctx), ri.Ingredient.Name, namesOf(known))
 		} else if ri.Quantity == 0 { // a Recipe Draft's row known since in another unit
 			row.Quantity, row.UnitChanged = "", unitChanged(ctx, ri.Ingredient.Unit)
 		}
@@ -169,7 +169,7 @@ func readRow(ctx context.Context, form url.Values, i int, known map[string]domai
 		return ing, row, true
 	}
 	row.New, row.Confirming = true, seen != "true"
-	row.Suggested, _ = domain.ClosestIngredient(l, row.Name, names)
+	row.Suggested, _ = domain.ClosestIngredientName(l, row.Name, names)
 	row.Unit, row.Usual, row.Staple = in("unit"), in("usual"), in("staple") != ""
 	row.UseFromFrozen = in("use_from_frozen") != "" && row.Usual == string(domain.Freezer)
 	row.Values = map[string]string{}
@@ -178,7 +178,7 @@ func readRow(ctx context.Context, form url.Values, i int, known map[string]domai
 	}
 	nutrition, problems := domain.ParseNutrition(row.Values)
 	ing = domain.Ingredient{
-		Name: row.Name, Unit: domain.Unit(row.Unit), Usual: domain.StorageLocation(row.Usual), UseFromFrozen: row.UseFromFrozen, Staple: row.Staple,
+		Name: row.Name, Unit: domain.Unit(row.Unit), UsualLocation: domain.StorageLocation(row.Usual), UseFromFrozen: row.UseFromFrozen, Staple: row.Staple,
 		Nutrition: nutrition,
 	}
 	if !row.Confirming {
@@ -209,7 +209,7 @@ func readForm(ctx context.Context, form url.Values, id, draftID int64, known []d
 		}
 	}
 	var problem domain.Problem
-	rec.Portions, problem = domain.ParseHowMany(f.Portions)
+	rec.PortionsAsWritten, problem = domain.ParseHowMany(f.Portions)
 	refuse("portions", problem)
 	rec.ActiveMinutes, problem = domain.ParseMinutes(f.Active)
 	refuse("active", problem)

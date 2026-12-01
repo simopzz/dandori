@@ -1250,7 +1250,7 @@ func startLine(s domain.Slot, ps domain.PrepSession) templ.Component {
 // their Ingredients, each with where it is taken from, and a link to each Recipe. A Slot
 // with such a Prep Session and no Portion takes the Prep Session's name; a Slot with
 // neither is its kind and time.
-func slotRow(f planning.Filled, times domain.Times) templ.Component {
+func slotRow(f planning.Filled, times domain.SlotTimesByDay) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {

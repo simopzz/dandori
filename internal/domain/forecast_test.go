@@ -10,7 +10,7 @@ import (
 )
 
 // skyr is an Ingredient kept in the fridge, weighed to the tenth of a gram.
-var skyr = domain.Ingredient{ID: 4, Name: "skyr", Unit: domain.Grams, Usual: domain.Fridge}
+var skyr = domain.Ingredient{ID: 4, Name: "skyr", Unit: domain.Grams, UsualLocation: domain.Fridge}
 
 // plannedCycle is the Cycle `id` whose Delivery comes on the day of November `on` from
 // `from` to `to` o'clock, in `state`, lasting to the day `ends`, Until `until` when not

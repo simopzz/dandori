@@ -33,7 +33,7 @@ func loadLanguage(ctx context.Context, q db.Querier) (domain.Language, bool, err
 // LoadSlotTimes reads the signed-in User's times of day of each kind of Slot across their
 // last change: the defaults until they set theirs. It has no WHERE on purpose: run in
 // db.AsUser, row-level security leaves only their row.
-func LoadSlotTimes(ctx context.Context, q db.Querier) (domain.TimesChange, error) {
+func LoadSlotTimes(ctx context.Context, q db.Querier) (domain.SlotTimesChange, error) {
 	var now, was [4]pgtype.Time
 	var from pgtype.Date
 	err := q.QueryRow(ctx, `
@@ -41,9 +41,9 @@ func LoadSlotTimes(ctx context.Context, q db.Querier) (domain.TimesChange, error
 			was_breakfast_at, was_lunch_at, was_snack_at, was_dinner_at, times_from
 		FROM profile`).Scan(&now[0], &now[1], &now[2], &now[3], &was[0], &was[1], &was[2], &was[3], &from)
 	if err != nil {
-		return domain.TimesChange{}, err
+		return domain.SlotTimesChange{}, err
 	}
-	return domain.TimesChange{Was: slotTimes(was), Now: slotTimes(now), From: from.Time}, nil
+	return domain.SlotTimesChange{Before: slotTimes(was), After: slotTimes(now), From: from.Time}, nil
 }
 
 // slotTimes is `t`, the times of day as stored in the order of a day: the defaults
@@ -215,7 +215,7 @@ func loadFoodTerms(ctx context.Context, q db.Querier) (domain.FoodTerms, error) 
 	}
 	exclusions, allergies, err := loadFoods(ctx, q)
 	return domain.FoodTerms{
-		Ingredients: ings, Portions: portions, Recipes: recs, Drafts: drafts,
+		Ingredients: ings, Portions: portions, Recipes: recs, RecipeDrafts: drafts,
 		Exclusions: len(exclusions), Allergies: len(allergies),
 	}, err
 }

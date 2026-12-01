@@ -15,14 +15,14 @@ var aim = domain.Targets{Kcal: 2000, Protein: 100, Fibre: 30, Sugar: 50, Toleran
 
 // values are a Portion's or a day's `kcal`, `protein`, `fibre` and `sugar`, `fibre` and
 // `sugar` each unknown when nil, and only at least that much when floor says so.
-func values(kcal, protein float64, fibre, sugar *float64, fibreFloor, sugarFloor bool) domain.PortionNutrition {
+func values(kcal, protein float64, fibre, sugar *float64, fibreFloor, sugarFloor bool) domain.NutritionWithFloors {
 	amount := func(v *float64) domain.Amount {
 		if v == nil {
 			return domain.Unknown
 		}
 		return domain.Known(*v)
 	}
-	return domain.PortionNutrition{
+	return domain.NutritionWithFloors{
 		Nutrition:  domain.Nutrition{Kcal: domain.Known(kcal), Protein: domain.Known(protein), Fibre: amount(fibre), Sugar: amount(sugar)},
 		FibreFloor: fibreFloor, SugarFloor: sugarFloor,
 	}
@@ -45,14 +45,14 @@ func TestADaysNutritionIsTheSumOfItsPortions(t *testing.T) {
 		},
 		UnslottedPortions: []domain.UnslottedPortion{{PortionID: 9, Slot: slot(6, domain.Dinner)}},
 	}
-	days := domain.Days(plan.Eaten([]domain.Portion{soup}), day(4), day(6))
+	days := domain.Days(plan.SlotNutrition([]domain.Portion{soup}), day(4), day(6))
 	tests := []struct {
 		name   string
-		got    domain.Day
-		want   domain.PortionNutrition
+		got    domain.PlanDay
+		want   domain.NutritionWithFloors
 		filled int
 	}{
-		{"no Plan", days[0], domain.PortionNutrition{}, 0},
+		{"no Plan", days[0], domain.NutritionWithFloors{}, 0},
 		// Chili: 300 kcal, 25 g protein, at least 1 g fibre, 2 g sugar.
 		{"one Portion", days[1], values(300, 25, g(1), g(2), true, false), 1},
 		// Yogurt 90 kcal, 15 g protein, 0 g fibre, 6 g sugar; chili; soup, fibre unknown.
@@ -62,8 +62,8 @@ func TestADaysNutritionIsTheSumOfItsPortions(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			got := tt.got.Nutrition
 			got.Carbs, got.Fat = domain.Unknown, domain.Unknown // no Target aims at them
-			if got != tt.want || tt.got.Filled != tt.filled {
-				t.Errorf("day = %+v filled %d, want %+v filled %d", got, tt.got.Filled, tt.want, tt.filled)
+			if got != tt.want || tt.got.FilledSlots != tt.filled {
+				t.Errorf("day = %+v filled %d, want %+v filled %d", got, tt.got.FilledSlots, tt.want, tt.filled)
 			}
 		})
 	}
@@ -76,8 +76,8 @@ func TestADaysNutritionIsTheSumOfItsPortions(t *testing.T) {
 func TestAValueAgainstItsTarget(t *testing.T) {
 	tests := []struct {
 		name   string
-		target domain.Target
-		n      domain.PortionNutrition
+		target domain.TargetKind
+		n      domain.NutritionWithFloors
 		want   bool
 	}{
 		{"calories within the tolerance", domain.TargetKcal, values(2200, 0, nil, nil, false, false), false},
@@ -106,34 +106,34 @@ func TestAValueAgainstItsTarget(t *testing.T) {
 // The Targets' results over the planned days: the average against each Target, then each
 // day more than 25% off one in its direction, in whole percent, a day planned only partly
 // left out. None when no day is judged.
-func TestTheTargetsResults(t *testing.T) {
-	on := func(d int, n domain.PortionNutrition) domain.Day {
-		return domain.Day{On: day(d), Nutrition: n, Filled: 4}
+func TestTheTargetsMissedOverThePlannedDays(t *testing.T) {
+	on := func(d int, n domain.NutritionWithFloors) domain.PlanDay {
+		return domain.PlanDay{On: day(d), Nutrition: n, FilledSlots: 4}
 	}
 	ok := values(2000, 100, g(30), g(50), false, false)
 	tests := []struct {
 		name string
-		days []domain.Day
+		days []domain.PlanDay
 		want []domain.Miss
 	}{
 		{"no day judged", nil, nil},
-		{"every Target met", []domain.Day{on(5, ok), on(6, ok)}, nil},
-		{"protein averages over its floor", []domain.Day{on(5, values(2000, 96, g(30), g(50), false, false)), on(6, values(2000, 108, g(30), g(50), false, false))}, nil},
-		{"protein averages under its floor", []domain.Day{on(5, values(2000, 90, g(30), g(50), false, false)), on(6, values(2000, 105, g(30), g(50), false, false))}, []domain.Miss{
+		{"every Target met", []domain.PlanDay{on(5, ok), on(6, ok)}, nil},
+		{"protein averages over its floor", []domain.PlanDay{on(5, values(2000, 96, g(30), g(50), false, false)), on(6, values(2000, 108, g(30), g(50), false, false))}, nil},
+		{"protein averages under its floor", []domain.PlanDay{on(5, values(2000, 90, g(30), g(50), false, false)), on(6, values(2000, 105, g(30), g(50), false, false))}, []domain.Miss{
 			{Rule: domain.RuleTargetAverage, Target: domain.TargetProtein, Value: 98},
 		}},
-		{"a day 31% under calories", []domain.Day{on(5, values(1380, 100, g(30), g(50), false, false)), on(6, values(2500, 100, g(30), g(50), false, false))}, []domain.Miss{
+		{"a day 31% under calories", []domain.PlanDay{on(5, values(1380, 100, g(30), g(50), false, false)), on(6, values(2500, 100, g(30), g(50), false, false))}, []domain.Miss{
 			{Rule: domain.RuleDayOff, Target: domain.TargetKcal, On: day(5), Value: 31, Under: true},
 		}},
-		{"exactly 25% off is within the cap", []domain.Day{on(5, values(1500, 100, g(30), g(50), false, false)), on(6, values(2500, 100, g(30), g(50), false, false))}, nil},
-		{"a day over calories", []domain.Day{on(5, values(2600, 100, g(30), g(50), false, false)), on(6, values(1800, 100, g(30), g(50), false, false))}, []domain.Miss{
+		{"exactly 25% off is within the cap", []domain.PlanDay{on(5, values(1500, 100, g(30), g(50), false, false)), on(6, values(2500, 100, g(30), g(50), false, false))}, nil},
+		{"a day over calories", []domain.PlanDay{on(5, values(2600, 100, g(30), g(50), false, false)), on(6, values(1800, 100, g(30), g(50), false, false))}, []domain.Miss{
 			{Rule: domain.RuleDayOff, Target: domain.TargetKcal, On: day(5), Value: 30},
 		}},
-		{"a day planned only partly isn't judged", []domain.Day{{On: day(5), Nutrition: values(500, 20, g(5), g(5), false, false), Filled: 2, Partly: true}, on(6, ok)}, nil},
-		{"protein and fibre are never over, sugar never under", []domain.Day{on(5, values(2000, 200, g(60), g(10), false, false))}, nil},
-		{"fibre at least too little is unsure", []domain.Day{on(5, values(2000, 100, g(10), g(50), true, false))}, nil},
-		{"fibre unknown on a day averages at least the rest", []domain.Day{on(5, values(2000, 100, nil, g(50), false, false)), on(6, ok)}, nil},
-		{"sugar at least too much", []domain.Day{on(5, values(2000, 100, g(30), g(70), false, true))}, []domain.Miss{
+		{"a day planned only partly isn't judged", []domain.PlanDay{{On: day(5), Nutrition: values(500, 20, g(5), g(5), false, false), FilledSlots: 2, PartlyPlanned: true}, on(6, ok)}, nil},
+		{"protein and fibre are never over, sugar never under", []domain.PlanDay{on(5, values(2000, 200, g(60), g(10), false, false))}, nil},
+		{"fibre at least too little is unsure", []domain.PlanDay{on(5, values(2000, 100, g(10), g(50), true, false))}, nil},
+		{"fibre unknown on a day averages at least the rest", []domain.PlanDay{on(5, values(2000, 100, nil, g(50), false, false)), on(6, ok)}, nil},
+		{"sugar at least too much", []domain.PlanDay{on(5, values(2000, 100, g(30), g(70), false, true))}, []domain.Miss{
 			{Rule: domain.RuleTargetAverage, Target: domain.TargetSugar, Value: 70, Floor: true},
 			{Rule: domain.RuleDayOff, Target: domain.TargetSugar, On: day(5), Value: 40, Floor: true},
 		}},
@@ -305,12 +305,12 @@ func chiliEaten(at ...*domain.Slot) domain.PrepSession {
 // marked so; what earlier Plans put from its first Slot on is the Plan's to replace.
 func TestAPlansDaysBesideTheSevenBefore(t *testing.T) {
 	n := values(500, 30, g(5), g(5), false, false)
-	earlier := []domain.Eaten{
-		{At: slot(1, domain.Dinner), Nutrition: n},
-		{At: slot(6, domain.Breakfast), Nutrition: n},
-		{At: slot(6, domain.Lunch), Nutrition: n},
+	earlier := []domain.SlotNutrition{
+		{Slot: slot(1, domain.Dinner), Nutrition: n},
+		{Slot: slot(6, domain.Breakfast), Nutrition: n},
+		{Slot: slot(6, domain.Lunch), Nutrition: n},
 	}
-	planned := []domain.Eaten{{At: slot(6, domain.Lunch), Nutrition: n}, {At: slot(7, domain.Lunch), Nutrition: n}}
+	planned := []domain.SlotNutrition{{Slot: slot(6, domain.Lunch), Nutrition: n}, {Slot: slot(7, domain.Lunch), Nutrition: n}}
 	tests := []struct {
 		name             string
 		first            domain.Slot
@@ -325,10 +325,10 @@ func TestAPlansDaysBesideTheSevenBefore(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			last := tt.first.On.AddDate(0, 0, len(tt.filled)-1)
 			trailing, days := domain.PlanDays(earlier, planned, tt.first, last)
-			filled := func(days []domain.Day) []int {
+			filled := func(days []domain.PlanDay) []int {
 				var out []int
 				for _, d := range days {
-					out = append(out, d.Filled)
+					out = append(out, d.FilledSlots)
 				}
 				return out
 			}
@@ -338,8 +338,8 @@ func TestAPlansDaysBesideTheSevenBefore(t *testing.T) {
 			if got := filled(days); !slices.Equal(got, tt.filled) {
 				t.Errorf("days filled %v, want %v", got, tt.filled)
 			}
-			if days[0].Partly != tt.partly || slices.ContainsFunc(days[1:], func(d domain.Day) bool { return d.Partly }) {
-				t.Errorf("first day partly %v, want %v; later days never", days[0].Partly, tt.partly)
+			if days[0].PartlyPlanned != tt.partly || slices.ContainsFunc(days[1:], func(d domain.PlanDay) bool { return d.PartlyPlanned }) {
+				t.Errorf("first day partly %v, want %v; later days never", days[0].PartlyPlanned, tt.partly)
 			}
 		})
 	}

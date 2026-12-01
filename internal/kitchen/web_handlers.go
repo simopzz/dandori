@@ -495,7 +495,7 @@ func (h Handlers) startCount(ctx context.Context, now time.Time, query url.Value
 		}
 		if holding != nil && !holding.Ingredient.Staple {
 			ing := holding.Ingredient
-			f.Ingredient, f.Location, f.Believed = &ing, ing.Usual, holding.Held
+			f.Ingredient, f.Location, f.Believed = &ing, ing.UsualLocation, holding.Held
 			if location := domain.StorageLocation(query.Get("location")); slices.Contains(domain.StorageLocations, location) {
 				f.Location = location
 			}

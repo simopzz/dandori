@@ -11,7 +11,7 @@ import (
 // for after the Cycle (LotsForAfterCycle).
 type PlanVerdict struct {
 	Violations         []Violation
-	TrailingDays, Days []Day
+	TrailingDays, Days []PlanDay
 	Misses             []Miss
 	LotsForAfterCycle  []PortionLot
 }
@@ -19,13 +19,13 @@ type PlanVerdict struct {
 // Judge is the PlanVerdict on `plan`, a draft of `cycle`'s Slots by `profile`'s Slot
 // times from the Slot `from` on, replacing `current`, the Cycle's Plan if it has one, at
 // `now`: `unslottedLots` are the Portion Lots the kitchen holds without a Slot, `stock`
-// what it holds of each Stock Item, and `earlierEaten` what approved Plans put in Slots
-// before. The Portions it may put in Slots are those `current.KeptAndFreed` frees, and
-// the Prep Sessions it keeps count towards back to back. On a current Cycle, no Delivery
-// brings what the kitchen doesn't hold, and its Delivery is put away, splitting nothing
-// more. On an upcoming Cycle whose Delivery is ordered, it brings only what `stock` holds
-// already, but its freezer splits may still change.
-func Judge(plan Plan, cycle Cycle, from Slot, profile Profile, current Plan, unslottedLots []PortionLot, stock map[StockKey]Quantity, earlierEaten []Eaten, now time.Time) PlanVerdict {
+// what it holds of each Stock Item, and `earlierSlotNutrition` what approved Plans put in
+// Slots before. The Portions it may put in Slots are those `current.KeptAndFreed` frees,
+// and the Prep Sessions it keeps count towards back to back. On a current Cycle, no
+// Delivery brings what the kitchen doesn't hold, and its Delivery is put away, splitting
+// nothing more. On an upcoming Cycle whose Delivery is ordered, it brings only what
+// `stock` holds already, but its freezer splits may still change.
+func Judge(plan Plan, cycle Cycle, from Slot, profile Profile, current Plan, unslottedLots []PortionLot, stock map[StockKey]Quantity, earlierSlotNutrition []SlotNutrition, now time.Time) PlanVerdict {
 	var slots []Slot
 	for _, s := range cycle.Slots(profile.SlotTimes) {
 		if !s.Before(from) {
@@ -55,7 +55,7 @@ func Judge(plan Plan, cycle Cycle, from Slot, profile Profile, current Plan, uns
 		v.Violations = append(v.Violations, SplitsAfterPutAway(plan)...)
 	}
 	v.Violations = append(v.Violations, StartsInThePast(from, profile.SlotTimes, now)...)
-	v.TrailingDays, v.Days = PlanDays(earlierEaten, plan.Eaten(unslotted), from, last.On)
+	v.TrailingDays, v.Days = PlanDays(earlierSlotNutrition, plan.SlotNutrition(unslotted), from, last.On)
 	v.Misses = append(profile.Targets.Misses(v.Days), plan.SoftMisses(free, kept)...)
 	v.LotsForAfterCycle = plan.LotsForAfterCycle()
 	return v

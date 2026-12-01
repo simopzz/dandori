@@ -11,8 +11,8 @@ import (
 // breast is chicken breast, fresh, usually kept in the fridge; peas are usually kept in
 // the freezer.
 var (
-	breast = domain.Ingredient{ID: 1, Name: "chicken breast", Unit: domain.Grams, Usual: domain.Fridge}
-	peas   = domain.Ingredient{ID: 2, Name: "frozen peas", Unit: domain.Grams, Usual: domain.Freezer, UseFromFrozen: true}
+	breast = domain.Ingredient{ID: 1, Name: "chicken breast", Unit: domain.Grams, UsualLocation: domain.Fridge}
+	peas   = domain.Ingredient{ID: 2, Name: "frozen peas", Unit: domain.Grams, UsualLocation: domain.Freezer, UseFromFrozen: true}
 )
 
 // setsOut is a Prep Session at dinner on `day` setting out `quantity` of `ing` for
@@ -70,7 +70,7 @@ func TestPrepSessionsUseUpStockAndThawTheRest(t *testing.T) {
 
 // A freezer Ingredient that needs thawing is distinct from one used straight from frozen.
 func TestFreezerIngredientsCanNeedThawing(t *testing.T) {
-	chicken := domain.Ingredient{ID: 3, Name: "whole chicken", Unit: domain.Grams, Usual: domain.Freezer}
+	chicken := domain.Ingredient{ID: 3, Name: "whole chicken", Unit: domain.Grams, UsualLocation: domain.Freezer}
 	plan := domain.Plan{PrepSessions: []domain.PrepSession{setsOut(6, chicken, 300)}}
 	stock := map[domain.StockKey]domain.Quantity{{IngredientID: chicken.ID, Location: domain.Freezer}: grams(500)}
 	got := plan.Thaws(stock)
