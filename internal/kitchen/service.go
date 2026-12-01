@@ -29,9 +29,9 @@ type Service struct {
 	nextSlotTimeByPortionID NextSlotTimeByPortionID
 }
 
-// NextSlotTimeByPortionID is the time of the Slot each Portion the signed-in User's
-// kitchen may hold fills, by its id, as their Plans have it at `now`. planning owns Plans
-// and depends on this feature, so app gives it.
+// NextSlotTimeByPortionID is the time of the Slot after `now` each Portion the signed-in
+// User's kitchen may hold fills, by its id, in their Plans. planning owns Plans and
+// depends on this feature, so app gives it.
 type NextSlotTimeByPortionID func(ctx context.Context, q db.Querier, now time.Time) (map[int64]time.Time, error)
 
 // New creates the Service.

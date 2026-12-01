@@ -1485,17 +1485,17 @@ func source(ctx context.Context, f planning.FilledSlot) string {
 	switch {
 	case f.NotInKitchen:
 		return web.T(ctx, msgNotInTheKitchen)
-	case f.PrepSession == nil:
+	case f.PortionPrepSession == nil:
 		return web.T(ctx, msgInTheKitchen)
-	case f.PrepSession.Slot.Equal(f.Slot) && f.PrepSession.Recipe != nil:
+	case f.PortionPrepSession.Slot.Equal(f.Slot) && f.PortionPrepSession.Recipe != nil:
 		return web.T(ctx, msgCookedThen)
-	case f.PrepSession.Slot.Equal(f.Slot):
-		ri := f.PrepSession.Ingredients()[0] // one without a Recipe sets out its one Ingredient
+	case f.PortionPrepSession.Slot.Equal(f.Slot):
+		ri := f.PortionPrepSession.Ingredients()[0] // one without a Recipe sets out its one Ingredient
 		return web.Tf(ctx, msgSetOut, web.Quantity(ctx, ri.Quantity, ri.Ingredient.Unit), ri.Ingredient.Name)
-	case f.PrepSession.Slot.On.Equal(f.Slot.On):
-		return web.Tf(ctx, msgFromEarlier, web.T(ctx, web.SlotKindNames[f.PrepSession.Slot.Kind]), web.T(ctx, web.InLocations[f.StorageLocation]))
+	case f.PortionPrepSession.Slot.On.Equal(f.Slot.On):
+		return web.Tf(ctx, msgFromEarlier, web.T(ctx, web.SlotKindNames[f.PortionPrepSession.Slot.Kind]), web.T(ctx, web.InLocations[f.StorageLocation]))
 	}
-	return web.Tf(ctx, msgFromEarlier, web.ShortDate(ctx, f.PrepSession.Slot.On), web.T(ctx, web.InLocations[f.StorageLocation]))
+	return web.Tf(ctx, msgFromEarlier, web.ShortDate(ctx, f.PortionPrepSession.Slot.On), web.T(ctx, web.InLocations[f.StorageLocation]))
 }
 
 // sectionAfter is the number of a Section after the first Slot's and each of the numbered

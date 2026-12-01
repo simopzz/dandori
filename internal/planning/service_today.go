@@ -14,11 +14,11 @@ type FilledSlot struct {
 	// PortionName is the name of the Portion filling the Slot, "" when none does: no Plan
 	// holds the Slot.
 	PortionName string
-	// PrepSession is the Prep Session the Portion comes from, nil for one already in the
-	// kitchen, and StorageLocation where it is kept: where the kitchen holds it, once
-	// it does.
-	PrepSession     *domain.PrepSession
-	StorageLocation domain.StorageLocation
+	// PortionPrepSession is the Prep Session the Portion comes from, nil for one already
+	// in the kitchen, and StorageLocation where it is kept: where the kitchen holds it,
+	// once it does.
+	PortionPrepSession *domain.PrepSession
+	StorageLocation    domain.StorageLocation
 	// NotInKitchen is whether the kitchen doesn't hold the Portion, prepared or kept, nor
 	// has eaten it.
 	NotInKitchen bool
@@ -92,7 +92,7 @@ func fill(f *FilledSlot, p domain.Plan, portions []domain.Portion) {
 		switch {
 		case !slot.Slot.Equal(f.Slot):
 		case slot.PrepSession != nil:
-			f.PortionName, f.PrepSession, f.StorageLocation = slot.PrepSession.Name(), slot.PrepSession, slot.PlannedPortion.Location
+			f.PortionName, f.PortionPrepSession, f.StorageLocation = slot.PrepSession.Name(), slot.PrepSession, slot.PlannedPortion.Location
 			return
 		case slot.PlannedPortion != nil: // another Cycle's Plan prepares it
 			return
