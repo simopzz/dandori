@@ -1,6 +1,6 @@
 # Users share nothing and choose their Language
 
-Dandori becomes a hosted service for a few invited Users, each one person with their own kitchen. Nothing is shared between Users, not even the Known Catalog or Ingredients, and each User chooses one Language for both the pages and every food term in their kitchen. Sharing the Known Catalog or Ingredients would save scrapes and typing, but it would tie Users' food names, nutritional values and Languages together. A Language can be changed until the User's kitchen holds any food term; after that it stays, because an Ingredient is identified by its name and mixing languages splits one food in two. This supersedes ADR-0007.
+Dandori becomes a hosted service for a few invited Users, each one person with their own kitchen. Nothing is shared between Users, not even Ingredients, and each User chooses one Language for both the pages and every food term in their kitchen. Sharing Ingredients would save typing, but it would tie Users' food names, nutritional values and Languages together. A Language can be changed until the User's kitchen holds any food term; after that it stays, because an Ingredient is identified by its name and mixing languages splits one food in two. This supersedes ADR-0007.
 
 ## Consequences
 

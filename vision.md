@@ -38,7 +38,7 @@ Dandori is a meal-planning co-pilot for one person cooking for themselves, who w
 
 **M2**
 
-- The Known Catalog and Product Mapping, read from the supermarket through a browser extension, and Cart Fill through the same extension, stopping at the cart.
+- Cart Fill through a browser extension, stopping at the cart.
 - The Kitchen Check before planning, Shortfalls, Delivery reports, Plan Proposals that move a Cycle's end date, and Ingredients linked to your exclusions and allergies.
 
 **Later**

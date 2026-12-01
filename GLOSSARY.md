@@ -23,16 +23,20 @@ A specific eating occasion within a Cycle (breakfast, lunch, dinner or snack on 
 _Avoid_: Meal, time block
 
 **Plan Proposal**:
-A set of changes to a Cycle's Plan from its first Slot to its last, produced by the agent, that takes effect only when the user approves it. Opening a Cycle, Exceptions, Delivery reports, Cart Fill substitutions and the user asking for changes all lead to one.
+A set of changes to a Cycle's Plan from its first Slot to its last, produced by the agent, that takes effect only when the user approves it. Opening a Cycle, Exceptions, Delivery reports and the user asking for changes all lead to one.
 _Avoid_: Recalculation, auto-update
 
-**Verdict**:
-What a Plan breaks and misses against the rules of the model: the hard rules that stop it becoming a Plan Proposal, and the soft rules and Targets it misses, which the user weighs. The planner gets one for every draft Plan it checks, and a Plan Proposal shows its own first.
+**Plan Verdict**:
+What a Plan breaks and misses against the rules of the model: the hard rules that stop it becoming a Plan Proposal, and the soft rules and Targets it misses (its Misses), which the user weighs. The planner gets one for every draft Plan it checks, and a Plan Proposal shows its own first.
 _Avoid_: Plan check, evaluation
 
-**Replaced**:
-A pending Plan Proposal rejected by something that happened rather than by the user: an Exception, a Delivery report, a Cart Fill substitution or a moved Delivery. It names what replaced it ("replaced by the Exception on Fri, Nov 6, dinner"), which is never a Planning Note.
+**Replaced Plan Proposal**:
+A pending Plan Proposal rejected by something that happened rather than by the user: an Exception, a Delivery report or a moved Delivery. It names what replaced it ("replaced by the Exception on Fri, Nov 6, dinner"), which is never a Planning Note.
 _Avoid_: Superseded, auto-rejected
+
+**Miss**:
+One soft rule or Target a Plan misses, part of its Plan Verdict: shown on its Plan Proposal for the user to weigh, never stopping it.
+_Avoid_: Warning, soft violation
 
 **Planning Note**:
 What the user tells the planner about one Cycle, when rejecting a Plan Proposal or asking for changes to the Plan: any feedback, from a complaint to a request, several at once if they like. It belongs to its Cycle.
@@ -99,6 +103,10 @@ _Avoid_: Projection, expected stock
 One change to what the kitchen holds, with when it happened and what caused it: Stock Items delivered, put away or moved between Storage Locations (thawed included), used up by a Prep Session, or counted (spoiled stock included); Portions prepared, added, moved between Storage Locations (thawed included), counted, eaten or discarded. It is assumed when Dandori takes it to have happened as planned, and reported when the user says what happened (a Count, an Exception, a Delivery report), with a note of theirs if they like; nothing assumed needs the user's confirmation. An assumed Movement is recorded once, when its time passes, as the Plan and its Recipes were then: changing them later never changes it. A Movement never happened before one it was checked against: one recorded while another was being recorded, an assumed one included, happens no earlier than that one.
 _Avoid_: Transaction, delta, stock change
 
+**Thaw**:
+Frozen food Dandori takes as moved from the freezer to the fridge the evening before the Slot or Prep Session that needs it, after that evening's dinner, with no tap from the user. Today reminds the user of it all that day.
+_Avoid_: Defrost
+
 **Today**:
 What Dandori shows the user from the moment they open it: the whole day's Slots, the next one first and the later ones a click away; when to start preparing and with what; what to take out of the freezer tonight; a Delivery due; the next Cycle to plan and order, from three days before the current Cycle's end date; and what it has assumed since they last looked, and at least all it has assumed that day, for them to correct if it went otherwise.
 _Avoid_: Dashboard, home
@@ -136,7 +144,7 @@ Food written in a User's Language: an Ingredient, Recipe or Portion name, a step
 _Avoid_: Food content, kitchen data
 
 **User**:
-One person cooking for themselves, with their own kitchen: everything in Dandori (Profile, Recipes, Ingredients, Known Catalog, Cycles, Kitchen Ledger) belongs to exactly one User, and nothing is shared between Users.
+One person cooking for themselves, with their own kitchen: everything in Dandori (Profile, Recipes, Ingredients, Cycles, Kitchen Ledger) belongs to exactly one User, and nothing is shared between Users.
 _Avoid_: Account, tenant, household
 
 ### Goals
@@ -159,24 +167,8 @@ _Avoid_: Weigh-in, log
 
 ### Groceries
 
-**Known Catalog**:
-The locally stored subset of the supermarket's products the planner knows about: pack sizes, availability and nutritional values, seeded from the user's order history and extended by occasional catalog scrapes.
-_Avoid_: Product database, store cache
-
-**Catalog Product**:
-One purchasable supermarket item in the Known Catalog, under the supermarket's own name, with a pack size (and, for food packed in liquid, what a pack holds drained), nutritional values, its aisle (the supermarket's category for it), a cached price and last-seen availability.
-_Avoid_: SKU, item
-
-**Unlisted**:
-Of a Catalog Product or a product in the user's order history: the supermarket currently sells nothing under its code, so it can be neither bought nor looked up. It may be listed again. Unlike an unavailable Catalog Product, which is listed but out of stock, an Unlisted one isn't on sale at all.
-_Avoid_: Delisted, discontinued, gone
-
-**Product Mapping**:
-The user-editable link from an Ingredient to the Catalog Product preferred for buying it, which must be sold in the Ingredient's unit. One the agent proposes stays proposed until the user saves it, and the agent never replaces one that exists.
-_Avoid_: Product match, SKU mapping
-
 **Grocery List**:
-What a Cycle's Plan needs minus the Stock Items of the Kitchen Forecast at its Delivery's arrival (those left once the current Cycle's Prep Sessions have used theirs up), rounded up to whole Catalog Products through each Ingredient's Product Mapping, grouped by aisle. An Ingredient with no Product Mapping is flagged and listed at what is needed, rounded up to a whole gram, millilitre or piece. It follows the Plan until its Delivery is marked ordered, which fixes it; so a Delivery is marked ordered only once its Cycle has a Plan. Once its Delivery arrives, ordered or not, everything on it as it stood then becomes Stock Items, the rounding surplus included, put away as the Plan says; what came otherwise the user corrects with Counts and moves.
+What a Cycle's Plan needs minus the Stock Items of the Kitchen Forecast at its Delivery's arrival (those left once the current Cycle's Prep Sessions have used theirs up), each Ingredient listed at what is needed, rounded up to a whole gram, millilitre or piece. It follows the Plan until its Delivery is marked ordered, which fixes it; so a Delivery is marked ordered only once its Cycle has a Plan. Once its Delivery arrives, ordered or not, everything on it as it stood then becomes Stock Items, the rounding surplus included, put away as the Plan says; what came otherwise the user corrects with Counts and moves.
 _Avoid_: Shopping list, order
 
 **Freezer Split**:
@@ -190,7 +182,7 @@ _Avoid_: Order, purchase, checkout
 ### Agent
 
 **Run**:
-One execution of an agent task (planning, Recipe parsing, Known Catalog seed or refresh, Cart Fill), from its start until it succeeds, fails or is cancelled.
+One execution of an agent task (planning, Recipe parsing), from its start until it succeeds, fails or is cancelled.
 _Avoid_: Job, task, execution
 
 **Trace**:
@@ -208,7 +200,7 @@ _Avoid_: Log entry, step
 - A Prep Session of a Recipe scales its Ingredients to the Portions the Prep Session yields and to their size, which it chooses between three quarters and one and a half of a Portion as the Recipe is written, the same for all of them: a Recipe that makes four Portions, cooked for three at the size written, uses three quarters of each Ingredient; cooked for three at one and a quarter, a little under one each. A Portion's nutritional values scale with its size. A Recipe keeps the Portions it makes as written, so it can be checked against where it came from.
 - No two of a User's Recipes share a name. Editing a Recipe changes only what is yet to be recorded: Portions already prepared keep their name and nutritional values, and an approved Plan is never rechecked.
 - Each food is one Ingredient: plurals and size or grade words (eggs, large egg, extra virgin olive oil) don't make a new one; only a nutritionally different food does (egg white is not egg), or one the kitchen can't make from the other, which the Grocery List must buy as such (minced chicken is not chicken breast). A Recipe reuses existing Ingredients and adds a new one only once the user confirms its nutritional values: on its Recipe Draft, where they can be edited, or by approving a Plan Proposal that prepares the draft as it is.
-- Every Food Term is in the User's Language, whatever language it arrived in: a Recipe pasted in another language is translated when it is parsed. Ingredients get generic food names ("petto di pollo"); product names belong only to Catalog Products.
+- Every Food Term is in the User's Language, whatever language it arrived in: a Recipe pasted in another language is translated when it is parsed. Ingredients get generic food names ("petto di pollo").
 - Portions and Stock Items can each live in any Storage Location; a frozen Portion is just a Portion in the freezer. A Portion's location depends on what it is and how long it must keep.
 - A Plan Proposal aims at the Targets on average over the days it plans, Meal Outs on those days included: calories within the Profile's tolerance, with no planned day more than 25% off its Targets. Days already eaten are shown, as the trailing seven days, but never made up. Missing a Target never stops a Plan Proposal: it shows on it, for the user to weigh. A planning Run aims at the Targets as they are when it starts, and its Plan Proposal keeps them. Changing a Target, like the Planning Brief, never starts a planning Run nor leaves a Plan needing a new Plan Proposal, and an approved Plan is never rechecked. A day is shown against the Targets its Plan aimed at; a day no Plan covered, against the current ones.
 - An Exception logged ahead is input to the planning Run when the Plan doesn't rely on it yet, and leads to a Plan Proposal like any other when it does. Its Slot gets no Portion and no Prep Session; when cooking is impossible on a day without one, the user says so in a note. A Meal Out counts toward the Targets with the Profile's default estimate unless the Exception gives its own; a skipped Slot counts as nothing. Changing or removing it works the same way. It belongs to its day and Slot kind, not to a Cycle: it outlives a moved Delivery or a dropped Cycle, and counts toward what was eaten even if its day ends up between Cycles. Once its day is past it stands as what happened, unless the user changes it.
@@ -231,5 +223,5 @@ _Avoid_: Log entry, step
 - An upcoming Cycle's Delivery can be moved until it arrives. A move, or a Plan Proposal approved in the current Cycle that changes what will carry over, leaves the upcoming Cycle's Plan needing a new Plan Proposal; it never changes silently. Once its Delivery is ordered, that Plan Proposal must make do with what is ordered and what carries over.
 - An upcoming Cycle can be cancelled, by dropping it while its Delivery is tentative or by reporting the Delivery cancelled once ordered. It is dropped with its Plan Proposals, and its planning Run going is cancelled, since its Cycle was dropped; the current Cycle's pending Plan Proposal stays. Its days become days between Cycles.
 - Cycles may have days between them. Those days have no Plan and no Slots, but what is eaten on them still counts toward what was eaten, shown against the Targets.
-- Cancelling a Run rolls nothing back: what it already did (products in the cart, Catalog Products seeded) stays, and running it again finishes the work. A cancelled planning Run produces no Plan Proposal.
+- Cancelling a Run rolls nothing back: what it already did stays, and running it again finishes the work. A cancelled planning Run produces no Plan Proposal.
 - A Run still going when Dandori stops counts as failed, not cancelled: only the user cancels a Run, or, for a planning Run, whatever would replace its Plan Proposal or ends its Cycle (a Delivery closing it, or the Cycle dropped), and the Run names it.
