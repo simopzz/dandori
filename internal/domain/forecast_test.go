@@ -17,20 +17,20 @@ var skyr = domain.Ingredient{ID: 4, Name: "skyr", Unit: domain.Grams, Usual: dom
 // zero, planning `sessions`.
 func plannedCycle(id int64, on, from, to, ends int, state domain.DeliveryState, until time.Time, sessions ...domain.PrepSession) domain.PlannedCycle {
 	c := domain.Cycle{ID: id, Delivery: domain.Delivery{On: day(on), From: domain.TimeOfDay(from * 60), To: domain.TimeOfDay(to * 60), State: state}, Ends: day(ends), Until: until}
-	return domain.PlannedCycle{Cycle: c, Plan: domain.Plan{PrepSessions: sessions}, Planned: len(sessions) > 0}
+	return domain.PlannedCycle{Cycle: c, Plan: domain.Plan{PrepSessions: sessions}, HasPlan: len(sessions) > 0}
 }
 
 // countedOn1 is the Counts on the 1st that the fridge holds `quantity` of each `ings`.
 func countedOn1(quantity float64, ings ...domain.Ingredient) []domain.Movement {
 	var ms []domain.Movement
 	for _, ing := range ings {
-		ms = append(ms, domain.Movement{At: at(1, "10:00"), Key: key(ing, domain.Fridge), Change: grams(quantity), Cause: domain.Counted, Stated: grams(quantity)})
+		ms = append(ms, domain.Movement{At: at(1, "10:00"), StockKey: key(ing, domain.Fridge), Change: grams(quantity), Cause: domain.Counted, Stated: grams(quantity)})
 	}
 	return ms
 }
 
 // fridgeLedger is the Ledger of countedOn1.
-func fridgeLedger(quantity float64, ings ...domain.Ingredient) domain.Ledger {
+func fridgeLedger(quantity float64, ings ...domain.Ingredient) domain.KitchenLedger {
 	return domain.NewLedger(countedOn1(quantity, ings...))
 }
 
@@ -44,8 +44,8 @@ func line(ing domain.Ingredient, quantity float64) domain.GroceryLine {
 // nothing it will hold.
 func TestTheKitchenForecastWalksTheSameFromWhereverItWasRecorded(t *testing.T) {
 	tue, thu, fri := slot(3, domain.Lunch), slot(5, domain.Dinner), slot(6, domain.Lunch)
-	k := domain.Kitchen{
-		Ledger: fridgeLedger(500, breast), UpTo: at(2, "10:00"), Times: domain.DefaultSlotTimes,
+	k := domain.KitchenNow{
+		Ledger: fridgeLedger(500, breast), BroughtUpTo: at(2, "10:00"), Times: domain.DefaultSlotTimes,
 		Cycles: []domain.PlannedCycle{
 			plannedCycle(1, 2, 8, 9, 4, domain.Arrived, at(5, "19:00"), session(11, tue, breast, 300, planned(1, domain.Fridge, &thu))),
 			plannedCycle(2, 5, 18, 19, 8, domain.Tentative, time.Time{}, session(21, fri, breast, 600, planned(2, domain.Fridge, nil))),
@@ -54,10 +54,10 @@ func TestTheKitchenForecastWalksTheSameFromWhereverItWasRecorded(t *testing.T) {
 	whole := domain.Forecast(k).Through(at(7, "21:00"))
 
 	first := domain.Forecast(k).Through(at(4, "21:00"))
-	k.Ledger, k.UpTo = domain.NewLedger(slices.Concat(countedOn1(500, breast), first.Written)), at(4, "21:00")
-	k.MadeFrom = map[int64]int64{}
+	k.Ledger, k.BroughtUpTo = domain.NewLedger(slices.Concat(countedOn1(500, breast), first.Written)), at(4, "21:00")
+	k.PortionIDByPlannedID = map[int64]int64{}
 	for _, p := range first.Made {
-		k.MadeFrom[domain.PlannedID(p.ID)] = p.ID
+		k.PortionIDByPlannedID[domain.PlannedID(p.ID)] = p.ID
 	}
 	rest := domain.Forecast(k).Through(at(7, "21:00"))
 
@@ -67,7 +67,7 @@ func TestTheKitchenForecastWalksTheSameFromWhereverItWasRecorded(t *testing.T) {
 	if got := slices.Concat(first.Arrivals, rest.Arrivals); !reflect.DeepEqual(got, whole.Arrivals) {
 		t.Errorf("arrivals = %+v, want %+v", got, whole.Arrivals)
 	}
-	if want := []domain.Arriving{{CycleID: 2, Lines: []domain.GroceryLine{line(breast, 400)}}}; !reflect.DeepEqual(whole.Arrivals, want) {
+	if want := []domain.ArrivingDelivery{{CycleID: 2, Lines: []domain.GroceryLine{line(breast, 400)}}}; !reflect.DeepEqual(whole.Arrivals, want) {
 		t.Errorf("Thursday's tentative Delivery brings %+v, want %+v: 600 g less the 200 g Tuesday leaves", whole.Arrivals, want)
 	}
 }
@@ -79,14 +79,14 @@ func TestTheKitchenForecastWalksTheSameFromWhereverItWasRecorded(t *testing.T) {
 func TestACyclesOwnTentativeDeliveryDoesntChangeItsOwnList(t *testing.T) {
 	first := slot(5, domain.Dinner)
 	c := plannedCycle(2, 5, 18, 19, 8, domain.Tentative, time.Time{}, session(21, slot(6, domain.Lunch), breast, 600, planned(2, domain.Fridge, nil)))
-	f := domain.Forecast(domain.Kitchen{Ledger: fridgeLedger(200, breast), UpTo: at(2, "10:00"), Times: domain.DefaultSlotTimes, Cycles: []domain.PlannedCycle{c}})
+	f := domain.Forecast(domain.KitchenNow{Ledger: fridgeLedger(200, breast), BroughtUpTo: at(2, "10:00"), Times: domain.DefaultSlotTimes, Cycles: []domain.PlannedCycle{c}})
 	held, _ := f.AtSlot(first)
-	list := f.Cycle(2).List.Lines
+	list := f.CycleForecast(2).List.Lines
 	if want := c.Plan.GroceryList(held).Lines; !reflect.DeepEqual(list, want) || !reflect.DeepEqual(list, []domain.GroceryLine{line(breast, 400)}) {
 		t.Errorf("List = %+v, want %+v, what the Plan needs beyond its first Slot's 200 g", list, want)
 	}
 	arrived := f.Through(first.At(domain.DefaultSlotTimes)).Arrivals
-	if want := []domain.Arriving{{CycleID: 2, Lines: list}}; !reflect.DeepEqual(arrived, want) {
+	if want := []domain.ArrivingDelivery{{CycleID: 2, Lines: list}}; !reflect.DeepEqual(arrived, want) {
 		t.Errorf("Through(first Slot) arrivals = %+v, want %+v", arrived, want)
 	}
 }
@@ -95,8 +95,8 @@ func TestACyclesOwnTentativeDeliveryDoesntChangeItsOwnList(t *testing.T) {
 // 51 g of skyr for the 50.5 g it needs, so Monday's 100.5 g needs 100 g.
 func TestATentativeDeliveryBringsItsGroceryListToTheCyclesAfterIt(t *testing.T) {
 	fri, tue := slot(6, domain.Lunch), slot(10, domain.Lunch)
-	k := domain.Kitchen{
-		Ledger: fridgeLedger(200, breast), UpTo: at(2, "10:00"), Times: domain.DefaultSlotTimes,
+	k := domain.KitchenNow{
+		Ledger: fridgeLedger(200, breast), BroughtUpTo: at(2, "10:00"), Times: domain.DefaultSlotTimes,
 		Cycles: []domain.PlannedCycle{
 			plannedCycle(2, 5, 18, 19, 8, domain.Tentative, at(9, "19:00"),
 				session(21, fri, breast, 600, planned(2, domain.Fridge, nil)), session(22, fri, skyr, 50.5, planned(3, domain.Fridge, nil))),
@@ -104,10 +104,10 @@ func TestATentativeDeliveryBringsItsGroceryListToTheCyclesAfterIt(t *testing.T) 
 		},
 	}
 	f := domain.Forecast(k)
-	if got, want := f.Cycle(2).List.Lines, []domain.GroceryLine{line(breast, 400), line(skyr, 51)}; !reflect.DeepEqual(got, want) {
+	if got, want := f.CycleForecast(2).List.Lines, []domain.GroceryLine{line(breast, 400), line(skyr, 51)}; !reflect.DeepEqual(got, want) {
 		t.Errorf("Thursday's list = %+v, want %+v", got, want)
 	}
-	if got, want := f.Cycle(3).List.Lines, []domain.GroceryLine{line(skyr, 100)}; !reflect.DeepEqual(got, want) {
+	if got, want := f.CycleForecast(3).List.Lines, []domain.GroceryLine{line(skyr, 100)}; !reflect.DeepEqual(got, want) {
 		t.Errorf("Monday's list = %+v, want %+v: the half gram left from Thursday's counts", got, want)
 	}
 }
@@ -116,20 +116,20 @@ func TestATentativeDeliveryBringsItsGroceryListToTheCyclesAfterIt(t *testing.T) 
 // its own forecast too.
 func TestAnOrderedDeliveryBringsItsFixedLines(t *testing.T) {
 	c := plannedCycle(2, 5, 18, 19, 8, domain.Ordered, time.Time{}, session(21, slot(6, domain.Lunch), breast, 600, planned(2, domain.Fridge, nil)))
-	c.Fixed = []domain.GroceryLine{line(breast, 400), line(peas, 200)}
+	c.FixedLines = []domain.GroceryLine{line(breast, 400), line(peas, 200)}
 	c.Plan.FreezerSplits = []domain.FreezerSplit{{Ingredient: breast, Quantity: grams(300)}}
-	f := domain.Forecast(domain.Kitchen{Ledger: fridgeLedger(100, breast), UpTo: at(2, "10:00"), Times: domain.DefaultSlotTimes, Cycles: []domain.PlannedCycle{c}})
-	got := f.Cycle(2)
-	if !reflect.DeepEqual(got.List.Lines, c.Fixed) {
-		t.Errorf("List = %+v, want the fixed lines %+v", got.List.Lines, c.Fixed)
+	f := domain.Forecast(domain.KitchenNow{Ledger: fridgeLedger(100, breast), BroughtUpTo: at(2, "10:00"), Times: domain.DefaultSlotTimes, Cycles: []domain.PlannedCycle{c}})
+	got := f.CycleForecast(2)
+	if !reflect.DeepEqual(got.List.Lines, c.FixedLines) {
+		t.Errorf("List = %+v, want the fixed lines %+v", got.List.Lines, c.FixedLines)
 	}
 	wantPut := []domain.PutAwayLine{
 		{Ingredient: breast, Quantity: grams(100), Location: domain.Fridge},
 		{Ingredient: breast, Quantity: grams(300), Location: domain.Freezer},
 		{Ingredient: peas, Quantity: grams(200), Location: domain.Freezer},
 	}
-	if !reflect.DeepEqual(got.Put, wantPut) {
-		t.Errorf("Put = %+v, want %+v", got.Put, wantPut)
+	if !reflect.DeepEqual(got.PutAwayLines, wantPut) {
+		t.Errorf("Put = %+v, want %+v", got.PutAwayLines, wantPut)
 	}
 	held, _ := f.AtSlot(slot(5, domain.Dinner))
 	if want := stock(200, 300, 200); !reflect.DeepEqual(held, want) {
@@ -149,10 +149,10 @@ func TestAnEveningThawHoldsOnlyAnOrderedDeliveryDueAfterIt(t *testing.T) {
 		t.Run(string(tt.state), func(t *testing.T) {
 			c := plannedCycle(2, 5, 9, 10, 8, tt.state, time.Time{}, session(21, lunch, breast, 500, planned(2, domain.Fridge, nil)))
 			if tt.state == domain.Ordered {
-				c.Fixed = []domain.GroceryLine{line(breast, 500)}
+				c.FixedLines = []domain.GroceryLine{line(breast, 500)}
 			}
-			frozen := domain.NewLedger([]domain.Movement{{At: at(1, "10:00"), Key: key(breast, domain.Freezer), Change: grams(300), Cause: domain.Counted, Stated: grams(300)}})
-			w := domain.Forecast(domain.Kitchen{Ledger: frozen, UpTo: at(2, "10:00"), Times: domain.DefaultSlotTimes, Known: []domain.Ingredient{breast}, Cycles: []domain.PlannedCycle{c}}).Through(at(4, "21:00"))
+			frozen := domain.NewLedger([]domain.Movement{{At: at(1, "10:00"), StockKey: key(breast, domain.Freezer), Change: grams(300), Cause: domain.Counted, Stated: grams(300)}})
+			w := domain.Forecast(domain.KitchenNow{Ledger: frozen, BroughtUpTo: at(2, "10:00"), Times: domain.DefaultSlotTimes, Ingredients: []domain.Ingredient{breast}, Cycles: []domain.PlannedCycle{c}}).Through(at(4, "21:00"))
 			var want []domain.Thaw
 			if tt.thawed {
 				want = []domain.Thaw{domain.StockThaw(lunch, 21, breast, grams(300))}
@@ -206,8 +206,8 @@ func TestTheKitchenForecastAtASlot(t *testing.T) {
 			ms = append(ms, domain.NewLedger(ms).AddPortions(at(1, "11:00"), domain.Freezer, []int64{7, 8, 9}, ""))
 			c := plannedCycle(1, 2, 8, 9, 8, domain.Arrived, time.Time{})
 			c.Plan = tt.plan
-			f := domain.Forecast(domain.Kitchen{
-				Ledger: domain.NewLedger(ms), UpTo: at(3, "10:00"), Times: domain.DefaultSlotTimes, Cycles: []domain.PlannedCycle{c},
+			f := domain.Forecast(domain.KitchenNow{
+				Ledger: domain.NewLedger(ms), BroughtUpTo: at(3, "10:00"), Times: domain.DefaultSlotTimes, Cycles: []domain.PlannedCycle{c},
 				Portions: []domain.Portion{{ID: 7, Name: "lasagne"}, {ID: 8, Name: "lasagne"}, {ID: 9, Name: "lasagne"}},
 			})
 			stock, lots := f.AtSlot(at5)

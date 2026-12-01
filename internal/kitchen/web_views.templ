@@ -188,8 +188,8 @@ templ contentsList(now time.Time, contents Contents) {
 							}
 						</span>
 						@web.QuantityFigure(h.Item.Held, h.Ingredient.Unit)
-						if !h.Item.Counted.IsZero() {
-							<span class="row-meta">{ countedText(ctx, now, h.Item.Counted.In(now.Location())) }</span>
+						if !h.Item.CountedAt.IsZero() {
+							<span class="row-meta">{ countedText(ctx, now, h.Item.CountedAt.In(now.Location())) }</span>
 						}
 						@StockItemActions(h.Ingredient, h.Location, BackToKitchen, true, true)
 					}
@@ -263,7 +263,7 @@ templ movementsBody(now time.Time, item StockItemMovements, inSheet bool) {
 // movementRows are Movements in `location`, newest first, or that there are none, each
 // with its cause, what it held before and after, in `unit`, when it happened and
 // its note.
-templ movementRows(now time.Time, movements []domain.StockMovement, location domain.StorageLocation, unit domain.Unit) {
+templ movementRows(now time.Time, movements []domain.MovementAndHeld, location domain.StorageLocation, unit domain.Unit) {
 	if len(movements) == 0 {
 		@web.Empty() {
 			{ web.T(ctx, msgNoMovements) }
@@ -273,7 +273,7 @@ templ movementRows(now time.Time, movements []domain.StockMovement, location dom
 			for _, m := range movements {
 				@web.Row() {
 					<span class="row-title">{ causeText(ctx, m, location) }</span>
-					<span class="row-figure">{ web.Tf(ctx, msgBeforeAfter, web.Quantity(ctx, m.Before, unit), web.Quantity(ctx, m.After, unit)) }</span>
+					<span class="row-figure">{ web.Tf(ctx, msgBeforeAfter, web.Quantity(ctx, m.HeldBefore, unit), web.Quantity(ctx, m.HeldAfter, unit)) }</span>
 					<span class="row-meta">
 						<span>{ web.DateTime(ctx, now, m.At.In(now.Location())) }</span>
 						if m.Note != "" {
@@ -568,7 +568,7 @@ func movementsURL(m domain.Movement) func(suffix string) templ.SafeURL {
 			return portionURL("/kitchen/portions/movements"+suffix, m.PortionIDs[0], location)
 		}
 	}
-	return func(suffix string) templ.SafeURL { return stockItemURL("/kitchen/movements"+suffix, m.Key.IngredientID, location) }
+	return func(suffix string) templ.SafeURL { return stockItemURL("/kitchen/movements"+suffix, m.StockKey.IngredientID, location) }
 }
 
 // LeftIn is the Storage Location `m` left what it touched in: its To for a move.
@@ -576,7 +576,7 @@ func LeftIn(m domain.Movement) domain.StorageLocation {
 	if m.To != "" {
 		return m.To
 	}
-	return m.Key.Location
+	return m.StockKey.Location
 }
 
 // lotMovementsPage is a Lot's Movements as a page of their own, for a browser without

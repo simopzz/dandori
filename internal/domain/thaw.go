@@ -34,8 +34,8 @@ func PortionThaw(s Slot, p Portion) Thaw {
 	return Thaw{slot: s, portion: &p}
 }
 
-// For is the Slot `t` thaws for.
-func (t Thaw) For() Slot { return t.slot }
+// Slot is the Slot `t` thaws for.
+func (t Thaw) Slot() Slot { return t.slot }
 
 // Ingredient is what `t` thaws of, with how much in its Unit: `ok` is false for a
 // Portion's thaw.
@@ -127,8 +127,8 @@ func useUp(stock map[StockKey]Quantity, ri RecipeIngredient) (thawed Quantity) {
 	return take(stock, StockKey{IngredientID: ri.Ingredient.ID, Location: Freezer}, need)
 }
 
-// took is how much of a Stock Item a Prep Session took.
-type took struct {
+// stockTaken is how much of a Stock Item a Prep Session took.
+type stockTaken struct {
 	Key      StockKey
 	Quantity Quantity
 }
@@ -137,9 +137,9 @@ type took struct {
 // `stock` outside the freezer, and the frozen `stock` of an Ingredient usually kept
 // there, as far as it goes. It is what it took of each Stock Item, in Storage
 // Location order.
-func usesFrom(stock map[StockKey]Quantity, ri RecipeIngredient) []took {
+func usesFrom(stock map[StockKey]Quantity, ri RecipeIngredient) []stockTaken {
 	need := ri.Quantity
-	var taken []took
+	var taken []stockTaken
 	// shortcut: a Stock Item is one per Storage Location, so "oldest first" is the order
 	// of StorageLocations; it changes nothing `thawed`.
 	for _, loc := range StorageLocations {
@@ -149,7 +149,7 @@ func usesFrom(stock map[StockKey]Quantity, ri RecipeIngredient) []took {
 		key := StockKey{IngredientID: ri.Ingredient.ID, Location: loc}
 		if q := take(stock, key, need); q > 0 {
 			need -= q
-			taken = append(taken, took{key, q})
+			taken = append(taken, stockTaken{key, q})
 		}
 	}
 	return taken
@@ -206,7 +206,7 @@ func ThawsOf(thawed []Movement, known []Ingredient, portions []Portion) []Thaw {
 			if i := slices.IndexFunc(portions, func(p Portion) bool { return p.ID == m.PortionIDs[0] }); i >= 0 {
 				thaws = append(thaws, PortionThaw(m.Slot, portions[i]))
 			}
-		} else if i := slices.IndexFunc(known, func(ing Ingredient) bool { return ing.ID == m.Key.IngredientID }); i >= 0 {
+		} else if i := slices.IndexFunc(known, func(ing Ingredient) bool { return ing.ID == m.StockKey.IngredientID }); i >= 0 {
 			thaws = append(thaws, StockThaw(m.Slot, m.PrepSessionID, known[i], m.Change))
 		}
 	}

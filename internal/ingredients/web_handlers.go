@@ -227,9 +227,9 @@ func stapleNotice(ctx context.Context, ing domain.Ingredient, counted []domain.M
 	if len(counted) == 1 {
 		return web.Tf(ctx, msgStapleCounted, web.Tf(ctx, msgQuantityOf, first, ing.Name))
 	}
-	parts := []string{web.Tf(ctx, msgQuantityOfIn, first, ing.Name, web.T(ctx, web.InLocations[counted[0].Key.Location]))}
+	parts := []string{web.Tf(ctx, msgQuantityOfIn, first, ing.Name, web.T(ctx, web.InLocations[counted[0].StockKey.Location]))}
 	for _, c := range counted[1:] {
-		parts = append(parts, web.Tf(ctx, msgQuantityIn, web.Quantity(ctx, c.Believed, ing.Unit), web.T(ctx, web.InLocations[c.Key.Location])))
+		parts = append(parts, web.Tf(ctx, msgQuantityIn, web.Quantity(ctx, c.Believed, ing.Unit), web.T(ctx, web.InLocations[c.StockKey.Location])))
 	}
 	last := len(parts) - 1
 	listed := web.Tf(ctx, msgAnd, strings.Join(parts[:last], ", "), parts[last])

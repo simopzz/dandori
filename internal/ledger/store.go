@@ -75,14 +75,14 @@ func LoadMovements(ctx context.Context, q db.Querier, zone *time.Location) ([]do
 // `id`, with the time of their latest Movement of any Ingredient, for a reader or a write
 // that needs only `id`, each Slot's day in `zone`. Its max has no WHERE on purpose,
 // as LoadMovements.
-func LoadIngredientLedger(ctx context.Context, q db.Querier, id int64, zone *time.Location) (domain.Ledger, error) {
+func LoadIngredientLedger(ctx context.Context, q db.Querier, id int64, zone *time.Location) (domain.KitchenLedger, error) {
 	movements, err := loadMovements(ctx, q, zone, `ingredient_id = $1`, id)
 	if err != nil {
-		return domain.Ledger{}, err
+		return domain.KitchenLedger{}, err
 	}
 	var latest *time.Time
 	if err := q.QueryRow(ctx, `SELECT max(happened_at) FROM movement`).Scan(&latest); err != nil {
-		return domain.Ledger{}, err
+		return domain.KitchenLedger{}, err
 	}
 	if latest == nil {
 		return domain.IngredientLedger(movements, time.Time{}), nil
@@ -110,8 +110,8 @@ func loadMovements(ctx context.Context, q db.Querier, zone *time.Location, where
 			stated                    float64
 			on                        *time.Time
 		)
-		err := row.Scan(&m.At, &m.Key.IngredientID, &location, &to, &change, &cause, &believed, &stated, &m.Note, &m.PrepSessionID, &on, &kind, &m.PortionIDs)
-		m.Key.Location, m.To = domain.StorageLocation(location), domain.StorageLocation(to)
+		err := row.Scan(&m.At, &m.StockKey.IngredientID, &location, &to, &change, &cause, &believed, &stated, &m.Note, &m.PrepSessionID, &on, &kind, &m.PortionIDs)
+		m.StockKey.Location, m.To = domain.StorageLocation(location), domain.StorageLocation(to)
 		m.Change, m.Cause = domain.QuantityOf(change), domain.Cause(cause)
 		m.Believed, m.Stated = domain.QuantityOf(believed), domain.QuantityOf(stated)
 		if on != nil {
@@ -126,7 +126,7 @@ func loadMovements(ctx context.Context, q db.Querier, zone *time.Location, where
 // to or note, no Ingredient or Prep Session, or a zero Slot, is none.
 func saveMovement(ctx context.Context, q db.Querier, m domain.Movement) error {
 	var believed, stated *float64
-	if m.Cause.Sets() {
+	if m.Cause.StatesHeld() {
 		b, s := m.Believed.Number(), m.Stated.Number()
 		believed, stated = &b, &s
 	}
@@ -141,7 +141,7 @@ func saveMovement(ctx context.Context, q db.Querier, m domain.Movement) error {
 			cause_ref, slot_on, slot_kind)
 		VALUES ($1, NULLIF($2::bigint, 0), $3, NULLIF($4, ''), $5, $6, $7, $8, NULLIF($9, ''), NULLIF($10::bigint, 0), $11, $12)
 		RETURNING id`,
-		m.At, m.Key.IngredientID, string(m.Key.Location), string(m.To), m.Change.Number(), string(m.Cause),
+		m.At, m.StockKey.IngredientID, string(m.StockKey.Location), string(m.To), m.Change.Number(), string(m.Cause),
 		believed, stated, m.Note, m.PrepSessionID, slotOn, slotKind).Scan(&id)
 	if err != nil || len(m.PortionIDs) == 0 {
 		return err
@@ -298,8 +298,8 @@ func loadAssumed(ctx context.Context, q db.Querier, loc *time.Location, where st
 			change                    float64
 			on                        time.Time
 		)
-		err := row.Scan(&m.At, &m.Key.IngredientID, &location, &to, &change, &cause, &m.PrepSessionID, &on, &kind, &m.PortionIDs)
-		m.Key.Location, m.To = domain.StorageLocation(location), domain.StorageLocation(to)
+		err := row.Scan(&m.At, &m.StockKey.IngredientID, &location, &to, &change, &cause, &m.PrepSessionID, &on, &kind, &m.PortionIDs)
+		m.StockKey.Location, m.To = domain.StorageLocation(location), domain.StorageLocation(to)
 		m.Change, m.Cause = domain.QuantityOf(change), domain.Cause(cause)
 		m.Slot = domain.Slot{On: time.Date(on.Year(), on.Month(), on.Day(), 0, 0, 0, 0, loc), Kind: domain.SlotKind(kind)}
 		return m, err

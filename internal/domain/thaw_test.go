@@ -140,8 +140,8 @@ func TestThawedMovementsAreToldAsThaws(t *testing.T) {
 	lunch, snack := slot(7, domain.Lunch), slot(7, domain.Snack)
 	lasagne := domain.Portion{ID: 7, Name: "lasagne"}
 	thawed := []domain.Movement{
-		{Key: domain.StockKey{IngredientID: breast.ID, Location: domain.Freezer}, To: domain.Fridge, Change: grams(200), Cause: domain.Thawed, PrepSessionID: 3, Slot: lunch},
-		{Key: domain.StockKey{Location: domain.Freezer}, To: domain.Fridge, PortionIDs: []int64{7}, Change: grams(1), Cause: domain.Thawed, Slot: snack},
+		{StockKey: domain.StockKey{IngredientID: breast.ID, Location: domain.Freezer}, To: domain.Fridge, Change: grams(200), Cause: domain.Thawed, PrepSessionID: 3, Slot: lunch},
+		{StockKey: domain.StockKey{Location: domain.Freezer}, To: domain.Fridge, PortionIDs: []int64{7}, Change: grams(1), Cause: domain.Thawed, Slot: snack},
 	}
 	got := domain.ThawsOf(thawed, []domain.Ingredient{peas, breast}, []domain.Portion{{ID: 6, Name: "chili"}, lasagne})
 	want := []domain.Thaw{domain.StockThaw(lunch, 3, breast, grams(200)), domain.PortionThaw(snack, lasagne)}

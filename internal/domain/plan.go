@@ -369,3 +369,40 @@ func SlotViolations(p Plan, slots []Slot, unslotted []Portion) []Violation {
 	}
 	return vs
 }
+
+// FillingPortionID is the id of the Portion filling the Slot `s` of `p`,
+// `portionIDByPlannedID` giving the Portion each Planned Portion was prepared as: a
+// Planned Portion eaten there, or a Portion without a Slot put there, one the kitchen
+// held or a Planned Portion by its PlannedID, of whichever Cycle's Prep Session. `ok` is
+// false when none does, or a Planned Portion filling it isn't prepared yet.
+func (p Plan) FillingPortionID(s Slot, portionIDByPlannedID map[int64]int64) (portionID int64, ok bool) {
+	for _, slot := range p.PlannedSlots() {
+		switch {
+		case !slot.Slot.Equal(s):
+		case slot.PlannedPortion != nil:
+			portionID, ok = portionIDByPlannedID[slot.PlannedPortion.ID]
+			return portionID, ok
+		default:
+			return slot.PortionID, true
+		}
+	}
+	return 0, false
+}
+
+// NextSlotByPortionID is the Slot after `now` by `times` each Portion fills in `p`, by
+// its id, as FillingPortionID finds it with `portionIDByPlannedID`: the earliest, for one
+// filling more than one.
+func (p Plan) NextSlotByPortionID(portionIDByPlannedID map[int64]int64, times Times, now time.Time) map[int64]Slot {
+	filled := map[int64]Slot{}
+	for _, slot := range p.PlannedSlots() {
+		if !slot.Slot.At(times).After(now) {
+			continue
+		}
+		if id, ok := p.FillingPortionID(slot.Slot, portionIDByPlannedID); ok {
+			if was, seen := filled[id]; !seen || slot.Slot.Before(was) {
+				filled[id] = slot.Slot
+			}
+		}
+	}
+	return filled
+}

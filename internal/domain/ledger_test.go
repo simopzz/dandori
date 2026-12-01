@@ -96,12 +96,12 @@ var (
 // counted is a Count at `hour` of `key`, which believed it held `believed` and was
 // told `stated`.
 func counted(hour int, key domain.StockKey, believed, stated domain.Quantity) domain.Movement {
-	return domain.Movement{At: onMonday(hour), Key: key, Change: stated - believed, Cause: domain.Counted, Believed: believed, Stated: stated}
+	return domain.Movement{At: onMonday(hour), StockKey: key, Change: stated - believed, Cause: domain.Counted, Believed: believed, Stated: stated}
 }
 
 // moved is a move at `hour` of `moved` from `key` to another Storage Location.
 func moved(hour int, key domain.StockKey, to domain.StorageLocation, moved domain.Quantity) domain.Movement {
-	return domain.Movement{At: onMonday(hour), Key: key, To: to, Change: moved, Cause: domain.Moved}
+	return domain.Movement{At: onMonday(hour), StockKey: key, To: to, Change: moved, Cause: domain.Moved}
 }
 
 // lastLinesAgree checks that each Stock Item's Movements end on what the Ledger holds of
@@ -110,18 +110,18 @@ func lastLinesAgree(t *testing.T, movements []domain.Movement) {
 	t.Helper()
 	l := domain.NewLedger(movements)
 	end := onMonday(23)
-	held := l.At(end)
+	held := l.StockItemsAt(end)
 	for _, m := range movements {
-		keys := []domain.StockKey{m.Key}
+		keys := []domain.StockKey{m.StockKey}
 		if m.Cause == domain.Moved {
-			keys = append(keys, domain.StockKey{IngredientID: m.Key.IngredientID, Location: m.To})
+			keys = append(keys, domain.StockKey{IngredientID: m.StockKey.IngredientID, Location: m.To})
 		}
 		for _, key := range keys {
 			touched := l.Movements(key)
 			if len(touched) == 0 {
 				t.Fatalf("%v has no Movements, though one touched it", key)
 			}
-			if last := touched[len(touched)-1].After; last != held[key].Held {
+			if last := touched[len(touched)-1].HeldAfter; last != held[key].Held {
 				t.Errorf("%v's Movements end on %d, but the Ledger holds %d", key, last, held[key].Held)
 			}
 		}
@@ -130,7 +130,7 @@ func lastLinesAgree(t *testing.T, movements []domain.Movement) {
 
 func TestTheLedgerAddsUpToAMoment(t *testing.T) {
 	t.Run("nothing has happened", func(t *testing.T) {
-		if got := domain.NewLedger(nil).At(onMonday(12)); len(got) != 0 {
+		if got := domain.NewLedger(nil).StockItemsAt(onMonday(12)); len(got) != 0 {
 			t.Errorf("a Ledger of no Movements holds %v, want nothing", got)
 		}
 	})
@@ -158,7 +158,7 @@ func TestTheLedgerAddsUpToAMoment(t *testing.T) {
 	l := domain.NewLedger(movements)
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			if got := l.At(c.at)[c.key].Held; got != c.want {
+			if got := l.StockItemsAt(c.at)[c.key].Held; got != c.want {
 				t.Errorf("at %s %v holds %d, want %d", c.at.Format("15:04"), c.key, got, c.want)
 			}
 		})
@@ -166,16 +166,16 @@ func TestTheLedgerAddsUpToAMoment(t *testing.T) {
 	lastLinesAgree(t, movements)
 
 	t.Run("a Stock Item keeps when it was last counted", func(t *testing.T) {
-		if got := l.At(onMonday(10))[ricePantry].Counted; !got.Equal(onMonday(9)) {
+		if got := l.StockItemsAt(onMonday(10))[ricePantry].CountedAt; !got.Equal(onMonday(9)) {
 			t.Errorf("rice at 10:00 was last counted at %s, want 09:00", got.Format("15:04"))
 		}
-		if got := l.At(onMonday(12))[ricePantry].Counted; !got.Equal(onMonday(11)) {
+		if got := l.StockItemsAt(onMonday(12))[ricePantry].CountedAt; !got.Equal(onMonday(11)) {
 			t.Errorf("rice at 12:00 was last counted at %s, want 11:00", got.Format("15:04"))
 		}
 	})
 
 	t.Run("what each Storage Location holds of one Ingredient", func(t *testing.T) {
-		got := l.HeldAt(onMonday(12), 1)
+		got := l.IngredientHeldAt(onMonday(12), 1)
 		want := map[domain.StorageLocation]domain.Quantity{domain.Pantry: 4500, domain.Freezer: 2000}
 		if len(got) != len(want) || got[domain.Pantry] != want[domain.Pantry] || got[domain.Freezer] != want[domain.Freezer] {
 			t.Errorf("rice at 12:00 is held %v, want %v", got, want)
@@ -209,7 +209,7 @@ func TestAMoveTakesFromOneStockItemAndGivesToAnother(t *testing.T) {
 	l := domain.NewLedger(movements)
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			if got := l.At(c.at)[c.key].Held; got != c.want {
+			if got := l.StockItemsAt(c.at)[c.key].Held; got != c.want {
 				t.Errorf("at %s %v holds %d, want %d", c.at.Format("15:04"), c.key, got, c.want)
 			}
 		})
@@ -217,11 +217,11 @@ func TestAMoveTakesFromOneStockItemAndGivesToAnother(t *testing.T) {
 	lastLinesAgree(t, movements)
 
 	t.Run("a move is not a Count of either Stock Item", func(t *testing.T) {
-		items := l.At(onMonday(11))
-		if got := items[riceFridge].Counted; !got.Equal(onMonday(9)) {
+		items := l.StockItemsAt(onMonday(11))
+		if got := items[riceFridge].CountedAt; !got.Equal(onMonday(9)) {
 			t.Errorf("the source was last counted at %s, want 09:00", got.Format("15:04"))
 		}
-		if got := items[riceFreezer].Counted; !got.IsZero() {
+		if got := items[riceFreezer].CountedAt; !got.IsZero() {
 			t.Errorf("the target was last counted at %s, want never", got.Format("15:04"))
 		}
 	})
@@ -232,7 +232,7 @@ func TestAMoveTakesFromOneStockItemAndGivesToAnother(t *testing.T) {
 // Movements. The Ledger has its Movements in the order they happened, so such a Movement
 // comes first.
 func TestACountStands(t *testing.T) {
-	staple := domain.Movement{At: onMonday(12), Key: eggFridge, Change: -60, Cause: domain.MarkedStaple, Believed: 60}
+	staple := domain.Movement{At: onMonday(12), StockKey: eggFridge, Change: -60, Cause: domain.MarkedStaple, Believed: 60}
 	cases := []struct {
 		name      string
 		movements []domain.Movement
@@ -263,7 +263,7 @@ func TestACountStands(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			if got := domain.NewLedger(c.movements).At(c.at)[c.key].Held; got != c.want {
+			if got := domain.NewLedger(c.movements).StockItemsAt(c.at)[c.key].Held; got != c.want {
 				t.Errorf("at %s %v holds %d, want %d", c.at.Format("15:04"), c.key, got, c.want)
 			}
 			lastLinesAgree(t, c.movements)
@@ -271,7 +271,7 @@ func TestACountStands(t *testing.T) {
 	}
 
 	t.Run("a Staple's Count to nothing doesn't set when it was last counted", func(t *testing.T) {
-		got := domain.NewLedger([]domain.Movement{counted(9, eggFridge, 0, 60), staple}).At(onMonday(12))[eggFridge].Counted
+		got := domain.NewLedger([]domain.Movement{counted(9, eggFridge, 0, 60), staple}).StockItemsAt(onMonday(12))[eggFridge].CountedAt
 		if !got.Equal(onMonday(9)) {
 			t.Errorf("the egg was last counted at %s, want 09:00", got.Format("15:04"))
 		}
@@ -285,7 +285,7 @@ func TestAStockItemsMovements(t *testing.T) {
 		counted(8, riceFridge, 0, 8000),
 		counted(8, eggFridge, 0, 60),
 		counted(9, riceFreezer, 0, 1000),
-		{At: onMonday(10), Key: riceFridge, To: domain.Freezer, Change: 4000, Cause: domain.Moved, Note: "for next week"},
+		{At: onMonday(10), StockKey: riceFridge, To: domain.Freezer, Change: 4000, Cause: domain.Moved, Note: "for next week"},
 		counted(11, riceFridge, 4000, 3500),
 		moved(12, riceFreezer, domain.Pantry, 5000),
 		counted(13, riceFridge, 3500, 3500),
@@ -318,8 +318,8 @@ func TestAStockItemsMovements(t *testing.T) {
 				t.Fatalf("the Stock Item has %d Movements, want %d: %+v", len(got), len(c.want), got)
 			}
 			for i, want := range c.want {
-				if !got[i].At.Equal(onMonday(want.at)) || got[i].Before != want.before || got[i].After != want.after {
-					t.Errorf("Movement %d = %s %d → %d, want %d:00 %d → %d", i, got[i].At.Format("15:04"), got[i].Before, got[i].After, want.at, want.before, want.after)
+				if !got[i].At.Equal(onMonday(want.at)) || got[i].HeldBefore != want.before || got[i].HeldAfter != want.after {
+					t.Errorf("Movement %d = %s %d → %d, want %d:00 %d → %d", i, got[i].At.Format("15:04"), got[i].HeldBefore, got[i].HeldAfter, want.at, want.before, want.after)
 				}
 			}
 			if len(got) > 0 {
@@ -391,7 +391,7 @@ func TestTheLedgerWritesAMovement(t *testing.T) {
 				if problem != "" {
 					return
 				}
-				if want := (domain.Movement{At: c.wantAt, Key: riceFridge, To: domain.Freezer, Change: c.moved, Cause: domain.Moved}); !reflect.DeepEqual(got, want) {
+				if want := (domain.Movement{At: c.wantAt, StockKey: riceFridge, To: domain.Freezer, Change: c.moved, Cause: domain.Moved}); !reflect.DeepEqual(got, want) {
 					t.Errorf("the move is %+v, want %+v", got, want)
 				}
 				lastLinesAgree(t, append(c.movements, got))
@@ -418,8 +418,8 @@ func TestTheLedgerWritesAMovement(t *testing.T) {
 		}
 		got := domain.NewLedger(movements).CountToNothing(onMonday(10), 1)
 		want := []domain.Movement{
-			{At: onMonday(11), Key: ricePantry, Change: -2000, Cause: domain.MarkedStaple, Believed: 2000},
-			{At: onMonday(11), Key: riceFridge, Change: -8000, Cause: domain.MarkedStaple, Believed: 8000},
+			{At: onMonday(11), StockKey: ricePantry, Change: -2000, Cause: domain.MarkedStaple, Believed: 2000},
+			{At: onMonday(11), StockKey: riceFridge, Change: -8000, Cause: domain.MarkedStaple, Believed: 8000},
 		}
 		if len(got) != len(want) {
 			t.Fatalf("the Counts to nothing are %+v, want %+v", got, want)

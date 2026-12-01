@@ -168,7 +168,7 @@ func (h Handlers) Count(w http.ResponseWriter, r *http.Request) {
 	}
 	a := web.Answer{
 		Trigger: MovementSaved, RedirectTo: cmp.Or(string(f.Back), "/kitchen/count"),
-		Notice: web.Tf(ctx, msgCounted, ing.Name, web.Quantity(ctx, rec.Movement.Stated, ing.Unit), web.T(ctx, web.InLocations[rec.Movement.Key.Location])),
+		Notice: web.Tf(ctx, msgCounted, ing.Name, web.Quantity(ctx, rec.Movement.Stated, ing.Unit), web.T(ctx, web.InLocations[rec.Movement.StockKey.Location])),
 	}
 	if !a.Redirects(r) {
 		cleared, err := h.startCount(ctx, now, nil)

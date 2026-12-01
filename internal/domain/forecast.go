@@ -5,41 +5,42 @@ import (
 	"time"
 )
 
-// Kitchen is what the Kitchen Forecast is carried forward from: the Kitchen Ledger as
-// recorded, how far it has been brought UpTo now, the Portion each Planned Portion was
+// KitchenNow is what the Kitchen Forecast is carried forward from: the Kitchen Ledger as
+// recorded, how far it has been BroughtUpTo now, the Portion each Planned Portion was
 // prepared as, the Portions and Ingredients its Movements name, the Slot times, and the
 // open Cycles, in Delivery order.
-type Kitchen struct {
-	Ledger   Ledger
-	UpTo     time.Time
-	MadeFrom map[int64]int64
-	Portions []Portion
-	Known    []Ingredient
-	Times    Times
-	Cycles   []PlannedCycle
+type KitchenNow struct {
+	Ledger               KitchenLedger
+	BroughtUpTo          time.Time
+	PortionIDByPlannedID map[int64]int64
+	Portions             []Portion
+	Ingredients          []Ingredient
+	Times                Times
+	Cycles               []PlannedCycle
 }
 
 // PlannedCycle is a Cycle with its Plan, its freezer splits those in force, as far as it
-// lasts, whether it has a Plan at all, and its Grocery List's Fixed lines once its
-// Delivery is ordered or put away.
+// lasts, whether it HasPlan at all, and its Grocery List's FixedLines once its Delivery
+// is ordered or put away.
 type PlannedCycle struct {
-	Cycle   Cycle
-	Plan    Plan
-	Planned bool
-	Fixed   []GroceryLine
+	Cycle      Cycle
+	Plan       Plan
+	HasPlan    bool
+	FixedLines []GroceryLine
 }
 
-// KitchenForecast is the Kitchen Forecast of a Kitchen: its Ledger carried forward from
-// UpTo by one walk (Ledger.UpToNow) of every Cycle's Plan together and of the Deliveries
-// not put away yet. A Delivery ordered brings its Fixed lines, and one still tentative
-// its Grocery List against the stock the walk holds as it arrives.
+// KitchenForecast is the Kitchen Forecast of a KitchenNow: its Ledger carried forward
+// from BroughtUpTo by one walk (KitchenLedger.MovementsUpTo) of every Cycle's Plan
+// together and of the Deliveries not put away yet. A Delivery ordered brings its Fixed
+// lines, and one still tentative its Grocery List against the stock the walk holds as
+// it arrives.
 type KitchenForecast struct {
-	k    Kitchen
+	k    KitchenNow
 	plan Plan
 }
 
 // Forecast is the Kitchen Forecast of `k`.
-func Forecast(k Kitchen) KitchenForecast {
+func Forecast(k KitchenNow) KitchenForecast {
 	f := KitchenForecast{k: k}
 	for _, c := range k.Cycles {
 		f.plan.PrepSessions = append(f.plan.PrepSessions, c.Plan.PrepSessions...)
@@ -51,36 +52,36 @@ func Forecast(k Kitchen) KitchenForecast {
 // Plan is what every Cycle's Plan plans together.
 func (f KitchenForecast) Plan() Plan { return f.plan }
 
-// CycleForecast is what a Cycle's Delivery brings: its Plan, whether it has one, its
-// Grocery List, and that list's lines Put away by the Plan's freezer splits.
+// CycleForecast is what a Cycle's Delivery brings: its Plan, whether it HasPlan, its
+// Grocery List, and that list's PutAwayLines by the Plan's freezer splits.
 type CycleForecast struct {
-	Plan    Plan
-	Planned bool
-	List    GroceryList
-	Put     []PutAwayLine
+	Plan         Plan
+	HasPlan      bool
+	List         GroceryList
+	PutAwayLines []PutAwayLine
 }
 
-// Cycle is the CycleForecast of the Cycle `cycleID`: its Grocery List the Fixed lines
-// once its Delivery is ordered or put away, and until then what its Plan needs beyond the
-// stock the forecast holds as its Delivery arrives, before it brings anything. A Cycle
-// not among the Kitchen's has none.
-func (f KitchenForecast) Cycle(cycleID int64) CycleForecast {
+// CycleForecast is the CycleForecast of the Cycle `cycleID`: its Grocery List the
+// FixedLines once its Delivery is ordered or put away, and until then what its Plan needs
+// beyond the stock the forecast holds as its Delivery arrives, before it brings anything.
+// A Cycle not among the KitchenNow's has none.
+func (f KitchenForecast) CycleForecast(cycleID int64) CycleForecast {
 	i := slices.IndexFunc(f.k.Cycles, func(c PlannedCycle) bool { return c.Cycle.ID == cycleID })
 	if i < 0 {
 		return CycleForecast{}
 	}
 	c := f.k.Cycles[i]
-	out := CycleForecast{Plan: c.Plan, Planned: c.Planned, List: c.Plan.GroceryList(nil)}
-	out.List.Lines = c.Fixed
+	out := CycleForecast{Plan: c.Plan, HasPlan: c.HasPlan, List: c.Plan.GroceryList(nil)}
+	out.List.Lines = c.FixedLines
 	if c.Cycle.Delivery.State == Tentative {
 		out.List.Lines = f.walk(c.Cycle.Delivery.Arrives(), 0).lists[cycleID]
 	}
-	out.Put = PutAway(out.List.Lines, c.Plan.FreezerSplits)
+	out.PutAwayLines = PutAway(out.List.Lines, c.Plan.FreezerSplits)
 	return out
 }
 
-// Through is the forecast walked from UpTo through `t`: a Slot at `t` included.
-func (f KitchenForecast) Through(t time.Time) Walked { return f.walk(t, 0) }
+// Through is the forecast walked from BroughtUpTo through `t`: a Slot at `t` included.
+func (f KitchenForecast) Through(t time.Time) Walk { return f.walk(t, 0) }
 
 // AtSlot is what the forecast holds as the Slot `s` comes, before anything at its own
 // time happens: of each Stock Item, and its Portion Lots, the Portions the Plans prepare
@@ -95,14 +96,14 @@ func (f KitchenForecast) AtSlot(s Slot) (map[StockKey]Quantity, []PortionLot) {
 	}
 	w := f.walk(s.At(f.k.Times).Add(-time.Nanosecond), ownCycleID)
 	end := w.ledger.WriteAt(s.At(f.k.Times))
-	return w.ledger.stock(end), PortionLots(w.portions, w.ledger.PortionsAt(end))
+	return w.ledger.stock(end), PortionLots(w.portions, w.ledger.PortionLocationsAt(end))
 }
 
-// walk is the forecast walked from UpTo through `to`, the tentative Delivery of the Cycle
-// `ownCycleID`, if any, bringing nothing.
-func (f KitchenForecast) walk(to time.Time, ownCycleID int64) Walked {
+// walk is the forecast walked from BroughtUpTo through `to`, the tentative Delivery of
+// the Cycle `ownCycleID`, if any, bringing nothing.
+func (f KitchenForecast) walk(to time.Time, ownCycleID int64) Walk {
 	lists := map[int64][]GroceryLine{}
-	var arrived []Arriving
+	var arrived []ArrivingDelivery
 	var arrivals []Arrival
 	for _, c := range f.k.Cycles {
 		d := c.Cycle.Delivery
@@ -111,15 +112,15 @@ func (f KitchenForecast) walk(to time.Time, ownCycleID int64) Walked {
 		}
 		a := Arrival{At: d.Arrives(), Ordered: d.State == Ordered}
 		if a.Ordered {
-			a.Put = PutAway(c.Fixed, c.Plan.FreezerSplits)
+			a.PutAwayLines = PutAway(c.FixedLines, c.Plan.FreezerSplits)
 		}
 		a.arrive = func(stock map[StockKey]Quantity) []PutAwayLine {
-			lines := c.Fixed
+			lines := c.FixedLines
 			if !a.Ordered {
 				lines = c.Plan.GroceryList(stock).Lines
 				lists[c.Cycle.ID] = lines
 			}
-			arrived = append(arrived, Arriving{CycleID: c.Cycle.ID, Lines: lines})
+			arrived = append(arrived, ArrivingDelivery{CycleID: c.Cycle.ID, Lines: lines})
 			if !a.Ordered && c.Cycle.ID == ownCycleID {
 				return nil
 			}
@@ -127,27 +128,27 @@ func (f KitchenForecast) walk(to time.Time, ownCycleID int64) Walked {
 		}
 		arrivals = append(arrivals, a)
 	}
-	w := f.k.Ledger.walk(f.plan, f.k.MadeFrom, arrivals, f.k.Times, f.k.UpTo, to)
-	w.Arrivals, w.lists, w.known, w.times = arrived, lists, f.k.Known, f.k.Times
+	w := f.k.Ledger.walk(f.plan, f.k.PortionIDByPlannedID, arrivals, f.k.Times, f.k.BroughtUpTo, to)
+	w.Arrivals, w.lists, w.known, w.times = arrived, lists, f.k.Ingredients, f.k.Times
 	w.portions = append(slices.Clone(f.k.Portions), w.Made...)
 	return w
 }
 
-// Arriving is a Delivery of the Cycle whose id is CycleID, arriving in a walk, with the
-// Grocery List Lines it brings.
-type Arriving struct {
+// ArrivingDelivery is a Delivery of the Cycle whose id is CycleID, arriving in a walk,
+// with the Grocery List Lines it brings.
+type ArrivingDelivery struct {
 	CycleID int64
 	Lines   []GroceryLine
 }
 
-// Walked is the Kitchen Forecast walked to a moment: the Movements Written, in the order
-// they happen, the Portions Made (Ledger.UpToNow), and the Deliveries that arrive, in the
-// order they do.
-type Walked struct {
+// Walk is the Kitchen Forecast walked to a moment: the Movements Written, in the order
+// they happen, the Portions Made (KitchenLedger.MovementsUpTo), and the Deliveries that
+// arrive, in the order they do.
+type Walk struct {
 	Written  []Movement
 	Made     []Portion
-	Arrivals []Arriving
-	ledger   Ledger
+	Arrivals []ArrivingDelivery
+	ledger   KitchenLedger
 	takes    map[int64]map[int64][]StorageLocation
 	lists    map[int64][]GroceryLine
 	portions []Portion
@@ -157,7 +158,7 @@ type Walked struct {
 
 // Thaws are the Thaws on the evening of `day`, at its dinner's time, recorded already or
 // walked, in the order they happen.
-func (w Walked) Thaws(day time.Time) []Thaw {
+func (w Walk) Thaws(day time.Time) []Thaw {
 	from := Slot{On: day, Kind: Dinner}.At(w.times)
 	until := Slot{On: day.AddDate(0, 0, 1), Kind: Dinner}.At(w.times)
 	var thawed []Movement
@@ -171,4 +172,4 @@ func (w Walked) Thaws(day time.Time) []Thaw {
 
 // TakesFrom is where the Prep Session `ps` takes each of its Ingredients from in the walk
 // (Ledger.TakesFrom), nil for one the walk doesn't reach.
-func (w Walked) TakesFrom(ps PrepSession) map[int64][]StorageLocation { return w.takes[ps.ID] }
+func (w Walk) TakesFrom(ps PrepSession) map[int64][]StorageLocation { return w.takes[ps.ID] }

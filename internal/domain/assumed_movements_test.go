@@ -13,14 +13,14 @@ import (
 // isn't listed.
 func TestAssumedMovementsAreGroupedByDayAndSlot(t *testing.T) {
 	fridge := domain.StockKey{Location: domain.Fridge}
-	usedUp := domain.Movement{At: at(5, "13:00"), Key: domain.StockKey{IngredientID: plainRice.ID, Location: domain.Pantry}, Change: -375, Cause: domain.UsedUp, PrepSessionID: 1, Slot: slot(5, domain.Lunch)}
-	prepared := domain.Movement{At: at(5, "13:00"), Key: fridge, PortionIDs: []int64{7, 8}, Cause: domain.Prepared, PrepSessionID: 1, Slot: slot(5, domain.Lunch)}
-	eatenAtLunch := domain.Movement{At: at(5, "13:00"), Key: fridge, PortionIDs: []int64{7}, Cause: domain.PortionEaten, Slot: slot(5, domain.Lunch)}
-	breakfast := domain.Movement{At: at(5, "08:00"), Key: fridge, PortionIDs: []int64{6}, Cause: domain.PortionEaten, Slot: slot(5, domain.Breakfast)}
-	thawed := domain.Movement{At: at(5, "20:00"), Key: domain.StockKey{Location: domain.Freezer}, To: domain.Fridge, PortionIDs: []int64{3}, Cause: domain.Thawed, Slot: slot(6, domain.Snack)}
-	dinner := domain.Movement{At: at(5, "20:00"), Key: fridge, PortionIDs: []int64{8}, Cause: domain.PortionEaten, Slot: slot(5, domain.Dinner)}
-	nextLunch := domain.Movement{At: at(6, "13:00"), Key: fridge, PortionIDs: []int64{9}, Cause: domain.PortionEaten, Slot: slot(6, domain.Lunch)}
-	delivered := domain.Movement{At: at(5, "19:00"), Key: domain.StockKey{IngredientID: plainRice.ID, Location: domain.Pantry}, Change: 500, Cause: domain.Delivered}
+	usedUp := domain.Movement{At: at(5, "13:00"), StockKey: domain.StockKey{IngredientID: plainRice.ID, Location: domain.Pantry}, Change: -375, Cause: domain.UsedUp, PrepSessionID: 1, Slot: slot(5, domain.Lunch)}
+	prepared := domain.Movement{At: at(5, "13:00"), StockKey: fridge, PortionIDs: []int64{7, 8}, Cause: domain.Prepared, PrepSessionID: 1, Slot: slot(5, domain.Lunch)}
+	eatenAtLunch := domain.Movement{At: at(5, "13:00"), StockKey: fridge, PortionIDs: []int64{7}, Cause: domain.PortionEaten, Slot: slot(5, domain.Lunch)}
+	breakfast := domain.Movement{At: at(5, "08:00"), StockKey: fridge, PortionIDs: []int64{6}, Cause: domain.PortionEaten, Slot: slot(5, domain.Breakfast)}
+	thawed := domain.Movement{At: at(5, "20:00"), StockKey: domain.StockKey{Location: domain.Freezer}, To: domain.Fridge, PortionIDs: []int64{3}, Cause: domain.Thawed, Slot: slot(6, domain.Snack)}
+	dinner := domain.Movement{At: at(5, "20:00"), StockKey: fridge, PortionIDs: []int64{8}, Cause: domain.PortionEaten, Slot: slot(5, domain.Dinner)}
+	nextLunch := domain.Movement{At: at(6, "13:00"), StockKey: fridge, PortionIDs: []int64{9}, Cause: domain.PortionEaten, Slot: slot(6, domain.Lunch)}
+	delivered := domain.Movement{At: at(5, "19:00"), StockKey: domain.StockKey{IngredientID: plainRice.ID, Location: domain.Pantry}, Change: 500, Cause: domain.Delivered}
 
 	got := domain.AssumedMovementsByDay([]domain.Movement{breakfast, usedUp, prepared, eatenAtLunch, delivered, dinner, thawed, nextLunch})
 	want := []domain.AssumedMovementsDay{
@@ -45,12 +45,12 @@ func TestAssumedMovementsAreGroupedByDayAndSlot(t *testing.T) {
 func TestAnAssumedSlotIsSummedUpPerPrepSession(t *testing.T) {
 	fridge := domain.StockKey{Location: domain.Fridge}
 	row := domain.AssumedMovementsAtSlot{Slot: slot(5, domain.Dinner), Movements: []domain.Movement{
-		{Key: domain.StockKey{IngredientID: plainRice.ID, Location: domain.Pantry}, Change: -375, Cause: domain.UsedUp, PrepSessionID: 1},
-		{Key: fridge, PortionIDs: []int64{7, 8}, Cause: domain.Prepared, PrepSessionID: 1},
-		{Key: domain.StockKey{Location: domain.Freezer}, PortionIDs: []int64{9}, Cause: domain.Prepared, PrepSessionID: 1},
-		{Key: fridge, PortionIDs: []int64{10}, Cause: domain.Prepared, PrepSessionID: 2},
-		{Key: fridge, PortionIDs: []int64{7}, Cause: domain.PortionEaten},
-		{Key: fridge, PortionIDs: []int64{3}, Cause: domain.PortionEaten},
+		{StockKey: domain.StockKey{IngredientID: plainRice.ID, Location: domain.Pantry}, Change: -375, Cause: domain.UsedUp, PrepSessionID: 1},
+		{StockKey: fridge, PortionIDs: []int64{7, 8}, Cause: domain.Prepared, PrepSessionID: 1},
+		{StockKey: domain.StockKey{Location: domain.Freezer}, PortionIDs: []int64{9}, Cause: domain.Prepared, PrepSessionID: 1},
+		{StockKey: fridge, PortionIDs: []int64{10}, Cause: domain.Prepared, PrepSessionID: 2},
+		{StockKey: fridge, PortionIDs: []int64{7}, Cause: domain.PortionEaten},
+		{StockKey: fridge, PortionIDs: []int64{3}, Cause: domain.PortionEaten},
 	}}
 	want := []domain.AssumedPortions{{PortionID: 7, PreparedCount: 3, EatenCount: 1}, {PortionID: 10, PreparedCount: 1}, {PortionID: 3, EatenCount: 1}}
 	if got := row.Portions(); !reflect.DeepEqual(got, want) {

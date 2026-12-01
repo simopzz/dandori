@@ -24,9 +24,9 @@ var (
 
 // GroceryListOf is the Grocery List of the signed-in User's Cycle `c` at `now`: once its
 // Delivery is marked ordered, or has arrived, the lines fixed then; until then, its Plan
-// against the Kitchen Forecast as its Delivery arrives (domain.KitchenForecast.Cycle).
-// The Staples to check are always those its Plan uses. It is ErrNoPlan while `c` has no
-// Plan, as a Cycle with no Slot never does.
+// against the Kitchen Forecast as its Delivery arrives
+// (domain.KitchenForecast.CycleForecast). The Staples to check are always those its Plan
+// uses. It is ErrNoPlan while `c` has no Plan, as a Cycle with no Slot never does.
 func (s *Service) GroceryListOf(ctx context.Context, c domain.Cycle, now time.Time) (domain.GroceryList, error) {
 	list, _, err := s.groceryList(ctx, c, now)
 	return list, err
@@ -38,8 +38,8 @@ func (s *Service) groceryList(ctx context.Context, c domain.Cycle, now time.Time
 	if err != nil {
 		return domain.GroceryList{}, domain.Plan{}, err
 	}
-	fc := t.forecast().Cycle(c.ID)
-	if !fc.Planned {
+	fc := t.forecast().CycleForecast(c.ID)
+	if !fc.HasPlan {
 		return domain.GroceryList{}, domain.Plan{}, ErrNoPlan
 	}
 	return fc.List, fc.Plan, nil
