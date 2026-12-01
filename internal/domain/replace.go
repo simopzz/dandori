@@ -31,7 +31,7 @@ func (p Plan) Replace(first, last Slot, lots []PortionLot) (kept Plan, free []Po
 	}
 	for _, lot := range lots {
 		lot.IDs = slices.DeleteFunc(slices.Clone(lot.IDs), func(id int64) bool {
-			return slices.ContainsFunc(kept.Kept, func(k Kept) bool { return k.Portion == id })
+			return slices.ContainsFunc(kept.Kept, func(k Kept) bool { return k.PortionID == id })
 		})
 		if len(lot.IDs) > 0 {
 			free = append(free, lot)
@@ -69,7 +69,7 @@ func (p Plan) With(first Slot, q Plan) Plan {
 func (p Plan) place(k Kept) bool {
 	for _, ps := range p.PrepSessions {
 		for i, pp := range ps.Portions {
-			if pp.ID != 0 && PlannedID(pp.ID) == k.Portion {
+			if pp.ID != 0 && PlannedID(pp.ID) == k.PortionID {
 				at := k.At
 				ps.Portions[i].EatAt = &at
 				return true

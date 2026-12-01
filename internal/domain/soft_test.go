@@ -43,7 +43,7 @@ func TestADaysNutritionIsTheSumOfItsPortions(t *testing.T) {
 			}},
 			{At: slot(6, domain.Breakfast), Ingredient: &yogurt, Quantity: grams(150), Portions: []domain.PlannedPortion{eaten(in(slot(6, domain.Breakfast)))}},
 		},
-		Kept: []domain.Kept{{Portion: 9, At: slot(6, domain.Dinner)}},
+		Kept: []domain.Kept{{PortionID: 9, At: slot(6, domain.Dinner)}},
 	}
 	days := domain.Days(plan.Eaten([]domain.Portion{soup}), day(4), day(6))
 	tests := []struct {
@@ -196,12 +196,12 @@ func TestPortionsLeftWithoutASlot(t *testing.T) {
 		misses  []domain.Miss
 		madeFor []string
 	}{
-		{"carried in and left unused", domain.Plan{Kept: []domain.Kept{{Portion: 2, At: slot(2, domain.Lunch)}, {Portion: 4, At: slot(3, domain.Lunch)}}}, []domain.Miss{
+		{"carried in and left unused", domain.Plan{Kept: []domain.Kept{{PortionID: 2, At: slot(2, domain.Lunch)}, {PortionID: 4, At: slot(3, domain.Lunch)}}}, []domain.Miss{
 			{Rule: domain.RuleUnusedPortion, Name: "lasagne", Location: domain.Freezer, Count: 2, Held: 3},
 		}, nil},
-		{"carried in and used", domain.Plan{Kept: []domain.Kept{{Portion: 1}, {Portion: 2}, {Portion: 3}, {Portion: 4}}}, nil, nil},
+		{"carried in and used", domain.Plan{Kept: []domain.Kept{{PortionID: 1}, {PortionID: 2}, {PortionID: 3}, {PortionID: 4}}}, nil, nil},
 		{"made by the Plan with no Slot", domain.Plan{
-			Kept:         []domain.Kept{{Portion: 1}, {Portion: 2}, {Portion: 3}, {Portion: 4}},
+			Kept:         []domain.Kept{{PortionID: 1}, {PortionID: 2}, {PortionID: 3}, {PortionID: 4}},
 			PrepSessions: []domain.PrepSession{chiliEaten(in(slot(2, domain.Dinner)), nil, nil), rice},
 		}, nil, []string{"Chili: 2 in fridge", "Rice bowl: 1 in freezer"}},
 	}
@@ -252,7 +252,7 @@ func TestUnusedPortionsAreAMissForEachPortionLot(t *testing.T) {
 		{Rule: domain.RuleUnusedPortion, Name: "lasagne", Location: domain.Freezer, Count: 1, Held: 2},
 		{Rule: domain.RuleUnusedPortion, Name: "Lasagne", Location: domain.Freezer, Count: 1, Held: 1},
 	}
-	plan := domain.Plan{Kept: []domain.Kept{{Portion: 1, At: slot(2, domain.Lunch)}}}
+	plan := domain.Plan{Kept: []domain.Kept{{PortionID: 1, At: slot(2, domain.Lunch)}}}
 	if got := plan.SoftMisses(held, domain.Plan{}); !slices.EqualFunc(got, want, sameMiss) {
 		t.Errorf("SoftMisses() = %+v,\nwant %+v", got, want)
 	}

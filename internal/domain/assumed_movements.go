@@ -81,13 +81,13 @@ func (r AssumedMovementsAtSlot) Portions() []AssumedPortions {
 		if m.Cause != Prepared {
 			continue
 		}
-		i, ok := sessions[m.PrepSession]
+		i, ok := sessions[m.PrepSessionID]
 		if !ok {
-			i, sessions[m.PrepSession] = len(portions), len(portions)
-			portions = append(portions, AssumedPortions{PortionID: m.Portions[0]})
+			i, sessions[m.PrepSessionID] = len(portions), len(portions)
+			portions = append(portions, AssumedPortions{PortionID: m.PortionIDs[0]})
 		}
-		portions[i].PreparedCount += len(m.Portions)
-		for _, id := range m.Portions {
+		portions[i].PreparedCount += len(m.PortionIDs)
+		for _, id := range m.PortionIDs {
 			preparedBy[id] = i
 		}
 	}
@@ -95,10 +95,10 @@ func (r AssumedMovementsAtSlot) Portions() []AssumedPortions {
 		if m.Cause != PortionEaten {
 			continue
 		}
-		if i, ok := preparedBy[m.Portions[0]]; ok {
+		if i, ok := preparedBy[m.PortionIDs[0]]; ok {
 			portions[i].EatenCount++
 		} else {
-			portions = append(portions, AssumedPortions{PortionID: m.Portions[0], EatenCount: 1})
+			portions = append(portions, AssumedPortions{PortionID: m.PortionIDs[0], EatenCount: 1})
 		}
 	}
 	return portions

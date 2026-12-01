@@ -133,15 +133,15 @@ func ParsePortionCount(location StorageLocation, stated string) (Quantity, map[s
 // LotKey identifies a Portion Lot, which has no id of its own: one Portion alike it, and
 // its Storage Location.
 type LotKey struct {
-	Portion  int64
-	Location StorageLocation
+	PortionID int64
+	Location  StorageLocation
 }
 
 // LotOf is the Portion Lot `key` names, as `where` says the kitchen holds it: empty, and
 // named as `key`'s Portion is, if its Storage Location holds none. `ok` is false if
 // `portions`, oldest first, has no such Portion.
 func LotOf(portions []Portion, where map[int64]StorageLocation, key LotKey) (_ PortionLot, ok bool) {
-	i := slices.IndexFunc(portions, func(p Portion) bool { return p.ID == key.Portion })
+	i := slices.IndexFunc(portions, func(p Portion) bool { return p.ID == key.PortionID })
 	if i < 0 {
 		return PortionLot{}, false
 	}

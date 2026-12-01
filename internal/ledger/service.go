@@ -123,9 +123,9 @@ func SavePrepared(ctx context.Context, q db.Querier, made []domain.Portion, writ
 		return err
 	}
 	for _, m := range written {
-		for i, id := range m.Portions {
+		for i, id := range m.PortionIDs {
 			if id < 0 {
-				m.Portions[i] = ids[id]
+				m.PortionIDs[i] = ids[id]
 			}
 		}
 	}

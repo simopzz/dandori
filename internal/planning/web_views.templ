@@ -448,7 +448,7 @@ func days(c domain.Cycle, p Proposal) []planDay {
 			}
 			for _, kept := range p.Plan.Kept {
 				if kept.At.Equal(at) {
-					portion := p.Kept[kept.Portion]
+					portion := p.Kept[kept.PortionID]
 					d.filled = append(d.filled, filledSlot{kind: k, name: portion.Name, nutrition: domain.PortionNutrition{Nutrition: portion.Nutrition}, changed: changed})
 				}
 			}

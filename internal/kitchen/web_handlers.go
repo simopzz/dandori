@@ -219,7 +219,7 @@ func (h Handlers) AddPortions(w http.ResponseWriter, r *http.Request) {
 // Location. With neither, it answers `r` itself and `ok` is false.
 func askedLot(w http.ResponseWriter, r *http.Request, portion, location string) (_ domain.LotKey, ok bool) {
 	id, err := strconv.ParseInt(portion, 10, 64)
-	key := domain.LotKey{Portion: id, Location: domain.StorageLocation(location)}
+	key := domain.LotKey{PortionID: id, Location: domain.StorageLocation(location)}
 	if err != nil || !slices.Contains(domain.StorageLocations, key.Location) {
 		http.NotFound(w, r)
 		return domain.LotKey{}, false
@@ -276,7 +276,7 @@ func (h Handlers) startLotForm(w http.ResponseWriter, r *http.Request) *PortionL
 		http.NotFound(w, r)
 		return nil
 	}
-	return &PortionLotForm{Portion: key.Portion, Lot: *lot}
+	return &PortionLotForm{Portion: key.PortionID, Lot: *lot}
 }
 
 // ShowPortionCount is the form that counts a Portion Lot as a page of its own, for a
@@ -315,14 +315,14 @@ func (h Handlers) CountPortions(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if problem, refused := rec.Problems["stated"]; refused {
-		f := postedLotForm(r, key.Portion, rec.Lot, "stated")
+		f := postedLotForm(r, key.PortionID, rec.Lot, "stated")
 		f.Errs["stated"] = web.T(ctx, web.ProblemMessage(problem, portionCountProblemMessages))
 		httpx.Refused(r, refusedPortionCount, f.Errs)
 		web.Answer{Status: http.StatusUnprocessableEntity, Page: portionCountPage(now, f), Fragment: portionCountForm(f)}.Write(w, r, h.Log)
 		return
 	}
 	var notice string
-	if len(rec.Movement.Portions) > 0 {
+	if len(rec.Movement.PortionIDs) > 0 {
 		notice = web.Tf(ctx, msgCounted, rec.Lot.Name, web.Quantity(ctx, rec.Movement.Stated, domain.PortionUnit), web.T(ctx, web.InLocations[key.Location]))
 	}
 	web.Answer{Trigger: MovementSaved + ", " + web.CloseSheet, RedirectTo: "/kitchen", Notice: notice}.Write(w, r, h.Log)
@@ -371,7 +371,7 @@ func (h Handlers) MovePortions(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if len(rec.Problems) > 0 {
-		f := postedLotForm(r, key.Portion, rec.Lot, "quantity")
+		f := postedLotForm(r, key.PortionID, rec.Lot, "quantity")
 		f.Errs = moveErrs(ctx, rec.Problems, web.Tf(ctx, msgPortionsMoreThanHeld, rec.Lot.Count()), portionMoveProblemMessages)
 		if f.Errs["to"] != "" {
 			f.To = ""
@@ -382,7 +382,7 @@ func (h Handlers) MovePortions(w http.ResponseWriter, r *http.Request) {
 	}
 	web.Answer{
 		Trigger: MovementSaved + ", " + web.CloseSheet, RedirectTo: "/kitchen",
-		Notice: web.Tf(ctx, msgMovedPortions, rec.Lot.Name, len(rec.Movement.Portions), web.T(ctx, toLocations[rec.Movement.To])),
+		Notice: web.Tf(ctx, msgMovedPortions, rec.Lot.Name, len(rec.Movement.PortionIDs), web.T(ctx, toLocations[rec.Movement.To])),
 	}.Write(w, r, h.Log)
 }
 

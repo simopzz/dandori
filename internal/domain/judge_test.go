@@ -61,7 +61,7 @@ func friday() judging {
 					{Location: domain.Freezer},
 				}},
 			},
-			Kept: []domain.Kept{{Portion: 1, At: slot(6, domain.Snack)}},
+			Kept: []domain.Kept{{PortionID: 1, At: slot(6, domain.Snack)}},
 		},
 		from: slot(6, domain.Breakfast),
 		profile: domain.Profile{
@@ -81,8 +81,8 @@ func (j judging) judge() domain.Verdict {
 // held is what the kitchen holds of `rice` in the pantry and of `yogurt` in the fridge.
 func held(rice, yogurt float64) map[domain.StockKey]domain.Quantity {
 	return map[domain.StockKey]domain.Quantity{
-		{Ingredient: plainRice.ID, Location: domain.Pantry}:   grams(rice),
-		{Ingredient: plainYogurt.ID, Location: domain.Fridge}: grams(yogurt),
+		{IngredientID: plainRice.ID, Location: domain.Pantry}:   grams(rice),
+		{IngredientID: plainYogurt.ID, Location: domain.Fridge}: grams(yogurt),
 	}
 }
 
@@ -104,7 +104,7 @@ func TestJudgeGivesTheHardRulesADraftBreaks(t *testing.T) {
 			bowl := &j.plan.PrepSessions[1]
 			bowl.At = slot(6, domain.Dinner)
 			bowl.Portions[2].EatAt = in(slot(7, domain.Lunch))
-			j.plan.Kept = []domain.Kept{{Portion: 1, At: slot(6, domain.Breakfast)}, {Portion: 999, At: slot(6, domain.Snack)}}
+			j.plan.Kept = []domain.Kept{{PortionID: 1, At: slot(6, domain.Breakfast)}, {PortionID: 999, At: slot(6, domain.Snack)}}
 		}, []string{
 			"eaten-before-prepared: Rice bowl is eaten at lunch on Fri 6 Nov, before it is prepared at dinner on Fri 6 Nov",
 			"outside-cycle: Rice bowl is eaten at lunch on Sat 7 Nov, outside the Slots planned",
@@ -125,13 +125,13 @@ func TestJudgeGivesTheHardRulesADraftBreaks(t *testing.T) {
 		}},
 		{"a Portion in the fridge put in a Slot today", func(j *judging) {
 			j.now = at(6, "07:00")
-			j.plan.Kept[0].Portion = 4
+			j.plan.Kept[0].PortionID = 4
 		}, nil},
 		{"freezer stock needed today", func(j *judging) {
 			j.now = at(6, "07:00")
-			j.plan.Kept[0].Portion = 4
+			j.plan.Kept[0].PortionID = 4
 			j.stock = held(0, 500)
-			j.stock[domain.StockKey{Ingredient: plainRice.ID, Location: domain.Freezer}] = grams(1000)
+			j.stock[domain.StockKey{IngredientID: plainRice.ID, Location: domain.Freezer}] = grams(1000)
 		}, []string{"no-evening-to-thaw: lunch on Fri 6 Nov needs 375 g rice thawed from the freezer, and the evening before to thaw it has passed"}},
 		{"a Portion frozen and eaten the day it is prepared", func(j *judging) {
 			j.plan.PrepSessions[1].Portions[1].Location = domain.Freezer
@@ -177,7 +177,7 @@ func TestJudgeGivesTheHardRulesADraftBreaks(t *testing.T) {
 		}, nil},
 		{"a first Slot already passed", func(j *judging) {
 			j.now = at(6, "08:00")
-			j.plan.Kept[0].Portion = 4
+			j.plan.Kept[0].PortionID = 4
 		}, []string{"starts-in-the-past: its first Slot, breakfast on Fri 6 Nov, has passed"}},
 	}
 	for _, tt := range tests {
@@ -314,9 +314,9 @@ func TestJudgeCountsTheKeptPrepSessionsOfAReplan(t *testing.T) {
 		kept []domain.Kept
 		want []string
 	}{
-		{"the draft eats the third the same day", []domain.Kept{{Portion: 4, At: slot(6, domain.Snack)}, {Portion: domain.PlannedID(33), At: slot(6, domain.Dinner)}},
+		{"the draft eats the third the same day", []domain.Kept{{PortionID: 4, At: slot(6, domain.Snack)}, {PortionID: domain.PlannedID(33), At: slot(6, domain.Dinner)}},
 			[]string{"yogurt eaten back to back, Fri 6 Nov", "lasagne: 3 of 3 left unused, in the freezer"}},
-		{"the draft leaves it", []domain.Kept{{Portion: 4, At: slot(6, domain.Snack)}, {Portion: 1, At: slot(6, domain.Dinner)}},
+		{"the draft leaves it", []domain.Kept{{PortionID: 4, At: slot(6, domain.Snack)}, {PortionID: 1, At: slot(6, domain.Dinner)}},
 			[]string{"lasagne: 2 of 3 left unused, in the freezer"}},
 	}
 	for _, tt := range tests {

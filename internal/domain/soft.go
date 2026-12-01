@@ -24,7 +24,7 @@ func (p Plan) Eaten(kept []Portion) []Eaten {
 			out = append(out, Eaten{At: slot.At, Nutrition: slot.From.NutritionPerPortion()})
 			continue
 		}
-		id := slot.Portion
+		id := slot.PortionID
 		if slot.Planned != nil {
 			id = PlannedID(slot.Planned.ID)
 		}
@@ -308,7 +308,7 @@ func (p Plan) SoftMisses(held []PortionLot, kept Plan) []Miss {
 				eats = append(eats, eating{On: pp.EatAt.On})
 			}
 			for _, k := range p.Kept {
-				if pp.ID != 0 && k.Portion == PlannedID(pp.ID) {
+				if pp.ID != 0 && k.PortionID == PlannedID(pp.ID) {
 					eats = append(eats, eating{On: k.At.On, Placed: true})
 				}
 			}
@@ -324,7 +324,7 @@ func (p Plan) SoftMisses(held []PortionLot, kept Plan) []Miss {
 		}
 		left := 0
 		for _, id := range lot.IDs {
-			if !slices.ContainsFunc(p.Kept, func(k Kept) bool { return k.Portion == id }) {
+			if !slices.ContainsFunc(p.Kept, func(k Kept) bool { return k.PortionID == id }) {
 				left++
 			}
 		}

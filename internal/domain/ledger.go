@@ -97,8 +97,8 @@ const (
 
 // StockKey identifies a Stock Item: there is one per Ingredient and Storage Location.
 type StockKey struct {
-	Ingredient int64
-	Location   StorageLocation
+	IngredientID int64
+	Location     StorageLocation
 }
 
 // Movement is one change to what the kitchen holds. A move is one Movement: Key is the
@@ -110,18 +110,19 @@ type Movement struct {
 	To     StorageLocation
 	Change Quantity
 	Cause  Cause
-	// Portions are the Portions a Movement of them touches, in Key's Storage Location,
-	// with no Ingredient in Key; it is empty for a Movement of a Stock Item.
-	Portions []int64
+	// PortionIDs are the ids of the Portions a Movement of them touches, in Key's Storage
+	// Location, with no Ingredient in Key; it is empty for a Movement of a Stock Item.
+	PortionIDs []int64
 	// Believed is what a Count, or the Count to nothing a Staple makes, kept of what
 	// Dandori believed before it, and Stated what it was told the Stock Item holds.
 	Believed, Stated Quantity
 	// Note is the User's, if any.
 	Note string
-	// PrepSession is the Prep Session an assumed Movement comes from, 0 for none, and
-	// Slot the Slot it is assumed at, zero for none: its time may be later (WriteAt).
-	PrepSession int64
-	Slot        Slot
+	// PrepSessionID is the id of the Prep Session an assumed Movement comes from, 0 for
+	// none, and Slot the Slot it is assumed at, zero for none: its time may be
+	// later (WriteAt).
+	PrepSessionID int64
+	Slot          Slot
 }
 
 // StockMovement is a Movement of one Stock Item with what it held before and after.
@@ -190,7 +191,7 @@ func (m Movement) after(key StockKey, held Quantity) (_ Quantity, touches bool) 
 		return held - m.Change, true
 	case m.Key == key:
 		return held + m.Change, true
-	case m.Cause.moves() && m.Key.Ingredient == key.Ingredient && m.To == key.Location:
+	case m.Cause.moves() && m.Key.IngredientID == key.IngredientID && m.To == key.Location:
 		return held + m.Change, true
 	}
 	return held, false
@@ -226,12 +227,12 @@ func IngredientLedger(movements []Movement, latest time.Time) Ledger {
 func (l Ledger) At(at time.Time) map[StockKey]StockItem {
 	items := map[StockKey]StockItem{}
 	for _, m := range l.movements {
-		if m.At.After(at) || len(m.Portions) > 0 {
+		if m.At.After(at) || len(m.PortionIDs) > 0 {
 			continue
 		}
 		keys := []StockKey{m.Key}
 		if m.Cause.moves() {
-			keys = append(keys, StockKey{Ingredient: m.Key.Ingredient, Location: m.To})
+			keys = append(keys, StockKey{IngredientID: m.Key.IngredientID, Location: m.To})
 		}
 		for _, key := range keys {
 			item := items[key]
@@ -264,7 +265,7 @@ func (l Ledger) Eaten() map[int64]bool {
 	eaten := map[int64]bool{}
 	for _, m := range l.movements {
 		if m.Cause == PortionEaten {
-			for _, id := range m.Portions {
+			for _, id := range m.PortionIDs {
 				eaten[id] = true
 			}
 		}
@@ -276,7 +277,7 @@ func (l Ledger) Eaten() map[int64]bool {
 // them to To, a Count down or eating removes them, and anything else puts them in
 // Key's place.
 func (m Movement) placePortions(where map[int64]StorageLocation) {
-	for _, id := range m.Portions {
+	for _, id := range m.PortionIDs {
 		switch {
 		case m.Cause.moves():
 			where[id] = m.To
@@ -288,12 +289,12 @@ func (m Movement) placePortions(where map[int64]StorageLocation) {
 	}
 }
 
-// HeldAt is what each Storage Location holds of the Ingredient `id` at `at`. A Storage
-// Location no Movement of it has reached has no entry.
-func (l Ledger) HeldAt(at time.Time, id int64) map[StorageLocation]Quantity {
+// HeldAt is what each Storage Location holds of the Ingredient `ingredientID` at `at`. A
+// Storage Location no Movement of it has reached has no entry.
+func (l Ledger) HeldAt(at time.Time, ingredientID int64) map[StorageLocation]Quantity {
 	held := make(map[StorageLocation]Quantity, len(StorageLocations))
 	for key, item := range l.At(at) {
-		if key.Ingredient == id {
+		if key.IngredientID == ingredientID {
 			held[key.Location] = item.Held
 		}
 	}
@@ -349,7 +350,7 @@ func (l Ledger) Deliver(now time.Time, put []PutAwayLine) []Movement {
 	at := l.WriteAt(now)
 	delivered := make([]Movement, len(put))
 	for i, p := range put {
-		delivered[i] = Movement{At: at, Key: StockKey{Ingredient: p.Ingredient.ID, Location: p.Location}, Change: p.Quantity, Cause: Delivered}
+		delivered[i] = Movement{At: at, Key: StockKey{IngredientID: p.Ingredient.ID, Location: p.Location}, Change: p.Quantity, Cause: Delivered}
 	}
 	return delivered
 }
@@ -358,7 +359,7 @@ func (l Ledger) Deliver(now time.Time, put []PutAwayLine) []Movement {
 // `location`, with the User's `note`.
 func (l Ledger) AddPortions(now time.Time, location StorageLocation, ids []int64, note string) Movement {
 	return Movement{
-		At: l.WriteAt(now), Key: StockKey{Location: location}, Portions: ids,
+		At: l.WriteAt(now), Key: StockKey{Location: location}, PortionIDs: ids,
 		Change: QuantityOf(float64(len(ids))), Cause: Added, Note: note,
 	}
 }
@@ -377,7 +378,7 @@ func (l Ledger) CountPortions(now time.Time, g PortionLot, stated Quantity, adde
 		listed = g.takes(int((-change).Number()), slots)
 	}
 	return Movement{
-		At: l.WriteAt(now), Key: StockKey{Location: g.Location}, Portions: listed,
+		At: l.WriteAt(now), Key: StockKey{Location: g.Location}, PortionIDs: listed,
 		Change: stated - g.held(), Cause: Counted, Believed: g.held(), Stated: stated, Note: note,
 	}
 }
@@ -395,7 +396,7 @@ func (l Ledger) MovePortions(now time.Time, g, target PortionLot, moved Quantity
 		return Movement{}, problem
 	}
 	return Movement{
-		At: l.WriteAt(now), Key: StockKey{Location: g.Location}, To: target.Location, Portions: g.IDs[:n],
+		At: l.WriteAt(now), Key: StockKey{Location: g.Location}, To: target.Location, PortionIDs: g.IDs[:n],
 		Change: moved, Cause: Moved, Note: note,
 	}, ""
 }
@@ -405,7 +406,7 @@ func (l Ledger) MovePortions(now time.Time, g, target PortionLot, moved Quantity
 // holds now arrived there.
 func (l Ledger) LotMovements(portions []Portion, key LotKey) []StockMovement {
 	alike := map[int64]bool{}
-	if i := slices.IndexFunc(portions, func(p Portion) bool { return p.ID == key.Portion }); i >= 0 {
+	if i := slices.IndexFunc(portions, func(p Portion) bool { return p.ID == key.PortionID }); i >= 0 {
 		for _, p := range portions {
 			alike[p.ID] = portions[i].alike(p)
 		}
@@ -421,7 +422,7 @@ func (l Ledger) LotMovements(portions []Portion, key LotKey) []StockMovement {
 		return held
 	}
 	for _, m := range l.movements {
-		if !slices.ContainsFunc(m.Portions, func(id int64) bool { return alike[id] }) {
+		if !slices.ContainsFunc(m.PortionIDs, func(id int64) bool { return alike[id] }) {
 			continue
 		}
 		was, before := maps.Clone(where), heldHere()
@@ -429,7 +430,7 @@ func (l Ledger) LotMovements(portions []Portion, key LotKey) []StockMovement {
 		if m.Key.Location != key.Location && m.To != key.Location {
 			continue
 		}
-		for _, id := range m.Portions {
+		for _, id := range m.PortionIDs {
 			if where[id] == key.Location && was[id] != key.Location {
 				arrived[id] = len(touched)
 			}
@@ -457,14 +458,14 @@ func (l Ledger) Move(now time.Time, key StockKey, to StorageLocation, moved Quan
 }
 
 // CountToNothing is the Count to nothing, written at `now`, that marking the Ingredient
-// `id` a Staple makes of each Stock Item holding some of it, in Storage Location order:
-// each keeps what it believed and states nothing.
-func (l Ledger) CountToNothing(now time.Time, id int64) []Movement {
+// `ingredientID` a Staple makes of each Stock Item holding some of it, in Storage
+// Location order: each keeps what it believed and states nothing.
+func (l Ledger) CountToNothing(now time.Time, ingredientID int64) []Movement {
 	at := l.WriteAt(now)
 	items := l.At(at)
 	var counted []Movement
 	for _, location := range StorageLocations {
-		key := StockKey{Ingredient: id, Location: location}
+		key := StockKey{IngredientID: ingredientID, Location: location}
 		if held := items[key].Held; held > 0 {
 			counted = append(counted, Movement{At: at, Key: key, Change: -held, Cause: MarkedStaple, Believed: held})
 		}

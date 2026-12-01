@@ -160,7 +160,7 @@ func planPrompt(c domain.Cycle, p domain.Profile, planned []domain.Slot, brief s
 	told := 0
 	for _, location := range domain.StorageLocations {
 		for _, ing := range k.known {
-			key := domain.StockKey{Ingredient: ing.ID, Location: location}
+			key := domain.StockKey{IngredientID: ing.ID, Location: location}
 			left := k.stock[key] - arriving[key]
 			if left <= 0 {
 				continue
@@ -220,7 +220,7 @@ func eatenFrom(plan domain.Plan, slots []domain.Slot, portions []domain.Portion)
 			case from != nil:
 				eats = append(eats, fmt.Sprintf("%s: %g %s %s, set out at %s", sl, from.Quantity.Number(), from.Ingredient.Unit, from.Name(), from.At))
 			default:
-				id := slot.Portion
+				id := slot.PortionID
 				if slot.Planned != nil {
 					id = domain.PlannedID(slot.Planned.ID) // the planner names it so, among the Portions without a Slot
 				}
@@ -691,7 +691,7 @@ func (pb *planBrief) read(input json.RawMessage) (domain.Plan, []string) {
 		plan.PrepSessions = append(plan.PrepSessions, ps)
 	}
 	for i, k := range d.Kept {
-		plan.Kept = append(plan.Kept, domain.Kept{Portion: k.PortionID, At: slot(k.On, k.Kind, fmt.Sprintf("kept.%d", i))})
+		plan.Kept = append(plan.Kept, domain.Kept{PortionID: k.PortionID, At: slot(k.On, k.Kind, fmt.Sprintf("kept.%d", i))})
 	}
 	for i, fs := range d.FreezerSplits {
 		ing := ingredients[fs.IngredientID]

@@ -259,7 +259,7 @@ func lastDay(planned []domain.Eaten, first time.Time) time.Time {
 func keptOf(kept []domain.Kept, portions []domain.Portion) map[int64]domain.Portion {
 	out := map[int64]domain.Portion{}
 	for _, portion := range portions {
-		if slices.ContainsFunc(kept, func(k domain.Kept) bool { return k.Portion == portion.ID }) {
+		if slices.ContainsFunc(kept, func(k domain.Kept) bool { return k.PortionID == portion.ID }) {
 			out[portion.ID] = portion
 		}
 	}

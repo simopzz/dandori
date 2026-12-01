@@ -103,7 +103,7 @@ func TestADraftPlanThatCantBeRead(t *testing.T) {
 		{"too large", domain.Plan{PrepSessions: []domain.PrepSession{session(1.6, 3)}}, 1},
 		{"no Portion", domain.Plan{PrepSessions: []domain.PrepSession{session(1, 0)}}, 1},
 		{"an Ingredient has no size", domain.Plan{PrepSessions: []domain.PrepSession{{At: slot(5, domain.Lunch), Ingredient: &yogurt, Quantity: grams(150), Portions: make([]domain.PlannedPortion, 1)}}}, 0},
-		{"a Portion put in two Slots", domain.Plan{Kept: []domain.Kept{{Portion: 9, At: slot(5, domain.Lunch)}, {Portion: 9, At: slot(6, domain.Lunch)}}}, 1},
+		{"a Portion put in two Slots", domain.Plan{Kept: []domain.Kept{{PortionID: 9, At: slot(5, domain.Lunch)}, {PortionID: 9, At: slot(6, domain.Lunch)}}}, 1},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -125,7 +125,7 @@ func TestTheStructuralHardRules(t *testing.T) {
 			PrepSessions: []domain.PrepSession{{At: slot(5, domain.Dinner), Recipe: &chili, Size: 1, Portions: []domain.PlannedPortion{
 				eaten(in(slot(5, domain.Dinner))), eaten(in(slot(6, domain.Lunch))), eaten(nil),
 			}}},
-			Kept: []domain.Kept{{Portion: 9, At: slot(6, domain.Breakfast)}},
+			Kept: []domain.Kept{{PortionID: 9, At: slot(6, domain.Breakfast)}},
 		}
 	}
 	tests := []struct {
@@ -137,7 +137,7 @@ func TestTheStructuralHardRules(t *testing.T) {
 		{"a Slot filled twice", func(p *domain.Plan) { p.Kept[0].At = slot(6, domain.Lunch) }, []domain.Rule{domain.RuleSlotFilledTwice, domain.RuleEmptySlot}},
 		{"a Slot left empty", func(p *domain.Plan) { p.Kept = nil }, []domain.Rule{domain.RuleEmptySlot}},
 		{"a Portion eaten before it is prepared", func(p *domain.Plan) { p.PrepSessions[0].At = slot(6, domain.Breakfast) }, []domain.Rule{domain.RuleEatenBeforePrepared}},
-		{"a Portion that doesn't exist", func(p *domain.Plan) { p.Kept[0].Portion = 10 }, []domain.Rule{domain.RuleUnknownPortion, domain.RuleEmptySlot}},
+		{"a Portion that doesn't exist", func(p *domain.Plan) { p.Kept[0].PortionID = 10 }, []domain.Rule{domain.RuleUnknownPortion, domain.RuleEmptySlot}},
 		{"a Prep Session outside the Cycle", func(p *domain.Plan) { p.PrepSessions[0].At = slot(5, domain.Lunch) }, []domain.Rule{domain.RuleOutsideCycle}},
 		{"a Portion eaten after the Cycle", func(p *domain.Plan) {
 			p.PrepSessions[0].Portions[2].EatAt = in(slot(6, domain.Dinner))
@@ -242,14 +242,14 @@ func TestAPlanUntilTheNextDeliveryArrives(t *testing.T) {
 			{At: slot(3, domain.Lunch), Recipe: &chili, Size: 1, Portions: []domain.PlannedPortion{eaten(in(slot(3, domain.Lunch))), eaten(in(slot(3, domain.Dinner))), eaten(nil)}},
 			{At: slot(3, domain.Snack), Ingredient: &yogurt, Quantity: grams(150), Portions: []domain.PlannedPortion{eaten(in(slot(3, domain.Snack)))}},
 		},
-		Kept: []domain.Kept{{Portion: 1, At: slot(3, domain.Breakfast)}, {Portion: 2, At: slot(4, domain.Lunch)}},
+		Kept: []domain.Kept{{PortionID: 1, At: slot(3, domain.Breakfast)}, {PortionID: 2, At: slot(4, domain.Lunch)}},
 	}
 	got := plan.Until(until, domain.DefaultSlotTimes)
 	want := domain.Plan{
 		PrepSessions: []domain.PrepSession{
 			{At: slot(3, domain.Lunch), Recipe: &chili, Size: 1, Portions: []domain.PlannedPortion{eaten(in(slot(3, domain.Lunch))), eaten(nil), eaten(nil)}},
 		},
-		Kept: []domain.Kept{{Portion: 1, At: slot(3, domain.Breakfast)}},
+		Kept: []domain.Kept{{PortionID: 1, At: slot(3, domain.Breakfast)}},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("got %+v, want %+v", got, want)
