@@ -63,7 +63,7 @@ func TestTodayIsTheSlotNowOrNext(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			got := domain.DaySlotsAt(tt.at, tt.times)
 			if !got.First.On.Equal(tt.wantFirst.On) || got.First.Kind != tt.wantFirst.Kind || got.FirstHasStarted != tt.wantFirstHasStarted {
-				t.Errorf("DaySlotsAt(%s) first = %s on %s, now %v; want %s on %s, now %v", tt.at.Format("Jan 2 15:04:05"),
+				t.Errorf("DaySlotsAt(%s) first = %s on %s, started %v; want %s on %s, started %v", tt.at.Format("Jan 2 15:04:05"),
 					got.First.Kind, got.First.On.Format(time.DateOnly), got.FirstHasStarted, tt.wantFirst.Kind, tt.wantFirst.On.Format(time.DateOnly), tt.wantFirstHasStarted)
 			}
 			var later []domain.SlotKind
@@ -85,7 +85,7 @@ func TestASlotIsAtItsTimeOfDayOnTheWallClock(t *testing.T) {
 	// Sunday 25 October 2026: Rome's clocks go back at 03:00.
 	got := domain.DaySlotsAt(time.Date(2026, time.October, 25, 8, 30, 0, 0, rome), domain.DefaultSlotTimes)
 	if got.First.Kind != domain.Breakfast || !got.FirstHasStarted {
-		t.Errorf("at 08:30 on the day the clocks go back, first = %s, now %v; want breakfast, now", got.First.Kind, got.FirstHasStarted)
+		t.Errorf("at 08:30 on the day the clocks go back, first = %s, started %v; want breakfast, started", got.First.Kind, got.FirstHasStarted)
 	}
 }
 
