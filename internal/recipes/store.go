@@ -211,9 +211,9 @@ func loadDraft(ctx context.Context, q db.Querier, id int64) (doc []byte, pasted 
 	return doc, pasted, err
 }
 
-// CountPastedRecipeDrafts is how many Recipe Drafts the signed-in User has or may yet
-// have, their Runs going or succeeded, for the Profile's Food Terms. Like CountRecipes,
-// row-level security leaves their rows.
+// CountPastedRecipeDrafts is how many pasted Recipe Drafts the signed-in User has or may
+// yet have, their Runs going or succeeded, for the Profile's Food Terms. Like
+// CountRecipes, row-level security leaves their rows.
 func CountPastedRecipeDrafts(ctx context.Context, q db.Querier) (int, error) {
 	var n int
 	err := q.QueryRow(ctx, `

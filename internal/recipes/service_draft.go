@@ -88,8 +88,8 @@ type PastedRecipeDraft struct {
 	StartedAt time.Time
 }
 
-// PastedRecipeDrafts are the signed-in User's Recipe Drafts whose Runs have succeeded,
-// newest first.
+// PastedRecipeDrafts are the signed-in User's pasted Recipe Drafts whose Runs have
+// succeeded, newest first.
 func (s *Service) PastedRecipeDrafts(ctx context.Context) ([]PastedRecipeDraft, error) {
 	var drafts []PastedRecipeDraft
 	err := db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
