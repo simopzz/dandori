@@ -190,7 +190,7 @@ func (s *Service) Profile(ctx context.Context) (p domain.Profile, err error) {
 		if p.Targets, err = LoadTargets(ctx, tx); err != nil {
 			return err
 		}
-		if p.MealOutEstimate, err = loadMealOut(ctx, tx); err != nil {
+		if p.MealOutEstimate, err = loadMealOutEstimate(ctx, tx); err != nil {
 			return err
 		}
 		if p.Exclusions, p.Allergies, err = loadFoods(ctx, tx); err != nil {

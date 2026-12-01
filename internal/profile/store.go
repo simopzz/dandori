@@ -105,10 +105,10 @@ func saveTargets(ctx context.Context, q db.Querier, t domain.Targets) error {
 	return err
 }
 
-// loadMealOut reads the signed-in User's Meal Out estimate: the default until they set
-// theirs. It has no WHERE on purpose: run in db.AsUser, row-level security leaves only
-// their row.
-func loadMealOut(ctx context.Context, q db.Querier) (domain.Nutrition, error) {
+// loadMealOutEstimate reads the signed-in User's Meal Out estimate: the default until
+// they set theirs. It has no WHERE on purpose: run in db.AsUser, row-level security
+// leaves only their row.
+func loadMealOutEstimate(ctx context.Context, q db.Querier) (domain.Nutrition, error) {
 	var kcal, protein, carbs, fat, fibre, sugar pgtype.Int4
 	err := q.QueryRow(ctx, `
 		SELECT meal_out_kcal, meal_out_protein, meal_out_carbs, meal_out_fat, meal_out_fibre, meal_out_sugar
