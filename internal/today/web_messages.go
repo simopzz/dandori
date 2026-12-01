@@ -74,9 +74,9 @@ var offers = map[Offer]struct {
 	TargetsFirst: {msgNeedsTargets, "/profile#targets", "user"},
 }
 
-// standings are what Today says of each Standing of a Cycle still to plan, of the current
-// Cycle and of the next.
-var standings = map[planning.Standing]struct{ current, next web.Message }{
+// standings are what Today says of each Planning Status of a Cycle still to plan, of the
+// current Cycle and of the next.
+var standings = map[planning.PlanningStatus]struct{ current, next web.Message }{
 	planning.Unplanned:       {msgCurrentUnplanned, msgNextUnplanned},
 	planning.BeingPlanned:    {msgCurrentGoing, msgNextGoing},
 	planning.ProposalWaiting: {msgCurrentProposal, msgNextProposal},

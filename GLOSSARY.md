@@ -7,7 +7,7 @@ A personal meal-planning co-pilot for one person cooking for themselves. It plan
 ### Planning
 
 **Cycle**:
-The stretch one Delivery has to last, from the first Slot after it arrives to a planned end date (typically about ten days later). Planning is done per Cycle to minimise delivery costs. A Cycle is upcoming from when it is opened until its Delivery arrives, current from then until the next Delivery arrives, and closed after that.
+The stretch one Delivery has to last, from the first Slot after it arrives to a planned end date (typically about ten days later). Planning is done per Cycle to minimise delivery costs. A Cycle is upcoming from when it is opened until its Delivery arrives, current from then until the next Delivery arrives, and closed after that. Upcoming or current, it is open.
 _Avoid_: Week, plan period
 
 **Delivery**:

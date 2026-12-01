@@ -8,42 +8,44 @@ import (
 	"github.com/simopzz/dandori/internal/domain"
 )
 
-// Filled is a Slot as the Plan fills it, for Today.
-type Filled struct {
+// FilledSlot is a Slot as the Plan fills it, for Today.
+type FilledSlot struct {
 	Slot domain.Slot
-	// Name is the Portion filling the Slot's, "" when none does: no Plan holds the Slot.
-	Name string
-	// From is the Prep Session the Portion comes from, nil for one already in the
-	// kitchen, and Location where it is kept: where the kitchen holds it, once it does.
-	From     *domain.PrepSession
-	Location domain.StorageLocation
-	// Missing is whether the kitchen doesn't hold the Portion, prepared or kept, nor has
-	// eaten it.
-	Missing bool
-	// Sessions are the Prep Sessions at the Slot.
-	Sessions []Session
+	// PortionName is the Portion filling the Slot's, "" when none does: no Plan holds
+	// the Slot.
+	PortionName string
+	// PrepSession is the Prep Session the Portion comes from, nil for one already in the
+	// kitchen, and StorageLocation where it is kept: where the kitchen holds it, once
+	// it does.
+	PrepSession     *domain.PrepSession
+	StorageLocation domain.StorageLocation
+	// NotInKitchen is whether the kitchen doesn't hold the Portion, prepared or kept, nor
+	// has eaten it.
+	NotInKitchen bool
+	// PrepSessions are the Prep Sessions at the Slot.
+	PrepSessions []TodayPrepSession
 }
 
-// Session is a Prep Session at a Slot Today shows, with where each of its Ingredients
-// would be taken from, by Ingredient id (domain.Walk.TakesFrom): nil once its Slot's time
-// has passed, as it took them.
-type Session struct {
+// TodayPrepSession is a Prep Session at a Slot Today shows, with where each of its
+// Ingredients would be taken from, by Ingredient id (domain.Walk.TakesFrom): nil once its
+// Slot's time has passed, as it took them.
+type TodayPrepSession struct {
 	domain.PrepSession
 	TakesFrom map[int64][]domain.StorageLocation
 }
 
-// PlanAt is each of `slots` as the signed-in User's Plans fill them at `now`, in the same
-// order, and the thaws of their kitchen on the evening of `now`'s day: those it recorded,
-// or the Kitchen Forecast's walked through tonight. A User without a Cycle has none
-// filled and no thaws.
-func (s *Service) PlanAt(ctx context.Context, now time.Time, slots []domain.Slot) ([]Filled, []domain.Thaw, error) {
-	out := make([]Filled, len(slots))
+// FilledSlotsAt is each of `slots` as the signed-in User's Plans fill them at `now`, in
+// the same order, as `filled`, and the Thaws of their kitchen on the evening of `now`'s
+// day, as `thaws`: those it recorded, or the Kitchen Forecast's walked through tonight. A
+// User without a Cycle has none filled and no Thaws.
+func (s *Service) FilledSlotsAt(ctx context.Context, now time.Time, slots []domain.Slot) (filled []FilledSlot, thaws []domain.Thaw, err error) {
+	filled = make([]FilledSlot, len(slots))
 	for i, slot := range slots {
-		out[i].Slot = slot
+		filled[i].Slot = slot
 	}
 	t, err := s.timeline(ctx, now)
 	if err != nil || len(t.cycles) == 0 {
-		return out, nil, err
+		return filled, nil, err
 	}
 	y, m, d := now.Date()
 	today := time.Date(y, m, d, 0, 0, 0, 0, now.Location())
@@ -57,18 +59,18 @@ func (s *Service) PlanAt(ctx context.Context, now time.Time, slots []domain.Slot
 	forecast := t.forecast()
 	plan, w := forecast.Plan(), forecast.Through(through)
 	held, eaten := k.Ledger.PortionLocationsAt(now), k.Ledger.EatenPortionIDs()
-	for i := range out {
-		f := &out[i]
+	for i := range filled {
+		f := &filled[i]
 		fill(f, plan, k.Portions)
 		for _, ps := range plan.PrepSessions {
 			if !ps.Slot.Equal(f.Slot) {
 				continue
 			}
-			session := Session{PrepSession: ps}
+			session := TodayPrepSession{PrepSession: ps}
 			if f.Slot.At(k.Times).After(now) {
 				session.TakesFrom = w.TakesFrom(ps)
 			}
-			f.Sessions = append(f.Sessions, session)
+			f.PrepSessions = append(f.PrepSessions, session)
 		}
 		id, ok := plan.FillingPortionID(f.Slot, k.PortionIDByPlannedID)
 		if !ok {
@@ -76,27 +78,27 @@ func (s *Service) PlanAt(ctx context.Context, now time.Time, slots []domain.Slot
 		}
 		at, isHeld := held[id]
 		if isHeld {
-			f.Location = at
+			f.StorageLocation = at
 		}
-		f.Missing = !isHeld && !eaten[id]
+		f.NotInKitchen = !isHeld && !eaten[id]
 	}
-	return out, w.Thaws(today), nil
+	return filled, w.Thaws(today), nil
 }
 
 // fill gives `f` the name of the Portion `p` puts in its Slot, the Prep Session it comes
 // from and where it is kept, `portions` naming one already in the kitchen.
-func fill(f *Filled, p domain.Plan, portions []domain.Portion) {
+func fill(f *FilledSlot, p domain.Plan, portions []domain.Portion) {
 	for _, slot := range p.PlannedSlots() {
 		switch {
 		case !slot.Slot.Equal(f.Slot):
 		case slot.PrepSession != nil:
-			f.Name, f.From, f.Location = slot.PrepSession.Name(), slot.PrepSession, slot.PlannedPortion.Location
+			f.PortionName, f.PrepSession, f.StorageLocation = slot.PrepSession.Name(), slot.PrepSession, slot.PlannedPortion.Location
 			return
 		case slot.PlannedPortion != nil: // another Cycle's Plan prepares it
 			return
 		default:
 			if i := slices.IndexFunc(portions, func(p domain.Portion) bool { return p.ID == slot.PortionID }); i >= 0 {
-				f.Name = portions[i].Name
+				f.PortionName = portions[i].Name
 			}
 			return
 		}

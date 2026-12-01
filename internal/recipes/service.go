@@ -34,21 +34,22 @@ var ErrNoRecipe = errors.New("the User has no such Recipe")
 // ErrInPlan is deleting a Recipe a Plan or a Plan Proposal prepares.
 var ErrInPlan = errors.New("a Plan or a Plan Proposal prepares the Recipe")
 
-// Prepares reports whether a Plan or a Plan Proposal of the signed-in User's prepares the
-// Recipe id. The planning feature, which depends on this one, reads it, and app wires it.
-type Prepares func(ctx context.Context, q db.Querier, id int64) (bool, error)
+// PlanProposalPrepares reports whether a Plan or a Plan Proposal of the signed-in User's
+// prepares the Recipe `recipeID`. The planning feature, which depends on this one, reads
+// it, and app wires it.
+type PlanProposalPrepares func(ctx context.Context, q db.Querier, recipeID int64) (bool, error)
 
 // Service is the signed-in User's Recipes.
 type Service struct {
-	pool        *pgxpool.Pool
-	ingredients *ingredients.Service
-	runs        *runs.Engine
-	prepares    Prepares
+	pool                 *pgxpool.Pool
+	ingredients          *ingredients.Service
+	runs                 *runs.Engine
+	planProposalPrepares PlanProposalPrepares
 }
 
 // New creates the Service, its parse Runs going through `engine`.
-func New(pool *pgxpool.Pool, ings *ingredients.Service, engine *runs.Engine, prepares Prepares) *Service {
-	return &Service{pool: pool, ingredients: ings, runs: engine, prepares: prepares}
+func New(pool *pgxpool.Pool, ings *ingredients.Service, engine *runs.Engine, planProposalPrepares PlanProposalPrepares) *Service {
+	return &Service{pool: pool, ingredients: ings, runs: engine, planProposalPrepares: planProposalPrepares}
 }
 
 // Add adds `rec`, which has no Problems, for the signed-in User, whose Language is `l`,
@@ -113,7 +114,7 @@ func (s *Service) Delete(ctx context.Context, id int64) (name string, err error)
 		if name, err = deleteRecipe(ctx, tx, id); err != nil {
 			return err
 		}
-		prepared, err := s.prepares(ctx, tx, id)
+		prepared, err := s.planProposalPrepares(ctx, tx, id)
 		if err == nil && prepared {
 			return ErrInPlan // rolls the delete back
 		}

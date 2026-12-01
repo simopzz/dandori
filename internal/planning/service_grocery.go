@@ -72,7 +72,7 @@ func (s *Service) MarkOrdered(ctx context.Context, id int64, now time.Time) erro
 	}
 	// Read before the list: a replan pending or going by the time it is fixed is one
 	// after ordering, which leaves the list as fixed.
-	switch st, err := s.StandingOf(ctx, id); {
+	switch st, err := s.PlanningStatusOf(ctx, id); {
 	case err != nil:
 		return err
 	case st == ProposalWaiting:
@@ -114,18 +114,19 @@ func (s *Service) UndoOrdered(ctx context.Context, id int64, now time.Time) erro
 	})
 }
 
-// PutAway is where a Delivery puts its Grocery List, as Today shows it: its lines
+// DeliveryPutAway is where a Delivery puts its Grocery List, as Today shows it: its lines
 // (domain.PutAway), and whether it has arrived (domain.Delivery.ArrivedBy).
-type PutAway struct {
+type DeliveryPutAway struct {
 	Lines   []domain.PutAwayLine
 	Arrived bool
 }
 
-// PutAwayAt is the PutAway Today shows the signed-in User at `now`: the upcoming Cycle's
-// once its Delivery's window has started, or else the current one's until the end of the
-// day after its Delivery's day. It is nil when neither is shown or brings nothing.
-func (s *Service) PutAwayAt(ctx context.Context, now time.Time) (*PutAway, error) {
-	current, upcoming, err := s.Now(ctx, now)
+// DeliveryPutAwayAt is the DeliveryPutAway Today shows the signed-in User at `now`: the
+// upcoming Cycle's once its Delivery's window has started, or else the current one's
+// until the end of the day after its Delivery's day. It is nil when neither is shown or
+// brings nothing.
+func (s *Service) DeliveryPutAwayAt(ctx context.Context, now time.Time) (*DeliveryPutAway, error) {
+	current, upcoming, err := s.OpenCycles(ctx, now)
 	if err != nil {
 		return nil, err
 	}
@@ -144,7 +145,7 @@ func (s *Service) PutAwayAt(ctx context.Context, now time.Time) (*PutAway, error
 		if len(lines) == 0 {
 			return nil, nil
 		}
-		return &PutAway{Lines: lines, Arrived: c.Delivery.ArrivedBy(now)}, nil
+		return &DeliveryPutAway{Lines: lines, Arrived: c.Delivery.ArrivedBy(now)}, nil
 	}
 	return nil, nil
 }

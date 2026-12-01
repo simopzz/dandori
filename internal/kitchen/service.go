@@ -24,19 +24,19 @@ var ErrStaple = errors.New("a Staple is never counted")
 
 // Service is the signed-in User's Kitchen page.
 type Service struct {
-	pool         *pgxpool.Pool
-	ingredients  *ingredients.Service
-	portionSlots PortionSlots
+	pool                    *pgxpool.Pool
+	ingredients             *ingredients.Service
+	nextSlotTimeByPortionID NextSlotTimeByPortionID
 }
 
-// PortionSlots is the time of the Slot each Portion the signed-in User's kitchen may hold
-// fills, by its id, as their Plans have it at `now`. planning owns Plans and depends on
-// this feature, so app gives it.
-type PortionSlots func(ctx context.Context, q db.Querier, now time.Time) (map[int64]time.Time, error)
+// NextSlotTimeByPortionID is the time of the Slot each Portion the signed-in User's
+// kitchen may hold fills, by its id, as their Plans have it at `now`. planning owns Plans
+// and depends on this feature, so app gives it.
+type NextSlotTimeByPortionID func(ctx context.Context, q db.Querier, now time.Time) (map[int64]time.Time, error)
 
 // New creates the Service.
-func New(pool *pgxpool.Pool, ings *ingredients.Service, portionSlots PortionSlots) *Service {
-	return &Service{pool: pool, ingredients: ings, portionSlots: portionSlots}
+func New(pool *pgxpool.Pool, ings *ingredients.Service, nextSlotTimeByPortionID NextSlotTimeByPortionID) *Service {
+	return &Service{pool: pool, ingredients: ings, nextSlotTimeByPortionID: nextSlotTimeByPortionID}
 }
 
 // Held is one Stock Item holding more than nothing, for the Kitchen page.
@@ -345,7 +345,7 @@ func (s *Service) CountPortions(ctx context.Context, now time.Time, key domain.L
 				return err
 			}
 		}
-		slots, err := s.portionSlots(ctx, tx, now)
+		slots, err := s.nextSlotTimeByPortionID(ctx, tx, now)
 		if err != nil {
 			return err
 		}
