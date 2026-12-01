@@ -87,13 +87,13 @@ func (f KitchenForecast) Through(t time.Time) Walked { return f.walk(t, 0) }
 // by then by PlannedID. The Cycle whose Slots hold `s` has its own Delivery, while
 // tentative, bring nothing: what is missing then is what its Grocery List buys.
 func (f KitchenForecast) AtSlot(s Slot) (map[StockKey]Quantity, []PortionLot) {
-	var own int64
+	var ownCycleID int64
 	for _, c := range f.k.Cycles {
 		if slices.ContainsFunc(c.Cycle.Slots(f.k.Times), s.Equal) {
-			own = c.Cycle.ID
+			ownCycleID = c.Cycle.ID
 		}
 	}
-	w := f.walk(s.At(f.k.Times).Add(-time.Nanosecond), own)
+	w := f.walk(s.At(f.k.Times).Add(-time.Nanosecond), ownCycleID)
 	end := w.ledger.WriteAt(s.At(f.k.Times))
 	return w.ledger.stock(end), PortionLots(w.portions, w.ledger.PortionsAt(end))
 }
@@ -133,8 +133,8 @@ func (f KitchenForecast) walk(to time.Time, ownCycleID int64) Walked {
 	return w
 }
 
-// Arriving is a Delivery of the Cycle CycleID arriving in a walk, with the Grocery List
-// Lines it brings.
+// Arriving is a Delivery of the Cycle whose id is CycleID, arriving in a walk, with the
+// Grocery List Lines it brings.
 type Arriving struct {
 	CycleID int64
 	Lines   []GroceryLine

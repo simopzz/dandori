@@ -269,11 +269,11 @@ func (l Ledger) eats(now time.Time, p Plan, s Slot, prepared map[int64]int64) []
 	return []Movement{{At: at, Key: StockKey{Location: location}, PortionIDs: []int64{id}, Change: -portionCount(1), Cause: PortionEaten, Slot: s}}
 }
 
-// Filling is the Portion filling the Slot `s` of `p`, `madeFrom` giving the Portion each
-// Planned Portion was prepared as: a Planned Portion eaten there, or a Portion without a
-// Slot put there, one the kitchen held or a Planned Portion by its PlannedID, of
-// whichever Cycle's Prep Session. `ok` is false when none does, or a Planned Portion
-// filling it isn't prepared yet.
+// Filling is the id of the Portion filling the Slot `s` of `p`, `madeFrom` giving the
+// Portion each Planned Portion was prepared as: a Planned Portion eaten there, or a
+// Portion without a Slot put there, one the kitchen held or a Planned Portion by its
+// PlannedID, of whichever Cycle's Prep Session. `ok` is false when none does, or a
+// Planned Portion filling it isn't prepared yet.
 func (p Plan) Filling(s Slot, madeFrom map[int64]int64) (portionID int64, ok bool) {
 	for _, slot := range p.PlannedSlots() {
 		switch {

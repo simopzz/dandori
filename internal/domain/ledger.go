@@ -355,12 +355,12 @@ func (l Ledger) Deliver(now time.Time, put []PutAwayLine) []Movement {
 	return delivered
 }
 
-// AddPortions is the one Movement, written at `now`, that adds the Portions `ids` to
-// `location`, with the User's `note`.
-func (l Ledger) AddPortions(now time.Time, location StorageLocation, ids []int64, note string) Movement {
+// AddPortions is the one Movement, written at `now`, that adds the Portions `portionIDs`
+// to `location`, with the User's `note`.
+func (l Ledger) AddPortions(now time.Time, location StorageLocation, portionIDs []int64, note string) Movement {
 	return Movement{
-		At: l.WriteAt(now), Key: StockKey{Location: location}, PortionIDs: ids,
-		Change: QuantityOf(float64(len(ids))), Cause: Added, Note: note,
+		At: l.WriteAt(now), Key: StockKey{Location: location}, PortionIDs: portionIDs,
+		Change: QuantityOf(float64(len(portionIDs))), Cause: Added, Note: note,
 	}
 }
 
