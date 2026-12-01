@@ -38,12 +38,12 @@ func TestADaysNutritionIsTheSumOfItsPortions(t *testing.T) {
 	soup := domain.Portion{ID: 9, Name: "Soup", Nutrition: values(400, 20, nil, g(5), false, false).Nutrition}
 	plan := domain.Plan{
 		PrepSessions: []domain.PrepSession{
-			{At: slot(5, domain.Dinner), Recipe: &chili, Size: 1, Portions: []domain.PlannedPortion{
+			{Slot: slot(5, domain.Dinner), Recipe: &chili, Size: 1, Portions: []domain.PlannedPortion{
 				eaten(in(slot(5, domain.Dinner))), eaten(in(slot(6, domain.Lunch))), eaten(nil),
 			}},
-			{At: slot(6, domain.Breakfast), Ingredient: &yogurt, Quantity: grams(150), Portions: []domain.PlannedPortion{eaten(in(slot(6, domain.Breakfast)))}},
+			{Slot: slot(6, domain.Breakfast), Ingredient: &yogurt, Quantity: grams(150), Portions: []domain.PlannedPortion{eaten(in(slot(6, domain.Breakfast)))}},
 		},
-		Kept: []domain.Kept{{PortionID: 9, At: slot(6, domain.Dinner)}},
+		UnslottedPortions: []domain.UnslottedPortion{{PortionID: 9, Slot: slot(6, domain.Dinner)}},
 	}
 	days := domain.Days(plan.Eaten([]domain.Portion{soup}), day(4), day(6))
 	tests := []struct {
@@ -188,7 +188,7 @@ func TestPortionsLeftWithoutASlot(t *testing.T) {
 		{Name: "lasagne", Location: domain.Freezer, IDs: []int64{1, 2, 3}},
 		{Name: "lasagne", Location: domain.Fridge, IDs: []int64{4}},
 	}
-	rice := domain.PrepSession{At: slot(2, domain.Dinner), Recipe: &domain.Recipe{Name: "Rice bowl"}, Size: 1,
+	rice := domain.PrepSession{Slot: slot(2, domain.Dinner), Recipe: &domain.Recipe{Name: "Rice bowl"}, Size: 1,
 		Portions: []domain.PlannedPortion{{Location: domain.Freezer}}}
 	tests := []struct {
 		name    string
@@ -196,13 +196,13 @@ func TestPortionsLeftWithoutASlot(t *testing.T) {
 		misses  []domain.Miss
 		madeFor []string
 	}{
-		{"carried in and left unused", domain.Plan{Kept: []domain.Kept{{PortionID: 2, At: slot(2, domain.Lunch)}, {PortionID: 4, At: slot(3, domain.Lunch)}}}, []domain.Miss{
+		{"carried in and left unused", domain.Plan{UnslottedPortions: []domain.UnslottedPortion{{PortionID: 2, Slot: slot(2, domain.Lunch)}, {PortionID: 4, Slot: slot(3, domain.Lunch)}}}, []domain.Miss{
 			{Rule: domain.RuleUnusedPortion, Name: "lasagne", Location: domain.Freezer, Count: 2, Held: 3},
 		}, nil},
-		{"carried in and used", domain.Plan{Kept: []domain.Kept{{PortionID: 1}, {PortionID: 2}, {PortionID: 3}, {PortionID: 4}}}, nil, nil},
+		{"carried in and used", domain.Plan{UnslottedPortions: []domain.UnslottedPortion{{PortionID: 1}, {PortionID: 2}, {PortionID: 3}, {PortionID: 4}}}, nil, nil},
 		{"made by the Plan with no Slot", domain.Plan{
-			Kept:         []domain.Kept{{PortionID: 1}, {PortionID: 2}, {PortionID: 3}, {PortionID: 4}},
-			PrepSessions: []domain.PrepSession{chiliEaten(in(slot(2, domain.Dinner)), nil, nil), rice},
+			UnslottedPortions: []domain.UnslottedPortion{{PortionID: 1}, {PortionID: 2}, {PortionID: 3}, {PortionID: 4}},
+			PrepSessions:      []domain.PrepSession{chiliEaten(in(slot(2, domain.Dinner)), nil, nil), rice},
 		}, nil, []string{"Chili: 2 in fridge", "Rice bowl: 1 in freezer"}},
 	}
 	for _, tt := range tests {
@@ -210,8 +210,8 @@ func TestPortionsLeftWithoutASlot(t *testing.T) {
 			if got := tt.plan.SoftMisses(lasagne, domain.Plan{}); !slices.EqualFunc(got, tt.misses, sameMiss) {
 				t.Errorf("SoftMisses() = %+v,\nwant %+v", got, tt.misses)
 			}
-			if got := lotLines(tt.plan.MadeForAfter()); !slices.Equal(got, tt.madeFor) {
-				t.Errorf("MadeForAfter() = %+v, want %+v", got, tt.madeFor)
+			if got := lotLines(tt.plan.LotsForAfterCycle()); !slices.Equal(got, tt.madeFor) {
+				t.Errorf("LotsForAfterCycle() = %+v, want %+v", got, tt.madeFor)
 			}
 		})
 	}
@@ -219,9 +219,9 @@ func TestPortionsLeftWithoutASlot(t *testing.T) {
 
 // Portions a Plan makes with no Slot are one line for each Portion Lot the kitchen will
 // hold them in: Prep Sessions of one Recipe at two sizes make two Lots, at one size one.
-func TestPortionsMadeForAfterAreItsPortionLots(t *testing.T) {
+func TestLotsForAfterCycleAreItsPortionLots(t *testing.T) {
 	at := func(size float64) domain.PrepSession {
-		return domain.PrepSession{At: slot(2, domain.Dinner), Recipe: &chili, Size: size, Portions: []domain.PlannedPortion{{Location: domain.Freezer}}}
+		return domain.PrepSession{Slot: slot(2, domain.Dinner), Recipe: &chili, Size: size, Portions: []domain.PlannedPortion{{Location: domain.Freezer}}}
 	}
 	tests := []struct {
 		name  string
@@ -234,8 +234,8 @@ func TestPortionsMadeForAfterAreItsPortionLots(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			plan := domain.Plan{PrepSessions: []domain.PrepSession{at(tt.sizes[0]), at(tt.sizes[1])}}
-			if got := lotLines(plan.MadeForAfter()); !slices.Equal(got, tt.want) {
-				t.Errorf("MadeForAfter() = %q, want %q", got, tt.want)
+			if got := lotLines(plan.LotsForAfterCycle()); !slices.Equal(got, tt.want) {
+				t.Errorf("LotsForAfterCycle() = %q, want %q", got, tt.want)
 			}
 		})
 	}
@@ -252,7 +252,7 @@ func TestUnusedPortionsAreAMissForEachPortionLot(t *testing.T) {
 		{Rule: domain.RuleUnusedPortion, Name: "lasagne", Location: domain.Freezer, Count: 1, Held: 2},
 		{Rule: domain.RuleUnusedPortion, Name: "Lasagne", Location: domain.Freezer, Count: 1, Held: 1},
 	}
-	plan := domain.Plan{Kept: []domain.Kept{{PortionID: 1, At: slot(2, domain.Lunch)}}}
+	plan := domain.Plan{UnslottedPortions: []domain.UnslottedPortion{{PortionID: 1, Slot: slot(2, domain.Lunch)}}}
 	if got := plan.SoftMisses(held, domain.Plan{}); !slices.EqualFunc(got, want, sameMiss) {
 		t.Errorf("SoftMisses() = %+v,\nwant %+v", got, want)
 	}
@@ -271,7 +271,7 @@ func lotLines(lots []domain.PortionLot) []string {
 // earlier Cycle's Prep Session prepares it, carried into the Cycle, and none when a Prep
 // Session the Plan keeps of the one it replaces does.
 func TestPortionsNotYetPreparedLeftWithoutASlot(t *testing.T) {
-	cooks := domain.PrepSession{At: slot(2, domain.Lunch), Recipe: &chili, Size: 1, Portions: []domain.PlannedPortion{{ID: 5, Location: domain.Freezer}}}
+	cooks := domain.PrepSession{Slot: slot(2, domain.Lunch), Recipe: &chili, Size: 1, Portions: []domain.PlannedPortion{{ID: 5, Location: domain.Freezer}}}
 	held := []domain.PortionLot{{Name: "Chili", Location: domain.Freezer, IDs: []int64{domain.PlannedID(5)}}}
 	tests := []struct {
 		name string
@@ -293,7 +293,7 @@ func TestPortionsNotYetPreparedLeftWithoutASlot(t *testing.T) {
 // chiliEaten is a Prep Session of chili at Tuesday's dinner, a Portion eaten at each of
 // `at`, nil kept for later.
 func chiliEaten(at ...*domain.Slot) domain.PrepSession {
-	ps := domain.PrepSession{At: slot(2, domain.Dinner), Recipe: &chili, Size: 1}
+	ps := domain.PrepSession{Slot: slot(2, domain.Dinner), Recipe: &chili, Size: 1}
 	for _, s := range at {
 		ps.Portions = append(ps.Portions, eaten(s))
 	}

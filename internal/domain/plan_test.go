@@ -21,7 +21,7 @@ var yogurt = domain.Ingredient{ID: 3, Name: "yogurt", Unit: domain.Grams, Nutrit
 
 // eaten is a Portion kept in the fridge, eaten at `s`, or without a Slot when `s` is nil.
 func eaten(s *domain.Slot) domain.PlannedPortion {
-	return domain.PlannedPortion{Location: domain.Fridge, EatAt: s}
+	return domain.PlannedPortion{Location: domain.Fridge, Slot: s}
 }
 
 // in is `s`, as a Portion's Slot.
@@ -91,7 +91,7 @@ func TestAPortionsNutritionScalesWithItsSize(t *testing.T) {
 // Prep Session yielding no Portion, a Portion without a Slot put in two.
 func TestADraftPlanThatCantBeRead(t *testing.T) {
 	session := func(size float64, portions int) domain.PrepSession {
-		return domain.PrepSession{At: slot(5, domain.Dinner), Recipe: &chili, Size: size, Portions: make([]domain.PlannedPortion, portions)}
+		return domain.PrepSession{Slot: slot(5, domain.Dinner), Recipe: &chili, Size: size, Portions: make([]domain.PlannedPortion, portions)}
 	}
 	tests := []struct {
 		name string
@@ -102,8 +102,8 @@ func TestADraftPlanThatCantBeRead(t *testing.T) {
 		{"too small", domain.Plan{PrepSessions: []domain.PrepSession{session(0.7, 3)}}, 1},
 		{"too large", domain.Plan{PrepSessions: []domain.PrepSession{session(1.6, 3)}}, 1},
 		{"no Portion", domain.Plan{PrepSessions: []domain.PrepSession{session(1, 0)}}, 1},
-		{"an Ingredient has no size", domain.Plan{PrepSessions: []domain.PrepSession{{At: slot(5, domain.Lunch), Ingredient: &yogurt, Quantity: grams(150), Portions: make([]domain.PlannedPortion, 1)}}}, 0},
-		{"a Portion put in two Slots", domain.Plan{Kept: []domain.Kept{{PortionID: 9, At: slot(5, domain.Lunch)}, {PortionID: 9, At: slot(6, domain.Lunch)}}}, 1},
+		{"an Ingredient has no size", domain.Plan{PrepSessions: []domain.PrepSession{{Slot: slot(5, domain.Lunch), Ingredient: &yogurt, Quantity: grams(150), Portions: make([]domain.PlannedPortion, 1)}}}, 0},
+		{"a Portion put in two Slots", domain.Plan{UnslottedPortions: []domain.UnslottedPortion{{PortionID: 9, Slot: slot(5, domain.Lunch)}, {PortionID: 9, Slot: slot(6, domain.Lunch)}}}, 1},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -122,10 +122,10 @@ func TestTheStructuralHardRules(t *testing.T) {
 	soup := domain.Portion{ID: 9, Name: "Soup"}
 	full := func() domain.Plan {
 		return domain.Plan{
-			PrepSessions: []domain.PrepSession{{At: slot(5, domain.Dinner), Recipe: &chili, Size: 1, Portions: []domain.PlannedPortion{
+			PrepSessions: []domain.PrepSession{{Slot: slot(5, domain.Dinner), Recipe: &chili, Size: 1, Portions: []domain.PlannedPortion{
 				eaten(in(slot(5, domain.Dinner))), eaten(in(slot(6, domain.Lunch))), eaten(nil),
 			}}},
-			Kept: []domain.Kept{{PortionID: 9, At: slot(6, domain.Breakfast)}},
+			UnslottedPortions: []domain.UnslottedPortion{{PortionID: 9, Slot: slot(6, domain.Breakfast)}},
 		}
 	}
 	tests := []struct {
@@ -134,29 +134,29 @@ func TestTheStructuralHardRules(t *testing.T) {
 		want   []domain.Rule
 	}{
 		{"every Slot filled once", func(*domain.Plan) {}, nil},
-		{"a Slot filled twice", func(p *domain.Plan) { p.Kept[0].At = slot(6, domain.Lunch) }, []domain.Rule{domain.RuleSlotFilledTwice, domain.RuleEmptySlot}},
-		{"a Slot left empty", func(p *domain.Plan) { p.Kept = nil }, []domain.Rule{domain.RuleEmptySlot}},
-		{"a Portion eaten before it is prepared", func(p *domain.Plan) { p.PrepSessions[0].At = slot(6, domain.Breakfast) }, []domain.Rule{domain.RuleEatenBeforePrepared}},
-		{"a Portion that doesn't exist", func(p *domain.Plan) { p.Kept[0].PortionID = 10 }, []domain.Rule{domain.RuleUnknownPortion, domain.RuleEmptySlot}},
-		{"a Prep Session outside the Cycle", func(p *domain.Plan) { p.PrepSessions[0].At = slot(5, domain.Lunch) }, []domain.Rule{domain.RuleOutsideCycle}},
+		{"a Slot filled twice", func(p *domain.Plan) { p.UnslottedPortions[0].Slot = slot(6, domain.Lunch) }, []domain.Rule{domain.RuleSlotFilledTwice, domain.RuleEmptySlot}},
+		{"a Slot left empty", func(p *domain.Plan) { p.UnslottedPortions = nil }, []domain.Rule{domain.RuleEmptySlot}},
+		{"a Portion eaten before it is prepared", func(p *domain.Plan) { p.PrepSessions[0].Slot = slot(6, domain.Breakfast) }, []domain.Rule{domain.RuleEatenBeforePrepared}},
+		{"a Portion that doesn't exist", func(p *domain.Plan) { p.UnslottedPortions[0].PortionID = 10 }, []domain.Rule{domain.RuleUnknownPortion, domain.RuleEmptySlot}},
+		{"a Prep Session outside the Cycle", func(p *domain.Plan) { p.PrepSessions[0].Slot = slot(5, domain.Lunch) }, []domain.Rule{domain.RuleOutsideCycle}},
 		{"a Portion eaten after the Cycle", func(p *domain.Plan) {
-			p.PrepSessions[0].Portions[2].EatAt = in(slot(6, domain.Dinner))
+			p.PrepSessions[0].Portions[2].Slot = in(slot(6, domain.Dinner))
 		}, []domain.Rule{domain.RuleOutsideCycle}},
-		{"a kept Portion put before the Cycle", func(p *domain.Plan) { p.Kept[0].At = slot(5, domain.Snack) }, []domain.Rule{domain.RuleOutsideCycle, domain.RuleEmptySlot}},
+		{"a kept Portion put before the Cycle", func(p *domain.Plan) { p.UnslottedPortions[0].Slot = slot(5, domain.Snack) }, []domain.Rule{domain.RuleOutsideCycle, domain.RuleEmptySlot}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			p := full()
 			tt.change(&p)
 			var got []domain.Rule
-			for _, v := range domain.HardRules(p, slots, []domain.Portion{soup}) {
+			for _, v := range domain.SlotViolations(p, slots, []domain.Portion{soup}) {
 				if v.Message == "" {
 					t.Errorf("%s has no message", v.Rule)
 				}
 				got = append(got, v.Rule)
 			}
 			if !slices.Equal(got, tt.want) {
-				t.Errorf("HardRules() = %v, want %v", got, tt.want)
+				t.Errorf("SlotViolations() = %v, want %v", got, tt.want)
 			}
 		})
 	}
@@ -239,22 +239,22 @@ func TestAPlanUntilTheNextDeliveryArrives(t *testing.T) {
 	until := cycle(3, "14:00", "16:00", 9).Delivery.Arrives()
 	plan := domain.Plan{
 		PrepSessions: []domain.PrepSession{
-			{At: slot(3, domain.Lunch), Recipe: &chili, Size: 1, Portions: []domain.PlannedPortion{eaten(in(slot(3, domain.Lunch))), eaten(in(slot(3, domain.Dinner))), eaten(nil)}},
-			{At: slot(3, domain.Snack), Ingredient: &yogurt, Quantity: grams(150), Portions: []domain.PlannedPortion{eaten(in(slot(3, domain.Snack)))}},
+			{Slot: slot(3, domain.Lunch), Recipe: &chili, Size: 1, Portions: []domain.PlannedPortion{eaten(in(slot(3, domain.Lunch))), eaten(in(slot(3, domain.Dinner))), eaten(nil)}},
+			{Slot: slot(3, domain.Snack), Ingredient: &yogurt, Quantity: grams(150), Portions: []domain.PlannedPortion{eaten(in(slot(3, domain.Snack)))}},
 		},
-		Kept: []domain.Kept{{PortionID: 1, At: slot(3, domain.Breakfast)}, {PortionID: 2, At: slot(4, domain.Lunch)}},
+		UnslottedPortions: []domain.UnslottedPortion{{PortionID: 1, Slot: slot(3, domain.Breakfast)}, {PortionID: 2, Slot: slot(4, domain.Lunch)}},
 	}
 	got := plan.Until(until, domain.DefaultSlotTimes)
 	want := domain.Plan{
 		PrepSessions: []domain.PrepSession{
-			{At: slot(3, domain.Lunch), Recipe: &chili, Size: 1, Portions: []domain.PlannedPortion{eaten(in(slot(3, domain.Lunch))), eaten(nil), eaten(nil)}},
+			{Slot: slot(3, domain.Lunch), Recipe: &chili, Size: 1, Portions: []domain.PlannedPortion{eaten(in(slot(3, domain.Lunch))), eaten(nil), eaten(nil)}},
 		},
-		Kept: []domain.Kept{{PortionID: 1, At: slot(3, domain.Breakfast)}},
+		UnslottedPortions: []domain.UnslottedPortion{{PortionID: 1, Slot: slot(3, domain.Breakfast)}},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("got %+v, want %+v", got, want)
 	}
-	if plan.PrepSessions[0].Portions[1].EatAt == nil {
+	if plan.PrepSessions[0].Portions[1].Slot == nil {
 		t.Error("cutting a Plan changed the Plan cut")
 	}
 }

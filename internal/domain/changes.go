@@ -2,36 +2,22 @@ package domain
 
 import "slices"
 
-// Planned are `p`'s Planned Portions as Portions, by PlannedID: those a Plan Proposal
-// replacing `p` from a later Slot may put in Slots again.
-func (p Plan) Planned() []Portion {
-	var out []Portion
-	for _, ps := range p.PrepSessions {
-		for _, pp := range ps.Portions {
-			if pp.ID != 0 {
-				out = append(out, Portion{ID: PlannedID(pp.ID), Name: ps.Name(), Nutrition: ps.NutritionPerPortion().Nutrition})
-			}
-		}
-	}
-	return out
-}
-
 // Changes are what `p`, a Plan Proposal's Plan, changes of `current`, the Plan it
 // replaces from the Slot `from` on: each Slot from `from` on the two fill with other
 // food, by its name and values per Portion, in order, and the index of each of `p`'s Prep
 // Sessions `current` has none alike, at the same Slot, preparing the same at the same
 // size or quantity, its Portions kept in the same Storage Locations and eaten at the same
 // Slots. `portions` name the Portions without a Slot either puts in Slots.
-func (p Plan) Changes(current Plan, from Slot, portions []Portion) (slots []Slot, sessions []int) {
+func (p Plan) Changes(current Plan, from Slot, portions []Portion) (slots []Slot, changedPrepSessions []int) {
 	mine, theirs := p.fills(portions), current.fills(portions)
 	for key, f := range mine {
-		if !f.at.Before(from) && theirs[key] != f {
-			slots = append(slots, f.at)
+		if !f.slot.Before(from) && theirs[key] != f {
+			slots = append(slots, f.slot)
 		}
 	}
 	for key, f := range theirs {
-		if _, ok := mine[key]; !ok && !f.at.Before(from) {
-			slots = append(slots, f.at)
+		if _, ok := mine[key]; !ok && !f.slot.Before(from) {
+			slots = append(slots, f.slot)
 		}
 	}
 	slices.SortFunc(slots, func(a, b Slot) int {
@@ -42,33 +28,33 @@ func (p Plan) Changes(current Plan, from Slot, portions []Portion) (slots []Slot
 	})
 	for i, ps := range p.PrepSessions {
 		if !slices.ContainsFunc(current.PrepSessions, func(o PrepSession) bool { return alike(ps, o) }) {
-			sessions = append(sessions, i)
+			changedPrepSessions = append(changedPrepSessions, i)
 		}
 	}
-	return slots, sessions
+	return slots, changedPrepSessions
 }
 
 // SplitChanges are the indexes of `p`'s freezer splits `current` has none alike of, the
 // same Ingredient at the same quantity, and whether `p` changes `current`'s freezer
 // splits at all: one of them is changed, or `current` has one `p` has none alike of.
-func (p Plan) SplitChanges(current Plan) (rows []int, changed bool) {
+func (p Plan) SplitChanges(current Plan) (changedSplits []int, changed bool) {
 	alike := func(a FreezerSplit) func(FreezerSplit) bool {
 		return func(b FreezerSplit) bool { return a.Ingredient.ID == b.Ingredient.ID && a.Quantity == b.Quantity }
 	}
 	for i, fs := range p.FreezerSplits {
 		if !slices.ContainsFunc(current.FreezerSplits, alike(fs)) {
-			rows = append(rows, i)
+			changedSplits = append(changedSplits, i)
 		}
 	}
 	dropped := slices.ContainsFunc(current.FreezerSplits, func(fs FreezerSplit) bool {
 		return !slices.ContainsFunc(p.FreezerSplits, alike(fs))
 	})
-	return rows, len(rows) > 0 || dropped
+	return changedSplits, len(changedSplits) > 0 || dropped
 }
 
 // fill is what fills a Slot at: a Portion's name and values.
 type fill struct {
-	at        Slot
+	slot      Slot
 	name      string
 	nutrition Nutrition
 }
@@ -79,14 +65,14 @@ func (p Plan) fills(portions []Portion) map[string]fill {
 	out := map[string]fill{}
 	for _, ps := range p.PrepSessions {
 		for _, pp := range ps.Portions {
-			if pp.EatAt != nil {
-				out[pp.EatAt.key()] = fill{at: *pp.EatAt, name: ps.Name(), nutrition: ps.NutritionPerPortion().Nutrition}
+			if pp.Slot != nil {
+				out[pp.Slot.key()] = fill{slot: *pp.Slot, name: ps.Name(), nutrition: ps.NutritionPerPortion().Nutrition}
 			}
 		}
 	}
-	for _, k := range p.Kept {
+	for _, k := range p.UnslottedPortions {
 		if i := slices.IndexFunc(portions, func(portion Portion) bool { return portion.ID == k.PortionID }); i >= 0 {
-			out[k.At.key()] = fill{at: k.At, name: portions[i].Name, nutrition: portions[i].Nutrition}
+			out[k.Slot.key()] = fill{slot: k.Slot, name: portions[i].Name, nutrition: portions[i].Nutrition}
 		}
 	}
 	return out
@@ -96,7 +82,7 @@ func (p Plan) fills(portions []Portion) map[string]fill {
 // the same size or quantity, their Portions kept in the same Storage Locations and eaten
 // at the same Slots, in whatever order.
 func alike(a, b PrepSession) bool {
-	return a.At.Equal(b.At) && a.Name() == b.Name() && a.Size == b.Size && a.Quantity == b.Quantity &&
+	return a.Slot.Equal(b.Slot) && a.Name() == b.Name() && a.Size == b.Size && a.Quantity == b.Quantity &&
 		slices.Equal(portionKeys(a), portionKeys(b))
 }
 
@@ -105,8 +91,8 @@ func portionKeys(ps PrepSession) []string {
 	keys := make([]string, len(ps.Portions))
 	for i, pp := range ps.Portions {
 		keys[i] = string(pp.Location)
-		if pp.EatAt != nil {
-			keys[i] += " " + pp.EatAt.key()
+		if pp.Slot != nil {
+			keys[i] += " " + pp.Slot.key()
 		}
 	}
 	slices.Sort(keys)

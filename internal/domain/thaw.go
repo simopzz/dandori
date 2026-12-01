@@ -65,7 +65,7 @@ func (p Plan) Thaws(stock map[StockKey]Quantity) []Thaw {
 	for _, ps := range p.bySlot() {
 		for _, ri := range ps.Ingredients() {
 			if thawed := useUp(left, ri); thawed > 0 {
-				thaws = append(thaws, StockThaw(ps.At, ps.ID, ri.Ingredient, thawed))
+				thaws = append(thaws, StockThaw(ps.Slot, ps.ID, ri.Ingredient, thawed))
 			}
 		}
 	}
@@ -77,9 +77,9 @@ func (p Plan) bySlot() []PrepSession {
 	sessions := slices.Clone(p.PrepSessions)
 	slices.SortStableFunc(sessions, func(a, b PrepSession) int {
 		switch {
-		case a.At.Before(b.At):
+		case a.Slot.Before(b.Slot):
 			return -1
-		case b.At.Before(a.At):
+		case b.Slot.Before(a.Slot):
 			return 1
 		}
 		return 0
@@ -108,7 +108,7 @@ func NeedsMoreThanHeld(p Plan, stock map[StockKey]Quantity) []Violation {
 			if !ri.Ingredient.Staple && held < ri.Quantity {
 				unit := ri.Ingredient.Unit
 				vs = append(vs, Violation{Rule: RuleMoreThanHeld, Message: fmt.Sprintf("%s at %s needs %g %s %s, and the kitchen will hold only %g %s",
-					ps.Name(), ps.At, ri.Quantity.Number(), unit, ri.Ingredient.Name, held.Number(), unit)})
+					ps.Name(), ps.Slot, ri.Quantity.Number(), unit, ri.Ingredient.Name, held.Number(), unit)})
 			}
 			useUp(left, ri)
 		}
@@ -176,9 +176,9 @@ func NoEveningToThaw(p Plan, frozen map[int64]bool, stock map[StockKey]Quantity,
 		vs = append(vs, Violation{Rule: RuleNoEveningToThaw, Message: fmt.Sprintf(format, args...)})
 	}
 	passed := func(s Slot) bool { return !now.Before(s.On) }
-	for _, k := range p.Kept {
-		if frozen[k.PortionID] && passed(k.At) {
-			add("Portion %d is frozen, and the evening before %s to thaw it has passed", k.PortionID, k.At)
+	for _, k := range p.UnslottedPortions {
+		if frozen[k.PortionID] && passed(k.Slot) {
+			add("Portion %d is frozen, and the evening before %s to thaw it has passed", k.PortionID, k.Slot)
 		}
 	}
 	for _, t := range p.Thaws(stock) {
@@ -188,8 +188,8 @@ func NoEveningToThaw(p Plan, frozen map[int64]bool, stock map[StockKey]Quantity,
 	}
 	for _, ps := range p.PrepSessions {
 		for _, pp := range ps.Portions {
-			if pp.Location == Freezer && pp.EatAt != nil && !pp.EatAt.Before(ps.At) && !pp.EatAt.On.After(ps.At.On) {
-				add("%s is frozen at %s and eaten at %s, with no evening between to thaw it", ps.Name(), ps.At, *pp.EatAt)
+			if pp.Location == Freezer && pp.Slot != nil && !pp.Slot.Before(ps.Slot) && !pp.Slot.On.After(ps.Slot.On) {
+				add("%s is frozen at %s and eaten at %s, with no evening between to thaw it", ps.Name(), ps.Slot, *pp.Slot)
 			}
 		}
 	}

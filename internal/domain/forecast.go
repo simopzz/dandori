@@ -43,7 +43,7 @@ func Forecast(k Kitchen) KitchenForecast {
 	f := KitchenForecast{k: k}
 	for _, c := range k.Cycles {
 		f.plan.PrepSessions = append(f.plan.PrepSessions, c.Plan.PrepSessions...)
-		f.plan.Kept = append(f.plan.Kept, c.Plan.Kept...)
+		f.plan.UnslottedPortions = append(f.plan.UnslottedPortions, c.Plan.UnslottedPortions...)
 	}
 	return f
 }

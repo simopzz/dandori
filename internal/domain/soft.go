@@ -15,21 +15,21 @@ type Eaten struct {
 }
 
 // Eaten is what `p` puts in each Slot, `kept` being the Portions without a Slot it may
-// put in them. One it puts in a Slot that isn't among `kept` is left out: HardRules
+// put in them. One it puts in a Slot that isn't among `kept` is left out: SlotViolations
 // says why.
 func (p Plan) Eaten(kept []Portion) []Eaten {
 	var out []Eaten
 	for _, slot := range p.PlannedSlots() {
-		if slot.From != nil {
-			out = append(out, Eaten{At: slot.At, Nutrition: slot.From.NutritionPerPortion()})
+		if slot.PrepSession != nil {
+			out = append(out, Eaten{At: slot.Slot, Nutrition: slot.PrepSession.NutritionPerPortion()})
 			continue
 		}
 		id := slot.PortionID
-		if slot.Planned != nil {
-			id = PlannedID(slot.Planned.ID)
+		if slot.PlannedPortion != nil {
+			id = PlannedID(slot.PlannedPortion.ID)
 		}
 		if i := slices.IndexFunc(kept, func(portion Portion) bool { return portion.ID == id }); i >= 0 {
-			out = append(out, Eaten{At: slot.At, Nutrition: PortionNutrition{Nutrition: kept[i].Nutrition}})
+			out = append(out, Eaten{At: slot.Slot, Nutrition: PortionNutrition{Nutrition: kept[i].Nutrition}})
 		}
 	}
 	return out
@@ -287,7 +287,7 @@ func (t Targets) DayOff(target Target, d Day) (Miss, bool) {
 // without a Slot, `held` being the Portion Lots the kitchen holds without one. A Prep
 // Session kept, of the Plan `p` replaces, counts its Portions eaten with those `p` puts
 // in Slots again, and is back to back only where `p` puts one close to another. Those `p`
-// makes with no Slot are no miss: they are MadeForAfter, as are those of a kept Prep
+// makes with no Slot are no miss: they are LotsForAfterCycle, as are those of a kept Prep
 // Session it leaves without one, held by PlannedID. Those of an earlier Cycle's Prep
 // Session, held by PlannedID too, are carried into it.
 func (p Plan) SoftMisses(held []PortionLot, kept Plan) []Miss {
@@ -295,8 +295,8 @@ func (p Plan) SoftMisses(held []PortionLot, kept Plan) []Miss {
 	for _, ps := range p.PrepSessions {
 		var eats []eating
 		for _, pp := range ps.Portions {
-			if pp.EatAt != nil {
-				eats = append(eats, eating{On: pp.EatAt.On, Placed: true})
+			if pp.Slot != nil {
+				eats = append(eats, eating{On: pp.Slot.On, Placed: true})
 			}
 		}
 		ms = append(ms, backToBack(ps.Name(), eats)...)
@@ -304,12 +304,12 @@ func (p Plan) SoftMisses(held []PortionLot, kept Plan) []Miss {
 	for _, ps := range kept.PrepSessions {
 		var eats []eating
 		for _, pp := range ps.Portions {
-			if pp.EatAt != nil {
-				eats = append(eats, eating{On: pp.EatAt.On})
+			if pp.Slot != nil {
+				eats = append(eats, eating{On: pp.Slot.On})
 			}
-			for _, k := range p.Kept {
+			for _, k := range p.UnslottedPortions {
 				if pp.ID != 0 && k.PortionID == PlannedID(pp.ID) {
-					eats = append(eats, eating{On: k.At.On, Placed: true})
+					eats = append(eats, eating{On: k.Slot.On, Placed: true})
 				}
 			}
 		}
@@ -324,7 +324,7 @@ func (p Plan) SoftMisses(held []PortionLot, kept Plan) []Miss {
 		}
 		left := 0
 		for _, id := range lot.IDs {
-			if !slices.ContainsFunc(p.Kept, func(k Kept) bool { return k.PortionID == id }) {
+			if !slices.ContainsFunc(p.UnslottedPortions, func(k UnslottedPortion) bool { return k.PortionID == id }) {
 				left++
 			}
 		}
@@ -363,13 +363,13 @@ func backToBack(name string, eats []eating) []Miss {
 	return []Miss{{Rule: RuleBackToBack, Name: name, Days: close}}
 }
 
-// MadeForAfter are the Portions `p`'s Prep Sessions make with no Slot, to eat after the
-// Cycle, as the Portion Lots the kitchen will hold them in: each Prep Session's
-// Unslotted, alike Lots of different ones merged, in the order `p` first makes each.
-func (p Plan) MadeForAfter() []PortionLot {
+// LotsForAfterCycle are the Portions `p`'s Prep Sessions make with no Slot, to eat after
+// the Cycle, as the Portion Lots the kitchen will hold them in: each Prep Session's
+// UnslottedLots, alike Lots of different ones merged, in the order `p` first makes each.
+func (p Plan) LotsForAfterCycle() []PortionLot {
 	var made []PortionLot
 	for _, ps := range p.PrepSessions {
-		for _, lot := range ps.Unslotted() {
+		for _, lot := range ps.UnslottedLots() {
 			i := slices.IndexFunc(made, lot.alike)
 			if i < 0 {
 				made = append(made, lot)

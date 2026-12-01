@@ -18,7 +18,7 @@ var (
 // setsOut is a Prep Session at dinner on `day` setting out `quantity` of `ing` for
 // one Portion.
 func setsOut(day int, ing domain.Ingredient, quantity float64) domain.PrepSession {
-	return domain.PrepSession{At: slot(day, domain.Dinner), Ingredient: &ing, Quantity: grams(quantity), Portions: make([]domain.PlannedPortion, 1)}
+	return domain.PrepSession{Slot: slot(day, domain.Dinner), Ingredient: &ing, Quantity: grams(quantity), Portions: make([]domain.PlannedPortion, 1)}
 }
 
 // stock is what the kitchen holds of chicken breast and peas, by Storage Location.
@@ -86,11 +86,11 @@ func TestFreezerIngredientsCanNeedThawing(t *testing.T) {
 func TestFrozenFoodNeedsAnEveningLeftToThaw(t *testing.T) {
 	frozen := map[int64]bool{9: true}
 	kept := func(portion int64, s domain.Slot) domain.Plan {
-		return domain.Plan{Kept: []domain.Kept{{PortionID: portion, At: s}}}
+		return domain.Plan{UnslottedPortions: []domain.UnslottedPortion{{PortionID: portion, Slot: s}}}
 	}
 	freezes := func(prepared, eaten domain.Slot) domain.Plan {
-		return domain.Plan{PrepSessions: []domain.PrepSession{{At: prepared, Recipe: &chili, Size: 1, Portions: []domain.PlannedPortion{
-			{Location: domain.Freezer, EatAt: &eaten},
+		return domain.Plan{PrepSessions: []domain.PrepSession{{Slot: prepared, Recipe: &chili, Size: 1, Portions: []domain.PlannedPortion{
+			{Location: domain.Freezer, Slot: &eaten},
 		}}}}
 	}
 	tests := []struct {
@@ -127,7 +127,7 @@ func TestBeforeItArrivesTheDeliveryBringsFreshWhatThereIsNoEveningToThaw(t *test
 	if vs := domain.NoEveningToThaw(cooks, nil, stock(0, 400, 0), now, arrives); len(vs) != 0 {
 		t.Errorf("freezer stock today, the Delivery to come: NoEveningToThaw() = %v, want none", vs)
 	}
-	thaws := domain.Plan{Kept: []domain.Kept{{PortionID: 9, At: slot(3, domain.Dinner)}}}
+	thaws := domain.Plan{UnslottedPortions: []domain.UnslottedPortion{{PortionID: 9, Slot: slot(3, domain.Dinner)}}}
 	if vs := domain.NoEveningToThaw(thaws, map[int64]bool{9: true}, nil, now, arrives); len(vs) != 1 {
 		t.Errorf("a frozen Portion today, the Delivery to come: NoEveningToThaw() = %v, want 1", vs)
 	}

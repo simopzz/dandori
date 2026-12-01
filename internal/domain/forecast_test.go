@@ -195,9 +195,9 @@ func TestTheKitchenForecastAtASlot(t *testing.T) {
 		{"its Portions not eaten before the Slot are held, by PlannedID", domain.Plan{PrepSessions: []domain.PrepSession{session(1, slot(4, domain.Dinner), breast, 100,
 			planned(1, domain.Fridge, in(slot(4, domain.Dinner))), planned(2, domain.Fridge, in(slot(5, domain.Dinner))), planned(3, domain.Freezer, nil))}},
 			grams(200), []domain.PortionLot{breastLot(domain.Fridge, -2), breastLot(domain.Freezer, -3), lasagne(7, 8, 9)}},
-		{"a Portion without a Slot eaten before the Slot is gone", domain.Plan{Kept: []domain.Kept{{PortionID: 8, At: slot(4, domain.Lunch)}}},
+		{"a Portion without a Slot eaten before the Slot is gone", domain.Plan{UnslottedPortions: []domain.UnslottedPortion{{PortionID: 8, Slot: slot(4, domain.Lunch)}}},
 			grams(500), []domain.PortionLot{lasagne(7, 9)}},
-		{"one eaten at the Slot is left, thawed for it the evening before", domain.Plan{Kept: []domain.Kept{{PortionID: 8, At: at5}}},
+		{"one eaten at the Slot is left, thawed for it the evening before", domain.Plan{UnslottedPortions: []domain.UnslottedPortion{{PortionID: 8, Slot: at5}}},
 			grams(500), []domain.PortionLot{{Name: "lasagne", Location: domain.Fridge, IDs: []int64{8}}, lasagne(7, 9)}},
 	}
 	for _, tt := range tests {

@@ -210,19 +210,19 @@ func eatenFrom(plan domain.Plan, slots []domain.Slot, portions []domain.Portion)
 	planned := plan.PlannedSlots()
 	for _, sl := range slots {
 		for _, slot := range planned {
-			if !slot.At.Equal(sl) {
+			if !slot.Slot.Equal(sl) {
 				continue
 			}
-			from := slot.From
+			from := slot.PrepSession
 			switch {
 			case from != nil && from.Recipe != nil:
-				eats = append(eats, fmt.Sprintf("%s: %s at %g×, prepared at %s", sl, from.Name(), from.Size, from.At))
+				eats = append(eats, fmt.Sprintf("%s: %s at %g×, prepared at %s", sl, from.Name(), from.Size, from.Slot))
 			case from != nil:
-				eats = append(eats, fmt.Sprintf("%s: %g %s %s, set out at %s", sl, from.Quantity.Number(), from.Ingredient.Unit, from.Name(), from.At))
+				eats = append(eats, fmt.Sprintf("%s: %g %s %s, set out at %s", sl, from.Quantity.Number(), from.Ingredient.Unit, from.Name(), from.Slot))
 			default:
 				id := slot.PortionID
-				if slot.Planned != nil {
-					id = domain.PlannedID(slot.Planned.ID) // the planner names it so, among the Portions without a Slot
+				if slot.PlannedPortion != nil {
+					id = domain.PlannedID(slot.PlannedPortion.ID) // the planner names it so, among the Portions without a Slot
 				}
 				if i := slices.IndexFunc(portions, func(p domain.Portion) bool { return p.ID == id }); i >= 0 {
 					eats = append(eats, fmt.Sprintf("%s: Portion %d, %s", sl, id, portions[i].Name))
@@ -351,14 +351,14 @@ type planBrief struct {
 	known   []domain.Ingredient
 	zone    *time.Location
 	checks  int
-	leave   func(ctx context.Context, plan domain.Plan, v domain.Verdict, summary string, recipeDrafts []*recipes.ProposalRecipeDraft)
+	leave   func(ctx context.Context, plan domain.Plan, v domain.PlanVerdict, summary string, recipeDrafts []*recipes.ProposalRecipeDraft)
 
 	recipeDrafts []*recipes.ProposalRecipeDraft // the Recipe Drafts, the first id -1, the next -2
 	draftPlans   []domain.Plan
 	checked      int
 	broken       []string // each submit breaking a hard rule, what it broke
 	chosen       *domain.Plan
-	verdict      domain.Verdict // the Verdict on chosen, stored with it
+	verdict      domain.PlanVerdict // the PlanVerdict on chosen, stored with it
 }
 
 // brief is the planning Run's Brief, for a User speaking `l`, told `stable`
@@ -414,21 +414,21 @@ func (pb *planBrief) check(_ context.Context, input json.RawMessage) (string, er
 	id := len(pb.draftPlans)
 	v := pb.judge(plan)
 	left := fmt.Sprintf("%d of %d check_plan calls left.", pb.checks-pb.checked, pb.checks)
-	if len(v.Broken) == 0 {
+	if len(v.Violations) == 0 {
 		return fmt.Sprintf("Draft %d keeps every hard rule. %s\n%s", id, left, pb.results(v)), nil
 	}
-	return fmt.Sprintf("Draft %d breaks these hard rules:\n%s\n%s\n%s", id, listViolations(v.Broken), left, pb.results(v)), nil
+	return fmt.Sprintf("Draft %d breaks these hard rules:\n%s\n%s\n%s", id, listViolations(v.Violations), left, pb.results(v)), nil
 }
 
-// judge is the Verdict on `plan` now.
-func (pb *planBrief) judge(plan domain.Plan) domain.Verdict {
+// judge is the PlanVerdict on `plan` now.
+func (pb *planBrief) judge(plan domain.Plan) domain.PlanVerdict {
 	return domain.Judge(plan, pb.cycle, pb.from, pb.profile, pb.current, pb.lots, pb.stock, pb.earlier, pb.now())
 }
 
-// results are the Verdict `v` as the planner reads it: each day it plans, the Targets'
-// results over the days it fills whole, the soft rules it breaks and the Portions it
-// makes for after the Cycle.
-func (pb *planBrief) results(v domain.Verdict) string {
+// results are the PlanVerdict `v` as the planner reads it: each day it plans, the
+// Targets' results over the days it fills whole, the soft rules it breaks and the
+// Portions it makes for after the Cycle.
+func (pb *planBrief) results(v domain.PlanVerdict) string {
 	days, misses := v.Days, v.Misses
 	judged := domain.Judged(days)
 	t := pb.profile.Targets
@@ -459,9 +459,9 @@ func (pb *planBrief) results(v domain.Verdict) string {
 			fmt.Fprintf(&b, "- %s\n", m.Describe(t))
 		}
 	}
-	if len(v.MadeForAfter) > 0 {
-		n, made := 0, make([]string, len(v.MadeForAfter))
-		for i, m := range v.MadeForAfter {
+	if len(v.LotsForAfterCycle) > 0 {
+		n, made := 0, make([]string, len(v.LotsForAfterCycle))
+		for i, m := range v.LotsForAfterCycle {
 			n += m.Count()
 			made[i] = fmt.Sprintf("%s: %d, in the %s", m.Name, m.Count(), m.Location)
 		}
@@ -488,7 +488,7 @@ func (pb *planBrief) submit(_ context.Context, input json.RawMessage) (string, e
 	}
 	plan := pb.draftPlans[in.DraftID-1]
 	v := pb.judge(plan)
-	vs := v.Broken
+	vs := v.Violations
 	if len(vs) == 0 {
 		pb.chosen, pb.verdict = &plan, v
 		// The Language again where the summary is asked for: told only up front, it can
@@ -658,7 +658,7 @@ func (pb *planBrief) read(input json.RawMessage) (domain.Plan, []string) {
 	var plan domain.Plan
 	for i, in := range d.PrepSessions {
 		where := fmt.Sprintf("prep_sessions.%d", i)
-		ps := domain.PrepSession{At: slot(in.On, in.Kind, where), Size: in.Size, Quantity: domain.QuantityOf(in.Quantity)}
+		ps := domain.PrepSession{Slot: slot(in.On, in.Kind, where), Size: in.Size, Quantity: domain.QuantityOf(in.Quantity)}
 		switch {
 		case in.RecipeID != 0 && in.IngredientID != 0, in.RecipeID == 0 && in.IngredientID == 0:
 			problems = append(problems, where+": give recipe_id or ingredient_id, not both")
@@ -684,14 +684,14 @@ func (pb *planBrief) read(input json.RawMessage) (domain.Plan, []string) {
 			}
 			if p.EatOn != "" || p.EatKind != "" {
 				s := slot(p.EatOn, p.EatKind, fmt.Sprintf("%s.portions.%d", where, j))
-				pp.EatAt = &s
+				pp.Slot = &s
 			}
 			ps.Portions = append(ps.Portions, pp)
 		}
 		plan.PrepSessions = append(plan.PrepSessions, ps)
 	}
 	for i, k := range d.Kept {
-		plan.Kept = append(plan.Kept, domain.Kept{PortionID: k.PortionID, At: slot(k.On, k.Kind, fmt.Sprintf("kept.%d", i))})
+		plan.UnslottedPortions = append(plan.UnslottedPortions, domain.UnslottedPortion{PortionID: k.PortionID, Slot: slot(k.On, k.Kind, fmt.Sprintf("kept.%d", i))})
 	}
 	for i, fs := range d.FreezerSplits {
 		ing := ingredients[fs.IngredientID]

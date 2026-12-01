@@ -52,16 +52,16 @@ func friday() judging {
 		cycle: fridayCycle,
 		plan: domain.Plan{
 			PrepSessions: []domain.PrepSession{
-				{At: slot(6, domain.Breakfast), Ingredient: &plainYogurt, Quantity: grams(150), Portions: []domain.PlannedPortion{
-					{Location: domain.Fridge, EatAt: in(slot(6, domain.Breakfast))},
+				{Slot: slot(6, domain.Breakfast), Ingredient: &plainYogurt, Quantity: grams(150), Portions: []domain.PlannedPortion{
+					{Location: domain.Fridge, Slot: in(slot(6, domain.Breakfast))},
 				}},
-				{At: slot(6, domain.Lunch), Recipe: &riceBowl, Size: 1.25, Portions: []domain.PlannedPortion{
-					{Location: domain.Fridge, EatAt: in(slot(6, domain.Lunch))},
-					{Location: domain.Fridge, EatAt: in(slot(6, domain.Dinner))},
+				{Slot: slot(6, domain.Lunch), Recipe: &riceBowl, Size: 1.25, Portions: []domain.PlannedPortion{
+					{Location: domain.Fridge, Slot: in(slot(6, domain.Lunch))},
+					{Location: domain.Fridge, Slot: in(slot(6, domain.Dinner))},
 					{Location: domain.Freezer},
 				}},
 			},
-			Kept: []domain.Kept{{PortionID: 1, At: slot(6, domain.Snack)}},
+			UnslottedPortions: []domain.UnslottedPortion{{PortionID: 1, Slot: slot(6, domain.Snack)}},
 		},
 		from: slot(6, domain.Breakfast),
 		profile: domain.Profile{
@@ -74,7 +74,7 @@ func friday() judging {
 	}
 }
 
-func (j judging) judge() domain.Verdict {
+func (j judging) judge() domain.PlanVerdict {
 	return domain.Judge(j.plan, j.cycle, j.from, j.profile, j.current, kitchenLots, j.stock, j.earlier, j.now)
 }
 
@@ -102,9 +102,9 @@ func TestJudgeGivesTheHardRulesADraftBreaks(t *testing.T) {
 			// Saturday, after the Cycle; lasagne fills breakfast a second time; and
 			// Portion 999 isn't in the kitchen, leaving the snack empty.
 			bowl := &j.plan.PrepSessions[1]
-			bowl.At = slot(6, domain.Dinner)
-			bowl.Portions[2].EatAt = in(slot(7, domain.Lunch))
-			j.plan.Kept = []domain.Kept{{PortionID: 1, At: slot(6, domain.Breakfast)}, {PortionID: 999, At: slot(6, domain.Snack)}}
+			bowl.Slot = slot(6, domain.Dinner)
+			bowl.Portions[2].Slot = in(slot(7, domain.Lunch))
+			j.plan.UnslottedPortions = []domain.UnslottedPortion{{PortionID: 1, Slot: slot(6, domain.Breakfast)}, {PortionID: 999, Slot: slot(6, domain.Snack)}}
 		}, []string{
 			"eaten-before-prepared: Rice bowl is eaten at lunch on Fri 6 Nov, before it is prepared at dinner on Fri 6 Nov",
 			"outside-cycle: Rice bowl is eaten at lunch on Sat 7 Nov, outside the Slots planned",
@@ -113,9 +113,9 @@ func TestJudgeGivesTheHardRulesADraftBreaks(t *testing.T) {
 			"empty-slot: snack on Fri 6 Nov is empty: no Portion fills it",
 		}},
 		{"a Recipe at a kind of Slot it isn't for", func(j *judging) {
-			j.plan.PrepSessions[0].Portions[0].EatAt = in(slot(6, domain.Lunch))
-			j.plan.PrepSessions[1].At = slot(6, domain.Breakfast)
-			j.plan.PrepSessions[1].Portions[0].EatAt = in(slot(6, domain.Breakfast))
+			j.plan.PrepSessions[0].Portions[0].Slot = in(slot(6, domain.Lunch))
+			j.plan.PrepSessions[1].Slot = slot(6, domain.Breakfast)
+			j.plan.PrepSessions[1].Portions[0].Slot = in(slot(6, domain.Breakfast))
 		}, []string{"wrong-kind-of-slot: Rice bowl is eaten at breakfast on Fri 6 Nov, a kind of Slot it isn't for: lunch, dinner"}},
 		{"a Recipe needing an appliance not owned", func(j *judging) {
 			j.profile.Appliances = domain.Appliances{domain.Hob: "", domain.Oven: ""}
@@ -125,11 +125,11 @@ func TestJudgeGivesTheHardRulesADraftBreaks(t *testing.T) {
 		}},
 		{"a Portion in the fridge put in a Slot today", func(j *judging) {
 			j.now = at(6, "07:00")
-			j.plan.Kept[0].PortionID = 4
+			j.plan.UnslottedPortions[0].PortionID = 4
 		}, nil},
 		{"freezer stock needed today", func(j *judging) {
 			j.now = at(6, "07:00")
-			j.plan.Kept[0].PortionID = 4
+			j.plan.UnslottedPortions[0].PortionID = 4
 			j.stock = held(0, 500)
 			j.stock[domain.StockKey{IngredientID: plainRice.ID, Location: domain.Freezer}] = grams(1000)
 		}, []string{"no-evening-to-thaw: lunch on Fri 6 Nov needs 375 g rice thawed from the freezer, and the evening before to thaw it has passed"}},
@@ -144,7 +144,7 @@ func TestJudgeGivesTheHardRulesADraftBreaks(t *testing.T) {
 		}},
 		{"each Prep Session after those before it have used theirs up", func(j *judging) {
 			j.stock = held(500, 500)
-			j.plan.PrepSessions = append(j.plan.PrepSessions, domain.PrepSession{At: slot(6, domain.Dinner), Recipe: &riceBowl, Size: 1, Portions: []domain.PlannedPortion{{Location: domain.Freezer}, {Location: domain.Freezer}}})
+			j.plan.PrepSessions = append(j.plan.PrepSessions, domain.PrepSession{Slot: slot(6, domain.Dinner), Recipe: &riceBowl, Size: 1, Portions: []domain.PlannedPortion{{Location: domain.Freezer}, {Location: domain.Freezer}}})
 		}, []string{"more-than-held: Rice bowl at dinner on Fri 6 Nov needs 200 g rice, and the kitchen will hold only 125 g"}},
 		{"a Staple, which the kitchen always holds", func(j *judging) {
 			j.stock = held(0, 500)
@@ -177,7 +177,7 @@ func TestJudgeGivesTheHardRulesADraftBreaks(t *testing.T) {
 		}, nil},
 		{"a first Slot already passed", func(j *judging) {
 			j.now = at(6, "08:00")
-			j.plan.Kept[0].PortionID = 4
+			j.plan.UnslottedPortions[0].PortionID = 4
 		}, []string{"starts-in-the-past: its first Slot, breakfast on Fri 6 Nov, has passed"}},
 	}
 	for _, tt := range tests {
@@ -185,7 +185,7 @@ func TestJudgeGivesTheHardRulesADraftBreaks(t *testing.T) {
 			j := friday()
 			tt.change(&j)
 			var got []string
-			for _, v := range j.judge().Broken {
+			for _, v := range j.judge().Violations {
 				got = append(got, v.String())
 			}
 			if !slices.Equal(got, tt.want) {
@@ -222,11 +222,11 @@ func TestJudgeGivesADraftsDaysAndTheSevenBefore(t *testing.T) {
 			tt.change(&j)
 			v := j.judge()
 			var trailing []int
-			for _, d := range v.Trailing {
+			for _, d := range v.TrailingDays {
 				trailing = append(trailing, d.Filled)
 			}
-			if !slices.Equal(trailing, tt.trailing) || !v.Trailing[0].On.Equal(time.Date(2026, time.October, 30, 0, 0, 0, 0, rome)) {
-				t.Errorf("the seven days before filled %v from %v, want %v from Fri 30 Oct", trailing, v.Trailing[0].On, tt.trailing)
+			if !slices.Equal(trailing, tt.trailing) || !v.TrailingDays[0].On.Equal(time.Date(2026, time.October, 30, 0, 0, 0, 0, rome)) {
+				t.Errorf("the seven days before filled %v from %v, want %v from Fri 30 Oct", trailing, v.TrailingDays[0].On, tt.trailing)
 			}
 			if len(v.Days) != 1 || !v.Days[0].On.Equal(day(6)) {
 				t.Fatalf("Judge() planned %+v, want Friday alone", v.Days)
@@ -280,7 +280,7 @@ func TestJudgeGivesTheTargetsAndSoftRulesADraftMisses(t *testing.T) {
 // Judge gives the Portions a draft makes with no Slot, made for after the Cycle, as the
 // Portion Lots the kitchen will hold them in, names alike ignoring case and surrounding
 // space, in the order the draft first makes them.
-func TestJudgeGivesThePortionsMadeForAfterTheCycle(t *testing.T) {
+func TestJudgeGivesTheLotsForAfterTheCycle(t *testing.T) {
 	j := friday()
 	bowl := &j.plan.PrepSessions[1]
 	bowl.Portions = append(bowl.Portions, domain.PlannedPortion{Location: domain.Fridge}, domain.PlannedPortion{Location: domain.Freezer})
@@ -288,11 +288,11 @@ func TestJudgeGivesThePortionsMadeForAfterTheCycle(t *testing.T) {
 	renamed := *bowl.Recipe
 	renamed.Name = " rice BOWL"
 	j.plan.PrepSessions = append(j.plan.PrepSessions,
-		domain.PrepSession{At: slot(6, domain.Dinner), Recipe: &chili, Size: 1, Portions: []domain.PlannedPortion{{Location: domain.Fridge}}},
-		domain.PrepSession{At: slot(6, domain.Dinner), Recipe: &renamed, Size: bowl.Size, Portions: []domain.PlannedPortion{{Location: domain.Freezer}}},
+		domain.PrepSession{Slot: slot(6, domain.Dinner), Recipe: &chili, Size: 1, Portions: []domain.PlannedPortion{{Location: domain.Fridge}}},
+		domain.PrepSession{Slot: slot(6, domain.Dinner), Recipe: &renamed, Size: bowl.Size, Portions: []domain.PlannedPortion{{Location: domain.Freezer}}},
 	)
 	want := []string{"Rice bowl: 3 in freezer", "Rice bowl: 1 in fridge", "Chili: 1 in fridge"}
-	if got := lotLines(j.judge().MadeForAfter); !slices.Equal(got, want) {
+	if got := lotLines(j.judge().LotsForAfterCycle); !slices.Equal(got, want) {
 		t.Errorf("Judge() made for after the Cycle %+v, want %+v", got, want)
 	}
 }
@@ -304,26 +304,26 @@ func TestJudgeGivesThePortionsMadeForAfterTheCycle(t *testing.T) {
 // breakfast for three Portions, eaten at breakfast and lunch, the third without a Slot,
 // and the draft plans Friday from its snack.
 func TestJudgeCountsTheKeptPrepSessionsOfAReplan(t *testing.T) {
-	current := domain.Plan{PrepSessions: []domain.PrepSession{{At: slot(6, domain.Breakfast), Ingredient: &plainYogurt, Quantity: grams(150), Portions: []domain.PlannedPortion{
-		{ID: 31, Location: domain.Fridge, EatAt: in(slot(6, domain.Breakfast))},
-		{ID: 32, Location: domain.Fridge, EatAt: in(slot(6, domain.Lunch))},
+	current := domain.Plan{PrepSessions: []domain.PrepSession{{Slot: slot(6, domain.Breakfast), Ingredient: &plainYogurt, Quantity: grams(150), Portions: []domain.PlannedPortion{
+		{ID: 31, Location: domain.Fridge, Slot: in(slot(6, domain.Breakfast))},
+		{ID: 32, Location: domain.Fridge, Slot: in(slot(6, domain.Lunch))},
 		{ID: 33, Location: domain.Fridge},
 	}}}}
 	tests := []struct {
 		name string
-		kept []domain.Kept
+		kept []domain.UnslottedPortion
 		want []string
 	}{
-		{"the draft eats the third the same day", []domain.Kept{{PortionID: 4, At: slot(6, domain.Snack)}, {PortionID: domain.PlannedID(33), At: slot(6, domain.Dinner)}},
+		{"the draft eats the third the same day", []domain.UnslottedPortion{{PortionID: 4, Slot: slot(6, domain.Snack)}, {PortionID: domain.PlannedID(33), Slot: slot(6, domain.Dinner)}},
 			[]string{"yogurt eaten back to back, Fri 6 Nov", "lasagne: 3 of 3 left unused, in the freezer"}},
-		{"the draft leaves it", []domain.Kept{{PortionID: 4, At: slot(6, domain.Snack)}, {PortionID: 1, At: slot(6, domain.Dinner)}},
+		{"the draft leaves it", []domain.UnslottedPortion{{PortionID: 4, Slot: slot(6, domain.Snack)}, {PortionID: 1, Slot: slot(6, domain.Dinner)}},
 			[]string{"lasagne: 2 of 3 left unused, in the freezer"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			j := friday()
 			j.from, j.now, j.current = slot(6, domain.Snack), at(6, "16:00"), current
-			j.plan = domain.Plan{Kept: tt.kept}
+			j.plan = domain.Plan{UnslottedPortions: tt.kept}
 			var got []string
 			for _, m := range j.judge().Misses {
 				got = append(got, m.Describe(j.profile.Targets))

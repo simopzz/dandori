@@ -199,13 +199,13 @@ func goingRun(ctx context.Context, q db.Querier, id int64) (runID int64, err err
 }
 
 // submit stores `plan`, summed up by `summary`, as the pending Plan Proposal of the
-// planning Run `runID`, with the Targets it aimed at, its Verdict `v`'s days and misses,
-// and those of the Recipe Drafts `recipeDrafts` that it prepares, as the Run is stored
-// succeeded: a Run cancelled meanwhile, by the User, its Cycle dropped or a Delivery
-// taken as arrived, never stores it, and the unique index keeps a second one from
-// pending. One stored after its Cycle closed, before its Delivery was taken as arrived,
-// is rejected once it is.
-func submit(ctx context.Context, q db.Querier, runID int64, plan domain.Plan, targets domain.Targets, v domain.Verdict, summary string, recipeDrafts []*recipes.ProposalRecipeDraft) error {
+// planning Run `runID`, with the Targets it aimed at, its Plan Verdict `v`'s days and
+// misses, and those of the Recipe Drafts `recipeDrafts` that it prepares, as the Run is
+// stored succeeded: a Run cancelled meanwhile, by the User, its Cycle dropped or a
+// Delivery taken as arrived, never stores it, and the unique index keeps a second one
+// from pending. One stored after its Cycle closed, before its Delivery was taken as
+// arrived, is rejected once it is.
+func submit(ctx context.Context, q db.Querier, runID int64, plan domain.Plan, targets domain.Targets, v domain.PlanVerdict, summary string, recipeDrafts []*recipes.ProposalRecipeDraft) error {
 	var id int64
 	misses := v.Misses
 	if misses == nil {
@@ -213,7 +213,7 @@ func submit(ctx context.Context, q db.Querier, runID int64, plan domain.Plan, ta
 	}
 	err := q.QueryRow(ctx, `
 		INSERT INTO plan_proposal (run_id, status, summary, targets, misses, days_before, days) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
-		runID, domain.Pending, summary, targets, misses, v.Trailing, v.Days).Scan(&id)
+		runID, domain.Pending, summary, targets, misses, v.TrailingDays, v.Days).Scan(&id)
 	if err != nil {
 		return err
 	}
@@ -247,7 +247,7 @@ func submit(ctx context.Context, q db.Querier, runID int64, plan domain.Plan, ta
 			q := ps.Quantity.Number()
 			ingredient, quantity = &ps.Ingredient.ID, &q
 		}
-		on, kind := day(&ps.At)
+		on, kind := day(&ps.Slot)
 		var sessionID int64
 		err := q.QueryRow(ctx, `
 			INSERT INTO prep_session (plan_proposal_id, prepared_on, prepared_kind, recipe_id, draft_id, size, ingredient_id, quantity)
@@ -257,7 +257,7 @@ func submit(ctx context.Context, q db.Querier, runID int64, plan domain.Plan, ta
 			return err
 		}
 		for i, pp := range ps.Portions {
-			on, kind := day(pp.EatAt)
+			on, kind := day(pp.Slot)
 			_, err := q.Exec(ctx, `
 				INSERT INTO planned_portion (prep_session_id, position, location, eat_on, eat_kind) VALUES ($1, $2, $3, $4, $5)`,
 				sessionID, i, pp.Location, on, kind)
@@ -266,7 +266,7 @@ func submit(ctx context.Context, q db.Querier, runID int64, plan domain.Plan, ta
 			}
 		}
 	}
-	for _, k := range plan.Kept {
+	for _, k := range plan.UnslottedPortions {
 		var portion, planned *int64
 		if k.PortionID < 0 {
 			planned = new(domain.PlannedID(k.PortionID)) // PlannedID negates both ways
@@ -274,7 +274,7 @@ func submit(ctx context.Context, q db.Querier, runID int64, plan domain.Plan, ta
 			portion = &k.PortionID
 		}
 		_, err := q.Exec(ctx, `INSERT INTO kept_portion (plan_proposal_id, portion_id, planned_portion_id, eat_on, eat_kind) VALUES ($1, $2, $3, $4, $5)`,
-			id, portion, planned, k.At.On.Format(time.DateOnly), k.At.Kind)
+			id, portion, planned, k.Slot.On.Format(time.DateOnly), k.Slot.Kind)
 		if err != nil {
 			return err
 		}
@@ -319,15 +319,15 @@ const proposalColumns = `pp.id, pp.status, pp.summary, cr.first_on, cr.first_kin
 // scanProposal reads proposalColumns of `row`, its days in `zone`, without its Plan.
 func scanProposal(row pgx.Row, zone *time.Location) (p domain.PlanProposal, err error) {
 	var decided *time.Time
-	err = row.Scan(&p.ID, &p.Status, &p.Summary, &p.First.On, &p.First.Kind, &p.Targets, &p.Verdict.Misses, &p.Verdict.Trailing, &p.Verdict.Days, &decided)
+	err = row.Scan(&p.ID, &p.Status, &p.Summary, &p.FirstSlot.On, &p.FirstSlot.Kind, &p.Targets, &p.Verdict.Misses, &p.Verdict.TrailingDays, &p.Verdict.Days, &decided)
 	if err != nil {
 		return p, err
 	}
 	if decided != nil {
 		p.DecidedAt = *decided
 	}
-	p.First.On = inZone(p.First.On, zone)
-	for _, d := range [][]domain.Day{p.Verdict.Trailing, p.Verdict.Days} {
+	p.FirstSlot.On = inZone(p.FirstSlot.On, zone)
+	for _, d := range [][]domain.Day{p.Verdict.TrailingDays, p.Verdict.Days} {
 		for i := range d {
 			d[i].On = inZone(d[i].On, zone)
 		}
@@ -379,7 +379,7 @@ func loadApproved(ctx context.Context, q db.Querier, from time.Time, r resolver,
 
 // loadPlanOf reads the signed-in User's approved Plan Proposals of the Cycle `id`, oldest
 // first, their days in `zone`, resolved by `r`: what they leave in place is its
-// Plan (domain.Cycle.PlanOf).
+// Plan (domain.Cycle.Plan).
 func loadPlanOf(ctx context.Context, q db.Querier, id int64, r resolver, zone *time.Location) ([]domain.PlanProposal, error) {
 	rows, err := q.Query(ctx, `
 		SELECT pp.id FROM plan_proposal pp JOIN cycle_run cr ON cr.run_id = pp.run_id
@@ -435,16 +435,16 @@ func loadPlan(ctx context.Context, q db.Querier, id int64, r resolver, zone *tim
 		var pp domain.PlannedPortion
 		var eatOn *time.Time
 		var eatKind domain.SlotKind
-		err := rows.Scan(&sessionID, &ps.At.On, &ps.At.Kind, &ps.recipeID, &ps.draftID, &ps.Size, &ps.ingredientID, &quantity, &pp.ID, &pp.Location, &eatOn, &eatKind)
+		err := rows.Scan(&sessionID, &ps.Slot.On, &ps.Slot.Kind, &ps.recipeID, &ps.draftID, &ps.Size, &ps.ingredientID, &quantity, &pp.ID, &pp.Location, &eatOn, &eatKind)
 		if err != nil {
 			rows.Close()
 			return plan, err
 		}
 		if eatOn != nil {
-			pp.EatAt = &domain.Slot{On: in(*eatOn), Kind: eatKind}
+			pp.Slot = &domain.Slot{On: in(*eatOn), Kind: eatKind}
 		}
 		if sessionID != last {
-			ps.ID, ps.At.On, ps.Quantity = sessionID, in(ps.At.On), domain.QuantityOf(quantity)
+			ps.ID, ps.Slot.On, ps.Quantity = sessionID, in(ps.Slot.On), domain.QuantityOf(quantity)
 			sessions = append(sessions, ps)
 			last = sessionID
 		}
@@ -457,9 +457,9 @@ func loadPlan(ctx context.Context, q db.Querier, id int64, r resolver, zone *tim
 	rows, _ = q.Query(ctx, `
 		SELECT coalesce(portion_id, -planned_portion_id), eat_on, eat_kind FROM kept_portion
 		WHERE plan_proposal_id = $1 ORDER BY eat_on`, id) // -: domain.PlannedID
-	plan.Kept, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (k domain.Kept, err error) {
-		err = row.Scan(&k.PortionID, &k.At.On, &k.At.Kind)
-		k.At.On = in(k.At.On)
+	plan.UnslottedPortions, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (k domain.UnslottedPortion, err error) {
+		err = row.Scan(&k.PortionID, &k.Slot.On, &k.Slot.Kind)
+		k.Slot.On = in(k.Slot.On)
 		return k, err
 	})
 	if err != nil {
@@ -687,7 +687,7 @@ func cycleOfProposal(ctx context.Context, q db.Querier, id int64) (cycleID int64
 
 // decide sets the signed-in User's pending Plan Proposal `id` to `status`, decided at
 // `at`, and is ErrNoProposal when it isn't pending.
-func decide(ctx context.Context, q db.Querier, id int64, status domain.ProposalStatus, at time.Time) error {
+func decide(ctx context.Context, q db.Querier, id int64, status domain.PlanProposalStatus, at time.Time) error {
 	tag, err := q.Exec(ctx, `UPDATE plan_proposal SET status = $2, decided_at = $3 WHERE id = $1 AND status = $4`, id, status, at, domain.Pending)
 	if err == nil && tag.RowsAffected() == 0 {
 		return ErrNoProposal

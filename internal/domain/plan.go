@@ -17,8 +17,8 @@ const (
 // Plan is Prep Sessions with the Portions they yield, the Portions without a Slot it puts
 // in Slots, and its freezer splits: a Cycle's from a first Slot on.
 type Plan struct {
-	PrepSessions []PrepSession
-	Kept         []Kept
+	PrepSessions      []PrepSession
+	UnslottedPortions []UnslottedPortion
 	// FreezerSplits are how much of each Ingredient goes in the freezer when the Delivery
 	// is put away.
 	FreezerSplits []FreezerSplit
@@ -32,20 +32,20 @@ func (p Plan) Until(until time.Time, times Times) Plan {
 	after := func(s Slot) bool { return s.At(times).After(until) }
 	cut := Plan{FreezerSplits: p.FreezerSplits}
 	for _, ps := range p.PrepSessions {
-		if after(ps.At) {
+		if after(ps.Slot) {
 			continue
 		}
 		ps.Portions = slices.Clone(ps.Portions)
 		for i, pp := range ps.Portions {
-			if pp.EatAt != nil && after(*pp.EatAt) {
-				ps.Portions[i].EatAt = nil
+			if pp.Slot != nil && after(*pp.Slot) {
+				ps.Portions[i].Slot = nil
 			}
 		}
 		cut.PrepSessions = append(cut.PrepSessions, ps)
 	}
-	for _, k := range p.Kept {
-		if !after(k.At) {
-			cut.Kept = append(cut.Kept, k)
+	for _, k := range p.UnslottedPortions {
+		if !after(k.Slot) {
+			cut.UnslottedPortions = append(cut.UnslottedPortions, k)
 		}
 	}
 	return cut
@@ -56,7 +56,7 @@ func (p Plan) Until(until time.Time, times Times) Plan {
 // is its id once its Plan Proposal is stored, 0 in a draft.
 type PrepSession struct {
 	ID         int64
-	At         Slot
+	Slot       Slot
 	Recipe     *Recipe
 	Size       float64
 	Ingredient *Ingredient
@@ -70,28 +70,28 @@ type PrepSession struct {
 type PlannedPortion struct {
 	ID       int64
 	Location StorageLocation
-	EatAt    *Slot
+	Slot     *Slot
 }
 
 // PlannedID is how the Portions without a Slot name the Planned Portion `id`, prepared
 // but not yet in the Kitchen Ledger: its `id` negated, so it is never a Ledger Portion's.
 func PlannedID(id int64) int64 { return -id }
 
-// Kept puts the Portion without a Slot whose id is PortionID in the Slot At: one the
-// Kitchen Ledger holds, or a Planned Portion by its PlannedID.
-type Kept struct {
+// UnslottedPortion is a Portion without a Slot, and the Slot the Plan puts it in: by
+// PortionID, one the Kitchen Ledger holds, or a Planned Portion by its PlannedID.
+type UnslottedPortion struct {
 	PortionID int64
-	At        Slot
+	Slot      Slot
 }
 
-// PlannedSlot is a Slot At a Plan puts a Portion in, and that Portion: a Planned Portion,
-// with the Prep Session From it when the Plan holds that, or the Portion the Kitchen
+// PlannedSlot is a Slot a Plan puts a Portion in, and that Portion: a Planned Portion,
+// with the PrepSession it comes from when the Plan holds that, or the Portion the Kitchen
 // Ledger holds whose id is PortionID.
 type PlannedSlot struct {
-	At        Slot
-	From      *PrepSession
-	Planned   *PlannedPortion
-	PortionID int64
+	Slot           Slot
+	PrepSession    *PrepSession
+	PlannedPortion *PlannedPortion
+	PortionID      int64
 }
 
 // PlannedSlots is every Slot `p` puts a Portion in, and that Portion: first those its
@@ -104,32 +104,47 @@ func (p Plan) PlannedSlots() []PlannedSlot {
 	for i := range p.PrepSessions {
 		ps := &p.PrepSessions[i]
 		for j, pp := range ps.Portions {
-			if pp.EatAt != nil {
-				out = append(out, PlannedSlot{At: *pp.EatAt, From: ps, Planned: &ps.Portions[j]})
+			if pp.Slot != nil {
+				out = append(out, PlannedSlot{Slot: *pp.Slot, PrepSession: ps, PlannedPortion: &ps.Portions[j]})
 			}
 		}
 	}
-	for _, k := range p.Kept {
-		out = append(out, p.kept(k))
+	for _, k := range p.UnslottedPortions {
+		out = append(out, p.plannedSlot(k))
 	}
 	return out
 }
 
-// kept is the Slot `k` puts its Portion in, resolving a Planned Portion's PlannedID.
-func (p Plan) kept(k Kept) PlannedSlot {
-	if k.PortionID > 0 {
-		return PlannedSlot{At: k.At, PortionID: k.PortionID}
+// plannedSlot is the Slot `up` puts its Portion in, resolving a Planned
+// Portion's PlannedID.
+func (p Plan) plannedSlot(up UnslottedPortion) PlannedSlot {
+	if up.PortionID > 0 {
+		return PlannedSlot{Slot: up.Slot, PortionID: up.PortionID}
 	}
-	id := PlannedID(k.PortionID)
+	id := PlannedID(up.PortionID)
 	for i := range p.PrepSessions {
 		ps := &p.PrepSessions[i]
 		for j, pp := range ps.Portions {
 			if pp.ID == id {
-				return PlannedSlot{At: k.At, From: ps, Planned: &ps.Portions[j]}
+				return PlannedSlot{Slot: up.Slot, PrepSession: ps, PlannedPortion: &ps.Portions[j]}
 			}
 		}
 	}
-	return PlannedSlot{At: k.At, Planned: &PlannedPortion{ID: id}}
+	return PlannedSlot{Slot: up.Slot, PlannedPortion: &PlannedPortion{ID: id}}
+}
+
+// PlannedPortions are `p`'s Planned Portions as Portions, by PlannedID: those a Plan
+// Proposal replacing `p` from a later Slot may put in Slots again.
+func (p Plan) PlannedPortions() []Portion {
+	var out []Portion
+	for _, ps := range p.PrepSessions {
+		for _, pp := range ps.Portions {
+			if pp.ID != 0 {
+				out = append(out, Portion{ID: PlannedID(pp.ID), Name: ps.Name(), Nutrition: ps.NutritionPerPortion().Nutrition})
+			}
+		}
+	}
+	return out
 }
 
 // Name is what `ps` prepares: its Recipe, or its Ingredient.
@@ -170,14 +185,14 @@ func (ps PrepSession) Start(times Times) (time.Time, bool) {
 	if ps.Recipe == nil {
 		return time.Time{}, false
 	}
-	return ps.At.At(times).Add(-time.Duration(ps.Recipe.TotalMinutes) * time.Minute), true
+	return ps.Slot.At(times).Add(-time.Duration(ps.Recipe.TotalMinutes) * time.Minute), true
 }
 
 // Preparing is whether `ps` is being prepared at `now` by `times`: from its Start until
 // its Slot's time.
 func (ps PrepSession) Preparing(now time.Time, times Times) bool {
 	start, ok := ps.Start(times)
-	return ok && !now.Before(start) && now.Before(ps.At.At(times))
+	return ok && !now.Before(start) && now.Before(ps.Slot.At(times))
 }
 
 // NutritionPerPortion is one of `ps`'s Portions' nutritional values: its Recipe's Portion
@@ -189,24 +204,6 @@ func (ps PrepSession) NutritionPerPortion() PortionNutrition {
 	return perPortion(ps.Recipe.Ingredients, float64(ps.Recipe.Portions)/ps.Size)
 }
 
-// Before reports whether `s` comes earlier than `o`.
-func (s Slot) Before(o Slot) bool {
-	if !s.On.Equal(o.On) {
-		return s.On.Before(o.On)
-	}
-	return slices.Index(SlotKinds, s.Kind) < slices.Index(SlotKinds, o.Kind)
-}
-
-// String is `s` as the planner reads it: "dinner on Thu 5 Nov".
-func (s Slot) String() string { return string(s.Kind) + " on " + s.On.Format(PlannerDay) }
-
-// key is `s` as a map key: Slots on the same day in different zones are the same Slot.
-func (s Slot) key() string { return s.On.Format(time.DateOnly) + " " + string(s.Kind) }
-
-// Equal reports whether `s` and `o` are the same Slot: the same kind on the same day, in
-// whatever zone each is.
-func (s Slot) Equal(o Slot) bool { return s.key() == o.key() }
-
 // Unreadable is why `p` can't be read as a Plan, one line each: a Portion size outside
 // MinSize–MaxSize, a Prep Session yielding no Portion, a Portion without a Slot put in
 // two. None when it can.
@@ -214,14 +211,14 @@ func (p Plan) Unreadable() []string {
 	var problems []string
 	for _, ps := range p.PrepSessions {
 		if ps.Recipe != nil && (ps.Size < MinSize || ps.Size > MaxSize) {
-			problems = append(problems, fmt.Sprintf("%s at %s has Portions of size %g, outside %g–%g", ps.Name(), ps.At, ps.Size, MinSize, MaxSize))
+			problems = append(problems, fmt.Sprintf("%s at %s has Portions of size %g, outside %g–%g", ps.Name(), ps.Slot, ps.Size, MinSize, MaxSize))
 		}
 		if len(ps.Portions) == 0 {
-			problems = append(problems, fmt.Sprintf("%s at %s yields no Portion", ps.Name(), ps.At))
+			problems = append(problems, fmt.Sprintf("%s at %s yields no Portion", ps.Name(), ps.Slot))
 		}
 	}
 	put := map[int64]bool{}
-	for _, k := range p.Kept {
+	for _, k := range p.UnslottedPortions {
 		if put[k.PortionID] {
 			problems = append(problems, fmt.Sprintf("Portion %d is put in two Slots", k.PortionID))
 		}
@@ -233,7 +230,7 @@ func (p Plan) Unreadable() []string {
 // Rule is a rule a Plan can break.
 type Rule string
 
-// The hard rules a Plan's structure can break.
+// The hard rules a Plan's Slots can break.
 const (
 	RuleSlotFilledTwice     Rule = "slot-filled-twice"
 	RuleEmptySlot           Rule = "empty-slot"
@@ -258,15 +255,15 @@ func RecipesUnfit(p Plan, owned Appliances) []Violation {
 			continue
 		}
 		for _, pp := range ps.Portions {
-			if pp.EatAt != nil && !slices.Contains(ps.Recipe.SlotKinds, pp.EatAt.Kind) {
+			if pp.Slot != nil && !slices.Contains(ps.Recipe.SlotKinds, pp.Slot.Kind) {
 				vs = append(vs, Violation{Rule: RuleWrongKindOfSlot, Message: fmt.Sprintf("%s is eaten at %s, a kind of Slot it isn't for: %s",
-					ps.Name(), *pp.EatAt, strings.Join(Codes(ps.Recipe.SlotKinds), ", "))})
+					ps.Name(), *pp.Slot, strings.Join(Codes(ps.Recipe.SlotKinds), ", "))})
 			}
 		}
 		for _, k := range ps.Recipe.Appliances {
 			if _, ok := owned[k]; !ok {
 				vs = append(vs, Violation{Rule: RuleApplianceNotOwned, Message: fmt.Sprintf("%s at %s needs the appliance %s, which the user doesn't own",
-					ps.Name(), ps.At, k)})
+					ps.Name(), ps.Slot, k)})
 			}
 		}
 	}
@@ -314,9 +311,10 @@ type Violation struct {
 
 func (v Violation) String() string { return string(v.Rule) + ": " + v.Message }
 
-// HardRules are the hard rules `p` breaks, planning `slots`, in order, with `unslotted`
-// the Portions without a Slot it may put in them: none when it keeps them all.
-func HardRules(p Plan, slots []Slot, unslotted []Portion) []Violation {
+// SlotViolations are the hard rules `p` breaks, planning `slots`, in order, with
+// `unslotted` the Portions without a Slot it may put in them: none when it keeps
+// them all.
+func SlotViolations(p Plan, slots []Slot, unslotted []Portion) []Violation {
 	var vs []Violation
 	add := func(r Rule, format string, args ...any) {
 		vs = append(vs, Violation{Rule: r, Message: fmt.Sprintf(format, args...)})
@@ -339,30 +337,30 @@ func HardRules(p Plan, slots []Slot, unslotted []Portion) []Violation {
 	}
 	for _, ps := range p.PrepSessions {
 		name := ps.Name()
-		if !planned[ps.At.key()] {
-			add(RuleOutsideCycle, "%s is prepared at %s, outside the Slots planned", name, ps.At)
+		if !planned[ps.Slot.key()] {
+			add(RuleOutsideCycle, "%s is prepared at %s, outside the Slots planned", name, ps.Slot)
 		}
 		for _, pp := range ps.Portions {
-			if pp.EatAt == nil {
+			if pp.Slot == nil {
 				continue
 			}
-			if pp.EatAt.Before(ps.At) {
-				add(RuleEatenBeforePrepared, "%s is eaten at %s, before it is prepared at %s", name, *pp.EatAt, ps.At)
+			if pp.Slot.Before(ps.Slot) {
+				add(RuleEatenBeforePrepared, "%s is eaten at %s, before it is prepared at %s", name, *pp.Slot, ps.Slot)
 			}
-			fill(*pp.EatAt, name)
+			fill(*pp.Slot, name)
 		}
 	}
 	names := map[int64]string{}
 	for _, u := range unslotted {
 		names[u.ID] = u.Name
 	}
-	for _, k := range p.Kept {
+	for _, k := range p.UnslottedPortions {
 		name, ok := names[k.PortionID]
 		if !ok {
-			add(RuleUnknownPortion, "Portion %d put in %s is not a Portion without a Slot", k.PortionID, k.At)
+			add(RuleUnknownPortion, "Portion %d put in %s is not a Portion without a Slot", k.PortionID, k.Slot)
 			continue
 		}
-		fill(k.At, fmt.Sprintf("Portion %d (%s)", k.PortionID, name))
+		fill(k.Slot, fmt.Sprintf("Portion %d (%s)", k.PortionID, name))
 	}
 	for _, s := range slots {
 		if _, ok := filled[s.key()]; !ok {
