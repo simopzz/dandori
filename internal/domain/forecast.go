@@ -6,9 +6,9 @@ import (
 )
 
 // KitchenNow is what the Kitchen Forecast is carried forward from: the Kitchen Ledger as
-// recorded, how far it has been BroughtUpTo now, the Portion each Planned Portion was
-// prepared as, the Portions and Ingredients its Movements name, the Slot times, and the
-// open Cycles, in Delivery order.
+// recorded, how far it has been brought up to now (BroughtUpTo), the Portion each Planned
+// Portion was prepared as, the Portions and Ingredients its Movements name, the Slot
+// times, and the open Cycles, in Delivery order.
 type KitchenNow struct {
 	Ledger               KitchenLedger
 	BroughtUpTo          time.Time
@@ -20,8 +20,8 @@ type KitchenNow struct {
 }
 
 // PlannedCycle is a Cycle with its Plan, its freezer splits those in force, as far as it
-// lasts, whether it HasPlan at all, and its Grocery List's FixedLines once its Delivery
-// is ordered or put away.
+// lasts, whether it has a Plan at all (HasPlan), and its Grocery List's Fixed lines
+// (FixedLines) once its Delivery is ordered or put away.
 type PlannedCycle struct {
 	Cycle      Cycle
 	Plan       Plan
@@ -52,8 +52,9 @@ func Forecast(k KitchenNow) KitchenForecast {
 // Plan is what every Cycle's Plan plans together.
 func (f KitchenForecast) Plan() Plan { return f.plan }
 
-// CycleForecast is what a Cycle's Delivery brings: its Plan, whether it HasPlan, its
-// Grocery List, and that list's PutAwayLines by the Plan's freezer splits.
+// CycleForecast is what a Cycle's Delivery brings: its Plan, whether it has one
+// (HasPlan), its Grocery List, and that list's lines put away (PutAwayLines) by the
+// Plan's freezer splits.
 type CycleForecast struct {
 	Plan         Plan
 	HasPlan      bool
@@ -61,10 +62,10 @@ type CycleForecast struct {
 	PutAwayLines []PutAwayLine
 }
 
-// CycleForecast is the CycleForecast of the Cycle `cycleID`: its Grocery List the
-// FixedLines once its Delivery is ordered or put away, and until then what its Plan needs
+// CycleForecast is the CycleForecast of the Cycle `cycleID`: its Grocery List the Fixed
+// lines once its Delivery is ordered or put away, and until then what its Plan needs
 // beyond the stock the forecast holds as its Delivery arrives, before it brings anything.
-// A Cycle not among the KitchenNow's has none.
+// A Cycle not among the KitchenNow's Cycles has none.
 func (f KitchenForecast) CycleForecast(cycleID int64) CycleForecast {
 	i := slices.IndexFunc(f.k.Cycles, func(c PlannedCycle) bool { return c.Cycle.ID == cycleID })
 	if i < 0 {
@@ -171,5 +172,5 @@ func (w Walk) Thaws(day time.Time) []Thaw {
 }
 
 // TakesFrom is where the Prep Session `ps` takes each of its Ingredients from in the walk
-// (Ledger.TakesFrom), nil for one the walk doesn't reach.
+// (KitchenLedger.TakesFrom), nil for one the walk doesn't reach.
 func (w Walk) TakesFrom(ps PrepSession) map[int64][]StorageLocation { return w.takes[ps.ID] }

@@ -129,7 +129,7 @@ func TestAnOrderedDeliveryBringsItsFixedLines(t *testing.T) {
 		{Ingredient: peas, Quantity: grams(200), Location: domain.Freezer},
 	}
 	if !reflect.DeepEqual(got.PutAwayLines, wantPut) {
-		t.Errorf("Put = %+v, want %+v", got.PutAwayLines, wantPut)
+		t.Errorf("PutAwayLines = %+v, want %+v", got.PutAwayLines, wantPut)
 	}
 	held, _ := f.AtSlot(slot(5, domain.Dinner))
 	if want := stock(200, 300, 200); !reflect.DeepEqual(held, want) {

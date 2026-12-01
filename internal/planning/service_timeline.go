@@ -27,7 +27,7 @@ type timeline struct {
 	resolver
 }
 
-// forecast is the Kitchen Forecast of `t`'s KitchenNow.
+// forecast is the Kitchen Forecast of `t`'s Kitchen.
 func (t timeline) forecast() domain.KitchenForecast { return domain.Forecast(t.kitchen) }
 
 // timeline is the signed-in User's timeline at `now`.

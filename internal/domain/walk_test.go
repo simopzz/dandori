@@ -354,7 +354,7 @@ func TestThePortionFillingASlot(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			got, ok := plan.FillingPortionID(tt.at, portionIDByPlannedID)
 			if got != tt.want || ok != tt.ok {
-				t.Errorf("Filling(%s) = %d, %v, want %d, %v", tt.at, got, ok, tt.want, tt.ok)
+				t.Errorf("FillingPortionID(%s) = %d, %v, want %d, %v", tt.at, got, ok, tt.want, tt.ok)
 			}
 		})
 	}
@@ -376,7 +376,7 @@ func TestTheSlotEachPortionFills(t *testing.T) {
 	got := plan.NextSlotByPortionID(map[int64]int64{51: 101}, domain.DefaultSlotTimes, at(1, "00:00"))
 	want := map[int64]domain.Slot{101: slot(6, domain.Dinner), 7: slot(7, domain.Lunch)}
 	if !maps.EqualFunc(got, want, domain.Slot.Equal) {
-		t.Errorf("Filled() = %v, want %v", got, want)
+		t.Errorf("NextSlotByPortionID() = %v, want %v", got, want)
 	}
 }
 
@@ -391,7 +391,7 @@ func TestTheSlotAPortionFillsAfterAPassedOne(t *testing.T) {
 	got := plan.NextSlotByPortionID(nil, domain.DefaultSlotTimes, at(6, "10:00"))
 	want := map[int64]domain.Slot{7: slot(8, domain.Lunch)}
 	if !maps.EqualFunc(got, want, domain.Slot.Equal) {
-		t.Errorf("Filled() = %v, want %v", got, want)
+		t.Errorf("NextSlotByPortionID() = %v, want %v", got, want)
 	}
 }
 

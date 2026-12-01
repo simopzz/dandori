@@ -262,7 +262,7 @@ func (l KitchenLedger) PortionLocationsAt(at time.Time) map[int64]StorageLocatio
 	return where
 }
 
-// EatenPortionIDs is the ids of the Portions the Ledger records eaten.
+// EatenPortionIDs are the ids of the Portions the Kitchen Ledger records eaten.
 func (l KitchenLedger) EatenPortionIDs() map[int64]bool {
 	eaten := map[int64]bool{}
 	for _, m := range l.movements {
@@ -338,8 +338,8 @@ func (l KitchenLedger) WriteAt(now time.Time) time.Time {
 }
 
 // Count is the Count, written at `now`, that the Stock Item `key` holds `stated`, with
-// the User's `note`: a Movement of the difference from what the Ledger believes, which
-// keeps both. One that changes nothing is a Count like any other.
+// the User's `note`: a Movement of the difference from what the Kitchen Ledger believes,
+// which keeps both. One that changes nothing is a Count like any other.
 func (l KitchenLedger) Count(now time.Time, key StockKey, stated Quantity, note string) Movement {
 	at := l.WriteAt(now)
 	believed := l.StockItemsAt(at)[key].Held
