@@ -150,7 +150,7 @@ func (h Handlers) refuseLanguage(w http.ResponseWriter, r *http.Request, why htt
 // asSaved is each section of the Profile page as saved, in the Language of the page.
 func (h Handlers) asSaved(ctx context.Context) (f profileForms, err error) {
 	f.Language = LanguageForm{Language: web.LanguageOf(ctx)}
-	times, err := h.Service.SlotTimes(ctx)
+	p, err := h.Service.Profile(ctx)
 	if err != nil {
 		return f, err
 	}
@@ -158,23 +158,11 @@ func (h Handlers) asSaved(ctx context.Context) (f profileForms, err error) {
 	if err != nil {
 		return f, err
 	}
-	f.Times = shownTimes(ctx, times.Now, wait)
-	targets, set, err := h.Service.Targets(ctx)
-	if err != nil {
-		return f, err
-	}
-	f.Targets = shownTargets(targets, set)
-	mealOut, err := h.Service.MealOut(ctx)
-	if err != nil {
-		return f, err
-	}
-	f.MealOut = MealOutForm{Values: ingredients.ValuesOf(mealOut)}
-	if f.Foods.Exclusions, f.Foods.Allergies, err = h.Service.Foods(ctx); err != nil {
-		return f, err
-	}
-	if f.Appliances, err = h.Service.Appliances(ctx); err != nil {
-		return f, err
-	}
+	f.Times = shownTimes(ctx, p.SlotTimes.Now, wait)
+	f.Targets = shownTargets(p.Targets, p.TargetsSet)
+	f.MealOut = MealOutForm{Values: ingredients.ValuesOf(p.MealOut)}
+	f.Foods.Exclusions, f.Foods.Allergies = p.Exclusions, p.Allergies
+	f.Appliances = p.Appliances
 	f.Brief, err = h.Service.Brief(ctx)
 	return f, err
 }

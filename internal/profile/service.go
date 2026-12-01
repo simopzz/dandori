@@ -107,16 +107,6 @@ func (s *Service) SetTargets(ctx context.Context, typed map[string]string) (doma
 	return t, nil, db.AsUser(ctx, s.pool, func(tx pgx.Tx) error { return saveTargets(ctx, tx, t) })
 }
 
-// MealOut is the signed-in User's Meal Out estimate: what a Meal Out counts unless its
-// Exception gives its own.
-func (s *Service) MealOut(ctx context.Context) (n domain.Nutrition, err error) {
-	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		n, err = loadMealOut(ctx, tx)
-		return err
-	})
-	return n, err
-}
-
 // SetMealOut saves `typed` as the signed-in User's Meal Out estimate, by field, unless a
 // field is refused: then it saves nothing and is the problem with each.
 func (s *Service) SetMealOut(ctx context.Context, typed map[string]string) (domain.Nutrition, map[string]domain.Problem, error) {
@@ -125,16 +115,6 @@ func (s *Service) SetMealOut(ctx context.Context, typed map[string]string) (doma
 		return n, problems, nil
 	}
 	return n, nil, db.AsUser(ctx, s.pool, func(tx pgx.Tx) error { return saveMealOut(ctx, tx, n) })
-}
-
-// Foods are the signed-in User's `exclusions` and `allergies`, the foods they never eat
-// and those they are allergic to, each normalised.
-func (s *Service) Foods(ctx context.Context) (exclusions, allergies []string, err error) {
-	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		exclusions, allergies, err = loadFoods(ctx, tx)
-		return err
-	})
-	return exclusions, allergies, err
 }
 
 // SetFoods saves the `exclusions` and `allergies` typed as the signed-in User's, each
@@ -159,16 +139,6 @@ func (s *Service) Brief(ctx context.Context) (brief string, err error) {
 func (s *Service) SetBrief(ctx context.Context, typed string) (string, error) {
 	brief := strings.TrimSpace(strings.ReplaceAll(typed, "\r\n", "\n"))
 	return brief, db.AsUser(ctx, s.pool, func(tx pgx.Tx) error { return saveBrief(ctx, tx, brief) })
-}
-
-// Appliances are the kinds of appliance the signed-in User owns, each with their note on
-// its model: a hob and an oven until they say otherwise.
-func (s *Service) Appliances(ctx context.Context) (owned domain.Appliances, err error) {
-	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		owned, err = loadAppliances(ctx, tx)
-		return err
-	})
-	return owned, err
 }
 
 // SetAppliances saves the kinds whose codes are `ticked` as those the signed-in User
@@ -217,7 +187,7 @@ func (s *Service) Profile(ctx context.Context) (p domain.Profile, err error) {
 		if p.SlotTimes, err = LoadSlotTimes(ctx, tx); err != nil {
 			return err
 		}
-		if p.Targets, _, err = LoadTargets(ctx, tx); err != nil {
+		if p.Targets, p.TargetsSet, err = LoadTargets(ctx, tx); err != nil {
 			return err
 		}
 		if p.MealOut, err = loadMealOut(ctx, tx); err != nil {

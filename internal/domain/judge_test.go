@@ -65,7 +65,7 @@ func friday() judging {
 		},
 		from: slot(6, domain.Breakfast),
 		profile: domain.Profile{
-			SlotTimes:  domain.DefaultSlotTimes,
+			SlotTimes:  domain.TimesChange{Now: domain.DefaultSlotTimes},
 			Targets:    domain.Targets{Kcal: 2200, Protein: 130, Fibre: 30, Sugar: 50, Tolerance: 8},
 			Appliances: domain.Appliances{domain.Hob: "", domain.Microwave: ""},
 		},
