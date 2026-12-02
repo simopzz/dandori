@@ -26,7 +26,7 @@ import (
 // Delivery's lines go, tonight's thaws, what Dandori assumed since the User last looked,
 // what to do next about planning, where the Plan will show and what planning needs (no
 // Plan yet), and how up to date it is.
-func page(now time.Time, d Day) templ.Component {
+func page(now time.Time, d DayView) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -63,8 +63,8 @@ func page(now time.Time, d Day) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			if d.Due != nil {
-				templ_7745c5c3_Err = deliveryDue(d.Due).Render(ctx, templ_7745c5c3_Buffer)
+			if d.DeliveryDueCycle != nil {
+				templ_7745c5c3_Err = deliveryDue(d.DeliveryDueCycle).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -101,7 +101,7 @@ func page(now time.Time, d Day) templ.Component {
 						}()
 					}
 					ctx = templ.InitializeContext(ctx)
-					templ_7745c5c3_Err = slotRow(d.Filled[0], d.Times).Render(ctx, templ_7745c5c3_Buffer)
+					templ_7745c5c3_Err = slotRow(d.FilledSlots[0], d.SlotTimes).Render(ctx, templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -142,8 +142,8 @@ func page(now time.Time, d Day) templ.Component {
 							}()
 						}
 						ctx = templ.InitializeContext(ctx)
-						for _, f := range d.Filled[1:] {
-							templ_7745c5c3_Err = slotRow(f, d.Times).Render(ctx, templ_7745c5c3_Buffer)
+						for _, f := range d.FilledSlots[1:] {
+							templ_7745c5c3_Err = slotRow(f, d.SlotTimes).Render(ctx, templ_7745c5c3_Buffer)
 							if templ_7745c5c3_Err != nil {
 								return templ_7745c5c3_Err
 							}
@@ -165,8 +165,8 @@ func page(now time.Time, d Day) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			if d.PutAway != nil {
-				templ_7745c5c3_Err = putAway(d.PutAway).Render(ctx, templ_7745c5c3_Buffer)
+			if d.DeliveryPutAway != nil {
+				templ_7745c5c3_Err = deliveryPutAway(d.DeliveryPutAway).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -185,7 +185,7 @@ func page(now time.Time, d Day) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			if len(d.Assumed.Days) > 0 {
+			if len(d.AssumedMovements.Days) > 0 {
 				templ_7745c5c3_Err = assumedList(d).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
@@ -195,7 +195,7 @@ func page(now time.Time, d Day) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			if d.PutAway != nil || len(d.Assumed.Days) > 0 {
+			if d.DeliveryPutAway != nil || len(d.AssumedMovements.Days) > 0 {
 				templ_7745c5c3_Err = kitchen.StockItemSheets().Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
@@ -312,7 +312,7 @@ func page(now time.Time, d Day) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = kitchen.BroughtUpTo(now, d.Beat, d.Beaten).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = kitchen.BroughtUpTo(now, d.KitchenBroughtUpTo, d.KitchenEverBroughtUp).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -454,10 +454,10 @@ func deliveryDue(c *domain.Cycle) templ.Component {
 // Ledger refreshes.
 const putAwayID = "put-away"
 
-// putAway is Today's put-away list, listed again after each write to the Kitchen Ledger.
-// The sheets its Counts and moves open are the page's, outside it so a swap leaves an
-// open one be.
-func putAway(p *PutAway) templ.Component {
+// deliveryPutAway is Today's put-away list, listed again after each write to the Kitchen
+// Ledger. The sheets its Counts and moves open are the page's, outside it so a swap
+// leaves an open one be.
+func deliveryPutAway(p *DeliveryPutAway) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -508,7 +508,7 @@ func putAway(p *PutAway) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = putAwayList(p).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = deliveryPutAwayList(p).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -520,11 +520,11 @@ func putAway(p *PutAway) templ.Component {
 	})
 }
 
-// putAwayList is where each line of `p`'s Delivery goes, a freezer split as two, each
-// with the Count and move of its Stock Item, which land back on Today: unavailable until
-// the Delivery arrives, and a move while the Stock Item holds nothing. With no `p`, it
-// is nothing.
-func putAwayList(p *PutAway) templ.Component {
+// deliveryPutAwayList is where each line of `p`'s Delivery goes, a freezer split as two,
+// each with the Count and move of its Stock Item, which land back on Today: unavailable
+// until the Delivery arrives, and a move while the Stock Item holds nothing. With no `p`,
+// it is nothing.
+func deliveryPutAwayList(p *DeliveryPutAway) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -668,7 +668,7 @@ func putAwayList(p *PutAway) templ.Component {
 // thaws are what tonight takes out of the freezer, a row each: what, how much of a Stock
 // Item, and the Slot tomorrow it is for. It numbers its section after the
 // put-away list's.
-func thaws(d Day) templ.Component {
+func thaws(d DayView) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -769,7 +769,7 @@ func thaws(d Day) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = web.Section(sectionAfter(d.PutAway != nil), web.T(ctx, msgThawTonight)).Render(templ.WithChildren(ctx, templ_7745c5c3_Var30), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = web.Section(sectionAfter(d.DeliveryPutAway != nil), web.T(ctx, msgThawTonight)).Render(templ.WithChildren(ctx, templ_7745c5c3_Var30), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -781,7 +781,7 @@ func thaws(d Day) templ.Component {
 // the icon of the page it links to: how planning the current Cycle and the next stand,
 // ordering the next Delivery from its Grocery List, then opening a Cycle, the first or
 // the next, or setting the Targets first.
-func reminders(d Day) templ.Component {
+func reminders(d DayView) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -802,7 +802,7 @@ func reminders(d Day) templ.Component {
 			templ_7745c5c3_Var34 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		if len(d.Reminders) > 0 || d.OrderNext != 0 || d.Offer != NoOffer {
+		if len(d.PlanningReminders) > 0 || d.CycleToOrderID != 0 || d.OpenCycleOffer != NoOffer {
 			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "<div class=\"section\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -819,8 +819,8 @@ func reminders(d Day) templ.Component {
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				for _, r := range d.Reminders {
-					templ_7745c5c3_Err = standingRow(r).Render(ctx, templ_7745c5c3_Buffer)
+				for _, r := range d.PlanningReminders {
+					templ_7745c5c3_Err = planningReminderRow(r).Render(ctx, templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -829,7 +829,7 @@ func reminders(d Day) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				if d.OrderNext != 0 {
+				if d.CycleToOrderID != 0 {
 					templ_7745c5c3_Var36 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 						templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 						templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
@@ -851,9 +851,9 @@ func reminders(d Day) templ.Component {
 							return templ_7745c5c3_Err
 						}
 						var templ_7745c5c3_Var37 templ.SafeURL
-						templ_7745c5c3_Var37, templ_7745c5c3_Err = templ.JoinURLErrs(templ.SafeURL(fmt.Sprintf("/plan/cycles/%d/grocery-list", d.OrderNext)))
+						templ_7745c5c3_Var37, templ_7745c5c3_Err = templ.JoinURLErrs(templ.SafeURL(fmt.Sprintf("/plan/cycles/%d/grocery-list", d.CycleToOrderID)))
 						if templ_7745c5c3_Err != nil {
-							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/today/web_views.templ`, Line: 161, Col: 105}
+							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/today/web_views.templ`, Line: 161, Col: 110}
 						}
 						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var37))
 						if templ_7745c5c3_Err != nil {
@@ -864,9 +864,9 @@ func reminders(d Day) templ.Component {
 							return templ_7745c5c3_Err
 						}
 						var templ_7745c5c3_Var38 string
-						templ_7745c5c3_Var38, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, msgOrderingNext))
+						templ_7745c5c3_Var38, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, msgOrderingUpcoming))
 						if templ_7745c5c3_Err != nil {
-							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/today/web_views.templ`, Line: 161, Col: 137}
+							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/today/web_views.templ`, Line: 161, Col: 146}
 						}
 						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var38))
 						if templ_7745c5c3_Err != nil {
@@ -887,7 +887,7 @@ func reminders(d Day) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				if o, ok := offers[d.Offer]; ok {
+				if o, ok := offers[d.OpenCycleOffer]; ok {
 					templ_7745c5c3_Var39 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 						templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 						templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
@@ -956,10 +956,10 @@ func reminders(d Day) templ.Component {
 	})
 }
 
-// standingRow says how planning `r`'s Cycle stands, linking to its Cycle page, straight
-// to the Plan Proposal when one is waiting. A failed one is urgent: the seal, not the
-// Plan page's icon, and an accent Tag.
-func standingRow(r Reminder) templ.Component {
+// planningReminderRow says how planning `r`'s Cycle stands, linking to its Cycle page,
+// straight to the Plan Proposal when one is waiting. A failed one is urgent: the seal,
+// not the Plan page's icon, and an accent Tag.
+func planningReminderRow(r PlanningReminder) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -980,7 +980,7 @@ func standingRow(r Reminder) templ.Component {
 			templ_7745c5c3_Var42 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		says, failed := standings[r.Standing], r.Standing == planning.PlanningFailed
+		says, failed := planningStatusMessages[r.PlanningStatus], r.PlanningStatus == planning.PlanningFailed
 		templ_7745c5c3_Var43 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 			templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 			templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
@@ -1009,9 +1009,9 @@ func standingRow(r Reminder) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var44 templ.SafeURL
-			templ_7745c5c3_Var44, templ_7745c5c3_Err = templ.JoinURLErrs(standingURL(r))
+			templ_7745c5c3_Var44, templ_7745c5c3_Err = templ.JoinURLErrs(planningReminderURL(r))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/today/web_views.templ`, Line: 186, Col: 44}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/today/web_views.templ`, Line: 186, Col: 52}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var44))
 			if templ_7745c5c3_Err != nil {
@@ -1021,11 +1021,11 @@ func standingRow(r Reminder) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			if r.Next {
+			if r.Upcoming {
 				var templ_7745c5c3_Var45 string
-				templ_7745c5c3_Var45, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, says.next))
+				templ_7745c5c3_Var45, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, says.upcoming))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/today/web_views.templ`, Line: 188, Col: 27}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/today/web_views.templ`, Line: 188, Col: 31}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var45))
 				if templ_7745c5c3_Err != nil {
@@ -1085,10 +1085,11 @@ func standingRow(r Reminder) templ.Component {
 	})
 }
 
-// standingURL is the Cycle page of `r`'s Cycle, at its Plan Proposal when one is waiting.
-func standingURL(r Reminder) templ.SafeURL {
+// planningReminderURL is the Cycle page of `r`'s Cycle, at its Plan Proposal when one
+// is waiting.
+func planningReminderURL(r PlanningReminder) templ.SafeURL {
 	url := fmt.Sprintf("/plan/cycles/%d", r.CycleID)
-	if r.Standing == planning.ProposalWaiting {
+	if r.PlanningStatus == planning.ProposalWaiting {
 		url += "#" + planning.ProposalSectionID
 	}
 	return templ.SafeURL(url)
@@ -1096,9 +1097,9 @@ func standingURL(r Reminder) templ.SafeURL {
 
 // firstText says which Slot is now, or next, and its time of day, as Data: tomorrow's,
 // once the day's last is past.
-func firstText(ctx context.Context, now time.Time, d Day) string {
+func firstText(ctx context.Context, now time.Time, d DayView) string {
 	first := d.Slots.First
-	kind, at := web.T(ctx, web.SlotKindNames[first.Kind]), web.Data(web.TimeOfDay(ctx, first.TimeOfDay(d.Times)))
+	kind, at := web.T(ctx, web.SlotKindNames[first.Kind]), web.Data(web.TimeOfDay(ctx, first.TimeOfDay(d.SlotTimes)))
 	switch {
 	case d.Slots.FirstHasStarted:
 		return web.Tf(ctx, msgNowAt, kind, at)
@@ -1112,7 +1113,7 @@ func firstText(ctx context.Context, now time.Time, d Day) string {
 // startPreparing is a line for each Prep Session of a Recipe whose start time has come
 // and whose Slot's time hasn't, at the top of Today, whichever Slot is next: nothing when
 // none is.
-func startPreparing(now time.Time, d Day) templ.Component {
+func startPreparing(now time.Time, d DayView) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -1134,9 +1135,9 @@ func startPreparing(now time.Time, d Day) templ.Component {
 		}
 		ctx = templ.ClearChildren(ctx)
 		var starting []templ.Component
-		for _, f := range d.Filled {
+		for _, f := range d.FilledSlots {
 			for _, ps := range f.PrepSessions {
-				if ps.Preparing(now, d.Times) {
+				if ps.Preparing(now, d.SlotTimes) {
 					starting = append(starting, startLine(f.Slot, ps.PrepSession))
 				}
 			}
@@ -1225,7 +1226,7 @@ func startLine(s domain.Slot, ps domain.PrepSession) templ.Component {
 			var templ_7745c5c3_Var53 string
 			templ_7745c5c3_Var53, templ_7745c5c3_Err = templ.JoinStringErrs(web.Tf(ctx, msgStartPreparing, ps.Name(), web.T(ctx, web.SlotKindNames[s.Kind])))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/today/web_views.templ`, Line: 253, Col: 108}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/today/web_views.templ`, Line: 254, Col: 108}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var53))
 			if templ_7745c5c3_Err != nil {
@@ -1272,9 +1273,9 @@ func slotRow(f planning.FilledSlot, times domain.SlotTimesByDay) templ.Component
 		}
 		ctx = templ.ClearChildren(ctx)
 		when := web.Time(ctx, f.Slot.At(times))
-		cooked := recipesOf(f.PrepSessions)
+		cooked := recipePrepSessions(f.PrepSessions)
 		if len(cooked) > 0 {
-			title, from := f.PortionName, source(ctx, f)
+			title, from := f.PortionName, portionSourceText(ctx, f)
 			if title == "" {
 				title, from = cooked[0].Name(), ""
 			}
@@ -1300,7 +1301,7 @@ func slotRow(f planning.FilledSlot, times domain.SlotTimesByDay) templ.Component
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = web.IngredientRowsWith(ps.Ingredients(), places(ps.TakesFrom)).Render(ctx, templ_7745c5c3_Buffer)
+					templ_7745c5c3_Err = web.IngredientRowsWith(ps.Ingredients(), takenFromLocations(ps.TakesFrom)).Render(ctx, templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -1319,7 +1320,7 @@ func slotRow(f planning.FilledSlot, times domain.SlotTimesByDay) templ.Component
 						var templ_7745c5c3_Var57 string
 						templ_7745c5c3_Var57, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, msgRecipeSteps))
 						if templ_7745c5c3_Err != nil {
-							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/today/web_views.templ`, Line: 276, Col: 33}
+							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/today/web_views.templ`, Line: 277, Col: 33}
 						}
 						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var57))
 						if templ_7745c5c3_Err != nil {
@@ -1339,7 +1340,7 @@ func slotRow(f planning.FilledSlot, times domain.SlotTimesByDay) templ.Component
 				return templ_7745c5c3_Err
 			}
 		} else if f.PortionName != "" {
-			templ_7745c5c3_Err = web.SlotRow(f.Slot.Kind, when, f.PortionName, false, "", nil, source(ctx, f)).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = web.SlotRow(f.Slot.Kind, when, f.PortionName, false, "", nil, portionSourceText(ctx, f)).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1363,7 +1364,7 @@ func slotRow(f planning.FilledSlot, times domain.SlotTimesByDay) templ.Component
 				var templ_7745c5c3_Var59 string
 				templ_7745c5c3_Var59, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, web.SlotKindNames[f.Slot.Kind]))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/today/web_views.templ`, Line: 284, Col: 71}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/today/web_views.templ`, Line: 285, Col: 71}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var59))
 				if templ_7745c5c3_Err != nil {
@@ -1376,7 +1377,7 @@ func slotRow(f planning.FilledSlot, times domain.SlotTimesByDay) templ.Component
 				var templ_7745c5c3_Var60 string
 				templ_7745c5c3_Var60, templ_7745c5c3_Err = templ.JoinStringErrs(when)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/today/web_views.templ`, Line: 285, Col: 34}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/today/web_views.templ`, Line: 286, Col: 34}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var60))
 				if templ_7745c5c3_Err != nil {
@@ -1397,22 +1398,22 @@ func slotRow(f planning.FilledSlot, times domain.SlotTimesByDay) templ.Component
 	})
 }
 
-// places is the Storage Locations each Ingredient is taken from by `from`, as a row's
-// details: "not in the kitchen" for one held nowhere, nothing for a Staple or once `from`
-// is nil, its Slot's time passed.
-func places(from map[int64][]domain.StorageLocation) func(domain.Ingredient) templ.Component {
+// takenFromLocations is the Storage Locations each Ingredient is taken from by `from`, as
+// a row's details: "not in the kitchen" for one held nowhere, nothing for a Staple or
+// once `from` is nil, its Slot's time passed.
+func takenFromLocations(from map[int64][]domain.StorageLocation) func(domain.Ingredient) templ.Component {
 	return func(ing domain.Ingredient) templ.Component {
 		locations, ok := from[ing.ID]
 		if !ok {
 			return nil
 		}
-		return placesText(locations)
+		return storageLocationsText(locations)
 	}
 }
 
-// placesText is the Storage Locations `locations`, in a sentence, or "not in the kitchen"
-// for none.
-func placesText(locations []domain.StorageLocation) templ.Component {
+// storageLocationsText is the Storage Locations `locations`, in a sentence, or "not in
+// the kitchen" for none.
+func storageLocationsText(locations []domain.StorageLocation) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -1437,7 +1438,7 @@ func placesText(locations []domain.StorageLocation) templ.Component {
 			var templ_7745c5c3_Var62 string
 			templ_7745c5c3_Var62, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, msgNotInTheKitchen))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/today/web_views.templ`, Line: 307, Col: 34}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/today/web_views.templ`, Line: 308, Col: 34}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var62))
 			if templ_7745c5c3_Err != nil {
@@ -1455,7 +1456,7 @@ func placesText(locations []domain.StorageLocation) templ.Component {
 			var templ_7745c5c3_Var63 string
 			templ_7745c5c3_Var63, templ_7745c5c3_Err = templ.JoinStringErrs(strings.Join(words, ", "))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/today/web_views.templ`, Line: 313, Col: 29}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/today/web_views.templ`, Line: 314, Col: 29}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var63))
 			if templ_7745c5c3_Err != nil {
@@ -1466,8 +1467,9 @@ func placesText(locations []domain.StorageLocation) templ.Component {
 	})
 }
 
-// recipesOf are those of `sessions` preparing a Recipe, the one starting earliest first.
-func recipesOf(sessions []planning.TodayPrepSession) []planning.TodayPrepSession {
+// recipePrepSessions are those of `sessions` preparing a Recipe, the one starting
+// earliest first.
+func recipePrepSessions(sessions []planning.TodayPrepSession) []planning.TodayPrepSession {
 	var out []planning.TodayPrepSession
 	for _, ps := range sessions {
 		if ps.Recipe != nil {
@@ -1478,10 +1480,10 @@ func recipesOf(sessions []planning.TodayPrepSession) []planning.TodayPrepSession
 	return out
 }
 
-// source says where `f`'s Portion comes from: not in the kitchen when the kitchen doesn't
-// hold it, already in it, cooked then or set out at its Slot, or from an earlier Slot of
-// its day, or an earlier day, and where it is kept.
-func source(ctx context.Context, f planning.FilledSlot) string {
+// portionSourceText says where `f`'s Portion comes from: not in the kitchen when the
+// kitchen doesn't hold it, already in it, cooked then or set out at its Slot, or from an
+// earlier Slot of its day, or an earlier day, and where it is kept.
+func portionSourceText(ctx context.Context, f planning.FilledSlot) string {
 	switch {
 	case f.NotInKitchen:
 		return web.T(ctx, msgNotInTheKitchen)
@@ -1514,7 +1516,7 @@ func sectionAfter(shown ...bool) int {
 // row per Slot summing up its Movements, and the evening's thaws in a row of their own,
 // each opening to its Movements, each a link to the Stock Item or Portion Lot it touched.
 // It numbers its section after the thaws'.
-func assumedList(d Day) templ.Component {
+func assumedList(d DayView) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -1547,7 +1549,7 @@ func assumedList(d Day) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			for _, day := range d.Assumed.Days {
+			for _, day := range d.AssumedMovements.Days {
 				templ_7745c5c3_Err = web.RowsHead(web.Date(ctx, day.On)).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
@@ -1590,7 +1592,7 @@ func assumedList(d Day) templ.Component {
 								}
 								ctx = templ.InitializeContext(ctx)
 								for _, m := range r.Movements {
-									templ_7745c5c3_Err = assumedMovement(d.Assumed, m).Render(ctx, templ_7745c5c3_Buffer)
+									templ_7745c5c3_Err = assumedMovement(d.AssumedMovements, m).Render(ctx, templ_7745c5c3_Buffer)
 									if templ_7745c5c3_Err != nil {
 										return templ_7745c5c3_Err
 									}
@@ -1603,7 +1605,7 @@ func assumedList(d Day) templ.Component {
 							}
 							return nil
 						})
-						templ_7745c5c3_Err = web.FoldRow(web.SlotLine(r.Slot.Kind, web.Time(ctx, r.Slot.At(d.Times)), assumedTitle(ctx, d.Assumed, r), false, "", nil, forTomorrow(ctx, r))).Render(templ.WithChildren(ctx, templ_7745c5c3_Var67), templ_7745c5c3_Buffer)
+						templ_7745c5c3_Err = web.FoldRow(web.SlotLine(r.Slot.Kind, web.Time(ctx, r.Slot.At(d.SlotTimes)), assumedTitle(ctx, d.AssumedMovements, r), false, "", nil, forTomorrow(ctx, r))).Render(templ.WithChildren(ctx, templ_7745c5c3_Var67), templ_7745c5c3_Buffer)
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}
@@ -1617,7 +1619,7 @@ func assumedList(d Day) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = web.Section(sectionAfter(d.PutAway != nil, len(d.Thaws) > 0), web.T(ctx, msgSinceYouLooked)).Render(templ.WithChildren(ctx, templ_7745c5c3_Var65), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = web.Section(sectionAfter(d.DeliveryPutAway != nil, len(d.Thaws) > 0), web.T(ctx, msgSinceYouLooked)).Render(templ.WithChildren(ctx, templ_7745c5c3_Var65), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1635,7 +1637,7 @@ func forTomorrow(ctx context.Context, r domain.AssumedMovementsAtSlot) string {
 
 // assumedMovement is `m`, a Movement `a` lists: what it touched, a link to its Movements,
 // how much, its cause and where it left it.
-func assumedMovement(a Assumed, m domain.Movement) templ.Component {
+func assumedMovement(a AssumedMovements, m domain.Movement) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -1685,9 +1687,9 @@ func assumedMovement(a Assumed, m domain.Movement) templ.Component {
 				}
 				ctx = templ.InitializeContext(ctx)
 				var templ_7745c5c3_Var72 string
-				templ_7745c5c3_Var72, templ_7745c5c3_Err = templ.JoinStringErrs(touched(a, m))
+				templ_7745c5c3_Var72, templ_7745c5c3_Err = templ.JoinStringErrs(touchedName(a, m))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/today/web_views.templ`, Line: 398, Col: 19}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/today/web_views.templ`, Line: 400, Col: 23}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var72))
 				if templ_7745c5c3_Err != nil {
@@ -1711,7 +1713,7 @@ func assumedMovement(a Assumed, m domain.Movement) templ.Component {
 				var templ_7745c5c3_Var73 string
 				templ_7745c5c3_Var73, templ_7745c5c3_Err = templ.JoinStringErrs(web.Tf(ctx, web.TimesCount, len(m.PortionIDs)))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/today/web_views.templ`, Line: 402, Col: 76}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/today/web_views.templ`, Line: 404, Col: 76}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var73))
 				if templ_7745c5c3_Err != nil {
@@ -1734,7 +1736,7 @@ func assumedMovement(a Assumed, m domain.Movement) templ.Component {
 			var templ_7745c5c3_Var74 string
 			templ_7745c5c3_Var74, templ_7745c5c3_Err = templ.JoinStringErrs(kitchen.CauseName(ctx, m.Cause))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/today/web_views.templ`, Line: 407, Col: 42}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/today/web_views.templ`, Line: 409, Col: 42}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var74))
 			if templ_7745c5c3_Err != nil {
@@ -1747,7 +1749,7 @@ func assumedMovement(a Assumed, m domain.Movement) templ.Component {
 			var templ_7745c5c3_Var75 string
 			templ_7745c5c3_Var75, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, web.InLocations[m.LocationAfter()]))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/today/web_views.templ`, Line: 408, Col: 57}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/today/web_views.templ`, Line: 410, Col: 57}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var75))
 			if templ_7745c5c3_Err != nil {
@@ -1767,8 +1769,8 @@ func assumedMovement(a Assumed, m domain.Movement) templ.Component {
 	})
 }
 
-// touched is the name of what `m` touched: its first Portion's, or its Ingredient's.
-func touched(a Assumed, m domain.Movement) string {
+// touchedName is the name of what `m` touched: its first Portion's, or its Ingredient's.
+func touchedName(a AssumedMovements, m domain.Movement) string {
 	if len(m.PortionIDs) > 0 {
 		return a.PortionNames[m.PortionIDs[0]]
 	}
@@ -1779,11 +1781,11 @@ func touched(a Assumed, m domain.Movement) string {
 // Portions the Slot ate and how many it kept, then each Portion from earlier it ate, or
 // its kind when it only used up stock; for the evening's thaws, what each took out of
 // the freezer.
-func assumedTitle(ctx context.Context, a Assumed, r domain.AssumedMovementsAtSlot) string {
+func assumedTitle(ctx context.Context, a AssumedMovements, r domain.AssumedMovementsAtSlot) string {
 	var parts []string
 	if r.AreThaws {
 		for _, m := range r.Movements {
-			if name := touched(a, m); !slices.Contains(parts, name) {
+			if name := touchedName(a, m); !slices.Contains(parts, name) {
 				parts = append(parts, name)
 			}
 		}

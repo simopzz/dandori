@@ -21,8 +21,8 @@ var (
 	msgAddRecipes        = web.Message{En: "Add Recipes", It: "Aggiungi Ricette"}
 	msgSetTargets        = web.Message{En: "Set your Targets", It: "Imposta i tuoi Obiettivi"}
 	msgOpenCycle         = web.Message{En: "Open a Cycle", It: "Apri un Ciclo"}
-	msgOpenNext          = web.Message{En: "Open the next Cycle", It: "Apri il prossimo Ciclo"}
-	msgOrderingNext      = web.Message{En: "Order the next Delivery", It: "Ordina la prossima Consegna"}
+	msgOpenUpcoming      = web.Message{En: "Open the next Cycle", It: "Apri il prossimo Ciclo"}
+	msgOrderingUpcoming  = web.Message{En: "Order the next Delivery", It: "Ordina la prossima Consegna"}
 	msgNeedsTargets      = web.Message{En: "Planning needs your Targets.", It: "Per pianificare servono i tuoi Obiettivi."}
 	msgFailed            = web.Message{En: "Failed", It: "Fallita"} // as the Runs pages say it
 	msgPutAway           = web.Message{En: "Put the Delivery away", It: "Metti via la spesa"}
@@ -53,34 +53,34 @@ var (
 
 // How planning a Cycle stands, of the current Cycle and of the next.
 var (
-	msgCurrentUnplanned = web.Message{En: "The current Cycle is waiting to be planned", It: "Il Ciclo in corso aspetta di essere pianificato"}
-	msgNextUnplanned    = web.Message{En: "The next Cycle is waiting to be planned", It: "Il prossimo Ciclo aspetta di essere pianificato"}
-	msgCurrentGoing     = web.Message{En: "The current Cycle is being planned", It: "Il Ciclo in corso è in pianificazione"}
-	msgNextGoing        = web.Message{En: "The next Cycle is being planned", It: "Il prossimo Ciclo è in pianificazione"}
-	msgCurrentProposal  = web.Message{En: "A Plan Proposal for the current Cycle is waiting", It: "Una Proposta di Piano per il Ciclo in corso ti aspetta"}
-	msgNextProposal     = web.Message{En: "A Plan Proposal for the next Cycle is waiting", It: "Una Proposta di Piano per il prossimo Ciclo ti aspetta"}
-	msgCurrentFailed    = web.Message{En: "Planning the current Cycle", It: "Pianificazione del Ciclo in corso"}
-	msgNextFailed       = web.Message{En: "Planning the next Cycle", It: "Pianificazione del prossimo Ciclo"}
+	msgCurrentUnplanned  = web.Message{En: "The current Cycle is waiting to be planned", It: "Il Ciclo in corso aspetta di essere pianificato"}
+	msgUpcomingUnplanned = web.Message{En: "The next Cycle is waiting to be planned", It: "Il prossimo Ciclo aspetta di essere pianificato"}
+	msgCurrentGoing      = web.Message{En: "The current Cycle is being planned", It: "Il Ciclo in corso è in pianificazione"}
+	msgUpcomingGoing     = web.Message{En: "The next Cycle is being planned", It: "Il prossimo Ciclo è in pianificazione"}
+	msgCurrentProposal   = web.Message{En: "A Plan Proposal for the current Cycle is waiting", It: "Una Proposta di Piano per il Ciclo in corso ti aspetta"}
+	msgUpcomingProposal  = web.Message{En: "A Plan Proposal for the next Cycle is waiting", It: "Una Proposta di Piano per il prossimo Ciclo ti aspetta"}
+	msgCurrentFailed     = web.Message{En: "Planning the current Cycle", It: "Pianificazione del Ciclo in corso"}
+	msgUpcomingFailed    = web.Message{En: "Planning the next Cycle", It: "Pianificazione del prossimo Ciclo"}
 )
 
-// offers are what Today says of each Offer about opening a Cycle, where it links and the
-// icon leading it, its page's.
-var offers = map[Offer]struct {
+// offers are what Today says of each OpenCycleOffer about opening a Cycle, where it links
+// and the icon leading it, its page's.
+var offers = map[OpenCycleOffer]struct {
 	text       web.Message
 	href, icon string
 }{
 	OpenFirst:    {msgOpenCycle, "/plan/open", "calendar"},
-	OpenNext:     {msgOpenNext, "/plan/open", "calendar"},
+	OpenUpcoming: {msgOpenUpcoming, "/plan/open", "calendar"},
 	TargetsFirst: {msgNeedsTargets, "/profile#targets", "user"},
 }
 
-// standings are what Today says of how planning stands for a Cycle still to plan, of the
-// current Cycle and of the next.
-var standings = map[planning.PlanningStatus]struct{ current, next web.Message }{
-	planning.Unplanned:       {msgCurrentUnplanned, msgNextUnplanned},
-	planning.BeingPlanned:    {msgCurrentGoing, msgNextGoing},
-	planning.ProposalWaiting: {msgCurrentProposal, msgNextProposal},
-	planning.PlanningFailed:  {msgCurrentFailed, msgNextFailed},
+// planningStatusMessages are what Today says of how planning stands for a Cycle still to
+// plan, of the current Cycle and of the next.
+var planningStatusMessages = map[planning.PlanningStatus]struct{ current, upcoming web.Message }{
+	planning.Unplanned:       {msgCurrentUnplanned, msgUpcomingUnplanned},
+	planning.BeingPlanned:    {msgCurrentGoing, msgUpcomingGoing},
+	planning.ProposalWaiting: {msgCurrentProposal, msgUpcomingProposal},
+	planning.PlanningFailed:  {msgCurrentFailed, msgUpcomingFailed},
 }
 
 // setUp is what planning needs, each named for what the User does at its link.

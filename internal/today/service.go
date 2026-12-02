@@ -35,58 +35,60 @@ func New(pool *pgxpool.Pool, profile *profile.Service, ledger *ledger.Service, p
 	return &Service{pool: pool, profile: profile, ledger: ledger, planning: planning, kitchen: kitchen}
 }
 
-// Day is what Today shows at a moment.
-type Day struct {
-	Slots domain.DaySlots
-	Times domain.SlotTimesByDay
-	// Filled are Slots.First, then each of Slots.Later, as the Plan fills them.
-	Filled []planning.FilledSlot
-	// Beat is when the scheduler last brought the kitchen up to now; Beaten is false
-	// until it first has.
-	Beat   time.Time
-	Beaten bool
-	// Reminders are the User's current and upcoming Cycles still to plan, in that order,
-	// each as Today reminds them of it; a Cycle with a Plan, and nothing pending or
-	// going, has none.
-	Reminders []Reminder
-	// OrderNext is the id of the upcoming Cycle while its Delivery waits to be ordered:
-	// it is planned, with nothing pending or going, and its Delivery tentative and not
-	// Due; 0 when none is.
-	OrderNext int64
-	// Offer is what Today offers about opening a Cycle.
-	Offer Offer
-	// PutAway is where a Delivery's lines go, while Today shows them, and nil otherwise.
-	PutAway *PutAway
+// DayView is what Today shows at a moment.
+type DayView struct {
+	Slots     domain.DaySlots
+	SlotTimes domain.SlotTimesByDay
+	// FilledSlots are Slots.First, then each of Slots.Later, as the Plan fills them.
+	FilledSlots []planning.FilledSlot
+	// KitchenBroughtUpTo is when the scheduler last brought the kitchen up to now;
+	// KitchenEverBroughtUp is false until it first has.
+	KitchenBroughtUpTo   time.Time
+	KitchenEverBroughtUp bool
+	// PlanningReminders are the User's current and upcoming Cycles still to plan, in that
+	// order, each as Today reminds them of it; a Cycle with a Plan, and nothing pending
+	// or going, has none.
+	PlanningReminders []PlanningReminder
+	// CycleToOrderID is the id of the upcoming Cycle while its Delivery waits to be
+	// ordered: it is planned, with nothing pending or going, and its Delivery tentative
+	// and not due; 0 when none is.
+	CycleToOrderID int64
+	// OpenCycleOffer is what Today offers about opening a Cycle.
+	OpenCycleOffer OpenCycleOffer
+	// DeliveryPutAway is where a Delivery's lines go, while Today shows them, and
+	// nil otherwise.
+	DeliveryPutAway *DeliveryPutAway
 	// Thaws are what tonight takes out of the freezer, the evening before the next
 	// day's Slots.
 	Thaws []domain.Thaw
-	// Due is the upcoming Cycle on its Delivery's day until the Delivery arrives, and
-	// nil otherwise.
-	Due *domain.Cycle
-	// Assumed is what Dandori assumed since the User last looked.
-	Assumed Assumed
+	// DeliveryDueCycle is the upcoming Cycle on its Delivery's day until the Delivery
+	// arrives, and nil otherwise.
+	DeliveryDueCycle *domain.Cycle
+	// AssumedMovements is what Dandori assumed since the User last looked.
+	AssumedMovements AssumedMovements
 }
 
-// Assumed is what Dandori assumed since the User's visit to Today before, or since the
-// start of the day if that is earlier, with what it touched by id.
-type Assumed struct {
+// AssumedMovements is what Dandori assumed since the User's visit to Today before, or
+// since the start of the day if that is earlier, with what it touched by id.
+type AssumedMovements struct {
 	Days         []domain.AssumedMovementsDay
 	Ingredients  map[int64]domain.Ingredient
 	PortionNames map[int64]string
 }
 
-// assumed records the signed-in User's visit to Today at `now`, and is what Dandori
-// assumed since the visit before, and at least since the start of `now`'s day.
-func (s *Service) assumed(ctx context.Context, now time.Time) (a Assumed, err error) {
+// recordVisitAndAssumedMovements records the signed-in User's visit to Today at `now`,
+// and is what Dandori assumed since the visit before, and at least since the start of
+// `now`'s day.
+func (s *Service) recordVisitAndAssumedMovements(ctx context.Context, now time.Time) (a AssumedMovements, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		before, ok, err := visit(ctx, tx, now)
+		previousVisit, ok, err := recordVisit(ctx, tx, now)
 		if err != nil {
 			return err
 		}
 		y, m, d := now.Date()
 		since := time.Date(y, m, d, 0, 0, 0, 0, now.Location())
-		if ok && before.Before(since) {
-			since = before
+		if ok && previousVisit.Before(since) {
+			since = previousVisit
 		}
 		movements, err := ledger.LoadAssumed(ctx, tx, since, now)
 		if err != nil {
@@ -115,104 +117,105 @@ func (s *Service) assumed(ctx context.Context, now time.Time) (a Assumed, err er
 	return a, err
 }
 
-// PutAway is where a Delivery's lines go, and, once it has arrived, what the kitchen
-// holds: a line's Stock Item holding nothing can't be moved.
-type PutAway struct {
+// DeliveryPutAway is where a Delivery's lines go, and, once it has arrived, what the
+// kitchen holds: a line's Stock Item holding nothing can't be moved.
+type DeliveryPutAway struct {
 	planning.DeliveryPutAway
 	Kitchen kitchen.Contents
 }
 
-// PutAwayAt is the PutAway Today shows at `now`, nil while it shows none.
-func (s *Service) PutAwayAt(ctx context.Context, now time.Time) (*PutAway, error) {
+// DeliveryPutAwayAt is the DeliveryPutAway Today shows at `now`, nil while it shows none.
+func (s *Service) DeliveryPutAwayAt(ctx context.Context, now time.Time) (*DeliveryPutAway, error) {
 	p, err := s.planning.DeliveryPutAwayAt(ctx, now)
 	if err != nil || p == nil {
 		return nil, err
 	}
-	shown := &PutAway{DeliveryPutAway: *p}
+	shown := &DeliveryPutAway{DeliveryPutAway: *p}
 	if p.Arrived {
 		shown.Kitchen, err = s.kitchen.Contents(ctx, now)
 	}
 	return shown, err
 }
 
-// Reminder is a Cycle Today reminds the User of planning: its id, whether it is the next
-// Cycle, upcoming, or the current one, and how planning it stands.
-type Reminder struct {
-	CycleID  int64
-	Next     bool
-	Standing planning.PlanningStatus
+// PlanningReminder is a Cycle Today reminds the User of planning: its id, whether it is
+// the upcoming Cycle or the current one, and how planning it stands.
+type PlanningReminder struct {
+	CycleID        int64
+	Upcoming       bool
+	PlanningStatus planning.PlanningStatus
 }
 
-// Offer is what Today offers about opening a Cycle.
-type Offer int
+// OpenCycleOffer is what Today offers about opening a Cycle.
+type OpenCycleOffer int
 
 const (
 	// NoOffer is offering nothing: a Cycle is upcoming, or the current one ends later
-	// than openNextDays from now.
-	NoOffer Offer = iota
+	// than openUpcomingDays from now.
+	NoOffer OpenCycleOffer = iota
 	// OpenFirst is offering to open a Cycle, while the User has none current or upcoming.
 	OpenFirst
-	// OpenNext is offering to open the next Cycle, from openNextDays before the current
-	// one's end date.
-	OpenNext
+	// OpenUpcoming is offering to open the upcoming Cycle, from openUpcomingDays before
+	// the current one's end date.
+	OpenUpcoming
 	// TargetsFirst is pointing to the Profile instead, while the Targets aren't set:
 	// opening would be refused.
 	TargetsFirst
 )
 
-// openNextDays is how many days before the current Cycle's end date Today says to open
-// the next, so it is planned and ordered in time.
-const openNextDays = 3
+// openUpcomingDays is how many days before the current Cycle's end date Today says to
+// open the upcoming one, so it is planned and ordered in time.
+const openUpcomingDays = 3
 
-// offer is what Today offers at `now` about opening a Cycle, with the User's `current`
-// and `upcoming` Cycles, each nil when they have none.
-func offer(current, upcoming *domain.Cycle, now time.Time) Offer {
+// openCycleOffer is what Today offers at `now` about opening a Cycle, with the User's
+// `current` and `upcoming` Cycles, each nil when they have none.
+func openCycleOffer(current, upcoming *domain.Cycle, now time.Time) OpenCycleOffer {
 	switch {
 	case upcoming != nil:
 		return NoOffer
 	case current == nil:
 		return OpenFirst
-	case !now.Before(current.Ends.AddDate(0, 0, -openNextDays)):
-		return OpenNext
+	case !now.Before(current.Ends.AddDate(0, 0, -openUpcomingDays)):
+		return OpenUpcoming
 	}
 	return NoOffer
 }
 
-// At is what Today shows the signed-in User at `now`, which it records as their visit.
-func (s *Service) At(ctx context.Context, now time.Time) (Day, error) {
+// DayViewAt is what Today shows the signed-in User at `now`, which it records as
+// their visit.
+func (s *Service) DayViewAt(ctx context.Context, now time.Time) (DayView, error) {
 	times, err := s.profile.SlotTimes(ctx)
 	if err != nil {
-		return Day{}, err
+		return DayView{}, err
 	}
 	beat, beaten, err := s.ledger.LastBeat(ctx)
 	if err != nil {
-		return Day{}, err
+		return DayView{}, err
 	}
 	current, upcoming, err := s.planning.OpenCycles(ctx, now)
 	if err != nil {
-		return Day{}, err
+		return DayView{}, err
 	}
-	d := Day{
-		Slots: domain.DaySlotsAt(now, times), Times: times, Beat: beat, Beaten: beaten,
-		Offer: offer(current, upcoming, now),
+	d := DayView{
+		Slots: domain.DaySlotsAt(now, times), SlotTimes: times, KitchenBroughtUpTo: beat, KitchenEverBroughtUp: beaten,
+		OpenCycleOffer: openCycleOffer(current, upcoming, now),
 	}
 	if upcoming != nil && !now.Before(upcoming.Delivery.On) && !upcoming.Delivery.ArrivedBy(now) {
-		d.Due = upcoming
+		d.DeliveryDueCycle = upcoming
 	}
-	if d.Offer != NoOffer {
+	if d.OpenCycleOffer != NoOffer {
 		targets, err := s.profile.Targets(ctx)
 		if err != nil {
-			return Day{}, err
+			return DayView{}, err
 		}
 		if !targets.Saved() {
-			d.Offer = TargetsFirst
+			d.OpenCycleOffer = TargetsFirst
 		}
 	}
-	if d.PutAway, err = s.PutAwayAt(ctx, now); err != nil {
-		return Day{}, err
+	if d.DeliveryPutAway, err = s.DeliveryPutAwayAt(ctx, now); err != nil {
+		return DayView{}, err
 	}
-	if d.Filled, d.Thaws, err = s.planning.FilledSlotsAt(ctx, now, append([]domain.Slot{d.Slots.First}, d.Slots.Later...)); err != nil {
-		return Day{}, err
+	if d.FilledSlots, d.Thaws, err = s.planning.FilledSlotsAt(ctx, now, append([]domain.Slot{d.Slots.First}, d.Slots.Later...)); err != nil {
+		return DayView{}, err
 	}
 	for _, c := range []*domain.Cycle{current, upcoming} {
 		if c == nil {
@@ -220,18 +223,18 @@ func (s *Service) At(ctx context.Context, now time.Time) (Day, error) {
 		}
 		st, err := s.planning.PlanningStatusOf(ctx, c.ID)
 		if err != nil {
-			return Day{}, err
+			return DayView{}, err
 		}
 		switch {
 		case st != planning.Planned:
-			d.Reminders = append(d.Reminders, Reminder{CycleID: c.ID, Next: c == upcoming, Standing: st})
-		case c.Delivery.State == domain.Tentative && !c.Delivery.ArrivedBy(now) && d.Due == nil: // a Delivery due links its list itself
-			d.OrderNext = c.ID
+			d.PlanningReminders = append(d.PlanningReminders, PlanningReminder{CycleID: c.ID, Upcoming: c == upcoming, PlanningStatus: st})
+		case c.Delivery.State == domain.Tentative && !c.Delivery.ArrivedBy(now) && d.DeliveryDueCycle == nil: // a Delivery due links its list itself
+			d.CycleToOrderID = c.ID
 		}
 	}
 	// Last, so a visit is recorded only once everything else Today shows has loaded.
-	if d.Assumed, err = s.assumed(ctx, now); err != nil {
-		return Day{}, err
+	if d.AssumedMovements, err = s.recordVisitAndAssumedMovements(ctx, now); err != nil {
+		return DayView{}, err
 	}
 	return d, nil
 }
