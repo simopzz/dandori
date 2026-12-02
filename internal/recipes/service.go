@@ -18,14 +18,14 @@ import (
 )
 
 // NameTakenError is a Recipe refused because the User has one of that name already, the
-// Recipe ID named Existing.
+// Recipe RecipeID named RecipeName.
 type NameTakenError struct {
-	ID       int64
-	Existing string
+	RecipeID   int64
+	RecipeName string
 }
 
 func (e *NameTakenError) Error() string {
-	return fmt.Sprintf("the User already has the Recipe %q", e.Existing)
+	return fmt.Sprintf("the User already has the Recipe %q", e.RecipeName)
 }
 
 // ErrNoRecipe is a Recipe the signed-in User hasn't got.
@@ -72,11 +72,11 @@ func addIn(ctx context.Context, q db.Querier, l domain.Language, rec domain.Reci
 		return 0, err
 	}
 	if !added {
-		taken, existing, err := loadTaken(ctx, q, normalised, 0)
+		taken, existing, err := loadRecipeNamed(ctx, q, normalised, 0)
 		if err != nil {
 			return 0, err
 		}
-		return 0, &NameTakenError{ID: taken, Existing: existing}
+		return 0, &NameTakenError{RecipeID: taken, RecipeName: existing}
 	}
 	return id, saveIngredients(ctx, q, l, id, rec)
 }
@@ -89,12 +89,12 @@ func addIn(ctx context.Context, q db.Querier, l domain.Language, rec domain.Reci
 func (s *Service) Edit(ctx context.Context, l domain.Language, id int64, rec domain.Recipe) error {
 	normalised := domain.NormaliseRecipeName(rec.Name)
 	return db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		taken, existing, err := loadTaken(ctx, tx, normalised, id)
+		taken, existing, err := loadRecipeNamed(ctx, tx, normalised, id)
 		if err != nil {
 			return err
 		}
 		if taken != 0 {
-			return &NameTakenError{ID: taken, Existing: existing}
+			return &NameTakenError{RecipeID: taken, RecipeName: existing}
 		}
 		if err := updateRecipe(ctx, tx, id, rec, normalised); err != nil {
 			return err

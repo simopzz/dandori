@@ -28,31 +28,31 @@ var (
 	msgDeleteAsk    = web.Message{En: "Delete the Recipe %s?", It: "Eliminare la Ricetta %s?"}
 	msgInPlan       = web.Message{En: "%s is in a Plan or a Plan Proposal, so it can't be deleted.", It: "%s è in un Piano o in una Proposta di Piano, quindi non si può eliminare."}
 
-	msgPaste         = web.Message{En: "Paste a recipe", It: "Incolla una ricetta"}
-	msgPasteTitle    = web.Message{En: "Paste a recipe · Dandori", It: "Incolla una ricetta · Dandori"}
-	msgPasteHint     = web.Message{En: "in any language", It: "in qualsiasi lingua"}
-	msgRead          = web.Message{En: "Read it", It: "Leggila"}
-	msgPasteRequired = web.Message{En: "Paste a recipe to read.", It: "Incolla una ricetta da leggere."}
-	msgPasteTooLong  = web.Message{En: "Paste at most %s characters; this is %s.", It: "Incolla al massimo %s caratteri; questa ne ha %s."}
-	msgParseKind     = web.Message{En: "Reading a Recipe", It: "Lettura di una Ricetta"}
-	msgPasted        = web.Message{En: "Pasted recipe", It: "Ricetta incollata"}
-	msgDraftName     = web.Message{En: "Recipe Draft", It: "Bozza di Ricetta"}
-	msgDraftTitle    = web.Message{En: "Recipe Draft · Dandori", It: "Bozza di Ricetta · Dandori"}
-	msgWhatYouPasted = web.Message{En: "What you pasted", It: "Cosa hai incollato"}
-	msgAccept        = web.Message{En: "Add to the Recipe Library", It: "Aggiungi al Ricettario"}
-	msgDiscard       = web.Message{En: "Discard", It: "Scarta"}
-	msgDiscarded     = web.Message{En: "Discarded the Recipe Draft %s.", It: "Bozza di Ricetta scartata: %s."}
-	msgDiscardDraft  = web.Message{En: "Discard the Recipe Draft", It: "Scarta la Bozza di Ricetta"}
-	msgDiscardAsk    = web.Message{En: "Discard the Recipe Draft %s?", It: "Scartare la Bozza di Ricetta %s?"}
-	msgDraftsToCheck = web.Message{En: "Recipe Drafts to check", It: "Bozze di Ricetta da controllare"}
-	msgParsedOn      = web.Message{En: "read %s", It: "letta %s"}
+	msgPaste               = web.Message{En: "Paste a recipe", It: "Incolla una ricetta"}
+	msgPasteTitle          = web.Message{En: "Paste a recipe · Dandori", It: "Incolla una ricetta · Dandori"}
+	msgPasteHint           = web.Message{En: "in any language", It: "in qualsiasi lingua"}
+	msgRead                = web.Message{En: "Read it", It: "Leggila"}
+	msgPasteRequired       = web.Message{En: "Paste a recipe to read.", It: "Incolla una ricetta da leggere."}
+	msgPasteTooLong        = web.Message{En: "Paste at most %s characters; this is %s.", It: "Incolla al massimo %s caratteri; questa ne ha %s."}
+	msgParseKind           = web.Message{En: "Reading a Recipe", It: "Lettura di una Ricetta"}
+	msgPasted              = web.Message{En: "Pasted recipe", It: "Ricetta incollata"}
+	msgRecipeDraftName     = web.Message{En: "Recipe Draft", It: "Bozza di Ricetta"}
+	msgRecipeDraftTitle    = web.Message{En: "Recipe Draft · Dandori", It: "Bozza di Ricetta · Dandori"}
+	msgWhatYouPasted       = web.Message{En: "What you pasted", It: "Cosa hai incollato"}
+	msgAccept              = web.Message{En: "Add to the Recipe Library", It: "Aggiungi al Ricettario"}
+	msgDiscard             = web.Message{En: "Discard", It: "Scarta"}
+	msgDiscarded           = web.Message{En: "Discarded the Recipe Draft %s.", It: "Bozza di Ricetta scartata: %s."}
+	msgDiscardDraft        = web.Message{En: "Discard the Recipe Draft", It: "Scarta la Bozza di Ricetta"}
+	msgDiscardAsk          = web.Message{En: "Discard the Recipe Draft %s?", It: "Scartare la Bozza di Ricetta %s?"}
+	msgRecipeDraftsToCheck = web.Message{En: "Recipe Drafts to check", It: "Bozze di Ricetta da controllare"}
+	msgParsedOn            = web.Message{En: "read %s", It: "letta %s"}
 
 	msgName        = web.Message{En: "Name", It: "Nome"}
 	msgPortions    = web.Message{En: "Portions", It: "Porzioni"}
 	msgActive      = web.Message{En: "Active time", It: "Tempo attivo"}
 	msgTotal       = web.Message{En: "Total time", It: "Tempo totale"}
 	msgMinutesUnit = web.Message{En: "minutes", It: "minuti"}
-	msgSlots       = web.Message{En: "Eaten at", It: "Si mangia a"}
+	msgSlotKinds   = web.Message{En: "Eaten at", It: "Si mangia a"}
 	msgAppliances  = web.Message{En: "Appliances", It: "Elettrodomestici"}
 	msgIngredient  = web.Message{En: "Ingredient", It: "Ingrediente"}
 	msgQuantity    = web.Message{En: "Quantity", It: "Quantità"}
@@ -79,17 +79,17 @@ var (
 		It: "Alcuni Ingredienti sono nuovi: controlla i loro valori qui sotto, poi salva.",
 	}
 
-	msgNameRequired     = web.Message{En: "Give it a name.", It: "Dalle un nome."}
-	msgNameTaken        = web.Message{En: "You already have a Recipe with this name:", It: "Hai già una Ricetta con questo nome:"}
-	msgPortionsRefused  = web.Message{En: "Must be a whole number of at least 1.", It: "Deve essere un numero intero, almeno 1."}
-	msgPortionsTooLarge = web.Message{En: "Must be at most 99.", It: "Deve essere al massimo 99."}
-	msgMinutesRequired  = web.Message{En: "Say how many minutes.", It: "Indica quanti minuti."}
-	msgMinutesRefused   = web.Message{En: "Must be a whole number of minutes.", It: "Deve essere un numero intero di minuti."}
-	msgMinutesTooLarge  = web.Message{En: "Must be at most 10080 minutes.", It: "Deve essere al massimo 10080 minuti."}
-	msgTotalAboveZero   = web.Message{En: "Must be more than 0.", It: "Deve essere più di 0."}
-	msgAboveTotal       = web.Message{En: "Can't be more than the total minutes.", It: "Non può superare i minuti totali."}
-	msgSlotsRequired    = web.Message{En: "Choose at least one kind of Slot.", It: "Scegli almeno un tipo di Pasto."}
-	msgNoIngredients    = web.Message{En: "List at least one Ingredient.", It: "Elenca almeno un Ingrediente."}
+	msgNameRequired      = web.Message{En: "Give it a name.", It: "Dalle un nome."}
+	msgNameTaken         = web.Message{En: "You already have a Recipe with this name:", It: "Hai già una Ricetta con questo nome:"}
+	msgPortionsRefused   = web.Message{En: "Must be a whole number of at least 1.", It: "Deve essere un numero intero, almeno 1."}
+	msgPortionsTooLarge  = web.Message{En: "Must be at most 99.", It: "Deve essere al massimo 99."}
+	msgMinutesRequired   = web.Message{En: "Say how many minutes.", It: "Indica quanti minuti."}
+	msgMinutesRefused    = web.Message{En: "Must be a whole number of minutes.", It: "Deve essere un numero intero di minuti."}
+	msgMinutesTooLarge   = web.Message{En: "Must be at most 10080 minutes.", It: "Deve essere al massimo 10080 minuti."}
+	msgTotalAboveZero    = web.Message{En: "Must be more than 0.", It: "Deve essere più di 0."}
+	msgAboveTotal        = web.Message{En: "Can't be more than the total minutes.", It: "Non può superare i minuti totali."}
+	msgSlotKindsRequired = web.Message{En: "Choose at least one kind of Slot.", It: "Scegli almeno un tipo di Pasto."}
+	msgNoIngredients     = web.Message{En: "List at least one Ingredient.", It: "Elenca almeno un Ingrediente."}
 
 	msgMinutes     = web.Message{En: "%d min", It: "%d min"}
 	msgKcalUnit    = web.Message{En: "kcal", It: "kcal"}
@@ -114,7 +114,7 @@ func fieldMessage(field string, problem domain.Problem) web.Message {
 	case field == "name":
 		return msgNameRequired
 	case field == "slots":
-		return msgSlotsRequired
+		return msgSlotKindsRequired
 	case field == "ingredients":
 		return msgNoIngredients
 	case field == "portions" && problem == domain.TooLarge:

@@ -135,9 +135,9 @@ func unknownKinds[K ~string](got, known []K, what string) string {
 	return strings.Join(unknown, "; ")
 }
 
-// fixThese is `problems`, by field path, as the model is told them to fix, or nil when
-// there are none.
-func fixThese(problems map[string]string) error {
+// problemsError is `problems`, by field path, as the model is told them to fix, or nil
+// when there are none.
+func problemsError(problems map[string]string) error {
 	if len(problems) == 0 {
 		return nil
 	}
@@ -260,7 +260,7 @@ func (s *Service) parseBrief(l domain.Language, text string, known []domain.Ingr
 		Prompt: prompt.String(),
 		Effort: parseEffort,
 		Ended: func(ctx context.Context, said string) error {
-			_, err := s.RecipeDraftOf(ctx, runs.IDFrom(ctx))
+			_, err := s.RecipeDraftIDOf(ctx, runs.IDFrom(ctx))
 			if errors.Is(err, ErrNoRecipeDraft) {
 				return &agent.Failure{Reason: agent.NoResult, Detail: said}
 			}
@@ -276,9 +276,9 @@ func (s *Service) parseBrief(l domain.Language, text string, known []domain.Ingr
 					return "", fmt.Errorf("the Recipe does not match the schema: %w", err)
 				}
 				if _, problems := p.recipe(l, known); len(problems) > 0 {
-					return "", fixThese(problems)
+					return "", problemsError(problems)
 				}
-				if err := s.saveDraft(ctx, runs.IDFrom(ctx), p); err != nil {
+				if err := s.saveRecipeDraft(ctx, runs.IDFrom(ctx), p); err != nil {
 					return "", fmt.Errorf("store the Recipe Draft: %w", err)
 				}
 				return "The Recipe Draft is saved for the user to check.", nil

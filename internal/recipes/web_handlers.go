@@ -120,8 +120,8 @@ func (h Handlers) ShowRecipeDraft(w http.ResponseWriter, r *http.Request) {
 		httpx.ServerError(w, r, h.Log, "list the Ingredients", err)
 		return
 	}
-	f := draftForm(ctx, id, rec, known)
-	f.Pasted = pasted
+	f := recipeDraftForm(ctx, id, rec, known)
+	f.PastedText = pasted
 	httpx.Render(w, r, h.Log, http.StatusOK, formPage(h.Clock.Now(), f))
 }
 
@@ -160,7 +160,7 @@ func (h Handlers) discarding(ctx context.Context, id int64) (removal, error) {
 	rec, _, err := h.Service.FindRecipeDraft(ctx, web.LanguageOf(ctx), id)
 	return removal{
 		Title: msgDiscardDraft, Remove: msgDiscard, Question: web.Tf(ctx, msgDiscardAsk, rec.Name),
-		Action: draftURL(id) + "/discard", Back: draftURL(id),
+		Action: recipeDraftURL(id) + "/discard", Back: recipeDraftURL(id),
 	}, err
 }
 
@@ -222,24 +222,24 @@ func (h Handlers) RunPage() runs.KindPage {
 		Kind:        parseKind,
 		Name:        msgParseKind,
 		AskedLabel:  msgPasted,
-		ResultLabel: msgDraftName,
-		ResultURL:   h.draftPage,
+		ResultLabel: msgRecipeDraftName,
+		ResultURL:   h.recipeDraftURLOf,
 		TryAgainURL: "/recipes/paste",
 		Reasons:     parseReasons,
 	}
 }
 
-// draftPage is the page of the Recipe Draft the signed-in User's parse Run `runID` left,
-// or "" if it left none: a Run's page links to it.
-func (h Handlers) draftPage(ctx context.Context, runID int64) (string, error) {
-	id, err := h.Service.RecipeDraftOf(ctx, runID)
+// recipeDraftURLOf is the page of the Recipe Draft the signed-in User's parse Run `runID`
+// left, or "" if it left none: a Run's page links to it.
+func (h Handlers) recipeDraftURLOf(ctx context.Context, runID int64) (string, error) {
+	id, err := h.Service.RecipeDraftIDOf(ctx, runID)
 	if errors.Is(err, ErrNoRecipeDraft) {
 		return "", nil
 	}
 	if err != nil {
 		return "", err
 	}
-	return draftURL(id), nil
+	return recipeDraftURL(id), nil
 }
 
 // ShowList is the list of Recipes alone, searched for its query q, which the search swaps
@@ -381,11 +381,11 @@ func (h Handlers) Delete(w http.ResponseWriter, r *http.Request) {
 }
 
 // save saves the Recipe posted, with its new Ingredients, over the Recipe `id`, or as a
-// new one if `id` is 0, accepting the Recipe Draft `draftID` unless that is 0. A form
-// that adds a row, for a browser without htmx, comes back with one more and saves
+// new one if `id` is 0, accepting the Recipe Draft `recipeDraftID` unless that is 0. A
+// form that adds a row, for a browser without htmx, comes back with one more and saves
 // nothing; one that removes a row comes back without it. One the form refuses comes back
 // as typed with why, a row of an unknown name opened to confirm.
-func (h Handlers) save(w http.ResponseWriter, r *http.Request, id, draftID int64) {
+func (h Handlers) save(w http.ResponseWriter, r *http.Request, id, recipeDraftID int64) {
 	ctx := r.Context()
 	if err := r.ParseForm(); err != nil {
 		http.Error(w, "bad form", http.StatusBadRequest)
@@ -397,8 +397,8 @@ func (h Handlers) save(w http.ResponseWriter, r *http.Request, id, draftID int64
 		return
 	}
 	var pasted string
-	if draftID != 0 {
-		pasted, err = h.Service.Pasted(ctx, draftID)
+	if recipeDraftID != 0 {
+		pasted, err = h.Service.PastedText(ctx, recipeDraftID)
 		if errors.Is(err, ErrNoRecipeDraft) {
 			http.NotFound(w, r)
 			return
@@ -408,8 +408,8 @@ func (h Handlers) save(w http.ResponseWriter, r *http.Request, id, draftID int64
 			return
 		}
 	}
-	rec, f, ok := readForm(ctx, r.PostForm, id, draftID, known)
-	f.Pasted = pasted
+	rec, f, ok := readForm(ctx, r.PostForm, id, recipeDraftID, known)
+	f.PastedText = pasted
 	switch r.PostForm.Get("add") {
 	case "ingredients":
 		httpx.Render(w, r, h.Log, http.StatusOK, formPage(h.Clock.Now(), withRow(f)))
@@ -448,8 +448,8 @@ func (h Handlers) save(w http.ResponseWriter, r *http.Request, id, draftID int64
 	}
 	notice := msgAdded
 	switch {
-	case draftID != 0:
-		id, err = h.Service.AcceptRecipeDraft(ctx, web.LanguageOf(ctx), draftID, rec)
+	case recipeDraftID != 0:
+		id, err = h.Service.AcceptRecipeDraft(ctx, web.LanguageOf(ctx), recipeDraftID, rec)
 	case id == 0:
 		id, err = h.Service.Add(ctx, web.LanguageOf(ctx), rec)
 	default:
@@ -461,7 +461,7 @@ func (h Handlers) save(w http.ResponseWriter, r *http.Request, id, draftID int64
 		return
 	}
 	if taken, ok := errors.AsType[*NameTakenError](err); ok {
-		f.Errs["name"], f.TakenID, f.TakenName = web.T(ctx, msgNameTaken), taken.ID, taken.Existing
+		f.Errs["name"], f.TakenRecipeID, f.TakenRecipeName = web.T(ctx, msgNameTaken), taken.RecipeID, taken.RecipeName
 		refused(refusedNameTaken, f)
 		return
 	}
@@ -470,8 +470,8 @@ func (h Handlers) save(w http.ResponseWriter, r *http.Request, id, draftID int64
 			httpx.ServerError(w, r, h.Log, "list the Ingredients", err)
 			return
 		}
-		_, f, _ = readForm(ctx, r.PostForm, id, draftID, known)
-		f.Pasted = pasted
+		_, f, _ = readForm(ctx, r.PostForm, id, recipeDraftID, known)
+		f.PastedText = pasted
 		refused(refusedIngredientTaken, f)
 		return
 	}
@@ -508,5 +508,5 @@ func unrefused(f RecipeForm) RecipeForm {
 // recipeURL is the page of the Recipe `id`.
 func recipeURL(id int64) string { return "/recipes/" + strconv.FormatInt(id, 10) }
 
-// draftURL is the page of the Recipe Draft `id`.
-func draftURL(id int64) string { return "/recipe-drafts/" + strconv.FormatInt(id, 10) }
+// recipeDraftURL is the page of the Recipe Draft `id`.
+func recipeDraftURL(id int64) string { return "/recipe-drafts/" + strconv.FormatInt(id, 10) }

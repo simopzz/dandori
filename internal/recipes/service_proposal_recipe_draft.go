@@ -23,12 +23,12 @@ type ProposalRecipeDraft struct {
 	doc    []byte
 }
 
-// ClashError is approving a Plan Proposal whose Recipe Draft Name no longer fits the
-// Recipe Library or the Ingredients, changed since it was drafted: a Recipe of its name
-// added, or an Ingredient it reuses deleted or one it adds taken.
-type ClashError struct{ Name string }
+// UnfitRecipeDraftError is approving a Plan Proposal whose Recipe Draft Name no longer
+// fits the Recipe Library or the Ingredients, changed since it was drafted: a Recipe of
+// its name added, or an Ingredient it reuses deleted or one it adds taken.
+type UnfitRecipeDraftError struct{ Name string }
 
-func (e *ClashError) Error() string {
+func (e *UnfitRecipeDraftError) Error() string {
 	return fmt.Sprintf("the Recipe Draft %q no longer fits the Recipe Library", e.Name)
 }
 
@@ -49,12 +49,12 @@ func ReadProposalRecipeDraft(l domain.Language, known []domain.Ingredient, libra
 			problems["name"] = fmt.Sprintf("the Recipe Library already has %s, Recipe %d: prepare that one, or draft another name", r.Name, r.ID)
 		}
 	}
-	if err := fixThese(problems); err != nil {
+	if err := problemsError(problems); err != nil {
 		return ProposalRecipeDraft{}, err
 	}
 	for i, ri := range rec.Ingredients {
 		if !ri.Ingredient.IsNew() {
-			p.Ingredients[i].New = nil // values proposed for a known Ingredient: dropped, so approving won't read them as a clash
+			p.Ingredients[i].New = nil // values proposed for a known Ingredient: dropped, so approving won't read them as unfit
 		}
 	}
 	doc, err := json.Marshal(p)
@@ -77,7 +77,7 @@ func ReadStoredProposalRecipeDraft(l domain.Language, known []domain.Ingredient,
 // AcceptProposalRecipeDrafts adds each of `recipeDrafts`, a Plan Proposal's Recipe Drafts
 // for the signed-in User, who speaks `l`, to their Recipe Library as drafted, with its
 // new Ingredients, in the caller's transaction; `accepted` maps each Recipe Draft's id to
-// its Recipe's. One that no longer fits the Recipe Library is a *ClashError.
+// its Recipe's. One that no longer fits the Recipe Library is an *UnfitRecipeDraftError.
 func AcceptProposalRecipeDrafts(ctx context.Context, q db.Querier, l domain.Language, recipeDrafts []ProposalRecipeDraft) (accepted map[int64]int64, err error) {
 	accepted = map[int64]int64{}
 	added := map[string]bool{} // the Ingredients an earlier one added, by normalised name
@@ -92,12 +92,12 @@ func AcceptProposalRecipeDrafts(ctx context.Context, q db.Querier, l domain.Lang
 		}
 		rec, problems := p.recipe(l, known)
 		if len(problems) > 0 {
-			return nil, &ClashError{Name: rec.Name}
+			return nil, &UnfitRecipeDraftError{Name: rec.Name}
 		}
 		for i, pi := range p.Ingredients {
 			name := domain.NormaliseIngredientName(l, pi.Name)
 			if pi.New != nil && !rec.Ingredients[i].Ingredient.IsNew() && !added[name] {
-				return nil, &ClashError{Name: rec.Name} // the User has added it since, with values of their own
+				return nil, &UnfitRecipeDraftError{Name: rec.Name} // the User has added it since, with values of their own
 			}
 		}
 		for _, ri := range rec.Ingredients { // before addIn, which gives them their ids
@@ -107,10 +107,10 @@ func AcceptProposalRecipeDrafts(ctx context.Context, q db.Querier, l domain.Lang
 		}
 		id, err := addIn(ctx, q, l, rec)
 		if _, taken := errors.AsType[*NameTakenError](err); taken {
-			return nil, &ClashError{Name: rec.Name}
+			return nil, &UnfitRecipeDraftError{Name: rec.Name}
 		}
 		if _, taken := errors.AsType[*ingredients.NameTakenError](err); taken {
-			return nil, &ClashError{Name: rec.Name}
+			return nil, &UnfitRecipeDraftError{Name: rec.Name}
 		}
 		if err != nil {
 			return nil, err

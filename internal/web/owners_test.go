@@ -50,7 +50,7 @@ type cascade struct{ from, to string }
 
 // allowedStoreCrossings are the store crossings allowed, each for the reason given.
 var allowedStoreCrossings = map[storeCrossing]string{
-	{"recipes.storeDraft", "run"}: "it locks the Run, so a cancel lands before or after a Recipe Draft is stored, never between; doing it through runs' API is a follow-up (#287)",
+	{"recipes.storeRecipeDraft", "run"}: "it locks the Run, so a cancel lands before or after a Recipe Draft is stored, never between; doing it through runs' API is a follow-up (#287)",
 }
 
 // allowedCascades are the cascades from one feature's table to another's allowed, each

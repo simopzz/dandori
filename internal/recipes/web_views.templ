@@ -23,11 +23,11 @@ templ library(now time.Time, drafts []PastedRecipeDraft, recipes []domain.Recipe
 	@web.Layout(web.T(ctx, msgRecipesTitle), web.RecipesTab) {
 		@web.PageHeader("レシピ", web.T(ctx, msgRecipes), now)
 		if len(drafts) > 0 {
-			@web.Section(1, web.T(ctx, msgDraftsToCheck)) {
+			@web.Section(1, web.T(ctx, msgRecipeDraftsToCheck)) {
 				@web.Rows() {
 					for _, d := range drafts {
 						@web.Row() {
-							<a class="row-title" href={ templ.SafeURL(draftURL(d.ID)) }>{ d.Name }</a>
+							<a class="row-title" href={ templ.SafeURL(recipeDraftURL(d.ID)) }>{ d.Name }</a>
 							<span class="row-meta">{ web.Tf(ctx, msgParsedOn, parsedDate(ctx, now, d.StartedAt.In(now.Location()))) }</span>
 						}
 					}
@@ -100,11 +100,11 @@ templ recipeList(recipes []domain.Recipe, q string) {
 }
 
 // parsedDate is the day a Recipe Draft was parsed, with its year unless it is `now`'s.
-func parsedDate(ctx context.Context, now, at time.Time) string {
-	if at.Year() != now.Year() {
-		return web.ShortDateInYear(ctx, at)
+func parsedDate(ctx context.Context, now, parsedAt time.Time) string {
+	if parsedAt.Year() != now.Year() {
+		return web.ShortDateInYear(ctx, parsedAt)
 	}
-	return web.ShortDate(ctx, at)
+	return web.ShortDate(ctx, parsedAt)
 }
 
 // kindNames names `kinds`, of Slot or of appliance, by `names`, in the order given.
@@ -137,18 +137,18 @@ templ recipePage(now time.Time, rec domain.Recipe) {
 	}
 }
 
-// ProposalRecipeDraftRecipe is the planner's Recipe Draft `rec`, as its Plan Proposal
+// ProposalRecipeDraftDetails is the planner's Recipe Draft `rec`, as its Plan Proposal
 // shows it: its name over its Ingredients, each new one marked New with its proposed
 // values, then its steps.
-templ ProposalRecipeDraftRecipe(rec domain.Recipe) {
+templ ProposalRecipeDraftDetails(rec domain.Recipe) {
 	@web.Section(1, web.Data(rec.Name)) {
-		@web.IngredientRowsWith(rec.Ingredients, newValues)
+		@web.IngredientRowsWith(rec.Ingredients, newIngredientNutrition)
 	}
 	@recipeSteps(2, rec.Steps)
 }
 
-// newValues are `ing`'s proposed values if it is new, or nil.
-func newValues(ing domain.Ingredient) templ.Component {
+// newIngredientNutrition are `ing`'s proposed values if it is new, or nil.
+func newIngredientNutrition(ing domain.Ingredient) templ.Component {
 	if !ing.IsNew() {
 		return nil
 	}
@@ -184,9 +184,9 @@ templ gramsOf(name web.Message, a domain.Amount, floor bool) {
 templ formPage(now time.Time, f RecipeForm) {
 	@web.Layout(web.T(ctx, f.Title), web.RecipesTab) {
 		@web.PageHeader("レシピ", web.T(ctx, f.Heading), now)
-		if f.Pasted != "" {
+		if f.PastedText != "" {
 			@web.Disclosure(web.T(ctx, msgWhatYouPasted), false) {
-				@web.Verbatim(f.Pasted)
+				@web.Verbatim(f.PastedText)
 			}
 		}
 		@recipeForm(f)
@@ -245,27 +245,27 @@ templ recipeForm(f RecipeForm) {
 				@web.Field(web.T(ctx, msgName), "", f.Errs["name"]) {
 					<input id="name" name="name" value={ f.Name } required autocomplete="off" { ingredients.Invalid(f.Errs["name"])... }/>
 				}
-				if f.TakenID != 0 {
-					@web.TextLink(templ.Attributes{"href": recipeURL(f.TakenID)}) {
-						{ f.TakenName }
+				if f.TakenRecipeID != 0 {
+					@web.TextLink(templ.Attributes{"href": recipeURL(f.TakenRecipeID)}) {
+						{ f.TakenRecipeName }
 					}
 				}
 			</div>
 			@web.FieldRow() {
 				@numberField(msgPortions, "", "portions", f.Portions, f.Errs["portions"])
-				@numberField(msgActive, web.T(ctx, msgMinutesUnit), "active", f.Active, f.Errs["active"])
-				@numberField(msgTotal, web.T(ctx, msgMinutesUnit), "total", f.Total, f.Errs["total"])
+				@numberField(msgActive, web.T(ctx, msgMinutesUnit), "active", f.ActiveMinutes, f.Errs["active"])
+				@numberField(msgTotal, web.T(ctx, msgMinutesUnit), "total", f.TotalMinutes, f.Errs["total"])
 			}
-			@web.Checks(web.T(ctx, msgSlots), "", "slots", web.SlotKindChoices(ctx), f.Slots, f.Errs["slots"])
+			@web.Checks(web.T(ctx, msgSlotKinds), "", "slots", web.SlotKindChoices(ctx), f.SlotKinds, f.Errs["slots"])
 		</div>
 		@web.FieldGroup(1, web.T(ctx, msgIngredients), "") {
 			<div id="ingredients" class="ingredient-grid">
 				for i, row := range f.Ingredients {
-					if f.DraftID != 0 && row.New {
+					if f.RecipeDraftID != 0 && row.NewIngredient {
 						// A Recipe Draft's new Ingredient folds its proposed values, so
 						// the Draft is quick to check; one refused or to confirm opens.
 						@web.Rows() {
-							@web.EditRow(len(row.Errs) > 0 || row.Confirming, draftRowSummary(row)) {
+							@web.EditRow(len(row.Errs) > 0 || row.Confirming, ingredientRowSummary(row)) {
 								@ingredientRow(i, row)
 							}
 						}
@@ -275,7 +275,7 @@ templ recipeForm(f RecipeForm) {
 				}
 			</div>
 			<datalist id={ knownIngredients }>
-				for _, ing := range f.Known {
+				for _, ing := range f.KnownIngredients {
 					<option value={ ing.Name }></option>
 				}
 			</datalist>
@@ -314,9 +314,9 @@ templ recipeForm(f RecipeForm) {
 	}
 }
 
-// draftRowSummary is the line a Recipe Draft's new Ingredient folds to: its name and New,
-// and its quantity in its unit.
-templ draftRowSummary(row IngredientRow) {
+// ingredientRowSummary is the line a Recipe Draft's new Ingredient folds to: its name and
+// New, and its quantity in its unit.
+templ ingredientRowSummary(row IngredientRow) {
 	@web.RowTitle(row.Name, true, web.T(ctx, msgNew), false)
 	<span class="row-figure">{ strings.TrimSpace(row.Quantity + " " + quantityUnit(ctx, row)) }</span>
 }
@@ -408,8 +408,8 @@ templ ingredientRow(i int, row IngredientRow) {
 				{ ingredients.Invalid(row.Errs["name"])... }
 			/>
 		}
-		@web.Field(web.T(ctx, msgQuantity), quantityUnit(ctx, row), cmp.Or(row.UnitChanged, row.Errs["quantity"])) {
-			<input id={ rowField("quantity", i) } name={ rowField("quantity", i) } value={ row.Quantity } inputmode="decimal" autocomplete="off" { ingredients.Invalid(cmp.Or(row.UnitChanged, row.Errs["quantity"]))... }/>
+		@web.Field(web.T(ctx, msgQuantity), quantityUnit(ctx, row), cmp.Or(row.UnitChangedMessage, row.Errs["quantity"])) {
+			<input id={ rowField("quantity", i) } name={ rowField("quantity", i) } value={ row.Quantity } inputmode="decimal" autocomplete="off" { ingredients.Invalid(cmp.Or(row.UnitChangedMessage, row.Errs["quantity"]))... }/>
 		}
 		<div class="ingredient-details">
 			@rowDetails(i, row)
@@ -427,16 +427,16 @@ templ ingredientRow(i int, row IngredientRow) {
 // confirm a new Ingredient, or nothing.
 templ rowDetails(i int, row IngredientRow) {
 	if row.Name != "" {
-		<input type="hidden" name={ rowField("new", i) } value={ strconv.FormatBool(row.New) }/>
-		if row.New {
+		<input type="hidden" name={ rowField("new", i) } value={ strconv.FormatBool(row.NewIngredient) }/>
+		if row.NewIngredient {
 			@web.Tag(false, "") {
 				{ web.T(ctx, msgNew) }
 			}
-			if row.Suggested != "" {
+			if row.SuggestedName != "" {
 				<p class="field-hint">
-					{ web.Tf(ctx, msgDidYouMean, row.Suggested) + " " }
-					@web.TextButton(pickButton(i, row.Suggested)) {
-						{ web.Tf(ctx, msgPick, row.Suggested) }
+					{ web.Tf(ctx, msgDidYouMean, row.SuggestedName) + " " }
+					@web.TextButton(pickButton(i, row.SuggestedName)) {
+						{ web.Tf(ctx, msgPick, row.SuggestedName) }
 					}
 				</p>
 			}
@@ -496,7 +496,7 @@ templ recipeFacts(rec domain.Recipe) {
 		<dd>{ web.Tf(ctx, msgMinutes, rec.ActiveMinutes) }</dd>
 		<dt>{ web.T(ctx, msgTotalShort) }</dt>
 		<dd>{ web.Tf(ctx, msgMinutes, rec.TotalMinutes) }</dd>
-		<dt>{ web.T(ctx, msgSlots) }</dt>
+		<dt>{ web.T(ctx, msgSlotKinds) }</dt>
 		<dd>{ kindNames(ctx, rec.SlotKinds, web.SlotKindNames) }</dd>
 		if len(rec.Appliances) > 0 {
 			<dt>{ web.T(ctx, msgNeeds) }</dt>

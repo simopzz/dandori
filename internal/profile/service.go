@@ -166,7 +166,7 @@ func (s *Service) SetLanguage(ctx context.Context, l domain.Language) error {
 			if !domain.LanguageCanChange(terms) {
 				return ErrLanguageStays
 			}
-			parsing, err := countParsing(ctx, tx)
+			parsing, err := countParseRunsGoing(ctx, tx)
 			if err != nil {
 				return err
 			}

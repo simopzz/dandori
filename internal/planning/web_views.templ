@@ -248,9 +248,9 @@ templ planAgain(cycleID int64, note string, open bool) {
 // decisionAlert says why deciding on a Plan Proposal, planning, dropping the Cycle or
 // marking its Delivery ordered was refused, if it was.
 templ decisionAlert(err error) {
-	if clash, ok := errors.AsType[*recipes.ClashError](err); ok {
+	if unfit, ok := errors.AsType[*recipes.UnfitRecipeDraftError](err); ok {
 		@web.Alert() {
-			<p>{ web.Tf(ctx, msgClash, clash.Name) }</p>
+			<p>{ web.Tf(ctx, msgUnfitRecipeDraft, unfit.Name) }</p>
 		}
 	}
 	if msg, ok := refusalOf(err); ok {
@@ -294,7 +294,7 @@ func draftURL(id int64) templ.SafeURL { return templ.SafeURL(fmt.Sprintf("/plan/
 
 // clashed is whether `err` refused approving because a Recipe Draft clashes.
 func clashed(err error) bool {
-	_, ok := errors.AsType[*recipes.ClashError](err)
+	_, ok := errors.AsType[*recipes.UnfitRecipeDraftError](err)
 	return ok
 }
 

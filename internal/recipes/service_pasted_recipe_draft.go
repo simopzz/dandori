@@ -25,33 +25,35 @@ func (s *Service) StartParse(ctx context.Context, l domain.Language, text string
 	return s.runs.Start(ctx, parseKind, text, s.parseBrief(l, text, known), nil)
 }
 
-// saveDraft stores `p` as the Recipe Draft of the Run `runID`, replacing any earlier one.
-func (s *Service) saveDraft(ctx context.Context, runID int64, p unresolvedRecipe) error {
+// saveRecipeDraft stores `p` as the Recipe Draft of the Run `runID`, replacing any
+// earlier one.
+func (s *Service) saveRecipeDraft(ctx context.Context, runID int64, p unresolvedRecipe) error {
 	doc, err := json.Marshal(p)
 	if err != nil {
 		return err
 	}
-	return db.AsUser(ctx, s.pool, func(tx pgx.Tx) error { return storeDraft(ctx, tx, runID, doc) })
+	return db.AsUser(ctx, s.pool, func(tx pgx.Tx) error { return storeRecipeDraft(ctx, tx, runID, doc) })
 }
 
-// RecipeDraftOf is the id of the Recipe Draft the signed-in User's parse Run `runID`
+// RecipeDraftIDOf is the id of the Recipe Draft the signed-in User's parse Run `runID`
 // left. It is ErrNoRecipeDraft if the Run left none.
-func (s *Service) RecipeDraftOf(ctx context.Context, runID int64) (int64, error) {
+func (s *Service) RecipeDraftIDOf(ctx context.Context, runID int64) (int64, error) {
 	var id int64
 	err := db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
-		id, err = loadDraftID(ctx, tx, runID)
+		id, err = loadRecipeDraftID(ctx, tx, runID)
 		return err
 	})
 	return id, err
 }
 
 // FindRecipeDraft is the signed-in User's Recipe Draft `id`, for them speaking `l`, each
-// Ingredient resolved by name to theirs, with the text its Run read, as Pasted. It is
-// ErrNoRecipeDraft unless its Run has succeeded, and when there is no such Recipe Draft.
-func (s *Service) FindRecipeDraft(ctx context.Context, l domain.Language, id int64) (rec domain.Recipe, pasted string, err error) {
+// Ingredient resolved by name to theirs, with the text its Run read, as `pastedText`. It
+// is ErrNoRecipeDraft unless its Run has succeeded, and when there is no such
+// Recipe Draft.
+func (s *Service) FindRecipeDraft(ctx context.Context, l domain.Language, id int64) (rec domain.Recipe, pastedText string, err error) {
 	var doc []byte
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
-		doc, pasted, err = loadDraft(ctx, tx, id)
+		doc, pastedText, err = loadRecipeDraft(ctx, tx, id)
 		return err
 	})
 	if err != nil {
@@ -66,15 +68,15 @@ func (s *Service) FindRecipeDraft(ctx context.Context, l domain.Language, id int
 		return domain.Recipe{}, "", err
 	}
 	rec, _ = p.recipe(l, known)
-	return rec, pasted, nil
+	return rec, pastedText, nil
 }
 
-// Pasted is the text the Run of the signed-in User's Recipe Draft `id` read, to check the
-// Recipe Draft against, or ErrNoRecipeDraft as FindRecipeDraft is.
-func (s *Service) Pasted(ctx context.Context, id int64) (string, error) {
+// PastedText is the text the Run of the signed-in User's Recipe Draft `id` read, to check
+// the Recipe Draft against, or ErrNoRecipeDraft as FindRecipeDraft is.
+func (s *Service) PastedText(ctx context.Context, id int64) (string, error) {
 	var pasted string
 	err := db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
-		_, pasted, err = loadDraft(ctx, tx, id)
+		_, pasted, err = loadRecipeDraft(ctx, tx, id)
 		return err
 	})
 	return pasted, err
@@ -93,7 +95,7 @@ type PastedRecipeDraft struct {
 func (s *Service) PastedRecipeDrafts(ctx context.Context) ([]PastedRecipeDraft, error) {
 	var drafts []PastedRecipeDraft
 	err := db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
-		drafts, err = loadDrafts(ctx, tx)
+		drafts, err = loadPastedRecipeDrafts(ctx, tx)
 		return err
 	})
 	return drafts, err
@@ -104,7 +106,7 @@ func (s *Service) PastedRecipeDrafts(ctx context.Context) ([]PastedRecipeDraft, 
 // Draft they haven't got, or whose Run is going, is ErrNoRecipeDraft.
 func (s *Service) AcceptRecipeDraft(ctx context.Context, l domain.Language, id int64, rec domain.Recipe) (recipeID int64, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		if _, err := deleteDraft(ctx, tx, id); err != nil {
+		if _, err := deleteRecipeDraft(ctx, tx, id); err != nil {
 			return err
 		}
 		recipeID, err = addIn(ctx, tx, l, rec)
@@ -117,7 +119,7 @@ func (s *Service) AcceptRecipeDraft(ctx context.Context, l domain.Language, id i
 // or ErrNoRecipeDraft.
 func (s *Service) DiscardRecipeDraft(ctx context.Context, id int64) (name string, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		name, err = deleteDraft(ctx, tx, id)
+		name, err = deleteRecipeDraft(ctx, tx, id)
 		return err
 	})
 	return name, err
