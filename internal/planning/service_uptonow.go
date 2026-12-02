@@ -96,11 +96,11 @@ func (s *Service) upToNow(ctx context.Context, now time.Time, beat bool) error {
 				continue
 			}
 			next := cycles[i+1].Delivery // closed: the next Cycle's Delivery has arrived
-			why := cause{ClosedBy: &next}
-			if err := endPending(ctx, tx, c.ID, why, now); err != nil {
+			why := endCause{ClosedBy: &next}
+			if err := rejectPendingProposal(ctx, tx, c.ID, why, now); err != nil {
 				return err
 			}
-			stop, err := s.end(ctx, tx, c.ID, why)
+			stop, err := s.cancelGoingRun(ctx, tx, c.ID, why)
 			if err != nil {
 				return err
 			}

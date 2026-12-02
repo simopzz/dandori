@@ -94,14 +94,14 @@ func planningStatus(pending, going, planned, failed bool) PlanningStatus {
 }
 
 // PlanningStatus is how planning stands, as the Cycle page tags it and Today names it.
-func (p Planning) PlanningStatus() PlanningStatus {
-	return planningStatus(p.Proposal != nil, p.Going != 0, p.Plan != nil, p.Failed != nil)
+func (p CyclePlanning) PlanningStatus() PlanningStatus {
+	return planningStatus(p.PendingProposal != nil, p.GoingRunID != 0, p.Plan != nil, p.FailedRun != nil)
 }
 
-// PlanningStatusOf is how planning the signed-in User's Cycle `id` stands.
-func (s *Service) PlanningStatusOf(ctx context.Context, id int64) (st PlanningStatus, err error) {
+// PlanningStatusOf is how planning the signed-in User's Cycle `cycleID` stands.
+func (s *Service) PlanningStatusOf(ctx context.Context, cycleID int64) (st PlanningStatus, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		pending, going, planned, failed, err := loadPlanningStatus(ctx, tx, id)
+		pending, going, planned, failed, err := loadPlanningStatus(ctx, tx, cycleID)
 		st = planningStatus(pending, going, planned, failed)
 		return err
 	})
@@ -135,12 +135,12 @@ func refusalToOpen(ctx context.Context, tx pgx.Tx, now time.Time) error {
 }
 
 // Open opens a Cycle for the signed-in User at `now`, as `typed` by field in `l`, and is
-// its `id`, unless a field is refused: then it opens nothing and is the problem with
+// its `cycleID`, unless a field is refused: then it opens nothing and is the problem with
 // each. Before their Targets are set it is ErrNoTargets, and ErrUpcoming while a
 // Cycle is.
-func (s *Service) Open(ctx context.Context, l domain.Language, typed map[string]string, now time.Time) (id int64, problems map[string]domain.Problem, err error) {
+func (s *Service) Open(ctx context.Context, l domain.Language, typed map[string]string, now time.Time) (cycleID int64, problems map[string]domain.Problem, err error) {
 	c, problems := domain.ParseCycle(l, typed, now)
-	return id, problems, db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
+	return cycleID, problems, db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
 		// Locked, so two Cycles opened at once can't both find none upcoming.
 		if err := lockPlanning(ctx, tx); err != nil {
 			return err
@@ -148,33 +148,33 @@ func (s *Service) Open(ctx context.Context, l domain.Language, typed map[string]
 		if err := refusalToOpen(ctx, tx, now); err != nil || len(problems) > 0 {
 			return err
 		}
-		id, err = saveCycle(ctx, tx, c)
+		cycleID, err = saveCycle(ctx, tx, c)
 		return err
 	})
 }
 
-// Drop deletes the signed-in User's Cycle `id` while it is upcoming at `now` and its
+// Drop deletes the signed-in User's Cycle `cycleID` while it is upcoming at `now` and its
 // Delivery tentative, with its Plan Proposals, its planning Run going cancelled. It is
-// ErrNoCycle when `id` isn't upcoming, and ErrOrdered while its Delivery is
+// ErrNoCycle when `cycleID` isn't upcoming, and ErrOrdered while its Delivery is
 // marked ordered.
-func (s *Service) Drop(ctx context.Context, id int64, now time.Time) error {
+func (s *Service) Drop(ctx context.Context, cycleID int64, now time.Time) error {
 	var stop func(context.Context)
 	err := db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
 		// turn's lock, taken first, makes a planning Run still starting seen, and ended.
 		if err := lockPlanning(ctx, tx); err != nil {
 			return err
 		}
-		c, err := findUpcoming(ctx, tx, id, now)
+		c, err := findUpcoming(ctx, tx, cycleID, now)
 		if err != nil {
 			return err
 		}
 		if c.Delivery.State == domain.Ordered {
 			return ErrOrdered
 		}
-		if stop, err = s.end(ctx, tx, id, cause{Dropped: true}); err != nil {
+		if stop, err = s.cancelGoingRun(ctx, tx, cycleID, endCause{Dropped: true}); err != nil {
 			return err
 		}
-		return deleteCycle(ctx, tx, id)
+		return deleteCycle(ctx, tx, cycleID)
 	})
 	if err != nil {
 		return err
