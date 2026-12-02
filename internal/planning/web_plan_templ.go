@@ -163,8 +163,8 @@ func planActions(v cycleView) templ.Component {
 		}
 		ctx = templ.ClearChildren(ctx)
 		c, p := *v.Cycle, v.Planning
-		ask := !p.Busy && p.Failed == nil
-		if p.Going != 0 || p.Failed != nil || ask || v.droppable() {
+		ask := !p.AnyCycleBusy && p.FailedRun == nil
+		if p.GoingRunID != 0 || p.FailedRun != nil || ask || v.droppable() {
 			templ_7745c5c3_Var6 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 				templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 				templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
@@ -177,8 +177,8 @@ func planActions(v cycleView) templ.Component {
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				if p.Failed != nil {
-					templ_7745c5c3_Err = failedAlert(p.Failed.ID, v.Failure).Render(ctx, templ_7745c5c3_Buffer)
+				if p.FailedRun != nil {
+					templ_7745c5c3_Err = failedAlert(p.FailedRun.ID, v.Failure).Render(ctx, templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -199,12 +199,12 @@ func planActions(v cycleView) templ.Component {
 						}()
 					}
 					ctx = templ.InitializeContext(ctx)
-					if p.Going != 0 {
+					if p.GoingRunID != 0 {
 						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<div class=\"actions\">")
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}
-						templ_7745c5c3_Err = beingPlanned(p.Going).Render(ctx, templ_7745c5c3_Buffer)
+						templ_7745c5c3_Err = beingPlanned(p.GoingRunID).Render(ctx, templ_7745c5c3_Buffer)
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}
@@ -212,7 +212,7 @@ func planActions(v cycleView) templ.Component {
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}
-					} else if p.Failed != nil {
+					} else if p.FailedRun != nil {
 						templ_7745c5c3_Err = planAgain(c.ID, v.Note, v.Note != "" || v.Refusal != nil).Render(ctx, templ_7745c5c3_Buffer)
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
@@ -289,11 +289,11 @@ func noteError(ctx context.Context, err error) string {
 	return ""
 }
 
-// askForChanges is Ask for changes to the Plan of the Cycle `id`, a TextButtonFold that
-// opens in place, as Reject does, to the Cycle's earlier Planning Notes, `notes`, newest
-// first, the line saying what asking does, and the `note` it needs, as typed, refused
-// with `err` if not "": open when `open` says the User is at it.
-func askForChanges(id int64, notes []string, note, err string, open bool) templ.Component {
+// askForChanges is Ask for changes to the Plan of the Cycle `cycleID`, a TextButtonFold
+// that opens in place, as Reject does, to the Cycle's earlier Planning Notes, `notes`,
+// newest first, the line saying what asking does, and the `note` it needs, as typed,
+// refused with `err` if not "": open when `open` says the User is at it.
+func askForChanges(cycleID int64, notes []string, note, err string, open bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -330,7 +330,7 @@ func askForChanges(id int64, notes []string, note, err string, open bool) templ.
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = noteForm("ask-for-changes", fmt.Sprintf("/plan/cycles/%d/changes", id), msgAskHint, msgAskForChanges, note, true, err).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = noteForm("ask-for-changes", fmt.Sprintf("/plan/cycles/%d/changes", cycleID), msgAskHint, msgAskForChanges, note, true, err).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -346,7 +346,7 @@ func askForChanges(id int64, notes []string, note, err string, open bool) templ.
 
 // planSection is the Plan `p` as Section 01: the averages and the soft misses it was
 // approved with.
-func planSection(p Proposal) templ.Component {
+func planSection(p PlanProposalView) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -398,7 +398,7 @@ func planSection(p Proposal) templ.Component {
 }
 
 // planDayLine is `d`'s line under its date, marked Today when it is.
-func planDayLine(p Proposal, d proposalDay, now time.Time) templ.Component {
+func planDayLine(p PlanProposalView, d proposalDay, now time.Time) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -466,7 +466,7 @@ func planDayLine(p Proposal, d proposalDay, now time.Time) templ.Component {
 
 // pastFold is the days `past`, folded into one Group, each a row with its figures;
 // nothing when none is past.
-func pastFold(p Proposal, past []proposalDay) templ.Component {
+func pastFold(p PlanProposalView, past []proposalDay) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -585,7 +585,7 @@ func splitPast(ds []proposalDay, now time.Time) (past, ahead []proposalDay) {
 		if !d.On.Before(startOfDay(now)) {
 			return past, ds[i:]
 		}
-		if len(d.filled) > 0 {
+		if len(d.filledSlots) > 0 {
 			past = append(past, d)
 		}
 	}

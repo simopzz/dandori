@@ -24,18 +24,18 @@ var (
 	ErrStartsInThePast = errors.New("the Plan Proposal's first Slot has passed")
 )
 
-// Approve makes the signed-in User's pending Plan Proposal `id` their Cycle's Plan at
-// `now`, accepting its Recipe Drafts into their Recipe Library, unless a rule blocking
-// approval refuses it: ErrStartsInThePast once its first Slot has passed, and a
+// Approve makes the signed-in User's pending Plan Proposal `proposalID` their Cycle's
+// Plan at `now`, accepting its Recipe Drafts into their Recipe Library, unless a rule
+// blocking approval refuses it: ErrStartsInThePast once its first Slot has passed, and a
 // *recipes.ClashError for a Recipe Draft that no longer fits the Recipe Library. It is
 // ErrNoProposal when it isn't pending.
-func (s *Service) Approve(ctx context.Context, id int64, now time.Time) error {
+func (s *Service) Approve(ctx context.Context, proposalID int64, now time.Time) error {
 	p, err := s.profile.Profile(ctx)
 	if err != nil {
 		return err
 	}
 	return db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		_, first, err := pendingProposal(ctx, tx, id, now.Location())
+		_, first, err := cycleOfPending(ctx, tx, proposalID, now.Location())
 		if err != nil {
 			return err
 		}
@@ -44,15 +44,15 @@ func (s *Service) Approve(ctx context.Context, id int64, now time.Time) error {
 				return ErrStartsInThePast
 			}
 		}
-		stored, err := deleteRecipeDrafts(ctx, tx, id) // their Prep Sessions' deferred key waits for prepareAccepted
+		stored, err := deleteRecipeDrafts(ctx, tx, proposalID) // their Prep Sessions' deferred key waits for prepareAccepted
 		if err != nil {
 			return err
 		}
-		known, err := ingredients.LoadIngredients(ctx, tx)
+		allIngredients, err := ingredients.LoadIngredients(ctx, tx)
 		if err != nil {
 			return err
 		}
-		recipeDrafts, err := readRecipeDrafts(p.Language, known, stored)
+		recipeDrafts, err := readRecipeDrafts(p.Language, allIngredients, stored)
 		if err != nil {
 			return err
 		}
@@ -65,24 +65,24 @@ func (s *Service) Approve(ctx context.Context, id int64, now time.Time) error {
 				return err
 			}
 		}
-		return decide(ctx, tx, id, domain.Approved, now)
+		return decide(ctx, tx, proposalID, domain.Approved, now)
 	})
 }
 
-// Reject rejects the signed-in User's pending Plan Proposal `id` at `now`. With a
+// Reject rejects the signed-in User's pending Plan Proposal `proposalID` at `now`. With a
 // Planning Note it starts a planning Run of its Cycle, with no Kitchen Check, from its
 // first Slot, or the first still to come once that has passed, and is the Run's id; the
 // rejection, the `note` and the Run commit together. It is ErrNoProposal when it
 // isn't pending.
-func (s *Service) Reject(ctx context.Context, id int64, note string, now time.Time) (runID int64, err error) {
+func (s *Service) Reject(ctx context.Context, proposalID int64, note string, now time.Time) (runID int64, err error) {
 	note = strings.TrimSpace(note)
 	if note == "" {
-		return 0, db.AsUser(ctx, s.pool, func(tx pgx.Tx) error { return decide(ctx, tx, id, domain.Rejected, now) })
+		return 0, db.AsUser(ctx, s.pool, func(tx pgx.Tx) error { return decide(ctx, tx, proposalID, domain.Rejected, now) })
 	}
 	var cycleID int64
 	var first domain.Slot
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
-		cycleID, first, err = pendingProposal(ctx, tx, id, now.Location())
+		cycleID, first, err = cycleOfPending(ctx, tx, proposalID, now.Location())
 		return err
 	})
 	if err != nil {
@@ -93,10 +93,10 @@ func (s *Service) Reject(ctx context.Context, id int64, note string, now time.Ti
 		return 0, err
 	}
 	return s.start(ctx, c, first, now, note, eitherWay, func(tx pgx.Tx) error {
-		if err := decide(ctx, tx, id, domain.Rejected, now); err != nil {
+		if err := decide(ctx, tx, proposalID, domain.Rejected, now); err != nil {
 			return err
 		}
-		return saveNote(ctx, tx, cycleID, note, now, &id)
+		return saveNote(ctx, tx, cycleID, note, now, &proposalID)
 	})
 }
 

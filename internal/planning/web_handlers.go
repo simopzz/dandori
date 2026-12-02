@@ -91,7 +91,7 @@ func (h Handlers) resultURL(ctx context.Context, runID int64) (string, error) {
 // a link back, and after a failure, if the Run is the Cycle's latest, Plan again. Once it
 // has closed or been dropped, it is what cancelled the Run, if that did.
 func (h Handlers) about(ctx context.Context, run runs.Run) (templ.Component, error) {
-	var why cause
+	var why endCause
 	if run.Cause != nil {
 		if err := json.Unmarshal(run.Cause, &why); err != nil {
 			return nil, err
@@ -148,8 +148,8 @@ func (h Handlers) cycle(w http.ResponseWriter, r *http.Request, status int, id i
 			httpx.ServerError(w, r, h.Log, "load how planning the Cycle stands", err)
 			return
 		}
-		if v.Planning.Failed != nil {
-			v.Failure = h.RunPage().Failure(ctx, *v.Planning.Failed)
+		if v.Planning.FailedRun != nil {
+			v.Failure = h.RunPage().Failure(ctx, *v.Planning.FailedRun)
 		}
 	}
 	if current != nil && upcoming != nil {
@@ -298,14 +298,15 @@ func (h Handlers) showDraft(w http.ResponseWriter, r *http.Request, sheet bool) 
 	httpx.Render(w, r, h.Log, http.StatusOK, draftPage(h.Clock.Now(), rec, cycleID))
 }
 
-// ShowCheck is the Kitchen Check before planning the Cycle in the path.
-func (h Handlers) ShowCheck(w http.ResponseWriter, r *http.Request) {
-	h.check(w, r, http.StatusOK, nil)
+// ShowKitchenCheck is the Kitchen Check before planning the Cycle in the path.
+func (h Handlers) ShowKitchenCheck(w http.ResponseWriter, r *http.Request) {
+	h.kitchenCheck(w, r, http.StatusOK, nil)
 }
 
-// check answers with the Kitchen Check of the Cycle in the path, with `status`, saying
-// why planning is refused, if it is. A Cycle neither upcoming nor current is unknown.
-func (h Handlers) check(w http.ResponseWriter, r *http.Request, status int, refusal error) {
+// kitchenCheck answers with the Kitchen Check of the Cycle in the path, with `status`,
+// saying why planning is refused, if it is. A Cycle neither upcoming nor current
+// is unknown.
+func (h Handlers) kitchenCheck(w http.ResponseWriter, r *http.Request, status int, refusal error) {
 	id, ok := httpx.PathID(w, r)
 	if !ok {
 		return
@@ -325,13 +326,13 @@ func (h Handlers) check(w http.ResponseWriter, r *http.Request, status int, refu
 		httpx.ServerError(w, r, h.Log, "add up the Kitchen Ledger", err)
 		return
 	}
-	httpx.Render(w, r, h.Log, status, checkPage(now, c, contents, refusal))
+	httpx.Render(w, r, h.Log, status, kitchenCheckPage(now, c, contents, refusal))
 }
 
-// Plan confirms the Kitchen Check of the Cycle in the path and starts its planning Run,
-// landing on the Run's page and its live Trace, or answers with the Kitchen Check saying
-// why it can't.
-func (h Handlers) Plan(w http.ResponseWriter, r *http.Request) {
+// ConfirmKitchenCheck confirms the Kitchen Check of the Cycle in the path and starts its
+// planning Run, landing on the Run's page and its live Trace, or answers with the Kitchen
+// Check saying why it can't.
+func (h Handlers) ConfirmKitchenCheck(w http.ResponseWriter, r *http.Request) {
 	id, ok := httpx.PathID(w, r)
 	if !ok {
 		return
@@ -340,7 +341,7 @@ func (h Handlers) Plan(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case errors.Is(err, ErrBusy):
 		httpx.Refused(r, refusedBusy, nil)
-		h.check(w, r, http.StatusUnprocessableEntity, err)
+		h.kitchenCheck(w, r, http.StatusUnprocessableEntity, err)
 	case err != nil:
 		h.refused(w, r, id, "start planning the Cycle", err)
 	default:
@@ -392,7 +393,7 @@ func (h Handlers) Open(w http.ResponseWriter, r *http.Request) {
 		httpx.ServerError(w, r, h.Log, "open a Cycle", err)
 		return
 	case len(problems) == 0:
-		web.Answer{Notice: web.T(ctx, msgOpened), RedirectTo: string(checkURL(id))}.Write(w, r, h.Log)
+		web.Answer{Notice: web.T(ctx, msgOpened), RedirectTo: string(kitchenCheckURL(id))}.Write(w, r, h.Log)
 		return
 	default:
 		for field, problem := range problems {

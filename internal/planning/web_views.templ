@@ -26,8 +26,10 @@ type OpenForm struct {
 // dropSheetID is the id of the sheet asking before dropping the upcoming Cycle.
 const dropSheetID = "drop-cycle"
 
-// dropURL is the step asking before dropping the Cycle `id`.
-func dropURL(id int64) templ.SafeURL { return templ.SafeURL(fmt.Sprintf("/plan/cycles/%d/drop", id)) }
+// dropURL is the step asking before dropping the Cycle `cycleID`.
+func dropURL(cycleID int64) templ.SafeURL {
+	return templ.SafeURL(fmt.Sprintf("/plan/cycles/%d/drop", cycleID))
+}
 
 // window is `d`'s date and window as the Language writes them.
 func window(ctx context.Context, d domain.Delivery) string {
@@ -40,7 +42,7 @@ func window(ctx context.Context, d domain.Delivery) string {
 // Cycles it links, if any, as it stands when the page is shown.
 type cycleView struct {
 	Cycle    *domain.Cycle
-	Planning Planning
+	Planning CyclePlanning
 	Failure  string
 	Refusal  error
 	Note     string
@@ -48,8 +50,9 @@ type cycleView struct {
 	now      time.Time
 }
 
-// listed reports whether the Cycle of `v` has a Grocery List: one with a Plan does.
-func (v cycleView) listed() bool { return v.Cycle != nil && v.Planning.Plan != nil }
+// hasGroceryList reports whether the Cycle of `v` has a Grocery List: one with a
+// Plan does.
+func (v cycleView) hasGroceryList() bool { return v.Cycle != nil && v.Planning.Plan != nil }
 
 // upcoming reports whether the Cycle of `v` is upcoming: its Delivery hasn't arrived.
 func (v cycleView) upcoming() bool { return v.Cycle != nil && !v.Cycle.Delivery.ArrivedBy(v.now) }
@@ -62,7 +65,7 @@ func (v cycleView) droppable() bool { return v.upcoming() && v.Cycle.Delivery.St
 // they have both, with how planning the upcoming one stands.
 type cycleLinks struct {
 	Current, Upcoming domain.Cycle
-	Planning          Planning
+	Planning          CyclePlanning
 }
 
 // ProposalSectionID is the id of the Cycle page's Section 01, its pending Plan Proposal,
@@ -80,7 +83,7 @@ templ cyclePage(now time.Time, v cycleView) {
 		if v.Links != nil {
 			@switchCycles(v.Cycle.ID, *v.Links)
 		}
-		if v.Cycle != nil && v.Planning.Proposal != nil {
+		if v.Cycle != nil && v.Planning.PendingProposal != nil {
 			@proposalPage(now, v)
 		} else if v.Cycle != nil && v.Planning.Plan != nil {
 			@planPage(now, v)
@@ -109,7 +112,7 @@ templ switchCycles(shown int64, l cycleLinks) {
 
 // planningTag is how planning stands as a Tag after a Cycle's dates: a Plan Proposal
 // waiting, being planned, or its last planning Run failed; nothing otherwise.
-templ planningTag(p Planning) {
+templ planningTag(p CyclePlanning) {
 	switch p.PlanningStatus() {
 		case ProposalWaiting:
 			{ " " }
@@ -156,21 +159,21 @@ templ cycleBody(now time.Time, v cycleView) {
 		@cycleHeader(now, v, nil)
 		@decisionAlert(v.Refusal)
 		<div class="section">
-			if p.Failed != nil && p.Going == 0 && p.Proposal == nil && p.Plan == nil {
-				@failedAlert(p.Failed.ID, v.Failure)
+			if p.FailedRun != nil && p.GoingRunID == 0 && p.PendingProposal == nil && p.Plan == nil {
+				@failedAlert(p.FailedRun.ID, v.Failure)
 			}
 			@web.ActionsApart() {
 				<div class="actions">
-					if p.Going != 0 {
-						@beingPlanned(p.Going)
-					} else if p.Proposal == nil && p.Plan == nil {
-						if p.Failed != nil {
+					if p.GoingRunID != 0 {
+						@beingPlanned(p.GoingRunID)
+					} else if p.PendingProposal == nil && p.Plan == nil {
+						if p.FailedRun != nil {
 							@planAgain(c.ID, v.Note, v.Note != "" || v.Refusal != nil)
-							@web.TextLink(templ.Attributes{"href": string(checkURL(c.ID))}) {
+							@web.TextLink(templ.Attributes{"href": string(kitchenCheckURL(c.ID))}) {
 								{ web.T(ctx, msgCheckKitchenFirst) }
 							}
 						} else {
-							@web.ButtonLink(templ.Attributes{"href": string(checkURL(c.ID))}) {
+							@web.ButtonLink(templ.Attributes{"href": string(kitchenCheckURL(c.ID))}) {
 								{ web.T(ctx, msgPlanCycle) }
 							}
 						}
@@ -225,7 +228,7 @@ templ runAbout(c domain.Cycle, again bool) {
 
 // cancelledBy says what cancelled a planning Run when the User didn't, `why`: the
 // Delivery that closed its Cycle, or its Cycle dropped; nothing otherwise.
-templ cancelledBy(why cause) {
+templ cancelledBy(why endCause) {
 	if d := why.ClosedBy; d != nil {
 		<p class="lede">{ web.Tf(ctx, msgClosedBy, web.Tf(ctx, msgWindow, web.ShortDate(ctx, d.On), web.TimeOfDay(ctx, d.From), web.TimeOfDay(ctx, d.To))) }</p>
 	} else if why.Dropped {
@@ -233,12 +236,12 @@ templ cancelledBy(why cause) {
 	}
 }
 
-// planAgain is the step forward after a failed planning Run of the Cycle `id`: Plan
+// planAgain is the step forward after a failed planning Run of the Cycle `cycleID`: Plan
 // again, a ButtonFold, which opens in place to the line saying what a Planning Note does,
 // the `note` as typed and its own button, as Reject does; open when the User is at it.
-templ planAgain(id int64, note string, open bool) {
+templ planAgain(cycleID int64, note string, open bool) {
 	@web.ButtonFold(web.T(ctx, msgPlanAgain), open) {
-		@noteForm("plan-again", fmt.Sprintf("/plan/cycles/%d/again", id), msgPlanAgainHint, msgPlanAgain, note, false, "")
+		@noteForm("plan-again", fmt.Sprintf("/plan/cycles/%d/again", cycleID), msgPlanAgainHint, msgPlanAgain, note, false, "")
 	}
 }
 
@@ -295,13 +298,15 @@ func clashed(err error) bool {
 	return ok
 }
 
-// checkURL is the Kitchen Check before planning the Cycle `id`.
-func checkURL(id int64) templ.SafeURL { return templ.SafeURL(fmt.Sprintf("/plan/cycles/%d/check", id)) }
+// kitchenCheckURL is the Kitchen Check before planning the Cycle `cycleID`.
+func kitchenCheckURL(cycleID int64) templ.SafeURL {
+	return templ.SafeURL(fmt.Sprintf("/plan/cycles/%d/check", cycleID))
+}
 
-// checkPage is the Kitchen Check before planning `c`: why planning is refused, if it is,
-// what the kitchen holds today with a Count for each, and one button that confirms it and
-// starts planning.
-templ checkPage(now time.Time, c domain.Cycle, contents kitchen.Contents, refusal error) {
+// kitchenCheckPage is the Kitchen Check before planning `c`: why planning is refused, if
+// it is, what the kitchen holds today with a Count for each, and one button that confirms
+// it and starts planning.
+templ kitchenCheckPage(now time.Time, c domain.Cycle, contents kitchen.Contents, refusal error) {
 	@web.Layout(web.T(ctx, msgCheckTitle), web.PlanTab) {
 		@web.PageHeader("献立", web.T(ctx, msgKitchenCheck), now) {
 			<p class="lede">{ web.Tf(ctx, msgCheckHint, web.Date(ctx, c.Delivery.On)) }</p>
@@ -361,9 +366,9 @@ templ prepSessionLine(ps domain.PrepSession) {
 	}
 }
 
-// sizeOf is a Portion size as SlotRow shows it: none for 0, a Portion not made by a Prep
-// Session of a Recipe.
-func sizeOf(ctx context.Context, s float64) string {
+// sizeOrBlank is a Portion size as SlotRow shows it: none for 0, a Portion not made by a
+// Prep Session of a Recipe.
+func sizeOrBlank(ctx context.Context, s float64) string {
 	if s == 0 {
 		return ""
 	}
@@ -401,60 +406,60 @@ func eatenAt(ctx context.Context, s *domain.Slot) string {
 // from, nil for a Portion already in the kitchen, with where it is kept; and whether the
 // Plan Proposal changes it.
 type filledSlot struct {
-	kind      domain.SlotKind
-	name      string
-	size      float64
-	nutrition domain.NutritionWithFloors
-	from      *domain.PrepSession
-	location  domain.StorageLocation
-	changed   bool
-}
-
-// planDay is one day of a Plan Proposal: its Slots filled, and its Prep Sessions, each
-// changed or not by the Plan Proposal, and whether it changes anything of the day.
-type planDay struct {
-	on              time.Time
-	filled          []filledSlot
-	sessions        []domain.PrepSession
-	changedSessions []bool
+	kind            domain.SlotKind
+	portionName     string
+	size            float64
+	nutrition       domain.NutritionWithFloors
+	prepSession     *domain.PrepSession
+	storageLocation domain.StorageLocation
 	changed         bool
-	// splits are the Plan's freezer splits, on its Delivery's day only, with the indexes
-	// of those a Plan Proposal changes, and whether it changes them at all.
-	splits        []domain.FreezerSplit
-	changedSplits []int
-	splitsChanged bool
 }
 
-// days are the days of `c` that `p` fills a Slot or prepares food on, in order, each's
-// Slots in the order of the day.
-func days(c domain.Cycle, p Proposal) []planDay {
-	var out []planDay
+// filledDay is one day of a Plan Proposal: its Slots filled, and its Prep Sessions, each
+// changed or not by the Plan Proposal, and whether it changes anything of the day.
+type filledDay struct {
+	on                  time.Time
+	filledSlots              []filledSlot
+	prepSessions        []domain.PrepSession
+	changedPrepSessions []bool
+	changed             bool
+	// freezerSplits are the Plan's freezer splits, on its Delivery's day only, with the
+	// indexes of those a Plan Proposal changes, and whether it changes them at all.
+	freezerSplits                     []domain.FreezerSplit
+	changedFreezerSplitIndexes []int
+	changesFreezerSplits       bool
+}
+
+// filledDays are the days of `c` that `p` fills a Slot or prepares food on, in order,
+// each's Slots in the order of the day.
+func filledDays(c domain.Cycle, p PlanProposalView) []filledDay {
+	var out []filledDay
 	for on := c.Delivery.On; !on.After(c.Ends); on = on.AddDate(0, 0, 1) {
-		d := planDay{on: on}
+		d := filledDay{on: on}
 		for _, k := range domain.SlotKinds {
 			at := domain.Slot{On: on, Kind: k}
-			changed := slices.ContainsFunc(p.Changed, at.Equal)
+			changed := slices.ContainsFunc(p.ChangedSlots, at.Equal)
 			for i, ps := range p.Plan.PrepSessions {
 				for _, pp := range ps.Portions {
 					if pp.Slot != nil && pp.Slot.Equal(at) {
-						d.filled = append(d.filled, filledSlot{kind: k, name: ps.Name(), size: ps.Size, nutrition: ps.NutritionPerPortion(),
-							from: &p.Plan.PrepSessions[i], location: pp.Location, changed: changed})
+						d.filledSlots = append(d.filledSlots, filledSlot{kind: k, portionName: ps.Name(), size: ps.Size, nutrition: ps.NutritionPerPortion(),
+							prepSession: &p.Plan.PrepSessions[i], storageLocation: pp.Location, changed: changed})
 					}
 				}
 				if ps.Slot.Equal(at) {
-					d.sessions = append(d.sessions, ps)
-					d.changedSessions = append(d.changedSessions, slices.Contains(p.ChangedSessions, i))
+					d.prepSessions = append(d.prepSessions, ps)
+					d.changedPrepSessions = append(d.changedPrepSessions, slices.Contains(p.ChangedPrepSessionIndexes, i))
 				}
 			}
 			for _, kept := range p.Plan.UnslottedPortions {
 				if kept.Slot.Equal(at) {
-					portion := p.Kept[kept.PortionID]
-					d.filled = append(d.filled, filledSlot{kind: k, name: portion.Name, nutrition: domain.NutritionWithFloors{Nutrition: portion.Nutrition}, changed: changed})
+					portion := p.UnslottedPortionByID[kept.PortionID]
+					d.filledSlots = append(d.filledSlots, filledSlot{kind: k, portionName: portion.Name, nutrition: domain.NutritionWithFloors{Nutrition: portion.Nutrition}, changed: changed})
 				}
 			}
-			d.changed = d.changed || changed || slices.Contains(d.changedSessions, true)
+			d.changed = d.changed || changed || slices.Contains(d.changedPrepSessions, true)
 		}
-		if len(d.filled) > 0 || len(d.sessions) > 0 {
+		if len(d.filledSlots) > 0 || len(d.prepSessions) > 0 {
 			out = append(out, d)
 		}
 	}
@@ -560,4 +565,3 @@ var targetMessages = map[domain.TargetKind]struct{ head, word web.Message }{
 
 // whole is `v` rounded to whole, as the Language writes it.
 func whole(ctx context.Context, v float64) string { return web.Number(ctx, math.Round(v)) }
-

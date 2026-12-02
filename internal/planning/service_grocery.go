@@ -56,15 +56,15 @@ func findOrderable(ctx context.Context, tx pgx.Tx, id int64, now time.Time) (dom
 	return c, err
 }
 
-// MarkOrdered marks the Delivery of the signed-in User's upcoming Cycle `id` ordered at
-// `now`, fixing its Grocery List as it stands. It is ErrNoCycle when `id` isn't upcoming,
-// ErrArrived once it has arrived, ErrProposalPending or ErrBeingPlanned while a Plan
-// Proposal of it is pending or a planning Run of it going, and ErrNoPlan while it has no
-// Plan. Once marked, it changes nothing.
-func (s *Service) MarkOrdered(ctx context.Context, id int64, now time.Time) error {
+// MarkOrdered marks the Delivery of the signed-in User's upcoming Cycle `cycleID` ordered
+// at `now`, fixing its Grocery List as it stands. It is ErrNoCycle when `cycleID` isn't
+// upcoming, ErrArrived once it has arrived, ErrProposalPending or ErrBeingPlanned while a
+// Plan Proposal of it is pending or a planning Run of it going, and ErrNoPlan while it
+// has no Plan. Once marked, it changes nothing.
+func (s *Service) MarkOrdered(ctx context.Context, cycleID int64, now time.Time) error {
 	var c domain.Cycle
 	err := db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
-		c, err = findOrderable(ctx, tx, id, now)
+		c, err = findOrderable(ctx, tx, cycleID, now)
 		return err
 	})
 	if err != nil || c.Delivery.State == domain.Ordered {
@@ -72,7 +72,7 @@ func (s *Service) MarkOrdered(ctx context.Context, id int64, now time.Time) erro
 	}
 	// Read before the list: a replan pending or going by the time it is fixed is one
 	// after ordering, which leaves the list as fixed.
-	switch st, err := s.PlanningStatusOf(ctx, id); {
+	switch st, err := s.PlanningStatusOf(ctx, cycleID); {
 	case err != nil:
 		return err
 	case st == ProposalWaiting:
@@ -90,27 +90,28 @@ func (s *Service) MarkOrdered(ctx context.Context, id int64, now time.Time) erro
 		if err := lockPlanning(ctx, tx); err != nil {
 			return err
 		}
-		if _, err := findOrderable(ctx, tx, id, now); err != nil {
+		if _, err := findOrderable(ctx, tx, cycleID, now); err != nil {
 			return err
 		}
-		return markOrdered(ctx, tx, id, now, list.Lines)
+		return markOrdered(ctx, tx, cycleID, now, list.Lines)
 	})
 }
 
-// UndoOrdered makes the Delivery of the signed-in User's upcoming Cycle `id` tentative
-// again at `now`: its Grocery List follows its Plan again, and it can be dropped. It is
-// ErrNoCycle when `id` isn't upcoming, and ErrArrived once its Delivery has arrived.
-func (s *Service) UndoOrdered(ctx context.Context, id int64, now time.Time) error {
+// UndoOrdered makes the Delivery of the signed-in User's upcoming Cycle `cycleID`
+// tentative again at `now`: its Grocery List follows its Plan again, and it can be
+// dropped. It is ErrNoCycle when `cycleID` isn't upcoming, and ErrArrived once its
+// Delivery has arrived.
+func (s *Service) UndoOrdered(ctx context.Context, cycleID int64, now time.Time) error {
 	return db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
 		// BringUpToNow's lock: a Delivery being put away keeps the list it is put
 		// away with.
 		if err := lockPlanning(ctx, tx); err != nil {
 			return err
 		}
-		if _, err := findOrderable(ctx, tx, id, now); err != nil {
+		if _, err := findOrderable(ctx, tx, cycleID, now); err != nil {
 			return err
 		}
-		return undoOrdered(ctx, tx, id)
+		return undoOrdered(ctx, tx, cycleID)
 	})
 }
 

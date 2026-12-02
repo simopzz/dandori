@@ -44,18 +44,18 @@ templ planPage(now time.Time, v cycleView) {
 // be dropped; nothing when it has none of them.
 templ planActions(v cycleView) {
 	{{ c, p := *v.Cycle, v.Planning }}
-	{{ ask := !p.Busy && p.Failed == nil }}
-	if p.Going != 0 || p.Failed != nil || ask || v.droppable() {
+	{{ ask := !p.AnyCycleBusy && p.FailedRun == nil }}
+	if p.GoingRunID != 0 || p.FailedRun != nil || ask || v.droppable() {
 		@web.Section(3, sectionTitle(ctx, v.upcoming())) {
-			if p.Failed != nil {
-				@failedAlert(p.Failed.ID, v.Failure)
+			if p.FailedRun != nil {
+				@failedAlert(p.FailedRun.ID, v.Failure)
 			}
 			@web.ActionsApart() {
-				if p.Going != 0 {
+				if p.GoingRunID != 0 {
 					<div class="actions">
-						@beingPlanned(p.Going)
+						@beingPlanned(p.GoingRunID)
 					</div>
-				} else if p.Failed != nil {
+				} else if p.FailedRun != nil {
 					@planAgain(c.ID, v.Note, v.Note != "" || v.Refusal != nil)
 				} else if ask {
 					@askForChanges(c.ID, p.Notes, v.Note, noteError(ctx, v.Refusal), v.Note != "" || v.Refusal != nil)
@@ -86,20 +86,20 @@ func noteError(ctx context.Context, err error) string {
 	return ""
 }
 
-// askForChanges is Ask for changes to the Plan of the Cycle `id`, a TextButtonFold that
-// opens in place, as Reject does, to the Cycle's earlier Planning Notes, `notes`, newest
-// first, the line saying what asking does, and the `note` it needs, as typed, refused
-// with `err` if not "": open when `open` says the User is at it.
-templ askForChanges(id int64, notes []string, note, err string, open bool) {
+// askForChanges is Ask for changes to the Plan of the Cycle `cycleID`, a TextButtonFold
+// that opens in place, as Reject does, to the Cycle's earlier Planning Notes, `notes`,
+// newest first, the line saying what asking does, and the `note` it needs, as typed,
+// refused with `err` if not "": open when `open` says the User is at it.
+templ askForChanges(cycleID int64, notes []string, note, err string, open bool) {
 	@web.TextButtonFold(web.T(ctx, msgAskForChanges), open) {
 		@earlierNotes(notes)
-		@noteForm("ask-for-changes", fmt.Sprintf("/plan/cycles/%d/changes", id), msgAskHint, msgAskForChanges, note, true, err)
+		@noteForm("ask-for-changes", fmt.Sprintf("/plan/cycles/%d/changes", cycleID), msgAskHint, msgAskForChanges, note, true, err)
 	}
 }
 
 // planSection is the Plan `p` as Section 01: the averages and the soft misses it was
 // approved with.
-templ planSection(p Proposal) {
+templ planSection(p PlanProposalView) {
 	@web.Section(1, web.T(ctx, msgPlan)) {
 		@averages(p)
 		@missRows(p)
@@ -107,7 +107,7 @@ templ planSection(p Proposal) {
 }
 
 // planDayLine is `d`'s line under its date, marked Today when it is.
-templ planDayLine(p Proposal, d proposalDay, now time.Time) {
+templ planDayLine(p PlanProposalView, d proposalDay, now time.Time) {
 	if isToday(d, now) {
 		<span>
 			@web.Tag(false, "") {
@@ -120,7 +120,7 @@ templ planDayLine(p Proposal, d proposalDay, now time.Time) {
 
 // pastFold is the days `past`, folded into one Group, each a row with its figures;
 // nothing when none is past.
-templ pastFold(p Proposal, past []proposalDay) {
+templ pastFold(p PlanProposalView, past []proposalDay) {
 	if len(past) > 0 {
 		@web.Group(daysPastTitle(ctx, len(past)), nil, false) {
 			@web.Rows() {
@@ -150,7 +150,7 @@ func splitPast(ds []proposalDay, now time.Time) (past, ahead []proposalDay) {
 		if !d.On.Before(startOfDay(now)) {
 			return past, ds[i:]
 		}
-		if len(d.filled) > 0 {
+		if len(d.filledSlots) > 0 {
 			past = append(past, d)
 		}
 	}

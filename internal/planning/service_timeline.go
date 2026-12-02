@@ -61,7 +61,7 @@ func loadTimeline(ctx context.Context, q db.Querier, now time.Time) (t timeline,
 		if !c.Until.IsZero() && !c.Until.After(since) && c.Delivery.State == domain.Arrived {
 			continue
 		}
-		own, err := loadPlanOf(ctx, q, c.ID, t.resolver, now.Location())
+		own, err := loadApprovedProposalsOf(ctx, q, c.ID, t.resolver, now.Location())
 		if err != nil {
 			return t, err
 		}
@@ -71,7 +71,7 @@ func loadTimeline(ctx context.Context, q db.Querier, now time.Time) (t timeline,
 			if err != nil {
 				return t, err
 			}
-			pc.FixedLines = groceryLinesOf(t.known, fixed)
+			pc.FixedLines = groceryLinesOf(t.ingredients, fixed)
 		}
 		t.kitchen.Cycles = append(t.kitchen.Cycles, pc)
 	}
@@ -79,7 +79,7 @@ func loadTimeline(ctx context.Context, q db.Querier, now time.Time) (t timeline,
 	if err != nil {
 		return t, err
 	}
-	t.kitchen.Ledger, t.kitchen.Ingredients = domain.NewLedger(movements), t.known
+	t.kitchen.Ledger, t.kitchen.Ingredients = domain.NewLedger(movements), t.ingredients
 	if t.kitchen.PortionIDByPlannedID, err = ledger.LoadMadeFrom(ctx, q); err != nil {
 		return t, err
 	}

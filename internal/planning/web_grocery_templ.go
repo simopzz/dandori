@@ -16,19 +16,19 @@ import (
 	"github.com/simopzz/dandori/internal/web"
 )
 
-// groceryURL is the Grocery List of the Cycle `id`.
-func groceryURL(id int64) templ.SafeURL {
-	return templ.SafeURL(fmt.Sprintf("/plan/cycles/%d/grocery-list", id))
+// groceryURL is the Grocery List of the Cycle `cycleID`.
+func groceryURL(cycleID int64) templ.SafeURL {
+	return templ.SafeURL(fmt.Sprintf("/plan/cycles/%d/grocery-list", cycleID))
 }
 
-// orderedURL is marking the Delivery of the Cycle `id` ordered, and tentativeURL
+// orderedURL is marking the Delivery of the Cycle `cycleID` ordered, and tentativeURL
 // undoing that.
-func orderedURL(id int64) templ.SafeURL {
-	return templ.SafeURL(fmt.Sprintf("/plan/cycles/%d/ordered", id))
+func orderedURL(cycleID int64) templ.SafeURL {
+	return templ.SafeURL(fmt.Sprintf("/plan/cycles/%d/ordered", cycleID))
 }
 
-func tentativeURL(id int64) templ.SafeURL {
-	return templ.SafeURL(fmt.Sprintf("/plan/cycles/%d/tentative", id))
+func tentativeURL(cycleID int64) templ.SafeURL {
+	return templ.SafeURL(fmt.Sprintf("/plan/cycles/%d/tentative", cycleID))
 }
 
 // groceryPage is the Grocery List of the upcoming or current Cycle `c`, the Cycle's dates

@@ -20,11 +20,11 @@ import (
 // that Slot (domain.KitchenForecast.AtSlot): its stock and its Portion Lots.
 type cycleKitchen struct {
 	resolver
-	portions       []domain.Portion
-	standing, plan domain.Plan
-	arriving       []domain.PutAwayLine
-	stock          map[domain.StockKey]domain.Quantity
-	lots           []domain.PortionLot
+	portions            []domain.Portion
+	approved, cyclePlan domain.Plan
+	arriving            []domain.PutAwayLine
+	stock               map[domain.StockKey]domain.Quantity
+	lots                []domain.PortionLot
 }
 
 // kitchenAt is the cycleKitchen of the signed-in User's Cycle `c` at `now`, its forecast
@@ -36,17 +36,17 @@ func (s *Service) kitchenAt(ctx context.Context, c domain.Cycle, first domain.Sl
 		if t, err = loadTimeline(ctx, tx, now); err != nil {
 			return err
 		}
-		approved, err = loadApproved(ctx, tx, first.On.AddDate(0, 0, -7), t.resolver, now.Location())
+		approved, err = loadApprovedProposals(ctx, tx, first.On.AddDate(0, 0, -7), t.resolver, now.Location())
 		return err
 	})
 	if err != nil {
 		return k, err
 	}
 	k.resolver, k.portions = t.resolver, t.kitchen.Portions
-	k.standing = domain.ApprovedPlan(approved)
+	k.approved = domain.ApprovedPlan(approved)
 	f := t.forecast()
 	fc := f.CycleForecast(c.ID)
-	k.plan = fc.Plan
+	k.cyclePlan = fc.Plan
 	if c.Delivery.State == domain.Ordered {
 		k.arriving = fc.PutAwayLines
 	}
@@ -55,10 +55,10 @@ func (s *Service) kitchenAt(ctx context.Context, c domain.Cycle, first domain.Sl
 }
 
 // groceryLinesOf is the Grocery Lines `fixed` gives by Ingredient id, in the order of
-// `known`, name order, which holds their Ingredients.
-func groceryLinesOf(known []domain.Ingredient, fixed map[int64]domain.Quantity) []domain.GroceryLine {
+// `ingredients`, name order, which holds their Ingredients.
+func groceryLinesOf(ingredients []domain.Ingredient, fixed map[int64]domain.Quantity) []domain.GroceryLine {
 	var lines []domain.GroceryLine
-	for _, ing := range known {
+	for _, ing := range ingredients {
 		if q, ok := fixed[ing.ID]; ok {
 			lines = append(lines, domain.GroceryLine{Ingredient: ing, Quantity: q})
 		}
@@ -83,44 +83,47 @@ func NextSlotTimeByPortionID(ctx context.Context, q db.Querier, now time.Time) (
 	return slots, nil
 }
 
-// Proposal is a Plan Proposal as its Cycle page shows it, with the Portions without a
-// Slot it puts in Slots by id, and the Recipe Drafts it prepares, while pending. Its Plan
-// Verdict's days are its day table: the days it plans and, for a pending one, the seven
-// days before its first Slot; as judged while pending, worked out from today's Recipes
-// once approved. Pending with the Cycle's Plan to replace, it has what it changes of that
-// Plan: the Slots it fills with other food, and the indexes of its Prep Sessions the Plan
-// has none alike of; and before the Delivery, the indexes of its freezer splits the Plan
-// has none alike of, and whether it changes the Plan's freezer splits at all.
-type Proposal struct {
+// PlanProposalView is a Plan Proposal as its Cycle page shows it, with the Portions
+// without a Slot it puts in Slots by id, and the Recipe Drafts it prepares, while
+// pending. Its Plan Verdict's days are its day table: the days it plans and, for a
+// pending one, the seven days before its first Slot; as judged while pending, worked out
+// from today's Recipes once approved. Pending with the Cycle's Plan to replace, it has
+// what it changes of that Plan: the Slots it fills with other food, and the indexes of
+// its Prep Sessions the Plan has none alike of; and before the Delivery, the indexes of
+// its freezer splits the Plan has none alike of, and whether it changes the Plan's
+// freezer splits at all.
+type PlanProposalView struct {
 	domain.PlanProposal
-	Kept            map[int64]domain.Portion
-	RecipeDrafts    []recipes.ProposalRecipeDraft
-	Changed         []domain.Slot
-	ChangedSessions []int
-	ChangedSplits   []int
-	SplitsChanged   bool
+	UnslottedPortionByID       map[int64]domain.Portion
+	RecipeDrafts               []recipes.ProposalRecipeDraft
+	ChangedSlots               []domain.Slot
+	ChangedPrepSessionIndexes  []int
+	ChangedFreezerSplitIndexes []int
+	ChangesFreezerSplits       bool
 }
 
-// Planning is how planning a Cycle stands: its pending Plan Proposal, its Plan (what its
-// approved Plan Proposals leave in place, with the last one's summary, Targets and soft
-// misses), each nil when it has none, the id of its planning Run going, 0 when none is,
-// whether one is going or a Plan Proposal is pending for any Cycle, its latest planning
-// Run when that failed, with its Trace, and with a Plan Proposal pending or a Plan, the
-// Cycle's Planning Notes, newest first.
-type Planning struct {
-	Proposal, Plan *Proposal
-	Going          int64
-	Busy           bool
-	Failed         *runs.Run
-	Notes          []string
+// CyclePlanning is how planning a Cycle stands: its pending Plan Proposal, its Plan (what
+// its approved Plan Proposals leave in place, with the last one's summary, Targets and
+// soft misses), each nil when it has none, the id of its planning Run going, 0 when none
+// is, whether one is going or a Plan Proposal is pending for any Cycle, its latest
+// planning Run when that failed, with its Trace, and with a Plan Proposal pending or a
+// Plan, the Cycle's Planning Notes, newest first. The Plan is a PlanProposalView, the
+// last approved one's with the Plan in place of its own, because the Cycle page shows a
+// Plan with the same day table, summary, Targets and soft misses as a Plan Proposal.
+type CyclePlanning struct {
+	PendingProposal, Plan *PlanProposalView
+	GoingRunID            int64
+	AnyCycleBusy          bool
+	FailedRun             *runs.Run
+	Notes                 []string
 }
 
 // PlanningOf is how planning the signed-in User's Cycle `c` stands at `now`, its days in
 // `now`'s zone: its Plan as far as `c` lasts, Until the next Cycle's Delivery arrives.
-func (s *Service) PlanningOf(ctx context.Context, c domain.Cycle, now time.Time) (Planning, error) {
+func (s *Service) PlanningOf(ctx context.Context, c domain.Cycle, now time.Time) (CyclePlanning, error) {
 	zone := now.Location()
-	id := c.ID
-	var p Planning
+	cycleID := c.ID
+	var p CyclePlanning
 	var pending *domain.PlanProposal
 	var recipeDrafts []recipes.ProposalRecipeDraft
 	var own, earlier []domain.PlanProposal
@@ -131,33 +134,33 @@ func (s *Service) PlanningOf(ctx context.Context, c domain.Cycle, now time.Time)
 		return p, err
 	}
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
-		if p.Going, err = goingRun(ctx, tx, id); err != nil {
+		if p.GoingRunID, err = goingRunID(ctx, tx, cycleID); err != nil {
 			return err
 		}
-		if p.Busy, err = planningBusy(ctx, tx, 0); err != nil {
+		if p.AnyCycleBusy, err = planningBusy(ctx, tx, 0); err != nil {
 			return err
 		}
-		if last, err = loadLastRun(ctx, tx, id, zone); err != nil {
+		if last, err = loadLastRun(ctx, tx, cycleID, zone); err != nil {
 			return err
 		}
 		r, err := loadResolver(ctx, tx)
 		if err != nil {
 			return err
 		}
-		if pending, recipeDrafts, err = loadPending(ctx, tx, id, r, l, zone); err != nil {
+		if pending, recipeDrafts, err = loadPendingProposal(ctx, tx, cycleID, r, l, zone); err != nil {
 			return err
 		}
-		if own, err = loadPlanOf(ctx, tx, id, r, zone); err != nil || (pending == nil && len(own) == 0) {
+		if own, err = loadApprovedProposalsOf(ctx, tx, cycleID, r, zone); err != nil || (pending == nil && len(own) == 0) {
 			return err
 		}
 		first := pending
 		if len(own) > 0 {
 			first = &own[0]
 		}
-		if earlier, err = loadApproved(ctx, tx, first.FirstSlot.On.AddDate(0, 0, -7), r, zone); err != nil {
+		if earlier, err = loadApprovedProposals(ctx, tx, first.FirstSlot.On.AddDate(0, 0, -7), r, zone); err != nil {
 			return err
 		}
-		if p.Notes, err = loadNotes(ctx, tx, id); err != nil {
+		if p.Notes, err = loadNotes(ctx, tx, cycleID); err != nil {
 			return err
 		}
 		portions, err = ledger.LoadPortions(ctx, tx)
@@ -171,7 +174,7 @@ func (s *Service) PlanningOf(ctx context.Context, c domain.Cycle, now time.Time)
 		if err != nil {
 			return p, err
 		}
-		p.Failed = &run
+		p.FailedRun = &run
 	}
 	if pending == nil && len(own) == 0 {
 		return p, nil
@@ -188,18 +191,18 @@ func (s *Service) PlanningOf(ctx context.Context, c domain.Cycle, now time.Time)
 	// in Slots.
 	named := slices.Concat(portions, plan.PlannedPortions(), before.PlannedPortions())
 	if pending != nil {
-		p.Proposal = &Proposal{PlanProposal: *pending, Kept: keptOf(pending.Plan.UnslottedPortions, named), RecipeDrafts: recipeDrafts}
+		p.PendingProposal = &PlanProposalView{PlanProposal: *pending, UnslottedPortionByID: unslottedPortionByID(pending.Plan.UnslottedPortions, named), RecipeDrafts: recipeDrafts}
 		if len(own) > 0 {
-			p.Proposal.Changed, p.Proposal.ChangedSessions = pending.Plan.Changes(plan, pending.FirstSlot, named)
+			p.PendingProposal.ChangedSlots, p.PendingProposal.ChangedPrepSessionIndexes = pending.Plan.Changes(plan, pending.FirstSlot, named)
 			// Approved now, would it set the splits the Delivery is put away by?
 			if c.Delivery.SetsSplits(now) {
-				p.Proposal.ChangedSplits, p.Proposal.SplitsChanged = pending.Plan.SplitChanges(plan)
+				p.PendingProposal.ChangedFreezerSplitIndexes, p.PendingProposal.ChangesFreezerSplits = pending.Plan.SplitChanges(plan)
 			}
 		}
 	}
 	if len(own) > 0 {
 		first := own[0].FirstSlot
-		proposal := &Proposal{PlanProposal: own[len(own)-1], Kept: keptOf(plan.UnslottedPortions, named)}
+		proposal := &PlanProposalView{PlanProposal: own[len(own)-1], UnslottedPortionByID: unslottedPortionByID(plan.UnslottedPortions, named)}
 		proposal.Plan = plan
 		planned := plan.SlotNutrition(named)
 		_, proposal.Verdict.Days = domain.PlanDays(before.SlotNutrition(named), planned, first, lastDay(planned, first.On))
@@ -218,7 +221,7 @@ func (s *Service) RecipeDraft(ctx context.Context, id int64) (rec domain.Recipe,
 	}
 	var stored []storedRecipeDraft
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		proposalID, err := pendingID(ctx, tx)
+		proposalID, err := pendingProposalID(ctx, tx)
 		if err != nil {
 			return err
 		}
@@ -235,11 +238,11 @@ func (s *Service) RecipeDraft(ctx context.Context, id int64) (rec domain.Recipe,
 	if i < 0 {
 		return rec, 0, ErrNoProposal
 	}
-	known, err := s.ingredients.List(ctx)
+	ingredients, err := s.ingredients.List(ctx)
 	if err != nil {
 		return rec, 0, err
 	}
-	d, err := recipes.ReadStoredProposalRecipeDraft(l, known, id, stored[i].doc)
+	d, err := recipes.ReadStoredProposalRecipeDraft(l, ingredients, id, stored[i].doc)
 	return d.Recipe, cycleID, err
 }
 
@@ -255,11 +258,12 @@ func lastDay(planned []domain.SlotNutrition, first time.Time) time.Time {
 	return last
 }
 
-// keptOf are the Portions of `portions` that `kept` puts in Slots, by id.
-func keptOf(kept []domain.UnslottedPortion, portions []domain.Portion) map[int64]domain.Portion {
+// unslottedPortionByID are the Portions of `portions` that `unslotted` puts in Slots,
+// by id.
+func unslottedPortionByID(unslotted []domain.UnslottedPortion, portions []domain.Portion) map[int64]domain.Portion {
 	out := map[int64]domain.Portion{}
 	for _, portion := range portions {
-		if slices.ContainsFunc(kept, func(k domain.UnslottedPortion) bool { return k.PortionID == portion.ID }) {
+		if slices.ContainsFunc(unslotted, func(k domain.UnslottedPortion) bool { return k.PortionID == portion.ID }) {
 			out[portion.ID] = portion
 		}
 	}
