@@ -40,7 +40,7 @@ type Day struct {
 	Slots domain.DaySlots
 	Times domain.SlotTimesByDay
 	// Filled are Slots.First, then each of Slots.Later, as the Plan fills them.
-	Filled []planning.Filled
+	Filled []planning.FilledSlot
 	// Beat is when the scheduler last brought the kitchen up to now; Beaten is false
 	// until it first has.
 	Beat   time.Time
@@ -118,17 +118,17 @@ func (s *Service) assumed(ctx context.Context, now time.Time) (a Assumed, err er
 // PutAway is where a Delivery's lines go, and, once it has arrived, what the kitchen
 // holds: a line's Stock Item holding nothing can't be moved.
 type PutAway struct {
-	planning.PutAway
+	planning.DeliveryPutAway
 	Kitchen kitchen.Contents
 }
 
 // PutAwayAt is the PutAway Today shows at `now`, nil while it shows none.
 func (s *Service) PutAwayAt(ctx context.Context, now time.Time) (*PutAway, error) {
-	p, err := s.planning.PutAwayAt(ctx, now)
+	p, err := s.planning.DeliveryPutAwayAt(ctx, now)
 	if err != nil || p == nil {
 		return nil, err
 	}
-	shown := &PutAway{PutAway: *p}
+	shown := &PutAway{DeliveryPutAway: *p}
 	if p.Arrived {
 		shown.Kitchen, err = s.kitchen.Contents(ctx, now)
 	}
@@ -140,7 +140,7 @@ func (s *Service) PutAwayAt(ctx context.Context, now time.Time) (*PutAway, error
 type Reminder struct {
 	CycleID  int64
 	Next     bool
-	Standing planning.Standing
+	Standing planning.PlanningStatus
 }
 
 // Offer is what Today offers about opening a Cycle.
@@ -188,7 +188,7 @@ func (s *Service) At(ctx context.Context, now time.Time) (Day, error) {
 	if err != nil {
 		return Day{}, err
 	}
-	current, upcoming, err := s.planning.Now(ctx, now)
+	current, upcoming, err := s.planning.OpenCycles(ctx, now)
 	if err != nil {
 		return Day{}, err
 	}
@@ -211,14 +211,14 @@ func (s *Service) At(ctx context.Context, now time.Time) (Day, error) {
 	if d.PutAway, err = s.PutAwayAt(ctx, now); err != nil {
 		return Day{}, err
 	}
-	if d.Filled, d.Thaws, err = s.planning.PlanAt(ctx, now, append([]domain.Slot{d.Slots.First}, d.Slots.Later...)); err != nil {
+	if d.Filled, d.Thaws, err = s.planning.FilledSlotsAt(ctx, now, append([]domain.Slot{d.Slots.First}, d.Slots.Later...)); err != nil {
 		return Day{}, err
 	}
 	for _, c := range []*domain.Cycle{current, upcoming} {
 		if c == nil {
 			continue
 		}
-		st, err := s.planning.StandingOf(ctx, c.ID)
+		st, err := s.planning.PlanningStatusOf(ctx, c.ID)
 		if err != nil {
 			return Day{}, err
 		}

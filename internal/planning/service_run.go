@@ -104,7 +104,7 @@ func (s *Service) end(ctx context.Context, tx pgx.Tx, id int64, why cause) (stop
 // Plan, ErrNothingLeft when all its Slots have passed, and ErrBusy while another planning
 // Run is going or a Plan Proposal is pending.
 func (s *Service) StartPlanning(ctx context.Context, id int64, now time.Time) (int64, error) {
-	c, err := s.Find(ctx, id, now)
+	c, err := s.FindOpen(ctx, id, now)
 	if err != nil {
 		return 0, err
 	}
@@ -196,7 +196,7 @@ func (s *Service) start(ctx context.Context, c domain.Cycle, from domain.Slot, n
 // failed: after any other, planning goes through the Kitchen Check.
 func (s *Service) PlanAgain(ctx context.Context, id int64, note string, now time.Time) (int64, error) {
 	note = strings.TrimSpace(note)
-	c, err := s.Find(ctx, id, now)
+	c, err := s.FindOpen(ctx, id, now)
 	if err != nil {
 		return 0, err
 	}
@@ -231,7 +231,7 @@ func (s *Service) AskForChanges(ctx context.Context, id int64, note string, now 
 	if note == "" {
 		return 0, ErrNoNote
 	}
-	c, err := s.Find(ctx, id, now)
+	c, err := s.FindOpen(ctx, id, now)
 	if err != nil {
 		return 0, err
 	}

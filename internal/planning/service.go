@@ -49,37 +49,37 @@ func New(pool *pgxpool.Pool, c clock.Clock, engine *runs.Engine, prof *profile.S
 	return &Service{pool: pool, clock: c, runs: engine, profile: prof, ingredients: ings, checks: cmp.Or(checks, DefaultChecks)}
 }
 
-// Now is the signed-in User's `current` and `upcoming` Cycles at `now`, each nil when
-// they have none.
-func (s *Service) Now(ctx context.Context, now time.Time) (current, upcoming *domain.Cycle, err error) {
+// OpenCycles is the signed-in User's `current` and `upcoming` Cycles at `now`, each nil
+// when they have none.
+func (s *Service) OpenCycles(ctx context.Context, now time.Time) (current, upcoming *domain.Cycle, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		current, upcoming, err = loadNow(ctx, tx, now)
+		current, upcoming, err = loadOpenCycles(ctx, tx, now)
 		return err
 	})
 	return current, upcoming, err
 }
 
-// Standing is how planning a Cycle stands, as Today names it.
-type Standing string
+// PlanningStatus is how planning a Cycle stands, as Today names it.
+type PlanningStatus string
 
 const (
 	// Unplanned is a Cycle without a Plan, nothing pending or going for it, and its
 	// latest planning Run, if any, not failed: waiting to be planned.
-	Unplanned Standing = "unplanned"
+	Unplanned PlanningStatus = "unplanned"
 	// BeingPlanned is a Cycle with a planning Run going.
-	BeingPlanned Standing = "being planned"
+	BeingPlanned PlanningStatus = "being planned"
 	// ProposalWaiting is a Cycle with a Plan Proposal pending.
-	ProposalWaiting Standing = "proposal waiting"
+	ProposalWaiting PlanningStatus = "proposal waiting"
 	// PlanningFailed is a Cycle without a Plan whose latest planning Run failed.
-	PlanningFailed Standing = "failed"
+	PlanningFailed PlanningStatus = "failed"
 	// Planned is a Cycle with a Plan, and nothing pending or going for it.
-	Planned Standing = "planned"
+	Planned PlanningStatus = "planned"
 )
 
-// standing is how planning a Cycle stands with a Plan Proposal `pending`, a planning Run
-// `going`, a Plan, or its latest planning Run `failed`, as each says: the first of these
-// that holds, in that order, or Unplanned when none does.
-func standing(pending, going, planned, failed bool) Standing {
+// planningStatus is how planning a Cycle stands with a Plan Proposal `pending`, a
+// planning Run `going`, a Plan, or its latest planning Run `failed`, as each says: the
+// first of these that holds, in that order, or Unplanned when none does.
+func planningStatus(pending, going, planned, failed bool) PlanningStatus {
 	switch {
 	case pending:
 		return ProposalWaiting
@@ -93,29 +93,30 @@ func standing(pending, going, planned, failed bool) Standing {
 	return Unplanned
 }
 
-// Standing is how planning stands, as the Cycle page tags it and Today names it.
-func (p Planning) Standing() Standing {
-	return standing(p.Proposal != nil, p.Going != 0, p.Plan != nil, p.Failed != nil)
+// PlanningStatus is how planning stands, as the Cycle page tags it and Today names it.
+func (p Planning) PlanningStatus() PlanningStatus {
+	return planningStatus(p.Proposal != nil, p.Going != 0, p.Plan != nil, p.Failed != nil)
 }
 
-// StandingOf is how planning the signed-in User's Cycle `id` stands.
-func (s *Service) StandingOf(ctx context.Context, id int64) (st Standing, err error) {
+// PlanningStatusOf is how planning the signed-in User's Cycle `id` stands.
+func (s *Service) PlanningStatusOf(ctx context.Context, id int64) (st PlanningStatus, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		pending, going, planned, failed, err := loadStanding(ctx, tx, id)
-		st = standing(pending, going, planned, failed)
+		pending, going, planned, failed, err := loadPlanningStatus(ctx, tx, id)
+		st = planningStatus(pending, going, planned, failed)
 		return err
 	})
 	return st, err
 }
 
-// Refusal is why the signed-in User can't open a Cycle at `now`, ErrNoTargets or
+// RefusalToOpen is why the signed-in User can't open a Cycle at `now`, ErrNoTargets or
 // ErrUpcoming, or nil when they can.
-func (s *Service) Refusal(ctx context.Context, now time.Time) error {
-	return db.AsUser(ctx, s.pool, func(tx pgx.Tx) error { return refusal(ctx, tx, now) })
+func (s *Service) RefusalToOpen(ctx context.Context, now time.Time) error {
+	return db.AsUser(ctx, s.pool, func(tx pgx.Tx) error { return refusalToOpen(ctx, tx, now) })
 }
 
-// refusal is why the signed-in User can't open a Cycle at `now`, read in `tx`, or nil.
-func refusal(ctx context.Context, tx pgx.Tx, now time.Time) error {
+// refusalToOpen is why the signed-in User can't open a Cycle at `now`, read in `tx`,
+// or nil.
+func refusalToOpen(ctx context.Context, tx pgx.Tx, now time.Time) error {
 	targets, err := profile.LoadTargets(ctx, tx)
 	if err != nil {
 		return err
@@ -123,7 +124,7 @@ func refusal(ctx context.Context, tx pgx.Tx, now time.Time) error {
 	if !targets.Saved() {
 		return ErrNoTargets
 	}
-	_, upcoming, err := loadNow(ctx, tx, now)
+	_, upcoming, err := loadOpenCycles(ctx, tx, now)
 	if err != nil {
 		return err
 	}
@@ -144,7 +145,7 @@ func (s *Service) Open(ctx context.Context, l domain.Language, typed map[string]
 		if err := lockPlanning(ctx, tx); err != nil {
 			return err
 		}
-		if err := refusal(ctx, tx, now); err != nil || len(problems) > 0 {
+		if err := refusalToOpen(ctx, tx, now); err != nil || len(problems) > 0 {
 			return err
 		}
 		id, err = saveCycle(ctx, tx, c)
@@ -182,9 +183,9 @@ func (s *Service) Drop(ctx context.Context, id int64, now time.Time) error {
 	return nil
 }
 
-// Find is the signed-in User's Cycle `id` while it is upcoming or current at `now`; once
-// it has closed, or when they have none, it is ErrNoCycle.
-func (s *Service) Find(ctx context.Context, id int64, now time.Time) (c domain.Cycle, err error) {
+// FindOpen is the signed-in User's Cycle `id` while it is upcoming or current at `now`;
+// once it has closed, or when they have none, it is ErrNoCycle.
+func (s *Service) FindOpen(ctx context.Context, id int64, now time.Time) (c domain.Cycle, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
 		c, err = findOpen(ctx, tx, id, now)
 		return err
@@ -194,7 +195,7 @@ func (s *Service) Find(ctx context.Context, id int64, now time.Time) (c domain.C
 
 // findOpen is the Cycle `id` while it is upcoming or current at `now`, else ErrNoCycle.
 func findOpen(ctx context.Context, tx pgx.Tx, id int64, now time.Time) (domain.Cycle, error) {
-	current, upcoming, err := loadNow(ctx, tx, now)
+	current, upcoming, err := loadOpenCycles(ctx, tx, now)
 	for _, open := range []*domain.Cycle{current, upcoming} {
 		if open != nil && open.ID == id {
 			return *open, err
@@ -203,9 +204,9 @@ func findOpen(ctx context.Context, tx pgx.Tx, id int64, now time.Time) (domain.C
 	return domain.Cycle{}, cmp.Or(err, ErrNoCycle)
 }
 
-// Upcoming is the signed-in User's Cycle `id` while it is upcoming at `now`; otherwise it
-// is ErrNoCycle.
-func (s *Service) Upcoming(ctx context.Context, id int64, now time.Time) (c domain.Cycle, err error) {
+// FindUpcoming is the signed-in User's Cycle `id` while it is upcoming at `now`;
+// otherwise it is ErrNoCycle.
+func (s *Service) FindUpcoming(ctx context.Context, id int64, now time.Time) (c domain.Cycle, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
 		c, err = findUpcoming(ctx, tx, id, now)
 		return err
@@ -215,7 +216,7 @@ func (s *Service) Upcoming(ctx context.Context, id int64, now time.Time) (c doma
 
 // findUpcoming is the Cycle `id` while it is upcoming at `now`, and ErrNoCycle otherwise.
 func findUpcoming(ctx context.Context, tx pgx.Tx, id int64, now time.Time) (domain.Cycle, error) {
-	_, upcoming, err := loadNow(ctx, tx, now)
+	_, upcoming, err := loadOpenCycles(ctx, tx, now)
 	if err != nil {
 		return domain.Cycle{}, err
 	}

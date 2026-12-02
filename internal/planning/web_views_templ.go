@@ -289,7 +289,7 @@ func planningTag(p Planning) templ.Component {
 			templ_7745c5c3_Var9 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		switch p.Standing() {
+		switch p.PlanningStatus() {
 		case ProposalWaiting:
 			var templ_7745c5c3_Var10 string
 			templ_7745c5c3_Var10, templ_7745c5c3_Err = templ.JoinStringErrs(" ")

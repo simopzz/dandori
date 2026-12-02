@@ -25,9 +25,9 @@ func lockPlanning(ctx context.Context, q db.Querier) error {
 	return err
 }
 
-// loadNow reads the signed-in User's `current` and `upcoming` Cycles at `now`, each nil
-// when they have none, as loadCycles has them.
-func loadNow(ctx context.Context, q db.Querier, now time.Time) (current, upcoming *domain.Cycle, err error) {
+// loadOpenCycles reads the signed-in User's `current` and `upcoming` Cycles at `now`,
+// each nil when they have none, as loadCycles has them.
+func loadOpenCycles(ctx context.Context, q db.Querier, now time.Time) (current, upcoming *domain.Cycle, err error) {
 	cycles, err := loadCycles(ctx, q, now.Location())
 	if err != nil {
 		return nil, nil, err
@@ -499,10 +499,10 @@ func loadPlan(ctx context.Context, q db.Querier, id int64, r resolver, zone *tim
 	return plan, nil
 }
 
-// loadStanding is what how planning the signed-in User's Cycle `id` stands is read from,
-// by its planning Runs and their Plan Proposals: whether one is `pending`, one `going`,
-// one approved so it is `planned`, and whether the latest `failed`.
-func loadStanding(ctx context.Context, q db.Querier, id int64) (pending, going, planned, failed bool, err error) {
+// loadPlanningStatus reads what the planning status of the signed-in User's Cycle `id`
+// comes from, in its planning Runs and their Plan Proposals: whether one is `pending`,
+// one `going`, one approved so it is `planned`, and whether the latest `failed`.
+func loadPlanningStatus(ctx context.Context, q db.Querier, id int64) (pending, going, planned, failed bool, err error) {
 	err = q.QueryRow(ctx, `
 		SELECT coalesce(bool_or(pp.status = $2), false), coalesce(bool_or(r.status = $3), false),
 			coalesce(bool_or(pp.status = $4), false), coalesce((array_agg(r.status ORDER BY r.id DESC))[1] = $5, false)
@@ -533,11 +533,11 @@ func pendingProposal(ctx context.Context, q db.Querier, id int64, zone *time.Loc
 	return cycleID, first, err
 }
 
-// Prepares reports whether a Plan Proposal of the signed-in User's, whatever its status,
-// prepares the Recipe `id`, which its Prep Sessions keep. The recipes feature, which this
-// one depends on, reads it, and app wires it.
-func Prepares(ctx context.Context, q db.Querier, id int64) (prepared bool, err error) {
-	err = q.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM prep_session WHERE recipe_id = $1)`, id).Scan(&prepared)
+// PlanProposalPrepares reports whether a Plan Proposal of the signed-in User's, whatever
+// its status, prepares the Recipe `recipeID`, which its Prep Sessions keep. The recipes
+// feature, which this one depends on, reads it, and app wires it.
+func PlanProposalPrepares(ctx context.Context, q db.Querier, recipeID int64) (prepared bool, err error) {
+	err = q.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM prep_session WHERE recipe_id = $1)`, recipeID).Scan(&prepared)
 	return prepared, err
 }
 
@@ -549,14 +549,14 @@ func HasCycle(ctx context.Context, q db.Querier) (bool, error) {
 	return exists, err
 }
 
-// UsesIngredient reports whether a Plan Proposal of the signed-in User's, whatever its
-// status, uses the Ingredient `id`, which its Prep Sessions and freezer splits keep, or a
-// fixed Grocery List buys it. The ingredients feature, which this one depends on, reads
+// CycleUses reports whether a Plan Proposal of the signed-in User's, whatever its status,
+// uses the Ingredient `ingredientID`, which its Prep Sessions and freezer splits keep, or
+// a fixed Grocery List buys it. The ingredients feature, which this one depends on, reads
 // it, and app wires it.
-func UsesIngredient(ctx context.Context, q db.Querier, id int64) (used bool, err error) {
+func CycleUses(ctx context.Context, q db.Querier, ingredientID int64) (used bool, err error) {
 	err = q.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM prep_session WHERE ingredient_id = $1)
 		OR EXISTS (SELECT 1 FROM freezer_split WHERE ingredient_id = $1)
-		OR EXISTS (SELECT 1 FROM grocery_line WHERE ingredient_id = $1)`, id).Scan(&used)
+		OR EXISTS (SELECT 1 FROM grocery_line WHERE ingredient_id = $1)`, ingredientID).Scan(&used)
 	return used, err
 }
 

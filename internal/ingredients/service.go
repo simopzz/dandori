@@ -71,26 +71,26 @@ var ErrNoIngredient = errors.New("the User has no such Ingredient")
 // depends on this one, reads it, and app wires it.
 type RecipesUsing func(ctx context.Context, q db.Querier, id int64) (first string, others int, err error)
 
-// UsesIngredient reports whether a Plan or a Plan Proposal of the signed-in User's uses
-// the Ingredient id. The planning feature, which depends on this one, reads it, and app
-// wires it.
-type UsesIngredient func(ctx context.Context, q db.Querier, id int64) (bool, error)
+// CycleUses reports whether a Plan or a Plan Proposal of the signed-in User's uses the
+// Ingredient `ingredientID`. The planning feature, which depends on this one, reads it,
+// and app wires it.
+type CycleUses func(ctx context.Context, q db.Querier, ingredientID int64) (bool, error)
 
 // Service is the signed-in User's Ingredients.
 type Service struct {
-	pool           *pgxpool.Pool
-	recipesUsing   RecipesUsing
-	usesIngredient UsesIngredient
+	pool         *pgxpool.Pool
+	recipesUsing RecipesUsing
+	cycleUses    CycleUses
 }
 
 // New creates the Service.
-func New(pool *pgxpool.Pool, recipesUsing RecipesUsing, usesIngredient UsesIngredient) *Service {
-	return &Service{pool: pool, recipesUsing: recipesUsing, usesIngredient: usesIngredient}
+func New(pool *pgxpool.Pool, recipesUsing RecipesUsing, cycleUses CycleUses) *Service {
+	return &Service{pool: pool, recipesUsing: recipesUsing, cycleUses: cycleUses}
 }
 
 // notInPlan is ErrInPlan if a Plan or a Plan Proposal uses the Ingredient `id`.
 func (s *Service) notInPlan(ctx context.Context, q db.Querier, id int64) error {
-	planned, err := s.usesIngredient(ctx, q, id)
+	planned, err := s.cycleUses(ctx, q, id)
 	if err == nil && planned {
 		return ErrInPlan
 	}

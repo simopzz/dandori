@@ -127,7 +127,7 @@ func (h Handlers) ShowCycle(w http.ResponseWriter, r *http.Request) {
 // current and an upcoming Cycle, it links the two.
 func (h Handlers) cycle(w http.ResponseWriter, r *http.Request, status int, id int64, refusal error) {
 	ctx, now := r.Context(), h.Clock.Now()
-	current, upcoming, err := h.Service.Now(ctx, now)
+	current, upcoming, err := h.Service.OpenCycles(ctx, now)
 	if err != nil {
 		httpx.ServerError(w, r, h.Log, "load the User's Cycles", err)
 		return
@@ -311,7 +311,7 @@ func (h Handlers) check(w http.ResponseWriter, r *http.Request, status int, refu
 		return
 	}
 	ctx, now := r.Context(), h.Clock.Now()
-	c, err := h.Service.Find(ctx, id, now)
+	c, err := h.Service.FindOpen(ctx, id, now)
 	if errors.Is(err, ErrNoCycle) {
 		http.NotFound(w, r)
 		return
@@ -352,7 +352,7 @@ func (h Handlers) Plan(w http.ResponseWriter, r *http.Request) {
 // would be.
 func (h Handlers) ShowOpen(w http.ResponseWriter, r *http.Request) {
 	now := h.Clock.Now()
-	refusal := h.Service.Refusal(r.Context(), now)
+	refusal := h.Service.RefusalToOpen(r.Context(), now)
 	if refusal != nil && !errors.Is(refusal, ErrUpcoming) && !errors.Is(refusal, ErrNoTargets) {
 		httpx.ServerError(w, r, h.Log, "check the User can open a Cycle", refusal)
 		return
@@ -368,7 +368,7 @@ func (h Handlers) ShowOpen(w http.ResponseWriter, r *http.Request) {
 // linkUpcoming gives `f` the upcoming Cycle at `now`, while it refuses opening for it.
 func (h Handlers) linkUpcoming(ctx context.Context, now time.Time, f *OpenForm) (err error) {
 	if errors.Is(f.Refusal, ErrUpcoming) {
-		_, f.Upcoming, err = h.Service.Now(ctx, now)
+		_, f.Upcoming, err = h.Service.OpenCycles(ctx, now)
 	}
 	return err
 }
@@ -422,7 +422,7 @@ func (h Handlers) showDrop(w http.ResponseWriter, r *http.Request, sheet bool) {
 		return
 	}
 	now := h.Clock.Now()
-	c, err := h.Service.Upcoming(r.Context(), id, now)
+	c, err := h.Service.FindUpcoming(r.Context(), id, now)
 	if errors.Is(err, ErrNoCycle) {
 		http.NotFound(w, r)
 		return
@@ -478,7 +478,7 @@ func (h Handlers) ShowGroceryList(w http.ResponseWriter, r *http.Request) {
 // Cycle redirects to the Cycle page.
 func (h Handlers) groceryList(w http.ResponseWriter, r *http.Request, status int, id int64, refusal error) {
 	ctx, now := r.Context(), h.Clock.Now()
-	c, err := h.Service.Find(ctx, id, now)
+	c, err := h.Service.FindOpen(ctx, id, now)
 	if errors.Is(err, ErrNoCycle) {
 		http.Redirect(w, r, "/plan", http.StatusSeeOther)
 		return

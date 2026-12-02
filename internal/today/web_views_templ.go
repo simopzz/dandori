@@ -1135,7 +1135,7 @@ func startPreparing(now time.Time, d Day) templ.Component {
 		ctx = templ.ClearChildren(ctx)
 		var starting []templ.Component
 		for _, f := range d.Filled {
-			for _, ps := range f.Sessions {
+			for _, ps := range f.PrepSessions {
 				if ps.Preparing(now, d.Times) {
 					starting = append(starting, startLine(f.Slot, ps.PrepSession))
 				}
@@ -1250,7 +1250,7 @@ func startLine(s domain.Slot, ps domain.PrepSession) templ.Component {
 // their Ingredients, each with where it is taken from, and a link to each Recipe. A Slot
 // with such a Prep Session and no Portion takes the Prep Session's name; a Slot with
 // neither is its kind and time.
-func slotRow(f planning.Filled, times domain.SlotTimesByDay) templ.Component {
+func slotRow(f planning.FilledSlot, times domain.SlotTimesByDay) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -1272,9 +1272,9 @@ func slotRow(f planning.Filled, times domain.SlotTimesByDay) templ.Component {
 		}
 		ctx = templ.ClearChildren(ctx)
 		when := web.Time(ctx, f.Slot.At(times))
-		cooked := recipesOf(f.Sessions)
+		cooked := recipesOf(f.PrepSessions)
 		if len(cooked) > 0 {
-			title, from := f.Name, source(ctx, f)
+			title, from := f.PortionName, source(ctx, f)
 			if title == "" {
 				title, from = cooked[0].Name(), ""
 			}
@@ -1338,8 +1338,8 @@ func slotRow(f planning.Filled, times domain.SlotTimesByDay) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-		} else if f.Name != "" {
-			templ_7745c5c3_Err = web.SlotRow(f.Slot.Kind, when, f.Name, false, "", nil, source(ctx, f)).Render(ctx, templ_7745c5c3_Buffer)
+		} else if f.PortionName != "" {
+			templ_7745c5c3_Err = web.SlotRow(f.Slot.Kind, when, f.PortionName, false, "", nil, source(ctx, f)).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1467,35 +1467,35 @@ func placesText(locations []domain.StorageLocation) templ.Component {
 }
 
 // recipesOf are those of `sessions` preparing a Recipe, the one starting earliest first.
-func recipesOf(sessions []planning.Session) []planning.Session {
-	var out []planning.Session
+func recipesOf(sessions []planning.TodayPrepSession) []planning.TodayPrepSession {
+	var out []planning.TodayPrepSession
 	for _, ps := range sessions {
 		if ps.Recipe != nil {
 			out = append(out, ps)
 		}
 	}
-	slices.SortStableFunc(out, func(a, b planning.Session) int { return b.Recipe.TotalMinutes - a.Recipe.TotalMinutes })
+	slices.SortStableFunc(out, func(a, b planning.TodayPrepSession) int { return b.Recipe.TotalMinutes - a.Recipe.TotalMinutes })
 	return out
 }
 
 // source says where `f`'s Portion comes from: not in the kitchen when the kitchen doesn't
 // hold it, already in it, cooked then or set out at its Slot, or from an earlier Slot of
 // its day, or an earlier day, and where it is kept.
-func source(ctx context.Context, f planning.Filled) string {
+func source(ctx context.Context, f planning.FilledSlot) string {
 	switch {
-	case f.Missing:
+	case f.NotInKitchen:
 		return web.T(ctx, msgNotInTheKitchen)
-	case f.From == nil:
+	case f.PortionPrepSession == nil:
 		return web.T(ctx, msgInTheKitchen)
-	case f.From.Slot.Equal(f.Slot) && f.From.Recipe != nil:
+	case f.PortionPrepSession.Slot.Equal(f.Slot) && f.PortionPrepSession.Recipe != nil:
 		return web.T(ctx, msgCookedThen)
-	case f.From.Slot.Equal(f.Slot):
-		ri := f.From.Ingredients()[0] // one without a Recipe sets out its one Ingredient
+	case f.PortionPrepSession.Slot.Equal(f.Slot):
+		ri := f.PortionPrepSession.Ingredients()[0] // one without a Recipe sets out its one Ingredient
 		return web.Tf(ctx, msgSetOut, web.Quantity(ctx, ri.Quantity, ri.Ingredient.Unit), ri.Ingredient.Name)
-	case f.From.Slot.On.Equal(f.Slot.On):
-		return web.Tf(ctx, msgFromEarlier, web.T(ctx, web.SlotKindNames[f.From.Slot.Kind]), web.T(ctx, web.InLocations[f.Location]))
+	case f.PortionPrepSession.Slot.On.Equal(f.Slot.On):
+		return web.Tf(ctx, msgFromEarlier, web.T(ctx, web.SlotKindNames[f.PortionPrepSession.Slot.Kind]), web.T(ctx, web.InLocations[f.StorageLocation]))
 	}
-	return web.Tf(ctx, msgFromEarlier, web.ShortDate(ctx, f.From.Slot.On), web.T(ctx, web.InLocations[f.Location]))
+	return web.Tf(ctx, msgFromEarlier, web.ShortDate(ctx, f.PortionPrepSession.Slot.On), web.T(ctx, web.InLocations[f.StorageLocation]))
 }
 
 // sectionAfter is the number of a Section after the first Slot's and each of the numbered

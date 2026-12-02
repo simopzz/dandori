@@ -66,12 +66,12 @@ func groceryLinesOf(known []domain.Ingredient, fixed map[int64]domain.Quantity) 
 	return lines
 }
 
-// PortionSlots is the time of the Slot after `now` each Portion the signed-in User's
-// kitchen may hold fills, by its id, in the approved Plans of their Cycles: the earliest,
-// for one filling more than one (domain.Plan.NextSlotByPortionID). The kitchen feature,
-// which this one depends on, reads it in its own transaction, and app wires it: a read,
-// made only of store reads.
-func PortionSlots(ctx context.Context, q db.Querier, now time.Time) (map[int64]time.Time, error) {
+// NextSlotTimeByPortionID is the time of the Slot after `now` each Portion the signed-in
+// User's kitchen may hold fills, by its id, in the approved Plans of their Cycles: the
+// earliest, for one filling more than one (domain.Plan.NextSlotByPortionID). The kitchen
+// feature, which this one depends on, reads it in its own transaction, and app wires it:
+// a read, made only of store reads.
+func NextSlotTimeByPortionID(ctx context.Context, q db.Querier, now time.Time) (map[int64]time.Time, error) {
 	t, err := loadTimeline(ctx, q, now)
 	if err != nil || len(t.cycles) == 0 {
 		return nil, err

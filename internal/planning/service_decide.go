@@ -88,7 +88,7 @@ func (s *Service) Reject(ctx context.Context, id int64, note string, now time.Ti
 	if err != nil {
 		return 0, err
 	}
-	c, err := s.Find(ctx, cycleID, now)
+	c, err := s.FindOpen(ctx, cycleID, now)
 	if err != nil {
 		return 0, err
 	}
