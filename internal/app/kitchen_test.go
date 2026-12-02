@@ -86,7 +86,7 @@ func TestABeatFailingForOneUserStillBringsTheOthersUpToNow(t *testing.T) {
 // Running the step again for the moment a beat brought the kitchen to changes nothing: a
 // page opened then, which runs it first, writes nothing to the kitchen and shows the beat
 // as it was.
-func TestTheStepRunAgainForTheSameMomentChangesNothing(t *testing.T) {
+func TestBringingTheKitchenUpToNowTwiceForTheSameMomentChangesNothing(t *testing.T) {
 	s := apptest.NewScenario(t)
 	s.Invite("ada@example.com")
 	s.SignsIn("ada@example.com")

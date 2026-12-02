@@ -455,7 +455,7 @@ func TestBrowserSavesAnApplianceWithItsNoteInPlace(t *testing.T) {
 // A finger's target is at least 44px tall: a Kitchen row's Count and Move, and a line of
 // a Run's Trace that opens.
 func TestBrowserTargetsAreAtLeast44pxTall(t *testing.T) {
-	s := draftedLasagne(t)
+	s := kitchenWithLasagneRecipeDraft(t)
 	run := s.Page().Path
 	s.Counts("rice", "", "700", "")
 	b := s.Browser(t)

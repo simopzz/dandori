@@ -448,7 +448,7 @@ func TestRemovingARowKeepsTheRestAsTyped(t *testing.T) {
 // A Recipe Draft's row is removed as a Recipe form's is, a new Ingredient's values moving
 // up with its row.
 func TestRemovingARecipeDraftsRowKeepsTheRestAsTyped(t *testing.T) {
-	s := draftedLasagne(t)
+	s := kitchenWithLasagneRecipeDraft(t)
 	s.Follows("Recipe Draft")
 	form := apptest.Form(t, s.Page().Body, "recipe-form")
 	form.Values.Set("ing_quantity_1", "300")

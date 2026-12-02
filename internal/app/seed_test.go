@@ -26,7 +26,7 @@ func TestTheDevSeedGivesAKitchenReadyToPlan(t *testing.T) {
 	s.Sees("Overnight oats")
 
 	s.Model.Script(fakellm.Hang())
-	s.OpensCycle(monday)
+	s.OpensCycle(twoDays)
 	s.StartsPlanning()
 	if path := s.Page().Path; !strings.HasPrefix(path, "/runs/") {
 		t.Errorf("planning landed on %s, want the planning Run's page", path)

@@ -7,10 +7,11 @@ import (
 	"github.com/simopzz/dandori/internal/apptest"
 )
 
-// frozeRice approves friday as approvesFriday does, and moves 600 g of the pantry's rice
-// to the freezer on Thursday morning: of the 375 g Friday's lunch needs, the pantry holds
-// 200 g, so 175 g is thawed on Thursday evening, with the lasagne filling the snack.
-func frozeRice(t *testing.T) *apptest.Scenario {
+// kitchenWithFrozenRice is ada's kitchen with friday approved as approvesFriday does, and
+// 600 g of the pantry's rice moved to the freezer on Thursday morning: of the 375 g
+// Friday's lunch needs, the pantry holds 200 g, so 175 g is thawed on Thursday evening,
+// with the lasagne filling the snack.
+func kitchenWithFrozenRice(t *testing.T) *apptest.Scenario {
 	t.Helper()
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesFriday(t, s)
@@ -22,7 +23,7 @@ func frozeRice(t *testing.T) *apptest.Scenario {
 // After the previous day's dinner, the Kitchen page shows the frozen food the next day
 // needs in the fridge, each with its Movement saying thawed.
 func TestTheEveningBeforeThawsIntoTheFridge(t *testing.T) {
-	s := frozeRice(t)
+	s := kitchenWithFrozenRice(t)
 	s.At("Thu 19:59")
 	s.Open("/kitchen")
 	s.Sees("Freezer lasagne × 3")
@@ -45,7 +46,7 @@ func TestTheEveningBeforeThawsIntoTheFridge(t *testing.T) {
 // worked out on the kitchen as it holds now, and once dinner has passed, those made. With
 // no Plan for the day after, it lists none.
 func TestTodayListsTonightsThaws(t *testing.T) {
-	s := frozeRice(t)
+	s := kitchenWithFrozenRice(t)
 	const tonight = "Out of the freezer tonight rice 175 g for lunch tomorrow lasagne for snack tomorrow"
 	s.Open("/")
 	s.Sees(tonight)
@@ -64,9 +65,9 @@ func TestTheLastEveningThawsForTheUpcomingCycle(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesFriday(t, s)
 	s.At("Thu 20:00")
-	approves(t, s, func(req agent.Request) map[string]any {
+	approvesPlanProposal(t, s, func(t *testing.T, req agent.Request) map[string]any {
 		return map[string]any{
-			"prep_sessions": yogurtAt(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-07", "2026-11-08"}, "2026-11-07 lunch"),
+			"prep_sessions": yogurtSetOut(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-07", "2026-11-08"}, "2026-11-07 lunch"),
 			"kept":          []map[string]any{{"portion_id": idIn(t, req, `Portion (\d+): lasagne`), "on": "2026-11-07", "kind": "lunch"}},
 		}
 	}, func() { s.OpensCycle(afterFriday); s.PlansCycle() })

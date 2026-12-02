@@ -31,14 +31,15 @@ func misoSalmon() map[string]any {
 	}
 }
 
-// draftedDinner is fridayDraft with Friday's dinner a Portion of the Recipe Draft `id`,
-// prepared then, the Rice bowl yielding only lunch and the frozen Portion.
-func draftedDinner(t *testing.T, req agent.Request, id int64) map[string]any {
+// fridayDinnerDraftPlan is fridayDraftPlan with Friday's dinner a Portion of the Recipe
+// Draft `recipeDraftID`, prepared then, the Rice bowl yielding only lunch and the
+// frozen Portion.
+func fridayDinnerDraftPlan(t *testing.T, req agent.Request, recipeDraftID int64) map[string]any {
 	t.Helper()
-	d := fridayDraft(t, req)
+	d := fridayDraftPlan(t, req)
 	sessions, ok := d["prep_sessions"].([]map[string]any)
 	if !ok { // not Fatalf: this runs in the Run's goroutine
-		t.Errorf("fridayDraft has no Prep Sessions to add the dinner to: %v", d)
+		t.Errorf("fridayDraftPlan has no Prep Sessions to add the dinner to: %v", d)
 		return d
 	}
 	sessions[1]["portions"] = []map[string]any{
@@ -46,7 +47,7 @@ func draftedDinner(t *testing.T, req agent.Request, id int64) map[string]any {
 		{"location": "freezer"},
 	}
 	d["prep_sessions"] = append(sessions, map[string]any{
-		"on": "2026-11-06", "kind": "dinner", "recipe_id": id, "size": 1, "portions": []map[string]any{
+		"on": "2026-11-06", "kind": "dinner", "recipe_id": recipeDraftID, "size": 1, "portions": []map[string]any{
 			{"location": "fridge", "eat_on": "2026-11-06", "eat_kind": "dinner"},
 		},
 	})
@@ -59,7 +60,9 @@ func plansMisoSalmon(t *testing.T, s *apptest.Scenario) {
 	t.Helper()
 	s.Model.Script(
 		fakellm.CallTool("draft_recipe", misoSalmon()),
-		fakellm.Then(func(req agent.Request) fakellm.Step { return fakellm.CallTool("check_plan", draftedDinner(t, req, -1)) }),
+		fakellm.Then(func(req agent.Request) fakellm.Step {
+			return fakellm.CallTool("check_plan", fridayDinnerDraftPlan(t, req, -1))
+		}),
 		fakellm.CallTool("submit_plan", map[string]any{"draft_id": 1}),
 		fakellm.Reply("Miso salmon for Friday's dinner."),
 	)
@@ -161,7 +164,9 @@ func TestDraftRecipeProblemsGoBackToTheModel(t *testing.T) {
 		fakellm.CallTool("draft_recipe", taken),
 		fakellm.CallTool("draft_recipe", misoSalmon()),
 		fakellm.CallTool("draft_recipe", smaller),
-		fakellm.Then(func(req agent.Request) fakellm.Step { return fakellm.CallTool("check_plan", draftedDinner(t, req, -1)) }),
+		fakellm.Then(func(req agent.Request) fakellm.Step {
+			return fakellm.CallTool("check_plan", fridayDinnerDraftPlan(t, req, -1))
+		}),
 		fakellm.CallTool("submit_plan", map[string]any{"draft_id": 1}),
 		fakellm.Reply("Miso salmon for Friday's dinner."),
 	)
@@ -268,7 +273,7 @@ func TestApprovingAcceptsRecipeDraftsSharingANewIngredient(t *testing.T) {
 		fakellm.CallTool("draft_recipe", misoSalmon()),
 		fakellm.CallTool("draft_recipe", soup),
 		fakellm.Then(func(req agent.Request) fakellm.Step {
-			d := draftedDinner(t, req, -1)
+			d := fridayDinnerDraftPlan(t, req, -1)
 			sessions, _ := d["prep_sessions"].([]map[string]any)
 			d["prep_sessions"] = append(sessions, map[string]any{
 				"on": "2026-11-06", "kind": "dinner", "recipe_id": -2, "size": 1, "portions": []map[string]any{{"location": "freezer"}},
@@ -297,7 +302,7 @@ func TestARecipeDraftsPortionEatenLaterSaysWhereItIsKept(t *testing.T) {
 	s.Model.Script(
 		fakellm.CallTool("draft_recipe", misoSalmon()),
 		fakellm.Then(func(req agent.Request) fakellm.Step {
-			d := draftedDinner(t, req, -1)
+			d := fridayDinnerDraftPlan(t, req, -1)
 			sessions, _ := d["prep_sessions"].([]map[string]any)
 			sessions[1]["portions"] = []map[string]any{ // the Rice bowl's third Portion: Saturday's lunch, not the freezer
 				{"location": "fridge", "eat_on": "2026-11-06", "eat_kind": "lunch"},

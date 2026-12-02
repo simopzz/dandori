@@ -12,9 +12,9 @@ import (
 // lasagnaSheets is a known Ingredient a slip away from the parsed "lasagne sheets".
 var lasagnaSheets = apptest.Ingredient{Name: "lasagna sheets", Unit: "g", Usual: "pantry", Kcal: "360", Protein: "13", Carbs: "72", Fat: "1.5"}
 
-// draftedLasagneWith is a User who has `ings` and a Recipe Draft of submittedLasagne,
-// open on its form.
-func draftedLasagneWith(t *testing.T, ings ...apptest.Ingredient) *apptest.Scenario {
+// kitchenWithLasagneRecipeDraftOf is a kitchen holding `ings`, with a Recipe Draft of
+// submittedLasagne, open on its form.
+func kitchenWithLasagneRecipeDraftOf(t *testing.T, ings ...apptest.Ingredient) *apptest.Scenario {
 	t.Helper()
 	s := kitchenWith(t, ings...)
 	s.Model.Script(fakellm.CallTool("submit_recipe", submittedLasagne()), fakellm.Reply("Done."))
@@ -26,7 +26,7 @@ func draftedLasagneWith(t *testing.T, ings ...apptest.Ingredient) *apptest.Scena
 // A parsed name close to a known Ingredient's suggests it. Ignoring the suggestion keeps
 // the new Ingredient, which accepting adds beside the known one.
 func TestIgnoringASuggestionKeepsTheNewIngredient(t *testing.T) {
-	s := draftedLasagneWith(t, rice, lasagnaSheets)
+	s := kitchenWithLasagneRecipeDraftOf(t, rice, lasagnaSheets)
 	draftHolds(t, s, map[string]string{"ing_name_1": "lasagne sheets"})
 	s.Sees("Did you mean lasagna sheets? Use lasagna sheets")
 
@@ -41,7 +41,7 @@ func TestIgnoringASuggestionKeepsTheNewIngredient(t *testing.T) {
 // Accepting a suggestion in the known Ingredient's own unit uses it, quantity kept, and
 // leaves its values as they were. It works in place with htmx and as a plain post.
 func TestAcceptingASuggestionInTheSameUnitUsesTheKnownIngredient(t *testing.T) {
-	s := draftedLasagneWith(t, rice, lasagnaSheets)
+	s := kitchenWithLasagneRecipeDraftOf(t, rice, lasagnaSheets)
 	form := apptest.Form(t, s.Page().Body, "recipe-form")
 
 	row := s.HTMXGet(t, "/recipes/ingredient-row?ing_pick_1=lasagna+sheets&ing_name_1=lasagne+sheets&ing_quantity_1=250&ing_unit_1=g&ing_new_1=true")
@@ -84,7 +84,7 @@ func TestAcceptingASuggestionInTheSameUnitUsesTheKnownIngredient(t *testing.T) {
 func TestAcceptingASuggestionInAnotherUnitAsksForTheQuantity(t *testing.T) {
 	sheets := lasagnaSheets
 	sheets.Unit = "piece"
-	s := draftedLasagneWith(t, rice, sheets)
+	s := kitchenWithLasagneRecipeDraftOf(t, rice, sheets)
 	form := apptest.Form(t, s.Page().Body, "recipe-form")
 
 	row := s.HTMXGet(t, "/recipes/ingredient-row?ing_pick_1=lasagna+sheets&ing_name_1=lasagne+sheets&ing_quantity_1=250&ing_unit_1=g&ing_new_1=true")
@@ -111,7 +111,7 @@ func TestAcceptingASuggestionInAnotherUnitAsksForTheQuantity(t *testing.T) {
 // whether the form was opened before or after: in the same unit as it is, in another with
 // its quantity asked for again.
 func TestARecipeDraftUsesAnIngredientAddedSince(t *testing.T) {
-	s := draftedLasagneWith(t, rice)
+	s := kitchenWithLasagneRecipeDraftOf(t, rice)
 	draft := s.Page().Path
 	before := apptest.Form(t, s.Page().Body, "recipe-form")
 	s.Open("/ingredients")
@@ -145,7 +145,7 @@ func TestARecipeDraftUsesAnIngredientAddedSince(t *testing.T) {
 // A row whose known Ingredient the User has since deleted asks for its values like a new
 // one, whether the form was opened before or after.
 func TestARecipeDraftAsksForAnIngredientDeletedSince(t *testing.T) {
-	s := draftedLasagneWith(t, rice)
+	s := kitchenWithLasagneRecipeDraftOf(t, rice)
 	draft := s.Page().Path
 	before := apptest.Form(t, s.Page().Body, "recipe-form")
 	s.Open("/ingredients")

@@ -127,8 +127,9 @@ func TestTheTimesOfDaySectionAnswersHTMXWithItself(t *testing.T) {
 	}
 }
 
-// usual are the default times of day, with lunch at `lunchAt` and dinner at `dinnerAt`.
-func usual(lunchAt, dinnerAt string) apptest.TimesOfDay {
+// timesOfDay are times of day with lunch at `lunchAt` and dinner at `dinnerAt`, and
+// breakfast and the snack at their defaults.
+func timesOfDay(lunchAt, dinnerAt string) apptest.TimesOfDay {
 	return apptest.TimesOfDay{Breakfast: "8:00", Lunch: lunchAt, Snack: "17:00", Dinner: dinnerAt}
 }
 
@@ -139,14 +140,14 @@ func TestLunchMovedLaterAfterItHappenedStaysPassed(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesFriday(t, s)
 	s.At("Thu 20:00")
-	approves(t, s, func(req agent.Request) map[string]any {
-		return map[string]any{"prep_sessions": yogurtAt(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-07", "2026-11-08"})}
+	approvesPlanProposal(t, s, func(t *testing.T, req agent.Request) map[string]any {
+		return map[string]any{"prep_sessions": yogurtSetOut(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-07", "2026-11-08"})}
 	}, func() { s.OpensCycle(afterFriday); s.PlansCycle() })
 	s.At("Fri 13:05")
 	s.Open("/kitchen")
 	s.Sees("rice 425 g")
 	s.Open("/profile")
-	s.SavesTimesOfDay(usual("13:30", "20:00"))
+	s.SavesTimesOfDay(timesOfDay("13:30", "20:00"))
 
 	s.At("Fri 13:35")
 	s.Open("/kitchen")
@@ -168,10 +169,10 @@ func TestLunchMovedLaterAfterItHappenedStaysPassed(t *testing.T) {
 // Dinner moved later after tonight's thaw runs no second thaw, and Today still lists what
 // it thawed.
 func TestDinnerMovedLaterAfterTheThawStaysPassed(t *testing.T) {
-	s := frozeRice(t)
+	s := kitchenWithFrozenRice(t)
 	s.At("Thu 20:05")
 	s.Open("/profile")
-	s.SavesTimesOfDay(usual("13:00", "21:00"))
+	s.SavesTimesOfDay(timesOfDay("13:00", "21:00"))
 
 	s.At("Thu 21:05")
 	s.Open("/kitchen")

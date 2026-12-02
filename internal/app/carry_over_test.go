@@ -28,7 +28,7 @@ func TestPlanningTheUpcomingCycleIsToldWhatCarriesOver(t *testing.T) {
 	s.Model.Script(fakellm.Hang())
 	s.OpensCycle(afterFriday)
 	s.StartsPlanning()
-	told(t, s, []string{
+	lastPromptHolds(t, s, []string{
 		"What the kitchen will hold at breakfast on Sat 7 Nov, the first Slot to plan",
 		"- 425 g rice (Ingredient 1), pantry",
 	}, "800 g rice", "don't put them in Slots")
@@ -43,13 +43,13 @@ func TestPlanningTheUpcomingCycleIsToldWhatCarriesOver(t *testing.T) {
 // The upcoming Cycle's Plan puts the forecast carry-over in Slots before it is prepared:
 // planned on Thursday, Saturday's dinner eats the Rice bowl Friday's lunch freezes, which
 // Friday evening thaws, and the Plan shows it there.
-func TestTheUpcomingPlanPutsAPortionNotYetPreparedInASlot(t *testing.T) {
+func TestTheUpcomingPlanPutsAPlannedPortionInASlot(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesFriday(t, s)
 	s.At("Thu 20:00")
-	approves(t, s, func(req agent.Request) map[string]any {
+	approvesPlanProposal(t, s, func(t *testing.T, req agent.Request) map[string]any {
 		return map[string]any{
-			"prep_sessions": yogurtAt(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-07", "2026-11-08"}, "2026-11-07 dinner"),
+			"prep_sessions": yogurtSetOut(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-07", "2026-11-08"}, "2026-11-07 dinner"),
 			"kept":          []map[string]any{{"portion_id": idIn(t, req, `Portion (-\d+): Rice bowl, freezer`), "on": "2026-11-07", "kind": "dinner"}},
 		}
 	}, func() { s.OpensCycle(afterFriday); s.PlansCycle() })

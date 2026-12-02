@@ -9,8 +9,6 @@ import (
 
 	"github.com/mxschmitt/playwright-go"
 
-	"github.com/simopzz/dandori/internal/agent"
-	"github.com/simopzz/dandori/internal/agent/fakellm"
 	"github.com/simopzz/dandori/internal/apptest"
 )
 
@@ -672,7 +670,7 @@ func TestTheUnitOfAnIngredientOnlyAFixedGroceryListBuysIsFixed(t *testing.T) {
 	s.Open("/plan")
 	s.Submits("approve")
 	s.At("Thu 20:00")
-	plansSunday(t, s, 1.5)
+	scriptsPlanProposal(t, s, sundayDraftPlan(1.5), "Oiled rice for Sunday.")
 	s.OpensCycle(sunday)
 	s.PlansCycle()
 	s.Follows("Plan Proposal")
@@ -740,11 +738,7 @@ func TestTheUnitOfAnIngredientAPlanUsesIsFixedInItalian(t *testing.T) {
 	s.Open("/profile")
 	s.ChangesLanguage("Italiano")
 	stockKitchen(s)
-	s.Model.Script(
-		fakellm.Then(func(req agent.Request) fakellm.Step { return fakellm.CallTool("check_plan", fridayDraft(t, req)) }),
-		fakellm.CallTool("submit_plan", map[string]any{"draft_id": 1}),
-		fakellm.Reply("Riso per venerdì."),
-	)
+	scriptsPlanProposal(t, s, fridayDraftPlan, "Riso per venerdì.")
 	s.OpensCycle(apptest.Cycle{Delivery: "05/11/2026", From: "18:00", To: "20:00", Ends: "06/11/2026"}) // friday, as Italian is written
 	s.PlansCycle()
 	s.Settle()

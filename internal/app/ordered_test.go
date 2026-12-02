@@ -26,7 +26,7 @@ func TestMarkingTheDeliveryOrderedFixesTheGroceryList(t *testing.T) {
 	s.DoesNotSee("Tentative")
 	s.Sees("01 To buy rice (25 g) yogurt (250 g) 02 Check you still have olive oil")
 
-	plansSunday(t, s, 1.25)
+	scriptsPlanProposal(t, s, sundayDraftPlan(1.25), "Oiled rice for Sunday.")
 	s.Open("/plan/cycles/2")
 	s.Sees("Delivery Sat, Nov 7, 6:00 pm to 8:00 pm Ordered")
 	s.AsksForChanges("Smaller Portions.")
@@ -56,7 +56,7 @@ func TestMarkingOrderedIsRefusedUntilThePlanIsDecided(t *testing.T) {
 		says   string
 	}{
 		{"a Plan Proposal pending", func(t *testing.T, s *apptest.Scenario) {
-			plansSunday(t, s, 1.25)
+			scriptsPlanProposal(t, s, sundayDraftPlan(1.25), "Oiled rice for Sunday.")
 			s.AsksForChanges("Smaller Portions.")
 			s.Settle()
 		}, "Decide on the Cycle's Plan Proposal first: approving it would change the list."},
@@ -98,7 +98,7 @@ func TestUndoingOrderedMakesTheDeliveryTentativeAgain(t *testing.T) {
 	s.DoesNotSee("Drop the Cycle")
 	refusedWith(t, s.PostForm(t, "/plan/cycles/2/drop", nil), "The Cycle's Delivery is marked ordered: undo that on its Grocery List to drop the Cycle.")
 
-	plansSunday(t, s, 1.25)
+	scriptsPlanProposal(t, s, sundayDraftPlan(1.25), "Oiled rice for Sunday.")
 	s.Open("/plan/cycles/2")
 	s.AsksForChanges("Smaller Portions.")
 	s.Settle()
@@ -125,7 +125,7 @@ func TestTodayRemindsOfOrderingTheNextDelivery(t *testing.T) {
 	s.Follows("Order the next Delivery")
 	s.IsAt("/plan/cycles/2/grocery-list")
 
-	plansSunday(t, s, 1.25)
+	scriptsPlanProposal(t, s, sundayDraftPlan(1.25), "Oiled rice for Sunday.")
 	s.Open("/plan/cycles/2")
 	s.AsksForChanges("Smaller Portions.")
 	s.Settle()
@@ -196,20 +196,22 @@ func TestAReplanAfterOrderingMakesDoWithWhatWasOrdered(t *testing.T) {
 	s.Submits("mark-ordered")
 
 	s.Model.Script(
-		fakellm.Then(func(req agent.Request) fakellm.Step { return fakellm.CallTool("check_plan", sundayDraft(t, req, 1.5)) }),
+		fakellm.Then(func(req agent.Request) fakellm.Step {
+			return fakellm.CallTool("check_plan", sundayDraftPlan(1.5)(t, req))
+		}),
 		fakellm.Reply("More rice."),
 	)
 	s.Open("/plan/cycles/2")
 	s.AsksForChanges("Bigger Portions.")
 	s.Settle()
-	told(t, s, []string{
+	lastPromptHolds(t, s, []string{
 		"Stock Items:\n- 425 g rice (Ingredient",
 		"Its Delivery is ordered, so it brings only these, put away where they go, besides the Stock Items above:\n- 250 g yogurt (Ingredient",
 	})
 	s.Open(s.Page().Path)
 	s.Sees("Draft 1 breaks these hard rules: - more-than-held: Oiled rice at lunch on Sun 8 Nov needs 450 g rice, and the kitchen will hold only 425 g")
 
-	plansSunday(t, s, 1.25)
+	scriptsPlanProposal(t, s, sundayDraftPlan(1.25), "Oiled rice for Sunday.")
 	s.Open("/plan/cycles/2")
 	s.Submits("plan-again")
 	s.Settle()

@@ -14,10 +14,6 @@ import (
 // before friday ends: the Slots of Friday before noon stay with friday.
 var saturday = apptest.Cycle{Delivery: "11/06/2026", From: "10am", To: "12pm", Ends: "11/07/2026"}
 
-// monday is a Cycle whose Delivery comes on Monday 2 November between 6 and 8 pm, the
-// clock's first day, ending on Wednesday 4, before friday's Delivery.
-var monday = apptest.Cycle{Delivery: "11/02/2026", From: "6pm", To: "8pm", Ends: "11/04/2026"}
-
 // With a current and an upcoming Cycle, the Cycle page opens on the current one, its
 // pending Plan Proposal at the top, with the upcoming one a link away, tagged with how
 // planning it stands. Dropping the upcoming one leaves the current one's pending
@@ -74,7 +70,7 @@ func TestTheUpcomingCyclesLinkSaysHowPlanningItStands(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			s := plannerWithKitchen(t, "ada@example.com")
-			s.OpensCycle(monday)
+			s.OpensCycle(twoDays)
 			s.At("Mon 20:00")
 			c.plans(t, s)
 			s.Open("/plan")
@@ -175,7 +171,7 @@ func TestTheDeliveryDaysEarlierSlotsStayWithTheClosingCycle(t *testing.T) {
 
 // A Cycle whose Delivery arrives with no Plan becomes current anyway, and is planned as
 // current, from its first Slot not yet prepared.
-func TestACycleArrivingWithNoPlanBecomesCurrentAndCanBePlanned(t *testing.T) {
+func TestACycleWhoseDeliveryArrivesWithNoPlanBecomesCurrentAndCanBePlanned(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	s.OpensCycle(thursday)
 	s.At("Fri 15:00")
@@ -187,7 +183,7 @@ func TestACycleArrivingWithNoPlanBecomesCurrentAndCanBePlanned(t *testing.T) {
 	s.Follows("Plan the Cycle")
 	s.StartsPlanning()
 	s.Sees("Planning a Cycle Going")
-	promptHolds(t, s, "Plan every Slot from snack on Fri 6 Nov on.", "Today is Friday 6 November 2026.")
+	firstPromptHolds(t, s, "Plan every Slot from snack on Fri 6 Nov on.", "Today is Friday 6 November 2026.")
 }
 
 // Through a browser: with a current and an upcoming Cycle, the Cycle page opens on the
