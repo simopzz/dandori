@@ -18,37 +18,37 @@ import (
 // Delivery's lines go, tonight's thaws, what Dandori assumed since the User last looked,
 // what to do next about planning, where the Plan will show and what planning needs (no
 // Plan yet), and how up to date it is.
-templ page(now time.Time, d Day) {
+templ page(now time.Time, d DayView) {
 	@web.Layout(web.T(ctx, msgTodayTitle), web.TodayTab) {
 		@web.PageHeader("今日", web.T(ctx, msgToday), now)
-		if d.Due != nil {
-			@deliveryDue(d.Due)
+		if d.DeliveryDueCycle != nil {
+			@deliveryDue(d.DeliveryDueCycle)
 		}
 		@startPreparing(now, d)
 		@web.Section(1, firstText(ctx, now, d)) {
 			@web.Rows() {
-				@slotRow(d.Filled[0], d.Times)
+				@slotRow(d.FilledSlots[0], d.SlotTimes)
 			}
 		}
 		if len(d.Slots.Later) > 0 {
 			@web.Disclosure(web.T(ctx, msgLaterToday), false) {
 				@web.Rows() {
-					for _, f := range d.Filled[1:] {
-						@slotRow(f, d.Times)
+					for _, f := range d.FilledSlots[1:] {
+						@slotRow(f, d.SlotTimes)
 					}
 				}
 			}
 		}
-		if d.PutAway != nil {
-			@putAway(d.PutAway)
+		if d.DeliveryPutAway != nil {
+			@deliveryPutAway(d.DeliveryPutAway)
 		}
 		if len(d.Thaws) > 0 {
 			@thaws(d)
 		}
-		if len(d.Assumed.Days) > 0 {
+		if len(d.AssumedMovements.Days) > 0 {
 			@assumedList(d)
 		}
-		if d.PutAway != nil || len(d.Assumed.Days) > 0 {
+		if d.DeliveryPutAway != nil || len(d.AssumedMovements.Days) > 0 {
 			@kitchen.StockItemSheets()
 		}
 		@reminders(d)
@@ -64,7 +64,7 @@ templ page(now time.Time, d Day) {
 				}
 			}
 		</div>
-		@kitchen.BroughtUpTo(now, d.Beat, d.Beaten)
+		@kitchen.BroughtUpTo(now, d.KitchenBroughtUpTo, d.KitchenEverBroughtUp)
 	}
 }
 
@@ -90,20 +90,20 @@ templ deliveryDue(c *domain.Cycle) {
 // Ledger refreshes.
 const putAwayID = "put-away"
 
-// putAway is Today's put-away list, listed again after each write to the Kitchen Ledger.
-// The sheets its Counts and moves open are the page's, outside it so a swap leaves an
-// open one be.
-templ putAway(p *PutAway) {
+// deliveryPutAway is Today's put-away list, listed again after each write to the Kitchen
+// Ledger. The sheets its Counts and moves open are the page's, outside it so a swap
+// leaves an open one be.
+templ deliveryPutAway(p *DeliveryPutAway) {
 	<div id={ putAwayID } hx-get="/today/put-away" hx-trigger={ kitchen.MovementSaved + " from:body" }>
-		@putAwayList(p)
+		@deliveryPutAwayList(p)
 	</div>
 }
 
-// putAwayList is where each line of `p`'s Delivery goes, a freezer split as two, each
-// with the Count and move of its Stock Item, which land back on Today: unavailable until
-// the Delivery arrives, and a move while the Stock Item holds nothing. With no `p`, it
-// is nothing.
-templ putAwayList(p *PutAway) {
+// deliveryPutAwayList is where each line of `p`'s Delivery goes, a freezer split as two,
+// each with the Count and move of its Stock Item, which land back on Today: unavailable
+// until the Delivery arrives, and a move while the Stock Item holds nothing. With no `p`,
+// it is nothing.
+templ deliveryPutAwayList(p *DeliveryPutAway) {
 	if p != nil {
 		@web.Section(2, web.T(ctx, msgPutAway)) {
 			if !p.Arrived {
@@ -127,8 +127,8 @@ templ putAwayList(p *PutAway) {
 // thaws are what tonight takes out of the freezer, a row each: what, how much of a Stock
 // Item, and the Slot tomorrow it is for. It numbers its section after the
 // put-away list's.
-templ thaws(d Day) {
-	@web.Section(sectionAfter(d.PutAway != nil), web.T(ctx, msgThawTonight)) {
+templ thaws(d DayView) {
+	@web.Section(sectionAfter(d.DeliveryPutAway != nil), web.T(ctx, msgThawTonight)) {
 		@web.Rows() {
 			for _, t := range d.Thaws {
 				@web.Row() {
@@ -148,20 +148,20 @@ templ thaws(d Day) {
 // the icon of the page it links to: how planning the current Cycle and the next stand,
 // ordering the next Delivery from its Grocery List, then opening a Cycle, the first or
 // the next, or setting the Targets first.
-templ reminders(d Day) {
-	if len(d.Reminders) > 0 || d.OrderNext != 0 || d.Offer != NoOffer {
+templ reminders(d DayView) {
+	if len(d.PlanningReminders) > 0 || d.CycleToOrderID != 0 || d.OpenCycleOffer != NoOffer {
 		<div class="section">
 			@web.Rows() {
-				for _, r := range d.Reminders {
-					@standingRow(r)
+				for _, r := range d.PlanningReminders {
+					@planningReminderRow(r)
 				}
-				if d.OrderNext != 0 {
+				if d.CycleToOrderID != 0 {
 					@web.Row() {
 						@web.Icon("list")
-						<a class="row-title" href={ templ.SafeURL(fmt.Sprintf("/plan/cycles/%d/grocery-list", d.OrderNext)) }>{ web.T(ctx, msgOrderingNext) }</a>
+						<a class="row-title" href={ templ.SafeURL(fmt.Sprintf("/plan/cycles/%d/grocery-list", d.CycleToOrderID)) }>{ web.T(ctx, msgOrderingUpcoming) }</a>
 					}
 				}
-				if o, ok := offers[d.Offer]; ok {
+				if o, ok := offers[d.OpenCycleOffer]; ok {
 					@web.Row() {
 						@web.Icon(o.icon)
 						<a class="row-title" href={ templ.SafeURL(o.href) }>{ web.T(ctx, o.text) }</a>
@@ -172,20 +172,20 @@ templ reminders(d Day) {
 	}
 }
 
-// standingRow says how planning `r`'s Cycle stands, linking to its Cycle page, straight
-// to the Plan Proposal when one is waiting. A failed one is urgent: the seal, not the
-// Plan page's icon, and an accent Tag.
-templ standingRow(r Reminder) {
-	{{ says, failed := standings[r.Standing], r.Standing == planning.PlanningFailed }}
+// planningReminderRow says how planning `r`'s Cycle stands, linking to its Cycle page,
+// straight to the Plan Proposal when one is waiting. A failed one is urgent: the seal,
+// not the Plan page's icon, and an accent Tag.
+templ planningReminderRow(r PlanningReminder) {
+	{{ says, failed := planningStatusMessages[r.PlanningStatus], r.PlanningStatus == planning.PlanningFailed }}
 	@web.Row() {
 		if failed {
 			@web.Seal()
 		} else {
 			@web.Icon("calendar")
 		}
-		<a class="row-title" href={ standingURL(r) }>
-			if r.Next {
-				{ web.T(ctx, says.next) }
+		<a class="row-title" href={ planningReminderURL(r) }>
+			if r.Upcoming {
+				{ web.T(ctx, says.upcoming) }
 			} else {
 				{ web.T(ctx, says.current) }
 			}
@@ -198,10 +198,11 @@ templ standingRow(r Reminder) {
 	}
 }
 
-// standingURL is the Cycle page of `r`'s Cycle, at its Plan Proposal when one is waiting.
-func standingURL(r Reminder) templ.SafeURL {
+// planningReminderURL is the Cycle page of `r`'s Cycle, at its Plan Proposal when one
+// is waiting.
+func planningReminderURL(r PlanningReminder) templ.SafeURL {
 	url := fmt.Sprintf("/plan/cycles/%d", r.CycleID)
-	if r.Standing == planning.ProposalWaiting {
+	if r.PlanningStatus == planning.ProposalWaiting {
 		url += "#" + planning.ProposalSectionID
 	}
 	return templ.SafeURL(url)
@@ -209,9 +210,9 @@ func standingURL(r Reminder) templ.SafeURL {
 
 // firstText says which Slot is now, or next, and its time of day, as Data: tomorrow's,
 // once the day's last is past.
-func firstText(ctx context.Context, now time.Time, d Day) string {
+func firstText(ctx context.Context, now time.Time, d DayView) string {
 	first := d.Slots.First
-	kind, at := web.T(ctx, web.SlotKindNames[first.Kind]), web.Data(web.TimeOfDay(ctx, first.TimeOfDay(d.Times)))
+	kind, at := web.T(ctx, web.SlotKindNames[first.Kind]), web.Data(web.TimeOfDay(ctx, first.TimeOfDay(d.SlotTimes)))
 	switch {
 	case d.Slots.FirstHasStarted:
 		return web.Tf(ctx, msgNowAt, kind, at)
@@ -225,11 +226,11 @@ func firstText(ctx context.Context, now time.Time, d Day) string {
 // startPreparing is a line for each Prep Session of a Recipe whose start time has come
 // and whose Slot's time hasn't, at the top of Today, whichever Slot is next: nothing when
 // none is.
-templ startPreparing(now time.Time, d Day) {
+templ startPreparing(now time.Time, d DayView) {
 	{{ var starting []templ.Component }}
-	for _, f := range d.Filled {
+	for _, f := range d.FilledSlots {
 		for _, ps := range f.PrepSessions {
-			if ps.Preparing(now, d.Times) {
+			if ps.Preparing(now, d.SlotTimes) {
 				{{ starting = append(starting, startLine(f.Slot, ps.PrepSession)) }}
 			}
 		}
@@ -261,9 +262,9 @@ templ startLine(s domain.Slot, ps domain.PrepSession) {
 // neither is its kind and time.
 templ slotRow(f planning.FilledSlot, times domain.SlotTimesByDay) {
 	{{ when := web.Time(ctx, f.Slot.At(times)) }}
-	{{ cooked := recipesOf(f.PrepSessions) }}
+	{{ cooked := recipePrepSessions(f.PrepSessions) }}
 	if len(cooked) > 0 {
-		{{ title, from := f.PortionName, source(ctx, f) }}
+		{{ title, from := f.PortionName, portionSourceText(ctx, f) }}
 		if title == "" {
 			{{ title, from = cooked[0].Name(), "" }}
 		}
@@ -271,14 +272,14 @@ templ slotRow(f planning.FilledSlot, times domain.SlotTimesByDay) {
 		@web.FoldRow(web.SlotLine(f.Slot.Kind, when, title, false, "", nil, from, web.Tf(ctx, msgStartAt, web.Time(ctx, start)))) {
 			for _, ps := range cooked {
 				@web.RowsHead(ps.Name())
-				@web.IngredientRowsWith(ps.Ingredients(), places(ps.TakesFrom))
+				@web.IngredientRowsWith(ps.Ingredients(), takenFromLocations(ps.TakesFrom))
 				@web.TextLink(templ.Attributes{"href": fmt.Sprintf("/recipes/%d", ps.Recipe.ID)}) {
 					{ web.T(ctx, msgRecipeSteps) }
 				}
 			}
 		}
 	} else if f.PortionName != "" {
-		@web.SlotRow(f.Slot.Kind, when, f.PortionName, false, "", nil, source(ctx, f))
+		@web.SlotRow(f.Slot.Kind, when, f.PortionName, false, "", nil, portionSourceText(ctx, f))
 	} else {
 		@web.Row() {
 			<span class="row-title">{ web.T(ctx, web.SlotKindNames[f.Slot.Kind]) }</span>
@@ -287,22 +288,22 @@ templ slotRow(f planning.FilledSlot, times domain.SlotTimesByDay) {
 	}
 }
 
-// places is the Storage Locations each Ingredient is taken from by `from`, as a row's
-// details: "not in the kitchen" for one held nowhere, nothing for a Staple or once `from`
-// is nil, its Slot's time passed.
-func places(from map[int64][]domain.StorageLocation) func(domain.Ingredient) templ.Component {
+// takenFromLocations is the Storage Locations each Ingredient is taken from by `from`, as
+// a row's details: "not in the kitchen" for one held nowhere, nothing for a Staple or
+// once `from` is nil, its Slot's time passed.
+func takenFromLocations(from map[int64][]domain.StorageLocation) func(domain.Ingredient) templ.Component {
 	return func(ing domain.Ingredient) templ.Component {
 		locations, ok := from[ing.ID]
 		if !ok {
 			return nil
 		}
-		return placesText(locations)
+		return storageLocationsText(locations)
 	}
 }
 
-// placesText is the Storage Locations `locations`, in a sentence, or "not in the kitchen"
-// for none.
-templ placesText(locations []domain.StorageLocation) {
+// storageLocationsText is the Storage Locations `locations`, in a sentence, or "not in
+// the kitchen" for none.
+templ storageLocationsText(locations []domain.StorageLocation) {
 	if len(locations) == 0 {
 		{ web.T(ctx, msgNotInTheKitchen) }
 	} else {
@@ -314,8 +315,9 @@ templ placesText(locations []domain.StorageLocation) {
 	}
 }
 
-// recipesOf are those of `sessions` preparing a Recipe, the one starting earliest first.
-func recipesOf(sessions []planning.TodayPrepSession) []planning.TodayPrepSession {
+// recipePrepSessions are those of `sessions` preparing a Recipe, the one starting
+// earliest first.
+func recipePrepSessions(sessions []planning.TodayPrepSession) []planning.TodayPrepSession {
 	var out []planning.TodayPrepSession
 	for _, ps := range sessions {
 		if ps.Recipe != nil {
@@ -326,10 +328,10 @@ func recipesOf(sessions []planning.TodayPrepSession) []planning.TodayPrepSession
 	return out
 }
 
-// source says where `f`'s Portion comes from: not in the kitchen when the kitchen doesn't
-// hold it, already in it, cooked then or set out at its Slot, or from an earlier Slot of
-// its day, or an earlier day, and where it is kept.
-func source(ctx context.Context, f planning.FilledSlot) string {
+// portionSourceText says where `f`'s Portion comes from: not in the kitchen when the
+// kitchen doesn't hold it, already in it, cooked then or set out at its Slot, or from an
+// earlier Slot of its day, or an earlier day, and where it is kept.
+func portionSourceText(ctx context.Context, f planning.FilledSlot) string {
 	switch {
 	case f.NotInKitchen:
 		return web.T(ctx, msgNotInTheKitchen)
@@ -362,16 +364,16 @@ func sectionAfter(shown ...bool) int {
 // row per Slot summing up its Movements, and the evening's thaws in a row of their own,
 // each opening to its Movements, each a link to the Stock Item or Portion Lot it touched.
 // It numbers its section after the thaws'.
-templ assumedList(d Day) {
-	@web.Section(sectionAfter(d.PutAway != nil, len(d.Thaws) > 0), web.T(ctx, msgSinceYouLooked)) {
-		for _, day := range d.Assumed.Days {
+templ assumedList(d DayView) {
+	@web.Section(sectionAfter(d.DeliveryPutAway != nil, len(d.Thaws) > 0), web.T(ctx, msgSinceYouLooked)) {
+		for _, day := range d.AssumedMovements.Days {
 			@web.RowsHead(web.Date(ctx, day.On))
 			@web.Rows() {
 				for _, r := range day.Rows {
-					@web.FoldRow(web.SlotLine(r.Slot.Kind, web.Time(ctx, r.Slot.At(d.Times)), assumedTitle(ctx, d.Assumed, r), false, "", nil, forTomorrow(ctx, r))) {
+					@web.FoldRow(web.SlotLine(r.Slot.Kind, web.Time(ctx, r.Slot.At(d.SlotTimes)), assumedTitle(ctx, d.AssumedMovements, r), false, "", nil, forTomorrow(ctx, r))) {
 						@web.Rows() {
 							for _, m := range r.Movements {
-								@assumedMovement(d.Assumed, m)
+								@assumedMovement(d.AssumedMovements, m)
 							}
 						}
 					}
@@ -391,11 +393,11 @@ func forTomorrow(ctx context.Context, r domain.AssumedMovementsAtSlot) string {
 
 // assumedMovement is `m`, a Movement `a` lists: what it touched, a link to its Movements,
 // how much, its cause and where it left it.
-templ assumedMovement(a Assumed, m domain.Movement) {
+templ assumedMovement(a AssumedMovements, m domain.Movement) {
 	@web.Row() {
 		<span class="row-title">
 			@kitchen.MovementsLink(m) {
-				{ touched(a, m) }
+				{ touchedName(a, m) }
 			}
 		</span>
 		if len(m.PortionIDs) > 0 {
@@ -410,8 +412,8 @@ templ assumedMovement(a Assumed, m domain.Movement) {
 	}
 }
 
-// touched is the name of what `m` touched: its first Portion's, or its Ingredient's.
-func touched(a Assumed, m domain.Movement) string {
+// touchedName is the name of what `m` touched: its first Portion's, or its Ingredient's.
+func touchedName(a AssumedMovements, m domain.Movement) string {
 	if len(m.PortionIDs) > 0 {
 		return a.PortionNames[m.PortionIDs[0]]
 	}
@@ -422,11 +424,11 @@ func touched(a Assumed, m domain.Movement) string {
 // Portions the Slot ate and how many it kept, then each Portion from earlier it ate, or
 // its kind when it only used up stock; for the evening's thaws, what each took out of
 // the freezer.
-func assumedTitle(ctx context.Context, a Assumed, r domain.AssumedMovementsAtSlot) string {
+func assumedTitle(ctx context.Context, a AssumedMovements, r domain.AssumedMovementsAtSlot) string {
 	var parts []string
 	if r.AreThaws {
 		for _, m := range r.Movements {
-			if name := touched(a, m); !slices.Contains(parts, name) {
+			if name := touchedName(a, m); !slices.Contains(parts, name) {
 				parts = append(parts, name)
 			}
 		}
