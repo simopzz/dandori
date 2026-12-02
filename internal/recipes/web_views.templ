@@ -376,9 +376,9 @@ func followRow() templ.Attributes {
 	}
 }
 
-// followUsualLocationRow follows `row` when its usual Storage Location changes, disabling
-// and clearing Use from frozen if the Ingredient is no longer usually kept in
-// the freezer.
+// followUsualLocationRow asks for the whole row again, as followRow does, as a new
+// Ingredient's usual Storage Location changes, disabling and clearing Use from frozen
+// when it is no longer the freezer.
 func followUsualLocationRow() templ.Attributes {
 	attrs := followRow()
 	attrs["hx-on:change"] = "const c = this.closest('.ingredient-row').querySelector('[name^=ing_use_from_frozen_]'); c.disabled = this.value !== 'freezer'; if (c.disabled) c.checked = false"
