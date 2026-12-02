@@ -319,7 +319,7 @@ func recipesNamed(ctx context.Context, e *InRecipeError) string {
 	return web.Tf(ctx, msgMoreRecipes, e.Recipe, e.Others)
 }
 
-// searchURL is the Ingredients page searchURL for `q`, where a plain post lands.
+// searchURL is the Ingredients page searched for `q`, where a plain post lands.
 func searchURL(q string) string {
 	if q == "" {
 		return "/ingredients"
