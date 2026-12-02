@@ -18,81 +18,82 @@ import (
 // IngredientRow is one row of the Recipe form as shown: what was typed, and for an
 // Ingredient not known the rest of what makes it one, to confirm.
 type IngredientRow struct {
-	Name, Quantity, Unit, Usual string
-	Values                      map[string]string
-	UseFromFrozen, Staple       bool
-	// New says the name is no Ingredient of the User's. Confirming says its fields are
-	// only now shown, so nothing about them is refused yet.
-	New, Confirming bool
+	Name, Quantity, Unit, UsualLocation string
+	Values                              map[string]string
+	UseFromFrozen, Staple               bool
+	// NewIngredient says the name is no Ingredient of the User's. Confirming says its
+	// fields are only now shown, so nothing about them is refused yet.
+	NewIngredient, Confirming bool
 	// Focus says the row takes focus as it arrives.
 	Focus bool
 	Errs  map[string]string
-	// Suggested is the known Ingredient a new one's name is close to. UnitChanged says
-	// why the quantity was cleared: the row became a known Ingredient in another unit.
-	Suggested, UnitChanged string
+	// SuggestedName is the known Ingredient a new one's name is close to.
+	// UnitChangedMessage says why the quantity was cleared: the row became a known
+	// Ingredient in another unit.
+	SuggestedName, UnitChangedMessage string
 }
 
 // RecipeForm is the Recipe form as shown: what was typed, why it was refused by field,
 // and the Ingredients the User has, to pick from.
 type RecipeForm struct {
-	// ID is the Recipe being edited, or 0 for a new one. DraftID is the Recipe Draft the
-	// new one is checked from, or 0.
-	ID, DraftID            int64
+	// ID is the Recipe being edited, or 0 for a new one. RecipeDraftID is the Recipe
+	// Draft the new one is checked from, or 0.
+	ID, RecipeDraftID      int64
 	Action                 string
 	Title, Heading, Submit web.Message
 	// RemoveStep is the page of the step that asks before deleting the Recipe or
 	// discarding the Recipe Draft, with the link Remove, or is "" for a new Recipe.
-	RemoveStep                    string
-	Remove, RemoveTitle           web.Message
-	Name, Portions, Active, Total string
-	// Slots and Appliances are the codes of the kinds ticked.
-	Slots, Appliances []string
-	Steps             []string
-	Ingredients       []IngredientRow
-	Known             []domain.Ingredient
-	Errs              map[string]string
-	// Taken is the Recipe the name typed is already.
-	TakenID   int64
-	TakenName string
+	RemoveStep                                  string
+	Remove, RemoveTitle                         web.Message
+	Name, Portions, ActiveMinutes, TotalMinutes string
+	// SlotKinds and Appliances are the codes of the kinds ticked.
+	SlotKinds, Appliances []string
+	Steps                 []string
+	Ingredients           []IngredientRow
+	KnownIngredients      []domain.Ingredient
+	Errs                  map[string]string
+	// TakenRecipeID and TakenRecipeName are the Recipe the name typed is already.
+	TakenRecipeID   int64
+	TakenRecipeName string
 	// Confirm says some Ingredient's fields are shown for the first time.
 	Confirm bool
-	// Pasted is the text the Recipe Draft's Run read, to check it against.
-	Pasted string
+	// PastedText is the text the Recipe Draft's Run read, to check it against.
+	PastedText string
 }
 
 // blankForm is the form to write a new Recipe with, with an empty row and step to start.
 func blankForm(known []domain.Ingredient) RecipeForm {
-	return newForm(RecipeForm{Known: known, Errs: map[string]string{}})
+	return newForm(RecipeForm{KnownIngredients: known, Errs: map[string]string{}})
 }
 
 // formOf is the form to edit `rec` with, holding it as it is.
 func formOf(ctx context.Context, rec domain.Recipe, known []domain.Ingredient) RecipeForm {
 	f := RecipeForm{
-		ID: rec.ID, Name: rec.Name, Portions: strconv.Itoa(rec.PortionsAsWritten), Active: strconv.Itoa(rec.ActiveMinutes),
-		Total: strconv.Itoa(rec.TotalMinutes), Appliances: domain.Codes(rec.Appliances), Steps: rec.Steps,
-		Slots: domain.Codes(rec.SlotKinds), Known: known, Errs: map[string]string{},
+		ID: rec.ID, Name: rec.Name, Portions: strconv.Itoa(rec.PortionsAsWritten), ActiveMinutes: strconv.Itoa(rec.ActiveMinutes),
+		TotalMinutes: strconv.Itoa(rec.TotalMinutes), Appliances: domain.Codes(rec.Appliances), Steps: rec.Steps,
+		SlotKinds: domain.Codes(rec.SlotKinds), KnownIngredients: known, Errs: map[string]string{},
 	}
 	for _, ri := range rec.Ingredients {
 		row := IngredientRow{
 			Name: ri.Ingredient.Name, Quantity: web.Number(ctx, ri.Quantity.Number()), Unit: string(ri.Ingredient.Unit),
 		}
 		if ri.Ingredient.IsNew() { // a Recipe Draft's new Ingredient, its proposed values shown to confirm
-			row.New, row.Usual, row.UseFromFrozen, row.Staple = true, string(ri.Ingredient.UsualLocation), ri.Ingredient.UseFromFrozen, ri.Ingredient.Staple
+			row.NewIngredient, row.UsualLocation, row.UseFromFrozen, row.Staple = true, string(ri.Ingredient.UsualLocation), ri.Ingredient.UseFromFrozen, ri.Ingredient.Staple
 			row.Values = ingredients.ValuesOf(ri.Ingredient.Nutrition)
-			row.Suggested, _ = domain.ClosestIngredientName(web.LanguageOf(ctx), ri.Ingredient.Name, namesOf(known))
+			row.SuggestedName, _ = domain.ClosestIngredientName(web.LanguageOf(ctx), ri.Ingredient.Name, namesOf(known))
 		} else if ri.Quantity == 0 { // a Recipe Draft's row known since in another unit
-			row.Quantity, row.UnitChanged = "", unitChanged(ctx, ri.Ingredient.Unit)
+			row.Quantity, row.UnitChangedMessage = "", unitChangedMessage(ctx, ri.Ingredient.Unit)
 		}
 		f.Ingredients = append(f.Ingredients, row)
 	}
 	return newForm(f)
 }
 
-// draftForm is the form to check the Recipe Draft `id` with, holding `rec` as it
+// recipeDraftForm is the form to check the Recipe Draft `id` with, holding `rec` as it
 // was parsed.
-func draftForm(ctx context.Context, id int64, rec domain.Recipe, known []domain.Ingredient) RecipeForm {
+func recipeDraftForm(ctx context.Context, id int64, rec domain.Recipe, known []domain.Ingredient) RecipeForm {
 	f := formOf(ctx, rec, known)
-	f.DraftID = id
+	f.RecipeDraftID = id
 	return newForm(f)
 }
 
@@ -103,9 +104,9 @@ func newForm(f RecipeForm) RecipeForm {
 	case f.ID != 0:
 		f.Action, f.Title, f.Heading = recipeURL(f.ID), msgEditTitle, msgEditHeading
 		f.RemoveStep, f.Remove, f.RemoveTitle = recipeURL(f.ID)+"/delete", msgDelete, msgDeleteRecipe
-	case f.DraftID != 0:
-		f.Action, f.Title, f.Heading, f.Submit = draftURL(f.DraftID), msgDraftTitle, msgDraftName, msgAccept
-		f.RemoveStep, f.Remove, f.RemoveTitle = draftURL(f.DraftID)+"/discard", msgDiscard, msgDiscardDraft
+	case f.RecipeDraftID != 0:
+		f.Action, f.Title, f.Heading, f.Submit = recipeDraftURL(f.RecipeDraftID), msgRecipeDraftTitle, msgRecipeDraftName, msgAccept
+		f.RemoveStep, f.Remove, f.RemoveTitle = recipeDraftURL(f.RecipeDraftID)+"/discard", msgDiscard, msgDiscardDraft
 	}
 	if len(f.Ingredients) == 0 {
 		f.Ingredients = []IngredientRow{{}}
@@ -134,8 +135,9 @@ func namesOf(known []domain.Ingredient) []string {
 	return names
 }
 
-// unitChanged says to give a quantity again in `unit`, which Dandori won't convert to.
-func unitChanged(ctx context.Context, unit domain.Unit) string {
+// unitChangedMessage says to give a quantity again in `unit`, which Dandori won't
+// convert to.
+func unitChangedMessage(ctx context.Context, unit domain.Unit) string {
 	return web.Tf(ctx, msgUnitChanged, web.T(ctx, ingredients.RecordedIn[unit]))
 }
 
@@ -161,24 +163,24 @@ func readRow(ctx context.Context, form url.Values, i int, known map[string]domai
 	if isKnown {
 		row.Name, row.Unit = ing.Name, string(ing.Unit)
 		if shown := in("unit"); seen == "true" && shown != "" && shown != row.Unit {
-			row.Quantity, row.UnitChanged = "", unitChanged(ctx, ing.Unit)
+			row.Quantity, row.UnitChangedMessage = "", unitChangedMessage(ctx, ing.Unit)
 		}
 		return ing, row, seen != "true"
 	}
 	if row.Name == "" {
 		return ing, row, true
 	}
-	row.New, row.Confirming = true, seen != "true"
-	row.Suggested, _ = domain.ClosestIngredientName(l, row.Name, names)
-	row.Unit, row.Usual, row.Staple = in("unit"), in("usual"), in("staple") != ""
-	row.UseFromFrozen = in("use_from_frozen") != "" && row.Usual == string(domain.Freezer)
+	row.NewIngredient, row.Confirming = true, seen != "true"
+	row.SuggestedName, _ = domain.ClosestIngredientName(l, row.Name, names)
+	row.Unit, row.UsualLocation, row.Staple = in("unit"), in("usual"), in("staple") != ""
+	row.UseFromFrozen = in("use_from_frozen") != "" && row.UsualLocation == string(domain.Freezer)
 	row.Values = map[string]string{}
 	for _, field := range []string{"kcal", "protein", "carbs", "fat", "fibre", "sugar"} {
 		row.Values[field] = in(field)
 	}
 	nutrition, problems := domain.ParseNutrition(row.Values)
 	ing = domain.Ingredient{
-		Name: row.Name, Unit: domain.Unit(row.Unit), UsualLocation: domain.StorageLocation(row.Usual), UseFromFrozen: row.UseFromFrozen, Staple: row.Staple,
+		Name: row.Name, Unit: domain.Unit(row.Unit), UsualLocation: domain.StorageLocation(row.UsualLocation), UseFromFrozen: row.UseFromFrozen, Staple: row.Staple,
 		Nutrition: nutrition,
 	}
 	if !row.Confirming {
@@ -188,20 +190,20 @@ func readRow(ctx context.Context, form url.Values, i int, known map[string]domai
 }
 
 // readForm reads a posted form for the Recipe `id`, 0 for a new one, checked from the
-// Recipe Draft `draftID` unless that is 0, matching its rows to `known` and leaving out
-// the one whose Remove was pressed. It is the Recipe, the form to show back, and whether
-// the Recipe can be saved: it is valid and the User has seen every new
+// Recipe Draft `recipeDraftID` unless that is 0, matching its rows to `known` and leaving
+// out the one whose Remove was pressed. It is the Recipe, the form to show back, and
+// whether the Recipe can be saved: it is valid and the User has seen every new
 // Ingredient's fields.
-func readForm(ctx context.Context, form url.Values, id, draftID int64, known []domain.Ingredient) (domain.Recipe, RecipeForm, bool) {
+func readForm(ctx context.Context, form url.Values, id, recipeDraftID int64, known []domain.Ingredient) (domain.Recipe, RecipeForm, bool) {
 	l := web.LanguageOf(ctx)
 	get := func(field string) string { return strings.TrimSpace(form.Get(field)) }
 	f := newForm(RecipeForm{
-		ID: id, DraftID: draftID, Name: get("name"), Portions: get("portions"), Active: get("active"), Total: get("total"),
-		Steps: nonBlank(form["steps"]), Slots: form["slots"], Appliances: form["appliances"], Known: known, Errs: map[string]string{},
+		ID: id, RecipeDraftID: recipeDraftID, Name: get("name"), Portions: get("portions"), ActiveMinutes: get("active"), TotalMinutes: get("total"),
+		Steps: nonBlank(form["steps"]), SlotKinds: form["slots"], Appliances: form["appliances"], KnownIngredients: known, Errs: map[string]string{},
 	})
 	rec := domain.Recipe{
 		Name: f.Name, Steps: nonBlank(form["steps"]),
-		SlotKinds: kindsIn(domain.SlotKinds, f.Slots), Appliances: kindsIn(domain.ApplianceKinds, f.Appliances),
+		SlotKinds: kindsIn(domain.SlotKinds, f.SlotKinds), Appliances: kindsIn(domain.ApplianceKinds, f.Appliances),
 	}
 	refuse := func(field string, problem domain.Problem) {
 		if _, refused := f.Errs[field]; !refused && problem != "" {
@@ -211,9 +213,9 @@ func readForm(ctx context.Context, form url.Values, id, draftID int64, known []d
 	var problem domain.Problem
 	rec.PortionsAsWritten, problem = domain.ParseHowMany(f.Portions)
 	refuse("portions", problem)
-	rec.ActiveMinutes, problem = domain.ParseMinutes(f.Active)
+	rec.ActiveMinutes, problem = domain.ParseMinutes(f.ActiveMinutes)
 	refuse("active", problem)
-	rec.TotalMinutes, problem = domain.ParseMinutes(f.Total)
+	rec.TotalMinutes, problem = domain.ParseMinutes(f.TotalMinutes)
 	refuse("total", problem)
 
 	names := byName(l, known)
@@ -232,7 +234,7 @@ func readForm(ctx context.Context, form url.Values, id, draftID int64, known []d
 			unit = domain.Pieces // not chosen yet, so any quantity the unit may allow
 		}
 		quantity, qp := domain.ParseQuantity(unit, row.Quantity)
-		if qp != "" && row.UnitChanged == "" {
+		if qp != "" && row.UnitChangedMessage == "" {
 			row.Errs["quantity"] = web.T(ctx, web.ProblemMessage(qp, quantityMessages))
 		}
 		rec.Ingredients = append(rec.Ingredients, domain.RecipeIngredient{Ingredient: ing, Quantity: quantity})
@@ -251,7 +253,7 @@ func readForm(ctx context.Context, form url.Values, id, draftID int64, known []d
 			}
 			rows[i].Errs[field] = rowProblem(ctx, field, problem)
 		}
-		ok = ok && len(rows[i].Errs) == 0 && rows[i].UnitChanged == ""
+		ok = ok && len(rows[i].Errs) == 0 && rows[i].UnitChangedMessage == ""
 	}
 	f.Ingredients = rows
 	f = newForm(f)
@@ -276,10 +278,10 @@ func (f RecipeForm) refusals(ctx context.Context) []web.Refusal {
 	refuse("portions", msgPortions, f.Errs["portions"])
 	refuse("active", msgActive, f.Errs["active"])
 	refuse("total", msgTotal, f.Errs["total"])
-	refuse("slots", msgSlots, f.Errs["slots"])
+	refuse("slots", msgSlotKinds, f.Errs["slots"])
 	for i, row := range f.Ingredients {
 		refuse(rowField("name", i), msgIngredient, row.Errs["name"])
-		refuse(rowField("quantity", i), msgQuantity, cmp.Or(row.UnitChanged, row.Errs["quantity"]))
+		refuse(rowField("quantity", i), msgQuantity, cmp.Or(row.UnitChangedMessage, row.Errs["quantity"]))
 		refusals = append(refusals, ingredients.Refusals(ctx, func(field string) string { return rowField(field, i) }, row.Errs)...)
 	}
 	return refusals
@@ -299,7 +301,7 @@ func rowProblem(ctx context.Context, field string, problem domain.Problem) strin
 // typed is `row` as the fields confirming its new Ingredient show it.
 func (row IngredientRow) typed() ingredients.TypedIngredient {
 	return ingredients.TypedIngredient{
-		Unit: row.Unit, Usual: row.Usual, UseFromFrozen: row.UseFromFrozen, Staple: row.Staple, Values: row.Values, Errs: row.Errs, Focus: row.Confirming,
+		Unit: row.Unit, Usual: row.UsualLocation, UseFromFrozen: row.UseFromFrozen, Staple: row.Staple, Values: row.Values, Errs: row.Errs, Focus: row.Confirming,
 		UnitAttrs: followRow(), UsualAttrs: followUsualRow(),
 	}
 }

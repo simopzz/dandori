@@ -292,7 +292,7 @@ func (h Handlers) showDraft(w http.ResponseWriter, r *http.Request, sheet bool) 
 		return
 	}
 	if sheet {
-		httpx.Render(w, r, h.Log, http.StatusOK, recipes.ProposalRecipeDraftRecipe(rec))
+		httpx.Render(w, r, h.Log, http.StatusOK, recipes.ProposalRecipeDraftDetails(rec))
 		return
 	}
 	httpx.Render(w, r, h.Log, http.StatusOK, draftPage(h.Clock.Now(), rec, cycleID))

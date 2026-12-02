@@ -1462,7 +1462,7 @@ func draftPage(now time.Time, rec domain.Recipe, cycleID int64) templ.Component 
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = recipes.ProposalRecipeDraftRecipe(rec).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = recipes.ProposalRecipeDraftDetails(rec).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

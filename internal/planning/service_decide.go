@@ -27,8 +27,8 @@ var (
 // Approve makes the signed-in User's pending Plan Proposal `proposalID` their Cycle's
 // Plan at `now`, accepting its Recipe Drafts into their Recipe Library, unless a rule
 // blocking approval refuses it: ErrStartsInThePast once its first Slot has passed, and a
-// *recipes.ClashError for a Recipe Draft that no longer fits the Recipe Library. It is
-// ErrNoProposal when it isn't pending.
+// *recipes.UnfitRecipeDraftError for a Recipe Draft that no longer fits the Recipe
+// Library. It is ErrNoProposal when it isn't pending.
 func (s *Service) Approve(ctx context.Context, proposalID int64, now time.Time) error {
 	p, err := s.profile.Profile(ctx)
 	if err != nil {
