@@ -33,13 +33,13 @@ var (
 	msgOptional       = web.Message{En: "optional", It: "facoltativa"}
 	msgAnother        = web.Message{En: "Choose another", It: "Scegline un altro"}
 
-	msgMove         = web.Message{En: "Move", It: "Sposta"}
-	msgMoveTitle    = web.Message{En: "Move · Dandori", It: "Sposta · Dandori"}
-	msgMoved        = web.Message{En: "Moved %s of %s %s.", It: "Spostato: %s di %s %s."}
-	msgMoveQuantity = web.Message{En: "How much to move", It: "Quanto spostare"}
-	msgMoveWhere    = web.Message{En: "Where it goes, and what Dandori believes is there", It: "Dove va, e quanto Dandori crede che ce ne sia"}
-	msgChooseTarget = web.Message{En: "Choose where it goes.", It: "Scegli dove va."}
-	msgMoreThanHeld = web.Message{
+	msgMove              = web.Message{En: "Move", It: "Sposta"}
+	msgMoveTitle         = web.Message{En: "Move · Dandori", It: "Sposta · Dandori"}
+	msgMoved             = web.Message{En: "Moved %s of %s %s.", It: "Spostato: %s di %s %s."}
+	msgMoveQuantity      = web.Message{En: "How much to move", It: "Quanto spostare"}
+	msgMoveWhere         = web.Message{En: "Where it goes, and what Dandori believes is there", It: "Dove va, e quanto Dandori crede che ce ne sia"}
+	msgChooseDestination = web.Message{En: "Choose where it goes.", It: "Scegli dove va."}
+	msgMoreThanHeld      = web.Message{
 		En: "Dandori believes only %s is here. If there is more, count it first.",
 		It: "Dandori crede che qui ce ne sia solo %s. Se ce n'è di più, prima conta.",
 	}

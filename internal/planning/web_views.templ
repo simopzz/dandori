@@ -317,7 +317,7 @@ templ kitchenCheckPage(now time.Time, c domain.Cycle, contents kitchen.Contents,
 				<a href="/plan">{ web.T(ctx, msgSeeCycle) }</a>
 			}
 		}
-		@kitchen.Check(now, contents)
+		@kitchen.CheckList(now, contents)
 		<form novalidate id="plan-cycle" class="section" method="post" action={ templ.SafeURL(fmt.Sprintf("/plan/cycles/%d/plan", c.ID)) }>
 			@web.Actions() {
 				@web.Button(templ.Attributes{"type": "submit"}) {

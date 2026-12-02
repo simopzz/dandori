@@ -126,6 +126,14 @@ type Movement struct {
 	Slot          Slot
 }
 
+// LocationAfter is the Storage Location `m` left what it touched in: its To for a move.
+func (m Movement) LocationAfter() StorageLocation {
+	if m.To != "" {
+		return m.To
+	}
+	return m.StockKey.Location
+}
+
 // MovementAndHeld is a Movement of one Stock Item with what it held before and after.
 type MovementAndHeld struct {
 	Movement

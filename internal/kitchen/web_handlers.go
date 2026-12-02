@@ -69,21 +69,21 @@ func (h Handlers) ShowContents(w http.ResponseWriter, r *http.Request) {
 // ShowMovements is a Stock Item's Movements as a page of their own, for a browser
 // without htmx.
 func (h Handlers) ShowMovements(w http.ResponseWriter, r *http.Request) {
-	if item := h.stockItem(w, r); item != nil {
+	if item := h.stockItemMovements(w, r); item != nil {
 		httpx.Render(w, r, h.Log, http.StatusOK, movementsPage(h.Clock.Now(), *item))
 	}
 }
 
 // ShowMovementsSheet is the Movements sheet's body: a Stock Item's Movements.
 func (h Handlers) ShowMovementsSheet(w http.ResponseWriter, r *http.Request) {
-	if item := h.stockItem(w, r); item != nil {
+	if item := h.stockItemMovements(w, r); item != nil {
 		httpx.Render(w, r, h.Log, http.StatusOK, movementsBody(h.Clock.Now(), *item, true))
 	}
 }
 
-// stockItem is the Stock Item `r`'s query asks for with its Movements. With no such
-// Ingredient or Storage Location, or on a failure, it answers `r` itself and is nil.
-func (h Handlers) stockItem(w http.ResponseWriter, r *http.Request) *StockItemMovements {
+// stockItemMovements is the Stock Item `r`'s query asks for with its Movements. With no
+// such Ingredient or Storage Location, or on a failure, it answers `r` itself and is nil.
+func (h Handlers) stockItemMovements(w http.ResponseWriter, r *http.Request) *StockItemMovements {
 	id, err := strconv.ParseInt(r.URL.Query().Get("ingredient"), 10, 64)
 	if err != nil {
 		http.NotFound(w, r)
@@ -127,7 +127,7 @@ func (h Handlers) ShowCountSheet(w http.ResponseWriter, r *http.Request) {
 // swaps in as the User types.
 func (h Handlers) ShowCountList(w http.ResponseWriter, r *http.Request) {
 	q := strings.TrimSpace(r.URL.Query().Get("q"))
-	found, staple, err := h.Service.Countable(r.Context(), web.LanguageOf(r.Context()), q)
+	found, staple, err := h.Service.CountableIngredients(r.Context(), web.LanguageOf(r.Context()), q)
 	if err != nil {
 		httpx.ServerError(w, r, h.Log, "search the Ingredients to count", err)
 		return
@@ -161,7 +161,7 @@ func (h Handlers) Count(w http.ResponseWriter, r *http.Request) {
 		f.Errs["stated"] = web.Tf(ctx, msgStaple, ing.Name)
 	}
 	if len(f.Errs) > 0 {
-		f.Believed = rec.Held
+		f.Believed = rec.QuantityByLocation
 		httpx.Refused(r, refusedCount, f.Errs)
 		web.Answer{Status: http.StatusUnprocessableEntity, Page: countPage(now, f), Fragment: countBody(f)}.Write(w, r, h.Log)
 		return
@@ -276,7 +276,7 @@ func (h Handlers) startLotForm(w http.ResponseWriter, r *http.Request) *PortionL
 		http.NotFound(w, r)
 		return nil
 	}
-	return &PortionLotForm{Portion: key.PortionID, Lot: *lot}
+	return &PortionLotForm{PortionID: key.PortionID, Lot: *lot}
 }
 
 // ShowPortionCount is the form that counts a Portion Lot as a page of its own, for a
@@ -333,7 +333,7 @@ func (h Handlers) CountPortions(w http.ResponseWriter, r *http.Request) {
 func (h Handlers) startLotMove(w http.ResponseWriter, r *http.Request) *PortionLotForm {
 	f := h.startLotForm(w, r)
 	if f != nil {
-		f.Typed = strconv.Itoa(f.Lot.Count())
+		f.HowMany = strconv.Itoa(f.Lot.Count())
 	}
 	return f
 }
@@ -410,19 +410,19 @@ func (h Handlers) startMove(w http.ResponseWriter, r *http.Request) *MoveForm {
 		http.NotFound(w, r)
 		return nil
 	}
-	holding, err := h.Service.Holding(r.Context(), h.Clock.Now(), id)
+	holding, err := h.Service.IngredientStock(r.Context(), h.Clock.Now(), id)
 	if err != nil {
 		httpx.ServerError(w, r, h.Log, "start a move", err)
 		return nil
 	}
 	from := domain.StorageLocation(r.URL.Query().Get("location"))
-	if holding == nil || holding.Held[from] <= 0 {
+	if holding == nil || holding.QuantityByLocation[from] <= 0 {
 		http.NotFound(w, r)
 		return nil
 	}
 	return &MoveForm{
-		Ingredient: holding.Ingredient, From: from, Believed: holding.Held,
-		Quantity: strconv.FormatFloat(holding.Held[from].Number(), 'f', -1, 64), Back: backOf(r.URL.Query()),
+		Ingredient: holding.Ingredient, From: from, Believed: holding.QuantityByLocation,
+		Quantity: strconv.FormatFloat(holding.QuantityByLocation[from].Number(), 'f', -1, 64), Back: backOf(r.URL.Query()),
 	}
 }
 
@@ -453,7 +453,7 @@ func (h Handlers) Move(w http.ResponseWriter, r *http.Request) {
 	}
 	ing := rec.Ingredient
 	if len(rec.Problems) > 0 {
-		f := postedMoveForm(r, ing, from, rec.Held, rec.Problems)
+		f := postedMoveForm(r, ing, from, rec.QuantityByLocation, rec.Problems)
 		httpx.Refused(r, refusedMove, f.Errs)
 		web.Answer{Status: http.StatusUnprocessableEntity, Page: movePage(now, f), Fragment: moveForm(f)}.Write(w, r, h.Log)
 		return
@@ -464,9 +464,10 @@ func (h Handlers) Move(w http.ResponseWriter, r *http.Request) {
 	}.Write(w, r, h.Log)
 }
 
-// CountNew answers an add the User made to count the Ingredient `id`: its Count form, in
-// the sheet under the Ingredients sheet when htmx sent the add, else on the Count page.
-func (h Handlers) CountNew(w http.ResponseWriter, r *http.Request, id int64) {
+// CountAddedIngredient answers an add the User made to count the Ingredient `id`: its
+// Count form, in the sheet under the Ingredients sheet when htmx sent the add, else on
+// the Count page.
+func (h Handlers) CountAddedIngredient(w http.ResponseWriter, r *http.Request, id int64) {
 	chosen := url.Values{"ingredient": {strconv.FormatInt(id, 10)}}
 	if !httpx.IsPartial(r) {
 		http.Redirect(w, r, "/kitchen/count?"+chosen.Encode(), http.StatusSeeOther)
@@ -489,13 +490,13 @@ func (h Handlers) CountNew(w http.ResponseWriter, r *http.Request, id int64) {
 func (h Handlers) startCount(ctx context.Context, now time.Time, query url.Values) (CountForm, error) {
 	f := CountForm{Query: strings.TrimSpace(query.Get("q")), Back: backOf(query)}
 	if id, err := strconv.ParseInt(query.Get("ingredient"), 10, 64); err == nil {
-		holding, err := h.Service.Holding(ctx, now, id)
+		holding, err := h.Service.IngredientStock(ctx, now, id)
 		if err != nil {
 			return f, err
 		}
 		if holding != nil && !holding.Ingredient.Staple {
 			ing := holding.Ingredient
-			f.Ingredient, f.Location, f.Believed = &ing, ing.UsualLocation, holding.Held
+			f.Ingredient, f.Location, f.Believed = &ing, ing.UsualLocation, holding.QuantityByLocation
 			if location := domain.StorageLocation(query.Get("location")); slices.Contains(domain.StorageLocations, location) {
 				f.Location = location
 			}
@@ -503,6 +504,6 @@ func (h Handlers) startCount(ctx context.Context, now time.Time, query url.Value
 		}
 	}
 	var err error
-	f.Found, f.Staple, err = h.Service.Countable(ctx, web.LanguageOf(ctx), f.Query)
+	f.Found, f.Staple, err = h.Service.CountableIngredients(ctx, web.LanguageOf(ctx), f.Query)
 	return f, err
 }
