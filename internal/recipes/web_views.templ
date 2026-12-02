@@ -263,7 +263,8 @@ templ recipeForm(f RecipeForm) {
 				for i, row := range f.Ingredients {
 					if f.RecipeDraftID != 0 && row.NewIngredient {
 						// A Recipe Draft's new Ingredient folds its proposed values, so
-						// the Draft is quick to check; one refused or to confirm opens.
+						// the Recipe Draft is quick to check; one refused or to
+						// confirm opens.
 						@web.Rows() {
 							@web.EditRow(len(row.Errs) > 0 || row.Confirming, ingredientRowSummary(row)) {
 								@ingredientRow(i, row)

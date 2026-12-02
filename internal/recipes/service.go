@@ -18,7 +18,7 @@ import (
 )
 
 // NameTakenError is a Recipe refused because the User has one of that name already, the
-// Recipe RecipeID named RecipeName.
+// Recipe `RecipeID`, named `RecipeName`.
 type NameTakenError struct {
 	RecipeID   int64
 	RecipeName string
