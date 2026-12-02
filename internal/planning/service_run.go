@@ -137,7 +137,7 @@ func (s *Service) start(ctx context.Context, c domain.Cycle, from domain.Slot, n
 	if len(slots) == 0 {
 		return 0, ErrNothingLeft
 	}
-	brief, err := s.profile.Brief(ctx)
+	brief, err := s.profile.PlanningBrief(ctx)
 	if err != nil {
 		return 0, err
 	}

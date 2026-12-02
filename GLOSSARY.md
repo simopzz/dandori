@@ -144,7 +144,7 @@ The one language a User's Dandori speaks: its pages, and every Food Term. Chosen
 _Avoid_: Content Language, locale, app language
 
 **Food Term**:
-Food written in a User's Language: an Ingredient, Recipe or Portion name, a step, the Profile's exclusions and allergies, and what the agent says about food.
+Food written in a User's Language: an Ingredient, Recipe or Portion name, a step, the Profile's Dietary Restrictions, and what the agent says about food.
 _Avoid_: Food content, kitchen data
 
 **User**:
@@ -154,8 +154,12 @@ _Avoid_: Account, tenant, household
 ### Goals
 
 **Profile**:
-The user's stored settings: their Language, and for nutrition the Targets, dietary exclusions and allergies, the default nutrition estimate for a Meal Out, and the time of day of each kind of Slot, a change to which takes effect from the next day once the user has a Cycle (before, nothing is planned, and it applies at once); and the kinds of appliance they own, each with a note on its model if they like, the only ones a Plan's Recipes may need.
+The user's stored settings: their Language, and for nutrition the Targets, their Dietary Restrictions, the default nutrition estimate for a Meal Out, and the time of day of each kind of Slot, a change to which takes effect from the next day once the user has a Cycle (before, nothing is planned, and it applies at once); and the kinds of appliance they own, each with a note on its model if they like, the only ones a Plan's Recipes may need.
 _Avoid_: Settings, preferences
+
+**Dietary Restrictions**:
+The foods a user excludes and those they are allergic to, held in their Profile: every planning Run leaves them out. They are Food Terms.
+_Avoid_: Foods, food exclusions
 
 **Target**:
 A daily goal held in the Profile, each with its direction: calories as a range (the user's tolerance either side, ±5% unless they set another), protein and fibre as floors, sugar as a ceiling. Carbs and fat have none: they are shown, never aimed at.

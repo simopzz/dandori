@@ -599,9 +599,9 @@ func (s *Scenario) SavesMealOut(estimate MealOut) {
 	s.record(fmt.Sprintf("saves the Meal Out estimate %+v: %d %s", estimate, s.page.StatusCode, s.page.Path))
 }
 
-// SavesFoods saves `exclusions` and `allergies`, each as typed, with their form on the
-// Profile open, posted as a browser without htmx.
-func (s *Scenario) SavesFoods(exclusions, allergies string) {
+// SavesDietaryRestrictions saves `exclusions` and `allergies`, each as typed, with their
+// form on the Profile open, posted as a browser without htmx.
+func (s *Scenario) SavesDietaryRestrictions(exclusions, allergies string) {
 	s.t.Helper()
 	form := Form(s.t, s.page.Body, "profile-foods")
 	form.Values.Set("exclusions", exclusions)

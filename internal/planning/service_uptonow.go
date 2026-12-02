@@ -55,7 +55,7 @@ func (s *Service) upToNow(ctx context.Context, now time.Time, beat bool) error {
 		// A User without a Cycle may have no Profile.
 		passed := false
 		if len(cycles) > 0 {
-			times, err := profile.LoadSlotTimes(ctx, tx)
+			times, err := profile.LoadSlotTimesChange(ctx, tx)
 			if err != nil {
 				return err
 			}
