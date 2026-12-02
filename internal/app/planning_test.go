@@ -78,10 +78,10 @@ func idsIn(t *testing.T, req agent.Request, pattern string) []int64 {
 	return ids
 }
 
-// fridayDraft is a draft Plan of friday, read from the prompt of `req`: yogurt at
+// fridayDraftPlan is a draft Plan of friday, read from the prompt of `req`: yogurt at
 // breakfast, a Rice bowl prepared at lunch for three Portions at 1.25×, eaten at lunch
 // and dinner with the third frozen, and a Portion of lasagne at the snack.
-func fridayDraft(t *testing.T, req agent.Request) map[string]any {
+func fridayDraftPlan(t *testing.T, req agent.Request) map[string]any {
 	t.Helper()
 	bowl := idIn(t, req, `Recipe (\d+): Rice bowl`)
 	pot := idIn(t, req, `Ingredient (\d+): yogurt`)
@@ -110,7 +110,7 @@ func TestPlanningACycleEndsInAPendingPlanProposal(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	s.Model.Script(
 		fakellm.Then(func(req agent.Request) fakellm.Step {
-			return fakellm.CallTool("check_plan", fridayDraft(t, req))
+			return fakellm.CallTool("check_plan", fridayDraftPlan(t, req))
 		}),
 		fakellm.CallTool("submit_plan", map[string]any{"draft_id": 1}),
 		fakellm.Reply("Rice bowls for Friday, with yogurt and the lasagne."),
@@ -143,8 +143,9 @@ func TestPlanningACycleEndsInAPendingPlanProposal(t *testing.T) {
 	s.DoesNotSee("yogurt 150 g")
 }
 
-// prompt is what the planning Run `s` started first was told, its stable block included.
-func prompt(t *testing.T, s *apptest.Scenario) string {
+// firstPrompt is what the planning Run `s` started first was told, its stable
+// block included.
+func firstPrompt(t *testing.T, s *apptest.Scenario) string {
 	t.Helper()
 	reqs := s.Model.Asked()
 	if len(reqs) == 0 {
@@ -153,11 +154,11 @@ func prompt(t *testing.T, s *apptest.Scenario) string {
 	return firstTurn(reqs[0])
 }
 
-// promptHolds checks the prompt of the planning Run `s` started first holds each
+// firstPromptHolds checks the prompt of the planning Run `s` started first holds each
 // of `want`.
-func promptHolds(t *testing.T, s *apptest.Scenario, want ...string) {
+func firstPromptHolds(t *testing.T, s *apptest.Scenario, want ...string) {
 	t.Helper()
-	got := prompt(t, s)
+	got := firstPrompt(t, s)
 	for _, w := range want {
 		if !strings.Contains(got, w) {
 			t.Errorf("the planner isn't told %q:\n%s", w, got)
@@ -165,31 +166,35 @@ func promptHolds(t *testing.T, s *apptest.Scenario, want ...string) {
 	}
 }
 
-// plansFriday opens friday and plans it, through the Kitchen Check, into a pending Plan
-// Proposal of fridayDraft summed up as `summary`.
-func plansFriday(t *testing.T, s *apptest.Scenario, summary string) {
+// scriptsPlanProposal scripts the model's next planning Run: it checks the draft Plan
+// `draftPlan` reads from the prompt, submits it as a Plan Proposal, and sums it up
+// as `summary`.
+func scriptsPlanProposal(t *testing.T, s *apptest.Scenario, draftPlan func(agent.Request) map[string]any, summary string) {
 	t.Helper()
 	s.Model.Script(
-		fakellm.Then(func(req agent.Request) fakellm.Step { return fakellm.CallTool("check_plan", fridayDraft(t, req)) }),
+		fakellm.Then(func(req agent.Request) fakellm.Step { return fakellm.CallTool("check_plan", draftPlan(req)) }),
 		fakellm.CallTool("submit_plan", map[string]any{"draft_id": 1}),
 		fakellm.Reply(summary),
 	)
+}
+
+// plansFriday opens friday and plans it, through the Kitchen Check, into a pending Plan
+// Proposal of fridayDraftPlan summed up as `summary`.
+func plansFriday(t *testing.T, s *apptest.Scenario, summary string) {
+	t.Helper()
+	scriptsPlanProposal(t, s, func(req agent.Request) map[string]any { return fridayDraftPlan(t, req) }, summary)
 	s.OpensCycle(friday)
 	s.PlansCycle()
 	s.Sees("Planning a Cycle Succeeded")
 }
 
-// approves scripts a planning Run into a Plan Proposal of what `read` reads from the
-// prompt, which the step `plan` starts, and approves it on its Cycle's page: the upcoming
-// Cycle's, or the Plan page's with none.
-func approves(t *testing.T, s *apptest.Scenario, read func(agent.Request) map[string]any, plan func()) {
+// approvesPlanProposal scripts a planning Run into a Plan Proposal of what `draftPlan`
+// reads from the prompt, which `startPlanning` starts, and approves it on its Cycle's
+// page: the upcoming Cycle's, or the Plan page's with none.
+func approvesPlanProposal(t *testing.T, s *apptest.Scenario, draftPlan func(agent.Request) map[string]any, startPlanning func()) {
 	t.Helper()
-	s.Model.Script(
-		fakellm.Then(func(req agent.Request) fakellm.Step { return fakellm.CallTool("check_plan", read(req)) }),
-		fakellm.CallTool("submit_plan", map[string]any{"draft_id": 1}),
-		fakellm.Reply("A Plan."),
-	)
-	plan()
+	scriptsPlanProposal(t, s, draftPlan, "A Plan.")
+	startPlanning()
 	s.OpensUpcomingCycle()
 	s.Submits("approve")
 	s.IsConfirmed("Plan approved.")
@@ -202,7 +207,7 @@ func plansFridayWithFreezerSplit(t *testing.T, s *apptest.Scenario) {
 	s.AddsIngredient(chicken)
 	s.Model.Script(
 		fakellm.Then(func(req agent.Request) fakellm.Step {
-			d := fridayDraft(t, req)
+			d := fridayDraftPlan(t, req)
 			d["freezer_splits"] = []map[string]any{{"ingredient_id": idIn(t, req, `Ingredient (\d+): chicken breast`), "quantity": 400}}
 			return fakellm.CallTool("check_plan", d)
 		}),
@@ -241,7 +246,7 @@ func TestACountOnTheKitchenCheckIsWhatThePlannerIsTold(t *testing.T) {
 	s.Open(check)
 	s.Sees("rice 500 g")
 	s.PlansCycle()
-	promptHolds(t, s, "- 500 g rice (Ingredient 1), pantry")
+	firstPromptHolds(t, s, "- 500 g rice (Ingredient 1), pantry")
 }
 
 // The planner is told the Profile, the Recipe Library, the Ingredients, the Planning
@@ -258,7 +263,7 @@ func TestThePlannerIsToldTheProfileTheLibraryTheBriefTheKitchenAndTheLanguage(t 
 	s.PlansCycle()
 	s.Sees("Owns: hob, air_fryer (Ninja 5 L).") // the Trace shows the stable block too
 
-	promptHolds(t, s,
+	firstPromptHolds(t, s,
 		"The user's Language is English.",
 		"Its Slots run from breakfast on Fri 6 Nov to dinner on Fri 6 Nov.",
 		"Targets a day: 2200 kcal (within 8%), at least 130 g protein, at least 30 g fibre, at most 50 g sugar.",
@@ -301,7 +306,7 @@ func TestThePlannerIsToldTheLowCareBriefAndTheLanguage(t *testing.T) {
 	s.Model.Script(fakellm.Reply("Niente da pianificare."))
 	s.OpensCycle(apptest.Cycle{Delivery: "05/11/2026", From: "18:00", To: "20:00", Ends: "06/11/2026"})
 	s.PlansCycle()
-	promptHolds(t, s, "The user's Language is Italian.", "<brief>\nLow-care Recipes, about 15 active minutes.\n</brief>")
+	firstPromptHolds(t, s, "The user's Language is Italian.", "<brief>\nLow-care Recipes, about 15 active minutes.\n</brief>")
 }
 
 // Once an Italian User's Plan Proposal is stored, the planner is asked for its summary in
@@ -317,7 +322,7 @@ func TestAnItalianUsersPlannerIsAskedForItsSummaryInItalian(t *testing.T) {
 	s.SavesAppliances([]string{"hob", "oven", "microwave"}, nil)
 	stockKitchen(s)
 	s.Model.Script(
-		fakellm.Then(func(req agent.Request) fakellm.Step { return fakellm.CallTool("check_plan", fridayDraft(t, req)) }),
+		fakellm.Then(func(req agent.Request) fakellm.Step { return fakellm.CallTool("check_plan", fridayDraftPlan(t, req)) }),
 		fakellm.CallTool("submit_plan", map[string]any{"draft_id": 1}),
 		fakellm.Then(func(req agent.Request) fakellm.Step {
 			if got := lastToolResult(req).Text; !strings.Contains(got, "in Italian") {
@@ -331,11 +336,11 @@ func TestAnItalianUsersPlannerIsAskedForItsSummaryInItalian(t *testing.T) {
 	s.Sees("Yogurt tutto venerdì.")
 }
 
-// brokenDraft is a draft Plan of friday, read from the prompt of `req`, breaking every
-// structural hard rule: the Rice bowl prepared at dinner is eaten at lunch, before it,
-// and on Saturday, after the Cycle; lasagne fills breakfast a second time; and Portion
-// 999 doesn't exist, leaving the snack empty.
-func brokenDraft(t *testing.T, req agent.Request) map[string]any {
+// brokenDraftPlan is a draft Plan of friday, read from the prompt of `req`, breaking
+// every structural hard rule: the Rice bowl prepared at dinner is eaten at lunch, before
+// it, and on Saturday, after the Cycle; lasagne fills breakfast a second time; and
+// Portion 999 doesn't exist, leaving the snack empty.
+func brokenDraftPlan(t *testing.T, req agent.Request) map[string]any {
 	t.Helper()
 	bowl := idIn(t, req, `Recipe (\d+): Rice bowl`)
 	pot := idIn(t, req, `Ingredient (\d+): yogurt`)
@@ -384,7 +389,7 @@ func TestThreeSubmitsBreakingHardRulesFailThePlanningRun(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	submit := fakellm.CallTool("submit_plan", map[string]any{"draft_id": 1})
 	s.Model.Script(
-		fakellm.Then(func(req agent.Request) fakellm.Step { return fakellm.CallTool("check_plan", brokenDraft(t, req)) }),
+		fakellm.Then(func(req agent.Request) fakellm.Step { return fakellm.CallTool("check_plan", brokenDraftPlan(t, req)) }),
 		submit, submit, submit,
 	)
 	s.OpensCycle(friday)
@@ -416,9 +421,9 @@ func TestAPlanningRunEndingWithoutAPlanProposalFailsWithTheModelsLastMessage(t *
 // Targets' results and the soft misses, then the Portions made for after the Cycle as
 // information. Once its calls are spent, it says to submit the best draft, which
 // submit_plan still stores.
-func TestCheckPlanReportsAVerdictAndItsCallsRunOut(t *testing.T) {
+func TestCheckPlanReportsAPlanVerdictAndItsCallsRunOut(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com", apptest.WithConfig(func(c *app.Config) { c.PlanChecks = 2 }))
-	check := fakellm.Then(func(req agent.Request) fakellm.Step { return fakellm.CallTool("check_plan", fridayDraft(t, req)) })
+	check := fakellm.Then(func(req agent.Request) fakellm.Step { return fakellm.CallTool("check_plan", fridayDraftPlan(t, req)) })
 	s.Model.Script(check, check, check, fakellm.CallTool("submit_plan", map[string]any{"draft_id": 2}), fakellm.Reply("Friday."))
 	s.OpensCycle(friday)
 	s.PlansCycle()
@@ -470,7 +475,7 @@ func TestASecondPlanningRunIsRefusedWhileOneIsGoingOrAPlanProposalIsPending(t *t
 	}
 
 	s.Model.Script(
-		fakellm.Then(func(req agent.Request) fakellm.Step { return fakellm.CallTool("check_plan", fridayDraft(t, req)) }),
+		fakellm.Then(func(req agent.Request) fakellm.Step { return fakellm.CallTool("check_plan", fridayDraftPlan(t, req)) }),
 		fakellm.CallTool("submit_plan", map[string]any{"draft_id": 1}),
 		fakellm.Reply("Friday."),
 	)
@@ -607,7 +612,7 @@ func TestCancellingAPlanningRunAfterItsSubmitLeavesNoPlanProposal(t *testing.T) 
 	s := plannerWithKitchen(t, "ada@example.com")
 	asked := make(chan struct{})
 	s.Model.Script(
-		fakellm.Then(func(req agent.Request) fakellm.Step { return fakellm.CallTool("check_plan", fridayDraft(t, req)) }),
+		fakellm.Then(func(req agent.Request) fakellm.Step { return fakellm.CallTool("check_plan", fridayDraftPlan(t, req)) }),
 		fakellm.CallTool("submit_plan", map[string]any{"draft_id": 1}),
 		asksAgain(asked, fakellm.Hang()),
 	)
@@ -630,7 +635,7 @@ func TestDroppingACycleCancelsItsPlanningRun(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	release := make(chan struct{})
 	s.Model.Script(
-		fakellm.Then(func(req agent.Request) fakellm.Step { return fakellm.CallTool("check_plan", fridayDraft(t, req)) }),
+		fakellm.Then(func(req agent.Request) fakellm.Step { return fakellm.CallTool("check_plan", fridayDraftPlan(t, req)) }),
 		fakellm.CallTool("submit_plan", map[string]any{"draft_id": 1}),
 		fakellm.Reply("Friday.").After(release),
 	)

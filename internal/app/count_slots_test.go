@@ -7,16 +7,16 @@ import (
 	"github.com/simopzz/dandori/internal/agent"
 )
 
-// yogurtAt is Prep Sessions of 150 g of yogurt `pot` set out at each Slot of `days`
-// except those in `except`, written as "2026-11-07 lunch", each eaten at its Slot.
-func yogurtAt(pot int64, days []string, except ...string) []map[string]any {
+// yogurtSetOut is Prep Sessions of 150 g of yogurt `yogurtID` set out at each Slot of
+// `days` except those in `except`, written as "2026-11-07 lunch", each eaten at its Slot.
+func yogurtSetOut(yogurtID int64, days []string, except ...string) []map[string]any {
 	var sessions []map[string]any
 	for _, day := range days {
 		for _, kind := range []string{"breakfast", "lunch", "snack", "dinner"} {
 			if slices.Contains(except, day+" "+kind) {
 				continue
 			}
-			sessions = append(sessions, map[string]any{"on": day, "kind": kind, "ingredient_id": pot, "quantity": 150, "portions": []map[string]any{
+			sessions = append(sessions, map[string]any{"on": day, "kind": kind, "ingredient_id": yogurtID, "quantity": 150, "portions": []map[string]any{
 				{"location": "fridge", "eat_on": day, "eat_kind": kind},
 			}})
 		}
@@ -60,14 +60,14 @@ func TestCountingPortionsDownKeepsTheOneFillingASlotWithAFreezerSplit(t *testing
 // dinner's, so by the snack none is left.
 func TestCountingPortionsDownTakesTheLatestSlot(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
-	approves(t, s, func(req agent.Request) map[string]any {
+	approvesPlanProposal(t, s, func(req agent.Request) map[string]any {
 		lasagne := idsIn(t, req, `Portion (\d+): lasagne`)
 		var kept []map[string]any
 		for i, kind := range []string{"lunch", "snack", "dinner"} {
 			kept = append(kept, map[string]any{"portion_id": lasagne[i], "on": "2026-11-06", "kind": kind})
 		}
 		return map[string]any{
-			"prep_sessions": yogurtAt(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-06"}, "2026-11-06 lunch", "2026-11-06 snack", "2026-11-06 dinner"),
+			"prep_sessions": yogurtSetOut(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-06"}, "2026-11-06 lunch", "2026-11-06 snack", "2026-11-06 dinner"),
 			"kept":          kept,
 		}
 	}, func() { s.OpensCycle(friday); s.PlansCycle() })
@@ -86,9 +86,9 @@ func TestCountingPortionsDownKeepsTheOneTheUpcomingPlanPlaces(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesFriday(t, s)
 	s.At("Thu 20:00")
-	approves(t, s, func(req agent.Request) map[string]any {
+	approvesPlanProposal(t, s, func(req agent.Request) map[string]any {
 		return map[string]any{
-			"prep_sessions": yogurtAt(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-07", "2026-11-08"}, "2026-11-07 lunch"),
+			"prep_sessions": yogurtSetOut(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-07", "2026-11-08"}, "2026-11-07 lunch"),
 			"kept":          []map[string]any{{"portion_id": idIn(t, req, `Portion (\d+): lasagne`), "on": "2026-11-07", "kind": "lunch"}},
 		}
 	}, func() { s.OpensCycle(afterFriday); s.PlansCycle() })
@@ -106,12 +106,12 @@ func TestCountingPortionsDownKeepsTheOneTheUpcomingPlanPlaces(t *testing.T) {
 // to Sunday's dinner, is still in the fridge after lunch and eaten at dinner.
 func TestAPortionAReplanMovesIsEatenAtItsNewSlot(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
-	approves(t, s, func(req agent.Request) map[string]any { return weekendDraft(t, req) }, func() { s.OpensCycle(weekend); s.PlansCycle() })
+	approvesPlanProposal(t, s, func(req agent.Request) map[string]any { return weekendDraftPlan(t, req) }, func() { s.OpensCycle(weekend); s.PlansCycle() })
 
 	s.At("Sat 10:00")
 	s.Open("/plan")
-	approves(t, s, func(req agent.Request) map[string]any {
-		sessions := yogurtAt(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-07", "2026-11-08"}, "2026-11-07 breakfast", "2026-11-08 dinner")
+	approvesPlanProposal(t, s, func(req agent.Request) map[string]any {
+		sessions := yogurtSetOut(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-07", "2026-11-08"}, "2026-11-07 breakfast", "2026-11-08 dinner")
 		return map[string]any{
 			"prep_sessions": sessions,
 			"kept":          []map[string]any{{"portion_id": idIn(t, req, `Portion (-\d+): Rice bowl, fridge`), "on": "2026-11-08", "kind": "dinner"}},

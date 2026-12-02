@@ -6,7 +6,6 @@ import (
 	"github.com/mxschmitt/playwright-go"
 
 	"github.com/simopzz/dandori/internal/agent"
-	"github.com/simopzz/dandori/internal/agent/fakellm"
 	"github.com/simopzz/dandori/internal/apptest"
 )
 
@@ -25,10 +24,10 @@ func oiledRice() apptest.Recipe {
 	return r
 }
 
-// sundayDraft is a draft Plan of sunday, read from the prompt of `req`: yogurt at
+// sundayDraftPlan is a draft Plan of sunday, read from the prompt of `req`: yogurt at
 // breakfast and snack, 250 g in all, and Oiled rice prepared at lunch for three Portions
 // at `size`, eaten at lunch and dinner with the third frozen.
-func sundayDraft(t *testing.T, req agent.Request, size float64) map[string]any {
+func sundayDraftPlan(t *testing.T, req agent.Request, size float64) map[string]any {
 	t.Helper()
 	rice := idIn(t, req, `Recipe (\d+): Oiled rice`)
 	pot := idIn(t, req, `Ingredient (\d+): yogurt`)
@@ -48,16 +47,6 @@ func sundayDraft(t *testing.T, req agent.Request, size float64) map[string]any {
 	}}
 }
 
-// plansSunday scripts the model to plan sunday as sundayDraft does at `size`.
-func plansSunday(t *testing.T, s *apptest.Scenario, size float64) {
-	t.Helper()
-	s.Model.Script(
-		fakellm.Then(func(req agent.Request) fakellm.Step { return fakellm.CallTool("check_plan", sundayDraft(t, req, size)) }),
-		fakellm.CallTool("submit_plan", map[string]any{"draft_id": 1}),
-		fakellm.Reply("Oiled rice for Sunday."),
-	)
-}
-
 // sundayAfterFriday is ada's kitchen with friday's Plan approved, using up 375 g of the
 // 800 g of rice on Friday, and sunday upcoming, planned at `size` and approved, landing
 // on its Cycle page.
@@ -70,7 +59,7 @@ func sundayAfterFriday(t *testing.T, size float64) *apptest.Scenario {
 	s.Open("/plan")
 	s.Submits("approve")
 	s.At("Thu 20:00")
-	plansSunday(t, s, size)
+	scriptsPlanProposal(t, s, func(req agent.Request) map[string]any { return sundayDraftPlan(t, req, size) }, "Oiled rice for Sunday.")
 	s.OpensCycle(sunday)
 	s.PlansCycle()
 	s.Follows("Plan Proposal")
@@ -98,7 +87,7 @@ func TestAPlannedCyclesGroceryList(t *testing.T) {
 // the list, which follows the Plan approved.
 func TestAnApprovedReplanChangesTheGroceryList(t *testing.T) {
 	s := sundayAfterFriday(t, 1.5)
-	plansSunday(t, s, 1.25)
+	scriptsPlanProposal(t, s, func(req agent.Request) map[string]any { return sundayDraftPlan(t, req, 1.25) }, "Oiled rice for Sunday.")
 	s.AsksForChanges("Smaller Portions.")
 	s.Settle()
 	s.Open("/plan/cycles/2")

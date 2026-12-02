@@ -232,7 +232,7 @@ func TestSearchingForAStapleSaysWhy(t *testing.T) {
 
 // A plain post's confirmation shows on the page it lands on, once: opened again, or
 // reloaded, that page confirms nothing.
-func TestAConfirmationShowsOnce(t *testing.T) {
+func TestANoticeShowsOnce(t *testing.T) {
 	s := kitchenWith(t, rice)
 	s.Counts("rice", "", "700", "")
 	s.IsAt("/kitchen/count")
@@ -249,7 +249,7 @@ func TestAConfirmationShowsOnce(t *testing.T) {
 // A plain post's confirmation waits past a page that only redirects, such as the Language
 // choice for a User who has chosen, and shows on the page it leads to. The Count's
 // redirect isn't followed, as when the page it lands on is never reached.
-func TestAConfirmationWaitsPastARedirect(t *testing.T) {
+func TestANoticeWaitsPastARedirect(t *testing.T) {
 	s := kitchenWith(t, rice)
 	s.Open("/kitchen/count")
 	s.Follows("rice")

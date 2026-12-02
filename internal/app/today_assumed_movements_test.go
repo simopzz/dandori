@@ -51,8 +51,8 @@ func TestTodayListsWhatWasAssumedSinceTheLastVisitAndAllOfToday(t *testing.T) {
 // Delivery to Sunday sets out yogurt at every Slot.
 func TestTodayListsEveryDayAssumedWhileAway(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
-	approves(t, s, func(req agent.Request) map[string]any {
-		return map[string]any{"prep_sessions": yogurtAt(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-06", "2026-11-07", "2026-11-08"})}
+	approvesPlanProposal(t, s, func(req agent.Request) map[string]any {
+		return map[string]any{"prep_sessions": yogurtSetOut(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-06", "2026-11-07", "2026-11-08"})}
 	}, func() {
 		s.OpensCycle(apptest.Cycle{Delivery: "11/05/2026", From: "6pm", To: "8pm", Ends: "11/08/2026"})
 		s.PlansCycle()
@@ -87,7 +87,7 @@ func TestWhatTodayListsAsAssumedLinksToTheKitchen(t *testing.T) {
 }
 
 // In a browser, an assumed Slot's row opens to its Movements.
-func TestBrowserOpensAnAssumedSlot(t *testing.T) {
+func TestBrowserOpensASlotWithAssumedMovements(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesFriday(t, s)
 	s.At("Fri 14:00")

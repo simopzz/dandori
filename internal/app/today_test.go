@@ -161,7 +161,7 @@ func TestTodaySaysHowPlanningTheNextCycleStands(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			s := plannerWithKitchen(t, "ada@example.com")
-			s.OpensCycle(monday)
+			s.OpensCycle(twoDays)
 			s.At("Mon 20:00")
 			c.plans(t, s)
 			s.Open("/")
@@ -185,7 +185,7 @@ func TestTodaySaysHowPlanningTheNextCycleStands(t *testing.T) {
 // Once the next Cycle has a Plan, with nothing pending, Today says nothing of it.
 func TestTodaySaysNothingOfAPlannedNextCycle(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
-	s.OpensCycle(monday)
+	s.OpensCycle(twoDays)
 	s.At("Mon 20:00")
 	plansFriday(t, s, "Rice bowls for Friday.")
 	s.OpensUpcomingCycle()

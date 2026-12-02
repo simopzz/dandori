@@ -53,9 +53,9 @@ func withSpans(t *testing.T) (apptest.Option, *recordedSpans) {
 // every request span begun to end.
 type recordedSpans struct {
 	*tracetest.InMemoryExporter
-	t    *testing.T
-	mu   sync.Mutex
-	open int
+	t            *testing.T
+	mu           sync.Mutex
+	openRequests int
 	// ended is closed once no request span is open, and replaced as the next begins.
 	ended chan struct{}
 }
@@ -65,7 +65,7 @@ func (r *recordedSpans) GetSpans() tracetest.SpanStubs {
 	r.t.Helper()
 	r.mu.Lock()
 	ended := r.ended
-	if r.open == 0 {
+	if r.openRequests == 0 {
 		ended = nil
 	}
 	r.mu.Unlock()
@@ -85,10 +85,10 @@ func (r *recordedSpans) OnStart(_ context.Context, s sdktrace.ReadWriteSpan) {
 	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if r.open == 0 {
+	if r.openRequests == 0 {
 		r.ended = make(chan struct{})
 	}
-	r.open++
+	r.openRequests++
 }
 
 func (r *recordedSpans) OnEnd(s sdktrace.ReadOnlySpan) {
@@ -97,7 +97,7 @@ func (r *recordedSpans) OnEnd(s sdktrace.ReadOnlySpan) {
 	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if r.open--; r.open == 0 {
+	if r.openRequests--; r.openRequests == 0 {
 		close(r.ended)
 	}
 }
@@ -121,7 +121,7 @@ func TestARequestIsASpanWithItsQueriesUnderIt(t *testing.T) {
 		t.Errorf("request span is named %q, want %q", request.Name, "GET /profile")
 	}
 	if !hasQueryUnder(spans.GetSpans(), request) {
-		t.Errorf("no query span under the request's span; spans: %s", names(spans.GetSpans()))
+		t.Errorf("no query span under the request's span; spans: %s", spanNames(spans.GetSpans()))
 	}
 }
 
@@ -136,7 +136,7 @@ func TestTheHealthCheckAndAssetsAreNotSpans(t *testing.T) {
 			t.Errorf("GET %s = %d, want 200", path, res.StatusCode)
 		}
 		if got := spans.GetSpans(); len(got) > 0 {
-			t.Errorf("GET %s made spans: %s", path, names(got))
+			t.Errorf("GET %s made spans: %s", path, spanNames(got))
 		}
 		spans.Reset()
 	}
@@ -153,7 +153,7 @@ func TestARequestSpanSaysWhoAndInWhatLanguage(t *testing.T) {
 	h.Scan(t, &userID, "SELECT user_id::text FROM profile")
 	spans.Reset()
 
-	answered := get(t, h, "/profile", http.Header{
+	answered := responseHeader(t, h, "/profile", http.Header{
 		"Accept-Language": {"it-IT,it;q=0.9,en;q=0.8"}, "Hx-Request": {"true"}, "Hx-Boosted": {"true"},
 	})
 
@@ -343,7 +343,7 @@ func TestABeatIsASpanWithItsQueriesUnderIt(t *testing.T) {
 		return s.Name == "kitchen beat"
 	})
 	if !hasQueryUnder(spans.GetSpans(), beat) {
-		t.Errorf("no query span under the beat's span; spans: %s", names(spans.GetSpans()))
+		t.Errorf("no query span under the beat's span; spans: %s", spanNames(spans.GetSpans()))
 	}
 }
 
@@ -466,7 +466,7 @@ func onlySpan(t *testing.T, spans tracetest.SpanStubs, what string, match func(t
 		}
 	}
 	if len(found) != 1 {
-		t.Fatalf("found %d %s spans, want 1; spans: %s", len(found), what, names(spans))
+		t.Fatalf("found %d %s spans, want 1; spans: %s", len(found), what, spanNames(spans))
 	}
 	return found[0]
 }
@@ -482,8 +482,8 @@ func hasQueryUnder(spans tracetest.SpanStubs, parent tracetest.SpanStub) bool {
 	return false
 }
 
-// names lists the `spans`' names, for a failure to show.
-func names(spans tracetest.SpanStubs) string {
+// spanNames lists the `spans`' names, for a failure to show.
+func spanNames(spans tracetest.SpanStubs) string {
 	var n []string
 	for _, s := range spans {
 		n = append(n, s.Name)
@@ -491,9 +491,9 @@ func names(spans tracetest.SpanStubs) string {
 	return strings.Join(n, ", ")
 }
 
-// get requests `path` from the app with `header`, as a browser or htmx would, returning
-// the response's header.
-func get(t *testing.T, h *apptest.Harness, path string, header http.Header) http.Header {
+// responseHeader requests `path` from the app with `header`, as a browser or htmx would,
+// returning the response's header.
+func responseHeader(t *testing.T, h *apptest.Harness, path string, header http.Header) http.Header {
 	t.Helper()
 	req, err := http.NewRequest(http.MethodGet, h.URL+path, nil)
 	if err != nil {
@@ -595,7 +595,7 @@ func TestEachCallToTheModelIsASpanUnderItsRun(t *testing.T) {
 	}
 
 	if len(calls) != 3 {
-		t.Fatalf("%d spans of calls to the model, want 3: %s", len(calls), names(spans.GetSpans()))
+		t.Fatalf("%d spans of calls to the model, want 3: %s", len(calls), spanNames(spans.GetSpans()))
 	}
 	for _, c := range calls {
 		if c.Name != "chat claude-opus-5-5" || c.SpanKind != trace.SpanKindClient {
@@ -717,6 +717,6 @@ func TestActingAsTheUserTakesOneStatement(t *testing.T) {
 		}
 	}
 	if begun == 0 || setUp != begun {
-		t.Errorf("%d setup statements over %d transactions, want one each; spans: %s", setUp, begun, names(spans.GetSpans()))
+		t.Errorf("%d setup statements over %d transactions, want one each; spans: %s", setUp, begun, spanNames(spans.GetSpans()))
 	}
 }

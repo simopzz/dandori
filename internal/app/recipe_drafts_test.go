@@ -14,9 +14,9 @@ import (
 	"github.com/simopzz/dandori/internal/apptest"
 )
 
-// draftedLasagne is a User who has rice and a parse Run's Recipe Draft of
+// kitchenWithLasagneRecipeDraft is a User who has rice and a parse Run's Recipe Draft of
 // submittedLasagne, open on its Run's page.
-func draftedLasagne(t *testing.T) *apptest.Scenario {
+func kitchenWithLasagneRecipeDraft(t *testing.T) *apptest.Scenario {
 	t.Helper()
 	s := kitchenWith(t, rice)
 	s.Model.Script(fakellm.CallTool("submit_recipe", submittedLasagne()), fakellm.Reply("Done."))
@@ -28,7 +28,7 @@ func draftedLasagne(t *testing.T) *apptest.Scenario {
 // proposed values shown to confirm, and accepting it as shown adds the Recipe with its
 // new Ingredients and removes the Recipe Draft, which its Run no longer links to.
 func TestAcceptingARecipeDraftAddsItAndItsNewIngredients(t *testing.T) {
-	s := draftedLasagne(t)
+	s := kitchenWithLasagneRecipeDraft(t)
 	run := s.Page().Path
 
 	s.Follows("Recipe Draft")
@@ -57,7 +57,7 @@ func TestAcceptingARecipeDraftAddsItAndItsNewIngredients(t *testing.T) {
 // A Recipe Draft is corrected in the form before it is accepted: its name, a row removed,
 // a row added for a new Ingredient, and a step changed. Only the corrected Recipe lands.
 func TestARecipeDraftIsCorrectedBeforeItIsAccepted(t *testing.T) {
-	s := draftedLasagne(t)
+	s := kitchenWithLasagneRecipeDraft(t)
 	s.Follows("Recipe Draft")
 
 	form := apptest.Form(t, s.Page().Body, "recipe-form")
@@ -87,7 +87,7 @@ func TestARecipeDraftIsCorrectedBeforeItIsAccepted(t *testing.T) {
 // to it, or a new Ingredient's value cleared. A refused accept changes nothing, and the
 // Recipe Draft waits.
 func TestARefusedAcceptChangesNothing(t *testing.T) {
-	s := draftedLasagne(t)
+	s := kitchenWithLasagneRecipeDraft(t)
 	draft := apptest.Link(t, s.Page().Body, "Recipe Draft")
 	r := riceBowl()
 	r.Name = "lasagne "
@@ -141,7 +141,7 @@ func TestAKnownIngredientKeepsItsValuesAndUnitOnARecipeDraft(t *testing.T) {
 // Each row of a Recipe Draft gives its quantity's unit, and a new Ingredient's values say
 // what they are per.
 func TestARecipeDraftRowGivesItsUnitAndWhatItsValuesArePer(t *testing.T) {
-	s := draftedLasagne(t)
+	s := kitchenWithLasagneRecipeDraft(t)
 	s.Follows("Recipe Draft")
 
 	s.Sees("Quantity (ml) New")
@@ -156,7 +156,7 @@ func TestARecipeDraftRowGivesItsUnitAndWhatItsValuesArePer(t *testing.T) {
 // A Recipe Draft shows the text its Run read, to check it against, and folds each new
 // Ingredient's row to its name, quantity and New, its values and their basis inside.
 func TestARecipeDraftShowsWhatWasPastedAndFoldsItsNewIngredients(t *testing.T) {
-	s := draftedLasagne(t)
+	s := kitchenWithLasagneRecipeDraft(t)
 	s.Follows("Recipe Draft")
 
 	s.Sees("Recipe Draft What you pasted " + strings.Join(strings.Fields(pastedLasagne), " ") + " Name")
@@ -175,7 +175,7 @@ func TestARecipeDraftShowsWhatWasPastedAndFoldsItsNewIngredients(t *testing.T) {
 // A refused Recipe Draft comes back with the refused new Ingredient's row open with why,
 // the others still folded, whether posted as htmx or not.
 func TestARefusedRecipeDraftOpensTheRefusedRow(t *testing.T) {
-	s := draftedLasagne(t)
+	s := kitchenWithLasagneRecipeDraft(t)
 	s.Follows("Recipe Draft")
 	form := apptest.Form(t, s.Page().Body, "recipe-form")
 	form.Values.Set("ing_kcal_1", "")
@@ -248,7 +248,7 @@ func TestARecipeDraftIsDiscardedFromItsSheet(t *testing.T) {
 // Discarding a Recipe Draft asks once, naming it, then removes it and adds nothing, and
 // its Run stops linking to it. The Draft's page has no Discard that posts at once.
 func TestDiscardingARecipeDraftRemovesIt(t *testing.T) {
-	s := draftedLasagne(t)
+	s := kitchenWithLasagneRecipeDraft(t)
 	run := s.Page().Path
 	s.Follows("Recipe Draft")
 	draft := s.Page().Path

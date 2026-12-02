@@ -108,7 +108,7 @@ func TestAddingPortionsTakesAWholeNumberOfAtLeastOne(t *testing.T) {
 
 // Alike means the same name, ignoring case and surrounding space, the same values and the
 // same Storage Location: anything else is another Lot.
-func TestPortionsShareALotOnlyWhenAlike(t *testing.T) {
+func TestPortionsShareAPortionLotOnlyWhenAlike(t *testing.T) {
 	s := kitchenWith(t)
 	s.AddsPortions(lasagne)
 
@@ -378,7 +378,7 @@ func TestMovingPortions(t *testing.T) {
 
 // A move above what the Lot holds is refused on its field, and so is a move of none, part
 // of one, or to nowhere.
-func TestMovingPortionsRefusesWhatTheLotCannotGive(t *testing.T) {
+func TestMovingPortionsRefusesWhatThePortionLotCannotGive(t *testing.T) {
 	s := kitchenWith(t)
 	s.AddsPortions(lasagne)
 
@@ -398,7 +398,7 @@ func TestMovingPortionsRefusesWhatTheLotCannotGive(t *testing.T) {
 
 // A Lot's Movements show newest first, with cause, before and after, and the note; one
 // act is one Movement, and a move tells where it went on the side it left.
-func TestALotsMovementsTellWhyItHoldsWhatItDoes(t *testing.T) {
+func TestAPortionLotsMovementsTellWhyItHoldsWhatItDoes(t *testing.T) {
 	s := kitchenWith(t)
 	s.At("Mon 10:00")
 	s.AddsPortions(lasagne)
@@ -433,7 +433,7 @@ func TestAPortionCountThatChangesNothingIsAMovement(t *testing.T) {
 }
 
 // A Lot emptied and filled again starts its Movements over.
-func TestALotsMovementsBeginWithWhatItHoldsNow(t *testing.T) {
+func TestAPortionLotsMovementsBeginWithWhatItHoldsNow(t *testing.T) {
 	s := kitchenWith(t)
 	s.AddsPortions(lasagne)
 	s.CountsPortions(countLasagne, "0", "")
@@ -445,7 +445,7 @@ func TestALotsMovementsBeginWithWhatItHoldsNow(t *testing.T) {
 	s.DoesNotSee("Counted")
 }
 
-func TestALotsMovementsInItalian(t *testing.T) {
+func TestAPortionLotsMovementsInItalian(t *testing.T) {
 	s := apptest.NewScenario(t)
 	s.Invite("ada@example.com")
 	s.SignsIn("ada@example.com")
@@ -469,7 +469,7 @@ func TestALotsMovementsInItalian(t *testing.T) {
 }
 
 // A Portion that isn't the User's, or a place that is no Storage Location, is no Lot.
-func TestNoLotIsNotFound(t *testing.T) {
+func TestAMissingPortionLotIsNotFound(t *testing.T) {
 	s := kitchenWith(t)
 	s.AddsPortions(lasagne)
 	query := s.LinkQuery(countLasagne)
@@ -525,7 +525,7 @@ func TestPortionFormsAnswerHTMXWithFragments(t *testing.T) {
 
 // A Lot's Movements open in the side sheet, leaving the User on the Kitchen page, which a
 // plain URL stands in for without htmx.
-func TestBrowserOpensALotsMovementsInPlace(t *testing.T) {
+func TestBrowserOpensAPortionLotsMovementsInPlace(t *testing.T) {
 	b := signedUpBrowser(t)
 	b.Open(t, "/kitchen/portions")
 	expect := playwright.NewPlaywrightAssertions()
@@ -566,7 +566,7 @@ func TestBrowserOpensALotsMovementsInPlace(t *testing.T) {
 
 // A Portion Lot never holds more than 99: an add that would take it past that is refused
 // on its field, and nothing is added.
-func TestAddingPortionsRefusesMoreThanALotHolds(t *testing.T) {
+func TestAddingPortionsRefusesMoreThanAPortionLotHolds(t *testing.T) {
 	s := kitchenWith(t)
 	p := lasagne
 	p.HowMany = "99"
@@ -581,7 +581,7 @@ func TestAddingPortionsRefusesMoreThanALotHolds(t *testing.T) {
 }
 
 // A move that would take the Portion Lot it joins past 99 is refused on its field.
-func TestMovingPortionsRefusesMoreThanALotHolds(t *testing.T) {
+func TestMovingPortionsRefusesMoreThanAPortionLotHolds(t *testing.T) {
 	s := kitchenWith(t)
 	p := lasagne
 	p.HowMany = "99"

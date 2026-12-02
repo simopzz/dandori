@@ -15,16 +15,16 @@ import (
 // and snacks. Rice doesn't know its fibre or sugar, so days with it know them only as
 // "at least".
 var (
-	oats      = apptest.Ingredient{Name: "oats", Unit: "g", Usual: "pantry", Kcal: "380", Protein: "13", Carbs: "60", Fat: "7", Fibre: "10", Sugar: "1"}
-	greek     = apptest.Ingredient{Name: "greek yogurt", Unit: "g", Usual: "fridge", Kcal: "97", Protein: "9", Carbs: "4", Fat: "5", Fibre: "0", Sugar: "4"}
-	apple     = apptest.Ingredient{Name: "apple", Unit: "piece", Usual: "pantry", Kcal: "80", Protein: "0.4", Carbs: "21", Fat: "0.3", Fibre: "4", Sugar: "16"}
-	chicken   = apptest.Ingredient{Name: "chicken breast", Unit: "g", Usual: "fridge", Kcal: "120", Protein: "23", Carbs: "0", Fat: "2.6", Fibre: "0", Sugar: "0"}
-	courgette = apptest.Ingredient{Name: "courgette", Unit: "g", Usual: "fridge", Kcal: "17", Protein: "1.2", Carbs: "3", Fat: "0.3", Fibre: "1", Sugar: "2.5"}
-	oil       = apptest.Ingredient{Name: "olive oil", Unit: "ml", Usual: "pantry", Kcal: "820", Protein: "0", Carbs: "0", Fat: "91", Fibre: "0", Sugar: "0"}
-	lentils   = apptest.Ingredient{Name: "red lentils", Unit: "g", Usual: "pantry", Kcal: "330", Protein: "24", Carbs: "50", Fat: "1.5", Fibre: "11", Sugar: "2"}
-	passata   = apptest.Ingredient{Name: "passata", Unit: "g", Usual: "pantry", Kcal: "30", Protein: "1.3", Carbs: "5", Fat: "0.2", Fibre: "1.5", Sugar: "4"}
-	pasta     = apptest.Ingredient{Name: "pasta", Unit: "g", Usual: "pantry", Kcal: "355", Protein: "12", Carbs: "72", Fat: "1.5", Fibre: "3", Sugar: "3"}
-	chickpeas = apptest.Ingredient{Name: "chickpeas", Unit: "g", Usual: "pantry", Kcal: "120", Protein: "7", Carbs: "16", Fat: "2.5", Fibre: "6", Sugar: "0.5"}
+	oats        = apptest.Ingredient{Name: "oats", Unit: "g", Usual: "pantry", Kcal: "380", Protein: "13", Carbs: "60", Fat: "7", Fibre: "10", Sugar: "1"}
+	greekYogurt = apptest.Ingredient{Name: "greek yogurt", Unit: "g", Usual: "fridge", Kcal: "97", Protein: "9", Carbs: "4", Fat: "5", Fibre: "0", Sugar: "4"}
+	apple       = apptest.Ingredient{Name: "apple", Unit: "piece", Usual: "pantry", Kcal: "80", Protein: "0.4", Carbs: "21", Fat: "0.3", Fibre: "4", Sugar: "16"}
+	chicken     = apptest.Ingredient{Name: "chicken breast", Unit: "g", Usual: "fridge", Kcal: "120", Protein: "23", Carbs: "0", Fat: "2.6", Fibre: "0", Sugar: "0"}
+	courgette   = apptest.Ingredient{Name: "courgette", Unit: "g", Usual: "fridge", Kcal: "17", Protein: "1.2", Carbs: "3", Fat: "0.3", Fibre: "1", Sugar: "2.5"}
+	oil         = apptest.Ingredient{Name: "olive oil", Unit: "ml", Usual: "pantry", Kcal: "820", Protein: "0", Carbs: "0", Fat: "91", Fibre: "0", Sugar: "0"}
+	lentils     = apptest.Ingredient{Name: "red lentils", Unit: "g", Usual: "pantry", Kcal: "330", Protein: "24", Carbs: "50", Fat: "1.5", Fibre: "11", Sugar: "2"}
+	passata     = apptest.Ingredient{Name: "passata", Unit: "g", Usual: "pantry", Kcal: "30", Protein: "1.3", Carbs: "5", Fat: "0.2", Fibre: "1.5", Sugar: "4"}
+	pasta       = apptest.Ingredient{Name: "pasta", Unit: "g", Usual: "pantry", Kcal: "355", Protein: "12", Carbs: "72", Fat: "1.5", Fibre: "3", Sugar: "3"}
+	chickpeas   = apptest.Ingredient{Name: "chickpeas", Unit: "g", Usual: "pantry", Kcal: "120", Protein: "7", Carbs: "16", Fat: "2.5", Fibre: "6", Sugar: "0.5"}
 )
 
 // row is `quantity` of the Ingredient named `name`, as a Recipe's row.
@@ -65,7 +65,7 @@ func tenDayKitchen(t *testing.T, email, language string) *apptest.Scenario {
 	s.Open("/profile")
 	s.SavesTargets(targets)
 	s.Open("/ingredients")
-	for _, ing := range []apptest.Ingredient{oats, greek, apple, chicken, rice, courgette, oil, lentils, passata, pasta, chickpeas} {
+	for _, ing := range []apptest.Ingredient{oats, greekYogurt, apple, chicken, rice, courgette, oil, lentils, passata, pasta, chickpeas} {
 		s.AddsIngredient(ing)
 	}
 	for _, r := range tenDayRecipes {
@@ -75,12 +75,13 @@ func tenDayKitchen(t *testing.T, email, language string) *apptest.Scenario {
 	return s
 }
 
-// approvesTwoDays opens `c`, twoDays as typed, plans it with twoDayDraft and approves the
-// Plan Proposal, then moves the clock past its Delivery, Monday at 9 pm: `c` is current.
+// approvesTwoDays opens `c`, twoDays as typed, plans it with twoDayDraftPlan and approves
+// the Plan Proposal, then moves the clock past its Delivery, Monday at 9 pm: `c`
+// is current.
 func approvesTwoDays(t *testing.T, s *apptest.Scenario, c apptest.Cycle) {
 	t.Helper()
 	s.Model.Script(
-		fakellm.Then(func(req agent.Request) fakellm.Step { return fakellm.CallTool("check_plan", twoDayDraft(t, req)) }),
+		fakellm.Then(func(req agent.Request) fakellm.Step { return fakellm.CallTool("check_plan", twoDayDraftPlan(t, req)) }),
 		fakellm.CallTool("submit_plan", map[string]any{"draft_id": 1}),
 		fakellm.Reply("Two days to start: porridge, a chicken dinner eaten again at lunch, and lentil soup."),
 	)
@@ -91,13 +92,13 @@ func approvesTwoDays(t *testing.T, s *apptest.Scenario, c apptest.Cycle) {
 	s.At("2026-11-02 21:00")
 }
 
-// tenDaySummary is what the planner sums tenDayDraft up as.
+// tenDaySummary is what the planner sums tenDayDraftPlan up as.
 const tenDaySummary = "Ten days around three batch dinners (chicken with rice, lentil soup and pasta with " +
 	"chickpeas), each eaten again at lunch two days later. Porridge every morning, and the lasagne in the freezer " +
 	"covers the first two lunches."
 
-// plansTenDays opens `c`, tenDays as typed, and plans it with tenDayDraft into a pending
-// Plan Proposal.
+// plansTenDays opens `c`, tenDays as typed, and plans it with tenDayDraftPlan into a
+// pending Plan Proposal.
 func plansTenDays(t *testing.T, s *apptest.Scenario, c apptest.Cycle) {
 	t.Helper()
 	s.Model.Script(tenDayScript(t)...)
@@ -105,57 +106,59 @@ func plansTenDays(t *testing.T, s *apptest.Scenario, c apptest.Cycle) {
 	s.PlansCycle()
 }
 
-// tenDayScript is the planner checking and submitting tenDayDraft, then summing it up.
+// tenDayScript is the planner checking and submitting tenDayDraftPlan, then summing
+// it up.
 func tenDayScript(t *testing.T) []fakellm.Step {
 	return []fakellm.Step{
-		fakellm.Then(func(req agent.Request) fakellm.Step { return fakellm.CallTool("check_plan", tenDayDraft(t, req)) }),
+		fakellm.Then(func(req agent.Request) fakellm.Step { return fakellm.CallTool("check_plan", tenDayDraftPlan(t, req)) }),
 		fakellm.CallTool("submit_plan", map[string]any{"draft_id": 1}),
 		fakellm.Reply(tenDaySummary),
 	}
 }
 
-// eatenOn is a Portion kept in `location` and eaten at the `kind` of Slot on the `day`.
-func eatenOn(day, kind, location string) map[string]any {
+// plannedPortion is a Portion kept in `location` and eaten at the `kind` of Slot on
+// the `day`.
+func plannedPortion(day, kind, location string) map[string]any {
 	return map[string]any{"location": location, "eat_on": day, "eat_kind": kind}
 }
 
-// prep is a Prep Session of the Recipe `id` at the `kind` of Slot on the `day`, of
-// `size`, yielding `portions`.
-func prep(day, kind string, id int64, size float64, portions ...map[string]any) map[string]any {
-	return map[string]any{"on": day, "kind": kind, "recipe_id": id, "size": size, "portions": portions}
+// prepSession is a Prep Session of the Recipe `recipeID` at the `kind` of Slot on the
+// `day`, of `size`, yielding `portions`.
+func prepSession(day, kind string, recipeID int64, size float64, portions ...map[string]any) map[string]any {
+	return map[string]any{"on": day, "kind": kind, "recipe_id": recipeID, "size": size, "portions": portions}
 }
 
-// anApple is a Prep Session of an apple, set out as it is, eaten at the snack on
+// appleSetOut is a Prep Session of an apple, set out as it is, eaten at the snack on
 // the `day`.
-func anApple(day string, id int64) map[string]any {
-	return map[string]any{"on": day, "kind": "snack", "ingredient_id": id, "quantity": 1,
-		"portions": []map[string]any{eatenOn(day, "snack", "pantry")}}
+func appleSetOut(day string, appleID int64) map[string]any {
+	return map[string]any{"on": day, "kind": "snack", "ingredient_id": appleID, "quantity": 1,
+		"portions": []map[string]any{plannedPortion(day, "snack", "pantry")}}
 }
 
-// twoDayDraft is a draft Plan of twoDays, read from the prompt of `req`: porridge every
-// breakfast, an apple every snack, pasta at Tuesday's lunch, chicken with rice at
+// twoDayDraftPlan is a draft Plan of twoDays, read from the prompt of `req`: porridge
+// every breakfast, an apple every snack, pasta at Tuesday's lunch, chicken with rice at
 // Tuesday's dinner and again at Wednesday's lunch, and lentil soup at Wednesday's dinner.
-func twoDayDraft(t *testing.T, req agent.Request) map[string]any {
+func twoDayDraftPlan(t *testing.T, req agent.Request) map[string]any {
 	t.Helper()
 	porridge, apple := idIn(t, req, `Recipe (\d+): Porridge`), idIn(t, req, `Ingredient (\d+): apple`)
 	tue, wed := "2026-11-03", "2026-11-04"
 	return map[string]any{"prep_sessions": []map[string]any{
-		prep(tue, "breakfast", porridge, 1.25, eatenOn(tue, "breakfast", "fridge")),
-		prep(wed, "breakfast", porridge, 1.25, eatenOn(wed, "breakfast", "fridge")),
-		anApple(tue, apple), anApple(wed, apple),
-		prep(tue, "lunch", idIn(t, req, `Recipe (\d+): Pasta with chickpeas`), 1.25, eatenOn(tue, "lunch", "fridge")),
-		prep(tue, "dinner", idIn(t, req, `Recipe (\d+): Chicken with rice`), 1.25, eatenOn(tue, "dinner", "fridge"), eatenOn(wed, "lunch", "fridge")),
-		prep(wed, "dinner", idIn(t, req, `Recipe (\d+): Lentil soup`), 1.25, eatenOn(wed, "dinner", "fridge")),
+		prepSession(tue, "breakfast", porridge, 1.25, plannedPortion(tue, "breakfast", "fridge")),
+		prepSession(wed, "breakfast", porridge, 1.25, plannedPortion(wed, "breakfast", "fridge")),
+		appleSetOut(tue, apple), appleSetOut(wed, apple),
+		prepSession(tue, "lunch", idIn(t, req, `Recipe (\d+): Pasta with chickpeas`), 1.25, plannedPortion(tue, "lunch", "fridge")),
+		prepSession(tue, "dinner", idIn(t, req, `Recipe (\d+): Chicken with rice`), 1.25, plannedPortion(tue, "dinner", "fridge"), plannedPortion(wed, "lunch", "fridge")),
+		prepSession(wed, "dinner", idIn(t, req, `Recipe (\d+): Lentil soup`), 1.25, plannedPortion(wed, "dinner", "fridge")),
 	}}
 }
 
-// tenDayDraft is a draft Plan of tenDays, read from the prompt of `req`. Thursday 5 is
-// planned from lunch on. Porridge every breakfast; roasted chickpeas and an apple take
+// tenDayDraftPlan is a draft Plan of tenDays, read from the prompt of `req`. Thursday 5
+// is planned from lunch on. Porridge every breakfast; roasted chickpeas and an apple take
 // turns at the snack; a dinner each day, of the three batch Recipes in turn, eaten again
 // at lunch two days later. Two exceptions: Sunday's chicken is eaten again at Monday's
 // lunch, back to back, and the last two dinners' second Portions go in the freezer
 // unused. Two Portions of lasagne fill the first two lunches; the third is left unused.
-func tenDayDraft(t *testing.T, req agent.Request) map[string]any {
+func tenDayDraftPlan(t *testing.T, req agent.Request) map[string]any {
 	t.Helper()
 	porridge, roast := idIn(t, req, `Recipe (\d+): Porridge`), idIn(t, req, `Recipe (\d+): Roasted chickpeas`)
 	dinners := []int64{
@@ -169,18 +172,18 @@ func tenDayDraft(t *testing.T, req agent.Request) map[string]any {
 	var sessions []map[string]any
 	for i := range 10 {
 		if i > 0 {
-			sessions = append(sessions, prep(on(i), "breakfast", porridge, 1.25, eatenOn(on(i), "breakfast", "fridge")))
+			sessions = append(sessions, prepSession(on(i), "breakfast", porridge, 1.25, plannedPortion(on(i), "breakfast", "fridge")))
 		}
 		if i%2 == 0 {
-			sessions = append(sessions, prep(on(i), "snack", roast, 1, eatenOn(on(i), "snack", "pantry")))
+			sessions = append(sessions, prepSession(on(i), "snack", roast, 1, plannedPortion(on(i), "snack", "pantry")))
 		} else {
-			sessions = append(sessions, anApple(on(i), apple))
+			sessions = append(sessions, appleSetOut(on(i), apple))
 		}
 		again := map[string]any{"location": "freezer"}
 		if lunch, ok := lunchOf[i]; ok {
-			again = eatenOn(on(lunch), "lunch", "fridge")
+			again = plannedPortion(on(lunch), "lunch", "fridge")
 		}
-		sessions = append(sessions, prep(on(i), "dinner", dinners[i%3], 1.25, eatenOn(on(i), "dinner", "fridge"), again))
+		sessions = append(sessions, prepSession(on(i), "dinner", dinners[i%3], 1.25, plannedPortion(on(i), "dinner", "fridge"), again))
 	}
 	return map[string]any{
 		"prep_sessions": sessions,
@@ -374,7 +377,7 @@ func TestChangingTheTargetsLeavesAnApprovedPlanUnchanged(t *testing.T) {
 	s.SavesTargets(apptest.Targets{Kcal: "1500", Protein: "60", Fibre: "3", Sugar: "100", Tolerance: "10"})
 
 	s.Open("/plan")
-	s.Sees("Average " + heads + " calories 1826 under protein 99 under")
+	s.Sees("Average " + targetHeads + " calories 1826 under protein 99 under")
 	s.Sees("3 days more than 25% off Fri, Nov 6: calories under protein under Tue, Nov 10: protein under Thu, Nov 12: protein under")
 	s.Sees("calories 1826 under protein 99 under fibre at least 36 + sugar at least 52 + over")
 	s.Sees("Chicken with rice eaten back to back, Sun, Nov 8 and Mon, Nov 9 lasagne: 1 of 3 left unused, in the freezer")

@@ -24,8 +24,8 @@ func TestApprovingAPlanProposalShowsThePlanByDay(t *testing.T) {
 	s.IsAt("/plan/cycles/1")
 	s.IsConfirmed("Plan approved.")
 	s.Sees("Cycle · Thu, Nov 5 – Fri, Nov 6 Delivery Thu, Nov 5, 6:00 pm to 8:00 pm Tentative")
-	s.Sees("01 Plan Average " + heads + " calories 1586 under protein 65 under")
-	s.Sees("02 Days " + heads + " Friday, November 6 calories 1586 under protein 65 under")
+	s.Sees("01 Plan Average " + targetHeads + " calories 1586 under protein 65 under")
+	s.Sees("02 Days " + targetHeads + " Friday, November 6 calories 1586 under protein 65 under")
 	s.Sees("Slots yogurt 90 kcal · 15 g protein Breakfast in the fridge")
 	s.Sees("Rice bowl 1.25× · 438 kcal · 9 g protein Lunch cooked")
 	s.Sees("Rice bowl 3 at 1.25× 25 min · 10 active")
@@ -49,9 +49,9 @@ func lastPrompt(t *testing.T, s *apptest.Scenario) string {
 	return ""
 }
 
-// told checks the prompt of the planning Run `s` started last holds each of `want`, and
-// none of `absent`.
-func told(t *testing.T, s *apptest.Scenario, want []string, absent ...string) {
+// lastPromptHolds checks the prompt of the planning Run `s` started last holds each of
+// `want`, and none of `absent`.
+func lastPromptHolds(t *testing.T, s *apptest.Scenario, want []string, absent ...string) {
 	t.Helper()
 	got := lastPrompt(t, s)
 	for _, w := range want {
@@ -64,16 +64,6 @@ func told(t *testing.T, s *apptest.Scenario, want []string, absent ...string) {
 			t.Errorf("the planner is told %q:\n%s", a, got)
 		}
 	}
-}
-
-// fridayPlanned scripts a planning Run of friday into a pending Plan Proposal summed up
-// as `summary`.
-func fridayPlanned(t *testing.T, s *apptest.Scenario, summary string) {
-	s.Model.Script(
-		fakellm.Then(func(req agent.Request) fakellm.Step { return fakellm.CallTool("check_plan", fridayDraft(t, req)) }),
-		fakellm.CallTool("submit_plan", map[string]any{"draft_id": 1}),
-		fakellm.Reply(summary),
-	)
 }
 
 // Once the Plan Proposal's first Slot has passed, approving it is refused, saying to
@@ -142,12 +132,12 @@ func TestRejectingWithANotePlansAgainToldEveryNoteNewestFirst(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	plansFriday(t, s, "Rice bowls for Friday.")
 
-	fridayPlanned(t, s, "Less rice on Friday.")
+	scriptsPlanProposal(t, s, func(req agent.Request) map[string]any { return fridayDraftPlan(t, req) }, "Less rice on Friday.")
 	s.Open("/plan")
 	s.Rejects("Less rice, please.")
 	s.IsAt("/runs/2")
 	s.Settle()
-	told(t, s, []string{
+	lastPromptHolds(t, s, []string{
 		"Plan every Slot from breakfast on Fri 6 Nov on.",
 		"The user's Planning Notes on this Cycle, newest first. Keep to every one: a newer note overrides an older one only where the two contradict each other.\n<note>\nLess rice, please.\n</note>",
 	})
@@ -160,7 +150,7 @@ func TestRejectingWithANotePlansAgainToldEveryNoteNewestFirst(t *testing.T) {
 	s.Rejects("No lasagne.")
 	s.IsAt("/runs/3")
 	s.Settle()
-	told(t, s, []string{
+	lastPromptHolds(t, s, []string{
 		"Its Slots run from breakfast on Fri 6 Nov to dinner on Fri 6 Nov. Plan every Slot from lunch on Fri 6 Nov on.",
 		"<note>\nNo lasagne.\n</note>\n<note>\nLess rice, please.\n</note>",
 	})
@@ -169,7 +159,7 @@ func TestRejectingWithANotePlansAgainToldEveryNoteNewestFirst(t *testing.T) {
 	s.Open("/plan")
 	s.Submits("plan-again")
 	s.Settle()
-	told(t, s, []string{
+	lastPromptHolds(t, s, []string{
 		"Plan every Slot from lunch on Fri 6 Nov on.",
 		"<note>\nNo lasagne.\n</note>\n<note>\nLess rice, please.\n</note>",
 	})
@@ -184,10 +174,10 @@ func TestRejectShowsTheEarlierPlanningNotesNewestFirst(t *testing.T) {
 	s.Sees("Reject With a note, Dandori plans again. Without one, it only rejects. Planning Note (optional)")
 	s.DoesNotSee("Earlier Planning Notes")
 
-	fridayPlanned(t, s, "Less rice on Friday.")
+	scriptsPlanProposal(t, s, func(req agent.Request) map[string]any { return fridayDraftPlan(t, req) }, "Less rice on Friday.")
 	s.Rejects("Less rice, please.")
 	s.Settle()
-	fridayPlanned(t, s, "No lasagne on Friday.")
+	scriptsPlanProposal(t, s, func(req agent.Request) map[string]any { return fridayDraftPlan(t, req) }, "No lasagne on Friday.")
 	s.Open("/plan")
 	s.Rejects("No lasagne.")
 	s.Settle()
@@ -213,11 +203,11 @@ func TestAFailedPlanningRunOffersToPlanAgain(t *testing.T) {
 	}
 	s.DoesNotSee("Plan the Cycle")
 
-	fridayPlanned(t, s, "Friday after all.")
+	scriptsPlanProposal(t, s, func(req agent.Request) map[string]any { return fridayDraftPlan(t, req) }, "Friday after all.")
 	s.Submits("plan-again")
 	s.IsAt("/runs/2")
 	s.Settle()
-	told(t, s, []string{"Plan every Slot from breakfast on Fri 6 Nov on."})
+	lastPromptHolds(t, s, []string{"Plan every Slot from breakfast on Fri 6 Nov on."})
 	s.Open("/plan")
 	s.Sees("01 Plan Proposal")
 	s.Sees("Friday after all.")
@@ -232,7 +222,7 @@ func TestDecisionsPostedAsHTMX(t *testing.T) {
 	plansFriday(t, s, "Rice bowls for Friday.")
 	page := s.Get(t, "/plan").Body
 
-	fridayPlanned(t, s, "Friday again.")
+	scriptsPlanProposal(t, s, func(req agent.Request) map[string]any { return fridayDraftPlan(t, req) }, "Friday again.")
 	reject := apptest.Form(t, page, "reject")
 	reject.Values.Set("note", "Less rice.")
 	if got := s.HTMXPostForm(t, reject.Action, reject.Values); got.Path != "/runs/2" {
@@ -281,7 +271,7 @@ func TestPlanningAgainAndApprovingPostedAsHTMX(t *testing.T) {
 	s.OpensCycle(friday)
 	s.PlansCycle()
 
-	fridayPlanned(t, s, "Friday after all.")
+	scriptsPlanProposal(t, s, func(req agent.Request) map[string]any { return fridayDraftPlan(t, req) }, "Friday after all.")
 	again := apptest.Form(t, s.Get(t, "/plan").Body, "plan-again")
 	if got := s.HTMXPostForm(t, again.Action, again.Values); got.Path != "/runs/2" {
 		t.Errorf("planning again as htmx lands on %s, want /runs/2", got.Path)
@@ -304,12 +294,12 @@ func TestPlanAgainWithAPlanningNoteSendsItToThePlanner(t *testing.T) {
 	s.Open("/plan")
 	s.Sees("Plan again Check the kitchen first")
 
-	fridayPlanned(t, s, "Friday, no lasagne.")
+	scriptsPlanProposal(t, s, func(req agent.Request) map[string]any { return fridayDraftPlan(t, req) }, "Friday, no lasagne.")
 	form := apptest.Form(t, s.Page().Body, "plan-again")
 	form.Values.Set("note", "No lasagne.")
 	s.PostForm(t, form.Action, form.Values)
 	s.Settle()
-	told(t, s, []string{"<note>\nNo lasagne.\n</note>"})
+	lastPromptHolds(t, s, []string{"<note>\nNo lasagne.\n</note>"})
 
 	s.Open("/plan")
 	s.Sees("Earlier Planning Notes No lasagne.")
@@ -401,12 +391,12 @@ func TestBrowserPlanAgainIsAFilledButton(t *testing.T) {
 	if err := b.GetByLabel("Planning Note").Fill("No lasagne."); err != nil {
 		t.Fatalf("type the Planning Note: %v", err)
 	}
-	fridayPlanned(t, s, "Friday, no lasagne.")
+	scriptsPlanProposal(t, s, func(req agent.Request) map[string]any { return fridayDraftPlan(t, req) }, "Friday, no lasagne.")
 	if err := b.Locator("#plan-again").GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Plan again"}).Click(); err != nil {
 		t.Fatalf("plan again: %v", err)
 	}
 	b.FollowsRun(t)
-	told(t, s, []string{"<note>\nNo lasagne.\n</note>"})
+	lastPromptHolds(t, s, []string{"<note>\nNo lasagne.\n</note>"})
 }
 
 // planAgainHint is what opening Plan again says a Planning Note does.

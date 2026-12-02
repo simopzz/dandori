@@ -9,7 +9,7 @@ import (
 	"github.com/simopzz/dandori/internal/apptest"
 )
 
-// Friday under fridayDraft eats yogurt (90 kcal, 15 g protein, its fibre and sugar
+// Friday under fridayDraftPlan eats yogurt (90 kcal, 15 g protein, its fibre and sugar
 // unknown), two Rice bowls at 1.25× (438 kcal, 9 g protein, nothing known of their fibre
 // or sugar) and lasagne (620 kcal, 32 g protein, 4 g fibre, 8 g sugar): 1586 kcal, 65 g
 // protein, at least 4 g fibre and at least 8 g sugar, against 2024–2376 kcal, at least
@@ -26,20 +26,20 @@ func TestAPlanProposalShowsItsSoftMissesAndItsDays(t *testing.T) {
 	plansFriday(t, s, "Friday.")
 
 	s.Open("/plan")
-	s.Sees("01 Plan Proposal Friday. Average " + heads +
+	s.Sees("01 Plan Proposal Friday. Average " + targetHeads +
 		" calories 1586 under protein 65 under fibre at least 4 + sugar at least 8 + A day is marked")
 	s.Sees("1 day more than 25% off Fri, Nov 6: calories under protein under " +
 		"Rice bowl eaten back to back, Fri, Nov 6 " +
 		"lasagne: 2 of 3 left unused, in the freezer Rice bowl: 1 made for after the Cycle, in the freezer Approve")
-	s.Sees("02 Days " + heads + " 7 days before 7 with no Plan Fri, Oct 30 – Thu, Nov 5: no Plan " +
+	s.Sees("02 Days " + targetHeads + " 7 days before 7 with no Plan Fri, Oct 30 – Thu, Nov 5: no Plan " +
 		"Friday, November 6 calories 1586 under protein 65 under fibre at least 4 + sugar at least 8 + Rice bowl · 10 min active")
 	s.Sees("Slots yogurt 90 kcal · 15 g protein Breakfast in the fridge")
 	s.Sees("Prep Sessions Rice bowl 3 at 1.25× 25 min · 10 active Ingredients rice 375 g")
 }
 
-// heads are the four Targets' heads under targets: each names its Target's unit, then
-// its bounds.
-const heads = "Calories, kcal 2024–2376 Protein, g ≥ at least 130 Fibre, g ≥ at least 30 Sugar, g ≤ at most 50"
+// targetHeads are the four Targets' heads under targets: each names its Target's unit,
+// then its bounds.
+const targetHeads = "Calories, kcal 2024–2376 Protein, g ≥ at least 130 Fibre, g ≥ at least 30 Sugar, g ≤ at most 50"
 
 // Changing the Targets once a Plan Proposal is made leaves what it shows unchanged: it
 // keeps the Targets it aimed at.
@@ -50,8 +50,8 @@ func TestChangingTheTargetsLeavesAPlanProposalUnchanged(t *testing.T) {
 	s.SavesTargets(apptest.Targets{Kcal: "1500", Protein: "60", Fibre: "3", Sugar: "100", Tolerance: "10"})
 
 	s.Open("/plan")
-	s.Sees("Average " + heads + " calories 1586 under protein 65 under")
-	s.Sees("02 Days " + heads)
+	s.Sees("Average " + targetHeads + " calories 1586 under protein 65 under")
+	s.Sees("02 Days " + targetHeads)
 }
 
 // The seven days before a Plan Proposal show what an approved Plan put in them, and the
@@ -124,7 +124,7 @@ func TestAPendingPlanProposalKeepsItsVerdictWhenARecipeIsEdited(t *testing.T) {
 	halvesTheRiceBowl(s)
 
 	s.Open("/plan")
-	s.Sees("Average " + heads + " calories 1586 under protein 65 under")
+	s.Sees("Average " + targetHeads + " calories 1586 under protein 65 under")
 	s.Sees("1 day more than 25% off Fri, Nov 6: calories under protein under")
 	s.Sees("Friday, November 6 calories 1586 under protein 65 under")
 }

@@ -21,9 +21,9 @@ func approvesFriday(t *testing.T, s *apptest.Scenario) {
 	s.IsConfirmed("Plan approved.")
 }
 
-// assumed is how many Movements of `cause` the kitchen of `s` holds, for a check before
-// any page has brought it up to now.
-func assumed(t *testing.T, s *apptest.Scenario, cause domain.Cause) int {
+// countMovements is how many Movements of `cause` the kitchen of `s` holds, for a check
+// before any page has brought it up to now.
+func countMovements(t *testing.T, s *apptest.Scenario, cause domain.Cause) int {
 	t.Helper()
 	var n int
 	s.Scan(t, &n, `SELECT count(*) FROM movement WHERE cause_kind = $1`, string(cause))
@@ -60,7 +60,7 @@ func TestTheBeatBringsThePlanUpToNow(t *testing.T) {
 	approvesFriday(t, s)
 
 	s.At("Fri 20:05")
-	if got := assumed(t, s, domain.PortionEaten); got != 4 {
+	if got := countMovements(t, s, domain.PortionEaten); got != 4 {
 		t.Errorf("by the beat alone, %d Portions eaten, want the day's 4", got)
 	}
 	s.Open("/kitchen")
@@ -113,10 +113,10 @@ func TestAPrepSessionAfterACountThatRacedTheBeat(t *testing.T) {
 // that ends on Sunday 8: its Slots are Friday's, Saturday's and Sunday's.
 var weekend = apptest.Cycle{Delivery: "11/05/2026", From: "6pm", To: "8pm", Ends: "11/08/2026"}
 
-// weekendDraft is a draft Plan of weekend, read from the prompt of `req`: a Rice bowl
+// weekendDraftPlan is a draft Plan of weekend, read from the prompt of `req`: a Rice bowl
 // prepared at Friday's dinner for three Portions, eaten then and at Sunday's lunch, with
 // the third frozen, and yogurt set out at every other Slot.
-func weekendDraft(t *testing.T, req agent.Request) map[string]any {
+func weekendDraftPlan(t *testing.T, req agent.Request) map[string]any {
 	t.Helper()
 	bowl := idIn(t, req, `Recipe (\d+): Rice bowl`)
 	pot := idIn(t, req, `Ingredient (\d+): yogurt`)
@@ -145,7 +145,7 @@ func weekendDraft(t *testing.T, req agent.Request) map[string]any {
 func TestADinnersSecondPortionIsEatenTwoDaysLater(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	s.Model.Script(
-		fakellm.Then(func(req agent.Request) fakellm.Step { return fakellm.CallTool("check_plan", weekendDraft(t, req)) }),
+		fakellm.Then(func(req agent.Request) fakellm.Step { return fakellm.CallTool("check_plan", weekendDraftPlan(t, req)) }),
 		fakellm.CallTool("submit_plan", map[string]any{"draft_id": 1}),
 		fakellm.Reply("Rice bowls over the weekend."),
 	)
@@ -183,7 +183,7 @@ func TestOnlyTheCurrentCyclesPlanHappens(t *testing.T) {
 	s.Sees("Fridge lasagne × 1") // thawed on Thursday evening for the snack, not eaten
 	s.Sees("Freezer lasagne × 2")
 	s.DoesNotSee("Rice bowl")
-	if got := assumed(t, s, domain.UsedUp); got != 1 {
+	if got := countMovements(t, s, domain.UsedUp); got != 1 {
 		t.Errorf("%d Stock Items used up, want breakfast's yogurt alone", got)
 	}
 	s.Open("/kitchen/movements?ingredient=2&location=fridge")
@@ -201,7 +201,7 @@ func TestACycleClosedDaysAgoStillHappens(t *testing.T) {
 	s.IsConfirmed("Cycle opened.")
 
 	s.At("Mon 21:00")
-	if got := assumed(t, s, domain.UsedUp); got != 1 {
+	if got := countMovements(t, s, domain.UsedUp); got != 1 {
 		t.Errorf("%d Stock Items used up, want breakfast's yogurt", got)
 	}
 	s.Open("/kitchen/movements?ingredient=2&location=fridge")

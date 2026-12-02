@@ -148,7 +148,7 @@ func TestDroppingTheUpcomingCycle(t *testing.T) {
 }
 
 // A Cycle whose Delivery has arrived can't be dropped.
-func TestACycleArrivedCantBeDropped(t *testing.T) {
+func TestACycleWhoseDeliveryArrivedCantBeDropped(t *testing.T) {
 	s := plannerOf(t, "ada@example.com")
 	s.OpensCycle(thursday)
 	s.Open("/plan")

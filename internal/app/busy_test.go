@@ -20,7 +20,7 @@ func TestBrowserShowsASlowWriteIsBusy(t *testing.T) {
 	if err := expect.Locator(busyBar(b)).ToBeVisible(); err != nil {
 		t.Errorf("the busy bar doesn't show while the write is slow: %v", err)
 	}
-	if err := expect.Locator(save(b)).ToHaveAttribute("aria-busy", "true"); err != nil {
+	if err := expect.Locator(saveLanguageButton(b)).ToHaveAttribute("aria-busy", "true"); err != nil {
 		t.Errorf("Save isn't busy while the write is slow: %v", err)
 	}
 
@@ -29,7 +29,7 @@ func TestBrowserShowsASlowWriteIsBusy(t *testing.T) {
 	if err := expect.Locator(busyBar(b)).ToBeHidden(); err != nil {
 		t.Errorf("the busy bar stays after the write: %v", err)
 	}
-	if err := expect.Locator(save(b)).Not().ToHaveAttribute("aria-busy", "true"); err != nil {
+	if err := expect.Locator(saveLanguageButton(b)).Not().ToHaveAttribute("aria-busy", "true"); err != nil {
 		t.Errorf("Save stays busy after the write: %v", err)
 	}
 }
@@ -98,10 +98,10 @@ func TestBrowserShowsAFailedWriteIsNoLongerBusy(t *testing.T) {
 	if err := expect.Locator(busyBar(b)).ToBeHidden(); err != nil {
 		t.Errorf("the busy bar stays after the write failed: %v", err)
 	}
-	if err := expect.Locator(save(b)).Not().ToHaveAttribute("aria-busy", "true"); err != nil {
+	if err := expect.Locator(saveLanguageButton(b)).Not().ToHaveAttribute("aria-busy", "true"); err != nil {
 		t.Errorf("Save stays busy after the write failed: %v", err)
 	}
-	if err := expect.Locator(save(b)).ToBeEnabled(); err != nil {
+	if err := expect.Locator(saveLanguageButton(b)).ToBeEnabled(); err != nil {
 		t.Errorf("Save stays disabled after the write failed: %v", err)
 	}
 }
@@ -115,7 +115,7 @@ func TestBrowserSendsADoubleClickedWriteOnce(t *testing.T) {
 	if err := b.GetByRole("radio", playwright.PageGetByRoleOptions{Name: "English"}).Check(); err != nil {
 		t.Fatalf("choose English: %v", err)
 	}
-	if err := save(b).Dblclick(); err != nil {
+	if err := saveLanguageButton(b).Dblclick(); err != nil {
 		t.Fatalf("double-click Save: %v", err)
 	}
 	held.Release()
@@ -142,7 +142,7 @@ const (
 
 func busyBar(b *apptest.Browser) playwright.Locator { return b.Locator(busyBarSelector) }
 
-// save is the Language section's Save.
-func save(b *apptest.Browser) playwright.Locator {
+// saveLanguageButton is the Language section's Save.
+func saveLanguageButton(b *apptest.Browser) playwright.Locator {
 	return b.Locator("#profile-language").GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Save Language"})
 }
