@@ -62,7 +62,7 @@ func (h Handlers) ShowLanguageChoice(w http.ResponseWriter, r *http.Request) {
 	httpx.Render(w, r, h.Log, http.StatusOK, languageChoicePage(h.Clock.Now(), LanguageForm{Language: web.LanguageOf(r.Context())}))
 }
 
-// Choose makes the first choice of Language; changing it later is the Profile's.
+// ChooseLanguage makes the first choice of Language; changing it later is the Profile's.
 func (h Handlers) ChooseLanguage(w http.ResponseWriter, r *http.Request) {
 	if h.goneToTodayIfChosen(w, r) {
 		return
@@ -238,7 +238,7 @@ func (h Handlers) SaveTargets(w http.ResponseWriter, r *http.Request) {
 }
 
 // shownSlotTimes is `t` as the times-of-day form shows it, as the Language writes a time,
-// and whether a change waits for tomorrow (`changeWaits`).
+// and whether a change waits for tomorrow, `changeWaits`.
 func shownSlotTimes(ctx context.Context, t domain.SlotTimes, changeWaits bool) SlotTimesForm {
 	f := SlotTimesForm{Values: map[string]string{}, ChangeWaits: changeWaits}
 	for k, at := range t {

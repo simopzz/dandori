@@ -49,8 +49,8 @@ func (s *Service) Language(ctx context.Context) (l domain.Language, ok bool, err
 	return l, ok, err
 }
 
-// SlotTimes is the signed-in User's time of day of each kind of Slot across their last
-// change, which they have once they have chosen their Language.
+// SlotTimesChange is the signed-in User's time of day of each kind of Slot across their
+// last change, which they have once they have chosen their Language.
 func (s *Service) SlotTimesChange(ctx context.Context) (t domain.SlotTimesChange, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
 		t, err = LoadSlotTimesChange(ctx, tx)
@@ -71,8 +71,8 @@ func (s *Service) SlotTimesChangeWaits(ctx context.Context) (changeWaits bool, e
 }
 
 // SetSlotTimes saves `typed`, by SlotKind, as the signed-in User's time of day of each
-// kind of Slot, from tomorrow when the change waits (`changeWaits`), unless a field is
-// refused: then it saves nothing and is each problem.
+// kind of Slot, from tomorrow when `changeWaits`, unless a field is refused: then it
+// saves nothing and is each problem.
 func (s *Service) SetSlotTimes(ctx context.Context, typed map[string]string) (t domain.SlotTimes, changeWaits bool, problems map[string]domain.Problem, err error) {
 	t, problems = domain.ParseSlotTimes(typed)
 	if len(problems) > 0 {

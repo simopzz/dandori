@@ -17,8 +17,8 @@ func dietaryRestrictionsOnForm(t *testing.T, page string) (exclusions, allergies
 	return f.Get("exclusions"), f.Get("allergies")
 }
 
-// Exclusions and allergies are saved and shown back normalised, one per line, and can
-// each be cleared.
+// Dietary Restrictions are saved and shown back normalised, one per line, and can each
+// be cleared.
 func TestDietaryRestrictionsAreSavedNormalisedAndCleared(t *testing.T) {
 	s := profileOf(t, "ada@example.com")
 	s.Sees("Exclusions and allergies")
@@ -48,7 +48,7 @@ func TestDietaryRestrictionsAreSavedNormalisedAndCleared(t *testing.T) {
 	}
 }
 
-// Exclusions and allergies are Food Terms: once one is written, the Language stays.
+// Dietary Restrictions are Food Terms: once one is written, the Language stays.
 func TestTheLanguageStaysOnceAnExclusionOrAnAllergyIsWritten(t *testing.T) {
 	cases := []struct{ name, exclusions, allergies string }{
 		{"an exclusion", "liver", ""},
@@ -67,8 +67,8 @@ func TestTheLanguageStaysOnceAnExclusionOrAnAllergyIsWritten(t *testing.T) {
 	}
 }
 
-// Posted by htmx, the exclusions-and-allergies section answers with itself, normalised,
-// with a Notice.
+// Posted by htmx, the Dietary Restrictions section answers with itself, normalised, with
+// a Notice.
 func TestTheDietaryRestrictionsSectionAnswersHTMXWithItself(t *testing.T) {
 	s := profileOf(t, "ada@example.com")
 	form := apptest.Form(t, s.Page().Body, "profile-foods")
