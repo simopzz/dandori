@@ -180,7 +180,7 @@ templ contentsList(now time.Time, contents Contents) {
 						</span>
 					}
 				}
-				for _, h := range group.held {
+				for _, h := range group.stockItems {
 					@web.Row() {
 						<span class="row-title">
 							@web.SideSheetLink(movementsSheetID, stockItemURL("/kitchen/movements", h.Ingredient.ID, h.Location), stockItemURL("/kitchen/movements/sheet", h.Ingredient.ID, h.Location)) {
@@ -203,7 +203,7 @@ templ contentsList(now time.Time, contents Contents) {
 type locationGroup struct {
 	location domain.StorageLocation
 	portions []domain.PortionLot
-	held     []HeldStockItem
+	stockItems     []HeldStockItem
 }
 
 // byLocation splits `contents` into a group for each Storage Location holding anything,
@@ -219,10 +219,10 @@ func byLocation(contents Contents) []locationGroup {
 		}
 		for _, h := range contents.StockItems {
 			if h.Location == location {
-				g.held = append(g.held, h)
+				g.stockItems = append(g.stockItems, h)
 			}
 		}
-		if len(g.portions) > 0 || len(g.held) > 0 {
+		if len(g.portions) > 0 || len(g.stockItems) > 0 {
 			groups = append(groups, g)
 		}
 	}

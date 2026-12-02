@@ -136,8 +136,8 @@ func postedLotForm(r *http.Request, portionID int64, lot domain.PortionLot, fiel
 	}
 }
 
-// PortionsForm is the Add Portions form as shown: what was typed, every field as typed by
-// field, and why each field was refused, in the User's Language.
+// PortionsForm is the Add Portions form as shown: every field as typed, by field, and why
+// each field was refused, in the User's Language.
 type PortionsForm struct {
 	Name, HowMany, Note string
 	Location            domain.StorageLocation

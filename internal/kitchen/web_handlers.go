@@ -410,19 +410,19 @@ func (h Handlers) startMove(w http.ResponseWriter, r *http.Request) *MoveForm {
 		http.NotFound(w, r)
 		return nil
 	}
-	holding, err := h.Service.IngredientStock(r.Context(), h.Clock.Now(), id)
+	stock, err := h.Service.IngredientStock(r.Context(), h.Clock.Now(), id)
 	if err != nil {
 		httpx.ServerError(w, r, h.Log, "start a move", err)
 		return nil
 	}
 	from := domain.StorageLocation(r.URL.Query().Get("location"))
-	if holding == nil || holding.QuantityByLocation[from] <= 0 {
+	if stock == nil || stock.QuantityByLocation[from] <= 0 {
 		http.NotFound(w, r)
 		return nil
 	}
 	return &MoveForm{
-		Ingredient: holding.Ingredient, From: from, Believed: holding.QuantityByLocation,
-		Quantity: strconv.FormatFloat(holding.QuantityByLocation[from].Number(), 'f', -1, 64), Back: backOf(r.URL.Query()),
+		Ingredient: stock.Ingredient, From: from, Believed: stock.QuantityByLocation,
+		Quantity: strconv.FormatFloat(stock.QuantityByLocation[from].Number(), 'f', -1, 64), Back: backOf(r.URL.Query()),
 	}
 }
 
@@ -490,13 +490,13 @@ func (h Handlers) CountAddedIngredient(w http.ResponseWriter, r *http.Request, i
 func (h Handlers) startCount(ctx context.Context, now time.Time, query url.Values) (CountForm, error) {
 	f := CountForm{Query: strings.TrimSpace(query.Get("q")), Back: backOf(query)}
 	if id, err := strconv.ParseInt(query.Get("ingredient"), 10, 64); err == nil {
-		holding, err := h.Service.IngredientStock(ctx, now, id)
+		stock, err := h.Service.IngredientStock(ctx, now, id)
 		if err != nil {
 			return f, err
 		}
-		if holding != nil && !holding.Ingredient.Staple {
-			ing := holding.Ingredient
-			f.Ingredient, f.Location, f.Believed = &ing, ing.UsualLocation, holding.QuantityByLocation
+		if stock != nil && !stock.Ingredient.Staple {
+			ing := stock.Ingredient
+			f.Ingredient, f.Location, f.Believed = &ing, ing.UsualLocation, stock.QuantityByLocation
 			if location := domain.StorageLocation(query.Get("location")); slices.Contains(domain.StorageLocations, location) {
 				f.Location = location
 			}

@@ -995,7 +995,7 @@ func contentsList(now time.Time, contents Contents) templ.Component {
 							return templ_7745c5c3_Err
 						}
 					}
-					for _, h := range group.held {
+					for _, h := range group.stockItems {
 						templ_7745c5c3_Var48 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 							templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 							templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
@@ -1100,9 +1100,9 @@ func contentsList(now time.Time, contents Contents) templ.Component {
 
 // locationGroup is what one Storage Location holds.
 type locationGroup struct {
-	location domain.StorageLocation
-	portions []domain.PortionLot
-	held     []HeldStockItem
+	location   domain.StorageLocation
+	portions   []domain.PortionLot
+	stockItems []HeldStockItem
 }
 
 // byLocation splits `contents` into a group for each Storage Location holding anything,
@@ -1118,10 +1118,10 @@ func byLocation(contents Contents) []locationGroup {
 		}
 		for _, h := range contents.StockItems {
 			if h.Location == location {
-				g.held = append(g.held, h)
+				g.stockItems = append(g.stockItems, h)
 			}
 		}
-		if len(g.portions) > 0 || len(g.held) > 0 {
+		if len(g.portions) > 0 || len(g.stockItems) > 0 {
 			groups = append(groups, g)
 		}
 	}
