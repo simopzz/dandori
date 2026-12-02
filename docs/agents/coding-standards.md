@@ -110,6 +110,9 @@ test names included. Locals and receivers keep Go's short names.
   (`Plan.Replace`, which replaces nothing), or as a word the code uses for
   something else (`At` for a `Slot`, where `At` is a time). A field may take
   its noun from the type that holds it: `DaySlots.First` is the first Slot.
+  A middleware is named for the state it guarantees the request is in
+  (`LanguageChosen`, `SignedIn`, `UpToNow`), which is not an
+  adjective with no noun.
   *Protects: code reads in the model's words, without its doc comment.*
 - **A name that holds an id says whose**: `PortionID`, never `Portion` for
   an `int64`, nor a bare `id` only the comment explains

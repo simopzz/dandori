@@ -179,7 +179,7 @@ func (s *Service) PlanningOf(ctx context.Context, c domain.Cycle, now time.Time)
 	if pending == nil && len(own) == 0 {
 		return p, nil
 	}
-	times, err := s.profile.SlotTimes(ctx)
+	times, err := s.profile.SlotTimesChange(ctx)
 	if err != nil {
 		return p, err
 	}

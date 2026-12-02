@@ -29,6 +29,9 @@ var nameSense = map[string]string{
 	"goneToTodayIfChosen": "the verb, not a Stock Item left in the kitchen",
 	"settings":            "the test server's own settings, not the Profile",
 	"TestStartupMigratesTheDatabaseBeforeServing": "serving HTTP, not a Portion",
+	"NormaliseFoods":                                    "any list of foods, not the Dietary Restrictions",
+	"TestATypedListOfFoodsIsNormalised":                 "any list of foods, not the Dietary Restrictions",
+	"TestIngredientNamesOfDifferentFoodsNormaliseApart": "two foods, not the Dietary Restrictions",
 }
 
 // Pages speak the glossary: what a page shows, a Message's English or a template's own

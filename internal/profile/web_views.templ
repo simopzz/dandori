@@ -27,13 +27,13 @@ func languageChoices(ctx context.Context) []web.Choice {
 	return choices
 }
 
-var choiceURL = &url.URL{Path: "/language"}
+var languageChoiceURL = &url.URL{Path: "/language"}
 
-// choicePage asks a User at their first sign-in for their Language, before anything else.
-// It switches Language like the pages before it.
-templ choicePage(today time.Time, f LanguageForm) {
+// languageChoicePage asks a User at their first sign-in for their Language, before
+// anything else. It switches Language like the pages before it.
+templ languageChoicePage(today time.Time, f LanguageForm) {
 	@web.Layout(web.T(ctx, msgChooseTitle), web.SignedOut) {
-		@web.LanguageSwitch(choiceURL)
+		@web.LanguageSwitch(languageChoiceURL)
 		@web.PageHeader("言語", web.T(ctx, msgChooseLanguage), today) {
 			<p class="lede">{ web.T(ctx, msgChooseLede) }</p>
 		}
@@ -54,13 +54,13 @@ templ choicePage(today time.Time, f LanguageForm) {
 // profileForms are the Profile page's sections as shown: each as saved, but for one
 // refused, shown as typed.
 type profileForms struct {
-	Language   LanguageForm
-	Times      TimesForm
-	Targets    TargetsForm
-	MealOut    MealOutForm
-	Foods      FoodsForm
-	Appliances domain.Appliances
-	Brief      string
+	Language            LanguageForm
+	SlotTimes           SlotTimesForm
+	Targets             TargetsForm
+	MealOutEstimate     MealOutEstimateForm
+	DietaryRestrictions DietaryRestrictionsForm
+	Appliances          domain.Appliances
+	PlanningBrief       string
 }
 
 // TargetsForm is the Targets as shown, by field: as saved or as typed, with why each
@@ -70,21 +70,22 @@ type TargetsForm struct {
 	Saved        bool
 }
 
-// TimesForm is the time of day of each kind of Slot as shown, by SlotKind: as saved or as
-// typed, with why each field was refused. Wait is whether a change waits for tomorrow.
-type TimesForm struct {
+// SlotTimesForm is the time of day of each kind of Slot as shown, by SlotKind: as saved
+// or as typed, with why each field was refused. ChangeWaits is whether a change waits
+// for tomorrow.
+type SlotTimesForm struct {
 	Values, Errs map[string]string
-	Wait         bool
+	ChangeWaits  bool
 }
 
-// MealOutForm is the Meal Out estimate as shown, by field: as saved or as typed, with why
-// each field was refused. An unknown fibre or sugar is blank, never 0.
-type MealOutForm struct {
+// MealOutEstimateForm is the Meal Out estimate as shown, by field: as saved or as typed,
+// with why each field was refused. An unknown fibre or sugar is blank, never 0.
+type MealOutEstimateForm struct {
 	NutritionValues, Errs map[string]string
 }
 
-// FoodsForm is the exclusions and allergies as saved, each normalised.
-type FoodsForm struct {
+// DietaryRestrictionsForm is the Dietary Restrictions as saved, each normalised.
+type DietaryRestrictionsForm struct {
 	Exclusions, Allergies []string
 }
 
@@ -109,17 +110,17 @@ const signingInNum = 8
 
 var (
 	// The Language changes every word on the page, so its section reloads it.
-	languageSection   = section{id: "language", num: 1, legend: msgLanguage, save: msgSaveLanguage, reload: true}
-	timesSection      = section{id: "times", num: 2, legend: msgTimesOfDay, save: msgSaveTimes}
-	targetsSection    = section{id: "targets", num: 3, legend: msgTargets, save: msgSaveTargets}
-	mealOutSection    = section{id: "meal-out", num: 4, legend: msgMealOut, save: msgSaveMealOut}
-	foodsSection      = section{id: "foods", num: 5, legend: msgFoods, save: msgSaveFoods}
-	appliancesSection = section{id: "appliances", num: 6, legend: msgAppliances, save: msgSaveAppliances}
-	briefSection      = section{id: "brief", num: 7, legend: msgBrief, save: msgSaveBrief}
+	languageSection            = section{id: "language", num: 1, legend: msgLanguage, save: msgSaveLanguage, reload: true}
+	slotTimesSection           = section{id: "times", num: 2, legend: msgTimesOfDay, save: msgSaveTimes}
+	targetsSection             = section{id: "targets", num: 3, legend: msgTargets, save: msgSaveTargets}
+	mealOutEstimateSection     = section{id: "meal-out", num: 4, legend: msgMealOut, save: msgSaveMealOut}
+	dietaryRestrictionsSection = section{id: "foods", num: 5, legend: msgDietaryRestrictions, save: msgSaveDietaryRestrictions}
+	appliancesSection          = section{id: "appliances", num: 6, legend: msgAppliances, save: msgSaveAppliances}
+	planningBriefSection       = section{id: "brief", num: 7, legend: msgBrief, save: msgSaveBrief}
 )
 
 // profilePage is the User's Profile: their Language, the time of day of each kind of
-// Slot, their Targets, their Meal Out estimate, their exclusions and allergies, the
+// Slot, their Targets, their Meal Out estimate, their Dietary Restrictions, the
 // appliances they own, their Planning Brief, and who is signed in.
 templ profilePage(today time.Time, email string, forms profileForms) {
 	@web.Layout(web.T(ctx, msgProfileTitle), web.ProfileTab) {
@@ -130,23 +131,23 @@ templ profilePage(today time.Time, email string, forms profileForms) {
 				{ web.T(ctx, msgChooseHint) }
 			}
 		}
-		@web.SectionBody(timesSection.id) {
-			@timesForm(forms.Times)
+		@web.SectionBody(slotTimesSection.id) {
+			@slotTimesForm(forms.SlotTimes)
 		}
 		@web.SectionBody(targetsSection.id) {
 			@targetsForm(forms.Targets)
 		}
-		@web.SectionBody(mealOutSection.id) {
-			@mealOutForm(forms.MealOut)
+		@web.SectionBody(mealOutEstimateSection.id) {
+			@mealOutEstimateForm(forms.MealOutEstimate)
 		}
-		@web.SectionBody(foodsSection.id) {
-			@foodsForm(forms.Foods)
+		@web.SectionBody(dietaryRestrictionsSection.id) {
+			@dietaryRestrictionsForm(forms.DietaryRestrictions)
 		}
 		@web.SectionBody(appliancesSection.id) {
 			@appliancesForm(forms.Appliances)
 		}
-		@web.SectionBody(briefSection.id) {
-			@briefForm(forms.Brief)
+		@web.SectionBody(planningBriefSection.id) {
+			@planningBriefForm(forms.PlanningBrief)
 		}
 		@web.Section(signingInNum, web.T(ctx, msgSigningIn)) {
 			<form novalidate id="sign-out" method="post" action="/sign-out">
@@ -236,10 +237,10 @@ templ targetField(label, hint web.Message, field string, f TargetsForm) {
 	}
 }
 
-// timesForm is the times-of-day section.
-templ timesForm(f TimesForm) {
-	@sectionForm(timesSection) {
-		if f.Wait {
+// slotTimesForm is the times-of-day section.
+templ slotTimesForm(f SlotTimesForm) {
+	@sectionForm(slotTimesSection) {
+		if f.ChangeWaits {
 			@web.Hint() {
 				{ web.T(ctx, msgTimesFromTomorrow) }
 			}
@@ -252,28 +253,29 @@ templ timesForm(f TimesForm) {
 	}
 }
 
-// mealOutForm is the Meal Out estimate's section.
-templ mealOutForm(f MealOutForm) {
-	@sectionForm(mealOutSection) {
+// mealOutEstimateForm is the Meal Out estimate's section.
+templ mealOutEstimateForm(f MealOutEstimateForm) {
+	@sectionForm(mealOutEstimateSection) {
 		@web.Hint() {
 			{ web.T(ctx, msgMealOutHint) }
 		}
 		@web.FieldRow() {
-			@mealOutField(msgKcal, msgKcalUnit, domain.MealOutKcal, f)
-			@mealOutField(msgProtein, msgGrams, domain.MealOutProtein, f)
-			@mealOutField(msgCarbs, msgGrams, domain.MealOutCarbs, f)
+			@mealOutEstimateField(msgKcal, msgKcalUnit, domain.MealOutKcal, f)
+			@mealOutEstimateField(msgProtein, msgGrams, domain.MealOutProtein, f)
+			@mealOutEstimateField(msgCarbs, msgGrams, domain.MealOutCarbs, f)
 		}
 		@web.FieldRow() {
-			@mealOutField(msgFat, msgGrams, domain.MealOutFat, f)
-			@mealOutField(msgFibre, ingredients.FibreHint, domain.MealOutFibre, f)
-			@mealOutField(msgSugar, ingredients.SugarHint, domain.MealOutSugar, f)
+			@mealOutEstimateField(msgFat, msgGrams, domain.MealOutFat, f)
+			@mealOutEstimateField(msgFibre, ingredients.FibreHint, domain.MealOutFibre, f)
+			@mealOutEstimateField(msgSugar, ingredients.SugarHint, domain.MealOutSugar, f)
 		}
 	}
 }
 
-// mealOutField is the Meal Out estimate's value named `field`, a whole number from 0,
-// labelled `label` with its unit in `hint`, which says so when it may be left blank.
-templ mealOutField(label, hint web.Message, field string, f MealOutForm) {
+// mealOutEstimateField is the Meal Out estimate's value named `field`, a whole number
+// from 0, labelled `label` with its unit in `hint`, which says so when it may be
+// left blank.
+templ mealOutEstimateField(label, hint web.Message, field string, f MealOutEstimateForm) {
 	@web.Field(web.T(ctx, label), web.T(ctx, hint), f.Errs[field]) {
 		<input
 			type="number"
@@ -291,11 +293,12 @@ templ mealOutField(label, hint web.Message, field string, f MealOutForm) {
 	}
 }
 
-// foodsForm is the exclusions-and-allergies section, each list shown one food per line.
-templ foodsForm(f FoodsForm) {
-	@sectionForm(foodsSection) {
+// dietaryRestrictionsForm is the Dietary Restrictions section, each list shown one food
+// per line.
+templ dietaryRestrictionsForm(f DietaryRestrictionsForm) {
+	@sectionForm(dietaryRestrictionsSection) {
 		@web.Hint() {
-			{ web.T(ctx, msgFoodsHint) }
+			{ web.T(ctx, msgDietaryRestrictionsHint) }
 		}
 		@web.Field(web.T(ctx, msgExclusions), web.T(ctx, msgExclusionsHint), "") {
 			<textarea name="exclusions" rows="4">{ strings.Join(f.Exclusions, "\n") }</textarea>
@@ -346,10 +349,10 @@ templ appliancesForm(owned domain.Appliances) {
 	}
 }
 
-// briefForm is the Planning Brief's section, its example only a placeholder the planner
-// never reads.
-templ briefForm(brief string) {
-	@sectionForm(briefSection) {
+// planningBriefForm is the Planning Brief's section, its example only a placeholder the
+// planner never reads.
+templ planningBriefForm(brief string) {
+	@sectionForm(planningBriefSection) {
 		@web.Hint() {
 			{ web.T(ctx, msgBriefHint) }
 		}

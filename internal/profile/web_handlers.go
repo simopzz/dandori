@@ -53,24 +53,24 @@ func (h Handlers) LanguageChosen(next http.Handler) http.Handler {
 	})
 }
 
-// ShowChoice asks a signed-in User for their Language, with the one the pages were
-// switched to chosen. One who has chosen goes to Today.
-func (h Handlers) ShowChoice(w http.ResponseWriter, r *http.Request) {
+// ShowLanguageChoice asks a signed-in User for their Language, with the one the pages
+// were switched to chosen. One who has chosen goes to Today.
+func (h Handlers) ShowLanguageChoice(w http.ResponseWriter, r *http.Request) {
 	if h.goneToTodayIfChosen(w, r) {
 		return
 	}
-	httpx.Render(w, r, h.Log, http.StatusOK, choicePage(h.Clock.Now(), LanguageForm{Language: web.LanguageOf(r.Context())}))
+	httpx.Render(w, r, h.Log, http.StatusOK, languageChoicePage(h.Clock.Now(), LanguageForm{Language: web.LanguageOf(r.Context())}))
 }
 
-// Choose makes the first choice of Language; changing it later is the Profile's.
-func (h Handlers) Choose(w http.ResponseWriter, r *http.Request) {
+// ChooseLanguage makes the first choice of Language; changing it later is the Profile's.
+func (h Handlers) ChooseLanguage(w http.ResponseWriter, r *http.Request) {
 	if h.goneToTodayIfChosen(w, r) {
 		return
 	}
 	l, ok := domain.ParseLanguage(r.PostFormValue("language"))
 	if !ok {
 		httpx.Refused(r, refusedNoLanguage, nil)
-		httpx.Render(w, r, h.Log, http.StatusUnprocessableEntity, choicePage(h.Clock.Now(), LanguageForm{Language: web.LanguageOf(r.Context()), Err: msgChooseOne}))
+		httpx.Render(w, r, h.Log, http.StatusUnprocessableEntity, languageChoicePage(h.Clock.Now(), LanguageForm{Language: web.LanguageOf(r.Context()), Err: msgChooseOne}))
 		return
 	}
 	if !h.setLanguage(w, r, l) {
@@ -80,7 +80,7 @@ func (h Handlers) Choose(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h Handlers) Show(w http.ResponseWriter, r *http.Request) {
-	forms, err := h.asSaved(r.Context())
+	forms, err := h.savedForms(r.Context())
 	if err != nil {
 		httpx.ServerError(w, r, h.Log, "load the User's Profile", err)
 		return
@@ -127,7 +127,7 @@ func (h Handlers) setLanguage(w http.ResponseWriter, r *http.Request, l domain.L
 		h.refuseLanguage(w, r, refusedLanguageStays, msgLanguageStays)
 		return false
 	}
-	if errors.Is(err, ErrParsing) {
+	if errors.Is(err, ErrParseRunGoing) {
 		h.refuseLanguage(w, r, refusedParsing, msgParsing)
 		return false
 	}
@@ -147,23 +147,23 @@ func (h Handlers) refuseLanguage(w http.ResponseWriter, r *http.Request, why htt
 	})
 }
 
-// asSaved is each section of the Profile page as saved, in the Language of the page.
-func (h Handlers) asSaved(ctx context.Context) (f profileForms, err error) {
+// savedForms is each section of the Profile page as saved, in the Language of the page.
+func (h Handlers) savedForms(ctx context.Context) (f profileForms, err error) {
 	f.Language = LanguageForm{Language: web.LanguageOf(ctx)}
 	p, err := h.Service.Profile(ctx)
 	if err != nil {
 		return f, err
 	}
-	wait, err := h.Service.TimesWait(ctx)
+	changeWaits, err := h.Service.SlotTimesChangeWaits(ctx)
 	if err != nil {
 		return f, err
 	}
-	f.Times = shownTimes(ctx, p.SlotTimes.After, wait)
+	f.SlotTimes = shownSlotTimes(ctx, p.SlotTimes.After, changeWaits)
 	f.Targets = shownTargets(p.Targets)
-	f.MealOut = MealOutForm{NutritionValues: ingredients.NutritionFormValues(p.MealOutEstimate)}
-	f.Foods.Exclusions, f.Foods.Allergies = p.Exclusions, p.Allergies
+	f.MealOutEstimate = MealOutEstimateForm{NutritionValues: ingredients.NutritionFormValues(p.MealOutEstimate)}
+	f.DietaryRestrictions.Exclusions, f.DietaryRestrictions.Allergies = p.Exclusions, p.Allergies
 	f.Appliances = p.Appliances
-	f.Brief, err = h.Service.Brief(ctx)
+	f.PlanningBrief, err = h.Service.PlanningBrief(ctx)
 	return f, err
 }
 
@@ -185,7 +185,7 @@ func (h Handlers) answerSaved(w http.ResponseWriter, r *http.Request, section te
 // swap, so a refused one answers with the page.
 func (h Handlers) answerRefused(w http.ResponseWriter, r *http.Request, why httpx.Refusal, errs map[string]string, show func(*profileForms) templ.Component) {
 	httpx.Refused(r, why, errs)
-	forms, err := h.asSaved(r.Context())
+	forms, err := h.savedForms(r.Context())
 	if err != nil {
 		httpx.ServerError(w, r, h.Log, "load the User's Profile", err)
 		return
@@ -237,31 +237,31 @@ func (h Handlers) SaveTargets(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// shownTimes is `t` as the times-of-day form shows it, as the Language writes a time, and
-// whether a change `wait`s for tomorrow.
-func shownTimes(ctx context.Context, t domain.SlotTimes, wait bool) TimesForm {
-	f := TimesForm{Values: map[string]string{}, Wait: wait}
+// shownSlotTimes is `t` as the times-of-day form shows it, as the Language writes a time,
+// and whether a change waits for tomorrow, `changeWaits`.
+func shownSlotTimes(ctx context.Context, t domain.SlotTimes, changeWaits bool) SlotTimesForm {
+	f := SlotTimesForm{Values: map[string]string{}, ChangeWaits: changeWaits}
 	for k, at := range t {
 		f.Values[string(k)] = web.TimeOfDay(ctx, at)
 	}
 	return f
 }
 
-// SaveTimes saves the times of day posted, answering with the times-of-day section saved
-// or refused as typed; a plain post lands on the Profile page.
-func (h Handlers) SaveTimes(w http.ResponseWriter, r *http.Request) {
+// SaveSlotTimes saves the times of day posted, answering with the times-of-day section
+// saved or refused as typed; a plain post lands on the Profile page.
+func (h Handlers) SaveSlotTimes(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	typed := map[string]string{}
 	for _, k := range domain.SlotKinds {
 		typed[string(k)] = r.PostFormValue(string(k))
 	}
-	t, wait, problems, err := h.Service.SetSlotTimes(ctx, typed)
+	t, changeWaits, problems, err := h.Service.SetSlotTimes(ctx, typed)
 	if err != nil {
 		httpx.ServerError(w, r, h.Log, "save the User's times of day", err)
 		return
 	}
 	if len(problems) == 0 {
-		h.answerSaved(w, r, timesForm(shownTimes(ctx, t, wait)))
+		h.answerSaved(w, r, slotTimesForm(shownSlotTimes(ctx, t, changeWaits)))
 		return
 	}
 	errs := map[string]string{}
@@ -272,23 +272,23 @@ func (h Handlers) SaveTimes(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	h.answerRefused(w, r, refusedTimes, errs, func(f *profileForms) templ.Component {
-		f.Times = TimesForm{Values: typed, Errs: errs, Wait: f.Times.Wait}
-		return timesForm(f.Times)
+		f.SlotTimes = SlotTimesForm{Values: typed, Errs: errs, ChangeWaits: f.SlotTimes.ChangeWaits}
+		return slotTimesForm(f.SlotTimes)
 	})
 }
 
-// SaveMealOut saves the Meal Out estimate posted, answering with the Meal Out section
-// saved or refused as typed; a plain post lands on the Profile page.
-func (h Handlers) SaveMealOut(w http.ResponseWriter, r *http.Request) {
+// SaveMealOutEstimate saves the Meal Out estimate posted, answering with the Meal Out
+// estimate section saved or refused as typed; a plain post lands on the Profile page.
+func (h Handlers) SaveMealOutEstimate(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	typed := ingredients.PostedNutrition(r)
-	n, problems, err := h.Service.SetMealOut(ctx, typed)
+	n, problems, err := h.Service.SetMealOutEstimate(ctx, typed)
 	if err != nil {
 		httpx.ServerError(w, r, h.Log, "save the User's Meal Out estimate", err)
 		return
 	}
 	if len(problems) == 0 {
-		h.answerSaved(w, r, mealOutForm(MealOutForm{NutritionValues: ingredients.NutritionFormValues(n)}))
+		h.answerSaved(w, r, mealOutEstimateForm(MealOutEstimateForm{NutritionValues: ingredients.NutritionFormValues(n)}))
 		return
 	}
 	errs := map[string]string{}
@@ -296,21 +296,21 @@ func (h Handlers) SaveMealOut(w http.ResponseWriter, r *http.Request) {
 		errs[field] = web.T(ctx, web.ProblemMessage(problem, numberProblems))
 	}
 	h.answerRefused(w, r, refusedMealOut, errs, func(f *profileForms) templ.Component {
-		f.MealOut = MealOutForm{NutritionValues: typed, Errs: errs}
-		return mealOutForm(f.MealOut)
+		f.MealOutEstimate = MealOutEstimateForm{NutritionValues: typed, Errs: errs}
+		return mealOutEstimateForm(f.MealOutEstimate)
 	})
 }
 
-// SaveFoods saves the exclusions and allergies posted, answering with their section as
-// saved, normalised; a plain post lands on the Profile page.
-func (h Handlers) SaveFoods(w http.ResponseWriter, r *http.Request) {
+// SaveDietaryRestrictions saves the Dietary Restrictions posted, answering with their
+// section as saved, normalised; a plain post lands on the Profile page.
+func (h Handlers) SaveDietaryRestrictions(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	exclusions, allergies, err := h.Service.SetFoods(ctx, r.PostFormValue("exclusions"), r.PostFormValue("allergies"))
+	exclusions, allergies, err := h.Service.SetDietaryRestrictions(ctx, r.PostFormValue("exclusions"), r.PostFormValue("allergies"))
 	if err != nil {
 		httpx.ServerError(w, r, h.Log, "save the User's exclusions and allergies", err)
 		return
 	}
-	h.answerSaved(w, r, foodsForm(FoodsForm{Exclusions: exclusions, Allergies: allergies}))
+	h.answerSaved(w, r, dietaryRestrictionsForm(DietaryRestrictionsForm{Exclusions: exclusions, Allergies: allergies}))
 }
 
 // SaveAppliances saves the kinds of appliance ticked, each with its note, answering with
@@ -333,14 +333,14 @@ func (h Handlers) SaveAppliances(w http.ResponseWriter, r *http.Request) {
 	h.answerSaved(w, r, appliancesForm(owned))
 }
 
-// SaveBrief saves the Planning Brief posted, answering with its section as saved; a plain
-// post lands on the Profile page.
-func (h Handlers) SaveBrief(w http.ResponseWriter, r *http.Request) {
+// SavePlanningBrief saves the Planning Brief posted, answering with its section as saved;
+// a plain post lands on the Profile page.
+func (h Handlers) SavePlanningBrief(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	brief, err := h.Service.SetBrief(ctx, r.PostFormValue("brief"))
+	brief, err := h.Service.SetPlanningBrief(ctx, r.PostFormValue("brief"))
 	if err != nil {
 		httpx.ServerError(w, r, h.Log, "save the User's Planning Brief", err)
 		return
 	}
-	h.answerSaved(w, r, briefForm(brief))
+	h.answerSaved(w, r, planningBriefForm(brief))
 }

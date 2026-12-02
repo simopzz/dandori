@@ -33,16 +33,16 @@ var (
 	msgProfileTitle = web.Message{En: "Profile · Dandori", It: "Profilo · Dandori"}
 	msgSaved        = web.Message{En: "Profile saved.", It: "Profilo salvato."}
 	// Each section's Save names it: each is saved on its own.
-	msgSave           = web.Message{En: "Save", It: "Salva"}
-	msgSaveLanguage   = web.Message{En: "Save Language", It: "Salva la Lingua"}
-	msgSaveTimes      = web.Message{En: "Save the times of day", It: "Salva gli orari"}
-	msgSaveTargets    = web.Message{En: "Save Targets", It: "Salva gli Obiettivi"}
-	msgSaveMealOut    = web.Message{En: "Save the Meal Out estimate", It: "Salva la stima di un Pasto Fuori"}
-	msgSaveFoods      = web.Message{En: "Save exclusions and allergies", It: "Salva esclusioni e allergie"}
-	msgSaveAppliances = web.Message{En: "Save appliances", It: "Salva gli elettrodomestici"}
-	msgSaveBrief      = web.Message{En: "Save the Planning Brief", It: "Salva le indicazioni per la pianificazione"}
-	msgTargets        = web.Message{En: "Targets", It: "Obiettivi"}
-	msgTargetsNeeded  = web.Message{
+	msgSave                    = web.Message{En: "Save", It: "Salva"}
+	msgSaveLanguage            = web.Message{En: "Save Language", It: "Salva la Lingua"}
+	msgSaveTimes               = web.Message{En: "Save the times of day", It: "Salva gli orari"}
+	msgSaveTargets             = web.Message{En: "Save Targets", It: "Salva gli Obiettivi"}
+	msgSaveMealOut             = web.Message{En: "Save the Meal Out estimate", It: "Salva la stima di un Pasto Fuori"}
+	msgSaveDietaryRestrictions = web.Message{En: "Save exclusions and allergies", It: "Salva esclusioni e allergie"}
+	msgSaveAppliances          = web.Message{En: "Save appliances", It: "Salva gli elettrodomestici"}
+	msgSaveBrief               = web.Message{En: "Save the Planning Brief", It: "Salva le indicazioni per la pianificazione"}
+	msgTargets                 = web.Message{En: "Targets", It: "Obiettivi"}
+	msgTargetsNeeded           = web.Message{
 		En: "Planning needs your Targets.",
 		It: "Per pianificare servono i tuoi Obiettivi.",
 	}
@@ -72,11 +72,11 @@ var (
 	msgKcalUnit = web.Message{En: "kcal", It: "kcal"}
 	msgGrams    = web.Message{En: "g", It: "g"}
 	// Each "optional" agrees with its field's label in Italian.
-	msgExclusionsHint = web.Message{En: "optional", It: "facoltativo"}
-	msgAllergiesHint  = web.Message{En: "optional", It: "facoltative"}
-	msgWishesHint     = web.Message{En: "optional", It: "facoltativi"}
-	msgFoods          = web.Message{En: "Exclusions and allergies", It: "Esclusioni e allergie"}
-	msgFoodsHint      = web.Message{
+	msgExclusionsHint          = web.Message{En: "optional", It: "facoltativo"}
+	msgAllergiesHint           = web.Message{En: "optional", It: "facoltative"}
+	msgWishesHint              = web.Message{En: "optional", It: "facoltativi"}
+	msgDietaryRestrictions     = web.Message{En: "Exclusions and allergies", It: "Esclusioni e allergie"}
+	msgDietaryRestrictionsHint = web.Message{
 		En: "One food per line, or separated by commas or semicolons. Every planning Run is told to leave them out.",
 		It: "Un alimento per riga, o separati da virgole o punti e virgola. Ogni Run di pianificazione è tenuto a escluderli.",
 	}

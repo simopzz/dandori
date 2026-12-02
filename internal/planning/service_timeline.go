@@ -47,7 +47,7 @@ func loadTimeline(ctx context.Context, q db.Querier, now time.Time) (t timeline,
 	if t.resolver, err = loadResolver(ctx, q); err != nil {
 		return t, err
 	}
-	if t.kitchen.Times, err = profile.LoadSlotTimes(ctx, q); err != nil {
+	if t.kitchen.Times, err = profile.LoadSlotTimesChange(ctx, q); err != nil {
 		return t, err
 	}
 	if t.kitchen.BroughtUpTo, err = ledger.LoadUpTo(ctx, q, now); err != nil {

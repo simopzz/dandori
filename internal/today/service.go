@@ -183,7 +183,7 @@ func openCycleOffer(current, upcoming *domain.Cycle, now time.Time) OpenCycleOff
 // DayViewAt is what Today shows the signed-in User at `now`, which it records as
 // their visit.
 func (s *Service) DayViewAt(ctx context.Context, now time.Time) (DayView, error) {
-	times, err := s.profile.SlotTimes(ctx)
+	times, err := s.profile.SlotTimesChange(ctx)
 	if err != nil {
 		return DayView{}, err
 	}

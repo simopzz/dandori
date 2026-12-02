@@ -245,7 +245,7 @@ func TestACountOnTheKitchenCheckIsWhatThePlannerIsTold(t *testing.T) {
 func TestThePlannerIsToldTheProfileTheLibraryTheBriefTheKitchenAndTheLanguage(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	s.Open("/profile")
-	s.SavesFoods("cream", "peanuts")
+	s.SavesDietaryRestrictions("cream", "peanuts")
 	s.SavesAppliances([]string{"hob", "air_fryer"}, map[string]string{"air_fryer": "Ninja 5 L"})
 	s.SavesBrief("Fish twice a week.")
 	s.Model.Script(fakellm.Reply("Nothing to plan."))
