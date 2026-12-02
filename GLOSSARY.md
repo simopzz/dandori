@@ -95,6 +95,10 @@ Whether an Ingredient usually kept in the freezer is used straight from frozen o
 The record of every Movement in the kitchen, in the order they happen; what the kitchen holds at any moment is what it adds up to then.
 _Avoid_: Inventory log, history
 
+**Kitchen Contents**:
+The Stock Items and Portion Lots the kitchen holds at a moment. They are never stored as such: they are what the Kitchen Ledger adds up to then.
+_Avoid_: Stock (that is Ingredients only), holdings, inventory
+
 **Kitchen Forecast**:
 What the kitchen will hold at a moment still to come: the Kitchen Ledger carried forward from what it holds now by every Movement the Plans and the Deliveries due by then would bring, in the order they would happen, as if each happened as planned. A Delivery still tentative brings its Grocery List as it stands.
 _Avoid_: Projection, expected stock

@@ -64,7 +64,7 @@ templ page(now time.Time, d Day) {
 				}
 			}
 		</div>
-		@kitchen.Status(now, d.Beat, d.Beaten)
+		@kitchen.BroughtUpTo(now, d.Beat, d.Beaten)
 	}
 }
 
@@ -405,7 +405,7 @@ templ assumedMovement(a Assumed, m domain.Movement) {
 		}
 		<span class="row-meta">
 			<span>{ kitchen.CauseName(ctx, m.Cause) }</span>
-			<span>{ web.T(ctx, web.InLocations[kitchen.LeftIn(m)]) }</span>
+			<span>{ web.T(ctx, web.InLocations[m.LocationAfter()]) }</span>
 		</span>
 	}
 }

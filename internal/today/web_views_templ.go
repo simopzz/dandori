@@ -312,7 +312,7 @@ func page(now time.Time, d Day) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = kitchen.Status(now, d.Beat, d.Beaten).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = kitchen.BroughtUpTo(now, d.Beat, d.Beaten).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1745,7 +1745,7 @@ func assumedMovement(a Assumed, m domain.Movement) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var75 string
-			templ_7745c5c3_Var75, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, web.InLocations[kitchen.LeftIn(m)]))
+			templ_7745c5c3_Var75, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, web.InLocations[m.LocationAfter()]))
 			if templ_7745c5c3_Err != nil {
 				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/today/web_views.templ`, Line: 408, Col: 57}
 			}

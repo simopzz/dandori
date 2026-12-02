@@ -72,9 +72,9 @@ templ liveContents(now time.Time, contents Contents) {
 	</div>
 }
 
-// Check is what the kitchen holds as the Kitchen page lists it, each with its Count, for
-// the Kitchen Check, with the sheets its links open.
-templ Check(now time.Time, contents Contents) {
+// CheckList is what the kitchen holds as the Kitchen page lists it, each with its Count,
+// for the Kitchen Check, with the sheets its links open.
+templ CheckList(now time.Time, contents Contents) {
 	@liveContents(now, contents)
 	@StockItemSheets()
 }
@@ -104,9 +104,9 @@ templ StockItemActions(ing domain.Ingredient, location domain.StorageLocation, b
 }
 
 // stockItemAction opens the sheet `id` on `path`'s form for the Stock Item of `ing` in
-// `location`, or is the children unavailable unless `ok`.
-templ stockItemAction(id, path string, ing domain.Ingredient, location domain.StorageLocation, back Back, ok bool) {
-	if ok {
+// `location`, or is the children unavailable unless `available`.
+templ stockItemAction(id, path string, ing domain.Ingredient, location domain.StorageLocation, back Back, available bool) {
+	if available {
 		@web.SideSheetLink(id, backURL(stockItemURL(path, ing.ID, location), back), backURL(stockItemURL(path+"/sheet", ing.ID, location), back)) {
 			{ children... }
 		}
@@ -149,7 +149,7 @@ templ countPage(now time.Time, f CountForm) {
 // contentsList is what the kitchen holds under each Storage Location, its Portions above
 // its Stock Items, or how to start when it holds nothing.
 templ contentsList(now time.Time, contents Contents) {
-	if len(contents.Held) == 0 && len(contents.Portions) == 0 {
+	if len(contents.StockItems) == 0 && len(contents.Portions) == 0 {
 		@web.Empty() {
 			{ web.T(ctx, msgEmptyKitchen) }
 		}
@@ -180,7 +180,7 @@ templ contentsList(now time.Time, contents Contents) {
 						</span>
 					}
 				}
-				for _, h := range group.held {
+				for _, h := range group.stockItems {
 					@web.Row() {
 						<span class="row-title">
 							@web.SideSheetLink(movementsSheetID, stockItemURL("/kitchen/movements", h.Ingredient.ID, h.Location), stockItemURL("/kitchen/movements/sheet", h.Ingredient.ID, h.Location)) {
@@ -203,7 +203,7 @@ templ contentsList(now time.Time, contents Contents) {
 type locationGroup struct {
 	location domain.StorageLocation
 	portions []domain.PortionLot
-	held     []Held
+	stockItems     []HeldStockItem
 }
 
 // byLocation splits `contents` into a group for each Storage Location holding anything,
@@ -217,21 +217,22 @@ func byLocation(contents Contents) []locationGroup {
 				g.portions = append(g.portions, p)
 			}
 		}
-		for _, h := range contents.Held {
+		for _, h := range contents.StockItems {
 			if h.Location == location {
-				g.held = append(g.held, h)
+				g.stockItems = append(g.stockItems, h)
 			}
 		}
-		if len(g.portions) > 0 || len(g.held) > 0 {
+		if len(g.portions) > 0 || len(g.stockItems) > 0 {
 			groups = append(groups, g)
 		}
 	}
 	return groups
 }
 
-// stockItemURL is `path`, asking for the Stock Item of the Ingredient `id` in `location`.
-func stockItemURL(path string, id int64, location domain.StorageLocation) templ.SafeURL {
-	query := url.Values{"ingredient": {strconv.FormatInt(id, 10)}, "location": {string(location)}}
+// stockItemURL is `path`, asking for the Stock Item of the Ingredient `ingredientID`
+// in `location`.
+func stockItemURL(path string, ingredientID int64, location domain.StorageLocation) templ.SafeURL {
+	query := url.Values{"ingredient": {strconv.FormatInt(ingredientID, 10)}, "location": {string(location)}}
 	return templ.SafeURL(path + "?" + query.Encode())
 }
 
@@ -286,27 +287,27 @@ templ movementRows(now time.Time, movements []domain.MovementAndHeld, location d
 	}
 }
 
-// movementsLink opens the Movements in `l` of `item`'s Ingredient: the page of them, or
-// `inSheet` the sheet's body, where the link to `item` takes the focus back from the link
-// the swap removed.
-func movementsLink(item StockItemMovements, l domain.StorageLocation, inSheet bool) templ.Attributes {
-	link := templ.Attributes{"href": string(stockItemURL("/kitchen/movements", item.Ingredient.ID, l))}
+// movementsLink opens the Movements in `location` of `item`'s Ingredient: the page of
+// them, or `inSheet` the sheet's body, where the link to `item` takes the focus back from
+// the link the swap removed.
+func movementsLink(item StockItemMovements, location domain.StorageLocation, inSheet bool) templ.Attributes {
+	link := templ.Attributes{"href": string(stockItemURL("/kitchen/movements", item.Ingredient.ID, location))}
 	if inSheet {
-		link["hx-get"] = string(stockItemURL("/kitchen/movements/sheet", item.Ingredient.ID, l))
+		link["hx-get"] = string(stockItemURL("/kitchen/movements/sheet", item.Ingredient.ID, location))
 		link["hx-target"] = "#" + web.SideSheetBody(movementsSheetID)
 		link["hx-swap"] = "innerHTML"
-		link["autofocus"] = l == item.Location
+		link["autofocus"] = location == item.Location
 	}
 	return link
 }
 
-// countedText says when a Stock Item was last counted, told in `now`'s zone, with its
-// date unless it was today.
-func countedText(ctx context.Context, now, at time.Time) string {
-	if y, m, d := at.Date(); y == now.Year() && m == now.Month() && d == now.Day() {
-		return web.Tf(ctx, msgCountedAt, web.Time(ctx, at))
+// countedText says when a Stock Item was last counted, `countedAt`, told in `now`'s zone,
+// with its date unless it was today.
+func countedText(ctx context.Context, now, countedAt time.Time) string {
+	if y, m, d := countedAt.Date(); y == now.Year() && m == now.Month() && d == now.Day() {
+		return web.Tf(ctx, msgCountedAt, web.Time(ctx, countedAt))
 	}
-	return web.Tf(ctx, msgCountedOn, web.DateTime(ctx, now, at))
+	return web.Tf(ctx, msgCountedOn, web.DateTime(ctx, now, countedAt))
 }
 
 // countBody is the form of the Ingredient chosen, or else the search for one.
@@ -514,7 +515,7 @@ templ portionsForm(f PortionsForm, inSheet bool) {
 			@web.Hint() {
 				{ web.T(ctx, msgPortionValuesHint) }
 			}
-			@ingredients.NutritionFields(f.Values, f.Errs, true)
+			@ingredients.NutritionFields(f.TypedFields, f.Errs, true)
 			@web.Field(web.T(ctx, msgNote), web.T(ctx, msgOptional), "") {
 				<input name="note" value={ f.Note } autocomplete="off"/>
 			}
@@ -543,9 +544,9 @@ func lotURL(path string, p domain.PortionLot) templ.SafeURL {
 	return portionURL(path, p.IDs[0], p.Location)
 }
 
-// portionURL is `path`, asking for the Lot of the Portion `id` in `location`.
-func portionURL(path string, id int64, location domain.StorageLocation) templ.SafeURL {
-	query := url.Values{"portion": {strconv.FormatInt(id, 10)}, "location": {string(location)}}
+// portionURL is `path`, asking for the Lot of the Portion `portionID` in `location`.
+func portionURL(path string, portionID int64, location domain.StorageLocation) templ.SafeURL {
+	query := url.Values{"portion": {strconv.FormatInt(portionID, 10)}, "location": {string(location)}}
 	return templ.SafeURL(path + "?" + query.Encode())
 }
 
@@ -562,21 +563,13 @@ templ MovementsLink(m domain.Movement) {
 // movementsURL is the Movements of what `m` touched, as MovementsLink opens them, by the
 // suffix to their path: "" for the page, "/sheet" for the sheet's body.
 func movementsURL(m domain.Movement) func(suffix string) templ.SafeURL {
-	location := LeftIn(m)
+	location := m.LocationAfter()
 	if len(m.PortionIDs) > 0 {
 		return func(suffix string) templ.SafeURL {
 			return portionURL("/kitchen/portions/movements"+suffix, m.PortionIDs[0], location)
 		}
 	}
 	return func(suffix string) templ.SafeURL { return stockItemURL("/kitchen/movements"+suffix, m.StockKey.IngredientID, location) }
-}
-
-// LeftIn is the Storage Location `m` left what it touched in: its To for a move.
-func LeftIn(m domain.Movement) domain.StorageLocation {
-	if m.To != "" {
-		return m.To
-	}
-	return m.StockKey.Location
 }
 
 // lotMovementsPage is a Lot's Movements as a page of their own, for a browser without
@@ -618,14 +611,14 @@ templ portionCountForm(f PortionLotForm) {
 		hx-target={ "#" + web.SideSheetBody(countSheetID) }
 		hx-swap="innerHTML"
 	>
-		<input type="hidden" name="portion" value={ strconv.FormatInt(f.Portion, 10) }/>
+		<input type="hidden" name="portion" value={ strconv.FormatInt(f.PortionID, 10) }/>
 		<input type="hidden" name="location" value={ string(f.Lot.Location) }/>
 		@web.FieldGroup(0, web.Tf(ctx, msgHeldIn, web.Data(f.Lot.Name), web.T(ctx, ingredients.StorageLocationNames[f.Lot.Location])), "") {
 			<div class="stack">
 				@web.Hint() {
 					{ web.Tf(ctx, msgLotHolds, f.Lot.Count()) }
 				}
-				@wholeNumberField(web.T(ctx, msgHowMany), "stated", "0", f.Typed, f.Errs["stated"])
+				@wholeNumberField(web.T(ctx, msgHowMany), "stated", "0", f.HowMany, f.Errs["stated"])
 				@web.Field(web.T(ctx, msgNote), web.T(ctx, msgOptional), "") {
 					<input name="note" value={ f.Note } autocomplete="off"/>
 				}
@@ -680,11 +673,11 @@ templ portionMoveForm(f PortionLotForm) {
 		hx-target={ "#" + web.SideSheetBody(moveSheetID) }
 		hx-swap="innerHTML"
 	>
-		<input type="hidden" name="portion" value={ strconv.FormatInt(f.Portion, 10) }/>
+		<input type="hidden" name="portion" value={ strconv.FormatInt(f.PortionID, 10) }/>
 		<input type="hidden" name="location" value={ string(f.Lot.Location) }/>
 		@web.FieldGroup(0, web.Tf(ctx, msgHeldIn, web.Data(f.Lot.Name), web.T(ctx, ingredients.StorageLocationNames[f.Lot.Location])), "") {
 			<div class="stack">
-				@wholeNumberField(web.T(ctx, msgMovePortionsQuantity), "quantity", "1", f.Typed, f.Errs["quantity"])
+				@wholeNumberField(web.T(ctx, msgMovePortionsQuantity), "quantity", "1", f.HowMany, f.Errs["quantity"])
 				@web.Segmented(web.T(ctx, msgPortionWhere), "to", portionLocations(ctx, f.Lot.Location), f.To, f.Errs["to"])
 				@web.Field(web.T(ctx, msgNote), web.T(ctx, msgOptional), "") {
 					<input name="note" value={ f.Note } autocomplete="off"/>
@@ -741,7 +734,7 @@ templ moveForm(f MoveForm) {
 						{ ingredients.Invalid(f.Errs["quantity"])... }
 					/>
 				}
-				@web.Segmented(web.T(ctx, msgMoveWhere), "to", targetChoices(ctx, f), string(f.To), f.Errs["to"])
+				@web.Segmented(web.T(ctx, msgMoveWhere), "to", destinationChoices(ctx, f), string(f.To), f.Errs["to"])
 				@web.Field(web.T(ctx, msgNote), web.T(ctx, msgOptional), "") {
 					<input name="note" value={ f.Note } autocomplete="off"/>
 				}
@@ -755,9 +748,9 @@ templ moveForm(f MoveForm) {
 	</form>
 }
 
-// targetChoices are the Storage Locations `f`'s Stock Item can move to, each with what
-// Dandori believes it holds of the Ingredient.
-func targetChoices(ctx context.Context, f MoveForm) []web.Choice {
+// destinationChoices are the Storage Locations `f`'s Stock Item can move to, each with
+// what Dandori believes it holds of the Ingredient.
+func destinationChoices(ctx context.Context, f MoveForm) []web.Choice {
 	var choices []web.Choice
 	for _, l := range domain.StorageLocations {
 		if l != f.From {
@@ -770,20 +763,20 @@ func targetChoices(ctx context.Context, f MoveForm) []web.Choice {
 	return choices
 }
 
-// Status says when the scheduler last brought the User's kitchen up to now, `at`, told in
-// `now`'s zone, with its date unless it was today. Before its first beat, `ok` is false
-// and it says nothing.
-templ Status(now, at time.Time, ok bool) {
-	if ok {
+// BroughtUpTo says when the scheduler last brought the User's kitchen up to now,
+// `broughtUpTo`, told in `now`'s zone, with its date unless it was today. Before its
+// first beat, `everBroughtUp` is false and it says nothing.
+templ BroughtUpTo(now, broughtUpTo time.Time, everBroughtUp bool) {
+	if everBroughtUp {
 		@web.Hint() {
-			{ statusText(ctx, now, at.In(now.Location())) }
+			{ broughtUpToText(ctx, now, broughtUpTo.In(now.Location())) }
 		}
 	}
 }
 
-func statusText(ctx context.Context, now, at time.Time) string {
-	if y, m, d := at.Date(); y == now.Year() && m == now.Month() && d == now.Day() {
-		return web.Tf(ctx, msgUpToDateAt, web.Time(ctx, at))
+func broughtUpToText(ctx context.Context, now, broughtUpTo time.Time) string {
+	if y, m, d := broughtUpTo.Date(); y == now.Year() && m == now.Month() && d == now.Day() {
+		return web.Tf(ctx, msgUpToDateAt, web.Time(ctx, broughtUpTo))
 	}
-	return web.Tf(ctx, msgUpToDateOn, web.Date(ctx, at), web.Time(ctx, at))
+	return web.Tf(ctx, msgUpToDateOn, web.Date(ctx, broughtUpTo), web.Time(ctx, broughtUpTo))
 }

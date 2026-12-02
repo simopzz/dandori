@@ -1,6 +1,5 @@
-// Package kitchen is the Kitchen page: the Stock the Kitchen Ledger adds up to, a Stock
-// Item's Movements, and Counts and moves, each a transaction over the Ingredients and
-// the Ledger.
+// Package kitchen is the Kitchen page: the Kitchen Contents, a Stock Item's Movements,
+// and Counts and moves, each a transaction over the Ingredients and the Ledger.
 package kitchen
 
 import (
@@ -39,23 +38,23 @@ func New(pool *pgxpool.Pool, ings *ingredients.Service, nextSlotTimeByPortionID 
 	return &Service{pool: pool, ingredients: ings, nextSlotTimeByPortionID: nextSlotTimeByPortionID}
 }
 
-// Held is one Stock Item holding more than nothing, for the Kitchen page.
-type Held struct {
+// HeldStockItem is one Stock Item holding more than nothing, for the Kitchen page.
+type HeldStockItem struct {
 	Ingredient domain.Ingredient
 	Location   domain.StorageLocation
 	Item       domain.StockItem
 }
 
-// Contents is what the kitchen holds, for the Kitchen page: its Stock Items and its
-// Portion Lots, each by Storage Location and then by name.
+// Contents is the Kitchen Contents, for the Kitchen page: its Stock Items and its Portion
+// Lots, each by Storage Location and then by name.
 type Contents struct {
-	Held     []Held
-	Portions []domain.PortionLot
+	StockItems []HeldStockItem
+	Portions   []domain.PortionLot
 }
 
 // Holds reports whether `c` holds anything of the Stock Item `key`.
 func (c Contents) Holds(key domain.StockKey) bool {
-	return slices.ContainsFunc(c.Held, func(h Held) bool {
+	return slices.ContainsFunc(c.StockItems, func(h HeldStockItem) bool {
 		return h.Ingredient.ID == key.IngredientID && h.Location == key.Location
 	})
 }
@@ -83,7 +82,7 @@ func (s *Service) Contents(ctx context.Context, now time.Time) (Contents, error)
 			for _, ing := range ings {
 				item := items[domain.StockKey{IngredientID: ing.ID, Location: location}]
 				if item.Held > 0 {
-					c.Held = append(c.Held, Held{Ingredient: ing, Location: location, Item: item})
+					c.StockItems = append(c.StockItems, HeldStockItem{Ingredient: ing, Location: location, Item: item})
 				}
 			}
 		}
@@ -99,25 +98,25 @@ type StockItemMovements struct {
 	Movements  []domain.MovementAndHeld
 }
 
-// StockItemMovements is the Stock Item of the Ingredient `id` in `location` with its
-// Movements, none if nothing has moved there, or nil if the signed-in User has no such
-// Ingredient or `location` is no Storage Location, their Slots' days in `zone`. One
-// counted to nothing, or whose Ingredient is now a Staple, keeps them.
-func (s *Service) StockItemMovements(ctx context.Context, id int64, location domain.StorageLocation, zone *time.Location) (*StockItemMovements, error) {
+// StockItemMovements is the Stock Item of the Ingredient `ingredientID` in `location`
+// with its Movements, none if nothing has moved there, or nil if the signed-in User has
+// no such Ingredient or `location` is no Storage Location, their Slots' days in `zone`.
+// One counted to nothing, or whose Ingredient is now a Staple, keeps them.
+func (s *Service) StockItemMovements(ctx context.Context, ingredientID int64, location domain.StorageLocation, zone *time.Location) (*StockItemMovements, error) {
 	if !slices.Contains(domain.StorageLocations, location) {
 		return nil, nil
 	}
 	var item *StockItemMovements
 	err := db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		ing, ok, err := ingredients.LoadIngredient(ctx, tx, id)
+		ing, ok, err := ingredients.LoadIngredient(ctx, tx, ingredientID)
 		if err != nil || !ok {
 			return err
 		}
-		l, err := ledger.LoadIngredientLedger(ctx, tx, id, zone)
+		l, err := ledger.LoadIngredientLedger(ctx, tx, ingredientID, zone)
 		if err != nil {
 			return err
 		}
-		touched := l.Movements(domain.StockKey{IngredientID: id, Location: location})
+		touched := l.Movements(domain.StockKey{IngredientID: ingredientID, Location: location})
 		slices.Reverse(touched)
 		item = &StockItemMovements{Ingredient: ing, Location: location, Movements: touched}
 		return nil
@@ -125,41 +124,41 @@ func (s *Service) StockItemMovements(ctx context.Context, id int64, location dom
 	return item, err
 }
 
-// Holding is an Ingredient and what each Storage Location holds of it, read together. A
-// Storage Location no Movement of it has reached has no entry.
-type Holding struct {
-	Ingredient domain.Ingredient
-	Held       map[domain.StorageLocation]domain.Quantity
+// IngredientStock is an Ingredient and what each Storage Location holds of it, read
+// together. A Storage Location no Movement of it has reached has no entry.
+type IngredientStock struct {
+	Ingredient         domain.Ingredient
+	QuantityByLocation map[domain.StorageLocation]domain.Quantity
 }
 
-// Holding is the signed-in User's Ingredient `id` and what each Storage Location holds of
-// it at `now`, or nil if they have no such Ingredient.
-func (s *Service) Holding(ctx context.Context, now time.Time, id int64) (holding *Holding, err error) {
+// IngredientStock is the signed-in User's Ingredient `ingredientID` and what each Storage
+// Location holds of it at `now`, or nil if they have no such Ingredient.
+func (s *Service) IngredientStock(ctx context.Context, now time.Time, ingredientID int64) (stock *IngredientStock, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		l, err := ledger.LoadIngredientLedger(ctx, tx, id, now.Location())
+		l, err := ledger.LoadIngredientLedger(ctx, tx, ingredientID, now.Location())
 		if err != nil {
 			return err
 		}
-		holding, err = loadHolding(ctx, tx, l, now, id)
+		stock, err = loadIngredientStock(ctx, tx, l, now, ingredientID)
 		return err
 	})
-	return holding, err
+	return stock, err
 }
 
-// loadHolding is the Holding of the Ingredient `id`, or nil if there is none, as a
-// Movement written at `now` would find it in `l`.
-func loadHolding(ctx context.Context, q db.Querier, l domain.KitchenLedger, now time.Time, id int64) (*Holding, error) {
-	ing, ok, err := ingredients.LoadIngredient(ctx, q, id)
+// loadIngredientStock is the IngredientStock of the Ingredient `ingredientID`, or nil if
+// there is none, as a Movement written at `now` would find it in `l`.
+func loadIngredientStock(ctx context.Context, q db.Querier, l domain.KitchenLedger, now time.Time, ingredientID int64) (*IngredientStock, error) {
+	ing, ok, err := ingredients.LoadIngredient(ctx, q, ingredientID)
 	if err != nil || !ok {
 		return nil, err
 	}
-	return &Holding{Ingredient: ing, Held: l.IngredientHeldAt(l.WriteAt(now), id)}, nil
+	return &IngredientStock{Ingredient: ing, QuantityByLocation: l.IngredientHeldAt(l.WriteAt(now), ingredientID)}, nil
 }
 
-// Countable is the signed-in User's Ingredients a search for `query` finds, Staples left
-// out: no Stock Item holds one. When `query` names a Staple and nothing else is found,
-// `staple` is its name, speaking `l`.
-func (s *Service) Countable(ctx context.Context, l domain.Language, query string) (found []domain.Ingredient, staple string, err error) {
+// CountableIngredients is the signed-in User's Ingredients a search for `query` finds,
+// Staples left out: no Stock Item holds one. When `query` names a Staple and nothing else
+// is found, `staple` is its name, speaking `l`.
+func (s *Service) CountableIngredients(ctx context.Context, l domain.Language, query string) (found []domain.Ingredient, staple string, err error) {
 	all, err := s.ingredients.Search(ctx, query)
 	if err != nil {
 		return nil, "", err
@@ -178,37 +177,37 @@ func (s *Service) Countable(ctx context.Context, l domain.Language, query string
 	return found, staple, nil
 }
 
-// Recorded is what a Count or a move read once the kitchen was held, and what it wrote:
-// the Holding, the Movement recorded, if any, and why each field the User typed was
-// refused, by field, if any was, which records nothing.
-type Recorded struct {
-	Holding
+// StockItemWrite is what a Count or a move read once the kitchen was held, and what it
+// wrote: the IngredientStock, the Movement recorded, if any, and why each field the User
+// typed was refused, by field, if any was, which records nothing.
+type StockItemWrite struct {
+	IngredientStock
 	Movement domain.Movement
 	Problems map[string]domain.Problem
 }
 
-// Count records at `now` the Count of the Ingredient `id` in `location`, stating what the
-// User typed is there, as domain.ParseCount reads it. All is read once the kitchen is
-// held, in the transaction that writes it, so the Count is of the Kitchen Ledger as it
-// stands and not as a form showed it. It is nil if the signed-in User has no such
-// Ingredient. Counting a Staple is ErrStaple, with what was read.
-func (s *Service) Count(ctx context.Context, now time.Time, id int64, location domain.StorageLocation, stated, note string) (rec *Recorded, err error) {
+// Count records at `now` the Count of the Ingredient `ingredientID` in `location`,
+// stating what the User typed is there, as domain.ParseCount reads it. All is read once
+// the kitchen is held, in the transaction that writes it, so the Count is of the Kitchen
+// Ledger as it stands and not as a form showed it. It is nil if the signed-in User has no
+// such Ingredient. Counting a Staple is ErrStaple, with what was read.
+func (s *Service) Count(ctx context.Context, now time.Time, ingredientID int64, location domain.StorageLocation, stated, note string) (rec *StockItemWrite, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		return ledger.WriteIngredient(ctx, tx, id, now.Location(), func(l domain.KitchenLedger) ([]domain.Movement, error) {
-			holding, err := loadHolding(ctx, tx, l, now, id)
-			if err != nil || holding == nil {
+		return ledger.WriteIngredient(ctx, tx, ingredientID, now.Location(), func(l domain.KitchenLedger) ([]domain.Movement, error) {
+			stock, err := loadIngredientStock(ctx, tx, l, now, ingredientID)
+			if err != nil || stock == nil {
 				return nil, err
 			}
-			rec = &Recorded{Holding: *holding}
-			q, problems := domain.ParseCount(holding.Ingredient.Unit, location, stated)
+			rec = &StockItemWrite{IngredientStock: *stock}
+			q, problems := domain.ParseCount(stock.Ingredient.Unit, location, stated)
 			rec.Problems = problems
 			switch {
 			case len(problems) > 0:
 				return nil, nil
-			case holding.Ingredient.Staple:
+			case stock.Ingredient.Staple:
 				return nil, ErrStaple
 			}
-			rec.Movement = l.Count(now, domain.StockKey{IngredientID: id, Location: location}, q, strings.TrimSpace(note))
+			rec.Movement = l.Count(now, domain.StockKey{IngredientID: ingredientID, Location: location}, q, strings.TrimSpace(note))
 			return []domain.Movement{rec.Movement}, nil
 		})
 	})
@@ -299,10 +298,10 @@ func (s *Service) LotMovements(ctx context.Context, now time.Time, key domain.Lo
 	return item, err
 }
 
-// RecordedPortions is what a Count or a move of a Portion Lot read once the kitchen was
+// PortionLotWrite is what a Count or a move of a Portion Lot read once the kitchen was
 // held, and what it wrote: the Lot, the Movement recorded, if any, and why each field the
 // User typed was refused, by field, if any was, which records nothing.
-type RecordedPortions struct {
+type PortionLotWrite struct {
 	Lot      domain.PortionLot
 	Movement domain.Movement
 	Problems map[string]domain.Problem
@@ -311,14 +310,14 @@ type RecordedPortions struct {
 // writeLot holds the kitchen, reads the Portion Lot `key` names, and has `write` fill in
 // the Movement to record of it, if any: one that lists no Portion records nothing. It is
 // nil if the signed-in User has no such Portion.
-func (s *Service) writeLot(ctx context.Context, now time.Time, key domain.LotKey, write func(pgx.Tx, domain.KitchenLedger, []domain.Portion, *RecordedPortions) error) (rec *RecordedPortions, err error) {
+func (s *Service) writeLot(ctx context.Context, now time.Time, key domain.LotKey, write func(pgx.Tx, domain.KitchenLedger, []domain.Portion, *PortionLotWrite) error) (rec *PortionLotWrite, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
 		return ledger.Write(ctx, tx, now.Location(), func(l domain.KitchenLedger) ([]domain.Movement, error) {
 			lot, portions, err := loadLot(ctx, tx, l, now, key)
 			if err != nil || lot == nil {
 				return nil, err
 			}
-			rec = &RecordedPortions{Lot: *lot}
+			rec = &PortionLotWrite{Lot: *lot}
 			if err := write(tx, l, portions, rec); err != nil || len(rec.Movement.PortionIDs) == 0 {
 				return nil, err
 			}
@@ -333,8 +332,8 @@ func (s *Service) writeLot(ctx context.Context, now time.Time, key domain.LotKey
 // held. Counting up saves the Portions it adds; counting down takes those without a Slot
 // first, then the one with the latest Slot. A Count of nothing where nothing is held, as
 // from a form another write has overtaken, lists no Portion, so records nothing.
-func (s *Service) CountPortions(ctx context.Context, now time.Time, key domain.LotKey, stated, note string) (*RecordedPortions, error) {
-	return s.writeLot(ctx, now, key, func(tx pgx.Tx, l domain.KitchenLedger, _ []domain.Portion, rec *RecordedPortions) (err error) {
+func (s *Service) CountPortions(ctx context.Context, now time.Time, key domain.LotKey, stated, note string) (*PortionLotWrite, error) {
+	return s.writeLot(ctx, now, key, func(tx pgx.Tx, l domain.KitchenLedger, _ []domain.Portion, rec *PortionLotWrite) (err error) {
 		q, problems := domain.ParsePortionCount(key.Location, stated)
 		if rec.Problems = problems; len(problems) > 0 {
 			return nil
@@ -358,8 +357,8 @@ func (s *Service) CountPortions(ctx context.Context, now time.Time, key domain.L
 // Storage Location, of what the User typed, as domain.ParseMove reads it, once the
 // kitchen is held; one domain.KitchenLedger.MovePortions refuses is a problem of
 // its quantity.
-func (s *Service) MovePortions(ctx context.Context, now time.Time, key domain.LotKey, to domain.StorageLocation, moved, note string) (*RecordedPortions, error) {
-	return s.writeLot(ctx, now, key, func(_ pgx.Tx, l domain.KitchenLedger, portions []domain.Portion, rec *RecordedPortions) error {
+func (s *Service) MovePortions(ctx context.Context, now time.Time, key domain.LotKey, to domain.StorageLocation, moved, note string) (*PortionLotWrite, error) {
+	return s.writeLot(ctx, now, key, func(_ pgx.Tx, l domain.KitchenLedger, portions []domain.Portion, rec *PortionLotWrite) error {
 		q, problems := domain.ParseMove(domain.PortionUnit, key.Location, to, moved)
 		if rec.Problems = problems; len(problems) > 0 {
 			return nil
@@ -374,25 +373,25 @@ func (s *Service) MovePortions(ctx context.Context, now time.Time, key domain.Lo
 	})
 }
 
-// Move records at `now` a move of the Ingredient `id` from one Storage Location to
-// another, of what the User typed, as domain.ParseMove reads it. All is read once the
+// Move records at `now` a move of the Ingredient `ingredientID` from one Storage Location
+// to another, of what the User typed, as domain.ParseMove reads it. All is read once the
 // kitchen is held, so a move is checked against the Kitchen Ledger as it stands and not
 // as a form showed it; one domain.CheckMove refuses is a problem of its quantity. It is
 // nil if the signed-in User has no such Ingredient.
-func (s *Service) Move(ctx context.Context, now time.Time, id int64, from, to domain.StorageLocation, moved, note string) (rec *Recorded, err error) {
+func (s *Service) Move(ctx context.Context, now time.Time, ingredientID int64, from, to domain.StorageLocation, moved, note string) (rec *StockItemWrite, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		return ledger.WriteIngredient(ctx, tx, id, now.Location(), func(l domain.KitchenLedger) ([]domain.Movement, error) {
-			holding, err := loadHolding(ctx, tx, l, now, id)
-			if err != nil || holding == nil {
+		return ledger.WriteIngredient(ctx, tx, ingredientID, now.Location(), func(l domain.KitchenLedger) ([]domain.Movement, error) {
+			stock, err := loadIngredientStock(ctx, tx, l, now, ingredientID)
+			if err != nil || stock == nil {
 				return nil, err
 			}
-			rec = &Recorded{Holding: *holding}
-			q, problems := domain.ParseMove(holding.Ingredient.Unit, from, to, moved)
+			rec = &StockItemWrite{IngredientStock: *stock}
+			q, problems := domain.ParseMove(stock.Ingredient.Unit, from, to, moved)
 			if rec.Problems = problems; len(problems) > 0 {
 				return nil, nil
 			}
 			var problem domain.Problem
-			if rec.Movement, problem = l.Move(now, domain.StockKey{IngredientID: id, Location: from}, to, q, strings.TrimSpace(note)); problem != "" {
+			if rec.Movement, problem = l.Move(now, domain.StockKey{IngredientID: ingredientID, Location: from}, to, q, strings.TrimSpace(note)); problem != "" {
 				rec.Problems["quantity"] = problem
 				return nil, nil
 			}

@@ -106,7 +106,7 @@ func postedMoveForm(r *http.Request, ing domain.Ingredient, from domain.StorageL
 func moveErrs(ctx context.Context, problems map[string]domain.Problem, moreThanHeld string, messages map[domain.Problem]web.Message) map[string]string {
 	errs := map[string]string{}
 	if _, refused := problems["to"]; refused {
-		errs["to"] = web.T(ctx, msgChooseTarget)
+		errs["to"] = web.T(ctx, msgChooseDestination)
 	}
 	switch problem, refused := problems["quantity"]; {
 	case problem == domain.MoreThanHeld:
@@ -117,30 +117,31 @@ func moveErrs(ctx context.Context, problems map[string]domain.Problem, moreThanH
 	return errs
 }
 
-// PortionLotForm is the form that counts or moves a Portion Lot, as shown: Portion is one
-// of them, which names the Lot, and Typed, To and Note are as typed, with Errs why each
-// field was refused, in the User's Language.
+// PortionLotForm is the form that counts or moves a Portion Lot, as shown: PortionID is
+// the id of one of them, which names the Lot, and HowMany, To and Note are as typed, with
+// Errs why each field was refused, in the User's Language.
 type PortionLotForm struct {
-	Portion         int64
-	Lot             domain.PortionLot
-	Typed, To, Note string
-	Errs            map[string]string
+	PortionID         int64
+	Lot               domain.PortionLot
+	HowMany, To, Note string
+	Errs              map[string]string
 }
 
-// postedLotForm is the form posted in `r` for `lot`, as typed in `field`.
-func postedLotForm(r *http.Request, portion int64, lot domain.PortionLot, field string) PortionLotForm {
+// postedLotForm is the form posted in `r` for `lot`, one of whose Portions is
+// `portionID`, as typed in `field`.
+func postedLotForm(r *http.Request, portionID int64, lot domain.PortionLot, field string) PortionLotForm {
 	return PortionLotForm{
-		Portion: portion, Lot: lot, Typed: strings.TrimSpace(r.PostFormValue(field)),
+		PortionID: portionID, Lot: lot, HowMany: strings.TrimSpace(r.PostFormValue(field)),
 		To: r.PostFormValue("to"), Note: r.PostFormValue("note"), Errs: map[string]string{},
 	}
 }
 
-// PortionsForm is the Add Portions form as shown: what was typed, the nutritional values
-// by field, and why each field was refused, in the User's Language.
+// PortionsForm is the Add Portions form as shown: every field as typed, by field, and why
+// each field was refused, in the User's Language.
 type PortionsForm struct {
 	Name, HowMany, Note string
 	Location            domain.StorageLocation
-	Values, Errs        map[string]string
+	TypedFields, Errs   map[string]string
 }
 
 // postedPortions is the Add Portions form posted in `r`, as typed, by field.
@@ -158,7 +159,7 @@ func postedPortions(r *http.Request) map[string]string {
 func refusedPortionsForm(ctx context.Context, typed map[string]string, problems map[string]domain.Problem) PortionsForm {
 	f := PortionsForm{
 		Name: typed["name"], HowMany: typed["how_many"], Note: typed["note"], Location: domain.StorageLocation(typed["location"]),
-		Values: typed, Errs: ingredients.NutritionErrs(ctx, problems),
+		TypedFields: typed, Errs: ingredients.NutritionErrs(ctx, problems),
 	}
 	if _, refused := problems["name"]; refused {
 		f.Errs["name"] = web.T(ctx, msgPortionNameRequired)
