@@ -85,12 +85,12 @@ templ Layout(title string, current Tab) {
 				@sky("rail-sky", []string{"paper", "cream", "peach", "salmon"})
 				if current != SignedOut {
 					<div class="tabs">
-						@tab(TodayTab, current, "calendar-day", T(ctx, msgToday), false)
-						@tab(PlanTab, current, "calendar", T(ctx, msgPlan), false)
-						@tab(RecipesTab, current, "book-open", T(ctx, msgRecipes), false)
-						@tab(KitchenTab, current, "package", T(ctx, msgKitchen), false)
-						@tab(ProfileTab, current, "user", T(ctx, msgProfile), false)
-						@tab(RunsTab, current, "activity", T(ctx, msgRuns), true)
+						@tabLink(TodayTab, current, "calendar-day", T(ctx, msgToday), false)
+						@tabLink(PlanTab, current, "calendar", T(ctx, msgPlan), false)
+						@tabLink(RecipesTab, current, "book-open", T(ctx, msgRecipes), false)
+						@tabLink(KitchenTab, current, "package", T(ctx, msgKitchen), false)
+						@tabLink(ProfileTab, current, "user", T(ctx, msgProfile), false)
+						@tabLink(RunsTab, current, "activity", T(ctx, msgRuns), true)
 					</div>
 				}
 			</nav>
@@ -205,13 +205,13 @@ templ ramp(colours []string) {
 	</div>
 }
 
-// tab is one link of the shell; `aux` ones sit apart, at the rail's foot, and leave the
-// bottom tabs on a phone for a link on the Profile.
-templ tab(t, current Tab, icon, label string, aux bool) {
+// tabLink is the link of the shell to `tab`; `aux` ones sit apart, at the rail's foot,
+// and leave the bottom tabs on a phone for a link on the Profile.
+templ tabLink(tab, current Tab, icon, label string, aux bool) {
 	<a
 		class={ "tab", templ.KV("tab-aux", aux) }
-		href={ templ.SafeURL(t) }
-		if t == current {
+		href={ templ.SafeURL(tab) }
+		if tab == current {
 			aria-current="page"
 		}
 	>

@@ -175,11 +175,11 @@ func refusedPortionsForm(ctx context.Context, typed map[string]string, problems 
 
 // refusals are the fields `f` refused, in the order the form shows them, for the Add
 // Portions page's ErrorSummary.
-func (f PortionsForm) refusals(ctx context.Context) []web.Refusal {
-	var refusals []web.Refusal
+func (f PortionsForm) refusals(ctx context.Context) []web.RefusedField {
+	var refusals []web.RefusedField
 	refuse := func(id string, label web.Message) {
 		if err := f.Errs[id]; err != "" {
-			refusals = append(refusals, web.Refusal{ID: id, Label: web.T(ctx, label), Err: err})
+			refusals = append(refusals, web.RefusedField{ID: id, Label: web.T(ctx, label), Err: err})
 		}
 	}
 	refuse("name", msgPortionName)

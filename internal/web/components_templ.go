@@ -433,39 +433,39 @@ func number(n int) templ.Component {
 	})
 }
 
-// Data marks `s`, in a title, as data: a time, a quantity or User text, which the title
-// sets in the body face, as the pixel face makes l, I and 1 hard to tell apart. Only
-// PageHeader's, Section's and FieldGroup's titles read the mark.
-func Data(s string) string { return dataStart + s + dataEnd }
+// DataInTitle marks `s`, in a title, as data: a time, a quantity or User text, which the
+// title sets in the body face, as the pixel face makes l, I and 1 hard to tell apart.
+// Only PageHeader's, Section's and FieldGroup's titles read the mark.
+func DataInTitle(s string) string { return dataStart + s + dataEnd }
 
-// dataStart and dataEnd mark Data: characters of Unicode's private use, which no text a
-// User reads holds.
+// dataStart and dataEnd mark DataInTitle: characters of Unicode's private use, which no
+// text a User reads holds.
 const dataStart, dataEnd = "\uE000", "\uE001"
 
-// titlePart is a run of a title, Data or not.
-type titlePart struct {
+// titleRun is a run of a title, marked by DataInTitle or not.
+type titleRun struct {
 	text string
 	data bool
 }
 
-// titleParts splits `title` into its runs of Data and the rest.
-func titleParts(title string) []titlePart {
-	var parts []titlePart
+// titleRuns splits `title` into its runs of DataInTitle and the rest.
+func titleRuns(title string) []titleRun {
+	var runs []titleRun
 	for {
 		before, rest, found := strings.Cut(title, dataStart)
 		if before != "" {
-			parts = append(parts, titlePart{text: before})
+			runs = append(runs, titleRun{text: before})
 		}
 		if !found {
-			return parts
+			return runs
 		}
 		data, after, _ := strings.Cut(rest, dataEnd)
-		parts = append(parts, titlePart{text: data, data: true})
+		runs = append(runs, titleRun{text: data, data: true})
 		title = after
 	}
 }
 
-// titleText is `title`, its Data in the body face.
+// titleText is `title`, its runs marked by DataInTitle in the body face.
 func titleText(title string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -487,7 +487,7 @@ func titleText(title string) templ.Component {
 			templ_7745c5c3_Var16 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		for _, p := range titleParts(title) {
+		for _, p := range titleRuns(title) {
 			if p.data {
 				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 26, "<span class=\"data\">")
 				if templ_7745c5c3_Err != nil {
@@ -715,9 +715,9 @@ func Disclosure(summary string, open bool) templ.Component {
 
 // Fold is a line, `summary`, that opens in place to show what it holds, the children: its
 // chevron points right while closed and down while open, and it starts closed. Without
-// `holds` it is the line alone, the chevron's room kept, so a list of Folds
+// `hasBody` it is the line alone, the chevron's room kept, so a list of Folds
 // stays aligned.
-func Fold(summary templ.Component, holds bool) templ.Component {
+func Fold(summary templ.Component, hasBody bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -738,7 +738,7 @@ func Fold(summary templ.Component, holds bool) templ.Component {
 			templ_7745c5c3_Var25 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		if holds {
+		if hasBody {
 			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 40, "<details class=\"fold\"><summary>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -1081,11 +1081,11 @@ func FoldRow(summary templ.Component) templ.Component {
 	})
 }
 
-// SlotRow is a Slot of `kind` at `at`, unless "", and the Portion filling it, `portion`,
-// marked Changed when `changed`: its `size` unless "", `figures`, its nutrition, unless
-// nil, and `sources`, words for where the Portion comes from ("cooked", "already in
-// the kitchen").
-func SlotRow(kind domain.SlotKind, at, portion string, changed bool, size string, figures templ.Component, sources ...string) templ.Component {
+// SlotRow is a Slot of `kind` at `slotTime`, unless "", and the Portion filling it, named
+// `portionName`, marked Changed when `changed`: its `size` unless "", `figures`, its
+// nutrition, unless nil, and `sources`, words for where the Portion comes from ("cooked",
+// "already in the kitchen").
+func SlotRow(kind domain.SlotKind, slotTime, portionName string, changed bool, size string, figures templ.Component, sources ...string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -1118,7 +1118,7 @@ func SlotRow(kind domain.SlotKind, at, portion string, changed bool, size string
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = SlotLine(kind, at, portion, changed, size, figures, sources...).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = SlotLine(kind, slotTime, portionName, changed, size, figures, sources...).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1134,7 +1134,7 @@ func SlotRow(kind domain.SlotKind, at, portion string, changed bool, size string
 
 // SlotLine is what a SlotRow holds, laid out as a Row's: the summary of a FoldRow opening
 // to the Slot's Prep Session.
-func SlotLine(kind domain.SlotKind, at, portion string, changed bool, size string, figures templ.Component, sources ...string) templ.Component {
+func SlotLine(kind domain.SlotKind, slotTime, portionName string, changed bool, size string, figures templ.Component, sources ...string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -1155,7 +1155,7 @@ func SlotLine(kind domain.SlotKind, at, portion string, changed bool, size strin
 			templ_7745c5c3_Var36 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = RowTitle(portion, false, "", changed).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = RowTitle(portionName, false, "", changed).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1220,15 +1220,15 @@ func SlotLine(kind domain.SlotKind, at, portion string, changed bool, size strin
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		if at != "" {
+		if slotTime != "" {
 			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 71, "<span>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var40 string
-			templ_7745c5c3_Var40, templ_7745c5c3_Err = templ.JoinStringErrs(at)
+			templ_7745c5c3_Var40, templ_7745c5c3_Err = templ.JoinStringErrs(slotTime)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/components.templ`, Line: 287, Col: 13}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/components.templ`, Line: 287, Col: 19}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var40))
 			if templ_7745c5c3_Err != nil {
@@ -1682,9 +1682,9 @@ func IngredientRowsWith(ingredients []domain.RecipeIngredient, meta func(domain.
 }
 
 // Amount is the nutritional value `a`, then `unit` unless it is "": a dash a screen
-// reader says is unknown when `a` isn't known, and "29+" when `floor` says only a floor
+// reader says is unknown when `a` isn't known, and "29+" when `atLeast` says only a floor
 // is known, which a screen reader says as "at least 29".
-func Amount(a domain.Amount, floor bool, unit string) templ.Component {
+func Amount(a domain.Amount, atLeast bool, unit string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -1724,7 +1724,7 @@ func Amount(a domain.Amount, floor bool, unit string) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		} else {
-			if floor {
+			if atLeast {
 				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 89, "<span class=\"sr-only\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
@@ -1788,12 +1788,12 @@ func Amount(a domain.Amount, floor bool, unit string) templ.Component {
 
 // AmountText is Amount as plain text for a sentence: "29+ g", or a dash for a value
 // not known.
-func AmountText(ctx context.Context, a domain.Amount, floor bool, unit string) string {
+func AmountText(ctx context.Context, a domain.Amount, atLeast bool, unit string) string {
 	if !a.Known {
 		return "–"
 	}
 	s := Number(ctx, a.Value)
-	if floor {
+	if atLeast {
 		s += "+"
 	}
 	return strings.TrimSpace(s + " " + unit)
@@ -2013,8 +2013,8 @@ func Field(label, hint, err string) templ.Component {
 	})
 }
 
-// FieldInfo is a Field with an information mark that reveals `info` as a tooltip.
-func FieldInfo(label, info, hint, err, controlID string) templ.Component {
+// FieldInfo is a Field with an information mark that reveals `tooltip` as a tooltip.
+func FieldInfo(label, tooltip, hint, err, controlID string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -2065,7 +2065,7 @@ func FieldInfo(label, info, hint, err, controlID string) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = FieldInfoMark(info).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = FieldInfoMark(tooltip).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -2109,7 +2109,7 @@ func FieldInfo(label, info, hint, err, controlID string) templ.Component {
 }
 
 // FieldInfoCheck is a checkbox with an information mark beside its label.
-func FieldInfoCheck(label, info, err, controlID string) templ.Component {
+func FieldInfoCheck(label, tooltip, err, controlID string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -2169,7 +2169,7 @@ func FieldInfoCheck(label, info, err, controlID string) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = FieldInfoMark(info).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = FieldInfoMark(tooltip).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -2194,7 +2194,7 @@ func FieldInfoCheck(label, info, err, controlID string) templ.Component {
 }
 
 // fieldInfoMark is a small vector information mark with a light-dismiss tooltip.
-func fieldInfoMark(id, info string) templ.Component {
+func fieldInfoMark(id, tooltip string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -2233,9 +2233,9 @@ func fieldInfoMark(id, info string) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var83 string
-		templ_7745c5c3_Var83, templ_7745c5c3_Err = templ.ResolveAttributeValue(info)
+		templ_7745c5c3_Var83, templ_7745c5c3_Err = templ.ResolveAttributeValue(tooltip)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/components.templ`, Line: 490, Col: 89}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/components.templ`, Line: 490, Col: 92}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var83)
 		if templ_7745c5c3_Err != nil {
@@ -2248,7 +2248,7 @@ func fieldInfoMark(id, info string) templ.Component {
 		var templ_7745c5c3_Var84 string
 		templ_7745c5c3_Var84, templ_7745c5c3_Err = templruntime.SanitizeStyleAttributeValues("anchor-name: --" + id)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/components.templ`, Line: 490, Col: 122}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/components.templ`, Line: 490, Col: 125}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var84))
 		if templ_7745c5c3_Err != nil {
@@ -2285,9 +2285,9 @@ func fieldInfoMark(id, info string) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var87 string
-		templ_7745c5c3_Var87, templ_7745c5c3_Err = templ.JoinStringErrs(info)
+		templ_7745c5c3_Var87, templ_7745c5c3_Err = templ.JoinStringErrs(tooltip)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/components.templ`, Line: 496, Col: 113}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/components.templ`, Line: 496, Col: 116}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var87))
 		if templ_7745c5c3_Err != nil {
@@ -3667,11 +3667,11 @@ func RemoveLink(id string, href, src templ.SafeURL) templ.Component {
 const RemoveStepID = "remove-step"
 
 // RemoveStep asks once before deleting or discarding what the User wrote, `question`
-// naming what will go: a form posting to `action`, whose DestructiveButton says `remove`,
-// `attrs` adding such as the swap of a sheet's body, and the children its hidden fields.
-// `back`, unless "", is a TextLink back, for the step as a page of its own; in a sheet,
-// the sheet's Close is the way back.
-func RemoveStep(question, remove string, action, back templ.SafeURL, attrs templ.Attributes) templ.Component {
+// naming what will go: a form posting to `action`, whose DestructiveButton says
+// `removeLabel`, `attrs` adding such as the swap of a sheet's body, and the children its
+// hidden fields. `back`, unless "", is a TextLink back, for the step as a page of its
+// own; in a sheet, the sheet's Close is the way back.
+func RemoveStep(question, removeLabel string, action, back templ.SafeURL, attrs templ.Attributes) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -3772,9 +3772,9 @@ func RemoveStep(question, remove string, action, back templ.SafeURL, attrs templ
 				}
 				ctx = templ.InitializeContext(ctx)
 				var templ_7745c5c3_Var145 string
-				templ_7745c5c3_Var145, templ_7745c5c3_Err = templ.JoinStringErrs(remove)
+				templ_7745c5c3_Var145, templ_7745c5c3_Err = templ.JoinStringErrs(removeLabel)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/components.templ`, Line: 776, Col: 12}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/components.templ`, Line: 776, Col: 17}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var145))
 				if templ_7745c5c3_Err != nil {
@@ -4129,13 +4129,13 @@ func Alert() templ.Component {
 	})
 }
 
-// Refusal is a field a form refused: the id of its control, its label and why.
-type Refusal struct{ ID, Label, Err string }
+// RefusedField is a field a form refused: the id of its control, its label and why.
+type RefusedField struct{ ID, Label, Err string }
 
 // ErrorSummary opens a rejected form longer than a screen: an Alert listing each of
-// `refusals`, in the form's order, as a link to its field, taking focus as the page
+// `refusedFields`, in the form's order, as a link to its field, taking focus as the page
 // loads. It is nothing when there are none.
-func ErrorSummary(refusals []Refusal) templ.Component {
+func ErrorSummary(refusedFields []RefusedField) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -4156,7 +4156,7 @@ func ErrorSummary(refusals []Refusal) templ.Component {
 			templ_7745c5c3_Var158 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		if len(refusals) > 0 {
+		if len(refusedFields) > 0 {
 			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 236, "<div class=\"alert error-summary\" role=\"alert\" tabindex=\"-1\" autofocus><p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -4174,7 +4174,7 @@ func ErrorSummary(refusals []Refusal) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			for _, r := range refusals {
+			for _, r := range refusedFields {
 				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 238, "<li><a href=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
@@ -4767,7 +4767,7 @@ func AddButton(choices []AddChoice) templ.Component {
 
 // addFace is what the + of `c` shows: with others to choose from, the icon of what
 // it adds.
-func addFace(c AddChoice, chosen bool) templ.Component {
+func addFace(c AddChoice, severalChoices bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -4792,7 +4792,7 @@ func addFace(c AddChoice, chosen bool) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		if chosen {
+		if severalChoices {
 			templ_7745c5c3_Err = Icon(c.Icon).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -5140,9 +5140,9 @@ func SheetBody(id string) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var199 string
-		templ_7745c5c3_Var199, templ_7745c5c3_Err = templ.ResolveAttributeValue(SideSheetBody(id))
+		templ_7745c5c3_Var199, templ_7745c5c3_Err = templ.ResolveAttributeValue(SheetBodyID(id))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/components.templ`, Line: 1091, Col: 24}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/components.templ`, Line: 1091, Col: 22}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var199)
 		if templ_7745c5c3_Err != nil {
@@ -5217,8 +5217,9 @@ func SectionBody(id string) templ.Component {
 	})
 }
 
-// SideSheetBody is the id of the SheetBody of the sheet `id`, which a form in it targets.
-func SideSheetBody(id string) string { return id + "-body" }
+// SheetBodyID is the id of the SheetBody of the sheet `sheetID`, which a form in
+// it targets.
+func SheetBodyID(sheetID string) string { return sheetID + "-body" }
 
 // SideSheetLink opens the sheet `id` with its SheetBody loaded from `src`, a fragment,
 // and focuses its field marked autofocus, or else its first shown, not in a closed
@@ -5369,7 +5370,7 @@ func sheetLink(class, id string, href, src templ.SafeURL, attrs templ.Attributes
 		var templ_7745c5c3_Var209 templ.SafeURL
 		templ_7745c5c3_Var209, templ_7745c5c3_Err = templ.JoinURLErrs(href)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/components.templ`, Line: 1138, Col: 13}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/components.templ`, Line: 1139, Col: 13}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var209))
 		if templ_7745c5c3_Err != nil {
@@ -5382,7 +5383,7 @@ func sheetLink(class, id string, href, src templ.SafeURL, attrs templ.Attributes
 		var templ_7745c5c3_Var210 string
 		templ_7745c5c3_Var210, templ_7745c5c3_Err = templ.ResolveAttributeValue(string(src))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/components.templ`, Line: 1139, Col: 22}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/components.templ`, Line: 1140, Col: 22}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var210)
 		if templ_7745c5c3_Err != nil {
@@ -5393,9 +5394,9 @@ func sheetLink(class, id string, href, src templ.SafeURL, attrs templ.Attributes
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var211 string
-		templ_7745c5c3_Var211, templ_7745c5c3_Err = templ.ResolveAttributeValue("#" + SideSheetBody(id))
+		templ_7745c5c3_Var211, templ_7745c5c3_Err = templ.ResolveAttributeValue("#" + SheetBodyID(id))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/components.templ`, Line: 1140, Col: 37}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/components.templ`, Line: 1141, Col: 35}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var211)
 		if templ_7745c5c3_Err != nil {
@@ -5408,7 +5409,7 @@ func sheetLink(class, id string, href, src templ.SafeURL, attrs templ.Attributes
 		var templ_7745c5c3_Var212 string
 		templ_7745c5c3_Var212, templ_7745c5c3_Err = templ.ResolveAttributeValue(id)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/components.templ`, Line: 1142, Col: 17}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/components.templ`, Line: 1143, Col: 17}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var212)
 		if templ_7745c5c3_Err != nil {
@@ -5468,7 +5469,7 @@ func LanguageSwitch(u *url.URL) templ.Component {
 		var templ_7745c5c3_Var214 string
 		templ_7745c5c3_Var214, templ_7745c5c3_Err = templ.ResolveAttributeValue(T(ctx, msgLanguageSwitch))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/components.templ`, Line: 1153, Col: 64}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/components.templ`, Line: 1154, Col: 64}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var214)
 		if templ_7745c5c3_Err != nil {
@@ -5492,7 +5493,7 @@ func LanguageSwitch(u *url.URL) templ.Component {
 			var templ_7745c5c3_Var215 templ.SafeURL
 			templ_7745c5c3_Var215, templ_7745c5c3_Err = templ.JoinURLErrs(switchURL(u, l))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/components.templ`, Line: 1159, Col: 26}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/components.templ`, Line: 1160, Col: 26}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var215))
 			if templ_7745c5c3_Err != nil {
@@ -5505,7 +5506,7 @@ func LanguageSwitch(u *url.URL) templ.Component {
 			var templ_7745c5c3_Var216 string
 			templ_7745c5c3_Var216, templ_7745c5c3_Err = templ.ResolveAttributeValue(string(l))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/components.templ`, Line: 1160, Col: 20}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/components.templ`, Line: 1161, Col: 20}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var216)
 			if templ_7745c5c3_Err != nil {
@@ -5528,7 +5529,7 @@ func LanguageSwitch(u *url.URL) templ.Component {
 			var templ_7745c5c3_Var217 string
 			templ_7745c5c3_Var217, templ_7745c5c3_Err = templ.JoinStringErrs(T(ctx, LanguageNames[l]))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/components.templ`, Line: 1164, Col: 30}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/components.templ`, Line: 1165, Col: 30}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var217))
 			if templ_7745c5c3_Err != nil {

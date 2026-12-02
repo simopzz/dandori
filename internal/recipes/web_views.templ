@@ -119,7 +119,7 @@ func kindNames[K comparable](ctx context.Context, kinds []K, names map[K]web.Mes
 // recipePage is one Recipe, all of it, its header leaving room for a rating later.
 templ recipePage(now time.Time, rec domain.Recipe) {
 	@web.Layout(web.Tf(ctx, msgRecipeTitle, rec.Name), web.RecipesTab) {
-		@web.PageHeader("レシピ", web.Data(rec.Name), now) {
+		@web.PageHeader("レシピ", web.DataInTitle(rec.Name), now) {
 			<p class="lede">
 				@web.TextLink(templ.Attributes{"href": recipeURL(rec.ID) + "/edit"}) {
 					{ web.T(ctx, msgEdit) }
@@ -141,7 +141,7 @@ templ recipePage(now time.Time, rec domain.Recipe) {
 // shows it: its name over its Ingredients, each new one marked New with its proposed
 // values, then its steps.
 templ ProposalRecipeDraftDetails(rec domain.Recipe) {
-	@web.Section(1, web.Data(rec.Name)) {
+	@web.Section(1, web.DataInTitle(rec.Name)) {
 		@web.IngredientRowsWith(rec.Ingredients, newIngredientNutrition)
 	}
 	@recipeSteps(2, rec.Steps)
@@ -461,7 +461,7 @@ templ pasteForm(f PasteForm, inSheet bool) {
 		action="/recipes/paste"
 		class="section"
 		if inSheet {
-			hx-status:422={ "target:#" + web.SideSheetBody(pasteSheetID) + " select:#paste-form swap:innerHTML push:false" }
+			hx-status:422={ "target:#" + web.SheetBodyID(pasteSheetID) + " select:#paste-form swap:innerHTML push:false" }
 		}
 	>
 		@web.Field(web.T(ctx, msgPaste), web.T(ctx, msgPasteHint), f.Err) {

@@ -267,11 +267,11 @@ func readForm(ctx context.Context, form url.Values, id, recipeDraftID int64, kno
 
 // refusals are the fields `f` refused, in the order the form shows them: what its
 // ErrorSummary lists.
-func (f RecipeForm) refusals(ctx context.Context) []web.Refusal {
-	var refusals []web.Refusal
+func (f RecipeForm) refusals(ctx context.Context) []web.RefusedField {
+	var refusals []web.RefusedField
 	refuse := func(id string, label web.Message, err string) {
 		if err != "" {
-			refusals = append(refusals, web.Refusal{ID: id, Label: web.T(ctx, label), Err: err})
+			refusals = append(refusals, web.RefusedField{ID: id, Label: web.T(ctx, label), Err: err})
 		}
 	}
 	refuse("name", msgName, f.Errs["name"])

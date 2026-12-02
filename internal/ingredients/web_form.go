@@ -108,11 +108,11 @@ func NutritionErrs(ctx context.Context, problems map[string]domain.Problem) map[
 
 // Refusals are those of `errs`, the refused fields of NewIngredientFields or
 // NutritionFields, in the order they show them, each linking to the id `named` gives it.
-func Refusals(ctx context.Context, named func(string) string, errs map[string]string) []web.Refusal {
-	var refusals []web.Refusal
+func Refusals(ctx context.Context, named func(string) string, errs map[string]string) []web.RefusedField {
+	var refusals []web.RefusedField
 	refuse := func(field string, label web.Message) {
 		if err := errs[field]; err != "" {
-			refusals = append(refusals, web.Refusal{ID: named(field), Label: web.T(ctx, label), Err: err})
+			refusals = append(refusals, web.RefusedField{ID: named(field), Label: web.T(ctx, label), Err: err})
 		}
 	}
 	refuse("unit", msgUnit)
