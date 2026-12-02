@@ -138,7 +138,7 @@ func (s *Service) DeliveryPutAwayAt(ctx context.Context, now time.Time) (*Delive
 }
 
 // PlanningReminder is a Cycle Today reminds the User of planning: its id, whether it is
-// the next Cycle, upcoming, or the current one, and how planning it stands.
+// the upcoming Cycle or the current one, and how planning it stands.
 type PlanningReminder struct {
 	CycleID        int64
 	Upcoming       bool
@@ -154,8 +154,8 @@ const (
 	NoOffer OpenCycleOffer = iota
 	// OpenFirst is offering to open a Cycle, while the User has none current or upcoming.
 	OpenFirst
-	// OpenUpcoming is offering to open the next Cycle, from openUpcomingDays before the
-	// current one's end date.
+	// OpenUpcoming is offering to open the upcoming Cycle, from openUpcomingDays before
+	// the current one's end date.
 	OpenUpcoming
 	// TargetsFirst is pointing to the Profile instead, while the Targets aren't set:
 	// opening would be refused.
@@ -163,7 +163,7 @@ const (
 )
 
 // openUpcomingDays is how many days before the current Cycle's end date Today says to
-// open the next, so it is planned and ordered in time.
+// open the upcoming one, so it is planned and ordered in time.
 const openUpcomingDays = 3
 
 // openCycleOffer is what Today offers at `now` about opening a Cycle, with the User's
