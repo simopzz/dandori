@@ -152,7 +152,7 @@ func newIngredientNutrition(ing domain.Ingredient) templ.Component {
 	if !ing.IsNew() {
 		return nil
 	}
-	return ingredients.Values(ing)
+	return ingredients.IngredientNutritionFacts(ing)
 }
 
 // perPortion is one Portion's nutritional values, fibre and sugar a floor when some of
@@ -243,7 +243,7 @@ templ recipeForm(f RecipeForm) {
 		<div class="stack section">
 			<div>
 				@web.Field(web.T(ctx, msgName), "", f.Errs["name"]) {
-					<input id="name" name="name" value={ f.Name } required autocomplete="off" { ingredients.Invalid(f.Errs["name"])... }/>
+					<input id="name" name="name" value={ f.Name } required autocomplete="off" { web.InvalidAttrs(f.Errs["name"])... }/>
 				}
 				if f.TakenRecipeID != 0 {
 					@web.TextLink(templ.Attributes{"href": recipeURL(f.TakenRecipeID)}) {
@@ -358,7 +358,7 @@ func pickButton(i int, name string) templ.Attributes {
 // numberField is a Field for a whole number, its unit in `hint`, its `name` its id.
 templ numberField(label web.Message, hint, name, value, err string) {
 	@web.Field(web.T(ctx, label), hint, err) {
-		<input type="number" inputmode="numeric" id={ name } name={ name } value={ value } required { ingredients.Invalid(err)... }/>
+		<input type="number" inputmode="numeric" id={ name } name={ name } value={ value } required { web.InvalidAttrs(err)... }/>
 	}
 }
 
@@ -376,9 +376,10 @@ func followRow() templ.Attributes {
 	}
 }
 
-// followUsualRow follows `row` when its usual Storage Location changes, disabling and
-// clearing Use from frozen if the Ingredient is no longer usually kept in the freezer.
-func followUsualRow() templ.Attributes {
+// followUsualLocationRow asks for the whole row again, as followRow does, as a new
+// Ingredient's usual Storage Location changes, disabling and clearing Use from frozen
+// when it is no longer the freezer.
+func followUsualLocationRow() templ.Attributes {
 	attrs := followRow()
 	attrs["hx-on:change"] = "const c = this.closest('.ingredient-row').querySelector('[name^=ing_use_from_frozen_]'); c.disabled = this.value !== 'freezer'; if (c.disabled) c.checked = false"
 	return attrs
@@ -386,7 +387,7 @@ func followUsualRow() templ.Attributes {
 
 // quantityUnit is the unit `row`'s quantity is in, once its Ingredient has one.
 func quantityUnit(ctx context.Context, row IngredientRow) string {
-	if unit, ok := ingredients.RecordedIn[domain.Unit(row.Unit)]; ok {
+	if unit, ok := ingredients.QuantityUnitNames[domain.Unit(row.Unit)]; ok {
 		return web.T(ctx, unit)
 	}
 	return ""
@@ -406,11 +407,11 @@ templ ingredientRow(i int, row IngredientRow) {
 				autocomplete="off"
 				autofocus?={ row.Focus }
 				{ followRow()... }
-				{ ingredients.Invalid(row.Errs["name"])... }
+				{ web.InvalidAttrs(row.Errs["name"])... }
 			/>
 		}
 		@web.Field(web.T(ctx, msgQuantity), quantityUnit(ctx, row), cmp.Or(row.UnitChangedMessage, row.Errs["quantity"])) {
-			<input id={ rowField("quantity", i) } name={ rowField("quantity", i) } value={ row.Quantity } inputmode="decimal" autocomplete="off" { ingredients.Invalid(cmp.Or(row.UnitChangedMessage, row.Errs["quantity"]))... }/>
+			<input id={ rowField("quantity", i) } name={ rowField("quantity", i) } value={ row.Quantity } inputmode="decimal" autocomplete="off" { web.InvalidAttrs(cmp.Or(row.UnitChangedMessage, row.Errs["quantity"]))... }/>
 		}
 		<div class="ingredient-details">
 			@rowDetails(i, row)
@@ -506,10 +507,10 @@ templ recipeFacts(rec domain.Recipe) {
 	</dl>
 }
 
-// recipeSteps are a Recipe's `steps`, if it has any, as Section `num`.
-templ recipeSteps(num int, steps []string) {
+// recipeSteps are a Recipe's `steps`, if it has any, as Section `sectionNum`.
+templ recipeSteps(sectionNum int, steps []string) {
 	if len(steps) > 0 {
-		@web.Section(num, web.T(ctx, msgSteps)) {
+		@web.Section(sectionNum, web.T(ctx, msgSteps)) {
 			<ol>
 				for _, step := range steps {
 					<li>{ step }</li>

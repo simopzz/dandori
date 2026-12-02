@@ -36,7 +36,7 @@ templ deleteSheet() {
 templ deletePage(today time.Time, ing domain.Ingredient, q string) {
 	@web.Layout(web.T(ctx, msgIngredientsTitle), web.KitchenTab) {
 		@web.PageHeader("食材", web.T(ctx, msgDeleteIngredient), today)
-		@web.RemoveStep(web.Tf(ctx, msgDeleteAsk, ing.Name), web.T(ctx, msgDelete), templ.SafeURL(ingredientURL(ing.ID, "/delete")), templ.SafeURL(searched(q)), nil) {
+		@web.RemoveStep(web.Tf(ctx, msgDeleteAsk, ing.Name), web.T(ctx, msgDelete), templ.SafeURL(ingredientURL(ing.ID, "/delete")), templ.SafeURL(searchURL(q)), nil) {
 			<input type="hidden" name="q" value={ q }/>
 		}
 	}
@@ -114,10 +114,10 @@ templ sheetBody(ings []domain.Ingredient, view sheetView) {
 	@listing(ings, view, 0)
 }
 
-// listing is the search of the User's Ingredients for `view`'s Q, `num` its group's
-// number: the page's own, or 0, the side sheet's mark.
-templ listing(ings []domain.Ingredient, view sheetView, num int) {
-	@web.Section(num, web.T(ctx, msgYourIngredients)) {
+// listing is the search of the User's Ingredients for `view`'s Q, `sectionNum` its
+// group's number: the page's own, or 0, the side sheet's mark.
+templ listing(ings []domain.Ingredient, view sheetView, sectionNum int) {
+	@web.Section(sectionNum, web.T(ctx, msgYourIngredients)) {
 		@searchForm(view.Q)
 		<div id={ listID }>
 			@list(ings, view)
@@ -180,7 +180,7 @@ func editing(ing domain.Ingredient, edit EditForm) EditForm {
 	if edit.ID != ing.ID {
 		return editFormOf(ing)
 	}
-	if edit.Values == nil {
+	if edit.NutritionValues == nil {
 		edit.AddForm = editFormOf(ing).AddForm
 	}
 	return edit
@@ -210,12 +210,12 @@ templ editForm(ing domain.Ingredient, f EditForm, q string, withMovements bool) 
 						value={ f.Name }
 						required
 						autocomplete="off"
-						{ Invalid(cmp.Or(f.Errs["name"], f.Suggested))... }
+						{ web.InvalidAttrs(cmp.Or(f.Errs["name"], f.SuggestedName))... }
 					/>
 				}
-				if f.Suggested != "" {
+				if f.SuggestedName != "" {
 					<input type="hidden" name="confirm" value={ f.Name }/>
-					@web.FieldError(web.Tf(ctx, msgDidYouMean, f.Suggested))
+					@web.FieldError(web.Tf(ctx, msgDidYouMean, f.SuggestedName))
 				}
 			</div>
 			@ingredientFields(f.AddForm)
@@ -300,11 +300,11 @@ templ addForm(f AddForm) {
 						hx-trigger="change"
 						hx-target={ "#" + suggestionID }
 						hx-swap="innerHTML"
-						{ Invalid(cmp.Or(f.Errs["name"], f.Suggested))... }
+						{ web.InvalidAttrs(cmp.Or(f.Errs["name"], f.SuggestedName))... }
 					/>
 				}
 				<div id={ suggestionID }>
-					@suggestion(f.Name, f.Suggested)
+					@suggestion(f.Name, f.SuggestedName)
 				</div>
 			</div>
 			@ingredientFields(f)
@@ -323,7 +323,7 @@ templ addForm(f AddForm) {
 templ ingredientFields(f AddForm) {
 	@web.FieldRow() {
 		@web.Field(web.T(ctx, msgUnit), "", f.Errs["unit"]) {
-			<select name="unit" required { Invalid(f.Errs["unit"])... }>
+			<select name="unit" required { web.InvalidAttrs(f.Errs["unit"])... }>
 				<option value="">{ web.T(ctx, msgChoose) }</option>
 				for _, u := range domain.Units {
 					<option value={ string(u) } selected?={ f.Unit == string(u) }>{ web.T(ctx, UnitNames[u]) }</option>
@@ -331,41 +331,41 @@ templ ingredientFields(f AddForm) {
 			</select>
 		}
 		@web.FieldInfo(web.T(ctx, msgUsual), web.T(ctx, msgUsualInfo), "", f.Errs["usual"], "usual") {
-			<select id="usual" name="usual" required hx-on:change="const c = this.closest('form').querySelector('[name=use_from_frozen]'); c.disabled = this.value !== 'freezer'; if (c.disabled) c.checked = false" { Invalid(f.Errs["usual"])... }>
+			<select id="usual" name="usual" required hx-on:change="const c = this.closest('form').querySelector('[name=use_from_frozen]'); c.disabled = this.value !== 'freezer'; if (c.disabled) c.checked = false" { web.InvalidAttrs(f.Errs["usual"])... }>
 				<option value="">{ web.T(ctx, msgChoose) }</option>
 				for _, l := range domain.StorageLocations {
-					<option value={ string(l) } selected?={ f.Usual == string(l) }>{ web.T(ctx, StorageLocationNames[l]) }</option>
+					<option value={ string(l) } selected?={ f.UsualLocation == string(l) }>{ web.T(ctx, StorageLocationNames[l]) }</option>
 				}
 			</select>
 		}
 		@web.FieldInfoCheck(web.T(ctx, msgUseFromFrozen), web.T(ctx, msgUseFromFrozenInfo), f.Errs["use_from_frozen"], "use_from_frozen") {
-			<input id="use_from_frozen" type="checkbox" name="use_from_frozen" value="on" checked?={ f.UseFromFrozen } disabled?={ f.Usual != string(domain.Freezer) }/>
+			<input id="use_from_frozen" type="checkbox" name="use_from_frozen" value="on" checked?={ f.UseFromFrozen } disabled?={ f.UsualLocation != string(domain.Freezer) }/>
 		}
 	}
 	@web.Hint() {
 		{ web.T(ctx, msgNutritionHint) }
 	}
-	@NutritionFields(f.Values, f.Errs, false)
+	@NutritionFields(f.NutritionValues, f.Errs, false)
 }
 
 // NutritionFields are the six nutritional value fields, with the `values` as typed and
-// why each was refused, by field. Fibre and sugar may be left blank. `ids` gives each
+// why each was refused, by field. Fibre and sugar may be left blank. `withIDs` gives each
 // control its name as its id, for an ErrorSummary to link to, where no other form on the
 // page has the same names.
-templ NutritionFields(values, errs map[string]string, ids bool) {
-	@nutritionFields(func(field string) string { return field }, ids, values, errs)
+templ NutritionFields(values, errs map[string]string, withIDs bool) {
+	@nutritionFields(func(field string) string { return field }, withIDs, values, errs)
 }
 
 // TypedIngredient is a new Ingredient's fields as typed, with why each was refused. Focus
 // marks them as those a refused form hands the focus to.
 type TypedIngredient struct {
-	Unit, Usual string
-	Values      map[string]string
+	Unit, UsualLocation   string
+	NutritionValues       map[string]string
 	UseFromFrozen, Staple bool
-	Errs        map[string]string
-	Focus       bool
+	Errs                  map[string]string
+	Focus                 bool
 	// UnitAttrs go on the unit's control, for the form to follow the unit chosen.
-	UnitAttrs, UsualAttrs templ.Attributes
+	UnitAttrs, UsualLocationAttrs templ.Attributes
 }
 
 // NewIngredientFields confirm a new Ingredient inside another form, whose field names are
@@ -374,7 +374,7 @@ type TypedIngredient struct {
 templ NewIngredientFields(named func(string) string, ing TypedIngredient) {
 	@web.FieldRow() {
 		@web.Field(web.T(ctx, msgUnit), "", ing.Errs["unit"]) {
-			<select id={ named("unit") } name={ named("unit") } data-confirm?={ ing.Focus } { Invalid(ing.Errs["unit"])... } { ing.UnitAttrs... }>
+			<select id={ named("unit") } name={ named("unit") } data-confirm?={ ing.Focus } { web.InvalidAttrs(ing.Errs["unit"])... } { ing.UnitAttrs... }>
 				<option value="">{ web.T(ctx, msgChoose) }</option>
 				for _, u := range domain.Units {
 					<option value={ string(u) } selected?={ ing.Unit == string(u) }>{ web.T(ctx, UnitNames[u]) }</option>
@@ -382,15 +382,15 @@ templ NewIngredientFields(named func(string) string, ing TypedIngredient) {
 			</select>
 		}
 		@web.FieldInfo(web.T(ctx, msgUsual), web.T(ctx, msgUsualInfo), "", ing.Errs["usual"], named("usual")) {
-			<select id={ named("usual") } name={ named("usual") } { ing.UsualAttrs... } { Invalid(ing.Errs["usual"])... }>
+			<select id={ named("usual") } name={ named("usual") } { ing.UsualLocationAttrs... } { web.InvalidAttrs(ing.Errs["usual"])... }>
 				<option value="">{ web.T(ctx, msgChoose) }</option>
 				for _, l := range domain.StorageLocations {
-					<option value={ string(l) } selected?={ ing.Usual == string(l) }>{ web.T(ctx, StorageLocationNames[l]) }</option>
+					<option value={ string(l) } selected?={ ing.UsualLocation == string(l) }>{ web.T(ctx, StorageLocationNames[l]) }</option>
 				}
 			</select>
 		}
 		@web.FieldInfoCheck(web.T(ctx, msgUseFromFrozen), web.T(ctx, msgUseFromFrozenInfo), ing.Errs["use_from_frozen"], named("use_from_frozen")) {
-			<input id={ named("use_from_frozen") } name={ named("use_from_frozen") } type="checkbox" value="on" checked?={ ing.UseFromFrozen } disabled?={ ing.Usual != string(domain.Freezer) }/>
+			<input id={ named("use_from_frozen") } name={ named("use_from_frozen") } type="checkbox" value="on" checked?={ ing.UseFromFrozen } disabled?={ ing.UsualLocation != string(domain.Freezer) }/>
 		}
 	}
 	@web.Hint() {
@@ -400,15 +400,15 @@ templ NewIngredientFields(named func(string) string, ing TypedIngredient) {
 			{ web.T(ctx, msgNutritionHint) }
 		}
 	}
-	@nutritionFields(named, true, ing.Values, ing.Errs)
+	@nutritionFields(named, true, ing.NutritionValues, ing.Errs)
 	@web.Check(web.T(ctx, msgStaple), web.T(ctx, msgStapleHint)) {
 		<input type="checkbox" name={ named("staple") } value="on" checked?={ ing.Staple }/>
 	}
 }
 
 // nutritionFields are the six fields as NutritionFields has them, named as `named` says,
-// and with `ids`, their names as ids.
-templ nutritionFields(named func(string) string, ids bool, values, errs map[string]string) {
+// and with `withIDs`, their names as ids.
+templ nutritionFields(named func(string) string, withIDs bool, values, errs map[string]string) {
 	@web.FieldRow() {
 		for _, n := range nutrients {
 			@web.Field(web.T(ctx, nutrientNames[n]), web.T(ctx, nutrientHints[n]), errs[n]) {
@@ -418,12 +418,12 @@ templ nutritionFields(named func(string) string, ids bool, values, errs map[stri
 					step="0.1"
 					min="0"
 					name={ named(n) }
-					if ids {
+					if withIDs {
 						id={ named(n) }
 					}
 					value={ values[n] }
 					required?={ n != "fibre" && n != "sugar" }
-					{ Invalid(errs[n])... }
+					{ web.InvalidAttrs(errs[n])... }
 				/>
 			}
 		}
@@ -469,16 +469,9 @@ var nutrientHints = map[string]web.Message{
 	"fibre": FibreHint, "sugar": SugarHint,
 }
 
-// Invalid marks a control aria-invalid when `err` says why its value was refused.
-func Invalid(err string) templ.Attributes {
-	if err == "" {
-		return nil
-	}
-	return templ.Attributes{"aria-invalid": "true"}
-}
-
-// Values are `ing`'s nutritional values, per what they are given for, as NutritionFacts.
-templ Values(ing domain.Ingredient) {
+// IngredientNutritionFacts are `ing`'s nutritional values, per what they are given for,
+// as NutritionFacts.
+templ IngredientNutritionFacts(ing domain.Ingredient) {
 	@NutritionFacts(web.T(ctx, perUnit[ing.Unit]), ing.Nutrition)
 }
 

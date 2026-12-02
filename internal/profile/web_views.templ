@@ -80,7 +80,7 @@ type TimesForm struct {
 // MealOutForm is the Meal Out estimate as shown, by field: as saved or as typed, with why
 // each field was refused. An unknown fibre or sugar is blank, never 0.
 type MealOutForm struct {
-	Values, Errs map[string]string
+	NutritionValues, Errs map[string]string
 }
 
 // FoodsForm is the exclusions and allergies as saved, each normalised.
@@ -281,7 +281,7 @@ templ mealOutField(label, hint web.Message, field string, f MealOutForm) {
 			step="1"
 			min="0"
 			name={ field }
-			value={ f.Values[field] }
+			value={ f.NutritionValues[field] }
 			required?={ domain.MealOutRequired(field) }
 			autocomplete="off"
 			if f.Errs[field] != "" {

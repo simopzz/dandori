@@ -39,17 +39,18 @@ type Handlers struct {
 	CountNew func(w http.ResponseWriter, r *http.Request, id int64)
 }
 
-// Saved is the event an edit triggers, with HX-Trigger, so a page showing Stock Items
-// lists them again: marking a Staple counts its stock to nothing, and a rename shows.
-const Saved = "ingredient-saved"
+// IngredientSaved is the event an edit triggers, with HX-Trigger, so a page showing Stock
+// Items lists them again: marking a Staple counts its stock to nothing, and a
+// rename shows.
+const IngredientSaved = "ingredient-saved"
 
 // Show is the Ingredients page, searched for its query q, or for the Ingredient just
 // picked, confirming it.
 func (h Handlers) Show(w http.ResponseWriter, r *http.Request) {
 	query := r.URL.Query()
-	f, q := AddForm{Picked: query.Get("picked")}, query.Get("q")
-	if f.Picked != "" {
-		q = f.Picked
+	f, q := AddForm{PickedName: query.Get("picked")}, query.Get("q")
+	if f.PickedName != "" {
+		q = f.PickedName
 	}
 	if a, ok := h.answer(w, r, sheetView{Add: f, Q: q}); ok {
 		if a.Notice != "" {
@@ -72,7 +73,7 @@ func (h Handlers) ShowNew(w http.ResponseWriter, r *http.Request) {
 func (h Handlers) ShowSheet(w http.ResponseWriter, r *http.Request) {
 	query := r.URL.Query()
 	picked := query.Get("picked")
-	if a, ok := h.answer(w, r, sheetView{Add: AddForm{Name: query.Get("name"), Counting: query.Get("counting") != "", Picked: picked}, Q: picked}); ok {
+	if a, ok := h.answer(w, r, sheetView{Add: AddForm{Name: query.Get("name"), Counting: query.Get("counting") != "", PickedName: picked}, Q: picked}); ok {
 		body := a.Fragment
 		if a.Notice != "" {
 			body = web.FragmentWithNotice(body, a.Notice)
@@ -85,7 +86,7 @@ func (h Handlers) ShowSheet(w http.ResponseWriter, r *http.Request) {
 // the search swaps in as the User types.
 func (h Handlers) ShowList(w http.ResponseWriter, r *http.Request) {
 	view := sheetView{Q: r.URL.Query().Get("q")}
-	ings, withMovements, err := h.Service.Listing(r.Context(), view.Q)
+	ings, withMovements, err := h.Service.SearchWithMovements(r.Context(), view.Q)
 	if err != nil {
 		httpx.ServerError(w, r, h.Log, "search the Ingredients", err)
 		return
@@ -128,8 +129,8 @@ func (h Handlers) Add(w http.ResponseWriter, r *http.Request) {
 		h.refuseAdd(w, r, f)
 		return
 	}
-	if suggested, ok := errors.AsType[*SuggestedError](err); ok {
-		f.Suggested = suggested.Closest
+	if suggested, ok := errors.AsType[*CloseNameError](err); ok {
+		f.SuggestedName = suggested.Closest
 		httpx.Refused(r, refusedCloseName, nil)
 		h.refuseAdd(w, r, f)
 		return
@@ -180,14 +181,14 @@ func (h Handlers) Edit(w http.ResponseWriter, r *http.Request) {
 		h.answerWrite(w, r, web.Answer{Status: http.StatusUnprocessableEntity}, view)
 		return
 	}
-	if suggested, ok := errors.AsType[*SuggestedError](err); ok {
-		view.Edit.Suggested = suggested.Closest
+	if suggested, ok := errors.AsType[*CloseNameError](err); ok {
+		view.Edit.SuggestedName = suggested.Closest
 		httpx.Refused(r, refusedCloseName, nil)
 		h.answerWrite(w, r, web.Answer{Status: http.StatusUnprocessableEntity}, view)
 		return
 	}
 	if fixed, ok := errors.AsType[*UnitFixedError](err); ok {
-		view.Edit.Errs["unit"] = web.Tf(ctx, msgUnitFixed, web.T(ctx, RecordedIn[fixed.Unit]))
+		view.Edit.Errs["unit"] = web.Tf(ctx, msgUnitFixed, web.T(ctx, QuantityUnitNames[fixed.Unit]))
 		httpx.Refused(r, refusedUnitFixed, nil)
 		h.answerWrite(w, r, web.Answer{Status: http.StatusUnprocessableEntity}, view)
 		return
@@ -216,7 +217,7 @@ func (h Handlers) Edit(w http.ResponseWriter, r *http.Request) {
 	if len(counted) > 0 {
 		notice = stapleNotice(ctx, ing, counted)
 	}
-	h.answerWrite(w, r, web.Answer{Notice: notice, Trigger: Saved, RedirectTo: searched(view.Q)}, sheetView{Q: view.Q})
+	h.answerWrite(w, r, web.Answer{Notice: notice, Trigger: IngredientSaved, RedirectTo: searchURL(view.Q)}, sheetView{Q: view.Q})
 }
 
 // stapleNotice confirms `ing` marked a Staple, with each of its Stock Items counted, in
@@ -303,7 +304,7 @@ func (h Handlers) Delete(w http.ResponseWriter, r *http.Request) {
 		httpx.ServerError(w, r, h.Log, "delete an Ingredient", err)
 		return
 	}
-	h.answerWrite(w, r, web.Answer{Notice: web.Tf(ctx, msgDeleted, name), Trigger: web.CloseSheet, RedirectTo: searched(q)}, sheetView{Q: q})
+	h.answerWrite(w, r, web.Answer{Notice: web.Tf(ctx, msgDeleted, name), Trigger: web.CloseSheet, RedirectTo: searchURL(q)}, sheetView{Q: q})
 }
 
 // recipesNamed names the Recipes `e` says list an Ingredient: the first, and how
@@ -318,8 +319,8 @@ func recipesNamed(ctx context.Context, e *InRecipeError) string {
 	return web.Tf(ctx, msgMoreRecipes, e.Recipe, e.Others)
 }
 
-// searched is the Ingredients page searched for `q`, where a plain post lands.
-func searched(q string) string {
+// searchURL is the Ingredients page searched for `q`, where a plain post lands.
+func searchURL(q string) string {
 	if q == "" {
 		return "/ingredients"
 	}
@@ -354,19 +355,19 @@ func (h Handlers) answerWrite(w http.ResponseWriter, r *http.Request, a web.Answ
 // Ingredients page and as the sheet's body, with the Notice confirming the Ingredient
 // picked, if any. On a failure it answers `r` itself and reports false.
 func (h Handlers) answer(w http.ResponseWriter, r *http.Request, view sheetView) (web.Answer, bool) {
-	ings, withMovements, err := h.Service.Listing(r.Context(), view.Q)
+	ings, withMovements, err := h.Service.SearchWithMovements(r.Context(), view.Q)
 	if err != nil {
 		httpx.ServerError(w, r, h.Log, "list the Ingredients", err)
 		return web.Answer{}, false
 	}
 	view.WithMovements = withMovements
 	f := &view.Add
-	if !slices.ContainsFunc(ings, func(ing domain.Ingredient) bool { return ing.Name == f.Picked }) {
-		f.Picked = ""
+	if !slices.ContainsFunc(ings, func(ing domain.Ingredient) bool { return ing.Name == f.PickedName }) {
+		f.PickedName = ""
 	}
 	a := web.Answer{Page: page(h.Clock.Now(), ings, view), Fragment: sheetBody(ings, view)}
-	if f.Picked != "" {
-		a.Notice = web.Tf(r.Context(), msgPicked, f.Picked)
+	if f.PickedName != "" {
+		a.Notice = web.Tf(r.Context(), msgPicked, f.PickedName)
 	}
 	return a, true
 }
