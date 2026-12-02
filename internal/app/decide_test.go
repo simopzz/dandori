@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"github.com/mxschmitt/playwright-go"
-	"github.com/simopzz/dandori/internal/agent"
 	"github.com/simopzz/dandori/internal/agent/fakellm"
 	"github.com/simopzz/dandori/internal/apptest"
 )
@@ -132,7 +131,7 @@ func TestRejectingWithANotePlansAgainToldEveryNoteNewestFirst(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	plansFriday(t, s, "Rice bowls for Friday.")
 
-	scriptsPlanProposal(t, s, func(req agent.Request) map[string]any { return fridayDraftPlan(t, req) }, "Less rice on Friday.")
+	scriptsPlanProposal(t, s, fridayDraftPlan, "Less rice on Friday.")
 	s.Open("/plan")
 	s.Rejects("Less rice, please.")
 	s.IsAt("/runs/2")
@@ -174,10 +173,10 @@ func TestRejectShowsTheEarlierPlanningNotesNewestFirst(t *testing.T) {
 	s.Sees("Reject With a note, Dandori plans again. Without one, it only rejects. Planning Note (optional)")
 	s.DoesNotSee("Earlier Planning Notes")
 
-	scriptsPlanProposal(t, s, func(req agent.Request) map[string]any { return fridayDraftPlan(t, req) }, "Less rice on Friday.")
+	scriptsPlanProposal(t, s, fridayDraftPlan, "Less rice on Friday.")
 	s.Rejects("Less rice, please.")
 	s.Settle()
-	scriptsPlanProposal(t, s, func(req agent.Request) map[string]any { return fridayDraftPlan(t, req) }, "No lasagne on Friday.")
+	scriptsPlanProposal(t, s, fridayDraftPlan, "No lasagne on Friday.")
 	s.Open("/plan")
 	s.Rejects("No lasagne.")
 	s.Settle()
@@ -203,7 +202,7 @@ func TestAFailedPlanningRunOffersToPlanAgain(t *testing.T) {
 	}
 	s.DoesNotSee("Plan the Cycle")
 
-	scriptsPlanProposal(t, s, func(req agent.Request) map[string]any { return fridayDraftPlan(t, req) }, "Friday after all.")
+	scriptsPlanProposal(t, s, fridayDraftPlan, "Friday after all.")
 	s.Submits("plan-again")
 	s.IsAt("/runs/2")
 	s.Settle()
@@ -222,7 +221,7 @@ func TestDecisionsPostedAsHTMX(t *testing.T) {
 	plansFriday(t, s, "Rice bowls for Friday.")
 	page := s.Get(t, "/plan").Body
 
-	scriptsPlanProposal(t, s, func(req agent.Request) map[string]any { return fridayDraftPlan(t, req) }, "Friday again.")
+	scriptsPlanProposal(t, s, fridayDraftPlan, "Friday again.")
 	reject := apptest.Form(t, page, "reject")
 	reject.Values.Set("note", "Less rice.")
 	if got := s.HTMXPostForm(t, reject.Action, reject.Values); got.Path != "/runs/2" {
@@ -271,7 +270,7 @@ func TestPlanningAgainAndApprovingPostedAsHTMX(t *testing.T) {
 	s.OpensCycle(friday)
 	s.PlansCycle()
 
-	scriptsPlanProposal(t, s, func(req agent.Request) map[string]any { return fridayDraftPlan(t, req) }, "Friday after all.")
+	scriptsPlanProposal(t, s, fridayDraftPlan, "Friday after all.")
 	again := apptest.Form(t, s.Get(t, "/plan").Body, "plan-again")
 	if got := s.HTMXPostForm(t, again.Action, again.Values); got.Path != "/runs/2" {
 		t.Errorf("planning again as htmx lands on %s, want /runs/2", got.Path)
@@ -294,7 +293,7 @@ func TestPlanAgainWithAPlanningNoteSendsItToThePlanner(t *testing.T) {
 	s.Open("/plan")
 	s.Sees("Plan again Check the kitchen first")
 
-	scriptsPlanProposal(t, s, func(req agent.Request) map[string]any { return fridayDraftPlan(t, req) }, "Friday, no lasagne.")
+	scriptsPlanProposal(t, s, fridayDraftPlan, "Friday, no lasagne.")
 	form := apptest.Form(t, s.Page().Body, "plan-again")
 	form.Values.Set("note", "No lasagne.")
 	s.PostForm(t, form.Action, form.Values)
@@ -391,7 +390,7 @@ func TestBrowserPlanAgainIsAFilledButton(t *testing.T) {
 	if err := b.GetByLabel("Planning Note").Fill("No lasagne."); err != nil {
 		t.Fatalf("type the Planning Note: %v", err)
 	}
-	scriptsPlanProposal(t, s, func(req agent.Request) map[string]any { return fridayDraftPlan(t, req) }, "Friday, no lasagne.")
+	scriptsPlanProposal(t, s, fridayDraftPlan, "Friday, no lasagne.")
 	if err := b.Locator("#plan-again").GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Plan again"}).Click(); err != nil {
 		t.Fatalf("plan again: %v", err)
 	}

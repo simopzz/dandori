@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/simopzz/dandori/internal/agent"
-	"github.com/simopzz/dandori/internal/agent/fakellm"
 	"github.com/simopzz/dandori/internal/apptest"
 	"github.com/simopzz/dandori/internal/domain"
 )
@@ -144,11 +143,7 @@ func weekendDraftPlan(t *testing.T, req agent.Request) map[string]any {
 // then, and the third stays in the freezer.
 func TestADinnersSecondPortionIsEatenTwoDaysLater(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
-	s.Model.Script(
-		fakellm.Then(func(req agent.Request) fakellm.Step { return fakellm.CallTool("check_plan", weekendDraftPlan(t, req)) }),
-		fakellm.CallTool("submit_plan", map[string]any{"draft_id": 1}),
-		fakellm.Reply("Rice bowls over the weekend."),
-	)
+	scriptsPlanProposal(t, s, weekendDraftPlan, "Rice bowls over the weekend.")
 	s.OpensCycle(weekend)
 	s.PlansCycle()
 	s.Sees("Planning a Cycle Succeeded")

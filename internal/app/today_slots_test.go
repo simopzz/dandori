@@ -48,7 +48,7 @@ func TestTodaysPrepSessionOpensToItsIngredientsAndRecipe(t *testing.T) {
 // the freezer.
 func TestATodaySlotCookingForLaterSaysWhenToStart(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
-	approvesPlanProposal(t, s, func(req agent.Request) map[string]any {
+	approvesPlanProposal(t, s, func(t *testing.T, req agent.Request) map[string]any {
 		sessions := yogurtSetOut(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-06"})
 		sessions = append(sessions, map[string]any{"on": "2026-11-06", "kind": "dinner", "recipe_id": idIn(t, req, `Recipe (\d+): Rice bowl`), "size": 1,
 			"portions": []map[string]any{{"location": "freezer"}, {"location": "freezer"}}})

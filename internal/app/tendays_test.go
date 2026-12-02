@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"github.com/simopzz/dandori/internal/agent"
-	"github.com/simopzz/dandori/internal/agent/fakellm"
 	"github.com/simopzz/dandori/internal/apptest"
 )
 
@@ -80,11 +79,7 @@ func tenDayKitchen(t *testing.T, email, language string) *apptest.Scenario {
 // is current.
 func approvesTwoDays(t *testing.T, s *apptest.Scenario, c apptest.Cycle) {
 	t.Helper()
-	s.Model.Script(
-		fakellm.Then(func(req agent.Request) fakellm.Step { return fakellm.CallTool("check_plan", twoDayDraftPlan(t, req)) }),
-		fakellm.CallTool("submit_plan", map[string]any{"draft_id": 1}),
-		fakellm.Reply("Two days to start: porridge, a chicken dinner eaten again at lunch, and lentil soup."),
-	)
+	scriptsPlanProposal(t, s, twoDayDraftPlan, "Two days to start: porridge, a chicken dinner eaten again at lunch, and lentil soup.")
 	s.OpensCycle(c)
 	s.PlansCycle()
 	s.Open("/plan")
@@ -101,19 +96,9 @@ const tenDaySummary = "Ten days around three batch dinners (chicken with rice, l
 // pending Plan Proposal.
 func plansTenDays(t *testing.T, s *apptest.Scenario, c apptest.Cycle) {
 	t.Helper()
-	s.Model.Script(tenDayScript(t)...)
+	scriptsPlanProposal(t, s, tenDayDraftPlan, tenDaySummary)
 	s.OpensCycle(c)
 	s.PlansCycle()
-}
-
-// tenDayScript is the planner checking and submitting tenDayDraftPlan, then summing
-// it up.
-func tenDayScript(t *testing.T) []fakellm.Step {
-	return []fakellm.Step{
-		fakellm.Then(func(req agent.Request) fakellm.Step { return fakellm.CallTool("check_plan", tenDayDraftPlan(t, req)) }),
-		fakellm.CallTool("submit_plan", map[string]any{"draft_id": 1}),
-		fakellm.Reply(tenDaySummary),
-	}
 }
 
 // plannedPortion is a Portion kept in `location` and eaten at the `kind` of Slot on

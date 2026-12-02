@@ -14,8 +14,8 @@ import (
 	"github.com/simopzz/dandori/internal/apptest"
 )
 
-// kitchenWithLasagneRecipeDraft is a User who has rice and a parse Run's Recipe Draft of
-// submittedLasagne, open on its Run's page.
+// kitchenWithLasagneRecipeDraft is a kitchen holding rice, with a parse Run's Recipe
+// Draft of submittedLasagne, open on its Run's page.
 func kitchenWithLasagneRecipeDraft(t *testing.T) *apptest.Scenario {
 	t.Helper()
 	s := kitchenWith(t, rice)

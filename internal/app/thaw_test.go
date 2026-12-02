@@ -7,10 +7,10 @@ import (
 	"github.com/simopzz/dandori/internal/apptest"
 )
 
-// kitchenWithFrozenRice approves friday as approvesFriday does, and moves 600 g of the
-// pantry's rice to the freezer on Thursday morning: of the 375 g Friday's lunch needs,
-// the pantry holds 200 g, so 175 g is thawed on Thursday evening, with the lasagne
-// filling the snack.
+// kitchenWithFrozenRice is ada's kitchen with friday approved as approvesFriday does, and
+// 600 g of the pantry's rice moved to the freezer on Thursday morning: of the 375 g
+// Friday's lunch needs, the pantry holds 200 g, so 175 g is thawed on Thursday evening,
+// with the lasagne filling the snack.
 func kitchenWithFrozenRice(t *testing.T) *apptest.Scenario {
 	t.Helper()
 	s := plannerWithKitchen(t, "ada@example.com")
@@ -65,7 +65,7 @@ func TestTheLastEveningThawsForTheUpcomingCycle(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesFriday(t, s)
 	s.At("Thu 20:00")
-	approvesPlanProposal(t, s, func(req agent.Request) map[string]any {
+	approvesPlanProposal(t, s, func(t *testing.T, req agent.Request) map[string]any {
 		return map[string]any{
 			"prep_sessions": yogurtSetOut(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-07", "2026-11-08"}, "2026-11-07 lunch"),
 			"kept":          []map[string]any{{"portion_id": idIn(t, req, `Portion (\d+): lasagne`), "on": "2026-11-07", "kind": "lunch"}},

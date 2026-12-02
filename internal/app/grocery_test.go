@@ -24,27 +24,29 @@ func oiledRice() apptest.Recipe {
 	return r
 }
 
-// sundayDraftPlan is a draft Plan of sunday, read from the prompt of `req`: yogurt at
+// sundayDraftPlan reads a draft Plan of sunday from the prompt of a request: yogurt at
 // breakfast and snack, 250 g in all, and Oiled rice prepared at lunch for three Portions
 // at `size`, eaten at lunch and dinner with the third frozen.
-func sundayDraftPlan(t *testing.T, req agent.Request, size float64) map[string]any {
-	t.Helper()
-	rice := idIn(t, req, `Recipe (\d+): Oiled rice`)
-	pot := idIn(t, req, `Ingredient (\d+): yogurt`)
-	setOut := func(kind string, quantity int) map[string]any {
-		return map[string]any{"on": "2026-11-08", "kind": kind, "ingredient_id": pot, "quantity": quantity, "portions": []map[string]any{
-			{"location": "fridge", "eat_on": "2026-11-08", "eat_kind": kind},
+func sundayDraftPlan(size float64) func(t *testing.T, req agent.Request) map[string]any {
+	return func(t *testing.T, req agent.Request) map[string]any {
+		t.Helper()
+		rice := idIn(t, req, `Recipe (\d+): Oiled rice`)
+		pot := idIn(t, req, `Ingredient (\d+): yogurt`)
+		setOut := func(kind string, quantity int) map[string]any {
+			return map[string]any{"on": "2026-11-08", "kind": kind, "ingredient_id": pot, "quantity": quantity, "portions": []map[string]any{
+				{"location": "fridge", "eat_on": "2026-11-08", "eat_kind": kind},
+			}}
+		}
+		return map[string]any{"prep_sessions": []map[string]any{
+			setOut("breakfast", 150),
+			{"on": "2026-11-08", "kind": "lunch", "recipe_id": rice, "size": size, "portions": []map[string]any{
+				{"location": "fridge", "eat_on": "2026-11-08", "eat_kind": "lunch"},
+				{"location": "fridge", "eat_on": "2026-11-08", "eat_kind": "dinner"},
+				{"location": "freezer"},
+			}},
+			setOut("snack", 100),
 		}}
 	}
-	return map[string]any{"prep_sessions": []map[string]any{
-		setOut("breakfast", 150),
-		{"on": "2026-11-08", "kind": "lunch", "recipe_id": rice, "size": size, "portions": []map[string]any{
-			{"location": "fridge", "eat_on": "2026-11-08", "eat_kind": "lunch"},
-			{"location": "fridge", "eat_on": "2026-11-08", "eat_kind": "dinner"},
-			{"location": "freezer"},
-		}},
-		setOut("snack", 100),
-	}}
 }
 
 // sundayAfterFriday is ada's kitchen with friday's Plan approved, using up 375 g of the
@@ -59,7 +61,7 @@ func sundayAfterFriday(t *testing.T, size float64) *apptest.Scenario {
 	s.Open("/plan")
 	s.Submits("approve")
 	s.At("Thu 20:00")
-	scriptsPlanProposal(t, s, func(req agent.Request) map[string]any { return sundayDraftPlan(t, req, size) }, "Oiled rice for Sunday.")
+	scriptsPlanProposal(t, s, sundayDraftPlan(size), "Oiled rice for Sunday.")
 	s.OpensCycle(sunday)
 	s.PlansCycle()
 	s.Follows("Plan Proposal")
@@ -87,7 +89,7 @@ func TestAPlannedCyclesGroceryList(t *testing.T) {
 // the list, which follows the Plan approved.
 func TestAnApprovedReplanChangesTheGroceryList(t *testing.T) {
 	s := sundayAfterFriday(t, 1.5)
-	scriptsPlanProposal(t, s, func(req agent.Request) map[string]any { return sundayDraftPlan(t, req, 1.25) }, "Oiled rice for Sunday.")
+	scriptsPlanProposal(t, s, sundayDraftPlan(1.25), "Oiled rice for Sunday.")
 	s.AsksForChanges("Smaller Portions.")
 	s.Settle()
 	s.Open("/plan/cycles/2")

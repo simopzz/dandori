@@ -51,7 +51,7 @@ func TestTodayListsWhatWasAssumedSinceTheLastVisitAndAllOfToday(t *testing.T) {
 // Delivery to Sunday sets out yogurt at every Slot.
 func TestTodayListsEveryDayAssumedWhileAway(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
-	approvesPlanProposal(t, s, func(req agent.Request) map[string]any {
+	approvesPlanProposal(t, s, func(t *testing.T, req agent.Request) map[string]any {
 		return map[string]any{"prep_sessions": yogurtSetOut(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-06", "2026-11-07", "2026-11-08"})}
 	}, func() {
 		s.OpensCycle(apptest.Cycle{Delivery: "11/05/2026", From: "6pm", To: "8pm", Ends: "11/08/2026"})

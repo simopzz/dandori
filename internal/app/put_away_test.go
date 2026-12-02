@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/simopzz/dandori/internal/agent"
-	"github.com/simopzz/dandori/internal/agent/fakellm"
 	"github.com/simopzz/dandori/internal/apptest"
 )
 
@@ -18,18 +17,14 @@ func plansFridaySplitting(t *testing.T, s *apptest.Scenario) {
 	s.Open("/profile")
 	s.SavesTimesOfDay(apptest.TimesOfDay{Breakfast: "8:00", Lunch: "13:00", Snack: "17:00", Dinner: "19:00"})
 	s.AddsIngredient(chicken)
-	s.Model.Script(
-		fakellm.Then(func(req agent.Request) fakellm.Step {
-			d := fridayDraftPlan(t, req)
-			d["freezer_splits"] = []map[string]any{
-				{"ingredient_id": idIn(t, req, `Ingredient (\d+): yogurt`), "quantity": 100},
-				{"ingredient_id": idIn(t, req, `Ingredient (\d+): chicken breast`), "quantity": 400},
-			}
-			return fakellm.CallTool("check_plan", d)
-		}),
-		fakellm.CallTool("submit_plan", map[string]any{"draft_id": 1}),
-		fakellm.Reply("Rice bowls, and some yogurt frozen."),
-	)
+	scriptsPlanProposal(t, s, func(t *testing.T, req agent.Request) map[string]any {
+		d := fridayDraftPlan(t, req)
+		d["freezer_splits"] = []map[string]any{
+			{"ingredient_id": idIn(t, req, `Ingredient (\d+): yogurt`), "quantity": 100},
+			{"ingredient_id": idIn(t, req, `Ingredient (\d+): chicken breast`), "quantity": 400},
+		}
+		return d
+	}, "Rice bowls, and some yogurt frozen.")
 	s.OpensCycle(friday)
 	s.PlansCycle()
 	s.Open("/plan")
@@ -77,11 +72,7 @@ func TestTheDeliveryIsPutAwayWhenItArrives(t *testing.T) {
 	refusedWith(t, s.PostForm(t, undo.Action, undo.Values), arrived)
 
 	// A replan approved after arrival leaves the list as it arrived.
-	s.Model.Script(
-		fakellm.Then(func(req agent.Request) fakellm.Step { return fakellm.CallTool("check_plan", fridayDraftPlan(t, req)) }),
-		fakellm.CallTool("submit_plan", map[string]any{"draft_id": 1}),
-		fakellm.Reply("Rice bowls again."),
-	)
+	scriptsPlanProposal(t, s, fridayDraftPlan, "Rice bowls again.")
 	s.Open("/plan/cycles/1")
 	s.AsksForChanges("Again.")
 	s.Settle()

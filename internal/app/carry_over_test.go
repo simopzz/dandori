@@ -47,7 +47,7 @@ func TestTheUpcomingPlanPutsAPlannedPortionInASlot(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesFriday(t, s)
 	s.At("Thu 20:00")
-	approvesPlanProposal(t, s, func(req agent.Request) map[string]any {
+	approvesPlanProposal(t, s, func(t *testing.T, req agent.Request) map[string]any {
 		return map[string]any{
 			"prep_sessions": yogurtSetOut(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-07", "2026-11-08"}, "2026-11-07 dinner"),
 			"kept":          []map[string]any{{"portion_id": idIn(t, req, `Portion (-\d+): Rice bowl, freezer`), "on": "2026-11-07", "kind": "dinner"}},

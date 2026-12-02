@@ -7,8 +7,9 @@ import (
 	"github.com/simopzz/dandori/internal/agent"
 )
 
-// yogurtSetOut is Prep Sessions of 150 g of yogurt `yogurtID` set out at each Slot of
-// `days` except those in `except`, written as "2026-11-07 lunch", each eaten at its Slot.
+// yogurtSetOut is Prep Sessions of 150 g of the yogurt Ingredient `yogurtID`, set out at
+// each Slot of `days` except those in `except`, written as "2026-11-07 lunch", each eaten
+// at its Slot.
 func yogurtSetOut(yogurtID int64, days []string, except ...string) []map[string]any {
 	var sessions []map[string]any
 	for _, day := range days {
@@ -60,7 +61,7 @@ func TestCountingPortionsDownKeepsTheOneFillingASlotWithAFreezerSplit(t *testing
 // dinner's, so by the snack none is left.
 func TestCountingPortionsDownTakesTheLatestSlot(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
-	approvesPlanProposal(t, s, func(req agent.Request) map[string]any {
+	approvesPlanProposal(t, s, func(t *testing.T, req agent.Request) map[string]any {
 		lasagne := idsIn(t, req, `Portion (\d+): lasagne`)
 		var kept []map[string]any
 		for i, kind := range []string{"lunch", "snack", "dinner"} {
@@ -86,7 +87,7 @@ func TestCountingPortionsDownKeepsTheOneTheUpcomingPlanPlaces(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesFriday(t, s)
 	s.At("Thu 20:00")
-	approvesPlanProposal(t, s, func(req agent.Request) map[string]any {
+	approvesPlanProposal(t, s, func(t *testing.T, req agent.Request) map[string]any {
 		return map[string]any{
 			"prep_sessions": yogurtSetOut(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-07", "2026-11-08"}, "2026-11-07 lunch"),
 			"kept":          []map[string]any{{"portion_id": idIn(t, req, `Portion (\d+): lasagne`), "on": "2026-11-07", "kind": "lunch"}},
@@ -106,11 +107,11 @@ func TestCountingPortionsDownKeepsTheOneTheUpcomingPlanPlaces(t *testing.T) {
 // to Sunday's dinner, is still in the fridge after lunch and eaten at dinner.
 func TestAPortionAReplanMovesIsEatenAtItsNewSlot(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
-	approvesPlanProposal(t, s, func(req agent.Request) map[string]any { return weekendDraftPlan(t, req) }, func() { s.OpensCycle(weekend); s.PlansCycle() })
+	approvesPlanProposal(t, s, weekendDraftPlan, func() { s.OpensCycle(weekend); s.PlansCycle() })
 
 	s.At("Sat 10:00")
 	s.Open("/plan")
-	approvesPlanProposal(t, s, func(req agent.Request) map[string]any {
+	approvesPlanProposal(t, s, func(t *testing.T, req agent.Request) map[string]any {
 		sessions := yogurtSetOut(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-07", "2026-11-08"}, "2026-11-07 breakfast", "2026-11-08 dinner")
 		return map[string]any{
 			"prep_sessions": sessions,

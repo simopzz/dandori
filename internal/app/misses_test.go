@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/simopzz/dandori/internal/agent"
-	"github.com/simopzz/dandori/internal/agent/fakellm"
 	"github.com/simopzz/dandori/internal/apptest"
 )
 
@@ -63,19 +62,15 @@ func TestTheSevenDaysBeforeAPlanProposalShowTheApprovedPlan(t *testing.T) {
 	s.Submits("approve")
 	s.At("Thu 21:00")
 
-	s.Model.Script(
-		fakellm.Then(func(req agent.Request) fakellm.Step {
-			eaten := func(kind string) map[string]any {
-				return map[string]any{"location": "fridge", "eat_on": "2026-11-07", "eat_kind": kind}
-			}
-			return fakellm.CallTool("check_plan", map[string]any{"prep_sessions": []map[string]any{{
-				"on": "2026-11-07", "kind": "breakfast", "ingredient_id": idIn(t, req, `Ingredient (\d+): yogurt`), "quantity": 150,
-				"portions": []map[string]any{eaten("breakfast"), eaten("lunch"), eaten("snack"), eaten("dinner")},
-			}}})
-		}),
-		fakellm.CallTool("submit_plan", map[string]any{"draft_id": 1}),
-		fakellm.Reply("Saturday."),
-	)
+	scriptsPlanProposal(t, s, func(t *testing.T, req agent.Request) map[string]any {
+		eaten := func(kind string) map[string]any {
+			return map[string]any{"location": "fridge", "eat_on": "2026-11-07", "eat_kind": kind}
+		}
+		return map[string]any{"prep_sessions": []map[string]any{{
+			"on": "2026-11-07", "kind": "breakfast", "ingredient_id": idIn(t, req, `Ingredient (\d+): yogurt`), "quantity": 150,
+			"portions": []map[string]any{eaten("breakfast"), eaten("lunch"), eaten("snack"), eaten("dinner")},
+		}}}
+	}, "Saturday.")
 	s.OpensCycle(apptest.Cycle{Delivery: "11/06/2026", From: "6pm", To: "8pm", Ends: "11/07/2026"})
 	s.PlansCycle()
 	s.Sees("Planning a Cycle Succeeded")
@@ -152,21 +147,17 @@ func TestAPartlyPlannedFirstDayReadsTheSamePendingAndApproved(t *testing.T) {
 	s.Submits("approve")
 	s.At("Thu 21:00")
 
-	s.Model.Script(
-		fakellm.Then(func(req agent.Request) fakellm.Step {
-			var portions []map[string]any
-			for _, slot := range [][2]string{{"2026-11-06", "lunch"}, {"2026-11-06", "snack"}, {"2026-11-06", "dinner"},
-				{"2026-11-07", "breakfast"}, {"2026-11-07", "lunch"}, {"2026-11-07", "snack"}, {"2026-11-07", "dinner"}} {
-				portions = append(portions, map[string]any{"location": "fridge", "eat_on": slot[0], "eat_kind": slot[1]})
-			}
-			return fakellm.CallTool("check_plan", map[string]any{"prep_sessions": []map[string]any{{
-				"on": "2026-11-06", "kind": "lunch", "ingredient_id": idIn(t, req, `Ingredient (\d+): yogurt`), "quantity": 150,
-				"portions": portions,
-			}}})
-		}),
-		fakellm.CallTool("submit_plan", map[string]any{"draft_id": 1}),
-		fakellm.Reply("Yogurt."),
-	)
+	scriptsPlanProposal(t, s, func(t *testing.T, req agent.Request) map[string]any {
+		var portions []map[string]any
+		for _, slot := range [][2]string{{"2026-11-06", "lunch"}, {"2026-11-06", "snack"}, {"2026-11-06", "dinner"},
+			{"2026-11-07", "breakfast"}, {"2026-11-07", "lunch"}, {"2026-11-07", "snack"}, {"2026-11-07", "dinner"}} {
+			portions = append(portions, map[string]any{"location": "fridge", "eat_on": slot[0], "eat_kind": slot[1]})
+		}
+		return map[string]any{"prep_sessions": []map[string]any{{
+			"on": "2026-11-06", "kind": "lunch", "ingredient_id": idIn(t, req, `Ingredient (\d+): yogurt`), "quantity": 150,
+			"portions": portions,
+		}}}
+	}, "Yogurt.")
 	s.OpensCycle(apptest.Cycle{Delivery: "11/06/2026", From: "10am", To: "12pm", Ends: "11/07/2026"})
 	s.PlansCycle()
 	s.Sees("Planning a Cycle Succeeded")

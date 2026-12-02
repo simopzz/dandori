@@ -10,8 +10,8 @@ import (
 	"github.com/simopzz/dandori/internal/apptest"
 )
 
-// fridayFromSnackDraftPlan is a draft of friday from its snack, read from the prompt of
-// `req`: yogurt set out at the snack, and the Rice bowl prepared at lunch eaten at
+// fridayFromSnackDraftPlan is a draft Plan of friday from its snack, read from the prompt
+// of `req`: yogurt set out at the snack, and the Rice bowl prepared at lunch eaten at
 // dinner again.
 func fridayFromSnackDraftPlan(t *testing.T, req agent.Request) map[string]any {
 	t.Helper()
@@ -39,7 +39,7 @@ func TestAskingForChangesReplansFromTheFirstSlotNotYetPrepared(t *testing.T) {
 	s.At("Fri 14:00")
 	s.Counts("yogurt", "", "500", "")
 
-	scriptsPlanProposal(t, s, func(req agent.Request) map[string]any { return fridayFromSnackDraftPlan(t, req) }, "Yogurt at the snack.")
+	scriptsPlanProposal(t, s, fridayFromSnackDraftPlan, "Yogurt at the snack.")
 	s.Open("/plan")
 	s.AsksForChanges("No lasagne at the snack.")
 	s.IsAt("/runs/2")
@@ -61,10 +61,10 @@ func TestAskingForChangesReplansFromTheFirstSlotNotYetPrepared(t *testing.T) {
 	s.Sees("lasagne 620 kcal · 32 g protein Snack already in the kitchen")
 	s.Sees("Rice bowl 1.25× · 438 kcal · 9 g protein Dinner cooked")
 
-	scriptsPlanProposal(t, s, func(req agent.Request) map[string]any { return fridayFromSnackDraftPlan(t, req) }, "Yogurt at the snack, again.")
+	scriptsPlanProposal(t, s, fridayFromSnackDraftPlan, "Yogurt at the snack, again.")
 	s.AsksForChanges("No lasagne at the snack.")
 	s.Settle()
-	scriptsPlanProposal(t, s, func(req agent.Request) map[string]any { return fridayFromSnackDraftPlan(t, req) }, "Yogurt at the snack, and less rice.")
+	scriptsPlanProposal(t, s, fridayFromSnackDraftPlan, "Yogurt at the snack, and less rice.")
 	s.Open("/plan")
 	s.Rejects("Less rice.")
 	s.IsAt("/runs/4")
@@ -88,15 +88,11 @@ func TestAskingForChangesReplansFromTheFirstSlotNotYetPrepared(t *testing.T) {
 func TestAPlanProposalMarksWhatItChangesOfThePlan(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesFriday(t, s)
-	s.Model.Script(
-		fakellm.Then(func(req agent.Request) fakellm.Step {
-			d := fridayDraftPlan(t, req)
-			d["prep_sessions"].([]map[string]any)[1]["size"] = 1
-			return fakellm.CallTool("check_plan", d)
-		}),
-		fakellm.CallTool("submit_plan", map[string]any{"draft_id": 1}),
-		fakellm.Reply("Smaller Rice bowls."),
-	)
+	scriptsPlanProposal(t, s, func(t *testing.T, req agent.Request) map[string]any {
+		d := fridayDraftPlan(t, req)
+		d["prep_sessions"].([]map[string]any)[1]["size"] = 1
+		return d
+	}, "Smaller Rice bowls.")
 	s.AsksForChanges("Smaller bowls.")
 	s.Settle()
 	lastPromptHolds(t, s, []string{"Plan every Slot from breakfast on Fri 6 Nov on.", "- breakfast on Fri 6 Nov: 150 g yogurt, set out at breakfast on Fri 6 Nov"})
@@ -123,15 +119,11 @@ func TestAPlanProposalMarksTheFreezerSplitsItChanges(t *testing.T) {
 	s.Open("/plan")
 	s.Submits("approve")
 
-	s.Model.Script(
-		fakellm.Then(func(req agent.Request) fakellm.Step {
-			d := fridayDraftPlan(t, req)
-			d["freezer_splits"] = []map[string]any{{"ingredient_id": idIn(t, req, `Ingredient (\d+): chicken breast`), "quantity": 300}}
-			return fakellm.CallTool("check_plan", d)
-		}),
-		fakellm.CallTool("submit_plan", map[string]any{"draft_id": 1}),
-		fakellm.Reply("Less chicken to freeze."),
-	)
+	scriptsPlanProposal(t, s, func(t *testing.T, req agent.Request) map[string]any {
+		d := fridayDraftPlan(t, req)
+		d["freezer_splits"] = []map[string]any{{"ingredient_id": idIn(t, req, `Ingredient (\d+): chicken breast`), "quantity": 300}}
+		return d
+	}, "Less chicken to freeze.")
 	s.AsksForChanges("Less chicken in the freezer.")
 	s.Settle()
 	s.Open("/plan")
@@ -141,11 +133,7 @@ func TestAPlanProposalMarksTheFreezerSplitsItChanges(t *testing.T) {
 		t.Errorf("the Plan Proposal marks %d things changed, want Thursday and its chicken breast", n)
 	}
 
-	s.Model.Script(
-		fakellm.Then(func(req agent.Request) fakellm.Step { return fakellm.CallTool("check_plan", fridayDraftPlan(t, req)) }),
-		fakellm.CallTool("submit_plan", map[string]any{"draft_id": 1}),
-		fakellm.Reply("No chicken to freeze."),
-	)
+	scriptsPlanProposal(t, s, fridayDraftPlan, "No chicken to freeze.")
 	s.Rejects("None in the freezer.")
 	s.Settle()
 	s.Open("/plan")
@@ -190,7 +178,7 @@ func TestAskForChangesIsAbsentWhileAnythingIsPendingOrGoing(t *testing.T) {
 	check := s.Page().Path
 	s.Open("/plan")
 	s.DoesNotSee("Ask for changes")
-	scriptsPlanProposal(t, s, func(req agent.Request) map[string]any { return fridayDraftPlan(t, req) }, "Rice bowls for Friday.")
+	scriptsPlanProposal(t, s, fridayDraftPlan, "Rice bowls for Friday.")
 	s.Open(check)
 	s.PlansCycle()
 	s.Open("/plan")
