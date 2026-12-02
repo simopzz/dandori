@@ -19,7 +19,7 @@ import (
 // Ingredient not known the rest of what makes it one, to confirm.
 type IngredientRow struct {
 	Name, Quantity, Unit, UsualLocation string
-	Values                              map[string]string
+	NutritionValues                     map[string]string
 	UseFromFrozen, Staple               bool
 	// NewIngredient says the name is no Ingredient of the User's. Confirming says its
 	// fields are only now shown, so nothing about them is refused yet.
@@ -79,7 +79,7 @@ func formOf(ctx context.Context, rec domain.Recipe, known []domain.Ingredient) R
 		}
 		if ri.Ingredient.IsNew() { // a Recipe Draft's new Ingredient, its proposed values shown to confirm
 			row.NewIngredient, row.UsualLocation, row.UseFromFrozen, row.Staple = true, string(ri.Ingredient.UsualLocation), ri.Ingredient.UseFromFrozen, ri.Ingredient.Staple
-			row.Values = ingredients.ValuesOf(ri.Ingredient.Nutrition)
+			row.NutritionValues = ingredients.NutritionFormValues(ri.Ingredient.Nutrition)
 			row.SuggestedName, _ = domain.ClosestIngredientName(web.LanguageOf(ctx), ri.Ingredient.Name, namesOf(known))
 		} else if ri.Quantity == 0 { // a Recipe Draft's row known since in another unit
 			row.Quantity, row.UnitChangedMessage = "", unitChangedMessage(ctx, ri.Ingredient.Unit)
@@ -138,7 +138,7 @@ func namesOf(known []domain.Ingredient) []string {
 // unitChangedMessage says to give a quantity again in `unit`, which Dandori won't
 // convert to.
 func unitChangedMessage(ctx context.Context, unit domain.Unit) string {
-	return web.Tf(ctx, msgUnitChanged, web.T(ctx, ingredients.RecordedIn[unit]))
+	return web.Tf(ctx, msgUnitChanged, web.T(ctx, ingredients.QuantityUnitNames[unit]))
 }
 
 // rowField is the form field of `field` on the row at index `i`.
@@ -174,11 +174,11 @@ func readRow(ctx context.Context, form url.Values, i int, known map[string]domai
 	row.SuggestedName, _ = domain.ClosestIngredientName(l, row.Name, names)
 	row.Unit, row.UsualLocation, row.Staple = in("unit"), in("usual"), in("staple") != ""
 	row.UseFromFrozen = in("use_from_frozen") != "" && row.UsualLocation == string(domain.Freezer)
-	row.Values = map[string]string{}
+	row.NutritionValues = map[string]string{}
 	for _, field := range []string{"kcal", "protein", "carbs", "fat", "fibre", "sugar"} {
-		row.Values[field] = in(field)
+		row.NutritionValues[field] = in(field)
 	}
-	nutrition, problems := domain.ParseNutrition(row.Values)
+	nutrition, problems := domain.ParseNutrition(row.NutritionValues)
 	ing = domain.Ingredient{
 		Name: row.Name, Unit: domain.Unit(row.Unit), UsualLocation: domain.StorageLocation(row.UsualLocation), UseFromFrozen: row.UseFromFrozen, Staple: row.Staple,
 		Nutrition: nutrition,
@@ -301,8 +301,8 @@ func rowProblem(ctx context.Context, field string, problem domain.Problem) strin
 // typed is `row` as the fields confirming its new Ingredient show it.
 func (row IngredientRow) typed() ingredients.TypedIngredient {
 	return ingredients.TypedIngredient{
-		Unit: row.Unit, Usual: row.UsualLocation, UseFromFrozen: row.UseFromFrozen, Staple: row.Staple, Values: row.Values, Errs: row.Errs, Focus: row.Confirming,
-		UnitAttrs: followRow(), UsualAttrs: followUsualRow(),
+		Unit: row.Unit, UsualLocation: row.UsualLocation, UseFromFrozen: row.UseFromFrozen, Staple: row.Staple, NutritionValues: row.NutritionValues, Errs: row.Errs, Focus: row.Confirming,
+		UnitAttrs: followRow(), UsualLocationAttrs: followUsualLocationRow(),
 	}
 }
 

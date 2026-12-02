@@ -530,6 +530,14 @@ templ ListSearch(id, action, listURL, listID, label string) {
 	</form>
 }
 
+// InvalidAttrs mark a control aria-invalid when `err` says why its value was refused.
+func InvalidAttrs(err string) templ.Attributes {
+	if err == "" {
+		return nil
+	}
+	return templ.Attributes{"aria-invalid": "true"}
+}
+
 // TimeField is a Field for a time of day, which the User types in either form, holding
 // `value` as the Language writes it (TimeOfDay). Not a native time input: that follows
 // the browser's locale, not the User's Language.

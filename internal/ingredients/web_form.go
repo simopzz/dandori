@@ -16,15 +16,15 @@ var nutrients = []string{"kcal", "protein", "carbs", "fat", "fibre", "sugar"}
 // AddForm is the add form as shown: what was typed, and why it was refused by field in
 // the User's Language.
 type AddForm struct {
-	Name, Unit, Usual string
-	// Values are the nutritional values as typed, by field.
-	Values        map[string]string
-	UseFromFrozen bool
-	Staple        bool
-	Errs          map[string]string
-	// Suggested is the Ingredient the name typed is close to, which the User may have
-	// meant; Picked is the one they said they meant, which adds nothing.
-	Suggested, Picked string
+	Name, Unit, UsualLocation string
+	// NutritionValues are the nutritional values as typed, by field.
+	NutritionValues map[string]string
+	UseFromFrozen   bool
+	Staple          bool
+	Errs            map[string]string
+	// SuggestedName is the Ingredient the name typed is close to, which the User may have
+	// meant; PickedName is the one they said they meant, which adds nothing.
+	SuggestedName, PickedName string
 	// Counting says the User is adding it to count it, from a Count's offer.
 	Counting bool
 }
@@ -40,12 +40,12 @@ type EditForm struct {
 // editFormOf is the edit form of `ing` as it is, before anything is typed.
 func editFormOf(ing domain.Ingredient) EditForm {
 	return EditForm{ID: ing.ID, AddForm: AddForm{
-		Name: ing.Name, Unit: string(ing.Unit), Usual: string(ing.UsualLocation), UseFromFrozen: ing.UseFromFrozen, Staple: ing.Staple, Values: ValuesOf(ing.Nutrition),
+		Name: ing.Name, Unit: string(ing.Unit), UsualLocation: string(ing.UsualLocation), UseFromFrozen: ing.UseFromFrozen, Staple: ing.Staple, NutritionValues: NutritionFormValues(ing.Nutrition),
 	}}
 }
 
-// ValuesOf is `n` as its fields show it, by field, an unknown value blank.
-func ValuesOf(n domain.Nutrition) map[string]string {
+// NutritionFormValues is `n` as its fields show it, by field, an unknown value blank.
+func NutritionFormValues(n domain.Nutrition) map[string]string {
 	values := map[string]string{}
 	for field, a := range map[string]domain.Amount{
 		"kcal": n.Kcal, "protein": n.Protein, "carbs": n.Carbs, "fat": n.Fat, "fibre": n.Fibre, "sugar": n.Sugar,
@@ -64,16 +64,16 @@ func parseAddForm(r *http.Request) (domain.Ingredient, AddForm) {
 	f := AddForm{
 		Name:          strings.TrimSpace(r.PostFormValue("name")),
 		Unit:          r.PostFormValue("unit"),
-		Usual:         r.PostFormValue("usual"),
+		UsualLocation: r.PostFormValue("usual"),
 		UseFromFrozen: r.PostFormValue("use_from_frozen") != "",
 		Staple:        r.PostFormValue("staple") != "",
 		Counting:      r.PostFormValue("counting") != "",
 	}
-	f.Values = PostedNutrition(r)
-	nutrition, problems := domain.ParseNutrition(f.Values)
+	f.NutritionValues = PostedNutrition(r)
+	nutrition, problems := domain.ParseNutrition(f.NutritionValues)
 	f.Errs = NutritionErrs(ctx, problems)
 	ing := domain.Ingredient{
-		Name: f.Name, Unit: domain.Unit(f.Unit), UsualLocation: domain.StorageLocation(f.Usual), UseFromFrozen: f.UseFromFrozen, Staple: f.Staple,
+		Name: f.Name, Unit: domain.Unit(f.Unit), UsualLocation: domain.StorageLocation(f.UsualLocation), UseFromFrozen: f.UseFromFrozen, Staple: f.Staple,
 		Nutrition: nutrition,
 	}
 	for field, problem := range ing.Problems() {

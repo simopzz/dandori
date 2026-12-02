@@ -162,7 +162,7 @@ func deletePage(today time.Time, ing domain.Ingredient, q string) templ.Componen
 				}
 				return nil
 			})
-			templ_7745c5c3_Err = web.RemoveStep(web.Tf(ctx, msgDeleteAsk, ing.Name), web.T(ctx, msgDelete), templ.SafeURL(ingredientURL(ing.ID, "/delete")), templ.SafeURL(searched(q)), nil).Render(templ.WithChildren(ctx, templ_7745c5c3_Var5), templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = web.RemoveStep(web.Tf(ctx, msgDeleteAsk, ing.Name), web.T(ctx, msgDelete), templ.SafeURL(ingredientURL(ing.ID, "/delete")), templ.SafeURL(searchURL(q)), nil).Render(templ.WithChildren(ctx, templ_7745c5c3_Var5), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -578,9 +578,9 @@ func sheetBody(ings []domain.Ingredient, view sheetView) templ.Component {
 	})
 }
 
-// listing is the search of the User's Ingredients for `view`'s Q, `num` its group's
-// number: the page's own, or 0, the side sheet's mark.
-func listing(ings []domain.Ingredient, view sheetView, num int) templ.Component {
+// listing is the search of the User's Ingredients for `view`'s Q, `sectionNum` its
+// group's number: the page's own, or 0, the side sheet's mark.
+func listing(ings []domain.Ingredient, view sheetView, sectionNum int) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -644,7 +644,7 @@ func listing(ings []domain.Ingredient, view sheetView, num int) templ.Component 
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = web.Section(num, web.T(ctx, msgYourIngredients)).Render(templ.WithChildren(ctx, templ_7745c5c3_Var26), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = web.Section(sectionNum, web.T(ctx, msgYourIngredients)).Render(templ.WithChildren(ctx, templ_7745c5c3_Var26), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -946,7 +946,7 @@ func editing(ing domain.Ingredient, edit EditForm) EditForm {
 	if edit.ID != ing.ID {
 		return editFormOf(ing)
 	}
-	if edit.Values == nil {
+	if edit.NutritionValues == nil {
 		edit.AddForm = editFormOf(ing).AddForm
 	}
 	return edit
@@ -1076,7 +1076,7 @@ func editForm(ing domain.Ingredient, f EditForm, q string, withMovements bool) t
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templ.RenderAttributes(ctx, templ_7745c5c3_Buffer, Invalid(cmp.Or(f.Errs["name"], f.Suggested)))
+			templ_7745c5c3_Err = templ.RenderAttributes(ctx, templ_7745c5c3_Buffer, web.InvalidAttrs(cmp.Or(f.Errs["name"], f.SuggestedName)))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1090,7 +1090,7 @@ func editForm(ing domain.Ingredient, f EditForm, q string, withMovements bool) t
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		if f.Suggested != "" {
+		if f.SuggestedName != "" {
 			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 31, "<input type=\"hidden\" name=\"confirm\" value=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -1108,7 +1108,7 @@ func editForm(ing domain.Ingredient, f EditForm, q string, withMovements bool) t
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = web.FieldError(web.Tf(ctx, msgDidYouMean, f.Suggested)).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = web.FieldError(web.Tf(ctx, msgDidYouMean, f.SuggestedName)).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1423,7 +1423,7 @@ func addForm(f AddForm) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templ.RenderAttributes(ctx, templ_7745c5c3_Buffer, Invalid(cmp.Or(f.Errs["name"], f.Suggested)))
+			templ_7745c5c3_Err = templ.RenderAttributes(ctx, templ_7745c5c3_Buffer, web.InvalidAttrs(cmp.Or(f.Errs["name"], f.SuggestedName)))
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1454,7 +1454,7 @@ func addForm(f AddForm) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = suggestion(f.Name, f.Suggested).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = suggestion(f.Name, f.SuggestedName).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1574,7 +1574,7 @@ func ingredientFields(f AddForm) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templ.RenderAttributes(ctx, templ_7745c5c3_Buffer, Invalid(f.Errs["unit"]))
+				templ_7745c5c3_Err = templ.RenderAttributes(ctx, templ_7745c5c3_Buffer, web.InvalidAttrs(f.Errs["unit"]))
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -1663,7 +1663,7 @@ func ingredientFields(f AddForm) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templ.RenderAttributes(ctx, templ_7745c5c3_Buffer, Invalid(f.Errs["usual"]))
+				templ_7745c5c3_Err = templ.RenderAttributes(ctx, templ_7745c5c3_Buffer, web.InvalidAttrs(f.Errs["usual"]))
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -1702,7 +1702,7 @@ func ingredientFields(f AddForm) templ.Component {
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					if f.Usual == string(l) {
+					if f.UsualLocation == string(l) {
 						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 66, " selected")
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
@@ -1715,7 +1715,7 @@ func ingredientFields(f AddForm) templ.Component {
 					var templ_7745c5c3_Var79 string
 					templ_7745c5c3_Var79, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, StorageLocationNames[l]))
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 337, Col: 105}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 337, Col: 113}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var79))
 					if templ_7745c5c3_Err != nil {
@@ -1758,7 +1758,7 @@ func ingredientFields(f AddForm) templ.Component {
 						return templ_7745c5c3_Err
 					}
 				}
-				if f.Usual != string(domain.Freezer) {
+				if f.UsualLocation != string(domain.Freezer) {
 					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 72, " disabled")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
@@ -1807,7 +1807,7 @@ func ingredientFields(f AddForm) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = NutritionFields(f.Values, f.Errs, false).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = NutritionFields(f.NutritionValues, f.Errs, false).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1816,10 +1816,10 @@ func ingredientFields(f AddForm) templ.Component {
 }
 
 // NutritionFields are the six nutritional value fields, with the `values` as typed and
-// why each was refused, by field. Fibre and sugar may be left blank. `ids` gives each
+// why each was refused, by field. Fibre and sugar may be left blank. `withIDs` gives each
 // control its name as its id, for an ErrorSummary to link to, where no other form on the
 // page has the same names.
-func NutritionFields(values, errs map[string]string, ids bool) templ.Component {
+func NutritionFields(values, errs map[string]string, withIDs bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -1840,7 +1840,7 @@ func NutritionFields(values, errs map[string]string, ids bool) templ.Component {
 			templ_7745c5c3_Var83 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = nutritionFields(func(field string) string { return field }, ids, values, errs).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = nutritionFields(func(field string) string { return field }, withIDs, values, errs).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1851,13 +1851,13 @@ func NutritionFields(values, errs map[string]string, ids bool) templ.Component {
 // TypedIngredient is a new Ingredient's fields as typed, with why each was refused. Focus
 // marks them as those a refused form hands the focus to.
 type TypedIngredient struct {
-	Unit, Usual           string
-	Values                map[string]string
+	Unit, UsualLocation   string
+	NutritionValues       map[string]string
 	UseFromFrozen, Staple bool
 	Errs                  map[string]string
 	Focus                 bool
 	// UnitAttrs go on the unit's control, for the form to follow the unit chosen.
-	UnitAttrs, UsualAttrs templ.Attributes
+	UnitAttrs, UsualLocationAttrs templ.Attributes
 }
 
 // NewIngredientFields confirm a new Ingredient inside another form, whose field names are
@@ -1944,7 +1944,7 @@ func NewIngredientFields(named func(string) string, ing TypedIngredient) templ.C
 						return templ_7745c5c3_Err
 					}
 				}
-				templ_7745c5c3_Err = templ.RenderAttributes(ctx, templ_7745c5c3_Buffer, Invalid(ing.Errs["unit"]))
+				templ_7745c5c3_Err = templ.RenderAttributes(ctx, templ_7745c5c3_Buffer, web.InvalidAttrs(ing.Errs["unit"]))
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -2063,11 +2063,11 @@ func NewIngredientFields(named func(string) string, ing TypedIngredient) templ.C
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templ.RenderAttributes(ctx, templ_7745c5c3_Buffer, ing.UsualAttrs)
+				templ_7745c5c3_Err = templ.RenderAttributes(ctx, templ_7745c5c3_Buffer, ing.UsualLocationAttrs)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templ.RenderAttributes(ctx, templ_7745c5c3_Buffer, Invalid(ing.Errs["usual"]))
+				templ_7745c5c3_Err = templ.RenderAttributes(ctx, templ_7745c5c3_Buffer, web.InvalidAttrs(ing.Errs["usual"]))
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -2106,7 +2106,7 @@ func NewIngredientFields(named func(string) string, ing TypedIngredient) templ.C
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					if ing.Usual == string(l) {
+					if ing.UsualLocation == string(l) {
 						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 93, " selected")
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
@@ -2119,7 +2119,7 @@ func NewIngredientFields(named func(string) string, ing TypedIngredient) templ.C
 					var templ_7745c5c3_Var97 string
 					templ_7745c5c3_Var97, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, StorageLocationNames[l]))
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 388, Col: 107}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 388, Col: 115}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var97))
 					if templ_7745c5c3_Err != nil {
@@ -2188,7 +2188,7 @@ func NewIngredientFields(named func(string) string, ing TypedIngredient) templ.C
 						return templ_7745c5c3_Err
 					}
 				}
-				if ing.Usual != string(domain.Freezer) {
+				if ing.UsualLocation != string(domain.Freezer) {
 					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 101, " disabled")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
@@ -2249,7 +2249,7 @@ func NewIngredientFields(named func(string) string, ing TypedIngredient) templ.C
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = nutritionFields(named, true, ing.Values, ing.Errs).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = nutritionFields(named, true, ing.NutritionValues, ing.Errs).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -2303,8 +2303,8 @@ func NewIngredientFields(named func(string) string, ing TypedIngredient) templ.C
 }
 
 // nutritionFields are the six fields as NutritionFields has them, named as `named` says,
-// and with `ids`, their names as ids.
-func nutritionFields(named func(string) string, ids bool, values, errs map[string]string) templ.Component {
+// and with `withIDs`, their names as ids.
+func nutritionFields(named func(string) string, withIDs bool, values, errs map[string]string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -2367,7 +2367,7 @@ func nutritionFields(named func(string) string, ids bool, values, errs map[strin
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					if ids {
+					if withIDs {
 						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 109, " id=\"")
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
@@ -2409,7 +2409,7 @@ func nutritionFields(named func(string) string, ids bool, values, errs map[strin
 							return templ_7745c5c3_Err
 						}
 					}
-					templ_7745c5c3_Err = templ.RenderAttributes(ctx, templ_7745c5c3_Buffer, Invalid(errs[n]))
+					templ_7745c5c3_Err = templ.RenderAttributes(ctx, templ_7745c5c3_Buffer, web.InvalidAttrs(errs[n]))
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -2538,16 +2538,9 @@ var nutrientHints = map[string]web.Message{
 	"fibre": FibreHint, "sugar": SugarHint,
 }
 
-// Invalid marks a control aria-invalid when `err` says why its value was refused.
-func Invalid(err string) templ.Attributes {
-	if err == "" {
-		return nil
-	}
-	return templ.Attributes{"aria-invalid": "true"}
-}
-
-// Values are `ing`'s nutritional values, per what they are given for, as NutritionFacts.
-func Values(ing domain.Ingredient) templ.Component {
+// IngredientNutritionFacts are `ing`'s nutritional values, per what they are given for,
+// as NutritionFacts.
+func IngredientNutritionFacts(ing domain.Ingredient) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -2607,7 +2600,7 @@ func NutritionFacts(per string, n domain.Nutrition) templ.Component {
 		var templ_7745c5c3_Var118 string
 		templ_7745c5c3_Var118, templ_7745c5c3_Err = templ.JoinStringErrs(per + ": ")
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 490, Col: 14}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 483, Col: 14}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var118))
 		if templ_7745c5c3_Err != nil {
@@ -2629,7 +2622,7 @@ func NutritionFacts(per string, n domain.Nutrition) templ.Component {
 			var templ_7745c5c3_Var119 string
 			templ_7745c5c3_Var119, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, g.name) + " ")
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 495, Col: 29}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 488, Col: 29}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var119))
 			if templ_7745c5c3_Err != nil {

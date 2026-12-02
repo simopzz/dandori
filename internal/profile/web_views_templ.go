@@ -234,7 +234,7 @@ type TimesForm struct {
 // MealOutForm is the Meal Out estimate as shown, by field: as saved or as typed, with why
 // each field was refused. An unknown fibre or sugar is blank, never 0.
 type MealOutForm struct {
-	Values, Errs map[string]string
+	NutritionValues, Errs map[string]string
 }
 
 // FoodsForm is the exclusions and allergies as saved, each normalised.
@@ -1310,9 +1310,9 @@ func mealOutField(label, hint web.Message, field string, f MealOutForm) templ.Co
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var62 string
-			templ_7745c5c3_Var62, templ_7745c5c3_Err = templ.ResolveAttributeValue(f.Values[field])
+			templ_7745c5c3_Var62, templ_7745c5c3_Err = templ.ResolveAttributeValue(f.NutritionValues[field])
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/profile/web_views.templ`, Line: 284, Col: 26}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/profile/web_views.templ`, Line: 284, Col: 35}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var62)
 			if templ_7745c5c3_Err != nil {

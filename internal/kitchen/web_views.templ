@@ -67,7 +67,7 @@ templ page(now time.Time, contents Contents, f CountForm) {
 // liveContents is what the kitchen holds, listed again after each write to the Kitchen
 // Ledger or the Ingredients.
 templ liveContents(now time.Time, contents Contents) {
-	<div id={ contentsID } hx-get="/kitchen/stock" hx-trigger={ MovementSaved + " from:body, " + ingredients.Saved + " from:body" }>
+	<div id={ contentsID } hx-get="/kitchen/stock" hx-trigger={ MovementSaved + " from:body, " + ingredients.IngredientSaved + " from:body" }>
 		@contentsList(now, contents)
 	</div>
 }
@@ -406,7 +406,7 @@ templ countForm(f CountForm) {
 						required
 						autocomplete="off"
 						autofocus
-						{ ingredients.Invalid(f.Errs["stated"])... }
+						{ web.InvalidAttrs(f.Errs["stated"])... }
 					/>
 				}
 				@web.Field(web.T(ctx, msgNote), web.T(ctx, msgOptional), "") {
@@ -495,7 +495,7 @@ templ portionsForm(f PortionsForm, inSheet bool) {
 	>
 		<div class="stack">
 			@web.Field(web.T(ctx, msgPortionName), "", f.Errs["name"]) {
-				<input id="name" name="name" value={ f.Name } required autocomplete="off" autofocus?={ inSheet } { ingredients.Invalid(f.Errs["name"])... }/>
+				<input id="name" name="name" value={ f.Name } required autocomplete="off" autofocus?={ inSheet } { web.InvalidAttrs(f.Errs["name"])... }/>
 			}
 			@web.Field(web.T(ctx, msgHowMany), "", f.Errs["how_many"]) {
 				<input
@@ -508,7 +508,7 @@ templ portionsForm(f PortionsForm, inSheet bool) {
 					value={ f.HowMany }
 					required
 					autocomplete="off"
-					{ ingredients.Invalid(f.Errs["how_many"])... }
+					{ web.InvalidAttrs(f.Errs["how_many"])... }
 				/>
 			}
 			@web.Segmented(web.T(ctx, msgPortionWhere), "location", portionLocations(ctx, ""), string(f.Location), f.Errs["location"])
@@ -645,7 +645,7 @@ templ wholeNumberField(label, name, min, value, err string) {
 			required
 			autocomplete="off"
 			autofocus
-			{ ingredients.Invalid(err)... }
+			{ web.InvalidAttrs(err)... }
 		/>
 	}
 }
@@ -731,7 +731,7 @@ templ moveForm(f MoveForm) {
 						required
 						autocomplete="off"
 						autofocus
-						{ ingredients.Invalid(f.Errs["quantity"])... }
+						{ web.InvalidAttrs(f.Errs["quantity"])... }
 					/>
 				}
 				@web.Segmented(web.T(ctx, msgMoveWhere), "to", destinationChoices(ctx, f), string(f.To), f.Errs["to"])

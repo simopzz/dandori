@@ -28,11 +28,11 @@ func (e *NameTakenError) Error() string {
 	return fmt.Sprintf("the User already has the Ingredient %q", e.Existing)
 }
 
-// SuggestedError is an Ingredient not added because its name is close to the name of one
+// CloseNameError is an Ingredient not added because its name is close to the name of one
 // the User has, Closest, which they may have meant.
-type SuggestedError struct{ Closest string }
+type CloseNameError struct{ Closest string }
 
-func (e *SuggestedError) Error() string {
+func (e *CloseNameError) Error() string {
 	return fmt.Sprintf("the User may have meant the Ingredient %q", e.Closest)
 }
 
@@ -88,8 +88,8 @@ func New(pool *pgxpool.Pool, recipesUsing RecipesUsing, cycleUses CycleUses) *Se
 	return &Service{pool: pool, recipesUsing: recipesUsing, cycleUses: cycleUses}
 }
 
-// notInPlan is ErrInPlan if a Plan or a Plan Proposal uses the Ingredient `id`.
-func (s *Service) notInPlan(ctx context.Context, q db.Querier, id int64) error {
+// checkNotInPlan is ErrInPlan if a Plan or a Plan Proposal uses the Ingredient `id`.
+func (s *Service) checkNotInPlan(ctx context.Context, q db.Querier, id int64) error {
 	planned, err := s.cycleUses(ctx, q, id)
 	if err == nil && planned {
 		return ErrInPlan
@@ -97,8 +97,8 @@ func (s *Service) notInPlan(ctx context.Context, q db.Querier, id int64) error {
 	return err
 }
 
-// notInRecipe is an *InRecipeError if a Recipe lists the Ingredient `id`.
-func (s *Service) notInRecipe(ctx context.Context, q db.Querier, id int64) error {
+// checkNotInRecipe is an *InRecipeError if a Recipe lists the Ingredient `id`.
+func (s *Service) checkNotInRecipe(ctx context.Context, q db.Querier, id int64) error {
 	first, others, err := s.recipesUsing(ctx, q, id)
 	if err != nil {
 		return err
@@ -111,7 +111,7 @@ func (s *Service) notInRecipe(ctx context.Context, q db.Querier, id int64) error
 
 // Add adds `ing`, which has no Problems, for the signed-in User, whose Language is `l`,
 // and is its `id`. One whose name normalises as another's is a *NameTakenError. One whose
-// name is only close to another's is a *SuggestedError, unless `confirmed` says the User
+// name is only close to another's is a *CloseNameError, unless `confirmed` says the User
 // meant the name typed.
 func (s *Service) Add(ctx context.Context, l domain.Language, ing domain.Ingredient, confirmed bool) (id int64, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
@@ -121,7 +121,7 @@ func (s *Service) Add(ctx context.Context, l domain.Language, ing domain.Ingredi
 				return err
 			}
 			if closest := closeTo(l, ing.Name, known); closest != "" {
-				return &SuggestedError{Closest: closest}
+				return &CloseNameError{Closest: closest}
 			}
 		}
 		id, err = AddIn(ctx, tx, l, ing)
@@ -147,14 +147,14 @@ func AddIn(ctx context.Context, q db.Querier, l domain.Language, ing domain.Ingr
 }
 
 // Edit sets the signed-in User's Ingredient `id`, whose Language is `l`, to `ing`, which
-// has no Problems, at `at`. Marking it a Staple counts its stock to nothing in the same
+// has no Problems, at `now`. Marking it a Staple counts its stock to nothing in the same
 // transaction, and `counted` is the Movement of each Stock Item that held some; unmarking
 // it starts it from nothing. A name that normalises as another's is a *NameTakenError. A
-// new name only close to another's is a *SuggestedError, unless `confirmed` says the User
+// new name only close to another's is a *CloseNameError, unless `confirmed` says the User
 // meant the name typed. A unit changed once Movements refer to the Ingredient is a
 // *UnitFixedError, an *InRecipeError once a Recipe lists it, or ErrInPlan once a Plan or
 // a Plan Proposal uses it, and one they haven't got is ErrNoIngredient.
-func (s *Service) Edit(ctx context.Context, l domain.Language, at time.Time, id int64, ing domain.Ingredient, confirmed bool) (counted []domain.Movement, err error) {
+func (s *Service) Edit(ctx context.Context, l domain.Language, now time.Time, id int64, ing domain.Ingredient, confirmed bool) (counted []domain.Movement, err error) {
 	normalised := domain.NormaliseIngredientName(l, ing.Name)
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
 		current, ok, err := LoadIngredient(ctx, tx, id)
@@ -178,7 +178,7 @@ func (s *Service) Edit(ctx context.Context, l domain.Language, at time.Time, id 
 			}
 			others := slices.DeleteFunc(known, func(k domain.Ingredient) bool { return k.ID == id })
 			if closest := closeTo(l, ing.Name, others); closest != "" {
-				return &SuggestedError{Closest: closest}
+				return &CloseNameError{Closest: closest}
 			}
 		}
 		if ing.Unit != current.Unit {
@@ -189,15 +189,15 @@ func (s *Service) Edit(ctx context.Context, l domain.Language, at time.Time, id 
 			if moved {
 				return &UnitFixedError{Unit: current.Unit}
 			}
-			if err := s.notInRecipe(ctx, tx, id); err != nil {
+			if err := s.checkNotInRecipe(ctx, tx, id); err != nil {
 				return err
 			}
-			if err := s.notInPlan(ctx, tx, id); err != nil {
+			if err := s.checkNotInPlan(ctx, tx, id); err != nil {
 				return err
 			}
 		}
 		if ing.Staple && !current.Staple {
-			if counted, err = ledger.CountToNothing(ctx, tx, at, id); err != nil {
+			if counted, err = ledger.CountToNothing(ctx, tx, now, id); err != nil {
 				return err
 			}
 		}
@@ -239,10 +239,10 @@ func (s *Service) delete(ctx context.Context, id int64) (name string, err error)
 		if moved {
 			return ErrHasMovements
 		}
-		if err := s.notInRecipe(ctx, tx, id); err != nil {
+		if err := s.checkNotInRecipe(ctx, tx, id); err != nil {
 			return err
 		}
-		if err := s.notInPlan(ctx, tx, id); err != nil {
+		if err := s.checkNotInPlan(ctx, tx, id); err != nil {
 			return err
 		}
 		name = ing.Name
@@ -303,9 +303,9 @@ func (s *Service) Search(ctx context.Context, query string) ([]domain.Ingredient
 	return search(query, ings), nil
 }
 
-// Listing is what Search finds for `query`, with the ids of the signed-in User's
-// Ingredients some Movement refers to, read together, for the Ingredients' list.
-func (s *Service) Listing(ctx context.Context, query string) (found []domain.Ingredient, withMovements map[int64]bool, err error) {
+// SearchWithMovements is what Search finds for `query`, with the ids of the signed-in
+// User's Ingredients some Movement refers to, read together, for the Ingredients' list.
+func (s *Service) SearchWithMovements(ctx context.Context, query string) (found []domain.Ingredient, withMovements map[int64]bool, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
 		ings, err := LoadIngredients(ctx, tx)
 		if err != nil {
