@@ -48,11 +48,11 @@ func (s *Service) Approve(ctx context.Context, proposalID int64, now time.Time) 
 		if err != nil {
 			return err
 		}
-		known, err := ingredients.LoadIngredients(ctx, tx)
+		allIngredients, err := ingredients.LoadIngredients(ctx, tx)
 		if err != nil {
 			return err
 		}
-		recipeDrafts, err := readRecipeDrafts(p.Language, known, stored)
+		recipeDrafts, err := readRecipeDrafts(p.Language, allIngredients, stored)
 		if err != nil {
 			return err
 		}

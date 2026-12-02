@@ -2149,7 +2149,7 @@ func proposalDays(c domain.Cycle, p PlanProposalView) []proposalDay {
 	if len(out) == 0 || !out[0].On.Equal(c.Delivery.On) {
 		out = append([]proposalDay{{PlanDay: domain.PlanDay{On: c.Delivery.On}, filledDay: filledDay{on: c.Delivery.On}}}, out...)
 	}
-	out[0].splits, out[0].changedFreezerSplitIndexes, out[0].changesFreezerSplits = p.Plan.FreezerSplits, p.ChangedFreezerSplitIndexes, p.ChangesFreezerSplits
+	out[0].freezerSplits, out[0].changedFreezerSplitIndexes, out[0].changesFreezerSplits = p.Plan.FreezerSplits, p.ChangedFreezerSplitIndexes, p.ChangesFreezerSplits
 	out[0].changed = out[0].changed || p.ChangesFreezerSplits
 	return out
 }
@@ -2158,7 +2158,7 @@ func proposalDays(c domain.Cycle, p PlanProposalView) []proposalDay {
 // freezer splits, or none.
 func firstFilled(ds []proposalDay) proposalDay {
 	for _, d := range ds {
-		if len(d.filled) > 0 {
+		if len(d.filledSlots) > 0 {
 			return d
 		}
 	}
@@ -2168,10 +2168,10 @@ func firstFilled(ds []proposalDay) proposalDay {
 // plannedFrom is the Slot `d` is planned from, its first filled, and whether that is `d`
 // being planned only partly: a Plan fills every Slot from its first on.
 func (d proposalDay) plannedFrom() (domain.SlotKind, bool) {
-	if !d.PartlyPlanned || len(d.filled) == 0 {
+	if !d.PartlyPlanned || len(d.filledSlots) == 0 {
 		return "", false
 	}
-	return d.filled[0].kind, true
+	return d.filledSlots[0].kind, true
 }
 
 // dayTitle is `d`'s date, and the Slot it is planned from when only partly.
@@ -2221,7 +2221,7 @@ func dayLine(t domain.Targets, d proposalDay) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		if len(d.filled) > 0 {
+		if len(d.filledSlots) > 0 {
 			templ_7745c5c3_Err = figureLine(d.Nutrition, dayMissed(t, d.PlanDay)).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -2244,7 +2244,7 @@ func dayLine(t domain.Targets, d proposalDay) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		if n := len(d.splits); n > 0 {
+		if n := len(d.freezerSplits); n > 0 {
 			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 63, "<span>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -2317,12 +2317,12 @@ func dayBody(d proposalDay) templ.Component {
 			templ_7745c5c3_Var98 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		if len(d.splits) > 0 || d.changesFreezerSplits {
+		if len(d.freezerSplits) > 0 || d.changesFreezerSplits {
 			templ_7745c5c3_Err = web.RowsHead(web.T(ctx, msgToFreezer)).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			if len(d.splits) > 0 {
+			if len(d.freezerSplits) > 0 {
 				templ_7745c5c3_Var99 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 					templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 					templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
@@ -2335,7 +2335,7 @@ func dayBody(d proposalDay) templ.Component {
 						}()
 					}
 					ctx = templ.InitializeContext(ctx)
-					for i, fs := range d.splits {
+					for i, fs := range d.freezerSplits {
 						templ_7745c5c3_Var100 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 							templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 							templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
@@ -2408,7 +2408,7 @@ func dayBody(d proposalDay) templ.Component {
 				}
 			}
 		}
-		if len(d.filled) > 0 {
+		if len(d.filledSlots) > 0 {
 			templ_7745c5c3_Err = web.RowsHead(web.T(ctx, msgSlots)).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -2425,7 +2425,7 @@ func dayBody(d proposalDay) templ.Component {
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				for _, f := range d.filled {
+				for _, f := range d.filledSlots {
 					templ_7745c5c3_Err = web.SlotRow(f.kind, "", f.portionName, f.changed, sizeOrBlank(ctx, f.size), kcalProtein(f.nutrition), source(ctx, f, d.On)).Render(ctx, templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err

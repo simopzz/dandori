@@ -419,13 +419,13 @@ type filledSlot struct {
 // changed or not by the Plan Proposal, and whether it changes anything of the day.
 type filledDay struct {
 	on                  time.Time
-	filled              []filledSlot
+	filledSlots              []filledSlot
 	prepSessions        []domain.PrepSession
 	changedPrepSessions []bool
 	changed             bool
-	// splits are the Plan's freezer splits, on its Delivery's day only, with the indexes
-	// of those a Plan Proposal changes, and whether it changes them at all.
-	splits                     []domain.FreezerSplit
+	// freezerSplits are the Plan's freezer splits, on its Delivery's day only, with the
+	// indexes of those a Plan Proposal changes, and whether it changes them at all.
+	freezerSplits                     []domain.FreezerSplit
 	changedFreezerSplitIndexes []int
 	changesFreezerSplits       bool
 }
@@ -442,7 +442,7 @@ func filledDays(c domain.Cycle, p PlanProposalView) []filledDay {
 			for i, ps := range p.Plan.PrepSessions {
 				for _, pp := range ps.Portions {
 					if pp.Slot != nil && pp.Slot.Equal(at) {
-						d.filled = append(d.filled, filledSlot{kind: k, portionName: ps.Name(), size: ps.Size, nutrition: ps.NutritionPerPortion(),
+						d.filledSlots = append(d.filledSlots, filledSlot{kind: k, portionName: ps.Name(), size: ps.Size, nutrition: ps.NutritionPerPortion(),
 							prepSession: &p.Plan.PrepSessions[i], storageLocation: pp.Location, changed: changed})
 					}
 				}
@@ -454,12 +454,12 @@ func filledDays(c domain.Cycle, p PlanProposalView) []filledDay {
 			for _, kept := range p.Plan.UnslottedPortions {
 				if kept.Slot.Equal(at) {
 					portion := p.UnslottedPortionByID[kept.PortionID]
-					d.filled = append(d.filled, filledSlot{kind: k, portionName: portion.Name, nutrition: domain.NutritionWithFloors{Nutrition: portion.Nutrition}, changed: changed})
+					d.filledSlots = append(d.filledSlots, filledSlot{kind: k, portionName: portion.Name, nutrition: domain.NutritionWithFloors{Nutrition: portion.Nutrition}, changed: changed})
 				}
 			}
 			d.changed = d.changed || changed || slices.Contains(d.changedPrepSessions, true)
 		}
-		if len(d.filled) > 0 || len(d.prepSessions) > 0 {
+		if len(d.filledSlots) > 0 || len(d.prepSessions) > 0 {
 			out = append(out, d)
 		}
 	}

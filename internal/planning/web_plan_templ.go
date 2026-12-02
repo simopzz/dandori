@@ -585,7 +585,7 @@ func splitPast(ds []proposalDay, now time.Time) (past, ahead []proposalDay) {
 		if !d.On.Before(startOfDay(now)) {
 			return past, ds[i:]
 		}
-		if len(d.filled) > 0 {
+		if len(d.filledSlots) > 0 {
 			past = append(past, d)
 		}
 	}

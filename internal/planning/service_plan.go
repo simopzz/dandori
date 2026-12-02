@@ -191,7 +191,7 @@ func (s *Service) PlanningOf(ctx context.Context, c domain.Cycle, now time.Time)
 	// in Slots.
 	named := slices.Concat(portions, plan.PlannedPortions(), before.PlannedPortions())
 	if pending != nil {
-		p.PendingProposal = &PlanProposalView{PlanProposal: *pending, UnslottedPortionByID: keptOf(pending.Plan.UnslottedPortions, named), RecipeDrafts: recipeDrafts}
+		p.PendingProposal = &PlanProposalView{PlanProposal: *pending, UnslottedPortionByID: unslottedPortionByID(pending.Plan.UnslottedPortions, named), RecipeDrafts: recipeDrafts}
 		if len(own) > 0 {
 			p.PendingProposal.ChangedSlots, p.PendingProposal.ChangedPrepSessionIndexes = pending.Plan.Changes(plan, pending.FirstSlot, named)
 			// Approved now, would it set the splits the Delivery is put away by?
@@ -202,7 +202,7 @@ func (s *Service) PlanningOf(ctx context.Context, c domain.Cycle, now time.Time)
 	}
 	if len(own) > 0 {
 		first := own[0].FirstSlot
-		proposal := &PlanProposalView{PlanProposal: own[len(own)-1], UnslottedPortionByID: keptOf(plan.UnslottedPortions, named)}
+		proposal := &PlanProposalView{PlanProposal: own[len(own)-1], UnslottedPortionByID: unslottedPortionByID(plan.UnslottedPortions, named)}
 		proposal.Plan = plan
 		planned := plan.SlotNutrition(named)
 		_, proposal.Verdict.Days = domain.PlanDays(before.SlotNutrition(named), planned, first, lastDay(planned, first.On))
@@ -258,11 +258,12 @@ func lastDay(planned []domain.SlotNutrition, first time.Time) time.Time {
 	return last
 }
 
-// keptOf are the Portions of `portions` that `kept` puts in Slots, by id.
-func keptOf(kept []domain.UnslottedPortion, portions []domain.Portion) map[int64]domain.Portion {
+// unslottedPortionByID are the Portions of `portions` that `unslotted` puts in Slots,
+// by id.
+func unslottedPortionByID(unslotted []domain.UnslottedPortion, portions []domain.Portion) map[int64]domain.Portion {
 	out := map[int64]domain.Portion{}
 	for _, portion := range portions {
-		if slices.ContainsFunc(kept, func(k domain.UnslottedPortion) bool { return k.PortionID == portion.ID }) {
+		if slices.ContainsFunc(unslotted, func(k domain.UnslottedPortion) bool { return k.PortionID == portion.ID }) {
 			out[portion.ID] = portion
 		}
 	}

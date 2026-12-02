@@ -159,7 +159,7 @@ func (s *Service) start(ctx context.Context, c domain.Cycle, from domain.Slot, n
 	if note != "" {
 		notes = append([]string{note}, notes...)
 	}
-	b := planningRun{
+	pr := planningRun{
 		cycle: c, from: slots[0], profile: p, cyclePlan: cyclePlan, lots: k.lots, stock: k.stock, earlier: earlier, now: s.clock.Now,
 		library: library, ingredients: ingredients, checks: s.checks, zone: now.Location(),
 		leave: func(ctx context.Context, plan domain.Plan, v domain.PlanVerdict, summary string, recipeDrafts []*recipes.ProposalRecipeDraft) {
@@ -173,7 +173,7 @@ func (s *Service) start(ctx context.Context, c domain.Cycle, from domain.Slot, n
 	_, told.lots = cyclePlan.KeptAndFreed(slots[0], slots[len(slots)-1], k.lots)
 	prompt := planPrompt(c, p, slots, brief, notes, now, told, trailing)
 	asked, _, _ := strings.Cut(prompt, "\n")
-	return s.runs.Start(ctx, planningKind, asked, b.brief(p.Language, stablePrompt(p, library, ingredients), prompt), func(tx pgx.Tx, runID int64) error {
+	return s.runs.Start(ctx, planningKind, asked, pr.brief(p.Language, stablePrompt(p, library, ingredients), prompt), func(tx pgx.Tx, runID int64) error {
 		// The planning lock first, as in Drop, so a reject and a drop never deadlock.
 		if err := lockPlanning(ctx, tx); err != nil {
 			return err
