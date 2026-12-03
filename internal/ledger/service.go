@@ -70,14 +70,14 @@ func writeWith(ctx context.Context, q db.Querier, load func() (domain.KitchenLed
 	return nil
 }
 
-// CountToNothing counts each Stock Item of the signed-in User's Ingredient `id` holding
-// some of it to nothing at `now`, as marking it a Staple does, in `q`'s transaction, and
-// is the Movements written, in Storage Location order, each with what its Stock Item
-// held. It holds the kitchen, as a Count does, so no Count or move of it slips in before
-// `q`'s transaction ends.
-func CountToNothing(ctx context.Context, q db.Querier, now time.Time, id int64) (counted []domain.Movement, err error) {
-	err = WriteIngredient(ctx, q, id, now.Location(), func(l domain.KitchenLedger) ([]domain.Movement, error) {
-		counted = l.CountToNothing(now, id)
+// CountToNothing counts each Stock Item of the signed-in User's Ingredient `ingredientID`
+// holding some of it to nothing at `now`, as marking it a Staple does, in `q`'s
+// transaction, and is the Movements written, in Storage Location order, each with what
+// its Stock Item held. It holds the kitchen, as a Count does, so no Count or move of it
+// slips in before `q`'s transaction ends.
+func CountToNothing(ctx context.Context, q db.Querier, now time.Time, ingredientID int64) (counted []domain.Movement, err error) {
+	err = WriteIngredient(ctx, q, ingredientID, now.Location(), func(l domain.KitchenLedger) ([]domain.Movement, error) {
+		counted = l.CountToNothing(now, ingredientID)
 		return counted, nil
 	})
 	return counted, err
@@ -94,18 +94,18 @@ func SavePortions(ctx context.Context, q db.Querier, p domain.AddedPortions) ([]
 	return savePortions(ctx, q, p)
 }
 
-// SaveUpTo records, in `q`'s transaction, the signed-in User's kitchen as brought up to
-// `now`, and the scheduler's beat at `now` too when `beat`, for `planning`'s step
+// SaveBroughtUpTo records, in `q`'s transaction, the signed-in User's kitchen as brought
+// up to `now`, and the scheduler's beat at `now` too when `beat`, for `planning`'s step
 // (ADR-0021), and is how far it had been brought: `now` when it never was, so nothing
 // before is recorded, or when it had been brought further. It makes their `kitchen` row
 // and holds it, as Write does, until `q`'s transaction ends. Neither moves back, and a
 // moment reached is not written again.
-func SaveUpTo(ctx context.Context, q db.Querier, now time.Time, beat bool) (from time.Time, err error) {
-	from, err = LoadUpTo(ctx, q, now)
+func SaveBroughtUpTo(ctx context.Context, q db.Querier, now time.Time, beat bool) (from time.Time, err error) {
+	from, err = LoadBroughtUpTo(ctx, q, now)
 	if err != nil {
 		return from, err
 	}
-	if err := saveUpTo(ctx, q, now); err != nil {
+	if err := saveBroughtUpTo(ctx, q, now); err != nil {
 		return from, err
 	}
 	if err := lock(ctx, q); err != nil || !beat {
@@ -114,11 +114,11 @@ func SaveUpTo(ctx context.Context, q db.Querier, now time.Time, beat bool) (from
 	return from, saveBeat(ctx, q, now)
 }
 
-// SavePrepared saves, in `q`'s transaction, inside Write, the Portions `made`, each with
-// its Planned Portion's PlannedID as id, that `written`, about to be written, lists, and
-// lists them by their saved ids in place of those.
-func SavePrepared(ctx context.Context, q db.Querier, made []domain.Portion, written []domain.Movement) error {
-	ids, err := savePrepared(ctx, q, made)
+// SavePreparedPortions saves, in `q`'s transaction, inside Write, the Portions
+// `prepared`, each with its Planned Portion's PlannedID as id, that `written`, about to
+// be written, lists, and lists them by their saved ids in place of those.
+func SavePreparedPortions(ctx context.Context, q db.Querier, prepared []domain.Portion, written []domain.Movement) error {
+	ids, err := savePreparedPortions(ctx, q, prepared)
 	if err != nil {
 		return err
 	}

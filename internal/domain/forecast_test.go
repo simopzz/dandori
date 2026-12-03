@@ -56,7 +56,7 @@ func TestTheKitchenForecastWalksTheSameFromWhereverItWasRecorded(t *testing.T) {
 	first := domain.Forecast(k).Through(at(4, "21:00"))
 	k.Ledger, k.BroughtUpTo = domain.NewLedger(slices.Concat(countedOn1(500, breast), first.Written)), at(4, "21:00")
 	k.PortionIDByPlannedID = map[int64]int64{}
-	for _, p := range first.Made {
+	for _, p := range first.Prepared {
 		k.PortionIDByPlannedID[domain.PlannedID(p.ID)] = p.ID
 	}
 	rest := domain.Forecast(k).Through(at(7, "21:00"))

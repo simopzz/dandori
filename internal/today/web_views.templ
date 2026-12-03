@@ -64,7 +64,7 @@ templ page(now time.Time, d DayView) {
 				}
 			}
 		</div>
-		@kitchen.BroughtUpTo(now, d.KitchenBroughtUpTo, d.KitchenEverBroughtUp)
+		@kitchen.LastBeat(now, d.LastBeat, d.EverBeaten)
 	}
 }
 

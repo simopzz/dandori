@@ -86,12 +86,12 @@ func (h Handlers) ShowSheet(w http.ResponseWriter, r *http.Request) {
 // the search swaps in as the User types.
 func (h Handlers) ShowList(w http.ResponseWriter, r *http.Request) {
 	view := sheetView{Q: r.URL.Query().Get("q")}
-	ings, withMovements, err := h.Service.SearchWithMovements(r.Context(), view.Q)
+	ings, ingredientIDsWithMovements, err := h.Service.SearchWithMovements(r.Context(), view.Q)
 	if err != nil {
 		httpx.ServerError(w, r, h.Log, "search the Ingredients", err)
 		return
 	}
-	view.WithMovements = withMovements
+	view.IngredientIDsWithMovements = ingredientIDsWithMovements
 	httpx.Render(w, r, h.Log, http.StatusOK, list(ings, view))
 }
 
@@ -333,8 +333,8 @@ type sheetView struct {
 	Add  AddForm
 	Edit EditForm
 	Q    string
-	// WithMovements is the ids of the Ingredients some Movement refers to.
-	WithMovements map[int64]bool
+	// IngredientIDsWithMovements is the ids of the Ingredients some Movement refers to.
+	IngredientIDsWithMovements map[int64]bool
 }
 
 // answerWrite answers a write with `a`, its page and sheet body `view`, which it lists
@@ -355,12 +355,12 @@ func (h Handlers) answerWrite(w http.ResponseWriter, r *http.Request, a web.Answ
 // Ingredients page and as the sheet's body, with the Notice confirming the Ingredient
 // picked, if any. On a failure it answers `r` itself and reports false.
 func (h Handlers) answer(w http.ResponseWriter, r *http.Request, view sheetView) (web.Answer, bool) {
-	ings, withMovements, err := h.Service.SearchWithMovements(r.Context(), view.Q)
+	ings, ingredientIDsWithMovements, err := h.Service.SearchWithMovements(r.Context(), view.Q)
 	if err != nil {
 		httpx.ServerError(w, r, h.Log, "list the Ingredients", err)
 		return web.Answer{}, false
 	}
-	view.WithMovements = withMovements
+	view.IngredientIDsWithMovements = ingredientIDsWithMovements
 	f := &view.Add
 	if !slices.ContainsFunc(ings, func(ing domain.Ingredient) bool { return ing.Name == f.PickedName }) {
 		f.PickedName = ""

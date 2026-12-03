@@ -41,10 +41,10 @@ type DayView struct {
 	SlotTimes domain.SlotTimesByDay
 	// FilledSlots are Slots.First, then each of Slots.Later, as the Plan fills them.
 	FilledSlots []planning.FilledSlot
-	// KitchenBroughtUpTo is when the scheduler last brought the kitchen up to now;
-	// KitchenEverBroughtUp is false until it first has.
-	KitchenBroughtUpTo   time.Time
-	KitchenEverBroughtUp bool
+	// LastBeat is when the scheduler last brought the kitchen up to now; EverBeaten is
+	// false until it first has.
+	LastBeat   time.Time
+	EverBeaten bool
 	// PlanningReminders are the User's current and upcoming Cycles still to plan, in that
 	// order, each as Today reminds them of it; a Cycle with a Plan, and nothing pending
 	// or going, has none.
@@ -90,7 +90,7 @@ func (s *Service) recordVisitAndAssumedMovements(ctx context.Context, now time.T
 		if ok && previousVisit.Before(since) {
 			since = previousVisit
 		}
-		movements, err := ledger.LoadAssumed(ctx, tx, since, now)
+		movements, err := ledger.LoadAssumedMovements(ctx, tx, since, now)
 		if err != nil {
 			return err
 		}
@@ -196,7 +196,7 @@ func (s *Service) DayViewAt(ctx context.Context, now time.Time) (DayView, error)
 		return DayView{}, err
 	}
 	d := DayView{
-		Slots: domain.DaySlotsAt(now, times), SlotTimes: times, KitchenBroughtUpTo: beat, KitchenEverBroughtUp: beaten,
+		Slots: domain.DaySlotsAt(now, times), SlotTimes: times, LastBeat: beat, EverBeaten: beaten,
 		OpenCycleOffer: openCycleOffer(current, upcoming, now),
 	}
 	if upcoming != nil && !now.Before(upcoming.Delivery.On) && !upcoming.Delivery.ArrivedBy(now) {

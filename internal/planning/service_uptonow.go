@@ -41,7 +41,7 @@ func (s *Service) upToNow(ctx context.Context, now time.Time, beat bool) error {
 		}
 		// Read before the kitchen records reaching `now`, so the timeline reaches back as
 		// far as the kitchen had. Only this step moves it, under the planning lock.
-		from, err := ledger.LoadUpTo(ctx, tx, now)
+		from, err := ledger.LoadBroughtUpTo(ctx, tx, now)
 		if err != nil {
 			return err
 		}
@@ -67,7 +67,7 @@ func (s *Service) upToNow(ctx context.Context, now time.Time, beat bool) error {
 				return err
 			}
 		}
-		if _, err := ledger.SaveUpTo(ctx, tx, now, beat); err != nil {
+		if _, err := ledger.SaveBroughtUpTo(ctx, tx, now, beat); err != nil {
 			return err
 		}
 		if due || passed {
@@ -80,7 +80,7 @@ func (s *Service) upToNow(ctx context.Context, now time.Time, beat bool) error {
 						return nil, err
 					}
 				}
-				return w.Written, ledger.SavePrepared(ctx, tx, w.Made, w.Written)
+				return w.Written, ledger.SavePreparedPortions(ctx, tx, w.Prepared, w.Written)
 			})
 			if err != nil {
 				return err
