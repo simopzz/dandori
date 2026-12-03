@@ -423,8 +423,7 @@ func (s *Scenario) CountsPortions(link, stated, note string) {
 }
 
 // RecipeIngredientFormValues are one Ingredient row of the Recipe form: its name and
-// quantity, and, when ConfirmsNewIngredient says its fields were shown, the rest of a
-// new Ingredient.
+// quantity, and, when ConfirmsNewIngredient, the rest of a new Ingredient.
 type RecipeIngredientFormValues struct {
 	IngredientFormValues
 	Quantity              string
@@ -576,8 +575,8 @@ func (s *Scenario) SavesSlotTimes(times SlotTimesFormValues) {
 	s.record(fmt.Sprintf("saves Slot times %+v: %d %s", times, s.page.StatusCode, s.page.Path))
 }
 
-// MealOutEstimateFormValues are the Meal Out estimate as the Profile's form takes it,
-// each value as typed.
+// MealOutEstimateFormValues are the Meal Out estimate's values as the Profile's form
+// takes them, each as typed.
 type MealOutEstimateFormValues struct {
 	Kcal, Protein, Carbs, Fat, Fibre, Sugar string
 }
