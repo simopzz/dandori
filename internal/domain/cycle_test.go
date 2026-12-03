@@ -12,12 +12,12 @@ import (
 // day is a day of November 2026 at midnight in Rome.
 func day(d int) time.Time { return time.Date(2026, time.November, d, 0, 0, 0, 0, rome) }
 
-// cycle is a Cycle whose Delivery comes on the day of November given, `from` and `to` the
+// cycle is a Cycle whose Delivery comes on November's `deliveryDay`, `from` and `to` the
 // times of day given, lasting to the day `ends`.
-func cycle(delivery int, from, to string, ends int) domain.Cycle {
+func cycle(deliveryDay int, from, to string, ends int) domain.Cycle {
 	f, _ := domain.ParseTimeOfDay(from)
 	t, _ := domain.ParseTimeOfDay(to)
-	return domain.Cycle{Delivery: domain.Delivery{On: day(delivery), From: f, To: t}, Ends: day(ends)}
+	return domain.Cycle{Delivery: domain.Delivery{On: day(deliveryDay), From: f, To: t}, Ends: day(ends)}
 }
 
 // Opening a Cycle reads its Delivery's date and window and its end date as typed, ten

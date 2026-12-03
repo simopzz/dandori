@@ -77,9 +77,9 @@ func TestPagesAvoidWhatTheGlossaryAvoids(t *testing.T) {
 	}
 }
 
-// Code speaks the glossary too (docs/agents/domain.md): the names the code declares at
-// the top level, and its test names, read word by word, never use a word GLOSSARY.md
-// lists under _Avoid_, unless nameSense allows it.
+// Code speaks the glossary too (docs/agents/domain.md): the declaredNames, test names
+// included, read word by word, never use a word GLOSSARY.md lists under _Avoid_, unless
+// nameSense allows it.
 func TestNamesAvoidWhatTheGlossaryAvoids(t *testing.T) {
 	glossary, err := os.ReadFile("../../GLOSSARY.md")
 	if err != nil {
@@ -116,8 +116,55 @@ func TestNamesAvoidWhatTheGlossaryAvoids(t *testing.T) {
 	}
 }
 
-// declaredNames are the functions, methods, types, variables and constants `file`
-// declares at its top level.
+// A name that holds an id says whose (docs/agents/coding-standards.md): a field,
+// parameter or result of an integer type is never named just a glossary term, as `Portion
+// int64` is; it is `PortionID`. A term's plural (`Portions int`) is a count, and fine.
+func TestIDsSayWhose(t *testing.T) {
+	glossary, err := os.ReadFile("../../GLOSSARY.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var terms []string
+	for _, m := range glossaryTerm.FindAllStringSubmatch(string(glossary), -1) {
+		terms = append(terms, m[1])
+	}
+	fset := token.NewFileSet()
+	err = filepath.WalkDir("..", func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || filepath.Ext(path) != ".go" || strings.HasSuffix(path, "_templ.go") {
+			return err
+		}
+		file, err := parser.ParseFile(fset, path, nil, parser.SkipObjectResolution)
+		if err != nil {
+			return err
+		}
+		for _, field := range declaredFields(file) {
+			if typ, ok := field.Type.(*ast.Ident); !ok || !integers[typ.Name] {
+				continue
+			}
+			for _, name := range field.Names {
+				words := splitName(name.Name)
+				for _, term := range terms {
+					if strings.EqualFold(words, term) {
+						t.Errorf("%s: %s is an id, so it says whose: %sID", fset.Position(name.Pos()), name.Name, name.Name)
+					}
+				}
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+var integers = map[string]bool{
+	"int": true, "int8": true, "int16": true, "int32": true, "int64": true,
+	"uint": true, "uint8": true, "uint16": true, "uint32": true, "uint64": true,
+}
+
+// declaredNames are the names `file` declares outside function bodies: its top-level
+// functions, methods, types, variables and constants, and the names of
+// its declaredFields.
 func declaredNames(file *ast.File) []*ast.Ident {
 	var names []*ast.Ident
 	for _, decl := range file.Decls {
@@ -135,7 +182,41 @@ func declaredNames(file *ast.File) []*ast.Ident {
 			}
 		}
 	}
+	for _, field := range declaredFields(file) {
+		names = append(names, field.Names...)
+	}
 	return names
+}
+
+// declaredFields are the struct fields, parameters and results `file` declares outside
+// function bodies and top-level values. Receivers and locals keep Go's short names, so
+// they are left out.
+func declaredFields(file *ast.File) []*ast.Field {
+	var fields []*ast.Field
+	collect := func(n ast.Node) bool {
+		if f, ok := n.(*ast.Field); ok {
+			fields = append(fields, f)
+		}
+		return true
+	}
+	for _, decl := range file.Decls {
+		switch d := decl.(type) {
+		case *ast.FuncDecl:
+			ast.Inspect(d.Type, collect)
+		case *ast.GenDecl:
+			for _, spec := range d.Specs {
+				switch s := spec.(type) {
+				case *ast.TypeSpec:
+					ast.Inspect(s.Type, collect)
+				case *ast.ValueSpec:
+					if s.Type != nil {
+						ast.Inspect(s.Type, collect)
+					}
+				}
+			}
+		}
+	}
+	return fields
 }
 
 // splitName is a Go `name` as words: TestAStockItem reads "Test A Stock Item".

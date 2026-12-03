@@ -177,8 +177,8 @@ const (
 // Miss is a soft rule a Plan breaks, and where. For the Targets' rules: the Target, and
 // its average over the planned days as Value, or how far the day On is off it in percent,
 // Under it or over, Floor when only at least that. Back to back: Name eaten on Days.
-// Unused: Count Portions of Name carried into the Cycle left without a Slot in Location,
-// of the Held there.
+// Unused: UnusedCount Portions of Name carried into the Cycle left without a Slot in
+// Location, of the Held there.
 type Miss struct {
 	Rule         Rule
 	Target       TargetKind
@@ -187,8 +187,10 @@ type Miss struct {
 	On           time.Time
 	Name         string
 	Location     StorageLocation
-	Count, Held  int
-	Days         []time.Time
+	// plan_proposal.misses stores it under its old name, Count.
+	UnusedCount int `json:"Count"`
+	Held        int
+	Days        []time.Time
 }
 
 // Describe is `m` as the planner reads it, against `t`: the page says it in Messages,
@@ -219,7 +221,7 @@ func (m Miss) Describe(t Targets) string {
 		}
 		return fmt.Sprintf("%s eaten back to back, %s", m.Name, strings.Join(days, " and "))
 	}
-	return fmt.Sprintf("%s: %d of %d left unused, in the %s", m.Name, m.Count, m.Held, m.Location)
+	return fmt.Sprintf("%s: %d of %d left unused, in the %s", m.Name, m.UnusedCount, m.Held, m.Location)
 }
 
 // PlannerDayLayout is how the planner is told a day, as Slot.String tells it.
@@ -330,7 +332,7 @@ func (p Plan) SoftMisses(held []PortionLot, kept Plan) []Miss {
 			}
 		}
 		if left > 0 {
-			unused = append(unused, Miss{Rule: RuleUnusedPortion, Name: lot.Name, Location: lot.Location, Count: left, Held: lot.Count()})
+			unused = append(unused, Miss{Rule: RuleUnusedPortion, Name: lot.Name, Location: lot.Location, UnusedCount: left, Held: lot.Count()})
 		}
 	}
 	return append(ms, unused...)
