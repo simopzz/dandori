@@ -12,7 +12,7 @@ import (
 
 // afterFriday is a Cycle whose Delivery comes on Friday 6 November between 9 and 10 pm,
 // after friday's dinner, ending on Sunday 8: its first Slot is Saturday's breakfast.
-var afterFriday = apptest.Cycle{Delivery: "11/06/2026", From: "9pm", To: "10pm", Ends: "11/08/2026"}
+var afterFriday = apptest.CycleFormValues{DeliveryOn: "11/06/2026", DeliveryFrom: "9pm", DeliveryTo: "10pm", Ends: "11/08/2026"}
 
 // Planning the upcoming Cycle, the planner is told what the kitchen will hold at its
 // first Slot: what it holds now, less what the current Plan's Prep Sessions use up and

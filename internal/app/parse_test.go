@@ -602,7 +602,7 @@ func demoKitchen(t *testing.T, language string) *apptest.Scenario {
 func TestTheDemoLLMReadsAnyPasteIntoARecipeDraft(t *testing.T) {
 	s := demoKitchen(t, "English")
 	s.Open("/ingredients")
-	s.AddsIngredient(apptest.Ingredient{Name: "Olive oil", Unit: "g", Usual: "pantry", Kcal: "900", Protein: "0", Carbs: "0", Fat: "100"})
+	s.AddsIngredient(apptest.IngredientFormValues{Name: "Olive oil", Unit: "g", UsualLocation: "pantry", Kcal: "900", Protein: "0", Carbs: "0", Fat: "100"})
 
 	s.PastesRecipe("  Nonna's ragù\nSlow-cooked for hours.")
 	s.Sees("Started a demo model")

@@ -79,7 +79,7 @@ func TestTodayFollowsTheProfilesTimesOfDay(t *testing.T) {
 	s.SignsIn("ada@example.com")
 	s.ChoosesLanguage("English")
 	s.Open("/profile")
-	s.SavesTimesOfDay(apptest.TimesOfDay{Breakfast: "07:30", Lunch: "12:30", Snack: "16:00", Dinner: "19:30"})
+	s.SavesSlotTimes(apptest.SlotTimesFormValues{Breakfast: "07:30", Lunch: "12:30", Snack: "16:00", Dinner: "19:30"})
 
 	s.At("Mon 08:00")
 	s.Open("/")
@@ -128,7 +128,7 @@ func TestTodaySaysToOpenTheNextCycleFromThreeDaysBeforeItsEnd(t *testing.T) {
 	s.Open("/")
 	s.Follows("Open the next Cycle")
 	s.IsAt("/plan/open")
-	s.OpensCycle(apptest.Cycle{Delivery: "11/15/2026", From: "6pm", To: "8pm"})
+	s.OpensCycle(apptest.CycleFormValues{DeliveryOn: "11/15/2026", DeliveryFrom: "6pm", DeliveryTo: "8pm"})
 	s.IsConfirmed("Cycle opened.")
 	s.Open("/")
 	s.DoesNotSee("Open the next Cycle")

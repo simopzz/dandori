@@ -12,15 +12,15 @@ import (
 
 // defaultTimes are a new User's times of day; savedTimes are the ones the tests save.
 var (
-	defaultTimes = apptest.TimesOfDay{Breakfast: "8:00 am", Lunch: "1:00 pm", Snack: "5:00 pm", Dinner: "8:00 pm"}
-	savedTimes   = apptest.TimesOfDay{Breakfast: "7:30 am", Lunch: "12:30 pm", Snack: "4:00 pm", Dinner: "7:30 pm"}
+	defaultTimes = apptest.SlotTimesFormValues{Breakfast: "8:00 am", Lunch: "1:00 pm", Snack: "5:00 pm", Dinner: "8:00 pm"}
+	savedTimes   = apptest.SlotTimesFormValues{Breakfast: "7:30 am", Lunch: "12:30 pm", Snack: "4:00 pm", Dinner: "7:30 pm"}
 )
 
-// timesOnForm are the times of day the times-of-day form on `page` holds.
-func timesOnForm(t *testing.T, page string) apptest.TimesOfDay {
+// timesOnForm are the times of day the Slot times form on `page` holds.
+func timesOnForm(t *testing.T, page string) apptest.SlotTimesFormValues {
 	t.Helper()
 	f := apptest.Form(t, page, "profile-times")
-	return apptest.TimesOfDay{Breakfast: f.Get("breakfast"), Lunch: f.Get("lunch"), Snack: f.Get("snack"), Dinner: f.Get("dinner")}
+	return apptest.SlotTimesFormValues{Breakfast: f.Get("breakfast"), Lunch: f.Get("lunch"), Snack: f.Get("snack"), Dinner: f.Get("dinner")}
 }
 
 // A new User's Profile shows the default times of day, as their Language writes them.
@@ -36,7 +36,7 @@ func TestANewUserHasTheDefaultTimesOfDay(t *testing.T) {
 // and Today's next Slot follows them.
 func TestTimesOfDayAreSavedAndTodayFollowsThem(t *testing.T) {
 	s := profileOf(t, "ada@example.com")
-	s.SavesTimesOfDay(apptest.TimesOfDay{Breakfast: "07:30", Lunch: "12.30", Snack: "4pm", Dinner: "1930"})
+	s.SavesSlotTimes(apptest.SlotTimesFormValues{Breakfast: "07:30", Lunch: "12.30", Snack: "4pm", Dinner: "1930"})
 	s.IsAt("/profile")
 	s.IsConfirmed("Profile saved.")
 	if got := timesOnForm(t, s.Page().Body); got != savedTimes {
@@ -61,20 +61,20 @@ func TestTimesOfDayAreSavedAndTodayFollowsThem(t *testing.T) {
 func TestATimeOfDayNotAfterTheOneBeforeIsRefusedOnItsField(t *testing.T) {
 	cases := []struct {
 		name   string
-		change func(*apptest.TimesOfDay)
+		change func(*apptest.SlotTimesFormValues)
 		shown  string
 	}{
-		{"lunch at breakfast's time", func(ts *apptest.TimesOfDay) { ts.Lunch = "7:30 am" }, "Lunch Must be after breakfast."},
-		{"dinner before snack", func(ts *apptest.TimesOfDay) { ts.Dinner = "3:00 pm" }, "Dinner Must be after snack."},
-		{"not a time", func(ts *apptest.TimesOfDay) { ts.Snack = "teatime" }, "Snack Type a time, like 1:00 pm or 13:00."},
-		{"missing", func(ts *apptest.TimesOfDay) { ts.Breakfast = "" }, "Breakfast Required."},
+		{"lunch at breakfast's time", func(ts *apptest.SlotTimesFormValues) { ts.Lunch = "7:30 am" }, "Lunch Must be after breakfast."},
+		{"dinner before snack", func(ts *apptest.SlotTimesFormValues) { ts.Dinner = "3:00 pm" }, "Dinner Must be after snack."},
+		{"not a time", func(ts *apptest.SlotTimesFormValues) { ts.Snack = "teatime" }, "Snack Type a time, like 1:00 pm or 13:00."},
+		{"missing", func(ts *apptest.SlotTimesFormValues) { ts.Breakfast = "" }, "Breakfast Required."},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			s := profileOf(t, "ada@example.com")
 			typed := savedTimes
 			c.change(&typed)
-			s.SavesTimesOfDay(typed)
+			s.SavesSlotTimes(typed)
 			if s.Page().StatusCode != http.StatusUnprocessableEntity {
 				t.Errorf("the refused times of day answered %d, want 422", s.Page().StatusCode)
 			}
@@ -129,8 +129,8 @@ func TestTheTimesOfDaySectionAnswersHTMXWithItself(t *testing.T) {
 
 // timesOfDay are times of day with lunch at `lunchAt` and dinner at `dinnerAt`, and
 // breakfast and the snack at their defaults.
-func timesOfDay(lunchAt, dinnerAt string) apptest.TimesOfDay {
-	return apptest.TimesOfDay{Breakfast: "8:00", Lunch: lunchAt, Snack: "17:00", Dinner: dinnerAt}
+func timesOfDay(lunchAt, dinnerAt string) apptest.SlotTimesFormValues {
+	return apptest.SlotTimesFormValues{Breakfast: "8:00", Lunch: lunchAt, Snack: "17:00", Dinner: dinnerAt}
 }
 
 // Lunch moved later on the day it happened keeps today's lunch where it was: the kitchen
@@ -147,7 +147,7 @@ func TestLunchMovedLaterAfterItHappenedStaysPassed(t *testing.T) {
 	s.Open("/kitchen")
 	s.Sees("rice 425 g")
 	s.Open("/profile")
-	s.SavesTimesOfDay(timesOfDay("13:30", "20:00"))
+	s.SavesSlotTimes(timesOfDay("13:30", "20:00"))
 
 	s.At("Fri 13:35")
 	s.Open("/kitchen")
@@ -172,7 +172,7 @@ func TestDinnerMovedLaterAfterTheThawStaysPassed(t *testing.T) {
 	s := kitchenWithFrozenRice(t)
 	s.At("Thu 20:05")
 	s.Open("/profile")
-	s.SavesTimesOfDay(timesOfDay("13:00", "21:00"))
+	s.SavesSlotTimes(timesOfDay("13:00", "21:00"))
 
 	s.At("Thu 21:05")
 	s.Open("/kitchen")

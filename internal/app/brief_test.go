@@ -35,14 +35,14 @@ func TestANewUsersPlanningBriefIsEmptyWithItsPlaceholder(t *testing.T) {
 // The Planning Brief is saved and shown back, and a blank one is saved empty.
 func TestThePlanningBriefIsSavedShownBackAndSavedEmpty(t *testing.T) {
 	s := profileOf(t, "ada@example.com")
-	s.SavesBrief("Low-care Recipes.\r\nFish twice a week.")
+	s.SavesPlanningBrief("Low-care Recipes.\r\nFish twice a week.")
 	s.IsAt("/profile")
 	s.IsConfirmed("Profile saved.")
 	if got, want := briefOnForm(t, s.Page().Body), "Low-care Recipes.\nFish twice a week."; got != want {
 		t.Errorf("the saved Planning Brief shows %q, want %q", got, want)
 	}
 
-	s.SavesBrief("  \r\n ")
+	s.SavesPlanningBrief("  \r\n ")
 	s.IsConfirmed("Profile saved.")
 	s.Open("/profile")
 	if got := briefOnForm(t, s.Page().Body); got != "" {
@@ -53,7 +53,7 @@ func TestThePlanningBriefIsSavedShownBackAndSavedEmpty(t *testing.T) {
 // The Planning Brief isn't a Food Term: writing one leaves the Language free to change.
 func TestAPlanningBriefLeavesTheLanguageFree(t *testing.T) {
 	s := profileOf(t, "ada@example.com")
-	s.SavesBrief("Fish twice a week.")
+	s.SavesPlanningBrief("Fish twice a week.")
 	s.ChangesLanguage("Italiano")
 	s.IsAt("/profile")
 	s.IsConfirmed("Profilo salvato.")

@@ -11,7 +11,7 @@ import (
 	"github.com/simopzz/dandori/internal/apptest"
 )
 
-var targets = apptest.Targets{Kcal: "2200", Protein: "130", Fibre: "30", Sugar: "50", Tolerance: "8"}
+var targets = apptest.TargetsFormValues{Kcal: "2200", Protein: "130", Fibre: "30", Sugar: "50", Tolerance: "8"}
 
 // profileOf signs up `email`, in English, on a Profile page, in an app started
 // with `opts`.
@@ -25,10 +25,10 @@ func profileOf(t *testing.T, email string, opts ...apptest.Option) *apptest.Scen
 }
 
 // shownTargets are the Targets the Targets form on `page` holds.
-func shownTargets(t *testing.T, page string) apptest.Targets {
+func shownTargets(t *testing.T, page string) apptest.TargetsFormValues {
 	t.Helper()
 	f := apptest.Form(t, page, "profile-targets")
-	return apptest.Targets{Kcal: f.Get("kcal"), Protein: f.Get("protein"), Fibre: f.Get("fibre"), Sugar: f.Get("sugar"), Tolerance: f.Get("tolerance")}
+	return apptest.TargetsFormValues{Kcal: f.Get("kcal"), Protein: f.Get("protein"), Fibre: f.Get("fibre"), Sugar: f.Get("sugar"), Tolerance: f.Get("tolerance")}
 }
 
 // A new User has no Targets, and the Profile says planning needs them, with the calorie
@@ -38,7 +38,7 @@ func TestANewUserHasNoTargets(t *testing.T) {
 	s.Sees("Targets")
 	s.Sees("Planning needs your Targets.")
 	s.Sees("Carbs and fat have no Target: they are shown, never aimed at.")
-	if got, want := shownTargets(t, s.Page().Body), (apptest.Targets{Tolerance: "5"}); got != want {
+	if got, want := shownTargets(t, s.Page().Body), (apptest.TargetsFormValues{Tolerance: "5"}); got != want {
 		t.Errorf("a new User's Targets are %+v, want %+v", got, want)
 	}
 }
@@ -71,17 +71,17 @@ func TestTargetsAreSavedAndShownBack(t *testing.T) {
 func TestEachRefusedTargetIsRefusedOnItsField(t *testing.T) {
 	cases := []struct {
 		name   string
-		change func(*apptest.Targets)
+		change func(*apptest.TargetsFormValues)
 		shown  string
 	}{
-		{"missing", func(ts *apptest.Targets) { ts.Kcal = "" }, "Calories (kcal a day) Required."},
-		{"zero", func(ts *apptest.Targets) { ts.Protein = "0" }, "Protein (g, at least) Must be above 0."},
-		{"negative", func(ts *apptest.Targets) { ts.Fibre = "-4" }, "Fibre (g, at least) Must be above 0."},
-		{"not whole", func(ts *apptest.Targets) { ts.Sugar = "12.5" }, "Sugar (g, at most) Type a whole number."},
-		{"too large", func(ts *apptest.Targets) { ts.Kcal = "10000" }, "Calories (kcal a day) Must be below 10000."},
-		{"tolerance missing", func(ts *apptest.Targets) { ts.Tolerance = "" }, "Tolerance (± %) Required."},
-		{"tolerance below", func(ts *apptest.Targets) { ts.Tolerance = "0" }, "Tolerance (± %) From 1 to 20."},
-		{"tolerance above", func(ts *apptest.Targets) { ts.Tolerance = "21" }, "Tolerance (± %) From 1 to 20."},
+		{"missing", func(ts *apptest.TargetsFormValues) { ts.Kcal = "" }, "Calories (kcal a day) Required."},
+		{"zero", func(ts *apptest.TargetsFormValues) { ts.Protein = "0" }, "Protein (g, at least) Must be above 0."},
+		{"negative", func(ts *apptest.TargetsFormValues) { ts.Fibre = "-4" }, "Fibre (g, at least) Must be above 0."},
+		{"not whole", func(ts *apptest.TargetsFormValues) { ts.Sugar = "12.5" }, "Sugar (g, at most) Type a whole number."},
+		{"too large", func(ts *apptest.TargetsFormValues) { ts.Kcal = "10000" }, "Calories (kcal a day) Must be below 10000."},
+		{"tolerance missing", func(ts *apptest.TargetsFormValues) { ts.Tolerance = "" }, "Tolerance (± %) Required."},
+		{"tolerance below", func(ts *apptest.TargetsFormValues) { ts.Tolerance = "0" }, "Tolerance (± %) From 1 to 20."},
+		{"tolerance above", func(ts *apptest.TargetsFormValues) { ts.Tolerance = "21" }, "Tolerance (± %) From 1 to 20."},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -153,7 +153,7 @@ func TestEachUserHasTheirOwnTargets(t *testing.T) {
 	s.ChoosesLanguage("English")
 	s.Open("/profile")
 	s.Sees("Planning needs your Targets.")
-	if got, want := shownTargets(t, s.Page().Body), (apptest.Targets{Tolerance: "5"}); got != want {
+	if got, want := shownTargets(t, s.Page().Body), (apptest.TargetsFormValues{Tolerance: "5"}); got != want {
 		t.Errorf("another User's Targets are %+v, want %+v", got, want)
 	}
 

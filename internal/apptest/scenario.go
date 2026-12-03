@@ -216,18 +216,18 @@ func (s *Scenario) record(step string) {
 	s.timeline = append(s.timeline, s.Clock.Now().Format(stamp)+"  "+step)
 }
 
-// Ingredient is an Ingredient as the add form takes it, each value as typed: one left ""
-// is posted blank.
-type Ingredient struct {
-	Name, Unit, Usual                       string
+// IngredientFormValues are an Ingredient's values as the add form takes them, each as
+// typed: one left "" is posted blank.
+type IngredientFormValues struct {
+	Name, Unit, UsualLocation               string
 	Kcal, Protein, Carbs, Fat, Fibre, Sugar string
 	UseFromFrozen, Staple                   bool
 }
 
 // Fill sets `f`, the add form, to `ing`.
-func (ing Ingredient) Fill(f FormData) {
+func (ing IngredientFormValues) Fill(f FormData) {
 	for field, v := range map[string]string{
-		"name": ing.Name, "unit": ing.Unit, "usual": ing.Usual,
+		"name": ing.Name, "unit": ing.Unit, "usual": ing.UsualLocation,
 		"kcal": ing.Kcal, "protein": ing.Protein, "carbs": ing.Carbs, "fat": ing.Fat,
 		"fibre": ing.Fibre, "sugar": ing.Sugar,
 	} {
@@ -245,7 +245,7 @@ func (ing Ingredient) Fill(f FormData) {
 
 // AddsIngredient adds `ing` with the add form on the page open, or else on the add page
 // the Ingredients page's + goes to, posted as a browser without htmx.
-func (s *Scenario) AddsIngredient(ing Ingredient) {
+func (s *Scenario) AddsIngredient(ing IngredientFormValues) {
 	s.t.Helper()
 	if !strings.Contains(s.page.Body, `id="ingredient-add"`) {
 		s.Open("/ingredients/new")
@@ -256,13 +256,14 @@ func (s *Scenario) AddsIngredient(ing Ingredient) {
 	s.record(fmt.Sprintf("adds the Ingredient %q: %d %s", ing.Name, s.page.StatusCode, s.page.Path))
 }
 
-// Portions are what the Add Portions form is filled with: a blank field stays blank.
-type Portions struct {
+// PortionLotFormValues are a Portion Lot's values as the Add Portions form takes them: a
+// blank field stays blank.
+type PortionLotFormValues struct {
 	Name, HowMany, Location, Kcal, Protein, Carbs, Fat, Fibre, Sugar, Note string
 }
 
 // AddsPortions adds `p` with the Add Portions page, posted as a browser without htmx.
-func (s *Scenario) AddsPortions(p Portions) {
+func (s *Scenario) AddsPortions(p PortionLotFormValues) {
 	s.t.Helper()
 	s.Open("/kitchen/portions")
 	form := Form(s.t, s.page.Body, "portions-form")
@@ -278,7 +279,7 @@ func (s *Scenario) AddsPortions(p Portions) {
 
 // EditsIngredient edits the Ingredient named `name` with its edit form on the page open,
 // setting every field to `ing`'s, posted as a browser without htmx.
-func (s *Scenario) EditsIngredient(name string, ing Ingredient) {
+func (s *Scenario) EditsIngredient(name string, ing IngredientFormValues) {
 	s.t.Helper()
 	form := EditForm(s.t, s.page.Body, name)
 	ing.Fill(form)
@@ -421,26 +422,26 @@ func (s *Scenario) CountsPortions(link, stated, note string) {
 	s.record(fmt.Sprintf("%s: %s: %d %s", link, stated, s.page.StatusCode, s.page.Path))
 }
 
-// RecipeRow is one Ingredient row of the Recipe form: its name and quantity, and, when
-// Confirmed says its fields were shown, the rest of a new Ingredient.
-type RecipeRow struct {
-	Ingredient
-	Quantity  string
-	Confirmed bool
+// RecipeIngredientFormValues are one Ingredient row of the Recipe form: its name and
+// quantity, and, when ConfirmsNewIngredient, the rest of a new Ingredient.
+type RecipeIngredientFormValues struct {
+	IngredientFormValues
+	Quantity              string
+	ConfirmsNewIngredient bool
 }
 
-// Recipe is a Recipe as the Recipe form takes it, each value as typed, and the kinds of
-// Slot and of appliance ticked by code.
-type Recipe struct {
-	Name, Portions, Active, Total string
-	Slots, Appliances, Steps      []string
-	Ingredients                   []RecipeRow
+// RecipeFormValues are a Recipe's values as the Recipe form takes them, each as typed,
+// and the kinds of Slot and of appliance ticked by code.
+type RecipeFormValues struct {
+	Name, PortionsAsWritten, ActiveMinutes, TotalMinutes string
+	Slots, Appliances, Steps                             []string
+	Ingredients                                          []RecipeIngredientFormValues
 }
 
 // Fill sets `f`, the Recipe form, to `r`.
-func (r Recipe) Fill(f FormData) {
+func (r RecipeFormValues) Fill(f FormData) {
 	for field, v := range map[string]string{
-		"name": r.Name, "portions": r.Portions, "active": r.Active, "total": r.Total,
+		"name": r.Name, "portions": r.PortionsAsWritten, "active": r.ActiveMinutes, "total": r.TotalMinutes,
 	} {
 		f.Values.Set(field, v)
 	}
@@ -454,12 +455,12 @@ func (r Recipe) Fill(f FormData) {
 		set := func(field, v string) { f.Values.Set(fmt.Sprintf("ing_%s_%d", field, i), v) }
 		set("name", row.Name)
 		set("quantity", row.Quantity)
-		if !row.Confirmed {
+		if !row.ConfirmsNewIngredient {
 			continue
 		}
 		set("new", "true")
 		for field, v := range map[string]string{
-			"unit": row.Unit, "usual": row.Usual, "kcal": row.Kcal, "protein": row.Protein,
+			"unit": row.Unit, "usual": row.UsualLocation, "kcal": row.Kcal, "protein": row.Protein,
 			"carbs": row.Carbs, "fat": row.Fat, "fibre": row.Fibre, "sugar": row.Sugar,
 		} {
 			set(field, v)
@@ -474,14 +475,14 @@ func (r Recipe) Fill(f FormData) {
 }
 
 // WritesRecipe writes `r` with the Recipe form, posted as a browser without htmx.
-func (s *Scenario) WritesRecipe(r Recipe) {
+func (s *Scenario) WritesRecipe(r RecipeFormValues) {
 	s.t.Helper()
 	s.Open("/recipes/new")
 	s.PostsRecipeForm(r)
 }
 
 // PostsRecipeForm posts the Recipe form on the page open, set to `r`.
-func (s *Scenario) PostsRecipeForm(r Recipe) {
+func (s *Scenario) PostsRecipeForm(r RecipeFormValues) {
 	s.t.Helper()
 	form := Form(s.t, s.page.Body, "recipe-form")
 	r.Fill(form)
@@ -524,13 +525,13 @@ func (s *Scenario) CancelsRun(form FormData) {
 	s.record(fmt.Sprintf("cancels the Run: %d %s", s.page.StatusCode, s.page.Path))
 }
 
-// Targets are Targets as the Profile's form takes them, each value as typed.
-type Targets struct {
+// TargetsFormValues are Targets as the Profile's form takes them, each value as typed.
+type TargetsFormValues struct {
 	Kcal, Protein, Fibre, Sugar, Tolerance string
 }
 
 // Fill sets `f`, the Targets form, to `targets`.
-func (targets Targets) Fill(f FormData) {
+func (targets TargetsFormValues) Fill(f FormData) {
 	for field, v := range map[string]string{
 		"kcal": targets.Kcal, "protein": targets.Protein, "fibre": targets.Fibre,
 		"sugar": targets.Sugar, "tolerance": targets.Tolerance,
@@ -541,7 +542,7 @@ func (targets Targets) Fill(f FormData) {
 
 // SavesTargets saves `targets` with the Targets form on the Profile open, posted as a
 // browser without htmx.
-func (s *Scenario) SavesTargets(targets Targets) {
+func (s *Scenario) SavesTargets(targets TargetsFormValues) {
 	s.t.Helper()
 	form := Form(s.t, s.page.Body, "profile-targets")
 	targets.Fill(form)
@@ -549,14 +550,14 @@ func (s *Scenario) SavesTargets(targets Targets) {
 	s.record(fmt.Sprintf("saves Targets %+v: %d %s", targets, s.page.StatusCode, s.page.Path))
 }
 
-// TimesOfDay are the times of day of breakfast, lunch, snack and dinner as the Profile's
-// form takes them, each as typed.
-type TimesOfDay struct {
+// SlotTimesFormValues are the Slot times of breakfast, lunch, snack and dinner as the
+// Profile's form takes them, each as typed.
+type SlotTimesFormValues struct {
 	Breakfast, Lunch, Snack, Dinner string
 }
 
-// Fill sets `f`, the times-of-day form, to `times`.
-func (times TimesOfDay) Fill(f FormData) {
+// Fill sets `f`, the Slot times form, to `times`.
+func (times SlotTimesFormValues) Fill(f FormData) {
 	for field, v := range map[string]string{
 		"breakfast": times.Breakfast, "lunch": times.Lunch, "snack": times.Snack, "dinner": times.Dinner,
 	} {
@@ -564,23 +565,24 @@ func (times TimesOfDay) Fill(f FormData) {
 	}
 }
 
-// SavesTimesOfDay saves `times` with the times-of-day form on the Profile open, posted as
-// a browser without htmx.
-func (s *Scenario) SavesTimesOfDay(times TimesOfDay) {
+// SavesSlotTimes saves `times` with the Slot times form on the Profile open, posted as a
+// browser without htmx.
+func (s *Scenario) SavesSlotTimes(times SlotTimesFormValues) {
 	s.t.Helper()
 	form := Form(s.t, s.page.Body, "profile-times")
 	times.Fill(form)
 	s.page = s.PostForm(s.t, form.Action, form.Values)
-	s.record(fmt.Sprintf("saves times of day %+v: %d %s", times, s.page.StatusCode, s.page.Path))
+	s.record(fmt.Sprintf("saves Slot times %+v: %d %s", times, s.page.StatusCode, s.page.Path))
 }
 
-// MealOut is the Meal Out estimate as the Profile's form takes it, each value as typed.
-type MealOut struct {
+// MealOutEstimateFormValues are the Meal Out estimate's values as the Profile's form
+// takes them, each as typed.
+type MealOutEstimateFormValues struct {
 	Kcal, Protein, Carbs, Fat, Fibre, Sugar string
 }
 
 // Fill sets `f`, the Meal Out estimate's form, to `estimate`.
-func (estimate MealOut) Fill(f FormData) {
+func (estimate MealOutEstimateFormValues) Fill(f FormData) {
 	for field, v := range map[string]string{
 		"kcal": estimate.Kcal, "protein": estimate.Protein, "carbs": estimate.Carbs,
 		"fat": estimate.Fat, "fibre": estimate.Fibre, "sugar": estimate.Sugar,
@@ -589,9 +591,9 @@ func (estimate MealOut) Fill(f FormData) {
 	}
 }
 
-// SavesMealOut saves `estimate` with the Meal Out estimate's form on the Profile open,
-// posted as a browser without htmx.
-func (s *Scenario) SavesMealOut(estimate MealOut) {
+// SavesMealOutEstimate saves `estimate` with the Meal Out estimate's form on the Profile
+// open, posted as a browser without htmx.
+func (s *Scenario) SavesMealOutEstimate(estimate MealOutEstimateFormValues) {
 	s.t.Helper()
 	form := Form(s.t, s.page.Body, "profile-meal-out")
 	estimate.Fill(form)
@@ -624,9 +626,9 @@ func (s *Scenario) SavesAppliances(ticked []string, notes map[string]string) {
 	s.record(fmt.Sprintf("saves appliances %q with notes %q: %d %s", ticked, notes, s.page.StatusCode, s.page.Path))
 }
 
-// SavesBrief saves `brief`, as typed, as the Planning Brief with its form on the Profile
-// open, posted as a browser without htmx.
-func (s *Scenario) SavesBrief(brief string) {
+// SavesPlanningBrief saves `brief`, as typed, as the Planning Brief with its form on the
+// Profile open, posted as a browser without htmx.
+func (s *Scenario) SavesPlanningBrief(brief string) {
 	s.t.Helper()
 	form := Form(s.t, s.page.Body, "profile-brief")
 	form.Values.Set("brief", brief)
@@ -634,21 +636,22 @@ func (s *Scenario) SavesBrief(brief string) {
 	s.record(fmt.Sprintf("saves the Planning Brief %q: %d %s", brief, s.page.StatusCode, s.page.Path))
 }
 
-// Cycle is a Cycle as the form opening one takes it, each value as typed in English.
-type Cycle struct {
-	Delivery, From, To, Ends string
+// CycleFormValues are a Cycle's values as the form opening one takes them, each as typed
+// in English: its Delivery's date and window, and its last day.
+type CycleFormValues struct {
+	DeliveryOn, DeliveryFrom, DeliveryTo, Ends string
 }
 
 // Fill sets `f`, the form opening a Cycle, to `c`.
-func (c Cycle) Fill(f FormData) {
-	for field, v := range map[string]string{"delivery": c.Delivery, "from": c.From, "to": c.To, "ends": c.Ends} {
+func (c CycleFormValues) Fill(f FormData) {
+	for field, v := range map[string]string{"delivery": c.DeliveryOn, "from": c.DeliveryFrom, "to": c.DeliveryTo, "ends": c.Ends} {
 		f.Values.Set(field, v)
 	}
 }
 
 // OpensCycle opens `c` with the form on the page to open a Cycle, posted as a browser
 // without htmx.
-func (s *Scenario) OpensCycle(c Cycle) {
+func (s *Scenario) OpensCycle(c CycleFormValues) {
 	s.t.Helper()
 	s.Open("/plan/open")
 	form := Form(s.t, s.page.Body, "open-cycle")

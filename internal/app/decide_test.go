@@ -97,7 +97,7 @@ func TestASlotMovedLaterLetsItsPlanProposalBeApproved(t *testing.T) {
 
 	s.At("Thu 10:00")
 	s.Open("/profile")
-	s.SavesTimesOfDay(apptest.TimesOfDay{Breakfast: "9:00", Lunch: "13:00", Snack: "17:00", Dinner: "20:00"})
+	s.SavesSlotTimes(apptest.SlotTimesFormValues{Breakfast: "9:00", Lunch: "13:00", Snack: "17:00", Dinner: "20:00"})
 	s.At("Fri 08:30")
 	s.Open("/plan")
 	s.Submits("approve")

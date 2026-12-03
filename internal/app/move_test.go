@@ -246,7 +246,7 @@ func TestMovesInItalian(t *testing.T) {
 	s.SignsIn("ada@example.com")
 	s.ChoosesLanguage("Italiano")
 	s.Open("/ingredients")
-	s.AddsIngredient(apptest.Ingredient{Name: "uovo", Unit: "piece", Usual: "fridge", Kcal: "70", Protein: "6", Carbs: "0", Fat: "5"})
+	s.AddsIngredient(apptest.IngredientFormValues{Name: "uovo", Unit: "piece", UsualLocation: "fridge", Kcal: "70", Protein: "6", Carbs: "0", Fat: "5"})
 	s.Counts("uovo", "", "6", "")
 
 	s.Moves("Sposta uovo in frigo", "2", "freezer", "")

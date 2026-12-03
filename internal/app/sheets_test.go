@@ -187,9 +187,9 @@ func TestBrowserTabStaysInAnOpenSheet(t *testing.T) {
 // On a phone, scrolling over an open sheet taller than the screen scrolls the sheet to
 // its end and leaves the page behind it where it was.
 func TestBrowserScrollingAnOpenSheetLeavesThePageStill(t *testing.T) {
-	var ings []apptest.Ingredient
+	var ings []apptest.IngredientFormValues
 	for _, name := range []string{"rice", "oats", "lentils", "flour", "sugar", "butter", "milk", "apples", "carrots", "onions", "garlic", "tomatoes", "chickpeas", "honey"} {
-		ings = append(ings, apptest.Ingredient{Name: name, Unit: "g", Usual: "pantry", Kcal: "100", Protein: "1", Carbs: "1", Fat: "1"})
+		ings = append(ings, apptest.IngredientFormValues{Name: name, Unit: "g", UsualLocation: "pantry", Kcal: "100", Protein: "1", Carbs: "1", Fat: "1"})
 	}
 	s := kitchenWith(t, ings...)
 	for _, ing := range ings {

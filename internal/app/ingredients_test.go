@@ -13,8 +13,8 @@ import (
 )
 
 // egg is an Ingredient whose fibre and sugar the User couldn't find.
-var egg = apptest.Ingredient{
-	Name: "egg", Unit: "piece", Usual: "fridge", Kcal: "70", Protein: "6.3", Carbs: "0.4", Fat: "4.8",
+var egg = apptest.IngredientFormValues{
+	Name: "egg", Unit: "piece", UsualLocation: "fridge", Kcal: "70", Protein: "6.3", Carbs: "0.4", Fat: "4.8",
 }
 
 // An Ingredient is added with its unit, its nutritional values per that unit and its
@@ -34,12 +34,12 @@ func TestAddingIngredients(t *testing.T) {
 	s.Sees("egg Fridge per piece: 70 kcal protein 6.3 g carbs 0.4 g fat 4.8 g fibre – unknown sugar – unknown")
 	s.DoesNotSee("No Ingredients yet.")
 
-	s.AddsIngredient(apptest.Ingredient{
-		Name: "Rolled oats", Unit: "g", Usual: "pantry", Kcal: "372", Protein: "13.5", Carbs: "58.7", Fat: "7",
+	s.AddsIngredient(apptest.IngredientFormValues{
+		Name: "Rolled oats", Unit: "g", UsualLocation: "pantry", Kcal: "372", Protein: "13.5", Carbs: "58.7", Fat: "7",
 		Fibre: "10.1", Sugar: "0",
 	})
-	s.AddsIngredient(apptest.Ingredient{
-		Name: "olive oil", Unit: "ml", Usual: "pantry", Kcal: "824", Protein: "0", Carbs: "0", Fat: "91.6", Staple: true,
+	s.AddsIngredient(apptest.IngredientFormValues{
+		Name: "olive oil", Unit: "ml", UsualLocation: "pantry", Kcal: "824", Protein: "0", Carbs: "0", Fat: "91.6", Staple: true,
 	})
 	s.IsConfirmed("Added olive oil.")
 	s.Sees("egg Fridge per piece: 70 kcal")
@@ -79,7 +79,7 @@ func TestAnIngredientNeedsItsFourNutritionalValues(t *testing.T) {
 	s.ChoosesLanguage("English")
 	s.Open("/ingredients")
 
-	s.AddsIngredient(apptest.Ingredient{Name: "egg", Kcal: "70", Protein: "-1", Carbs: "0.45", Fibre: "lots"})
+	s.AddsIngredient(apptest.IngredientFormValues{Name: "egg", Kcal: "70", Protein: "-1", Carbs: "0.45", Fibre: "lots"})
 	s.IsRefused()
 	s.Sees("Choose g, ml or piece.")
 	s.Sees("Choose where it is usually kept.")
@@ -94,7 +94,7 @@ func TestAnIngredientNeedsItsFourNutritionalValues(t *testing.T) {
 	s.Open("/ingredients")
 	s.Sees("No Ingredients yet.")
 
-	s.AddsIngredient(apptest.Ingredient{Unit: "g", Usual: "pantry", Kcal: "1", Protein: "1", Carbs: "1", Fat: "1"})
+	s.AddsIngredient(apptest.IngredientFormValues{Unit: "g", UsualLocation: "pantry", Kcal: "1", Protein: "1", Carbs: "1", Fat: "1"})
 	s.IsRefused()
 	s.Sees("Give it a name.")
 }
@@ -107,7 +107,7 @@ func TestUseFromFrozenIsSeparateFromUsualStorageLocation(t *testing.T) {
 	s.ChoosesLanguage("English")
 	s.Open("/ingredients")
 
-	peas := apptest.Ingredient{Name: "frozen peas", Unit: "g", Usual: "freezer", UseFromFrozen: true, Kcal: "80", Protein: "5", Carbs: "14", Fat: "1"}
+	peas := apptest.IngredientFormValues{Name: "frozen peas", Unit: "g", UsualLocation: "freezer", UseFromFrozen: true, Kcal: "80", Protein: "5", Carbs: "14", Fat: "1"}
 	s.AddsIngredient(peas)
 	s.IsConfirmed("Added frozen peas.")
 	assertUse := func(name string, want int) {
@@ -127,7 +127,7 @@ func TestUseFromFrozenIsSeparateFromUsualStorageLocation(t *testing.T) {
 	assertUse("whole chicken", 0)
 
 	fresh := peas
-	fresh.Name, fresh.Usual, fresh.UseFromFrozen = "chicken breast", "fridge", false
+	fresh.Name, fresh.UsualLocation, fresh.UseFromFrozen = "chicken breast", "fridge", false
 	s.AddsIngredient(fresh)
 	s.IsConfirmed("Added chicken breast.")
 	assertUse("chicken breast", -1)
@@ -173,19 +173,19 @@ func TestIngredientsInItalian(t *testing.T) {
 	s.SignsIn("ada@example.com")
 	s.ChoosesLanguage("Italiano")
 	s.Open("/ingredients")
-	s.AddsIngredient(apptest.Ingredient{
-		Name: "uovo", Unit: "piece", Usual: "fridge", Kcal: "70", Protein: "6,3", Carbs: "0.4", Fat: "4.8",
+	s.AddsIngredient(apptest.IngredientFormValues{
+		Name: "uovo", Unit: "piece", UsualLocation: "fridge", Kcal: "70", Protein: "6,3", Carbs: "0.4", Fat: "4.8",
 	})
 	s.IsConfirmed("Aggiunto: uovo.")
 	s.Sees("uovo Frigo per pezzo: 70 kcal proteine 6,3 g carboidrati 0,4 g grassi 4,8 g fibre – non noto zuccheri – non noto")
 
-	s.AddsIngredient(apptest.Ingredient{
-		Name: "Uovo grande", Unit: "piece", Usual: "fridge", Kcal: "70", Protein: "6", Carbs: "0", Fat: "5",
+	s.AddsIngredient(apptest.IngredientFormValues{
+		Name: "Uovo grande", Unit: "piece", UsualLocation: "fridge", Kcal: "70", Protein: "6", Carbs: "0", Fat: "5",
 	})
 	s.IsRefused()
 	s.Sees("Hai già uovo: un cibo è un solo Ingrediente.")
 
-	peach := apptest.Ingredient{Unit: "g", Usual: "fridge", Kcal: "39", Protein: "0.9", Carbs: "9.5", Fat: "0.3"}
+	peach := apptest.IngredientFormValues{Unit: "g", UsualLocation: "fridge", Kcal: "39", Protein: "0.9", Carbs: "9.5", Fat: "0.3"}
 	peach.Name = "pesca"
 	s.AddsIngredient(peach)
 	fish := peach
@@ -408,7 +408,7 @@ func TestSearchingIngredientsBySpelling(t *testing.T) {
 	s.ChoosesLanguage("Italiano")
 	s.Open("/ingredients")
 	for _, name := range []string{"polenta", "petto di pollo", "uovo"} {
-		s.AddsIngredient(apptest.Ingredient{Name: name, Unit: "g", Usual: "fridge", Kcal: "100", Protein: "1", Carbs: "1", Fat: "1"})
+		s.AddsIngredient(apptest.IngredientFormValues{Name: name, Unit: "g", UsualLocation: "fridge", Kcal: "100", Protein: "1", Carbs: "1", Fat: "1"})
 	}
 
 	s.SearchesIngredients("polo")
@@ -442,23 +442,23 @@ func TestSearchingIngredientsBySpelling(t *testing.T) {
 // An Ingredient is edited in place: its name, its nutritional values, fibre and sugar
 // becoming unknown, and its usual Storage Location, at any time.
 func TestEditingAnIngredient(t *testing.T) {
-	s := kitchenWith(t, apptest.Ingredient{
-		Name: "Rolled oats", Unit: "g", Usual: "pantry", Kcal: "372", Protein: "13.5", Carbs: "58.7", Fat: "7",
+	s := kitchenWith(t, apptest.IngredientFormValues{
+		Name: "Rolled oats", Unit: "g", UsualLocation: "pantry", Kcal: "372", Protein: "13.5", Carbs: "58.7", Fat: "7",
 		Fibre: "10.1", Sugar: "0",
 	})
 	if got := apptest.EditForm(t, s.Page().Body, "Rolled oats"); got.Get("kcal") != "372" || got.Get("fibre") != "10.1" || got.Get("unit") != "g" {
 		t.Errorf("the edit form of Rolled oats holds kcal %q, fibre %q, unit %q; want its values", got.Get("kcal"), got.Get("fibre"), got.Get("unit"))
 	}
 
-	s.EditsIngredient("Rolled oats", apptest.Ingredient{
-		Name: "oat flakes", Unit: "g", Usual: "fridge", Kcal: "370", Protein: "13", Carbs: "59", Fat: "7",
+	s.EditsIngredient("Rolled oats", apptest.IngredientFormValues{
+		Name: "oat flakes", Unit: "g", UsualLocation: "fridge", Kcal: "370", Protein: "13", Carbs: "59", Fat: "7",
 	})
 	s.IsAt("/ingredients")
 	s.IsConfirmed("Saved oat flakes.")
 	s.Sees("oat flakes Fridge per 100 g: 370 kcal protein 13 g carbs 59 g fat 7 g fibre – unknown sugar – unknown")
 	s.DoesNotSee("Rolled oats")
 
-	s.EditsIngredient("oat flakes", apptest.Ingredient{Name: "Oat Flakes", Unit: "g", Usual: "fridge", Kcal: "", Protein: "13", Carbs: "59", Fat: "7"})
+	s.EditsIngredient("oat flakes", apptest.IngredientFormValues{Name: "Oat Flakes", Unit: "g", UsualLocation: "fridge", Kcal: "", Protein: "13", Carbs: "59", Fat: "7"})
 	s.IsRefused()
 	s.Sees("Required.")
 	if got := apptest.EditForm(t, s.Page().Body, "Oat Flakes"); got.Get("protein") != "13" {
@@ -544,7 +544,7 @@ func TestEditingAnIngredientLeavesTheKitchenAsItWas(t *testing.T) {
 	s.Counts("rice", "", "700", "")
 	s.Open("/ingredients")
 	brown := rice
-	brown.Name, brown.Kcal, brown.Fibre, brown.Usual = "brown rice", "362", "3.4", "fridge"
+	brown.Name, brown.Kcal, brown.Fibre, brown.UsualLocation = "brown rice", "362", "3.4", "fridge"
 	s.EditsIngredient("rice", brown)
 	s.IsConfirmed("Saved brown rice.")
 
@@ -607,7 +607,7 @@ func TestDeletingAnIngredientAnApprovedPlansFreezerSplitUsesIsRefused(t *testing
 }
 
 // withUnit is `ing` counted in `unit`.
-func withUnit(ing apptest.Ingredient, unit string) apptest.Ingredient {
+func withUnit(ing apptest.IngredientFormValues, unit string) apptest.IngredientFormValues {
 	ing.Unit = unit
 	return ing
 }
@@ -739,7 +739,7 @@ func TestTheUnitOfAnIngredientAPlanUsesIsFixedInItalian(t *testing.T) {
 	s.ChangesLanguage("Italiano")
 	stockKitchen(s)
 	scriptsPlanProposal(t, s, fridayDraftPlan, "Riso per venerdì.")
-	s.OpensCycle(apptest.Cycle{Delivery: "05/11/2026", From: "18:00", To: "20:00", Ends: "06/11/2026"}) // friday, as Italian is written
+	s.OpensCycle(apptest.CycleFormValues{DeliveryOn: "05/11/2026", DeliveryFrom: "18:00", DeliveryTo: "20:00", Ends: "06/11/2026"}) // friday, as Italian is written
 	s.PlansCycle()
 	s.Settle()
 
@@ -1137,8 +1137,8 @@ func TestBrowserFieldInfoHoverDismissAndCheckboxAlignment(t *testing.T) {
 // confirmed; the unit changed while nothing refers to the Ingredient; fibre and sugar
 // made unknown; and the Kitchen page holding what it held.
 func TestTheIngredientsSheetRefusesAndConfirmsEditsInPlace(t *testing.T) {
-	s := kitchenWith(t, egg, apptest.Ingredient{
-		Name: "rice", Unit: "g", Usual: "pantry", Kcal: "350", Protein: "7", Carbs: "78", Fat: "0.6", Fibre: "1.3", Sugar: "0.1",
+	s := kitchenWith(t, egg, apptest.IngredientFormValues{
+		Name: "rice", Unit: "g", UsualLocation: "pantry", Kcal: "350", Protein: "7", Carbs: "78", Fat: "0.6", Fibre: "1.3", Sugar: "0.1",
 	})
 	post := func(what, name string, set map[string]string, status int) apptest.Response {
 		t.Helper()

@@ -36,7 +36,7 @@ func countMovements(t *testing.T, s *apptest.Scenario, cause domain.Cause) int {
 func TestOpeningAPageBringsThePlanUpToNow(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	s.Open("/profile")
-	s.SavesTimesOfDay(apptest.TimesOfDay{Breakfast: "8:00", Lunch: "13:02", Snack: "17:00", Dinner: "20:00"})
+	s.SavesSlotTimes(apptest.SlotTimesFormValues{Breakfast: "8:00", Lunch: "13:02", Snack: "17:00", Dinner: "20:00"})
 	approvesFriday(t, s)
 
 	s.At("Fri 13:03") // the beat, at 13:00, came before lunch
@@ -110,7 +110,7 @@ func TestAPrepSessionAfterACountThatRacedTheBeat(t *testing.T) {
 
 // weekend is a Cycle whose Delivery comes on Thursday 5 November between 6 and 8 pm and
 // that ends on Sunday 8: its Slots are Friday's, Saturday's and Sunday's.
-var weekend = apptest.Cycle{Delivery: "11/05/2026", From: "6pm", To: "8pm", Ends: "11/08/2026"}
+var weekend = apptest.CycleFormValues{DeliveryOn: "11/05/2026", DeliveryFrom: "6pm", DeliveryTo: "8pm", Ends: "11/08/2026"}
 
 // weekendDraftPlan is a draft Plan of weekend, read from the prompt of `req`: a Rice bowl
 // prepared at Friday's dinner for three Portions, eaten then and at Sunday's lunch, with

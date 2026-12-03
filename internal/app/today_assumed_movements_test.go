@@ -54,7 +54,7 @@ func TestTodayListsEveryDayAssumedWhileAway(t *testing.T) {
 	approvesPlanProposal(t, s, func(t *testing.T, req agent.Request) map[string]any {
 		return map[string]any{"prep_sessions": yogurtSetOut(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-06", "2026-11-07", "2026-11-08"})}
 	}, func() {
-		s.OpensCycle(apptest.Cycle{Delivery: "11/05/2026", From: "6pm", To: "8pm", Ends: "11/08/2026"})
+		s.OpensCycle(apptest.CycleFormValues{DeliveryOn: "11/05/2026", DeliveryFrom: "6pm", DeliveryTo: "8pm", Ends: "11/08/2026"})
 		s.PlansCycle()
 	})
 

@@ -14,44 +14,44 @@ import (
 // and snacks. Rice doesn't know its fibre or sugar, so days with it know them only as
 // "at least".
 var (
-	oats        = apptest.Ingredient{Name: "oats", Unit: "g", Usual: "pantry", Kcal: "380", Protein: "13", Carbs: "60", Fat: "7", Fibre: "10", Sugar: "1"}
-	greekYogurt = apptest.Ingredient{Name: "greek yogurt", Unit: "g", Usual: "fridge", Kcal: "97", Protein: "9", Carbs: "4", Fat: "5", Fibre: "0", Sugar: "4"}
-	apple       = apptest.Ingredient{Name: "apple", Unit: "piece", Usual: "pantry", Kcal: "80", Protein: "0.4", Carbs: "21", Fat: "0.3", Fibre: "4", Sugar: "16"}
-	chicken     = apptest.Ingredient{Name: "chicken breast", Unit: "g", Usual: "fridge", Kcal: "120", Protein: "23", Carbs: "0", Fat: "2.6", Fibre: "0", Sugar: "0"}
-	courgette   = apptest.Ingredient{Name: "courgette", Unit: "g", Usual: "fridge", Kcal: "17", Protein: "1.2", Carbs: "3", Fat: "0.3", Fibre: "1", Sugar: "2.5"}
-	oil         = apptest.Ingredient{Name: "olive oil", Unit: "ml", Usual: "pantry", Kcal: "820", Protein: "0", Carbs: "0", Fat: "91", Fibre: "0", Sugar: "0"}
-	lentils     = apptest.Ingredient{Name: "red lentils", Unit: "g", Usual: "pantry", Kcal: "330", Protein: "24", Carbs: "50", Fat: "1.5", Fibre: "11", Sugar: "2"}
-	passata     = apptest.Ingredient{Name: "passata", Unit: "g", Usual: "pantry", Kcal: "30", Protein: "1.3", Carbs: "5", Fat: "0.2", Fibre: "1.5", Sugar: "4"}
-	pasta       = apptest.Ingredient{Name: "pasta", Unit: "g", Usual: "pantry", Kcal: "355", Protein: "12", Carbs: "72", Fat: "1.5", Fibre: "3", Sugar: "3"}
-	chickpeas   = apptest.Ingredient{Name: "chickpeas", Unit: "g", Usual: "pantry", Kcal: "120", Protein: "7", Carbs: "16", Fat: "2.5", Fibre: "6", Sugar: "0.5"}
+	oats        = apptest.IngredientFormValues{Name: "oats", Unit: "g", UsualLocation: "pantry", Kcal: "380", Protein: "13", Carbs: "60", Fat: "7", Fibre: "10", Sugar: "1"}
+	greekYogurt = apptest.IngredientFormValues{Name: "greek yogurt", Unit: "g", UsualLocation: "fridge", Kcal: "97", Protein: "9", Carbs: "4", Fat: "5", Fibre: "0", Sugar: "4"}
+	apple       = apptest.IngredientFormValues{Name: "apple", Unit: "piece", UsualLocation: "pantry", Kcal: "80", Protein: "0.4", Carbs: "21", Fat: "0.3", Fibre: "4", Sugar: "16"}
+	chicken     = apptest.IngredientFormValues{Name: "chicken breast", Unit: "g", UsualLocation: "fridge", Kcal: "120", Protein: "23", Carbs: "0", Fat: "2.6", Fibre: "0", Sugar: "0"}
+	courgette   = apptest.IngredientFormValues{Name: "courgette", Unit: "g", UsualLocation: "fridge", Kcal: "17", Protein: "1.2", Carbs: "3", Fat: "0.3", Fibre: "1", Sugar: "2.5"}
+	oil         = apptest.IngredientFormValues{Name: "olive oil", Unit: "ml", UsualLocation: "pantry", Kcal: "820", Protein: "0", Carbs: "0", Fat: "91", Fibre: "0", Sugar: "0"}
+	lentils     = apptest.IngredientFormValues{Name: "red lentils", Unit: "g", UsualLocation: "pantry", Kcal: "330", Protein: "24", Carbs: "50", Fat: "1.5", Fibre: "11", Sugar: "2"}
+	passata     = apptest.IngredientFormValues{Name: "passata", Unit: "g", UsualLocation: "pantry", Kcal: "30", Protein: "1.3", Carbs: "5", Fat: "0.2", Fibre: "1.5", Sugar: "4"}
+	pasta       = apptest.IngredientFormValues{Name: "pasta", Unit: "g", UsualLocation: "pantry", Kcal: "355", Protein: "12", Carbs: "72", Fat: "1.5", Fibre: "3", Sugar: "3"}
+	chickpeas   = apptest.IngredientFormValues{Name: "chickpeas", Unit: "g", UsualLocation: "pantry", Kcal: "120", Protein: "7", Carbs: "16", Fat: "2.5", Fibre: "6", Sugar: "0.5"}
 )
 
 // row is `quantity` of the Ingredient named `name`, as a Recipe's row.
-func row(name, quantity string) apptest.RecipeRow {
-	return apptest.RecipeRow{Ingredient: apptest.Ingredient{Name: name}, Quantity: quantity}
+func row(name, quantity string) apptest.RecipeIngredientFormValues {
+	return apptest.RecipeIngredientFormValues{IngredientFormValues: apptest.IngredientFormValues{Name: name}, Quantity: quantity}
 }
 
 // tenDayRecipes are the Recipe Library ten days are planned from.
-var tenDayRecipes = []apptest.Recipe{
-	{Name: "Porridge", Portions: "2", Active: "5", Total: "10", Appliances: []string{"hob"}, Slots: []string{"breakfast"},
-		Steps: []string{"Simmer the oats.", "Top with yogurt and apple."}, Ingredients: []apptest.RecipeRow{row("oats", "100"), row("greek yogurt", "300"), row("apple", "2")}},
-	{Name: "Chicken with rice", Portions: "4", Active: "15", Total: "35", Appliances: []string{"hob"}, Slots: []string{"lunch", "dinner"},
-		Steps: []string{"Cook the rice.", "Sear the chicken and courgette."}, Ingredients: []apptest.RecipeRow{row("chicken breast", "600"), row("rice", "320"), row("courgette", "600"), row("olive oil", "20")}},
-	{Name: "Lentil soup", Portions: "4", Active: "10", Total: "40", Appliances: []string{"hob"}, Slots: []string{"lunch", "dinner"},
-		Steps: []string{"Simmer everything until soft."}, Ingredients: []apptest.RecipeRow{row("red lentils", "300"), row("passata", "400"), row("courgette", "300"), row("olive oil", "20")}},
-	{Name: "Pasta with chickpeas", Portions: "4", Active: "10", Total: "20", Appliances: []string{"hob"}, Slots: []string{"lunch", "dinner"},
-		Steps: []string{"Boil the pasta.", "Warm the chickpeas in the passata."}, Ingredients: []apptest.RecipeRow{row("pasta", "360"), row("chickpeas", "400"), row("passata", "400"), row("olive oil", "20")}},
-	{Name: "Roasted chickpeas", Portions: "2", Active: "5", Total: "30", Appliances: []string{"oven"}, Slots: []string{"snack"},
-		Steps: []string{"Roast with the oil."}, Ingredients: []apptest.RecipeRow{row("chickpeas", "400"), row("olive oil", "10")}},
+var tenDayRecipes = []apptest.RecipeFormValues{
+	{Name: "Porridge", PortionsAsWritten: "2", ActiveMinutes: "5", TotalMinutes: "10", Appliances: []string{"hob"}, Slots: []string{"breakfast"},
+		Steps: []string{"Simmer the oats.", "Top with yogurt and apple."}, Ingredients: []apptest.RecipeIngredientFormValues{row("oats", "100"), row("greek yogurt", "300"), row("apple", "2")}},
+	{Name: "Chicken with rice", PortionsAsWritten: "4", ActiveMinutes: "15", TotalMinutes: "35", Appliances: []string{"hob"}, Slots: []string{"lunch", "dinner"},
+		Steps: []string{"Cook the rice.", "Sear the chicken and courgette."}, Ingredients: []apptest.RecipeIngredientFormValues{row("chicken breast", "600"), row("rice", "320"), row("courgette", "600"), row("olive oil", "20")}},
+	{Name: "Lentil soup", PortionsAsWritten: "4", ActiveMinutes: "10", TotalMinutes: "40", Appliances: []string{"hob"}, Slots: []string{"lunch", "dinner"},
+		Steps: []string{"Simmer everything until soft."}, Ingredients: []apptest.RecipeIngredientFormValues{row("red lentils", "300"), row("passata", "400"), row("courgette", "300"), row("olive oil", "20")}},
+	{Name: "Pasta with chickpeas", PortionsAsWritten: "4", ActiveMinutes: "10", TotalMinutes: "20", Appliances: []string{"hob"}, Slots: []string{"lunch", "dinner"},
+		Steps: []string{"Boil the pasta.", "Warm the chickpeas in the passata."}, Ingredients: []apptest.RecipeIngredientFormValues{row("pasta", "360"), row("chickpeas", "400"), row("passata", "400"), row("olive oil", "20")}},
+	{Name: "Roasted chickpeas", PortionsAsWritten: "2", ActiveMinutes: "5", TotalMinutes: "30", Appliances: []string{"oven"}, Slots: []string{"snack"},
+		Steps: []string{"Roast with the oil."}, Ingredients: []apptest.RecipeIngredientFormValues{row("chickpeas", "400"), row("olive oil", "10")}},
 }
 
 // twoDays is a Cycle whose Delivery comes on Monday 2 November between 6 and 8 pm and
 // that ends on Wednesday 4: its Slots are Tuesday's and Wednesday's.
-var twoDays = apptest.Cycle{Delivery: "11/02/2026", From: "6pm", To: "8pm", Ends: "11/04/2026"}
+var twoDays = apptest.CycleFormValues{DeliveryOn: "11/02/2026", DeliveryFrom: "6pm", DeliveryTo: "8pm", Ends: "11/04/2026"}
 
 // tenDays is a Cycle whose Delivery comes on Thursday 5 November between 10 am and noon
 // and that ends on Saturday 14: ten days, the first planned from lunch on.
-var tenDays = apptest.Cycle{Delivery: "11/05/2026", From: "10am", To: "12pm", Ends: "11/14/2026"}
+var tenDays = apptest.CycleFormValues{DeliveryOn: "11/05/2026", DeliveryFrom: "10am", DeliveryTo: "12pm", Ends: "11/14/2026"}
 
 // tenDayKitchen signs up `email`, speaking `language`, with their Targets set, the
 // Ingredients and Recipes ten days are planned from, and lasagne in the freezer.
@@ -64,7 +64,7 @@ func tenDayKitchen(t *testing.T, email, language string) *apptest.Scenario {
 	s.Open("/profile")
 	s.SavesTargets(targets)
 	s.Open("/ingredients")
-	for _, ing := range []apptest.Ingredient{oats, greekYogurt, apple, chicken, rice, courgette, oil, lentils, passata, pasta, chickpeas} {
+	for _, ing := range []apptest.IngredientFormValues{oats, greekYogurt, apple, chicken, rice, courgette, oil, lentils, passata, pasta, chickpeas} {
 		s.AddsIngredient(ing)
 	}
 	for _, r := range tenDayRecipes {
@@ -77,7 +77,7 @@ func tenDayKitchen(t *testing.T, email, language string) *apptest.Scenario {
 // approvesTwoDays opens `c`, twoDays as typed, plans it with twoDayDraftPlan and approves
 // the Plan Proposal, then moves the clock past its Delivery, Monday at 9 pm: `c`
 // is current.
-func approvesTwoDays(t *testing.T, s *apptest.Scenario, c apptest.Cycle) {
+func approvesTwoDays(t *testing.T, s *apptest.Scenario, c apptest.CycleFormValues) {
 	t.Helper()
 	scriptsPlanProposal(t, s, twoDayDraftPlan, "Two days to start: porridge, a chicken dinner eaten again at lunch, and lentil soup.")
 	s.OpensCycle(c)
@@ -94,7 +94,7 @@ const tenDaySummary = "Ten days around three batch dinners (chicken with rice, l
 
 // plansTenDays opens `c`, tenDays as typed, and plans it with tenDayDraftPlan into a
 // pending Plan Proposal.
-func plansTenDays(t *testing.T, s *apptest.Scenario, c apptest.Cycle) {
+func plansTenDays(t *testing.T, s *apptest.Scenario, c apptest.CycleFormValues) {
 	t.Helper()
 	scriptsPlanProposal(t, s, tenDayDraftPlan, tenDaySummary)
 	s.OpensCycle(c)
@@ -247,9 +247,9 @@ func TestBrowserOpensADayOfATenDayPlanProposal(t *testing.T) {
 // Plan Proposal doesn't scroll sideways; at 1440px its decision sits in a column of its
 // own, Approve in view while the days scroll past to the last.
 func TestBrowserATenDayPlanProposalFitsAPhoneAndKeepsApproveInView(t *testing.T) {
-	typed := map[string]apptest.Cycle{
+	typed := map[string]apptest.CycleFormValues{
 		"English":  tenDays,
-		"Italiano": {Delivery: "05/11/2026", From: "10:00", To: "12:00", Ends: "14/11/2026"},
+		"Italiano": {DeliveryOn: "05/11/2026", DeliveryFrom: "10:00", DeliveryTo: "12:00", Ends: "14/11/2026"},
 	}
 	for _, language := range []string{"English", "Italiano"} {
 		t.Run(language, func(t *testing.T) {
@@ -296,7 +296,7 @@ func TestBrowserATenDayPlanProposalFitsAPhoneAndKeepsApproveInView(t *testing.T)
 
 // approvesTenDays plans `c`, tenDays as typed, approves its Plan Proposal, then moves the
 // clock to its third day, Saturday 7 November at 10 am.
-func approvesTenDays(t *testing.T, s *apptest.Scenario, c apptest.Cycle) {
+func approvesTenDays(t *testing.T, s *apptest.Scenario, c apptest.CycleFormValues) {
 	t.Helper()
 	plansTenDays(t, s, c)
 	s.Open("/plan")
@@ -359,7 +359,7 @@ func TestChangingTheTargetsLeavesAnApprovedPlanUnchanged(t *testing.T) {
 	s := tenDayKitchen(t, "ada@example.com", "English")
 	approvesTenDays(t, s, tenDays)
 	s.Open("/profile")
-	s.SavesTargets(apptest.Targets{Kcal: "1500", Protein: "60", Fibre: "3", Sugar: "100", Tolerance: "10"})
+	s.SavesTargets(apptest.TargetsFormValues{Kcal: "1500", Protein: "60", Fibre: "3", Sugar: "100", Tolerance: "10"})
 
 	s.Open("/plan")
 	s.Sees("Average " + targetHeads + " calories 1826 under protein 99 under")
@@ -372,9 +372,9 @@ func TestChangingTheTargetsLeavesAnApprovedPlanUnchanged(t *testing.T) {
 // Through a browser: at 390px, in either Language and with every fold open, an approved
 // ten-day Plan doesn't scroll sideways.
 func TestBrowserAnApprovedTenDayPlanFitsAPhone(t *testing.T) {
-	typed := map[string]apptest.Cycle{
+	typed := map[string]apptest.CycleFormValues{
 		"English":  tenDays,
-		"Italiano": {Delivery: "05/11/2026", From: "10:00", To: "12:00", Ends: "14/11/2026"},
+		"Italiano": {DeliveryOn: "05/11/2026", DeliveryFrom: "10:00", DeliveryTo: "12:00", Ends: "14/11/2026"},
 	}
 	for _, language := range []string{"English", "Italiano"} {
 		t.Run(language, func(t *testing.T) {

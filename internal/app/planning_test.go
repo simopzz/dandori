@@ -17,10 +17,10 @@ import (
 
 // friday is a Cycle whose Delivery comes on Thursday 5 November between 6 and 8 pm and
 // that ends on Friday 6: its Slots are Friday's four.
-var friday = apptest.Cycle{Delivery: "11/05/2026", From: "6pm", To: "8pm", Ends: "11/06/2026"}
+var friday = apptest.CycleFormValues{DeliveryOn: "11/05/2026", DeliveryFrom: "6pm", DeliveryTo: "8pm", Ends: "11/06/2026"}
 
 // yogurt is a food set out as it is.
-var yogurt = apptest.Ingredient{Name: "yogurt", Unit: "g", Usual: "fridge", Kcal: "60", Protein: "10", Carbs: "4", Fat: "0"}
+var yogurt = apptest.IngredientFormValues{Name: "yogurt", Unit: "g", UsualLocation: "fridge", Kcal: "60", Protein: "10", Carbs: "4", Fat: "0"}
 
 // plannerWithKitchen signs up `email` with their Targets set, the Recipe Library holding
 // the Rice bowl (two Portions of 200 g rice as written), 800 g of rice in the pantry,
@@ -247,7 +247,7 @@ func TestThePlannerIsToldTheProfileTheLibraryTheBriefTheKitchenAndTheLanguage(t 
 	s.Open("/profile")
 	s.SavesDietaryRestrictions("cream", "peanuts")
 	s.SavesAppliances([]string{"hob", "air_fryer"}, map[string]string{"air_fryer": "Ninja 5 L"})
-	s.SavesBrief("Fish twice a week.")
+	s.SavesPlanningBrief("Fish twice a week.")
 	s.Model.Script(fakellm.Reply("Nothing to plan."))
 	s.OpensCycle(friday)
 	s.PlansCycle()
@@ -294,7 +294,7 @@ func TestThePlannerIsToldTheLowCareBriefAndTheLanguage(t *testing.T) {
 	s := plannerOf(t, "ada@example.com")
 	s.ChangesLanguage("Italiano")
 	s.Model.Script(fakellm.Reply("Niente da pianificare."))
-	s.OpensCycle(apptest.Cycle{Delivery: "05/11/2026", From: "18:00", To: "20:00", Ends: "06/11/2026"})
+	s.OpensCycle(apptest.CycleFormValues{DeliveryOn: "05/11/2026", DeliveryFrom: "18:00", DeliveryTo: "20:00", Ends: "06/11/2026"})
 	s.PlansCycle()
 	firstPromptHolds(t, s, "The user's Language is Italian.", "<brief>\nLow-care Recipes, about 15 active minutes.\n</brief>")
 }
@@ -321,7 +321,7 @@ func TestAnItalianUsersPlannerIsAskedForItsSummaryInItalian(t *testing.T) {
 			return fakellm.Reply("Yogurt tutto venerdì.")
 		}),
 	)
-	s.OpensCycle(apptest.Cycle{Delivery: "05/11/2026", From: "18:00", To: "20:00", Ends: "06/11/2026"})
+	s.OpensCycle(apptest.CycleFormValues{DeliveryOn: "05/11/2026", DeliveryFrom: "18:00", DeliveryTo: "20:00", Ends: "06/11/2026"})
 	s.PlansCycle()
 	s.Sees("Yogurt tutto venerdì.")
 }

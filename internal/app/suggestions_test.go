@@ -10,11 +10,11 @@ import (
 )
 
 // lasagnaSheets is a known Ingredient a slip away from the parsed "lasagne sheets".
-var lasagnaSheets = apptest.Ingredient{Name: "lasagna sheets", Unit: "g", Usual: "pantry", Kcal: "360", Protein: "13", Carbs: "72", Fat: "1.5"}
+var lasagnaSheets = apptest.IngredientFormValues{Name: "lasagna sheets", Unit: "g", UsualLocation: "pantry", Kcal: "360", Protein: "13", Carbs: "72", Fat: "1.5"}
 
 // kitchenWithLasagneRecipeDraftOf is a kitchen holding `ings`, with a Recipe Draft of
 // submittedLasagne, open on its form.
-func kitchenWithLasagneRecipeDraftOf(t *testing.T, ings ...apptest.Ingredient) *apptest.Scenario {
+func kitchenWithLasagneRecipeDraftOf(t *testing.T, ings ...apptest.IngredientFormValues) *apptest.Scenario {
 	t.Helper()
 	s := kitchenWith(t, ings...)
 	s.Model.Script(fakellm.CallTool("submit_recipe", submittedLasagne()), fakellm.Reply("Done."))
@@ -115,8 +115,8 @@ func TestARecipeDraftUsesAnIngredientAddedSince(t *testing.T) {
 	draft := s.Page().Path
 	before := apptest.Form(t, s.Page().Body, "recipe-form")
 	s.Open("/ingredients")
-	s.AddsIngredient(apptest.Ingredient{Name: "Beef mince", Unit: "g", Usual: "freezer", Kcal: "200", Protein: "20", Carbs: "0", Fat: "12"})
-	s.AddsIngredient(apptest.Ingredient{Name: "chopped tomatoes", Unit: "piece", Usual: "pantry", Kcal: "80", Protein: "4", Carbs: "14", Fat: "1"})
+	s.AddsIngredient(apptest.IngredientFormValues{Name: "Beef mince", Unit: "g", UsualLocation: "freezer", Kcal: "200", Protein: "20", Carbs: "0", Fat: "12"})
+	s.AddsIngredient(apptest.IngredientFormValues{Name: "chopped tomatoes", Unit: "piece", UsualLocation: "pantry", Kcal: "80", Protein: "4", Carbs: "14", Fat: "1"})
 
 	s.Open(draft)
 	s.Sees("Give it in pieces: Dandori doesn't convert.")
