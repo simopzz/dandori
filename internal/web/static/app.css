@@ -428,7 +428,8 @@ code { font-family: var(--font-mono); font-size: var(--text-sm); }
 
 /* page header */
 
-.page-header { margin-bottom: var(--space-6); }
+/* Three cells tall, so the first Section's rule lands on a line of the grid. */
+.page-header { display: flow-root; min-height: calc(3 * var(--grid)); }
 
 .eyebrow {
   margin: 0;
@@ -467,7 +468,7 @@ code { font-family: var(--font-mono); font-size: var(--text-sm); }
 
 /* sections: a heading on a 2px ink rule, the content straight under it, as a board */
 
-.section { margin: 0 0 var(--space-6); }
+.section { margin: 0 0 round(up, var(--space-6), var(--grid)); }
 
 .section-heading {
   display: flex;
@@ -478,6 +479,9 @@ code { font-family: var(--font-mono); font-size: var(--text-sm); }
   font: 800 var(--text-xl)/1.15 var(--font-body);
   letter-spacing: -0.015em;
   margin: 0;
+  /* Whole cells tall, its words at the foot, so its rule lands on a line of the grid. */
+  min-height: round(up, 2.4rem, var(--grid));
+  align-content: flex-end;
   padding-bottom: var(--space-2);
   border-bottom: var(--rule) solid var(--color-rule);
 }
@@ -609,6 +613,13 @@ a.row-title { display: flex; align-items: center; min-height: var(--tap); }
 .row-edit { grid-row: 1; grid-column: 3; align-self: center; }
 
 .row summary .row-meta { grid-column: 1 / -1; }
+
+/* A Slot's line folding open: its colour in a column of its own, the rest in line after it. */
+.row summary:has(> .slot-key) { grid-template-columns: auto 1fr auto auto; }
+
+.row summary:has(> .slot-key) .row-edit { grid-column: 4; }
+
+.row summary:has(> .slot-key) .row-meta { grid-column: 2 / -1; }
 
 .row-body { padding: var(--space-4) 0 var(--space-5); }
 

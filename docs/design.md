@@ -132,7 +132,8 @@ instead. A new kind of line gets its own icon here before it lands on a page.
 - **Every page opens with a `PageHeader`**: an eyebrow in capitals with the
   page's Japanese name and today's date (`台所 · WEDNESDAY, NOVEMBER 25`), in
   the top bar on a phone, and the title, the page's only `h1`, in the grotesque
-  at 800.
+  at 800. It is three cells tall and a Section's heading whole cells, so a
+  page's first rules land on lines of the grid.
 - **Content is grouped into `Section`s**: a heading on a 2px ink rule with the
   content straight under it, as a board. They aren't numbered: their order
   carries nothing. In a form, use `FieldGroup`, its fieldset twin.
@@ -140,7 +141,7 @@ instead. A new kind of line gets its own icon here before it lands on a page.
   `PageHeader`, an `h2` a `Section`, an `h3` a `Group`. Below a `Group`,
   content is `Rows`, captioned by a `RowsHead` where a Group holds more than
   one list.
-- **Lists are `Rows`**: the board's lines, separated by hairlines on white, the
+- **Lists are `Rows`**: the board's lines, separated by hairlines over the grid, the
   name first in 600, quantities in tabular numbers.
 - **Tables** carry each column's unit and Target in its head ("Protein, g" over
   "≥ 130"), so the cells hold numbers alone. A bound is written ≥ or ≤, with
