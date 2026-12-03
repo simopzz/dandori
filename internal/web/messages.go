@@ -38,10 +38,10 @@ var problems = map[domain.Problem]Message{
 	domain.NotADate:   {En: "Type a date, like 11/02/2026.", It: "Scrivi una data, come 02/11/2026."},
 }
 
-// ProblemMessage says why a typed value is refused for `problem`: as `own` says, a
-// field's `own` wording, or else as every field does.
-func ProblemMessage(problem domain.Problem, own map[domain.Problem]Message) Message {
-	if m, ok := own[problem]; ok {
+// ProblemMessage says why a typed value is refused for `problem`: as `fieldMessages`
+// says, a field's own wording, or else as every field does.
+func ProblemMessage(problem domain.Problem, fieldMessages map[domain.Problem]Message) Message {
+	if m, ok := fieldMessages[problem]; ok {
 		return m
 	}
 	return problems[problem]

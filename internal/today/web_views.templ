@@ -212,7 +212,7 @@ func planningReminderURL(r PlanningReminder) templ.SafeURL {
 // once the day's last is past.
 func firstText(ctx context.Context, now time.Time, d DayView) string {
 	first := d.Slots.First
-	kind, at := web.T(ctx, web.SlotKindNames[first.Kind]), web.Data(web.TimeOfDay(ctx, first.TimeOfDay(d.SlotTimes)))
+	kind, at := web.T(ctx, web.SlotKindNames[first.Kind]), web.DataInTitle(web.TimeOfDay(ctx, first.TimeOfDay(d.SlotTimes)))
 	switch {
 	case d.Slots.FirstHasStarted:
 		return web.Tf(ctx, msgNowAt, kind, at)

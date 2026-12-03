@@ -55,7 +55,7 @@ templ deleteBody(ing domain.Ingredient, q string) {
 func deleteSwap(id int64) templ.Attributes {
 	return templ.Attributes{
 		"hx-post":   ingredientURL(id, "/delete"),
-		"hx-target": "#" + web.SideSheetBody(SheetID),
+		"hx-target": "#" + web.SheetBodyID(SheetID),
 		"hx-swap":   "innerHTML",
 	}
 }
@@ -86,7 +86,7 @@ templ AddLink(name string) {
 templ page(today time.Time, ings []domain.Ingredient, view sheetView) {
 	@web.Layout(web.T(ctx, msgIngredientsTitle), web.KitchenTab) {
 		@web.PageHeader("食材", web.T(ctx, msgIngredients), today)
-		<div id={ web.SideSheetBody(SheetID) }>
+		<div id={ web.SheetBodyID(SheetID) }>
 			@listing(ings, view, 1)
 		</div>
 		@web.AddButton([]web.AddChoice{{Title: web.T(ctx, msgAddIngredient), Href: "/ingredients/new"}})
@@ -98,7 +98,7 @@ templ page(today time.Time, ings []domain.Ingredient, view sheetView) {
 templ addPage(today time.Time, f AddForm) {
 	@web.Layout(web.T(ctx, msgAddTitle), web.KitchenTab) {
 		@web.PageHeader("食材", web.T(ctx, msgAddIngredient), today)
-		<div id={ web.SideSheetBody(SheetID) }>
+		<div id={ web.SheetBodyID(SheetID) }>
 			@addForm(f)
 		</div>
 	}
@@ -198,7 +198,7 @@ templ editForm(ing domain.Ingredient, f EditForm, q string, withMovements bool) 
 		method="post"
 		action={ templ.SafeURL(ingredientURL(ing.ID, "")) }
 		hx-post={ ingredientURL(ing.ID, "") }
-		hx-target={ "#" + web.SideSheetBody(SheetID) }
+		hx-target={ "#" + web.SheetBodyID(SheetID) }
 		hx-swap="innerHTML"
 	>
 		<input type="hidden" name="q" value={ q }/>
@@ -279,7 +279,7 @@ templ addForm(f AddForm) {
 		method="post"
 		action="/ingredients"
 		hx-post="/ingredients"
-		hx-target={ "#" + web.SideSheetBody(SheetID) }
+		hx-target={ "#" + web.SheetBodyID(SheetID) }
 		hx-swap="innerHTML"
 		if f.Counting {
 			hx-on:htmx:after:swap="if (event.target !== this) return; this.closest('.sheet')?.close(); document.querySelector('.sheet:modal [autofocus]')?.focus()"
@@ -453,7 +453,7 @@ func pickLink(name string) templ.Attributes {
 	return templ.Attributes{
 		"href":      "/ingredients" + picked,
 		"hx-get":    "/ingredients/sheet" + picked,
-		"hx-target": "#" + web.SideSheetBody(SheetID),
+		"hx-target": "#" + web.SheetBodyID(SheetID),
 		"hx-swap":   "innerHTML",
 	}
 }

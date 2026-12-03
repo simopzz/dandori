@@ -241,27 +241,27 @@ func Layout(title string, current Tab) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = tab(TodayTab, current, "calendar-day", T(ctx, msgToday), false).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = tabLink(TodayTab, current, "calendar-day", T(ctx, msgToday), false).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = tab(PlanTab, current, "calendar", T(ctx, msgPlan), false).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = tabLink(PlanTab, current, "calendar", T(ctx, msgPlan), false).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = tab(RecipesTab, current, "book-open", T(ctx, msgRecipes), false).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = tabLink(RecipesTab, current, "book-open", T(ctx, msgRecipes), false).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = tab(KitchenTab, current, "package", T(ctx, msgKitchen), false).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = tabLink(KitchenTab, current, "package", T(ctx, msgKitchen), false).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = tab(ProfileTab, current, "user", T(ctx, msgProfile), false).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = tabLink(ProfileTab, current, "user", T(ctx, msgProfile), false).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = tab(RunsTab, current, "activity", T(ctx, msgRuns), true).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = tabLink(RunsTab, current, "activity", T(ctx, msgRuns), true).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -496,9 +496,9 @@ func ramp(colours []string) templ.Component {
 	})
 }
 
-// tab is one link of the shell; `aux` ones sit apart, at the rail's foot, and leave the
-// bottom tabs on a phone for a link on the Profile.
-func tab(t, current Tab, icon, label string, aux bool) templ.Component {
+// tabLink is the link of the shell to `tab`; `aux` ones sit apart, at the rail's foot,
+// and leave the bottom tabs on a phone for a link on the Profile.
+func tabLink(tab, current Tab, icon, label string, aux bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -542,9 +542,9 @@ func tab(t, current Tab, icon, label string, aux bool) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var23 templ.SafeURL
-		templ_7745c5c3_Var23, templ_7745c5c3_Err = templ.JoinURLErrs(templ.SafeURL(t))
+		templ_7745c5c3_Var23, templ_7745c5c3_Err = templ.JoinURLErrs(templ.SafeURL(tab))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/layout.templ`, Line: 213, Col: 25}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/layout.templ`, Line: 213, Col: 27}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var23))
 		if templ_7745c5c3_Err != nil {
@@ -554,7 +554,7 @@ func tab(t, current Tab, icon, label string, aux bool) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		if t == current {
+		if tab == current {
 			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 37, " aria-current=\"page\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err

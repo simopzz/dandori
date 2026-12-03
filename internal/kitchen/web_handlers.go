@@ -479,7 +479,7 @@ func (h Handlers) CountAddedIngredient(w http.ResponseWriter, r *http.Request, i
 		httpx.ServerError(w, r, h.Log, "start a Count", err)
 		return
 	}
-	w.Header().Set("HX-Retarget", "#"+web.SideSheetBody(countSheetID))
+	w.Header().Set("HX-Retarget", "#"+web.SheetBodyID(countSheetID))
 	w.Header().Set("HX-Reswap", "innerHTML")
 	web.Answer{Fragment: countBody(f)}.Write(w, r, h.Log)
 }

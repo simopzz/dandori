@@ -9,9 +9,9 @@ import (
 
 var fieldInfoSequence atomic.Uint64
 
-// FieldInfoMark pairs `info` with its own popover target, so an outside tap can
+// FieldInfoMark pairs `tooltip` with its own popover target, so an outside tap can
 // dismiss it.
-func FieldInfoMark(info string) templ.Component {
+func FieldInfoMark(tooltip string) templ.Component {
 	id := "field-info-" + strconv.FormatUint(fieldInfoSequence.Add(1), 10)
-	return fieldInfoMark(id, info)
+	return fieldInfoMark(id, tooltip)
 }

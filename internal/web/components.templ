@@ -92,41 +92,41 @@ templ number(n int) {
 	}
 }
 
-// Data marks `s`, in a title, as data: a time, a quantity or User text, which the title
-// sets in the body face, as the pixel face makes l, I and 1 hard to tell apart. Only
-// PageHeader's, Section's and FieldGroup's titles read the mark.
-func Data(s string) string { return dataStart + s + dataEnd }
+// DataInTitle marks `s`, in a title, as data: a time, a quantity or User text, which the
+// title sets in the body face, as the pixel face makes l, I and 1 hard to tell apart.
+// Only PageHeader's, Section's and FieldGroup's titles read the mark.
+func DataInTitle(s string) string { return dataStart + s + dataEnd }
 
-// dataStart and dataEnd mark Data: characters of Unicode's private use, which no text a
-// User reads holds.
+// dataStart and dataEnd mark DataInTitle: characters of Unicode's private use, which no
+// text a User reads holds.
 const dataStart, dataEnd = "\uE000", "\uE001"
 
-// titlePart is a run of a title, Data or not.
-type titlePart struct {
+// titleRun is a run of a title, marked by DataInTitle or not.
+type titleRun struct {
 	text string
 	data bool
 }
 
-// titleParts splits `title` into its runs of Data and the rest.
-func titleParts(title string) []titlePart {
-	var parts []titlePart
+// titleRuns splits `title` into its runs of DataInTitle and the rest.
+func titleRuns(title string) []titleRun {
+	var runs []titleRun
 	for {
 		before, rest, found := strings.Cut(title, dataStart)
 		if before != "" {
-			parts = append(parts, titlePart{text: before})
+			runs = append(runs, titleRun{text: before})
 		}
 		if !found {
-			return parts
+			return runs
 		}
 		data, after, _ := strings.Cut(rest, dataEnd)
-		parts = append(parts, titlePart{text: data, data: true})
+		runs = append(runs, titleRun{text: data, data: true})
 		title = after
 	}
 }
 
-// titleText is `title`, its Data in the body face.
+// titleText is `title`, its runs marked by DataInTitle in the body face.
 templ titleText(title string) {
-	for _, p := range titleParts(title) {
+	for _, p := range titleRuns(title) {
 		if p.data {
 			<span class="data">{ p.text }</span>
 		} else {
@@ -167,11 +167,11 @@ templ Disclosure(summary string, open bool) {
 }
 
 // Fold is a line, `summary`, that opens in place to show what it holds, the children: its
-// chevron points right while closed and down while open, and it starts closed. Without
-// `holds` it is the line alone, the chevron's room kept, so a list of Folds
+// chevron points right while closed and down while open, and it starts closed. When not
+// `hasBody` it is the line alone, the chevron's room kept, so a list of Folds
 // stays aligned.
-templ Fold(summary templ.Component, holds bool) {
-	if holds {
+templ Fold(summary templ.Component, hasBody bool) {
+	if hasBody {
 		<details class="fold">
 			<summary>
 				@Icon("chevron-down")
@@ -256,20 +256,20 @@ templ FoldRow(summary templ.Component) {
 	</li>
 }
 
-// SlotRow is a Slot of `kind` at `at`, unless "", and the Portion filling it, `portion`,
-// marked Changed when `changed`: its `size` unless "", `figures`, its nutrition, unless
-// nil, and `sources`, words for where the Portion comes from ("cooked", "already in
-// the kitchen").
-templ SlotRow(kind domain.SlotKind, at, portion string, changed bool, size string, figures templ.Component, sources ...string) {
+// SlotRow is a Slot of `kind` at `slotTime`, unless "", and the Portion filling it, named
+// `portionName`, marked Changed when `changed`: its `size` unless "", `figures`, its
+// nutrition, unless nil, and `sources`, words for where the Portion comes from ("cooked",
+// "already in the kitchen").
+templ SlotRow(kind domain.SlotKind, slotTime, portionName string, changed bool, size string, figures templ.Component, sources ...string) {
 	@Row() {
-		@SlotLine(kind, at, portion, changed, size, figures, sources...)
+		@SlotLine(kind, slotTime, portionName, changed, size, figures, sources...)
 	}
 }
 
 // SlotLine is what a SlotRow holds, laid out as a Row's: the summary of a FoldRow opening
 // to the Slot's Prep Session.
-templ SlotLine(kind domain.SlotKind, at, portion string, changed bool, size string, figures templ.Component, sources ...string) {
-	@RowTitle(portion, false, "", changed)
+templ SlotLine(kind domain.SlotKind, slotTime, portionName string, changed bool, size string, figures templ.Component, sources ...string) {
+	@RowTitle(portionName, false, "", changed)
 	if size != "" || figures != nil {
 		<span class="row-figure">
 			{ size }
@@ -283,8 +283,8 @@ templ SlotLine(kind domain.SlotKind, at, portion string, changed bool, size stri
 	}
 	<span class="row-meta">
 		<span>{ Capitalised(T(ctx, SlotKindNames[kind])) }</span>
-		if at != "" {
-			<span>{ at }</span>
+		if slotTime != "" {
+			<span>{ slotTime }</span>
 		}
 		for _, source := range sources {
 			if source != "" {
@@ -372,14 +372,14 @@ templ IngredientRowsWith(ingredients []domain.RecipeIngredient, meta func(domain
 }
 
 // Amount is the nutritional value `a`, then `unit` unless it is "": a dash a screen
-// reader says is unknown when `a` isn't known, and "29+" when `floor` says only a floor
+// reader says is unknown when `a` isn't known, and "29+" when `atLeast` says only a floor
 // is known, which a screen reader says as "at least 29".
-templ Amount(a domain.Amount, floor bool, unit string) {
+templ Amount(a domain.Amount, atLeast bool, unit string) {
 	if !a.Known {
 		<span aria-hidden="true">–</span>
 		<span class="sr-only">{ T(ctx, msgUnknown) }</span>
 	} else {
-		if floor {
+		if atLeast {
 			<span class="sr-only">{ T(ctx, msgAtLeast) + " " }</span>
 			// One line, as templ parts the lines of a template with a space.
 			{ Number(ctx, a.Value) }<span aria-hidden="true">+</span>
@@ -394,12 +394,12 @@ templ Amount(a domain.Amount, floor bool, unit string) {
 
 // AmountText is Amount as plain text for a sentence: "29+ g", or a dash for a value
 // not known.
-func AmountText(ctx context.Context, a domain.Amount, floor bool, unit string) string {
+func AmountText(ctx context.Context, a domain.Amount, atLeast bool, unit string) string {
 	if !a.Known {
 		return "–"
 	}
 	s := Number(ctx, a.Value)
-	if floor {
+	if atLeast {
 		s += "+"
 	}
 	return strings.TrimSpace(s + " " + unit)
@@ -457,12 +457,13 @@ templ Field(label, hint, err string) {
 	</label>
 }
 
-// FieldInfo is a Field with an information mark that reveals `info` as a tooltip.
-templ FieldInfo(label, info, hint, err, controlID string) {
+// FieldInfo is a Field with an information mark that reveals `tooltip` on hover, focus
+// or tap.
+templ FieldInfo(label, tooltip, hint, err, controlID string) {
 	<div class="field">
 		<span class="field-label">
 			<label for={ controlID }>{ label }</label>
-			@FieldInfoMark(info)
+			@FieldInfoMark(tooltip)
 			if hint != "" {
 				<span class="field-hint">({ hint })</span>
 			}
@@ -473,11 +474,11 @@ templ FieldInfo(label, info, hint, err, controlID string) {
 }
 
 // FieldInfoCheck is a checkbox with an information mark beside its label.
-templ FieldInfoCheck(label, info, err, controlID string) {
+templ FieldInfoCheck(label, tooltip, err, controlID string) {
 	<div class="field field-info-check">
 		<span class="field-label">
 			<label for={ controlID }>{ label }</label>{ "\u00a0" }
-			@FieldInfoMark(info)
+			@FieldInfoMark(tooltip)
 		</span>
 		{ children... }
 		@FieldError(err)
@@ -485,15 +486,15 @@ templ FieldInfoCheck(label, info, err, controlID string) {
 }
 
 // fieldInfoMark is a small vector information mark with a light-dismiss tooltip.
-templ fieldInfoMark(id, info string) {
+templ fieldInfoMark(id, tooltip string) {
 	<span class="field-info">
-		<button class="field-info-trigger" type="button" popovertarget={ id } aria-label={ info } style={ "anchor-name: --" + id }>
+		<button class="field-info-trigger" type="button" popovertarget={ id } aria-label={ tooltip } style={ "anchor-name: --" + id }>
 			<svg class="field-info-icon" aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none">
 				<circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.5"/>
 				<path d="M8 7.1v4.1M8 4.8h.01" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
 			</svg>
 		</button>
-		<span id={ id } class="field-tooltip" popover="auto" role="tooltip" style={ "position-anchor: --" + id }>{ info }</span>
+		<span id={ id } class="field-tooltip" popover="auto" role="tooltip" style={ "position-anchor: --" + id }>{ tooltip }</span>
 	</span>
 }
 
@@ -763,17 +764,17 @@ templ RemoveLink(id string, href, src templ.SafeURL) {
 const RemoveStepID = "remove-step"
 
 // RemoveStep asks once before deleting or discarding what the User wrote, `question`
-// naming what will go: a form posting to `action`, whose DestructiveButton says `remove`,
-// `attrs` adding such as the swap of a sheet's body, and the children its hidden fields.
-// `back`, unless "", is a TextLink back, for the step as a page of its own; in a sheet,
-// the sheet's Close is the way back.
-templ RemoveStep(question, remove string, action, back templ.SafeURL, attrs templ.Attributes) {
+// naming what will go: a form posting to `action`, whose DestructiveButton says
+// `removeLabel`, `attrs` adding such as the swap of a sheet's body, and the children its
+// hidden fields. `back`, unless "", is a TextLink back, for the step as a page of its
+// own; in a sheet, the sheet's Close is the way back.
+templ RemoveStep(question, removeLabel string, action, back templ.SafeURL, attrs templ.Attributes) {
 	<form novalidate id={ RemoveStepID } class="stack" method="post" action={ action } { attrs... }>
 		<p>{ question }</p>
 		{ children... }
 		@Actions() {
 			@DestructiveButton(templ.Attributes{"type": "submit"}) {
-				{ remove }
+				{ removeLabel }
 			}
 			if back != "" {
 				@TextLink(templ.Attributes{"href": back}) {
@@ -853,18 +854,18 @@ templ Alert() {
 	</div>
 }
 
-// Refusal is a field a form refused: the id of its control, its label and why.
-type Refusal struct{ ID, Label, Err string }
+// RefusedField is a field a form refused: the id of its control, its label and why.
+type RefusedField struct{ ID, Label, Err string }
 
 // ErrorSummary opens a rejected form longer than a screen: an Alert listing each of
-// `refusals`, in the form's order, as a link to its field, taking focus as the page
+// `refusedFields`, in the form's order, as a link to its field, taking focus as the page
 // loads. It is nothing when there are none.
-templ ErrorSummary(refusals []Refusal) {
-	if len(refusals) > 0 {
+templ ErrorSummary(refusedFields []RefusedField) {
+	if len(refusedFields) > 0 {
 		<div class="alert error-summary" role="alert" tabindex="-1" autofocus>
 			<p>{ T(ctx, msgErrorSummary) }</p>
 			<ul>
-				for _, r := range refusals {
+				for _, r := range refusedFields {
 					<li><a href={ templ.SafeURL("#" + r.ID) }>{ r.Label }: { r.Err }</a></li>
 				}
 			</ul>
@@ -981,11 +982,11 @@ templ AddButton(choices []AddChoice) {
 	}
 }
 
-// addFace is what the + of `c` shows: with others to choose from, the icon of what
-// it adds.
-templ addFace(c AddChoice, chosen bool) {
+// addFace is what the + of `c` shows: when `severalChoices`, the icon of what it
+// adds too.
+templ addFace(c AddChoice, severalChoices bool) {
 	@Icon("plus")
-	if chosen {
+	if severalChoices {
 		@Icon(c.Icon)
 	}
 }
@@ -1088,7 +1089,7 @@ const onVeil = `event.target === this && ((r) => event.clientX < r.left || event
 // the body, such as a search's results, leaves the focus where it is.
 templ SheetBody(id string) {
 	<div
-		id={ SideSheetBody(id) }
+		id={ SheetBodyID(id) }
 		class="sheet-body"
 		hx-on:htmx:after:swap="if (event.detail.ctx.target !== this) return; const s = this.closest('.sheet'); if (!s.open) s.showModal(); (this.querySelector('[aria-invalid=true]') ?? this.querySelector('[autofocus]'))?.focus()"
 	>
@@ -1108,8 +1109,9 @@ templ SectionBody(id string) {
 	</div>
 }
 
-// SideSheetBody is the id of the SheetBody of the sheet `id`, which a form in it targets.
-func SideSheetBody(id string) string { return id + "-body" }
+// SheetBodyID is the id of the SheetBody of the sheet `sheetID`, which a form in
+// it targets.
+func SheetBodyID(sheetID string) string { return sheetID + "-body" }
 
 // SideSheetLink opens the sheet `id` with its SheetBody loaded from `src`, a fragment,
 // and focuses its field marked autofocus, or else its first shown, not in a closed
@@ -1137,7 +1139,7 @@ templ sheetLink(class, id string, href, src templ.SafeURL, attrs templ.Attribute
 		class={ class }
 		href={ href }
 		hx-get={ string(src) }
-		hx-target={ "#" + SideSheetBody(id) }
+		hx-target={ "#" + SheetBodyID(id) }
 		hx-swap="innerHTML"
 		data-sheet={ id }
 		hx-on:htmx:after:swap="const s = document.getElementById(this.dataset.sheet); if (!s.open) s.showModal(); (s.querySelector('.sheet-body [autofocus]') ?? s.querySelector('.sheet-body :is(input:not([type=hidden]), select, textarea):not(details:not([open]) *)'))?.focus()"

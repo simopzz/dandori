@@ -51,7 +51,7 @@ templ page(now time.Time, contents Contents, f CountForm) {
 				hidden
 				hx-get="/kitchen/count/sheet"
 				hx-trigger={ "close from:#" + countSheetID }
-				hx-target={ "#" + web.SideSheetBody(countSheetID) }
+				hx-target={ "#" + web.SheetBodyID(countSheetID) }
 				hx-swap="innerHTML"
 			></div>
 		}
@@ -138,7 +138,7 @@ templ backField(back Back) {
 templ countPage(now time.Time, f CountForm) {
 	@web.Layout(web.T(ctx, msgCountTitle), web.KitchenTab) {
 		@web.PageHeader("台所", web.T(ctx, msgCount), now)
-		<div id={ web.SideSheetBody(countSheetID) }>
+		<div id={ web.SheetBodyID(countSheetID) }>
 			@countBody(f)
 		</div>
 		@web.SideSheet(movementsSheetID, web.T(ctx, msgMovements))
@@ -256,7 +256,7 @@ templ movementsBody(now time.Time, item StockItemMovements, inSheet bool) {
 			}
 		}
 	}
-	@web.Section(0, web.Tf(ctx, msgHeldIn, web.Data(item.Ingredient.Name), web.T(ctx, ingredients.StorageLocationNames[item.Location]))) {
+	@web.Section(0, web.Tf(ctx, msgHeldIn, web.DataInTitle(item.Ingredient.Name), web.T(ctx, ingredients.StorageLocationNames[item.Location]))) {
 		@movementRows(now, item.Movements, item.Location, item.Ingredient.Unit)
 	}
 }
@@ -294,7 +294,7 @@ func movementsLink(item StockItemMovements, location domain.StorageLocation, inS
 	link := templ.Attributes{"href": string(stockItemURL("/kitchen/movements", item.Ingredient.ID, location))}
 	if inSheet {
 		link["hx-get"] = string(stockItemURL("/kitchen/movements/sheet", item.Ingredient.ID, location))
-		link["hx-target"] = "#" + web.SideSheetBody(movementsSheetID)
+		link["hx-target"] = "#" + web.SheetBodyID(movementsSheetID)
 		link["hx-swap"] = "innerHTML"
 		link["autofocus"] = location == item.Location
 	}
@@ -360,7 +360,7 @@ templ foundList(found []domain.Ingredient, staple, q string) {
 						class="row-title"
 						href={ ingredientURL("/kitchen/count", ing) }
 						hx-get={ string(ingredientURL("/kitchen/count/sheet", ing)) }
-						hx-target={ "#" + web.SideSheetBody(countSheetID) }
+						hx-target={ "#" + web.SheetBodyID(countSheetID) }
 						hx-swap="innerHTML"
 					>{ ing.Name }</a>
 					<span class="row-meta">{ web.T(ctx, ingredients.StorageLocationNames[ing.UsualLocation]) }</span>
@@ -387,12 +387,12 @@ templ countForm(f CountForm) {
 		method="post"
 		action="/kitchen/count"
 		hx-post="/kitchen/count"
-		hx-target={ "#" + web.SideSheetBody(countSheetID) }
+		hx-target={ "#" + web.SheetBodyID(countSheetID) }
 		hx-swap="innerHTML"
 	>
 		<input type="hidden" name="ingredient" value={ strconv.FormatInt(f.Ingredient.ID, 10) }/>
 		@backField(f.Back)
-		@web.FieldGroupAction("count-ingredient", 0, web.Data(f.Ingredient.Name), chooseAnother()) {
+		@web.FieldGroupAction("count-ingredient", 0, web.DataInTitle(f.Ingredient.Name), chooseAnother()) {
 			<div class="stack">
 				@web.Segmented(web.T(ctx, msgWhere), "location", locationChoices(ctx, f), string(f.Location), f.Errs["location"])
 				@web.Field(web.T(ctx, msgStated), "", f.Errs["stated"]) {
@@ -438,7 +438,7 @@ func anotherLink() templ.Attributes {
 	return templ.Attributes{
 		"href":      "/kitchen/count",
 		"hx-get":    "/kitchen/count/sheet",
-		"hx-target": "#" + web.SideSheetBody(countSheetID),
+		"hx-target": "#" + web.SheetBodyID(countSheetID),
 		"hx-swap":   "innerHTML",
 	}
 }
@@ -469,8 +469,8 @@ func quantityStep(unit domain.Unit) string {
 templ portionsPage(now time.Time, f PortionsForm) {
 	@web.Layout(web.T(ctx, msgAddPortionsTitle), web.KitchenTab) {
 		@web.PageHeader("台所", web.T(ctx, msgAddPortions), now)
-		@web.ErrorSummary(f.refusals(ctx))
-		<div id={ web.SideSheetBody(portionsSheetID) }>
+		@web.ErrorSummary(f.refusedFields(ctx))
+		<div id={ web.SheetBodyID(portionsSheetID) }>
 			@portionsForm(f, false)
 		</div>
 	}
@@ -489,7 +489,7 @@ templ portionsForm(f PortionsForm, inSheet bool) {
 		action="/kitchen/portions"
 		if inSheet {
 			hx-post="/kitchen/portions"
-			hx-target={ "#" + web.SideSheetBody(portionsSheetID) }
+			hx-target={ "#" + web.SheetBodyID(portionsSheetID) }
 			hx-swap="innerHTML"
 		}
 	>
@@ -584,7 +584,7 @@ templ lotMovementsPage(now time.Time, item LotMovements) {
 // lotMovementsBody is a Lot's Movements, newest first, to read: a mistake in one is
 // corrected by another Count, never here.
 templ lotMovementsBody(now time.Time, item LotMovements) {
-	@web.Section(0, web.Tf(ctx, msgHeldIn, web.Data(item.Lot.Name), web.T(ctx, ingredients.StorageLocationNames[item.Lot.Location]))) {
+	@web.Section(0, web.Tf(ctx, msgHeldIn, web.DataInTitle(item.Lot.Name), web.T(ctx, ingredients.StorageLocationNames[item.Lot.Location]))) {
 		@movementRows(now, item.Movements, item.Lot.Location, domain.PortionUnit)
 	}
 }
@@ -594,7 +594,7 @@ templ lotMovementsBody(now time.Time, item LotMovements) {
 templ portionCountPage(now time.Time, f PortionLotForm) {
 	@web.Layout(web.T(ctx, msgCountTitle), web.KitchenTab) {
 		@web.PageHeader("台所", web.T(ctx, msgCount), now)
-		<div id={ web.SideSheetBody(countSheetID) }>
+		<div id={ web.SheetBodyID(countSheetID) }>
 			@portionCountForm(f)
 		</div>
 	}
@@ -608,12 +608,12 @@ templ portionCountForm(f PortionLotForm) {
 		method="post"
 		action="/kitchen/portions/count"
 		hx-post="/kitchen/portions/count"
-		hx-target={ "#" + web.SideSheetBody(countSheetID) }
+		hx-target={ "#" + web.SheetBodyID(countSheetID) }
 		hx-swap="innerHTML"
 	>
 		<input type="hidden" name="portion" value={ strconv.FormatInt(f.PortionID, 10) }/>
 		<input type="hidden" name="location" value={ string(f.Lot.Location) }/>
-		@web.FieldGroup(0, web.Tf(ctx, msgHeldIn, web.Data(f.Lot.Name), web.T(ctx, ingredients.StorageLocationNames[f.Lot.Location])), "") {
+		@web.FieldGroup(0, web.Tf(ctx, msgHeldIn, web.DataInTitle(f.Lot.Name), web.T(ctx, ingredients.StorageLocationNames[f.Lot.Location])), "") {
 			<div class="stack">
 				@web.Hint() {
 					{ web.Tf(ctx, msgLotHolds, f.Lot.Count()) }
@@ -655,7 +655,7 @@ templ wholeNumberField(label, name, min, value, err string) {
 templ portionMovePage(now time.Time, f PortionLotForm) {
 	@web.Layout(web.T(ctx, msgMoveTitle), web.KitchenTab) {
 		@web.PageHeader("台所", web.T(ctx, msgMove), now)
-		<div id={ web.SideSheetBody(moveSheetID) }>
+		<div id={ web.SheetBodyID(moveSheetID) }>
 			@portionMoveForm(f)
 		</div>
 	}
@@ -670,12 +670,12 @@ templ portionMoveForm(f PortionLotForm) {
 		method="post"
 		action="/kitchen/portions/move"
 		hx-post="/kitchen/portions/move"
-		hx-target={ "#" + web.SideSheetBody(moveSheetID) }
+		hx-target={ "#" + web.SheetBodyID(moveSheetID) }
 		hx-swap="innerHTML"
 	>
 		<input type="hidden" name="portion" value={ strconv.FormatInt(f.PortionID, 10) }/>
 		<input type="hidden" name="location" value={ string(f.Lot.Location) }/>
-		@web.FieldGroup(0, web.Tf(ctx, msgHeldIn, web.Data(f.Lot.Name), web.T(ctx, ingredients.StorageLocationNames[f.Lot.Location])), "") {
+		@web.FieldGroup(0, web.Tf(ctx, msgHeldIn, web.DataInTitle(f.Lot.Name), web.T(ctx, ingredients.StorageLocationNames[f.Lot.Location])), "") {
 			<div class="stack">
 				@wholeNumberField(web.T(ctx, msgMovePortionsQuantity), "quantity", "1", f.HowMany, f.Errs["quantity"])
 				@web.Segmented(web.T(ctx, msgPortionWhere), "to", portionLocations(ctx, f.Lot.Location), f.To, f.Errs["to"])
@@ -697,7 +697,7 @@ templ portionMoveForm(f PortionLotForm) {
 templ movePage(now time.Time, f MoveForm) {
 	@web.Layout(web.T(ctx, msgMoveTitle), web.KitchenTab) {
 		@web.PageHeader("台所", web.T(ctx, msgMove), now)
-		<div id={ web.SideSheetBody(moveSheetID) }>
+		<div id={ web.SheetBodyID(moveSheetID) }>
 			@moveForm(f)
 		</div>
 	}
@@ -712,13 +712,13 @@ templ moveForm(f MoveForm) {
 		method="post"
 		action="/kitchen/move"
 		hx-post="/kitchen/move"
-		hx-target={ "#" + web.SideSheetBody(moveSheetID) }
+		hx-target={ "#" + web.SheetBodyID(moveSheetID) }
 		hx-swap="innerHTML"
 	>
 		<input type="hidden" name="ingredient" value={ strconv.FormatInt(f.Ingredient.ID, 10) }/>
 		<input type="hidden" name="location" value={ string(f.From) }/>
 		@backField(f.Back)
-		@web.FieldGroup(0, web.Tf(ctx, msgHeldIn, web.Data(f.Ingredient.Name), web.T(ctx, ingredients.StorageLocationNames[f.From])), "") {
+		@web.FieldGroup(0, web.Tf(ctx, msgHeldIn, web.DataInTitle(f.Ingredient.Name), web.T(ctx, ingredients.StorageLocationNames[f.From])), "") {
 			<div class="stack">
 				@web.Field(web.T(ctx, msgMoveQuantity), "", f.Errs["quantity"]) {
 					<input
