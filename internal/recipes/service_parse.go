@@ -259,7 +259,7 @@ func (s *Service) parseBrief(l domain.Language, text string, known []domain.Ingr
 		System: fmt.Sprintf(parseSystem, languageNames[l]),
 		Prompt: prompt.String(),
 		Effort: parseEffort,
-		Ended: func(ctx context.Context, said string) error {
+		CheckFinalText: func(ctx context.Context, said string) error {
 			_, err := s.RecipeDraftIDOf(ctx, runs.IDFrom(ctx))
 			if errors.Is(err, ErrNoRecipeDraft) {
 				return &agent.Failure{Reason: agent.NoResult, Detail: said}

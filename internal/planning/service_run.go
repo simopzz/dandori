@@ -164,7 +164,7 @@ func (s *Service) start(ctx context.Context, c domain.Cycle, from domain.Slot, n
 		library: library, ingredients: ingredients, checks: s.checks, zone: now.Location(),
 		leave: func(ctx context.Context, plan domain.Plan, v domain.PlanVerdict, summary string, recipeDrafts []*recipes.ProposalRecipeDraft) {
 			runID := runs.IDFrom(ctx)
-			s.runs.Leaves(ctx, func(ctx context.Context, tx pgx.Tx) error {
+			s.runs.LeaveOnSuccess(ctx, func(ctx context.Context, tx pgx.Tx) error {
 				return saveProposal(ctx, tx, runID, plan, p.Targets, v, summary, recipeDrafts)
 			})
 		},

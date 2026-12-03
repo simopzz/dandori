@@ -12,28 +12,28 @@ import (
 	"github.com/simopzz/dandori/internal/db"
 )
 
-func insertRun(ctx context.Context, q db.Querier, kind Kind, asked string, at time.Time) (id int64, err error) {
+func insertRun(ctx context.Context, q db.Querier, kind Kind, asked string, startedAt time.Time) (id int64, err error) {
 	err = q.QueryRow(ctx, `INSERT INTO run (kind, asked, started_at) VALUES ($1, $2, $3) RETURNING id`,
-		kind, asked, at).Scan(&id)
+		kind, asked, startedAt).Scan(&id)
 	return id, err
 }
 
 // setStatus stores how the Run `id` ended, `stored` false when it had already.
-func setStatus(ctx context.Context, q db.Querier, id int64, status Status, at time.Time) (stored bool, err error) {
+func setStatus(ctx context.Context, q db.Querier, id int64, status Status, endedAt time.Time) (stored bool, err error) {
 	tag, err := q.Exec(ctx, `UPDATE run SET status = $2, ended_at = $3 WHERE id = $1 AND status = $4`,
-		id, status, at, Going)
+		id, status, endedAt, Going)
 	return tag.RowsAffected() == 1, err
 }
 
-// setCause stores `cause` as what cancelled the Run `id`.
-func setCause(ctx context.Context, q db.Querier, id int64, cause json.RawMessage) error {
-	_, err := q.Exec(ctx, `UPDATE run SET cause = $2 WHERE id = $1`, id, cause)
+// setCancelledBy stores `cancelledBy` as what cancelled the Run `id`.
+func setCancelledBy(ctx context.Context, q db.Querier, id int64, cancelledBy json.RawMessage) error {
+	_, err := q.Exec(ctx, `UPDATE run SET cause = $2 WHERE id = $1`, id, cancelledBy)
 	return err
 }
 
-// failGoing fails every Run still going `at`, whatever User's it is, ending each Trace
-// with the Trace Events `failed` and `ended`.
-func failGoing(ctx context.Context, q db.Querier, at time.Time, failed, ended []byte) error {
+// failGoing fails every Run still going `endedAt`, whatever User's it is, ending each
+// Trace with the Trace Events `failedEvent` and `endedEvent`.
+func failGoing(ctx context.Context, q db.Querier, endedAt time.Time, failedEvent, endedEvent []byte) error {
 	_, err := q.Exec(ctx, `
 		WITH going AS (
 			UPDATE run SET status = $2, ended_at = $1 WHERE status = $3 RETURNING id, user_id),
@@ -43,7 +43,7 @@ func failGoing(ctx context.Context, q db.Querier, at time.Time, failed, ended []
 		INSERT INTO trace_event (run_id, seq, user_id, at, kind, data)
 		SELECT id, seq + 1, user_id, $1, $4, $5::jsonb FROM last
 		UNION ALL SELECT id, seq + 2, user_id, $1, $6, $7::jsonb FROM last`,
-		at, Failed, Going, agent.Failed, failed, agent.Ended, ended)
+		endedAt, Failed, Going, agent.RunFailed, failedEvent, agent.RunEnded, endedEvent)
 	return err
 }
 
@@ -64,7 +64,7 @@ func listRuns(ctx context.Context, q db.Querier) ([]Run, error) {
 		SELECT id, kind, status, split_part(ltrim(asked, E' \t\r\n'), E'\n', 1), started_at FROM run
 		ORDER BY started_at DESC, id DESC`)
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (r Run, err error) {
-		return r, row.Scan(&r.ID, &r.Kind, &r.Status, &r.Asked, &r.StartedAt)
+		return r, row.Scan(&r.ID, &r.Kind, &r.Status, &r.AskedText, &r.StartedAt)
 	})
 }
 
@@ -82,7 +82,7 @@ func loadStatus(ctx context.Context, q db.Querier, id int64) (kind Kind, status 
 func loadRun(ctx context.Context, q db.Querier, id int64) (run Run, found bool, err error) {
 	run.ID = id
 	err = q.QueryRow(ctx, `SELECT kind, status, asked, started_at, cause FROM run WHERE id = $1`, id).
-		Scan(&run.Kind, &run.Status, &run.Asked, &run.StartedAt, &run.Cause)
+		Scan(&run.Kind, &run.Status, &run.AskedText, &run.StartedAt, &run.CancelledBy)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return run, false, nil
 	}
@@ -93,9 +93,9 @@ func loadRun(ctx context.Context, q db.Querier, id int64) (run Run, found bool, 
 	return run, err == nil, err
 }
 
-// loadTrace is the Trace Events of the signed-in User's Run `id` after the seq-th.
-func loadTrace(ctx context.Context, q db.Querier, id int64, seq int) ([]StoredTraceEvent, error) {
-	rows, _ := q.Query(ctx, `SELECT seq, at, kind, data FROM trace_event WHERE run_id = $1 AND seq > $2 ORDER BY seq`, id, seq)
+// loadTrace is the Trace Events of the signed-in User's Run `id` after the `afterSeq`-th.
+func loadTrace(ctx context.Context, q db.Querier, id int64, afterSeq int) ([]StoredTraceEvent, error) {
+	rows, _ := q.Query(ctx, `SELECT seq, at, kind, data FROM trace_event WHERE run_id = $1 AND seq > $2 ORDER BY seq`, id, afterSeq)
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (StoredTraceEvent, error) {
 		var s StoredTraceEvent
 		var data []byte

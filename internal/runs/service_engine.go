@@ -53,6 +53,29 @@ const (
 	Cancelled Status = "cancelled"
 )
 
+// Run is one of the User's Runs with its Trace.
+type Run struct {
+	ID     int64
+	Kind   Kind
+	Status Status
+	// AskedText is what the Run was asked, such as the pasted recipe: on the Runs page,
+	// its first line only.
+	AskedText string
+	StartedAt time.Time
+	Trace     []StoredTraceEvent
+	// CancelledBy is what cancelled it when the User didn't, a document its kind's page
+	// tells, or nil.
+	CancelledBy json.RawMessage
+}
+
+// StoredTraceEvent is a Trace Event as the Run kept it, with when it happened.
+type StoredTraceEvent struct {
+	// Seq is its place in the Trace, from 1.
+	Seq int
+	At  time.Time
+	agent.TraceEvent
+}
+
 // Engine runs the Runs going in this process.
 type Engine struct {
 	pool   *pgxpool.Pool
@@ -65,7 +88,7 @@ type Engine struct {
 	ctx    context.Context // parent of every Run's context
 	cancel context.CancelFunc
 	wg     sync.WaitGroup
-	live   map[int64]*trace // the Runs going in this process, by id
+	live   map[int64]*liveRun // the Runs going in this process, by id
 }
 
 // DefaultModel is the model every Run uses unless Config names another.
@@ -80,7 +103,7 @@ func New(pool *pgxpool.Pool, c clock.Clock, cfg Config, tp oteltrace.TracerProvi
 	cfg.MaxTurns = cmp.Or(cfg.MaxTurns, 50)
 	ctx, cancel := context.WithCancel(context.Background())
 	tracer := tp.Tracer("github.com/simopzz/dandori/internal/runs")
-	return &Engine{pool: pool, clock: c, cfg: cfg, tracer: tracer, log: log, ctx: ctx, cancel: cancel, live: map[int64]*trace{}}
+	return &Engine{pool: pool, clock: c, cfg: cfg, tracer: tracer, log: log, ctx: ctx, cancel: cancel, live: map[int64]*liveRun{}}
 }
 
 // Stop cancels every Run and waits for them to record how they ended.
@@ -95,11 +118,11 @@ func (e *Engine) Stop() {
 // one: Dandori runs as one process, so at its start no Run is. Each Run's Trace ends as a
 // graceful stop's does.
 func (e *Engine) FailLeftGoing(ctx context.Context) error {
-	failed, err := json.Marshal(agent.TraceEvent{Reason: agent.Interrupted})
+	failed, err := json.Marshal(agent.TraceEvent{FailureReason: agent.Interrupted})
 	if err != nil {
 		return err
 	}
-	ended, err := json.Marshal(agent.TraceEvent{Status: string(Failed)})
+	ended, err := json.Marshal(agent.TraceEvent{RunStatus: string(Failed)})
 	if err != nil {
 		return err
 	}
@@ -110,19 +133,19 @@ func (e *Engine) FailLeftGoing(ctx context.Context) error {
 // Wait waits for every Run going to end, for a test that reads what it left.
 func (e *Engine) Wait() { e.wg.Wait() }
 
-// Start records a new Run of `kind` for the signed-in User, asked `asked`, and carries
-// out `b` in the background as that User. The tools of `b` find the Run's id with IDFrom.
-// The Run is a span under `ctx`'s, though it outlives it. `link`, if set, runs in the
-// transaction recording the Run, given its id, so what it records commits with the Run:
-// an error from it records and starts nothing.
-func (e *Engine) Start(ctx context.Context, kind Kind, asked string, b agent.Brief, link func(tx pgx.Tx, id int64) error) (int64, error) {
+// Start records a new Run of `kind` for the signed-in User, asked `askedText`, and
+// carries out `b` in the background as that User. The tools of `b` find the Run's id with
+// IDFrom. The Run is a span under `ctx`'s, though it outlives it. `link`, if set, runs in
+// the transaction recording the Run, given its id, so what it records commits with the
+// Run: an error from it records and starts nothing.
+func (e *Engine) Start(ctx context.Context, kind Kind, askedText string, b agent.Brief, link func(tx pgx.Tx, id int64) error) (int64, error) {
 	userID, ok := db.UserID(ctx)
 	if !ok {
 		return 0, errors.New("runs.Start: no signed-in User")
 	}
 	var id int64
 	err := db.AsUser(ctx, e.pool, func(tx pgx.Tx) (err error) {
-		if id, err = insertRun(ctx, tx, kind, asked, e.clock.Now()); err != nil || link == nil {
+		if id, err = insertRun(ctx, tx, kind, askedText, e.clock.Now()); err != nil || link == nil {
 			return err
 		}
 		return link(tx, id)
@@ -139,21 +162,21 @@ func (e *Engine) Start(ctx context.Context, kind Kind, asked string, b agent.Bri
 		telemetry.RunID.Int64(id), telemetry.RunKind.String(string(kind)), telemetry.UserID.String(userID)))
 	runCtx := oteltrace.ContextWithSpan(context.WithValue(db.WithUser(e.ctx, userID), idKey{}, id), span)
 	runCtx, cancelRun := context.WithCancel(runCtx)
-	tr := &trace{e: e, userID: userID, runID: id, cancel: cancelRun, spanCtx: runCtx, subs: map[chan StoredTraceEvent]struct{}{}, done: make(chan struct{})}
+	tr := &liveRun{e: e, userID: userID, runID: id, cancel: cancelRun, spanCtx: runCtx, subs: map[chan StoredTraceEvent]struct{}{}, done: make(chan struct{})}
 	e.live[id] = tr
 	e.wg.Add(1)
 	go e.execute(runCtx, tr, b)
 	return id, nil
 }
 
-func (e *Engine) execute(ctx context.Context, tr *trace, b agent.Brief) {
+func (e *Engine) execute(ctx context.Context, tr *liveRun, b agent.Brief) {
 	defer e.wg.Done()
 	defer tr.cancel()
-	tr.Emit(agent.TraceEvent{Kind: agent.Started, Model: e.cfg.Model})
+	tr.Emit(agent.TraceEvent{Kind: agent.RunStarted, Model: e.cfg.Model})
 	err := e.carryOut(ctx, tr, b)
 
 	status := Succeeded
-	var reason agent.Reason // why it failed
+	var reason agent.FailureReason // why it failed
 	switch {
 	case ctx.Err() != nil && e.ctx.Err() == nil: // the User cancelled it
 		status = Cancelled
@@ -166,7 +189,7 @@ func (e *Engine) execute(ctx context.Context, tr *trace, b agent.Brief) {
 		case !ok:
 			failure = &agent.Failure{Reason: agent.Crashed, Detail: err.Error()}
 		}
-		tr.Emit(agent.TraceEvent{Kind: agent.Failed, Reason: failure.Reason, Text: failure.Detail})
+		tr.Emit(agent.TraceEvent{Kind: agent.RunFailed, FailureReason: failure.Reason, Text: failure.Detail})
 		reason = failure.Reason
 	}
 
@@ -174,14 +197,14 @@ func (e *Engine) execute(ctx context.Context, tr *trace, b agent.Brief) {
 	defer cancel()
 	var stored bool
 	err = db.AsUser(storeCtx, e.pool, func(tx pgx.Tx) (err error) {
-		if stored, err = setStatus(storeCtx, tx, tr.runID, status, e.clock.Now()); err != nil || !stored || status != Succeeded || tr.leaves == nil {
+		if stored, err = setStatus(storeCtx, tx, tr.runID, status, e.clock.Now()); err != nil || !stored || status != Succeeded || tr.leaveOnSuccess == nil {
 			return err
 		}
-		return tr.leaves(storeCtx, tx)
+		return tr.leaveOnSuccess(storeCtx, tx)
 	})
-	if err != nil && status == Succeeded && tr.leaves != nil { // what it left can't be stored: it fails
+	if err != nil && status == Succeeded && tr.leaveOnSuccess != nil { // what it left can't be stored: it fails
 		status, reason = Failed, agent.Crashed
-		tr.Emit(agent.TraceEvent{Kind: agent.Failed, Reason: reason, Text: err.Error()})
+		tr.Emit(agent.TraceEvent{Kind: agent.RunFailed, FailureReason: reason, Text: err.Error()})
 		err = db.AsUser(storeCtx, e.pool, func(tx pgx.Tx) (err error) {
 			stored, err = setStatus(storeCtx, tx, tr.runID, status, e.clock.Now())
 			return err
@@ -192,7 +215,7 @@ func (e *Engine) execute(ctx context.Context, tr *trace, b agent.Brief) {
 	} else if !stored { // the User cancelled it as it ended, and that was stored first
 		status = Cancelled
 	}
-	tr.Emit(agent.TraceEvent{Kind: agent.Ended, Status: string(status)})
+	tr.Emit(agent.TraceEvent{Kind: agent.RunEnded, RunStatus: string(status)})
 	e.log.InfoContext(ctx, "a Run ended", "run", tr.runID, "status", status) // what a driver of the dev server waits for
 	span := oteltrace.SpanFromContext(ctx)
 	span.SetAttributes(telemetry.RunStatus.String(string(status)))
@@ -228,22 +251,22 @@ func (e *Engine) Cancel(ctx context.Context, id int64) (found bool, err error) {
 }
 
 // CancelIn stores the signed-in User's Run `id` cancelled in `tx` if it is going, by
-// `cause`, a document its kind's page tells, or nil when the User cancels it, and is
-// `stop`, which stops it and waits a moment for it to, as Cancel does: call it only once
-// `tx` has committed, so a Run is never stopped by a cancel that didn't happen.
-func (e *Engine) CancelIn(ctx context.Context, tx pgx.Tx, id int64, cause json.RawMessage) (stop func(context.Context), err error) {
+// `cancelledBy`, a document its kind's page tells, or nil when the User cancels it, and
+// is `stop`, which stops it and waits a moment for it to, as Cancel does: call it only
+// once `tx` has committed, so a Run is never stopped by a cancel that didn't happen.
+func (e *Engine) CancelIn(ctx context.Context, tx pgx.Tx, id int64, cancelledBy json.RawMessage) (stop func(context.Context), err error) {
 	none := func(context.Context) {}
 	cancelled, err := setStatus(ctx, tx, id, Cancelled, e.clock.Now())
 	if err != nil || !cancelled {
 		return none, err
 	}
-	if cause != nil {
-		if err := setCause(ctx, tx, id, cause); err != nil {
+	if cancelledBy != nil {
+		if err := setCancelledBy(ctx, tx, id, cancelledBy); err != nil {
 			return none, err
 		}
 	}
 	return func(ctx context.Context) {
-		if tr := e.liveRun(id); tr != nil {
+		if tr := e.running(id); tr != nil {
 			tr.cancel()
 			wait, done := context.WithTimeout(ctx, cancelWait)
 			defer done()
@@ -278,10 +301,10 @@ func (e *Engine) List(ctx context.Context) (list []Run, err error) {
 }
 
 // TraceAfter is the stored Trace Events of the signed-in User's Run `id` after
-// the seq-th.
-func (e *Engine) TraceAfter(ctx context.Context, id int64, seq int) (events []StoredTraceEvent, err error) {
+// the `afterSeq`-th.
+func (e *Engine) TraceAfter(ctx context.Context, id int64, afterSeq int) (events []StoredTraceEvent, err error) {
 	err = db.AsUser(ctx, e.pool, func(tx pgx.Tx) (err error) {
-		events, err = loadTrace(ctx, tx, id, seq)
+		events, err = loadTrace(ctx, tx, id, afterSeq)
 		return err
 	})
 	return events, err
@@ -291,14 +314,14 @@ func (e *Engine) TraceAfter(ctx context.Context, id int64, seq int) (events []St
 // the channel closes once the Run has ended, or falls behind, and `stop` stops following.
 // `ok` is false when the Run isn't going here.
 func (e *Engine) Follow(id int64) (events <-chan StoredTraceEvent, stop func(), ok bool) {
-	tr := e.liveRun(id)
+	tr := e.running(id)
 	if tr == nil {
 		return nil, nil, false
 	}
 	return tr.subscribe()
 }
 
-func (e *Engine) liveRun(id int64) *trace {
+func (e *Engine) running(id int64) *liveRun {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	return e.live[id]
@@ -320,13 +343,13 @@ func (e *Engine) carryOut(ctx context.Context, tr agent.Trace, b agent.Brief) (e
 	return loop.Run(ctx, b, tr)
 }
 
-// Leaves has the Run `ctx` is running in, as its Brief's tools or Ended find it, `store`
-// what it leaves with `store`, in the transaction storing it succeeded: what it leaves
-// commits only with its success, never with a Run the User cancelled as it ended. An
-// error from `store` fails the Run.
-func (e *Engine) Leaves(ctx context.Context, store func(ctx context.Context, tx pgx.Tx) error) {
-	if tr := e.liveRun(IDFrom(ctx)); tr != nil {
-		tr.leaves = store // set and read only in the Run's own goroutine
+// LeaveOnSuccess has the Run `ctx` is running in, as its Brief's tools or CheckFinalText
+// find it, `store` what it leaves with `store`, in the transaction storing it succeeded:
+// what it leaves commits only with its success, never with a Run the User cancelled as it
+// ended. An error from `store` fails the Run.
+func (e *Engine) LeaveOnSuccess(ctx context.Context, store func(ctx context.Context, tx pgx.Tx) error) {
+	if tr := e.running(IDFrom(ctx)); tr != nil {
+		tr.leaveOnSuccess = store // set and read only in the Run's own goroutine
 	}
 }
 
@@ -349,9 +372,9 @@ func (e *Engine) Find(ctx context.Context, id int64) (run Run, found bool, err e
 	return run, found, err
 }
 
-// trace is a Run's Trace: each Trace Event it is given is stored with the Run, in order,
-// as the Run's User, and sent to everyone following the Run.
-type trace struct {
+// liveRun is a Run while it runs: each Trace Event it is given is stored with the Run, in
+// order, as the Run's User, and sent to everyone following the Run.
+type liveRun struct {
 	e      *Engine
 	userID string
 	runID  int64
@@ -359,8 +382,9 @@ type trace struct {
 	// spanCtx holds the Run's span, for logs whose ctx storeContext leaves none; it may
 	// be cancelled, but the span it carries is still readable.
 	spanCtx context.Context
-	// leaves stores what the Run leaves as it is stored succeeded; see Engine.Leaves.
-	leaves func(ctx context.Context, tx pgx.Tx) error
+	// leaveOnSuccess stores what the Run leaves as it is stored succeeded;
+	// see Engine.LeaveOnSuccess.
+	leaveOnSuccess func(ctx context.Context, tx pgx.Tx) error
 
 	mu   sync.Mutex
 	seq  int
@@ -369,7 +393,7 @@ type trace struct {
 }
 
 // Emit implements agent.Trace.
-func (t *trace) Emit(ev agent.TraceEvent) {
+func (t *liveRun) Emit(ev agent.TraceEvent) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	t.seq++
@@ -392,7 +416,7 @@ func (t *trace) Emit(ev agent.TraceEvent) {
 	}
 }
 
-func (t *trace) subscribe() (<-chan StoredTraceEvent, func(), bool) {
+func (t *liveRun) subscribe() (<-chan StoredTraceEvent, func(), bool) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	select {
@@ -413,7 +437,7 @@ func (t *trace) subscribe() (<-chan StoredTraceEvent, func(), bool) {
 }
 
 // finish ends every follower's channel.
-func (t *trace) finish() {
+func (t *liveRun) finish() {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	close(t.done)
@@ -425,6 +449,6 @@ func (t *trace) finish() {
 
 // storeContext is the Run's User's, but not the Run's: a cancelled Run still records how
 // it ended.
-func (t *trace) storeContext() (context.Context, context.CancelFunc) {
+func (t *liveRun) storeContext() (context.Context, context.CancelFunc) {
 	return context.WithTimeout(db.WithUser(context.Background(), t.userID), 10*time.Second)
 }

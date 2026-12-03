@@ -21,31 +21,8 @@ import (
 	"github.com/simopzz/dandori/internal/web"
 )
 
-// Run is one of the User's Runs with its Trace.
-type Run struct {
-	ID     int64
-	Kind   Kind
-	Status Status
-	// Asked is what the Run was asked, such as the pasted recipe: on the Runs page, its
-	// first line only.
-	Asked     string
-	StartedAt time.Time
-	Trace     []StoredTraceEvent
-	// Cause is what cancelled it when the User didn't, a document its kind's page tells,
-	// or nil.
-	Cause json.RawMessage
-}
-
-// StoredTraceEvent is a Trace Event as the Run kept it, with when it happened.
-type StoredTraceEvent struct {
-	// Seq is its place in the Trace, from 1.
-	Seq int
-	At  time.Time
-	agent.TraceEvent
-}
-
-// result is the link to what a Run left the User.
-type result struct{ Text, Href string }
+// resultLink is the link to what a Run left the User.
+type resultLink struct{ Text, Href string }
 
 // runURL is the page of the Run `id`.
 func runURL(id int64) string { return fmt.Sprintf("/runs/%d", id) }
@@ -116,7 +93,7 @@ func runsPage(now time.Time, list []Run, kinds map[Kind]web.Message) templ.Compo
 					var templ_7745c5c3_Var4 string
 					templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, msgNoRuns))
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/runs/web_views.templ`, Line: 61, Col: 28}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/runs/web_views.templ`, Line: 37, Col: 28}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var4))
 					if templ_7745c5c3_Err != nil {
@@ -161,7 +138,7 @@ func runsPage(now time.Time, list []Run, kinds map[Kind]web.Message) templ.Compo
 							var templ_7745c5c3_Var7 templ.SafeURL
 							templ_7745c5c3_Var7, templ_7745c5c3_Err = templ.JoinURLErrs(templ.SafeURL(runURL(r.ID)))
 							if templ_7745c5c3_Err != nil {
-								return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/runs/web_views.templ`, Line: 67, Col: 62}
+								return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/runs/web_views.templ`, Line: 43, Col: 62}
 							}
 							_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var7))
 							if templ_7745c5c3_Err != nil {
@@ -172,9 +149,9 @@ func runsPage(now time.Time, list []Run, kinds map[Kind]web.Message) templ.Compo
 								return templ_7745c5c3_Err
 							}
 							var templ_7745c5c3_Var8 string
-							templ_7745c5c3_Var8, templ_7745c5c3_Err = templ.JoinStringErrs(cmp.Or(headline(r.Asked), web.T(ctx, kinds[r.Kind])))
+							templ_7745c5c3_Var8, templ_7745c5c3_Err = templ.JoinStringErrs(cmp.Or(headline(r.AskedText), web.T(ctx, kinds[r.Kind])))
 							if templ_7745c5c3_Err != nil {
-								return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/runs/web_views.templ`, Line: 67, Col: 119}
+								return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/runs/web_views.templ`, Line: 43, Col: 123}
 							}
 							_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var8))
 							if templ_7745c5c3_Err != nil {
@@ -195,7 +172,7 @@ func runsPage(now time.Time, list []Run, kinds map[Kind]web.Message) templ.Compo
 							var templ_7745c5c3_Var9 string
 							templ_7745c5c3_Var9, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, kinds[r.Kind]))
 							if templ_7745c5c3_Err != nil {
-								return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/runs/web_views.templ`, Line: 70, Col: 41}
+								return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/runs/web_views.templ`, Line: 46, Col: 41}
 							}
 							_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var9))
 							if templ_7745c5c3_Err != nil {
@@ -208,7 +185,7 @@ func runsPage(now time.Time, list []Run, kinds map[Kind]web.Message) templ.Compo
 							var templ_7745c5c3_Var10 string
 							templ_7745c5c3_Var10, templ_7745c5c3_Err = templ.JoinStringErrs(web.DateTime(ctx, now, r.StartedAt.In(now.Location())))
 							if templ_7745c5c3_Err != nil {
-								return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/runs/web_views.templ`, Line: 71, Col: 70}
+								return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/runs/web_views.templ`, Line: 47, Col: 70}
 							}
 							_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var10))
 							if templ_7745c5c3_Err != nil {
@@ -286,7 +263,7 @@ func statusTag(s Status) templ.Component {
 				var templ_7745c5c3_Var13 string
 				templ_7745c5c3_Var13, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, statusNames[s]))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/runs/web_views.templ`, Line: 87, Col: 32}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/runs/web_views.templ`, Line: 63, Col: 32}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var13))
 				if templ_7745c5c3_Err != nil {
@@ -314,7 +291,7 @@ func statusTag(s Status) templ.Component {
 				var templ_7745c5c3_Var15 string
 				templ_7745c5c3_Var15, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, statusNames[s]))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/runs/web_views.templ`, Line: 91, Col: 32}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/runs/web_views.templ`, Line: 67, Col: 32}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var15))
 				if templ_7745c5c3_Err != nil {
@@ -342,7 +319,7 @@ func statusTag(s Status) templ.Component {
 				var templ_7745c5c3_Var17 string
 				templ_7745c5c3_Var17, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, statusNames[s]))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/runs/web_views.templ`, Line: 95, Col: 32}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/runs/web_views.templ`, Line: 71, Col: 32}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var17))
 				if templ_7745c5c3_Err != nil {
@@ -373,11 +350,11 @@ func headline(line string) string {
 }
 
 // runPage is a Run and its Trace, with what the User gave it, folded under askedName, and
-// a link to what it left, if anything, or a form posting what it was asked to `again`.
-// While the Run goes, the page offers to cancel it and appends its Trace Events as they
-// stream in; once it ends, it fetches itself again into the body, which goes on to what
-// the Run left. Without JavaScript, a link opens it again further along.
-func runPage(now time.Time, r Run, k KindPage, res result, again string, about templ.Component) templ.Component {
+// a link to what it left, if anything, or a form posting what it was asked to
+// `tryAgainURL`. While the Run goes, the page offers to cancel it and appends its Trace
+// Events as they stream in; once it ends, it fetches itself again into the body, which
+// goes on to what the Run left. Without JavaScript, a link opens it again further along.
+func runPage(now time.Time, r Run, k KindPage, resultLink resultLink, tryAgainURL string, about templ.Component) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -438,7 +415,7 @@ func runPage(now time.Time, r Run, k KindPage, res result, again string, about t
 				var templ_7745c5c3_Var21 string
 				templ_7745c5c3_Var21, templ_7745c5c3_Err = templ.JoinStringErrs(" " + web.Tf(ctx, msgStarted, web.Time(ctx, r.StartedAt.In(now.Location()))))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/runs/web_views.templ`, Line: 124, Col: 82}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/runs/web_views.templ`, Line: 100, Col: 82}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var21))
 				if templ_7745c5c3_Err != nil {
@@ -448,11 +425,11 @@ func runPage(now time.Time, r Run, k KindPage, res result, again string, about t
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				if again != "" {
+				if tryAgainURL != "" {
 					var templ_7745c5c3_Var22 string
 					templ_7745c5c3_Var22, templ_7745c5c3_Err = templ.JoinStringErrs(" · ")
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/runs/web_views.templ`, Line: 126, Col: 13}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/runs/web_views.templ`, Line: 102, Col: 13}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var22))
 					if templ_7745c5c3_Err != nil {
@@ -473,7 +450,7 @@ func runPage(now time.Time, r Run, k KindPage, res result, again string, about t
 						var templ_7745c5c3_Var24 string
 						templ_7745c5c3_Var24, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, msgTryAgain))
 						if templ_7745c5c3_Err != nil {
-							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/runs/web_views.templ`, Line: 128, Col: 31}
+							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/runs/web_views.templ`, Line: 104, Col: 31}
 						}
 						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var24))
 						if templ_7745c5c3_Err != nil {
@@ -500,7 +477,7 @@ func runPage(now time.Time, r Run, k KindPage, res result, again string, about t
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				if res.Href != "" {
+				if resultLink.Href != "" {
 					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "<p class=\"lede\">")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
@@ -518,9 +495,9 @@ func runPage(now time.Time, r Run, k KindPage, res result, again string, about t
 						}
 						ctx = templ.InitializeContext(ctx)
 						var templ_7745c5c3_Var26 string
-						templ_7745c5c3_Var26, templ_7745c5c3_Err = templ.JoinStringErrs(res.Text)
+						templ_7745c5c3_Var26, templ_7745c5c3_Err = templ.JoinStringErrs(resultLink.Text)
 						if templ_7745c5c3_Err != nil {
-							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/runs/web_views.templ`, Line: 138, Col: 16}
+							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/runs/web_views.templ`, Line: 114, Col: 23}
 						}
 						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var26))
 						if templ_7745c5c3_Err != nil {
@@ -528,7 +505,7 @@ func runPage(now time.Time, r Run, k KindPage, res result, again string, about t
 						}
 						return nil
 					})
-					templ_7745c5c3_Err = web.TextLink(templ.Attributes{"href": res.Href}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var25), templ_7745c5c3_Buffer)
+					templ_7745c5c3_Err = web.TextLink(templ.Attributes{"href": resultLink.Href}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var25), templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -541,15 +518,15 @@ func runPage(now time.Time, r Run, k KindPage, res result, again string, about t
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				if again != "" {
+				if tryAgainURL != "" {
 					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, " <form novalidate id=\"try-again\" method=\"post\" action=\"")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
 					var templ_7745c5c3_Var27 templ.SafeURL
-					templ_7745c5c3_Var27, templ_7745c5c3_Err = templ.JoinURLErrs(templ.SafeURL(again))
+					templ_7745c5c3_Var27, templ_7745c5c3_Err = templ.JoinURLErrs(templ.SafeURL(tryAgainURL))
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/runs/web_views.templ`, Line: 144, Col: 79}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/runs/web_views.templ`, Line: 120, Col: 85}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var27))
 					if templ_7745c5c3_Err != nil {
@@ -560,9 +537,9 @@ func runPage(now time.Time, r Run, k KindPage, res result, again string, about t
 						return templ_7745c5c3_Err
 					}
 					var templ_7745c5c3_Var28 string
-					templ_7745c5c3_Var28, templ_7745c5c3_Err = templ.ResolveAttributeValue(r.Asked)
+					templ_7745c5c3_Var28, templ_7745c5c3_Err = templ.ResolveAttributeValue(r.AskedText)
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/runs/web_views.templ`, Line: 145, Col: 53}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/runs/web_views.templ`, Line: 121, Col: 57}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var28)
 					if templ_7745c5c3_Err != nil {
@@ -597,7 +574,7 @@ func runPage(now time.Time, r Run, k KindPage, res result, again string, about t
 						var templ_7745c5c3_Var30 string
 						templ_7745c5c3_Var30, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, msgSeeFurther))
 						if templ_7745c5c3_Err != nil {
-							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/runs/web_views.templ`, Line: 152, Col: 34}
+							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/runs/web_views.templ`, Line: 128, Col: 34}
 						}
 						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var30))
 						if templ_7745c5c3_Err != nil {
@@ -616,7 +593,7 @@ func runPage(now time.Time, r Run, k KindPage, res result, again string, about t
 					var templ_7745c5c3_Var31 templ.SafeURL
 					templ_7745c5c3_Var31, templ_7745c5c3_Err = templ.JoinURLErrs(templ.SafeURL(runURL(r.ID) + "/cancel"))
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/runs/web_views.templ`, Line: 156, Col: 99}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/runs/web_views.templ`, Line: 132, Col: 99}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var31))
 					if templ_7745c5c3_Err != nil {
@@ -641,7 +618,7 @@ func runPage(now time.Time, r Run, k KindPage, res result, again string, about t
 						var templ_7745c5c3_Var33 string
 						templ_7745c5c3_Var33, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, msgCancel))
 						if templ_7745c5c3_Err != nil {
-							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/runs/web_views.templ`, Line: 158, Col: 29}
+							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/runs/web_views.templ`, Line: 134, Col: 29}
 						}
 						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var33))
 						if templ_7745c5c3_Err != nil {
@@ -664,7 +641,7 @@ func runPage(now time.Time, r Run, k KindPage, res result, again string, about t
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			if r.Asked != "" && askedName != "" {
+			if r.AskedText != "" && askedName != "" {
 				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, "<div class=\"section\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
@@ -681,7 +658,7 @@ func runPage(now time.Time, r Run, k KindPage, res result, again string, about t
 						}()
 					}
 					ctx = templ.InitializeContext(ctx)
-					templ_7745c5c3_Err = web.Verbatim(r.Asked).Render(ctx, templ_7745c5c3_Buffer)
+					templ_7745c5c3_Err = web.Verbatim(r.AskedText).Render(ctx, templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -724,7 +701,7 @@ func runPage(now time.Time, r Run, k KindPage, res result, again string, about t
 					var templ_7745c5c3_Var36 string
 					templ_7745c5c3_Var36, templ_7745c5c3_Err = templ.ResolveAttributeValue(runURL(r.ID) + "?ended")
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/runs/web_views.templ`, Line: 173, Col: 37}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/runs/web_views.templ`, Line: 149, Col: 37}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var36)
 					if templ_7745c5c3_Err != nil {
@@ -747,7 +724,7 @@ func runPage(now time.Time, r Run, k KindPage, res result, again string, about t
 					var templ_7745c5c3_Var37 string
 					templ_7745c5c3_Var37, templ_7745c5c3_Err = templ.ResolveAttributeValue(fmt.Sprintf("%s/events?after=%d", runURL(r.ID), r.lastSeq()))
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/runs/web_views.templ`, Line: 181, Col: 83}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/runs/web_views.templ`, Line: 157, Col: 83}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var37)
 					if templ_7745c5c3_Err != nil {
@@ -812,7 +789,7 @@ func traceEvent(ev StoredTraceEvent, zone *time.Location, k KindPage) templ.Comp
 			templ_7745c5c3_Var38 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		d := detail(ctx, ev.TraceEvent)
+		d := traceEventDetail(ctx, ev.TraceEvent)
 		var templ_7745c5c3_Var39 = []any{"trace-event", "trace-" + string(ev.Kind)}
 		templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_Var39...)
 		if templ_7745c5c3_Err != nil {
@@ -847,7 +824,7 @@ func traceEvent(ev StoredTraceEvent, zone *time.Location, k KindPage) templ.Comp
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			if ev.Kind == agent.Said {
+			if ev.Kind == agent.ModelSaid {
 				templ_7745c5c3_Err = web.Markdown(ev.Text).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
@@ -900,7 +877,7 @@ func traceLine(ev StoredTraceEvent, zone *time.Location, k KindPage) templ.Compo
 		var templ_7745c5c3_Var43 string
 		templ_7745c5c3_Var43, templ_7745c5c3_Err = templ.ResolveAttributeValue(ev.At.Format(time.RFC3339))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/runs/web_views.templ`, Line: 212, Col: 44}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/runs/web_views.templ`, Line: 188, Col: 44}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var43)
 		if templ_7745c5c3_Err != nil {
@@ -913,7 +890,7 @@ func traceLine(ev StoredTraceEvent, zone *time.Location, k KindPage) templ.Compo
 		var templ_7745c5c3_Var44 string
 		templ_7745c5c3_Var44, templ_7745c5c3_Err = templ.JoinStringErrs(web.Time(ctx, ev.At.In(zone)))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/runs/web_views.templ`, Line: 212, Col: 78}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/runs/web_views.templ`, Line: 188, Col: 78}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var44))
 		if templ_7745c5c3_Err != nil {
@@ -924,9 +901,9 @@ func traceLine(ev StoredTraceEvent, zone *time.Location, k KindPage) templ.Compo
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var45 string
-		templ_7745c5c3_Var45, templ_7745c5c3_Err = templ.JoinStringErrs(line(ctx, ev.TraceEvent, k))
+		templ_7745c5c3_Var45, templ_7745c5c3_Err = templ.JoinStringErrs(traceEventLine(ctx, ev.TraceEvent, k))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/runs/web_views.templ`, Line: 213, Col: 55}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/runs/web_views.templ`, Line: 189, Col: 65}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var45))
 		if templ_7745c5c3_Err != nil {
@@ -968,7 +945,7 @@ func label(text string) templ.Component {
 		var templ_7745c5c3_Var47 string
 		templ_7745c5c3_Var47, templ_7745c5c3_Err = templ.JoinStringErrs(text)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/runs/web_views.templ`, Line: 217, Col: 32}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/runs/web_views.templ`, Line: 193, Col: 32}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var47))
 		if templ_7745c5c3_Err != nil {
@@ -982,53 +959,54 @@ func label(text string) templ.Component {
 	})
 }
 
-// detail is what `ev`'s Fold holds, its data verbatim: the model's name, or a tool's over
-// what it was sent, indented to read, or what it said; a retry's wait; a turn's tokens.
-func detail(ctx context.Context, ev agent.TraceEvent) string {
+// traceEventDetail is what `ev`'s Fold holds, its data verbatim: the model's name, or a
+// tool's over what it was sent, indented to read, or what it said; a retry's wait; a
+// turn's tokens.
+func traceEventDetail(ctx context.Context, ev agent.TraceEvent) string {
 	text := ev.Text
 	var b bytes.Buffer
-	if ev.Kind == agent.Called && json.Indent(&b, []byte(text), "", "  ") == nil {
+	if ev.Kind == agent.ToolCalled && json.Indent(&b, []byte(text), "", "  ") == nil {
 		text = b.String()
 	}
 	switch ev.Kind {
-	case agent.Started:
+	case agent.RunStarted:
 		return ev.Model
-	case agent.Called, agent.Answered, agent.Refused:
+	case agent.ToolCalled, agent.ToolAnswered, agent.ToolFailed:
 		return strings.TrimSpace(ev.Tool + "\n\n" + text)
-	case agent.Retrying:
+	case agent.ModelRetrying:
 		return text + "\n\n" + web.Tf(ctx, msgWaiting, ev.WaitMillis)
-	case agent.Tokens:
+	case agent.TokensUsed:
 		u := ev.Usage
 		return web.Tf(ctx, msgTokens, u.Input, u.Output, u.Thinking, u.CacheRead, u.CacheWrite)
-	case agent.Failed, agent.Ended:
+	case agent.RunFailed, agent.RunEnded:
 		return ""
 	}
 	return text
 }
 
-// line is `ev`'s fixed line in the Language of `ctx`, in a Run of kind `k`.
-func line(ctx context.Context, ev agent.TraceEvent, k KindPage) string {
+// traceEventLine is `ev`'s fixed line in the Language of `ctx`, in a Run of kind `k`.
+func traceEventLine(ctx context.Context, ev agent.TraceEvent, k KindPage) string {
 	switch ev.Kind {
-	case agent.Started:
+	case agent.RunStarted:
 		return web.T(ctx, msgStartedRun)
-	case agent.Asked:
+	case agent.ModelAsked:
 		return web.Tf(ctx, msgAsked, ev.Turn)
-	case agent.Said:
+	case agent.ModelSaid:
 		return web.T(ctx, msgSaid)
-	case agent.Called:
+	case agent.ToolCalled:
 		return web.T(ctx, msgCalled)
-	case agent.Answered:
+	case agent.ToolAnswered:
 		return web.T(ctx, msgAnswered)
-	case agent.Refused:
+	case agent.ToolFailed:
 		return web.T(ctx, msgRefused)
-	case agent.Retrying:
+	case agent.ModelRetrying:
 		return web.Tf(ctx, msgRetrying, ev.Attempt, ev.Retries)
-	case agent.Tokens:
+	case agent.TokensUsed:
 		return web.Tf(ctx, msgUsed, ev.Usage.Input+ev.Usage.Output)
-	case agent.Failed:
-		msg, ok := k.Reasons[ev.Reason]
+	case agent.RunFailed:
+		msg, ok := k.Reasons[ev.FailureReason]
 		if !ok {
-			msg = reasonNames[ev.Reason]
+			msg = reasonNames[ev.FailureReason]
 		}
 		reason := web.T(ctx, msg)
 		if strings.Contains(reason, "%s") {
@@ -1038,8 +1016,8 @@ func line(ctx context.Context, ev agent.TraceEvent, k KindPage) string {
 			return reason + " " + ev.Text
 		}
 		return reason
-	case agent.Ended:
-		return web.Tf(ctx, msgEnded, web.T(ctx, statusNames[Status(ev.Status)]))
+	case agent.RunEnded:
+		return web.Tf(ctx, msgEnded, web.T(ctx, statusNames[Status(ev.RunStatus)]))
 	}
 	return string(ev.Kind)
 }

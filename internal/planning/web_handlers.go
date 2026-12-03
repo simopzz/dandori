@@ -92,8 +92,8 @@ func (h Handlers) resultURL(ctx context.Context, runID int64) (string, error) {
 // has closed or been dropped, it is what cancelled the Run, if that did.
 func (h Handlers) about(ctx context.Context, run runs.Run) (templ.Component, error) {
 	var why endCause
-	if run.Cause != nil {
-		if err := json.Unmarshal(run.Cause, &why); err != nil {
+	if run.CancelledBy != nil {
+		if err := json.Unmarshal(run.CancelledBy, &why); err != nil {
 			return nil, err
 		}
 	}
