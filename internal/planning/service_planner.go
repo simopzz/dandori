@@ -32,7 +32,7 @@ const DefaultChecks = 6
 const attempts = 3
 
 // brokeHardRules is a planning Run failing after attempts Plans that break a hard rule.
-const brokeHardRules agent.Reason = "broke_hard_rules"
+const brokeHardRules agent.FailureReason = "broke_hard_rules"
 
 // lowCareBrief is the Planning Brief the planner follows when the User's is empty.
 const lowCareBrief = "Low-care Recipes, about 15 active minutes."
@@ -366,11 +366,11 @@ type planningRun struct {
 // then `prompt`.
 func (pr *planningRun) brief(l domain.Language, stable, prompt string) agent.Brief {
 	return agent.Brief{
-		System: plannerSystem,
-		Stable: stable,
-		Prompt: prompt,
-		Effort: planEffort,
-		Ended: func(ctx context.Context, said string) error {
+		System:       plannerSystem,
+		StablePrompt: stable,
+		Prompt:       prompt,
+		Effort:       planEffort,
+		CheckFinalText: func(ctx context.Context, said string) error {
 			if pr.chosen == nil {
 				return &agent.Failure{Reason: agent.NoResult, Detail: said}
 			}

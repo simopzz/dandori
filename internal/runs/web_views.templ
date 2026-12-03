@@ -1,7 +1,6 @@
 package runs
 
 import (
-	"encoding/json"
 	"bytes"
 	"cmp"
 	"context"
@@ -14,31 +13,8 @@ import (
 	"github.com/simopzz/dandori/internal/web"
 )
 
-// Run is one of the User's Runs with its Trace.
-type Run struct {
-	ID     int64
-	Kind   Kind
-	Status Status
-	// Asked is what the Run was asked, such as the pasted recipe: on the Runs page, its
-	// first line only.
-	Asked     string
-	StartedAt time.Time
-	Trace     []StoredTraceEvent
-	// Cause is what cancelled it when the User didn't, a document its kind's page tells,
-	// or nil.
-	Cause json.RawMessage
-}
-
-// StoredTraceEvent is a Trace Event as the Run kept it, with when it happened.
-type StoredTraceEvent struct {
-	// Seq is its place in the Trace, from 1.
-	Seq int
-	At  time.Time
-	agent.TraceEvent
-}
-
-// result is the link to what a Run left the User.
-type result struct{ Text, Href string }
+// resultLink is the link to what a Run left the User.
+type resultLink struct{ Text, Href string }
 
 // runURL is the page of the Run `id`.
 func runURL(id int64) string { return fmt.Sprintf("/runs/%d", id) }
@@ -64,7 +40,7 @@ templ runsPage(now time.Time, list []Run, kinds map[Kind]web.Message) {
 				@web.Rows() {
 					for _, r := range list {
 						@web.Row() {
-							<a class="row-title" href={ templ.SafeURL(runURL(r.ID)) }>{ cmp.Or(headline(r.Asked), web.T(ctx, kinds[r.Kind])) }</a>
+							<a class="row-title" href={ templ.SafeURL(runURL(r.ID)) }>{ cmp.Or(headline(r.AskedText), web.T(ctx, kinds[r.Kind])) }</a>
 							@statusTag(r.Status)
 							<span class="row-meta">
 								<span>{ web.T(ctx, kinds[r.Kind]) }</span>
@@ -111,18 +87,18 @@ func headline(line string) string {
 }
 
 // runPage is a Run and its Trace, with what the User gave it, folded under askedName, and
-// a link to what it left, if anything, or a form posting what it was asked to `again`.
-// While the Run goes, the page offers to cancel it and appends its Trace Events as they
-// stream in; once it ends, it fetches itself again into the body, which goes on to what
-// the Run left. Without JavaScript, a link opens it again further along.
-templ runPage(now time.Time, r Run, k KindPage, res result, again string, about templ.Component) {
+// a link to what it left, if anything, or a form posting what it was asked to
+// `tryAgainURL`. While the Run goes, the page offers to cancel it and appends its Trace
+// Events as they stream in; once it ends, it fetches itself again into the body, which
+// goes on to what the Run left. Without JavaScript, a link opens it again further along.
+templ runPage(now time.Time, r Run, k KindPage, resultLink resultLink, tryAgainURL string, about templ.Component) {
 	{{ kind, askedName := web.T(ctx, k.Name), web.T(ctx, k.AskedLabel) }}
 	@web.Layout(web.Tf(ctx, msgRunTitle, kind), cmp.Or(k.Tab, web.RunsTab)) {
 		@web.PageHeader("実行", kind, now) {
 			<p class="lede">
 				@statusTag(r.Status)
 				{ " " + web.Tf(ctx, msgStarted, web.Time(ctx, r.StartedAt.In(now.Location()))) }
-				if again != "" {
+				if tryAgainURL != "" {
 					{ " · " }
 					@web.TextButton(templ.Attributes{"type": "submit", "form": "try-again"}) {
 						{ web.T(ctx, msgTryAgain) }
@@ -132,17 +108,17 @@ templ runPage(now time.Time, r Run, k KindPage, res result, again string, about 
 			if about != nil {
 				@about
 			}
-			if res.Href != "" {
+			if resultLink.Href != "" {
 				<p class="lede">
-					@web.TextLink(templ.Attributes{"href": res.Href}) {
-						{ res.Text }
+					@web.TextLink(templ.Attributes{"href": resultLink.Href}) {
+						{ resultLink.Text }
 					}
 				</p>
 			}
-			if again != "" {
+			if tryAgainURL != "" {
 				// Its button sits in the line above: a form can't go inside a <p>.
-				<form novalidate id="try-again" method="post" action={ templ.SafeURL(again) }>
-					<input type="hidden" name="text" value={ r.Asked }/>
+				<form novalidate id="try-again" method="post" action={ templ.SafeURL(tryAgainURL) }>
+					<input type="hidden" name="text" value={ r.AskedText }/>
 				</form>
 			}
 			if r.Status == Going {
@@ -160,10 +136,10 @@ templ runPage(now time.Time, r Run, k KindPage, res result, again string, about 
 				</form>
 			}
 		}
-		if r.Asked != "" && askedName != "" {
+		if r.AskedText != "" && askedName != "" {
 			<div class="section">
 				@web.Fold(label(askedName), true) {
-					@web.Verbatim(r.Asked)
+					@web.Verbatim(r.AskedText)
 				}
 			</div>
 		}
@@ -196,10 +172,10 @@ templ runPage(now time.Time, r Run, k KindPage, res result, again string, about 
 // Language, folding its data: what the model was sent or what it or a tool said,
 // verbatim, under the model's or the tool's name.
 templ traceEvent(ev StoredTraceEvent, zone *time.Location, k KindPage) {
-	{{ d := detail(ctx, ev.TraceEvent) }}
+	{{ d := traceEventDetail(ctx, ev.TraceEvent) }}
 	<li class={ "trace-event", "trace-" + string(ev.Kind) }>
 		@web.Fold(traceLine(ev, zone, k), d != "") {
-			if ev.Kind == agent.Said {
+			if ev.Kind == agent.ModelSaid {
 				@web.Markdown(ev.Text)
 			} else {
 				@web.Verbatim(d)
@@ -210,60 +186,61 @@ templ traceEvent(ev StoredTraceEvent, zone *time.Location, k KindPage) {
 
 templ traceLine(ev StoredTraceEvent, zone *time.Location, k KindPage) {
 	<time datetime={ ev.At.Format(time.RFC3339) }>{ web.Time(ctx, ev.At.In(zone)) }</time>
-	<span class="trace-kind">{ line(ctx, ev.TraceEvent, k) }</span>
+	<span class="trace-kind">{ traceEventLine(ctx, ev.TraceEvent, k) }</span>
 }
 
 templ label(text string) {
 	<span class="trace-kind">{ text }</span>
 }
 
-// detail is what `ev`'s Fold holds, its data verbatim: the model's name, or a tool's over
-// what it was sent, indented to read, or what it said; a retry's wait; a turn's tokens.
-func detail(ctx context.Context, ev agent.TraceEvent) string {
+// traceEventDetail is what `ev`'s Fold holds, its data verbatim: the model's name, or a
+// tool's over what it was sent, indented to read, or what it said; a retry's wait; a
+// turn's tokens.
+func traceEventDetail(ctx context.Context, ev agent.TraceEvent) string {
 	text := ev.Text
 	var b bytes.Buffer
-	if ev.Kind == agent.Called && json.Indent(&b, []byte(text), "", "  ") == nil {
+	if ev.Kind == agent.ToolCalled && json.Indent(&b, []byte(text), "", "  ") == nil {
 		text = b.String()
 	}
 	switch ev.Kind {
-	case agent.Started:
+	case agent.RunStarted:
 		return ev.Model
-	case agent.Called, agent.Answered, agent.Refused:
+	case agent.ToolCalled, agent.ToolAnswered, agent.ToolFailed:
 		return strings.TrimSpace(ev.Tool + "\n\n" + text)
-	case agent.Retrying:
+	case agent.ModelRetrying:
 		return text + "\n\n" + web.Tf(ctx, msgWaiting, ev.WaitMillis)
-	case agent.Tokens:
+	case agent.TokensUsed:
 		u := ev.Usage
 		return web.Tf(ctx, msgTokens, u.Input, u.Output, u.Thinking, u.CacheRead, u.CacheWrite)
-	case agent.Failed, agent.Ended:
+	case agent.RunFailed, agent.RunEnded:
 		return ""
 	}
 	return text
 }
 
-// line is `ev`'s fixed line in the Language of `ctx`, in a Run of kind `k`.
-func line(ctx context.Context, ev agent.TraceEvent, k KindPage) string {
+// traceEventLine is `ev`'s fixed line in the Language of `ctx`, in a Run of kind `k`.
+func traceEventLine(ctx context.Context, ev agent.TraceEvent, k KindPage) string {
 	switch ev.Kind {
-	case agent.Started:
+	case agent.RunStarted:
 		return web.T(ctx, msgStartedRun)
-	case agent.Asked:
+	case agent.ModelAsked:
 		return web.Tf(ctx, msgAsked, ev.Turn)
-	case agent.Said:
+	case agent.ModelSaid:
 		return web.T(ctx, msgSaid)
-	case agent.Called:
+	case agent.ToolCalled:
 		return web.T(ctx, msgCalled)
-	case agent.Answered:
+	case agent.ToolAnswered:
 		return web.T(ctx, msgAnswered)
-	case agent.Refused:
+	case agent.ToolFailed:
 		return web.T(ctx, msgRefused)
-	case agent.Retrying:
+	case agent.ModelRetrying:
 		return web.Tf(ctx, msgRetrying, ev.Attempt, ev.Retries)
-	case agent.Tokens:
+	case agent.TokensUsed:
 		return web.Tf(ctx, msgUsed, ev.Usage.Input+ev.Usage.Output)
-	case agent.Failed:
-		msg, ok := k.Reasons[ev.Reason]
+	case agent.RunFailed:
+		msg, ok := k.Reasons[ev.FailureReason]
 		if !ok {
-			msg = reasonNames[ev.Reason]
+			msg = reasonNames[ev.FailureReason]
 		}
 		reason := web.T(ctx, msg)
 		if strings.Contains(reason, "%s") {
@@ -273,8 +250,8 @@ func line(ctx context.Context, ev agent.TraceEvent, k KindPage) string {
 			return reason + " " + ev.Text
 		}
 		return reason
-	case agent.Ended:
-		return web.Tf(ctx, msgEnded, web.T(ctx, statusNames[Status(ev.Status)]))
+	case agent.RunEnded:
+		return web.Tf(ctx, msgEnded, web.T(ctx, statusNames[Status(ev.RunStatus)]))
 	}
 	return string(ev.Kind)
 }

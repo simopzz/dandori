@@ -44,7 +44,7 @@ var statusNames = map[Status]web.Message{
 }
 
 // reasonNames are why a Run fails; %s is what was said more, verbatim.
-var reasonNames = map[agent.Reason]web.Message{
+var reasonNames = map[agent.FailureReason]web.Message{
 	agent.TurnLimit:            {En: "The model did not finish within %s turns.", It: "Il modello non ha finito in %s turni."},
 	agent.ModelRefused:         {En: "The model declined to go on.", It: "Il modello si è rifiutato di continuare."},
 	agent.OutOfTokens:          {En: "The model ran out of tokens before it finished.", It: "Il modello ha finito i token prima di concludere."},

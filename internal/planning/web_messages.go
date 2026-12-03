@@ -155,7 +155,7 @@ var (
 
 // planningReasons are why a planning Run fails beside the reasons every Run can; %s is
 // what was said more, verbatim.
-var planningReasons = map[agent.Reason]web.Message{
+var planningReasons = map[agent.FailureReason]web.Message{
 	agent.NoResult: {En: "The model ended without a Plan Proposal.", It: "Il modello ha finito senza una Proposta di Piano."},
 	brokeHardRules: {
 		En: "The planner submitted three Plans breaking hard rules:\n%s",

@@ -40,10 +40,10 @@ func (f *LLM) Requests() []agent.Request {
 	return slices.Clone(f.requests)
 }
 
-// Asked returns every request the model was sent, once one has taken each step scripted:
-// a Run asks its model after the request that started it has been answered. After five
-// seconds it returns those sent so far.
-func (f *LLM) Asked() []agent.Request {
+// RequestsOnceScripted returns every request the model was sent, once one has taken each
+// step scripted: a Run asks its model after the request that started it has been
+// answered. After five seconds it returns those sent so far.
+func (f *LLM) RequestsOnceScripted() []agent.Request {
 	f.mu.Lock()
 	if len(f.steps) > 0 && f.asked == nil {
 		f.asked = make(chan struct{})

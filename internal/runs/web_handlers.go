@@ -48,7 +48,7 @@ type KindPage struct {
 	// Reasons are why a Run of the kind fails, as its Trace tells it, beside the reasons
 	// every Run can fail for, such as agent.NoResult: the model ended without what the
 	// Run is for. A %s in one is what the failure said more, verbatim.
-	Reasons map[agent.Reason]web.Message
+	Reasons map[agent.FailureReason]web.Message
 }
 
 // Handlers serve the Runs page, a Run's page and its live Trace, and cancel a Run.
@@ -88,7 +88,7 @@ func (h Handlers) Show(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	kind := h.page(run.Kind)
-	var res result
+	var res resultLink
 	if kind.ResultURL != nil && run.Status == Succeeded {
 		res.Text = web.T(ctx, kind.ResultLabel)
 		if res.Href, err = kind.ResultURL(ctx, id); err != nil {
@@ -257,8 +257,8 @@ func writeSSE(w io.Writer, id, name, data string) {
 // its Trace tells it: "" for a Run that didn't.
 func (k KindPage) Failure(ctx context.Context, run Run) string {
 	for _, ev := range run.Trace {
-		if ev.Kind == agent.Failed {
-			return line(ctx, ev.TraceEvent, k)
+		if ev.Kind == agent.RunFailed {
+			return traceEventLine(ctx, ev.TraceEvent, k)
 		}
 	}
 	return ""

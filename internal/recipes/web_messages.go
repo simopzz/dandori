@@ -148,6 +148,6 @@ var rowNameMessages = map[domain.Problem]web.Message{
 }
 
 // parseReasons are why a parse Run fails beside the reasons every Run can.
-var parseReasons = map[agent.Reason]web.Message{
+var parseReasons = map[agent.FailureReason]web.Message{
 	agent.NoResult: {En: "The model ended without a Recipe Draft.", It: "Il modello ha finito senza una Bozza di Ricetta."},
 }

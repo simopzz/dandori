@@ -32,9 +32,9 @@ func (l Loop) Run(ctx context.Context, b Brief, tr Trace) error {
 	}
 	first := []Block{{Type: BlockText, Text: b.Prompt}}
 	asked := b.Prompt // what the Run was asked, such as the pasted recipe
-	if b.Stable != "" {
-		first = append([]Block{{Type: BlockText, Text: b.Stable, Cached: true}}, first...)
-		asked = b.Stable + "\n\n" + b.Prompt
+	if b.StablePrompt != "" {
+		first = append([]Block{{Type: BlockText, Text: b.StablePrompt, Cached: true}}, first...)
+		asked = b.StablePrompt + "\n\n" + b.Prompt
 	}
 	req := Request{
 		Model:    l.Model,
@@ -49,7 +49,7 @@ func (l Loop) Run(ctx context.Context, b Brief, tr Trace) error {
 		if turn > l.MaxTurns {
 			return &Failure{Reason: TurnLimit, Detail: strconv.Itoa(l.MaxTurns)}
 		}
-		ev := TraceEvent{Kind: Asked, Turn: turn}
+		ev := TraceEvent{Kind: ModelAsked, Turn: turn}
 		if turn == 1 {
 			ev.Text = asked
 		}
@@ -59,20 +59,20 @@ func (l Loop) Run(ctx context.Context, b Brief, tr Trace) error {
 			return err
 		}
 		if resp.Usage != (Usage{}) { // fakes report none
-			tr.Emit(TraceEvent{Kind: Tokens, Usage: &resp.Usage})
+			tr.Emit(TraceEvent{Kind: TokensUsed, Usage: &resp.Usage})
 		}
 		req.Messages = append(req.Messages, Message{Role: RoleAssistant, Content: resp.Content})
 		for _, bl := range resp.Content {
 			if bl.Type == BlockText && bl.Text != "" {
-				tr.Emit(TraceEvent{Kind: Said, Text: bl.Text})
+				tr.Emit(TraceEvent{Kind: ModelSaid, Text: bl.Text})
 				said = bl.Text
 			}
 		}
 
 		switch resp.StopReason {
 		case StopEndTurn, StopSequence:
-			if b.Ended != nil {
-				return b.Ended(ctx, said)
+			if b.CheckFinalText != nil {
+				return b.CheckFinalText(ctx, said)
 			}
 			return nil
 		case StopToolUse:
@@ -107,7 +107,7 @@ func (l Loop) send(ctx context.Context, req Request, tr Trace) (Response, error)
 			return Response{}, &Failure{Reason: ModelFailed, Detail: err.Error()}
 		}
 		pause := max(wait, retryable.After)
-		tr.Emit(TraceEvent{Kind: Retrying, Attempt: attempt, Retries: l.Retries, WaitMillis: pause.Milliseconds(), Text: err.Error()})
+		tr.Emit(TraceEvent{Kind: ModelRetrying, Attempt: attempt, Retries: l.Retries, WaitMillis: pause.Milliseconds(), Text: err.Error()})
 		select {
 		case <-time.After(pause):
 		case <-ctx.Done():
@@ -126,7 +126,7 @@ func runTools(ctx context.Context, tools map[string]Tool, calls []Block, tr Trac
 		if call.Type != BlockToolUse {
 			continue
 		}
-		tr.Emit(TraceEvent{Kind: Called, Tool: call.ToolName, Text: string(call.Input)})
+		tr.Emit(TraceEvent{Kind: ToolCalled, Tool: call.ToolName, Text: string(call.Input)})
 		result := Block{Type: BlockToolResult, ToolUseID: call.ToolUseID}
 
 		tool, ok := tools[call.ToolName]
@@ -144,10 +144,10 @@ func runTools(ctx context.Context, tools map[string]Tool, calls []Block, tr Trac
 			return nil, failure
 		}
 		if err != nil {
-			tr.Emit(TraceEvent{Kind: Refused, Tool: call.ToolName, Text: err.Error()})
+			tr.Emit(TraceEvent{Kind: ToolFailed, Tool: call.ToolName, Text: err.Error()})
 			result.Text, result.IsError = err.Error(), true
 		} else {
-			tr.Emit(TraceEvent{Kind: Answered, Tool: call.ToolName, Text: out})
+			tr.Emit(TraceEvent{Kind: ToolAnswered, Tool: call.ToolName, Text: out})
 			result.Text = out
 		}
 		results = append(results, result)

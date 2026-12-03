@@ -141,7 +141,7 @@ func TestPlanningACycleEndsInAPendingPlanProposal(t *testing.T) {
 // block included.
 func firstPrompt(t *testing.T, s *apptest.Scenario) string {
 	t.Helper()
-	reqs := s.Model.Asked()
+	reqs := s.Model.RequestsOnceScripted()
 	if len(reqs) == 0 {
 		t.Fatal("the model was asked nothing")
 	}

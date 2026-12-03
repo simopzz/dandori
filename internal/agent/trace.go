@@ -7,43 +7,43 @@ import "fmt"
 type TraceEventKind string
 
 const (
-	// Started: the Run began, with Model.
-	Started TraceEventKind = "started"
-	// Asked: the model is asked for its Turn, and on the first Text is what the Run was
-	// asked, such as the pasted recipe, after the Brief's stable block if it has one.
-	Asked TraceEventKind = "asked"
-	// Said: the model said Text.
-	Said TraceEventKind = "said"
-	// Called: the model called Tool with the input Text.
-	Called TraceEventKind = "called"
-	// Answered: Tool answered Text.
-	Answered TraceEventKind = "answered"
-	// Refused: Tool refused the call, saying Text, which went back to the model.
-	Refused TraceEventKind = "refused"
-	// Retrying: asking the model failed with Text, and Attempt of Retries asks again
+	// RunStarted: the Run began, with Model.
+	RunStarted TraceEventKind = "started"
+	// ModelAsked: the model is asked for its Turn, and on the first Text is what the Run
+	// was asked, such as the pasted recipe, after the Brief's StablePrompt if it has one.
+	ModelAsked TraceEventKind = "asked"
+	// ModelSaid: the model said Text.
+	ModelSaid TraceEventKind = "said"
+	// ToolCalled: the model called Tool with the input Text.
+	ToolCalled TraceEventKind = "called"
+	// ToolAnswered: Tool answered Text.
+	ToolAnswered TraceEventKind = "answered"
+	// ToolFailed: Tool failed, saying Text, which went back to the model.
+	ToolFailed TraceEventKind = "refused"
+	// ModelRetrying: asking the model failed with Text, and Attempt of Retries asks again
 	// after WaitMillis.
-	Retrying TraceEventKind = "retrying"
-	// Tokens: one model turn used Usage.
-	Tokens TraceEventKind = "tokens"
-	// Failed: the Run failed for Reason, Text saying more when there is more.
-	Failed TraceEventKind = "failed"
-	// Ended: the Run ended with Status.
-	Ended TraceEventKind = "ended"
+	ModelRetrying TraceEventKind = "retrying"
+	// TokensUsed: one model turn used Usage.
+	TokensUsed TraceEventKind = "tokens"
+	// RunFailed: the Run failed for FailureReason, Text saying more when there is more.
+	RunFailed TraceEventKind = "failed"
+	// RunEnded: the Run ended with RunStatus.
+	RunEnded TraceEventKind = "ended"
 )
 
 // TraceEvent is one Trace Event of a Run: its kind and data.
 type TraceEvent struct {
-	Kind       TraceEventKind `json:"-"`
-	Model      string         `json:"model,omitempty"`
-	Turn       int            `json:"turn,omitempty"`
-	Tool       string         `json:"tool,omitempty"`
-	Text       string         `json:"text,omitempty"`
-	Attempt    int            `json:"attempt,omitempty"`
-	Retries    int            `json:"retries,omitempty"`
-	WaitMillis int64          `json:"wait_millis,omitempty"`
-	Usage      *Usage         `json:"usage,omitempty"`
-	Reason     Reason         `json:"reason,omitempty"`
-	Status     string         `json:"status,omitempty"`
+	Kind          TraceEventKind `json:"-"`
+	Model         string         `json:"model,omitempty"`
+	Turn          int            `json:"turn,omitempty"`
+	Tool          string         `json:"tool,omitempty"`
+	Text          string         `json:"text,omitempty"`
+	Attempt       int            `json:"attempt,omitempty"`
+	Retries       int            `json:"retries,omitempty"`
+	WaitMillis    int64          `json:"wait_millis,omitempty"`
+	Usage         *Usage         `json:"usage,omitempty"`
+	FailureReason FailureReason  `json:"reason,omitempty"`
+	RunStatus     string         `json:"status,omitempty"`
 }
 
 // Trace receives a Run's Trace Events as they happen. Emit must work after the Run's
@@ -52,27 +52,27 @@ type Trace interface {
 	Emit(TraceEvent)
 }
 
-// Reason is why a Run failed, shown as a Message.
-type Reason string
+// FailureReason is why a Run failed, shown as a Message.
+type FailureReason string
 
 const (
-	TurnLimit            Reason = "turn_limit"
-	ModelRefused         Reason = "model_refused"
-	OutOfTokens          Reason = "out_of_tokens"
-	OutOfTokensInThought Reason = "out_of_tokens_thinking"
-	UnexpectedStop       Reason = "unexpected_stop"
-	ModelFailed          Reason = "model_failed"
+	TurnLimit            FailureReason = "turn_limit"
+	ModelRefused         FailureReason = "model_refused"
+	OutOfTokens          FailureReason = "out_of_tokens"
+	OutOfTokensInThought FailureReason = "out_of_tokens_thinking"
+	UnexpectedStop       FailureReason = "unexpected_stop"
+	ModelFailed          FailureReason = "model_failed"
 	// NoResult: the model ended its turn without leaving what the Run is for.
-	NoResult Reason = "no_result"
+	NoResult FailureReason = "no_result"
 	// Crashed, NoModel and Interrupted are the Run engine's own.
-	Crashed     Reason = "crashed"
-	NoModel     Reason = "no_model"
-	Interrupted Reason = "interrupted"
+	Crashed     FailureReason = "crashed"
+	NoModel     FailureReason = "no_model"
+	Interrupted FailureReason = "interrupted"
 )
 
 // Failure is a Run failing for Reason, Detail saying more, verbatim, when there is more.
 type Failure struct {
-	Reason Reason
+	Reason FailureReason
 	Detail string
 }
 
