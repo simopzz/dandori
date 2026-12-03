@@ -609,7 +609,7 @@ func TestAStaleCountToNothingConfirmsNothing(t *testing.T) {
 	s.PostForm(t, form.Action, form.Values)
 	again := s.PostForm(t, form.Action, form.Values)
 	if got := apptest.Notices(t, again.Body); len(got) != 0 {
-		t.Errorf("a Count that recorded nothing shows the Notices %v", got)
+		t.Errorf("a Count that recorded nothing shows the Notices: %v", got)
 	}
 	s.Open("/kitchen")
 	s.Sees("Nothing in your kitchen yet.")
