@@ -15,10 +15,11 @@ const DefaultZone = "Europe/Rome"
 // Clock tells the time in the installation's zone, and beats on it.
 type Clock interface {
 	Now() time.Time
-	// Every calls `beat` each time the clock passes a multiple of `d` (14:00, 14:05 for
-	// five minutes), with that multiple, until `ctx` ends; it returns at once. A clock
-	// passing several at once, as a machine waking up does, beats once, with the latest.
-	Every(ctx context.Context, d time.Duration, beat func(at time.Time))
+	// Every calls `beat` each time the clock passes a multiple of `interval` (14:00,
+	// 14:05 for five minutes), with that multiple, until `ctx` ends; it returns at once.
+	// A clock passing several at once, as a machine waking up does, beats once, with
+	// the latest.
+	Every(ctx context.Context, interval time.Duration, beat func(at time.Time))
 }
 
 // Real is the machine's time, told in `loc`.
@@ -28,16 +29,16 @@ type real struct{ loc *time.Location }
 
 func (r real) Now() time.Time { return time.Now().In(r.loc) }
 
-func (r real) Every(ctx context.Context, d time.Duration, beat func(at time.Time)) {
+func (r real) Every(ctx context.Context, interval time.Duration, beat func(at time.Time)) {
 	go func() {
 		for {
-			timer := time.NewTimer(time.Until(r.Now().Truncate(d).Add(d)))
+			timer := time.NewTimer(time.Until(r.Now().Truncate(interval).Add(interval)))
 			select {
 			case <-ctx.Done():
 				timer.Stop()
 				return
 			case <-timer.C:
-				beat(r.Now().Truncate(d))
+				beat(r.Now().Truncate(interval))
 			}
 		}
 	}()
@@ -53,9 +54,9 @@ type Manual struct {
 }
 
 type manualBeat struct {
-	ctx  context.Context
-	d    time.Duration
-	beat func(at time.Time)
+	ctx      context.Context
+	interval time.Duration
+	beat     func(at time.Time)
 }
 
 // NewManual returns a clock standing at `now`.
@@ -76,7 +77,7 @@ func (m *Manual) Set(now time.Time) {
 	m.now = now
 	var due []func()
 	for _, b := range m.beats {
-		if at := now.Truncate(b.d); b.ctx.Err() == nil && at.After(was) {
+		if at := now.Truncate(b.interval); b.ctx.Err() == nil && at.After(was) {
 			due = append(due, func() { b.beat(at) })
 		}
 	}
@@ -93,9 +94,9 @@ func (m *Manual) SkipTo(now time.Time) {
 	m.now = now
 }
 
-// Every beats `beat` whenever Set passes a multiple of `d`, until `ctx` ends.
-func (m *Manual) Every(ctx context.Context, d time.Duration, beat func(at time.Time)) {
+// Every beats `beat` whenever Set passes a multiple of `interval`, until `ctx` ends.
+func (m *Manual) Every(ctx context.Context, interval time.Duration, beat func(at time.Time)) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	m.beats = append(m.beats, manualBeat{ctx, d, beat})
+	m.beats = append(m.beats, manualBeat{ctx, interval, beat})
 }

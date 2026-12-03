@@ -63,7 +63,7 @@ templ signInPage(today time.Time, f SignInForm) {
 	}
 }
 
-templ sentPage(today time.Time) {
+templ linkSentPage(today time.Time) {
 	@web.Layout(web.T(ctx, msgCheckTitle), web.SignedOut) {
 		@web.LanguageSwitch(sentURL)
 		@web.PageHeader("入口", web.T(ctx, msgCheckEmail), today) {
@@ -77,14 +77,15 @@ templ sentPage(today time.Time) {
 }
 
 // confirmPage asks for one click before redeeming a magic link, so a mail scanner opening
-// the link can't use it up. `u` is the link, which switching Language keeps.
-templ confirmPage(u *url.URL, today time.Time, tokenHash, kind string) {
+// the link can't use it up. `link`, which switching Language keeps, is of
+// type `linkType`.
+templ confirmPage(link *url.URL, today time.Time, tokenHash, linkType string) {
 	@web.Layout(web.T(ctx, msgSignInTitle), web.SignedOut) {
-		@web.LanguageSwitch(u)
+		@web.LanguageSwitch(link)
 		@web.PageHeader("入口", web.T(ctx, msgSignIn), today)
 		<form novalidate id="confirm" class="stack" method="post" action="/auth/confirm">
 			<input type="hidden" name="token_hash" value={ tokenHash }/>
-			<input type="hidden" name="type" value={ kind }/>
+			<input type="hidden" name="type" value={ linkType }/>
 			@web.Actions() {
 				@web.Button(templ.Attributes{"type": "submit"}) {
 					{ web.T(ctx, msgSignInTo) }

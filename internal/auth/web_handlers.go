@@ -77,8 +77,8 @@ func (h Handlers) SendLink(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/sign-in/sent", http.StatusSeeOther)
 }
 
-func (h Handlers) ShowSent(w http.ResponseWriter, r *http.Request) {
-	httpx.Render(w, r, h.Log, http.StatusOK, sentPage(h.Clock.Now()))
+func (h Handlers) ShowLinkSent(w http.ResponseWriter, r *http.Request) {
+	httpx.Render(w, r, h.Log, http.StatusOK, linkSentPage(h.Clock.Now()))
 }
 
 // ShowConfirm is where a magic link leads: Supabase's email templates link here with the
@@ -159,7 +159,7 @@ func cookie(r *http.Request, name, value string, maxAge int) *http.Cookie {
 		Path:     "/",
 		MaxAge:   maxAge,
 		HttpOnly: true,
-		Secure:   httpx.Secure(r),
+		Secure:   httpx.IsHTTPS(r),
 		SameSite: http.SameSiteLaxMode,
 	}
 }
@@ -169,7 +169,7 @@ func cookie(r *http.Request, name, value string, maxAge int) *http.Cookie {
 // lead one elsewhere.
 func origin(r *http.Request) string {
 	scheme := "http"
-	if httpx.Secure(r) {
+	if httpx.IsHTTPS(r) {
 		scheme = "https"
 	}
 	return scheme + "://" + r.Host

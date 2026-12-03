@@ -41,7 +41,7 @@ func TestTheDevRoutesAreMountedUnderTest(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	dev.Listening("http://127.0.0.1:8080")
+	dev.Start("http://127.0.0.1:8080")
 	srv := httptest.NewServer(dev.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		t.Errorf("the app was asked for %s", r.URL.Path)
 	})))

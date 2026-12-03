@@ -34,9 +34,9 @@ type supabase struct {
 	clock  clock.Clock
 	http   *http.Client
 
-	mu      sync.Mutex
-	keys    map[string]any // the JWKS's public keys by kid
-	fetched time.Time      // when keys were last fetched
+	mu            sync.Mutex
+	keys          map[string]any // the JWKS's public keys by kid
+	keysFetchedAt time.Time      // when keys were last fetched
 }
 
 // newSupabase makes each call a client span under the request that made it, named for the
@@ -102,11 +102,11 @@ func (s *supabase) sendMagicLink(ctx context.Context, email, redirectTo string) 
 	return s.post(ctx, "/auth/v1/otp?"+q.Encode(), "", map[string]any{"email": email, "create_user": false}, nil)
 }
 
-// verify redeems a link's token hash for a session. `kind` is the link's type: email for
-// a magic link, invite for an invitation, signup for a signup confirmation.
-func (s *supabase) verify(ctx context.Context, tokenHash, kind string) (session, error) {
+// verify redeems a link's token hash for a session. `linkType` is the link's type: email
+// for a magic link, invite for an invitation, signup for a signup confirmation.
+func (s *supabase) verify(ctx context.Context, tokenHash, linkType string) (session, error) {
 	var sess session
-	err := s.post(ctx, "/auth/v1/verify", "", map[string]string{"token_hash": tokenHash, "type": kind}, &sess)
+	err := s.post(ctx, "/auth/v1/verify", "", map[string]string{"token_hash": tokenHash, "type": linkType}, &sess)
 	return sess, err
 }
 
@@ -206,14 +206,14 @@ func (s *supabase) key(ctx context.Context, kid string) (any, error) {
 	if k, ok := s.keys[kid]; ok {
 		return k, nil
 	}
-	if s.keys != nil && s.clock.Now().Sub(s.fetched) < keyRefetch {
+	if s.keys != nil && s.clock.Now().Sub(s.keysFetchedAt) < keyRefetch {
 		return nil, fmt.Errorf("no signing key %q in the JWKS", kid)
 	}
 	keys, err := s.fetchKeys(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", errNoKeys, err)
 	}
-	s.keys, s.fetched = keys, s.clock.Now()
+	s.keys, s.keysFetchedAt = keys, s.clock.Now()
 	if k, ok := keys[kid]; ok {
 		return k, nil
 	}

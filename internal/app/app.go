@@ -47,9 +47,9 @@ type Config struct {
 	Auth auth.Config
 	// Runs is how agent Runs use the model; runs.New fills in what it leaves unset.
 	Runs runs.Config
-	// Spans makes the spans of every request, query, beat, Run, call to the model and
-	// call to Supabase Auth; without it, none are made.
-	Spans trace.TracerProvider
+	// TracerProvider makes the spans of every request, query, beat, Run, call to the
+	// model and call to Supabase Auth; without it, none are made.
+	TracerProvider trace.TracerProvider
 	// PlanChecks is how many times a planning Run may call check_plan;
 	// planning.DefaultChecks when 0.
 	PlanChecks int
@@ -83,7 +83,7 @@ func New(ctx context.Context, cfg Config, log *slog.Logger) (*App, error) {
 	if cfg.Clock == nil {
 		return nil, errors.New("app.Config has no Clock")
 	}
-	spans := cfg.Spans
+	spans := cfg.TracerProvider
 	if spans == nil {
 		spans = noop.NewTracerProvider()
 	}
@@ -166,7 +166,7 @@ func (a *App) Handler() http.Handler {
 	mux.HandleFunc("GET /healthz", a.health)
 	mux.HandleFunc("GET /sign-in", signIn.ShowSignIn)
 	mux.HandleFunc("POST /sign-in", signIn.SendLink)
-	mux.HandleFunc("GET /sign-in/sent", signIn.ShowSent)
+	mux.HandleFunc("GET /sign-in/sent", signIn.ShowLinkSent)
 	mux.HandleFunc("GET /auth/confirm", signIn.ShowConfirm)
 	mux.HandleFunc("POST /auth/confirm", signIn.Confirm)
 	mux.HandleFunc("POST /sign-out", signIn.SignOut)
@@ -288,7 +288,7 @@ func described(next http.Handler) http.Handler {
 			telemetry.SignedIn.Bool(false),
 		)
 		if accepted := r.Header.Values("Accept-Language"); len(accepted) > 0 {
-			span.SetAttributes(telemetry.AcceptHeader.StringSlice(accepted))
+			span.SetAttributes(telemetry.AcceptLanguage.StringSlice(accepted))
 		}
 		next.ServeHTTP(w, r)
 	})

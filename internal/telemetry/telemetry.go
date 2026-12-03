@@ -28,18 +28,18 @@ import (
 
 // Telemetry is where the app's spans and logs go.
 type Telemetry struct {
-	// Spans makes the spans; without an endpoint, it makes none.
-	Spans trace.TracerProvider
-	// Logs takes the log records to send; nil without an endpoint.
-	Logs     log.LoggerProvider
-	shutdown []func(context.Context) error
+	// TracerProvider makes the spans; without an endpoint, it makes none.
+	TracerProvider trace.TracerProvider
+	// LoggerProvider takes the log records to send; nil without an endpoint.
+	LoggerProvider log.LoggerProvider
+	shutdown       []func(context.Context) error
 }
 
 // Setup exports to the endpoint the environment sets, if any. The OTLP exporters read it
 // and its headers themselves.
 func Setup(ctx context.Context) (*Telemetry, error) {
 	if os.Getenv("OTEL_EXPORTER_OTLP_ENDPOINT") == "" {
-		return &Telemetry{Spans: noop.NewTracerProvider()}, nil
+		return &Telemetry{TracerProvider: noop.NewTracerProvider()}, nil
 	}
 	res, err := Resource(ctx)
 	if err != nil {
@@ -55,18 +55,18 @@ func Setup(ctx context.Context) (*Telemetry, error) {
 	}
 	tp := sdktrace.NewTracerProvider(sdktrace.WithBatcher(spans), sdktrace.WithResource(res))
 	lp := sdklog.NewLoggerProvider(sdklog.WithProcessor(sdklog.NewBatchProcessor(records)), sdklog.WithResource(res))
-	return &Telemetry{Spans: tp, Logs: lp, shutdown: []func(context.Context) error{tp.Shutdown, lp.Shutdown}}, nil
+	return &Telemetry{TracerProvider: tp, LoggerProvider: lp, shutdown: []func(context.Context) error{tp.Shutdown, lp.Shutdown}}, nil
 }
 
 // The attributes Dandori puts on a request's span, listed in docs/agents/grafana.md.
 const (
-	UserID       attribute.Key = "dandori.user.id"
-	SignedIn     attribute.Key = "dandori.signed_in"
-	Language     attribute.Key = "dandori.language"
-	HTMX         attribute.Key = "dandori.htmx"
-	HTMXBoosted  attribute.Key = "dandori.htmx.boosted"
-	Refusal      attribute.Key = "dandori.refusal"
-	AcceptHeader attribute.Key = "http.request.header.accept-language"
+	UserID         attribute.Key = "dandori.user.id"
+	SignedIn       attribute.Key = "dandori.signed_in"
+	Language       attribute.Key = "dandori.language"
+	HTMX           attribute.Key = "dandori.htmx"
+	HTMXBoosted    attribute.Key = "dandori.htmx.boosted"
+	Refusal        attribute.Key = "dandori.refusal"
+	AcceptLanguage attribute.Key = "http.request.header.accept-language"
 )
 
 // The attributes Dandori puts on a Run's span and on its calls to the model, as

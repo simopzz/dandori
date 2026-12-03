@@ -45,7 +45,7 @@ func withSpans(t *testing.T) (apptest.Option, *recordedSpans) {
 	// The exporter first, so a request span is recorded before it counts as ended.
 	tp := sdktrace.NewTracerProvider(sdktrace.WithSyncer(spans), sdktrace.WithSpanProcessor(spans), sdktrace.WithResource(res))
 	t.Cleanup(func() { _ = tp.Shutdown(t.Context()) })
-	return apptest.WithConfig(func(c *app.Config) { c.Spans = tp }), spans
+	return apptest.WithConfig(func(c *app.Config) { c.TracerProvider = tp }), spans
 }
 
 // recordedSpans are the spans the app ended. A request's span ends only once its handler

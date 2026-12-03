@@ -20,29 +20,30 @@ type Dev struct {
 	// Auth is the fake Supabase Auth the app signs Users in through.
 	Auth *FakeAuth
 
-	now   time.Time
-	users string
+	now      time.Time
+	invitees string
 }
 
 // New starts the dev mode: a manual clock standing one beat before `now`, and a fake
-// Supabase Auth for the `users` invited once the dev server's address is known, each an
-// email or an email and the User's id, as "ada@example.com" or "ada@example.com:<uuid>".
-func New(now time.Time, beat time.Duration, users string) (*Dev, error) {
-	c := clock.NewManual(now.Add(-beat))
+// Supabase Auth for the `invitees`, invited once the dev server's address is known, each
+// an email or an email and the User's id, as "ada@example.com"
+// or "ada@example.com:<uuid>".
+func New(now time.Time, beatInterval time.Duration, invitees string) (*Dev, error) {
+	c := clock.NewManual(now.Add(-beatInterval))
 	fake, err := NewFakeAuth(c)
 	if err != nil {
 		return nil, err
 	}
-	return &Dev{Clock: c, Auth: fake, now: now, users: users}, nil
+	return &Dev{Clock: c, Auth: fake, now: now, invitees: invitees}, nil
 }
 
-// Listening sets the address the dev server is reached at: the fake Auth's URL, which its
-// tokens name as their issuer, and the address its links lead to. The invited users are
+// Start sets the address the dev server is reached at: the fake Auth's URL, which its
+// tokens name as their issuer, and the address its links lead to. The invitees are
 // invited then, as an invitation links to the app.
-func (d *Dev) Listening(base string) {
-	d.Auth.URL = base + "/_test/supabase"
-	d.Auth.SiteURL = base
-	for _, user := range strings.Split(d.users, ",") {
+func (d *Dev) Start(baseURL string) {
+	d.Auth.URL = baseURL + "/_test/supabase"
+	d.Auth.SiteURL = baseURL
+	for _, user := range strings.Split(d.invitees, ",") {
 		email, id, _ := strings.Cut(strings.TrimSpace(user), ":")
 		switch {
 		case email == "":
@@ -76,7 +77,7 @@ func (d *Dev) Handler(next http.Handler) http.Handler {
 // beating, so the next request is the first to bring the kitchen up to now.
 func ClockSwitch(c *clock.Manual) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		now, err := Parse(r.FormValue("now"), c.Now().Location())
+		now, err := ParseDevTime(r.FormValue("now"), c.Now().Location())
 		if err != nil {
 			http.Error(w, "now: "+err.Error(), http.StatusBadRequest)
 			return
@@ -90,9 +91,9 @@ func ClockSwitch(c *clock.Manual) http.HandlerFunc {
 	}
 }
 
-// Parse is the time a driver gives: an RFC 3339 one, as 2026-11-25T08:00:00Z, or a local
-// one, as 2026-11-25T08:00, read in `loc`.
-func Parse(raw string, loc *time.Location) (time.Time, error) {
+// ParseDevTime is the time a driver gives: an RFC 3339 one, as 2026-11-25T08:00:00Z, or a
+// local one, as 2026-11-25T08:00, read in `loc`.
+func ParseDevTime(raw string, loc *time.Location) (time.Time, error) {
 	if at, err := time.Parse(time.RFC3339, raw); err == nil {
 		return at.In(loc), nil
 	}
@@ -111,7 +112,7 @@ func Mailbox(f *FakeAuth) http.HandlerFunc {
 			http.Error(w, "email is needed", http.StatusBadRequest)
 			return
 		}
-		links := f.Mail(email)
+		links := f.EmailedLinks(email)
 		if links == nil {
 			links = []string{}
 		}

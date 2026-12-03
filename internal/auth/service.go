@@ -60,10 +60,10 @@ func (s *Service) SendMagicLink(ctx context.Context, email, redirectTo string) e
 	return nil
 }
 
-// Redeem signs in with a magic link's token hash, `kind` being the link's type, and
+// Redeem signs in with a magic link's token hash, `linkType` being the link's type, and
 // creates the User at their first sign-in.
-func (s *Service) Redeem(ctx context.Context, tokenHash, kind string) (Tokens, error) {
-	sess, err := s.supabase.verify(ctx, tokenHash, kind)
+func (s *Service) Redeem(ctx context.Context, tokenHash, linkType string) (Tokens, error) {
+	sess, err := s.supabase.verify(ctx, tokenHash, linkType)
 	if refused(err) {
 		return Tokens{}, ErrBadLink
 	}

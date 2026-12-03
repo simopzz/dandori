@@ -27,7 +27,7 @@ func redirectWithNotice(w http.ResponseWriter, r *http.Request, path, text strin
 func noticeCookieOf(r *http.Request, value string, maxAge int) *http.Cookie {
 	return &http.Cookie{
 		Name: noticeCookie, Value: value, Path: "/", MaxAge: maxAge,
-		HttpOnly: true, Secure: httpx.Secure(r), SameSite: http.SameSiteLaxMode,
+		HttpOnly: true, Secure: httpx.IsHTTPS(r), SameSite: http.SameSiteLaxMode,
 	}
 }
 

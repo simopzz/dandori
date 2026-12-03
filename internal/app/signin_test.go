@@ -69,7 +69,7 @@ func TestAnEmailNotInvitedGetsNoLink(t *testing.T) {
 	s.AsksForALink("eve@example.com")
 	s.Sees(invited)
 
-	if mail := s.Auth.Mail("eve@example.com"); len(mail) > 0 {
+	if mail := s.Auth.EmailedLinks("eve@example.com"); len(mail) > 0 {
 		t.Errorf("eve@example.com, not invited, was sent %q", mail)
 	}
 }
