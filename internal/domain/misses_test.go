@@ -1,6 +1,7 @@
 package domain_test
 
 import (
+	"encoding/json"
 	"fmt"
 	"slices"
 	"testing"
@@ -342,5 +343,17 @@ func TestAPlansDaysBesideTheSevenBefore(t *testing.T) {
 				t.Errorf("first day partly %v, want %v; later days never", days[0].PartlyPlanned, tt.partly)
 			}
 		})
+	}
+}
+
+// A Plan Proposal's Misses stored before UnusedCount was renamed from Count read back
+// whole: the stored key stays Count.
+func TestAStoredMissKeepsItsUnusedCount(t *testing.T) {
+	var m domain.Miss
+	if err := json.Unmarshal([]byte(`{"Rule":"unused-portion","Count":2,"Held":3}`), &m); err != nil {
+		t.Fatal(err)
+	}
+	if m.UnusedCount != 2 {
+		t.Errorf("UnusedCount = %d, want 2", m.UnusedCount)
 	}
 }

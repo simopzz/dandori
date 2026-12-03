@@ -180,15 +180,17 @@ const (
 // Unused: UnusedCount Portions of Name carried into the Cycle left without a Slot in
 // Location, of the Held there.
 type Miss struct {
-	Rule              Rule
-	Target            TargetKind
-	Value             int
-	Floor, Under      bool
-	On                time.Time
-	Name              string
-	Location          StorageLocation
-	UnusedCount, Held int
-	Days              []time.Time
+	Rule         Rule
+	Target       TargetKind
+	Value        int
+	Floor, Under bool
+	On           time.Time
+	Name         string
+	Location     StorageLocation
+	// plan_proposal.misses stores it under its old name, Count.
+	UnusedCount int `json:"Count"`
+	Held        int
+	Days        []time.Time
 }
 
 // Describe is `m` as the planner reads it, against `t`: the page says it in Messages,
