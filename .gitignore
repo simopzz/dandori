@@ -23,3 +23,11 @@ bin/
 .ua
 # What /graph moves aside when it attaches .ua to the understand-graph branch.
 /.ua.bak-*
+
+# What the impeccable installer writes: reinstall it rather than track it.
+/.impeccable/
+/.claude/agents/impeccable-*
+/.codex/hooks.json
+/.github/agents/impeccable-*
+/.github/hooks/impeccable.json
+/.github/skills/impeccable/
