@@ -25,7 +25,7 @@ templ page(now time.Time, d DayView) {
 			@deliveryDue(d.DeliveryDueCycle)
 		}
 		@startPreparing(now, d)
-		@web.Section(1, firstText(ctx, now, d)) {
+		@web.Section(firstText(ctx, now, d)) {
 			@web.Rows() {
 				@slotRow(d.FilledSlots[0], d.SlotTimes)
 			}
@@ -105,7 +105,7 @@ templ deliveryPutAway(p *DeliveryPutAway) {
 // it is nothing.
 templ deliveryPutAwayList(p *DeliveryPutAway) {
 	if p != nil {
-		@web.Section(2, web.T(ctx, msgPutAway)) {
+		@web.Section(web.T(ctx, msgPutAway)) {
 			if !p.Arrived {
 				@web.Hint() {
 					{ web.T(ctx, msgPutAwayLater) }
@@ -128,7 +128,7 @@ templ deliveryPutAwayList(p *DeliveryPutAway) {
 // Item, and the Slot tomorrow it is for. It numbers its section after the
 // put-away list's.
 templ thaws(d DayView) {
-	@web.Section(sectionAfter(d.DeliveryPutAway != nil), web.T(ctx, msgThawTonight)) {
+	@web.Section(web.T(ctx, msgThawTonight)) {
 		@web.Rows() {
 			for _, t := range d.Thaws {
 				@web.Row() {
@@ -212,7 +212,7 @@ func planningReminderURL(r PlanningReminder) templ.SafeURL {
 // once the day's last is past.
 func firstText(ctx context.Context, now time.Time, d DayView) string {
 	first := d.Slots.First
-	kind, at := web.T(ctx, web.SlotKindNames[first.Kind]), web.DataInTitle(web.TimeOfDay(ctx, first.TimeOfDay(d.SlotTimes)))
+	kind, at := web.T(ctx, web.SlotKindNames[first.Kind]), web.TimeOfDay(ctx, first.TimeOfDay(d.SlotTimes))
 	switch {
 	case d.Slots.FirstHasStarted:
 		return web.Tf(ctx, msgNowAt, kind, at)
@@ -348,24 +348,11 @@ func portionSourceText(ctx context.Context, f planning.FilledSlot) string {
 	return web.Tf(ctx, msgFromEarlier, web.ShortDate(ctx, f.PortionPrepSession.Slot.On), web.T(ctx, web.InLocations[f.StorageLocation]))
 }
 
-// sectionAfter is the number of a Section after the first Slot's and each of the numbered
-// ones before it that `shown` says Today shows.
-func sectionAfter(shown ...bool) int {
-	num := 2
-	for _, ok := range shown {
-		if ok {
-			num++
-		}
-	}
-	return num
-}
-
 // assumedList is what Dandori assumed since the User last looked, by day, oldest first: a
 // row per Slot summing up its Movements, and the evening's thaws in a row of their own,
 // each opening to its Movements, each a link to the Stock Item or Portion Lot it touched.
-// It numbers its section after the thaws'.
 templ assumedList(d DayView) {
-	@web.Section(sectionAfter(d.DeliveryPutAway != nil, len(d.Thaws) > 0), web.T(ctx, msgSinceYouLooked)) {
+	@web.Section(web.T(ctx, msgSinceYouLooked)) {
 		for _, day := range d.AssumedMovements.Days {
 			@web.RowsHead(web.Date(ctx, day.On))
 			@web.Rows() {

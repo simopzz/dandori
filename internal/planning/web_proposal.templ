@@ -24,7 +24,7 @@ templ proposalPage(now time.Time, v cycleView) {
 	@cycleHeader(now, v, ds)
 	@decisionAlert(v.Refusal)
 	@web.SideColumn(proposalSection(p, ds, v.Planning.Notes, v.Note, v.Note != "" || errors.Is(v.Refusal, ErrStartsInThePast) || clashed(v.Refusal))) {
-		@web.Section(2, web.T(ctx, msgDays)) {
+		@web.Section(web.T(ctx, msgDays)) {
 			@figureHeads(p.Targets)
 			@daysBefore(p.Verdict.TrailingDays)
 			for _, d := range ds {
@@ -62,7 +62,7 @@ templ cycleHeader(now time.Time, v cycleView, ds []proposalDay) {
 // while `droppable`.
 templ dropSection(c domain.Cycle, droppable bool) {
 	if droppable {
-		@web.Section(3, web.T(ctx, msgUpcomingCycle)) {
+		@web.Section(web.T(ctx, msgUpcomingCycle)) {
 			@web.Actions() {
 				@web.RemoveLink(dropSheetID, dropURL(c.ID), dropURL(c.ID)+"/sheet") {
 					{ web.T(ctx, msgDropCycle) }
@@ -115,7 +115,7 @@ templ deliveryLine(now time.Time, c domain.Cycle, ds []proposalDay) {
 // one typed; rejecting is open when `reject` says to.
 templ proposalSection(p PlanProposalView, ds []proposalDay, notes []string, note string, reject bool) {
 	<div id={ ProposalSectionID }>
-		@web.Section(1, web.T(ctx, msgPlanProposal)) {
+		@web.Section(web.T(ctx, msgPlanProposal)) {
 			@web.Markdown(p.Summary)
 			@averages(p)
 			@changedRow(ds)

@@ -64,7 +64,7 @@ func tapsBehind(t *testing.T, b *apptest.Browser, what string, l playwright.Loca
 }
 
 // A tap on the page behind an open sheet closes the sheet and presses nothing there: not
-// the link to the Ingredients, nor the + that opened it.
+// the link to the Ingredients, nor a tab of the rail.
 func TestBrowserATapBehindASheetClosesItAndPressesNothing(t *testing.T) {
 	b := signedUpBrowser(t)
 	b.Open(t, "/kitchen")
@@ -82,9 +82,9 @@ func TestBrowserATapBehindASheetClosesItAndPressesNothing(t *testing.T) {
 	}
 
 	opensTheCountSheet(t, b)
-	tapsBehind(t, b, "the +", b.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Count"}))
+	tapsBehind(t, b, "the Today tab", b.Locator("nav.shell").GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "Today"}))
 	if err := expect.Locator(count).ToBeHidden(); err != nil {
-		t.Errorf("a tap on the + behind the Count sheet leaves it open: %v", err)
+		t.Errorf("a tap on the Today tab behind the Count sheet leaves it open: %v", err)
 	}
 	b.IsAt(t, "/kitchen")
 }

@@ -8,24 +8,36 @@ import (
 	"testing"
 )
 
-// The type floor: nothing a User reads to act is under 0.875rem, and letter-spacing is
-// for the eyebrow, the wordmark and the titles in the pixel face. See docs/design.md.
+// The type floor: nothing a User reads to act is under 0.875rem, a size token's value
+// included, but the eyebrow and a stamp, both in capitals; and letter-spacing opens only
+// those capitals and tightens only the titles. See docs/design.md.
 func TestTypeHasAFloorAndNoTrackingOnWords(t *testing.T) {
 	css, err := os.ReadFile("static/app.css")
 	if err != nil {
 		t.Fatal(err)
 	}
-	small := regexp.MustCompile(`\.eyebrow|\.wordmark`)
-	tracked := regexp.MustCompile(`^(body|h1|h2|(legend)?\.section-heading|\.eyebrow|(.* )?\.wordmark[\w-]*)$`)
+	small := regexp.MustCompile(`\.eyebrow|\.stamp|\.tag`)
+	tracked := regexp.MustCompile(`^(h1|h2|\.section-heading|\.eyebrow|\.stamp|\.tag)$`)
 	size := regexp.MustCompile(`(\d*\.?\d+)(rem|em|px)\b`)
-	for _, r := range cssRules(string(css)) {
+	token := regexp.MustCompile(`var\((--[\w-]+)\)`)
+	rules := cssRules(string(css))
+	tokens := map[string]string{}
+	for _, r := range rules {
+		if r.selector == ":root" {
+			for _, d := range r.decls {
+				tokens[d.prop] = d.value
+			}
+		}
+	}
+	for _, r := range rules {
 		for _, d := range r.decls {
 			switch d.prop {
 			case "font-size", "font":
 				if small.MatchString(r.selector) {
 					continue
 				}
-				for _, m := range size.FindAllStringSubmatch(d.value, -1) {
+				value := token.ReplaceAllStringFunc(d.value, func(v string) string { return tokens[token.FindStringSubmatch(v)[1]] })
+				for _, m := range size.FindAllStringSubmatch(value, -1) {
 					n, _ := strconv.ParseFloat(m[1], 64)
 					if m[2] == "px" {
 						n /= 16
@@ -40,7 +52,7 @@ func TestTypeHasAFloorAndNoTrackingOnWords(t *testing.T) {
 				}
 				for _, sel := range strings.Split(r.selector, ",") {
 					if !tracked.MatchString(strings.TrimSpace(sel)) {
-						t.Errorf("app.css line %d: %s has letter-spacing: %s; only the eyebrow, the wordmark and pixel titles are tracked", d.line, sel, d.value)
+						t.Errorf("app.css line %d: %s has letter-spacing: %s; only the eyebrow and stamps are tracked, and titles tightened", d.line, sel, d.value)
 					}
 				}
 			}

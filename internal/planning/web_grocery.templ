@@ -52,7 +52,7 @@ templ groceryPage(now time.Time, c domain.Cycle, list *domain.GroceryList, refus
 				}
 			</div>
 		} else {
-			@web.Section(1, web.T(ctx, msgToBuy)) {
+			@web.Section(web.T(ctx, msgToBuy)) {
 				if len(list.Lines) == 0 {
 					@web.Empty() {
 						{ web.T(ctx, msgNothingToBuy) }
@@ -74,7 +74,7 @@ templ groceryPage(now time.Time, c domain.Cycle, list *domain.GroceryList, refus
 				}
 			}
 			if len(list.Staples) > 0 {
-				@web.Section(2, web.T(ctx, msgCheckYouHave)) {
+				@web.Section(web.T(ctx, msgCheckYouHave)) {
 					@web.Rows() {
 						for _, ing := range list.Staples {
 							@web.Row() {

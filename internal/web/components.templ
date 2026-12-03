@@ -22,13 +22,13 @@ templ PageHeader(ja, title string, today time.Time) {
 	}
 }
 
-// PageHeaderBeside is a PageHeader with `beside`, unless "", after the `title` and a dot
-// in the body face, smaller: what the page is of, such as a Cycle's dates.
+// PageHeaderBeside is a PageHeader with `beside`, unless "", after the `title` and a dot,
+// smaller: what the page is of, such as a Cycle's dates.
 templ PageHeaderBeside(ja, title, beside string, today time.Time) {
 	<header class="page-header">
 		<p class="eyebrow"><span lang="ja">{ ja }</span> · { Date(ctx, today) }</p>
 		<h1>
-			@titleText(title)
+			{ title }
 			if beside != "" {
 				{ " " }
 				<span class="title-beside">{ "· " + beside }</span>
@@ -38,25 +38,20 @@ templ PageHeaderBeside(ja, title, beside string, today time.Time) {
 	</header>
 }
 
-// Section is a numbered group of a page's content under a heading; `num` 0 marks it
-// instead, for a group that isn't one of a page's, such as a side sheet's.
-templ Section(num int, title string) {
+// Section is a group of a page's content under a heading, `title`.
+templ Section(title string) {
 	<section class="section">
-		<h2 class="section-heading">
-			@number(num)
-			@titleText(title)
-		</h2>
+		<h2 class="section-heading">{ title }</h2>
 		{ children... }
 	</section>
 }
 
-// FieldGroup is a Section of a form: its fields under a numbered `legend`, followed by
-// `hint` in brackets, as a Field's, when set.
-templ FieldGroup(num int, legend, hint string) {
+// FieldGroup is a Section of a form: its fields under a `legend`, followed by `hint` in
+// brackets, as a Field's, when set.
+templ FieldGroup(legend, hint string) {
 	<fieldset class="section">
 		<legend class="section-heading">
-			@number(num)
-			@titleText(legend)
+			{ legend }
 			if hint != "" {
 				<span class="field-hint">({ hint })</span>
 			}
@@ -68,71 +63,16 @@ templ FieldGroup(num int, legend, hint string) {
 // FieldGroupAction is a FieldGroup with `action` beside its `legend`, for a secondary
 // action on what the `legend` names. `id` is the legend text's: it alone names the group,
 // leaving the `action` out.
-templ FieldGroupAction(id string, num int, legend string, action templ.Component) {
+templ FieldGroupAction(id string, legend string, action templ.Component) {
 	<fieldset class="section" aria-labelledby={ id }>
 		<legend class="section-heading">
-			@number(num)
-			<span id={ id }>
-				@titleText(legend)
-			</span>
+			<span id={ id }>{ legend }</span>
 			<span class="heading-action">
 				@action
 			</span>
 		</legend>
 		{ children... }
 	</fieldset>
-}
-
-// number is a Section's number, or for 0, a small mark in its place.
-templ number(n int) {
-	if n == 0 {
-		<span class="mark" aria-hidden="true"></span>
-	} else {
-		<span class="num">{ fmt.Sprintf("%02d", n) }</span>
-	}
-}
-
-// DataInTitle marks `s`, in a title, as data: a time, a quantity or User text, which the
-// title sets in the body face, as the pixel face makes l, I and 1 hard to tell apart.
-// Only PageHeader's, Section's and FieldGroup's titles read the mark.
-func DataInTitle(s string) string { return dataStart + s + dataEnd }
-
-// dataStart and dataEnd mark DataInTitle: characters of Unicode's private use, which no
-// text a User reads holds.
-const dataStart, dataEnd = "\uE000", "\uE001"
-
-// titleRun is a run of a title, marked by DataInTitle or not.
-type titleRun struct {
-	text string
-	data bool
-}
-
-// titleRuns splits `title` into its runs of DataInTitle and the rest.
-func titleRuns(title string) []titleRun {
-	var runs []titleRun
-	for {
-		before, rest, found := strings.Cut(title, dataStart)
-		if before != "" {
-			runs = append(runs, titleRun{text: before})
-		}
-		if !found {
-			return runs
-		}
-		data, after, _ := strings.Cut(rest, dataEnd)
-		runs = append(runs, titleRun{text: data, data: true})
-		title = after
-	}
-}
-
-// titleText is `title`, its runs marked by DataInTitle in the body face.
-templ titleText(title string) {
-	for _, p := range titleRuns(title) {
-		if p.data {
-			<span class="data">{ p.text }</span>
-		} else {
-			{ p.text }
-		}
-	}
 }
 
 // Hint is a quiet paragraph explaining what follows.
@@ -204,11 +144,40 @@ templ Row() {
 	</li>
 }
 
-// Seal marks an urgent Row with the pixel sun, before its row-title. It is decorative:
-// the row's text, such as an accent Tag, says why it is urgent.
+// Seal marks an urgent Row with a square of the VOID red, before its row-title. It is
+// decorative: the row's text, such as an accent Tag, says why it is urgent.
 templ Seal() {
-	<span class="seal">
-		@templ.Raw(sunArt)
+	<span class="seal" aria-hidden="true"></span>
+}
+
+// StampKind is which state a Stamp prints, and so how it looks.
+type StampKind string
+
+// The states a Stamp prints. Assumed and Tentative are dashed, as not yet sure; Void, a
+// failure or a broken hard rule, is the one in red.
+const (
+	StampAssumed   StampKind = "assumed"
+	StampChanged   StampKind = "changed"
+	StampTentative StampKind = "tentative"
+	StampSucceeded StampKind = "succeeded"
+	StampSentBack  StampKind = "sent-back"
+	StampVoid      StampKind = "void"
+)
+
+// Stamp prints a state on a row or a heading: the children, its word in the User's
+// Language (agreeing with what it stamps), in capitals inside a square of the `kind`'s
+// look. The word is the state: a Stamp never says it by colour alone.
+templ Stamp(kind StampKind) {
+	<span class={ "stamp", "stamp-" + string(kind) }>
+		{ children... }
+	</span>
+}
+
+// SlotKey is a Slot of `kind`'s colour, a bar, with its name for a screen reader: the
+// same colour on every page, so a Slot is known before it is read.
+templ SlotKey(kind domain.SlotKind) {
+	<span class={ "slot-key", "slot-" + string(kind) }>
+		<span class="sr-only">{ Capitalised(T(ctx, SlotKindNames[kind])) }</span>
 	</span>
 }
 
@@ -317,12 +286,11 @@ templ IngredientRows(ingredients []domain.RecipeIngredient) {
 	@IngredientRowsWith(ingredients, nil)
 }
 
-// Changed marks what a Plan Proposal changes of the Plan, worth weighing: a cream Tag
-// with the changed icon (•), said in words to a screen reader.
+// Changed marks what a Plan Proposal changes of the Plan, worth weighing: a
+// CHANGED Stamp.
 templ Changed() {
-	@Tag(false, "") {
-		@Icon("changed")
-		<span class="sr-only">{ T(ctx, msgChanged) }</span>
+	@Stamp(StampChanged) {
+		{ T(ctx, msgChanged) }
 	}
 }
 
@@ -485,14 +453,11 @@ templ FieldInfoCheck(label, tooltip, err, controlID string) {
 	</div>
 }
 
-// fieldInfoMark is a small vector information mark with a light-dismiss tooltip.
+// fieldInfoMark is a small information mark with a light-dismiss tooltip.
 templ fieldInfoMark(id, tooltip string) {
 	<span class="field-info">
 		<button class="field-info-trigger" type="button" popovertarget={ id } aria-label={ tooltip } style={ "anchor-name: --" + id }>
-			<svg class="field-info-icon" aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none">
-				<circle cx="8" cy="8" r="6.5" stroke="currentColor" stroke-width="1.5"/>
-				<path d="M8 7.1v4.1M8 4.8h.01" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-			</svg>
+			@Icon("info")
 		</button>
 		<span id={ id } class="field-tooltip" popover="auto" role="tooltip" style={ "position-anchor: --" + id }>{ tooltip }</span>
 	</span>
@@ -670,7 +635,7 @@ templ ActionsApart() {
 	</div>
 }
 
-// Button is the primary action, in ink. `attrs` must give its type.
+// Button is the primary action, a block of ink. `attrs` must give its type.
 templ Button(attrs templ.Attributes) {
 	<button class="btn" { attrs... }>
 		{ children... }
@@ -903,8 +868,8 @@ templ noticePartial(text string) {
 	</hx-partial>
 }
 
-// Tag is a short label on a row or field. `accent` marks one that needs attention; its
-// text must say why.
+// Tag is a short label on a row or field, printed as a Stamp is. `accent` marks one that
+// needs attention, in the VOID red; its text must say why. Pages move to Stamp.
 templ Tag(accent bool, title string) {
 	<span
 		class={ "tag", templ.KV("tag-accent", accent) }
@@ -919,14 +884,14 @@ templ Tag(accent bool, title string) {
 // Tone is the colour of a ToneTag.
 type Tone string
 
-// The tones of a ToneTag: Going is navy, for what is happening now, and Done is sage, for
-// what has succeeded.
+// The tones of a ToneTag: Going is ink outlined, for what is happening now, and Done is
+// reversed in ink, for what has succeeded.
 const (
 	Going Tone = "going"
 	Done  Tone = "done"
 )
 
-// ToneTag is a Tag with a `tone` of its own beside cream.
+// ToneTag is a Tag with a `tone` of its own. Pages move to Stamp.
 templ ToneTag(tone Tone) {
 	<span class={ "tag", "tag-" + string(tone) }>
 		{ children... }
@@ -997,9 +962,9 @@ var choosesAdd = templ.Attributes{
 	"hx-on:change": "this.hidePopover(); this.previousElementSibling.children[[...this.children].indexOf(event.target.closest('label'))].focus()",
 }
 
-// AddSheet is the sheet of an add form, the children: from the bottom on a phone, centred
-// on desktop. An AddButton opens it. `open` shows it already open, for a rejected
-// submission, with focus on the first rejected field.
+// AddSheet is the sheet of an add form, the children: from the bottom on a phone, from
+// the right on desktop, as every sheet is. An AddButton opens it. `open` shows it already
+// open, for a rejected submission, with focus on the first rejected field.
 templ AddSheet(id, title string, open bool) {
 	@sheet(id, "sheet", title, open) {
 		{ children... }
@@ -1016,9 +981,10 @@ templ AddSheet(id, title string, open bool) {
 
 // SideSheet is a sheet of content any page can open without leaving it, over the veil:
 // from the right on desktop, from the bottom on a phone. Its body is empty until a
-// SideSheetLink loads it.
+// SideSheetLink loads it. Holding a RemoveStep, any sheet is a dialog in the middle of
+// the screen instead: the one place a destructive confirmation interrupts.
 templ SideSheet(id, title string) {
-	@sheet(id, "sheet side-sheet", title, false) {
+	@sheet(id, "sheet", title, false) {
 		@SheetBody(id)
 	}
 }

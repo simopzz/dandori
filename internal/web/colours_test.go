@@ -43,8 +43,8 @@ func TestColourValuesAreOnlyTokens(t *testing.T) {
 }
 
 // The browser chrome's colour can't read a token, so themeColour and the manifest repeat
-// the paper colour; they must match it.
-func TestThemeColourIsThePaper(t *testing.T) {
+// the ground's colour; they must match it.
+func TestThemeColourIsTheGround(t *testing.T) {
 	css, err := os.ReadFile("static/app.css")
 	if err != nil {
 		t.Fatal(err)
@@ -53,7 +53,7 @@ func TestThemeColourIsThePaper(t *testing.T) {
 	if m == nil {
 		t.Fatal("app.css has no --color-bg token")
 	}
-	paper := string(m[1])
+	ground := string(m[1])
 
 	var manifestColours struct {
 		Theme      string `json:"theme_color"`
@@ -67,8 +67,8 @@ func TestThemeColourIsThePaper(t *testing.T) {
 		"manifest's theme_color":      manifestColours.Theme,
 		"manifest's background_color": manifestColours.Background,
 	} {
-		if got != paper {
-			t.Errorf("%s = %s, want --color-bg %s", name, got, paper)
+		if got != ground {
+			t.Errorf("%s = %s, want --color-bg %s", name, got, ground)
 		}
 	}
 }
