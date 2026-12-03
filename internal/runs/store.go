@@ -31,7 +31,7 @@ func setCancelledBy(ctx context.Context, q db.Querier, id int64, cancelledBy jso
 	return err
 }
 
-// failGoing fails every Run still going `endedAt`, whatever User's it is, ending each
+// failGoing fails every Run still going, whatever User's it is, at `endedAt`, ending each
 // Trace with the Trace Events `failedEvent` and `endedEvent`.
 func failGoing(ctx context.Context, q db.Querier, endedAt time.Time, failedEvent, endedEvent []byte) error {
 	_, err := q.Exec(ctx, `
@@ -93,7 +93,8 @@ func loadRun(ctx context.Context, q db.Querier, id int64) (run Run, found bool, 
 	return run, err == nil, err
 }
 
-// loadTrace is the Trace Events of the signed-in User's Run `id` after the `afterSeq`-th.
+// loadTrace is the Trace Events of the signed-in User's Run `id` with a Seq
+// above `afterSeq`.
 func loadTrace(ctx context.Context, q db.Querier, id int64, afterSeq int) ([]StoredTraceEvent, error) {
 	rows, _ := q.Query(ctx, `SELECT seq, at, kind, data FROM trace_event WHERE run_id = $1 AND seq > $2 ORDER BY seq`, id, afterSeq)
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (StoredTraceEvent, error) {

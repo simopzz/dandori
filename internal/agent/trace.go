@@ -18,7 +18,7 @@ const (
 	ToolCalled TraceEventKind = "called"
 	// ToolAnswered: Tool answered Text.
 	ToolAnswered TraceEventKind = "answered"
-	// ToolFailed: Tool refused the call, saying Text, which went back to the model.
+	// ToolFailed: Tool failed, saying Text, which went back to the model.
 	ToolFailed TraceEventKind = "refused"
 	// ModelRetrying: asking the model failed with Text, and Attempt of Retries asks again
 	// after WaitMillis.

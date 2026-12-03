@@ -300,8 +300,8 @@ func (e *Engine) List(ctx context.Context) (list []Run, err error) {
 	return list, err
 }
 
-// TraceAfter is the stored Trace Events of the signed-in User's Run `id` after
-// the `afterSeq`-th.
+// TraceAfter is the stored Trace Events of the signed-in User's Run `id` with a Seq
+// above `afterSeq`.
 func (e *Engine) TraceAfter(ctx context.Context, id int64, afterSeq int) (events []StoredTraceEvent, err error) {
 	err = db.AsUser(ctx, e.pool, func(tx pgx.Tx) (err error) {
 		events, err = loadTrace(ctx, tx, id, afterSeq)
