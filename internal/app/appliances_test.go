@@ -51,7 +51,7 @@ func TestAppliancesAreSavedWithTheirNotesAndAnUntickedKindsNoteDropped(t *testin
 		"pressure_cooker": " Instant Pot Duo 6 L ", "hob": "induction", "oven": "Bosch, broken",
 	})
 	s.IsAt("/profile")
-	s.IsConfirmed("Profile saved.")
+	s.SeesNotice("Profile saved.")
 	want := map[string]string{"hob": "induction", "pressure_cooker": "Instant Pot Duo 6 L", "air_fryer": ""}
 	if got := appliancesOnForm(t, s.Page().Body); !maps.Equal(got, want) {
 		t.Errorf("the saved appliances show %q, want %q", got, want)
@@ -61,7 +61,7 @@ func TestAppliancesAreSavedWithTheirNotesAndAnUntickedKindsNoteDropped(t *testin
 	}
 
 	s.SavesAppliances(nil, map[string]string{"hob": "induction"})
-	s.IsConfirmed("Profile saved.")
+	s.SeesNotice("Profile saved.")
 	s.Open("/profile")
 	if got := appliancesOnForm(t, s.Page().Body); len(got) != 0 {
 		t.Errorf("with every kind unticked the User owns %q, want none", got)
@@ -77,7 +77,7 @@ func TestAnAppliancesNoteLeavesTheLanguageFree(t *testing.T) {
 	s.SavesAppliances([]string{"pressure_cooker"}, map[string]string{"pressure_cooker": "Instant Pot Duo 6 L"})
 	s.ChangesLanguage("Italiano")
 	s.IsAt("/profile")
-	s.IsConfirmed("Profilo salvato.")
+	s.SeesNotice("Profilo salvato.")
 }
 
 // Posted by htmx, the appliances' section answers with itself, as saved, with a Notice.

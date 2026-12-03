@@ -25,7 +25,7 @@ func TestMarkingAStapleCountsItsStockToNothing(t *testing.T) {
 	s.Open("/ingredients")
 	s.EditsIngredient("rice", asStaple(rice))
 	s.IsAt("/ingredients")
-	s.IsConfirmed("700 g of rice in the pantry and 200 g in the freezer counted to nothing: it's a Staple now.")
+	s.SeesNotice("700 g of rice in the pantry and 200 g in the freezer counted to nothing: it's a Staple now.")
 	s.Sees("rice Staple Pantry")
 
 	s.Open("/kitchen")
@@ -52,7 +52,7 @@ func TestMarkingAStapleHeldInOneStorageLocation(t *testing.T) {
 	s.Counts("rice", "", "700", "")
 	s.Open("/ingredients")
 	s.EditsIngredient("rice", asStaple(rice))
-	s.IsConfirmed("700 g of rice counted to nothing: it's a Staple now.")
+	s.SeesNotice("700 g of rice counted to nothing: it's a Staple now.")
 }
 
 // Marking an Ingredient with no stock a Staple records no Movement: it has none to link
@@ -60,14 +60,14 @@ func TestMarkingAStapleHeldInOneStorageLocation(t *testing.T) {
 func TestMarkingAStapleWithNoStockRecordsNoMovement(t *testing.T) {
 	s := kitchenWith(t, rice)
 	s.EditsIngredient("rice", asStaple(rice))
-	s.IsConfirmed("Saved rice.")
+	s.SeesNotice("Saved rice.")
 	s.Sees("rice Staple Pantry")
 	s.DoesNotSee("Movements")
 
 	inPieces := asStaple(rice)
 	inPieces.Unit = "piece"
 	s.EditsIngredient("rice", inPieces)
-	s.IsConfirmed("Saved rice.")
+	s.SeesNotice("Saved rice.")
 	s.Sees("rice Staple Pantry per piece")
 }
 
@@ -94,13 +94,13 @@ func TestUnmarkingAStapleStartsItFromNothing(t *testing.T) {
 	s.At("Mon 11:00")
 	s.Open("/ingredients")
 	s.EditsIngredient("rice", rice)
-	s.IsConfirmed("Saved rice.")
+	s.SeesNotice("Saved rice.")
 	s.DoesNotSee("rice Staple")
 	s.Open("/kitchen")
 	s.Sees("Nothing in your kitchen yet.")
 
 	s.Counts("rice", "", "300", "")
-	s.IsConfirmed("Counted rice: 300 g in the pantry.")
+	s.SeesNotice("Counted rice: 300 g in the pantry.")
 	s.Open("/kitchen")
 	s.Sees("Pantry rice 300 g")
 	s.Follows("rice")
@@ -113,7 +113,7 @@ func TestUnmarkingAStapleStartsItFromNothing(t *testing.T) {
 func TestTheIngredientsSheetMarksAStapleInPlace(t *testing.T) {
 	s := kitchenWith(t, rice)
 	s.Counts("rice", "", "700", "")
-	edit := apptest.EditForm(t, s.HTMXGet(t, "/ingredients/sheet").Body, "rice")
+	edit := apptest.IngredientEditForm(t, s.HTMXGet(t, "/ingredients/sheet").Body, "rice")
 	edit.Values.Set("staple", "on")
 	marked := s.HTMXPostForm(t, edit.Action, edit.Values)
 	if marked.StatusCode != http.StatusOK || strings.Contains(marked.Body, "<html") {
@@ -140,7 +140,7 @@ func TestMarkingAStapleInItalian(t *testing.T) {
 	s.Moves("Sposta riso in dispensa", "200", "fridge", "")
 	s.Open("/ingredients")
 	s.EditsIngredient("riso", asStaple(riso))
-	s.IsConfirmed("500 g di riso in dispensa e 200 g in frigo: contato a zero, ora è una Base.")
+	s.SeesNotice("500 g di riso in dispensa e 200 g in frigo: contato a zero, ora è una Base.")
 	s.Follows("Movimenti")
 	s.Sees("Segnato come Base 500 g → 0 g")
 }
@@ -187,7 +187,7 @@ func TestBrowserMarksAStapleInTheSideSheet(t *testing.T) {
 	if err := row.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Save"}).Click(); err != nil {
 		t.Fatalf("save rice: %v", err)
 	}
-	b.IsConfirmed(t, "700 g of rice counted to nothing: it's a Staple now.")
+	b.SeesNotice(t, "700 g of rice counted to nothing: it's a Staple now.")
 	if err := expect.Locator(sheet).ToBeVisible(); err != nil {
 		t.Errorf("the sheet closes on marking a Staple: %v", err)
 	}

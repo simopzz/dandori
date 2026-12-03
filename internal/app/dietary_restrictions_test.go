@@ -28,14 +28,14 @@ func TestDietaryRestrictionsAreSavedNormalisedAndCleared(t *testing.T) {
 
 	s.SavesDietaryRestrictions(" Peanuts ,\r\nshellfish; PEANUTS\r\n\r\n", "Sesame   Seeds\r\nfiocchi d’avena")
 	s.IsAt("/profile")
-	s.IsConfirmed("Profile saved.")
+	s.SeesNotice("Profile saved.")
 	wantEx, wantAl := "peanuts\nshellfish", "sesame seeds\nfiocchi d'avena"
 	if ex, al := dietaryRestrictionsOnForm(t, s.Page().Body); ex != wantEx || al != wantAl {
 		t.Errorf("the saved exclusions and allergies show %q and %q, want %q and %q", ex, al, wantEx, wantAl)
 	}
 
 	s.SavesDietaryRestrictions("", "fiocchi d'avena")
-	s.IsConfirmed("Profile saved.")
+	s.SeesNotice("Profile saved.")
 	s.Open("/profile")
 	if ex, al := dietaryRestrictionsOnForm(t, s.Page().Body); ex != "" || al != "fiocchi d'avena" {
 		t.Errorf("with the exclusions cleared they show %q and %q, want none and fiocchi d'avena", ex, al)

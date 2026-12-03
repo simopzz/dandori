@@ -45,7 +45,7 @@ func TestAPutAwayLineIsCountedAndMovedFromToday(t *testing.T) {
 	s.Follows("Count yogurt in the fridge")
 	s.SubmitsWith("count-form", map[string]string{"stated": "200"})
 	s.IsAt("/")
-	s.IsConfirmed("Counted yogurt: 200 g in the fridge.")
+	s.SeesNotice("Counted yogurt: 200 g in the fridge.")
 
 	sheet := s.HTMXGet(t, apptest.SheetSource(t, s.Page().Body, "Move yogurt in the freezer"))
 	move := apptest.Form(t, sheet.Body, "move-form")
@@ -62,7 +62,7 @@ func TestAPutAwayLineIsCountedAndMovedFromToday(t *testing.T) {
 	s.Follows("Move yogurt in the freezer")
 	s.SubmitsWith("move-form", map[string]string{"to": "fridge"})
 	s.IsAt("/")
-	s.IsConfirmed("Moved 60 g of yogurt to the fridge.")
+	s.SeesNotice("Moved 60 g of yogurt to the fridge.")
 	s.Open("/kitchen")
 	s.Sees("Move lasagne in the fridge yogurt 300 g")
 	s.DoesNotSee("Move yogurt in the freezer")
@@ -125,7 +125,7 @@ func TestBrowserCountsAPutAwayLineOnToday(t *testing.T) {
 	if err := sheet.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Count"}).Click(); err != nil {
 		t.Fatalf("save the Count: %v", err)
 	}
-	b.IsConfirmed(t, "Counted yogurt: 200 g in the fridge.")
+	b.SeesNotice(t, "Counted yogurt: 200 g in the fridge.")
 	if err := expect.Locator(sheet).ToBeVisible(); err != nil {
 		t.Errorf("the Count sheet closed: %v", err)
 	}
@@ -146,7 +146,7 @@ func TestBrowserCountsAPutAwayLineOnToday(t *testing.T) {
 	if err := moving.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Move"}).Click(); err != nil {
 		t.Fatalf("save the move: %v", err)
 	}
-	b.IsConfirmed(t, "Moved 100 g of yogurt to the fridge.")
+	b.SeesNotice(t, "Moved 100 g of yogurt to the fridge.")
 	unavailable := b.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Move yogurt in the freezer"})
 	if err := expect.Locator(unavailable).ToBeDisabled(); err != nil {
 		t.Errorf("the freezer line's move is still offered: %v", err)

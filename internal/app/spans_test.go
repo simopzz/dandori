@@ -539,7 +539,7 @@ func parseWithSpans(t *testing.T, steps ...fakellm.Step) (*apptest.Scenario, *re
 	s.AddsIngredient(rice)
 	s.Model.Script(steps...)
 	spans.Reset()
-	s.StartsParse(pastedLasagne)
+	s.StartsPastingRecipe(pastedLasagne)
 	return s, spans
 }
 
@@ -649,7 +649,7 @@ func TestAFailedRunIsAnErrorSpanAndACancelledOneIsNot(t *testing.T) {
 	asked := make(chan struct{})
 	s.Model.Script(asksAgain(asked, fakellm.Hang()))
 	spans.Reset()
-	s.StartsParse(pastedLasagne)
+	s.StartsPastingRecipe(pastedLasagne)
 	<-asked
 	s.Open(s.Page().Path)
 	s.CancelsRun(apptest.Form(t, s.Page().Body, "cancel-run"))

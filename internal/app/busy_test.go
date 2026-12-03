@@ -76,7 +76,7 @@ func TestBrowserShowsNothingForAQuickWrite(t *testing.T) {
 
 	b.ChooseLanguage(t, "English", "Save Language")
 	b.IsAt(t, "/profile")
-	b.IsConfirmed(t, "Profile saved.")
+	b.SeesNotice(t, "Profile saved.")
 	if saw, err := b.Evaluate(`window.sawBusy`); err != nil || saw != false {
 		t.Errorf("a quick write showed the busy state (saw %v, err %v)", saw, err)
 	}

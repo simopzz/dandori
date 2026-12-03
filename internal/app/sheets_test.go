@@ -305,7 +305,7 @@ func TestBrowserATapOnTheVeilKeepsAChangedForm(t *testing.T) {
 
 	opens()
 	fillsIngredient(t, sheet, "rice")
-	b.IsConfirmed(t, "Added rice.")
+	b.SeesNotice(t, "Added rice.")
 	tapsTheVeil()
 	closes("a tap on the veil, after a save,")
 }

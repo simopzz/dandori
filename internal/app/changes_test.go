@@ -57,7 +57,7 @@ func TestAskingForChangesReplansFromTheFirstSlotNotYetPrepared(t *testing.T) {
 	s.Open("/plan")
 	s.Sees("01 Plan Proposal")
 	s.Sees("Yogurt at the snack.")
-	s.Rejects("")
+	s.RejectsPlanProposal("")
 	s.Sees("lasagne 620 kcal · 32 g protein Snack already in the kitchen")
 	s.Sees("Rice bowl 1.25× · 438 kcal · 9 g protein Dinner cooked")
 
@@ -66,7 +66,7 @@ func TestAskingForChangesReplansFromTheFirstSlotNotYetPrepared(t *testing.T) {
 	s.Settle()
 	scriptsPlanProposal(t, s, fridayFromSnackDraftPlan, "Yogurt at the snack, and less rice.")
 	s.Open("/plan")
-	s.Rejects("Less rice.")
+	s.RejectsPlanProposal("Less rice.")
 	s.IsAt("/runs/4")
 	s.Settle()
 	lastPromptHolds(t, s, []string{"Plan every Slot from snack on Fri 6 Nov on.", "<note>\nLess rice.\n</note>\n<note>\nNo lasagne at the snack.\n</note>"})
@@ -74,7 +74,7 @@ func TestAskingForChangesReplansFromTheFirstSlotNotYetPrepared(t *testing.T) {
 	s.Open("/plan")
 	s.Sees("Yogurt at the snack, and less rice.")
 	s.Submits("approve")
-	s.IsConfirmed("Plan approved.")
+	s.SeesNotice("Plan approved.")
 	s.Sees("yogurt 90 kcal · 15 g protein Breakfast in the fridge")
 	s.Sees("Rice bowl 1.25× · 438 kcal · 9 g protein Lunch cooked")
 	s.Sees("yogurt 90 kcal · 15 g protein Snack in the fridge")
@@ -134,7 +134,7 @@ func TestAPlanProposalMarksTheFreezerSplitsItChanges(t *testing.T) {
 	}
 
 	scriptsPlanProposal(t, s, fridayDraftPlan, "No chicken to freeze.")
-	s.Rejects("None in the freezer.")
+	s.RejectsPlanProposal("None in the freezer.")
 	s.Settle()
 	s.Open("/plan")
 	s.Sees("Changes from the Plan: Thu, Nov 5")
@@ -268,7 +268,7 @@ func TestAReplanAfterTheDeliveryKeepsThePlansFreezerSplits(t *testing.T) {
 	s.Open("/plan")
 	s.DoesNotSee("Nothing to the freezer")
 	s.Submits("approve")
-	s.IsConfirmed("Plan approved.")
+	s.SeesNotice("Plan approved.")
 	s.Sees("To the freezer at put-away chicken breast 400 g")
 }
 

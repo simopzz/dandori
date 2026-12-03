@@ -31,7 +31,7 @@ func TestIgnoringASuggestionKeepsTheNewIngredient(t *testing.T) {
 	s.Sees("Did you mean lasagna sheets? Use lasagna sheets")
 
 	s.Submits("recipe-form")
-	s.IsConfirmed("Added Lasagne to the Recipe Library.")
+	s.SeesNotice("Added Lasagne to the Recipe Library.")
 	s.Sees("lasagne sheets 250 g")
 	s.Open("/ingredients")
 	s.Sees("lasagna sheets")
@@ -266,5 +266,5 @@ func TestBrowserEnterSavesTheRecipe(t *testing.T) {
 	if err := name.Press("Enter"); err != nil {
 		t.Fatalf("press Enter: %v", err)
 	}
-	b.IsConfirmed(t, "Added Bake to the Recipe Library.")
+	b.SeesNotice(t, "Added Bake to the Recipe Library.")
 }

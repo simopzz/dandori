@@ -29,7 +29,7 @@ func plansFridaySplitting(t *testing.T, s *apptest.Scenario) {
 	s.PlansCycle()
 	s.Open("/plan")
 	s.Submits("approve")
-	s.IsConfirmed("Plan approved.")
+	s.SeesNotice("Plan approved.")
 }
 
 // At the end of the Delivery's window its Grocery List becomes Stock Items: yogurt in the
@@ -78,7 +78,7 @@ func TestTheDeliveryIsPutAwayWhenItArrives(t *testing.T) {
 	s.Settle()
 	s.Open("/plan/cycles/1")
 	s.Submits("approve")
-	s.IsConfirmed("Plan approved.")
+	s.SeesNotice("Plan approved.")
 	s.Follows("Grocery List")
 	s.Sees("01 To buy yogurt 150 g")
 }

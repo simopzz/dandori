@@ -66,7 +66,7 @@ func sundayAfterFriday(t *testing.T, size float64) *apptest.Scenario {
 	s.PlansCycle()
 	s.Follows("Plan Proposal")
 	s.Submits("approve")
-	s.IsConfirmed("Plan approved.")
+	s.SeesNotice("Plan approved.")
 	return s
 }
 
@@ -99,7 +99,7 @@ func TestAnApprovedReplanChangesTheGroceryList(t *testing.T) {
 
 	s.Open("/plan/cycles/2")
 	s.Submits("approve")
-	s.IsConfirmed("Plan approved.")
+	s.SeesNotice("Plan approved.")
 	s.Follows("Grocery List")
 	s.Sees("01 To buy yogurt (250 g) 02 Check you still have")
 	s.DoesNotSee("rice (")

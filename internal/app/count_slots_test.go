@@ -33,7 +33,7 @@ func TestCountingPortionsDownKeepsTheOneFillingASlot(t *testing.T) {
 	approvesFriday(t, s)
 
 	s.CountsPortions(countLasagne, "1", "")
-	s.IsConfirmed("Counted lasagne: 1 in the freezer.")
+	s.SeesNotice("Counted lasagne: 1 in the freezer.")
 	s.At("Fri 17:05")
 	s.Open("/kitchen")
 	s.DoesNotSee("lasagne")
@@ -47,10 +47,10 @@ func TestCountingPortionsDownKeepsTheOneFillingASlotWithAFreezerSplit(t *testing
 	plansFridayWithFreezerSplit(t, s)
 	s.Open("/plan")
 	s.Submits("approve")
-	s.IsConfirmed("Plan approved.")
+	s.SeesNotice("Plan approved.")
 
 	s.CountsPortions(countLasagne, "1", "")
-	s.IsConfirmed("Counted lasagne: 1 in the freezer.")
+	s.SeesNotice("Counted lasagne: 1 in the freezer.")
 	s.At("Fri 17:05")
 	s.Open("/kitchen")
 	s.DoesNotSee("lasagne")
@@ -74,7 +74,7 @@ func TestCountingPortionsDownTakesTheLatestSlot(t *testing.T) {
 	}, func() { s.OpensCycle(friday); s.PlansCycle() })
 
 	s.CountsPortions(countLasagne, "2", "")
-	s.IsConfirmed("Counted lasagne: 2 in the freezer.")
+	s.SeesNotice("Counted lasagne: 2 in the freezer.")
 	s.At("Fri 17:05")
 	s.Open("/kitchen")
 	s.DoesNotSee("lasagne")
@@ -96,7 +96,7 @@ func TestCountingPortionsDownKeepsTheOneTheUpcomingPlanPlaces(t *testing.T) {
 
 	s.At("Fri 18:00")
 	s.CountsPortions(countLasagne, "1", "")
-	s.IsConfirmed("Counted lasagne: 1 in the freezer.")
+	s.SeesNotice("Counted lasagne: 1 in the freezer.")
 	s.At("Sat 13:05")
 	s.Open("/kitchen")
 	s.DoesNotSee("lasagne")

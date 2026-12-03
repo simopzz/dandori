@@ -31,7 +31,7 @@ func TestOpeningACycleShowsItUpcoming(t *testing.T) {
 	s.Open("/plan")
 	s.Sees("No Cycle is upcoming.")
 	s.OpensCycle(thursday)
-	s.IsConfirmed("Cycle opened.")
+	s.SeesNotice("Cycle opened.")
 	s.Sees("Kitchen Check")
 	s.Open("/plan")
 	s.Sees("Cycle · Thu, Nov 5 – Sun, Nov 15")
@@ -123,12 +123,12 @@ func TestADeliveryBeforeOrAfterAnotherCyclesEndIsAccepted(t *testing.T) {
 	s.DoesNotSee("Tentative")
 
 	s.OpensCycle(apptest.CycleFormValues{DeliveryOn: "11/10/2026", DeliveryFrom: "6pm", DeliveryTo: "8pm"})
-	s.IsConfirmed("Cycle opened.")
+	s.SeesNotice("Cycle opened.")
 	s.OpensUpcomingCycle()
 	s.Sees("Delivery Tue, Nov 10")
 	s.DropsCycle()
 	s.OpensCycle(apptest.CycleFormValues{DeliveryOn: "11/20/2026", DeliveryFrom: "6pm", DeliveryTo: "8pm"})
-	s.IsConfirmed("Cycle opened.")
+	s.SeesNotice("Cycle opened.")
 	s.OpensUpcomingCycle()
 	s.Sees("Delivery Fri, Nov 20")
 }
@@ -143,10 +143,10 @@ func TestDroppingTheUpcomingCycle(t *testing.T) {
 	s.Sees("Drop the Cycle whose Delivery comes on Thursday, November 5?")
 	s.Submits("remove-step")
 	s.IsAt("/plan")
-	s.IsConfirmed("Cycle dropped.")
+	s.SeesNotice("Cycle dropped.")
 	s.Sees("No Cycle is upcoming.")
 	s.OpensCycle(thursday)
-	s.IsConfirmed("Cycle opened.")
+	s.SeesNotice("Cycle opened.")
 }
 
 // A Cycle whose Delivery has arrived can't be dropped.
@@ -270,7 +270,7 @@ func TestBrowserOpensAndDropsACycle(t *testing.T) {
 	if err := b.Locator("#profile-targets button[type=submit]").Click(); err != nil {
 		t.Fatalf("save the Targets: %v", err)
 	}
-	b.IsConfirmed(t, "Profile saved.")
+	b.SeesNotice(t, "Profile saved.")
 
 	b.Open(t, "/plan")
 	follow("Open a Cycle")
@@ -284,7 +284,7 @@ func TestBrowserOpensAndDropsACycle(t *testing.T) {
 	fill("[name=to]", "8pm")
 	b.Click(t, "Open the Cycle")
 	b.IsAt(t, "/plan/cycles/1/check")
-	b.IsConfirmed(t, "Cycle opened.")
+	b.SeesNotice(t, "Cycle opened.")
 	b.Sees(t, "Kitchen Check")
 	b.Open(t, "/plan")
 	b.Sees(t, "Thu, Nov 5, 6:00 pm to 8:00 pm")
@@ -301,6 +301,6 @@ func TestBrowserOpensAndDropsACycle(t *testing.T) {
 	if err := sheet.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Drop", Exact: playwright.Bool(true)}).Click(); err != nil {
 		t.Fatalf("drop: %v", err)
 	}
-	b.IsConfirmed(t, "Cycle dropped.")
+	b.SeesNotice(t, "Cycle dropped.")
 	b.Sees(t, "No Cycle is upcoming.")
 }

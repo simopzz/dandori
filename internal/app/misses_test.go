@@ -108,7 +108,7 @@ func halvesTheRiceBowl(s *apptest.Scenario) {
 	r := riceBowl()
 	r.PortionsAsWritten = "4"
 	s.PostsRecipeForm(r)
-	s.IsConfirmed("Saved Rice bowl.")
+	s.SeesNotice("Saved Rice bowl.")
 }
 
 // A pending Plan Proposal keeps the days and soft misses it was judged with when a Recipe
@@ -166,6 +166,6 @@ func TestAPartlyPlannedFirstDayReadsTheSamePendingAndApproved(t *testing.T) {
 	s.OpensUpcomingCycle()
 	s.Sees(friday)
 	s.Submits("approve")
-	s.IsConfirmed("Plan approved.")
+	s.SeesNotice("Plan approved.")
 	s.Sees(friday)
 }

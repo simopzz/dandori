@@ -37,13 +37,13 @@ func TestThePlanningBriefIsSavedShownBackAndSavedEmpty(t *testing.T) {
 	s := profileOf(t, "ada@example.com")
 	s.SavesPlanningBrief("Low-care Recipes.\r\nFish twice a week.")
 	s.IsAt("/profile")
-	s.IsConfirmed("Profile saved.")
+	s.SeesNotice("Profile saved.")
 	if got, want := briefOnForm(t, s.Page().Body), "Low-care Recipes.\nFish twice a week."; got != want {
 		t.Errorf("the saved Planning Brief shows %q, want %q", got, want)
 	}
 
 	s.SavesPlanningBrief("  \r\n ")
-	s.IsConfirmed("Profile saved.")
+	s.SeesNotice("Profile saved.")
 	s.Open("/profile")
 	if got := briefOnForm(t, s.Page().Body); got != "" {
 		t.Errorf("the Planning Brief saved blank shows %q, want empty", got)
@@ -56,7 +56,7 @@ func TestAPlanningBriefLeavesTheLanguageFree(t *testing.T) {
 	s.SavesPlanningBrief("Fish twice a week.")
 	s.ChangesLanguage("Italiano")
 	s.IsAt("/profile")
-	s.IsConfirmed("Profilo salvato.")
+	s.SeesNotice("Profilo salvato.")
 }
 
 // Posted by htmx, the Planning Brief's section answers with itself, with a Notice.

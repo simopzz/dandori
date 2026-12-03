@@ -41,7 +41,7 @@ func TestTheCyclePageWithACurrentAndAnUpcomingCycle(t *testing.T) {
 	s.DoesNotSee("Rice bowls for Friday.")
 
 	s.DropsCycle()
-	s.IsConfirmed("Cycle dropped.")
+	s.SeesNotice("Cycle dropped.")
 	s.Sees("Cycle · Thu, Nov 5 – Fri, Nov 6")
 	s.Sees("Rice bowls for Friday.")
 	s.DoesNotSee("Upcoming ·")

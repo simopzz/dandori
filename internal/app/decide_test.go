@@ -21,7 +21,7 @@ func TestApprovingAPlanProposalShowsThePlanByDay(t *testing.T) {
 	s.Open("/plan")
 	s.Submits("approve")
 	s.IsAt("/plan/cycles/1")
-	s.IsConfirmed("Plan approved.")
+	s.SeesNotice("Plan approved.")
 	s.Sees("Cycle · Thu, Nov 5 – Fri, Nov 6 Delivery Thu, Nov 5, 6:00 pm to 8:00 pm Tentative")
 	s.Sees("01 Plan Average " + targetHeads + " calories 1586 under protein 65 under")
 	s.Sees("02 Days " + targetHeads + " Friday, November 6 calories 1586 under protein 65 under")
@@ -101,7 +101,7 @@ func TestASlotMovedLaterLetsItsPlanProposalBeApproved(t *testing.T) {
 	s.At("Fri 08:30")
 	s.Open("/plan")
 	s.Submits("approve")
-	s.IsConfirmed("Plan approved.")
+	s.SeesNotice("Plan approved.")
 	s.Sees("yogurt 90 kcal · 15 g protein Breakfast in the fridge")
 }
 
@@ -112,9 +112,9 @@ func TestRejectingWithoutANoteStartsNothing(t *testing.T) {
 	plansFriday(t, s, "Rice bowls for Friday.")
 
 	s.Open("/plan")
-	s.Rejects("  ")
+	s.RejectsPlanProposal("  ")
 	s.IsAt("/plan/cycles/1")
-	s.IsConfirmed("Plan Proposal rejected.")
+	s.SeesNotice("Plan Proposal rejected.")
 	s.DoesNotSee("Rice bowls for Friday.")
 	s.DoesNotSee("Being planned")
 	s.Sees("Plan the Cycle")
@@ -133,7 +133,7 @@ func TestRejectingWithANotePlansAgainToldEveryNoteNewestFirst(t *testing.T) {
 
 	scriptsPlanProposal(t, s, fridayDraftPlan, "Less rice on Friday.")
 	s.Open("/plan")
-	s.Rejects("Less rice, please.")
+	s.RejectsPlanProposal("Less rice, please.")
 	s.IsAt("/runs/2")
 	s.Settle()
 	lastPromptHolds(t, s, []string{
@@ -146,7 +146,7 @@ func TestRejectingWithANotePlansAgainToldEveryNoteNewestFirst(t *testing.T) {
 	s.Open("/plan")
 	s.Sees("Plan Proposal")
 	s.Sees("Less rice on Friday.")
-	s.Rejects("No lasagne.")
+	s.RejectsPlanProposal("No lasagne.")
 	s.IsAt("/runs/3")
 	s.Settle()
 	lastPromptHolds(t, s, []string{
@@ -174,11 +174,11 @@ func TestRejectShowsTheEarlierPlanningNotesNewestFirst(t *testing.T) {
 	s.DoesNotSee("Earlier Planning Notes")
 
 	scriptsPlanProposal(t, s, fridayDraftPlan, "Less rice on Friday.")
-	s.Rejects("Less rice, please.")
+	s.RejectsPlanProposal("Less rice, please.")
 	s.Settle()
 	scriptsPlanProposal(t, s, fridayDraftPlan, "No lasagne on Friday.")
 	s.Open("/plan")
-	s.Rejects("No lasagne.")
+	s.RejectsPlanProposal("No lasagne.")
 	s.Settle()
 
 	s.Open("/plan")
@@ -251,7 +251,7 @@ func TestARefusedRejectionKeepsItsPlanningNote(t *testing.T) {
 
 	s.At("Fri 23:00")
 	s.Open("/plan")
-	s.Rejects("No lasagne.")
+	s.RejectsPlanProposal("No lasagne.")
 	if s.Page().StatusCode != http.StatusUnprocessableEntity {
 		t.Errorf("rejecting with nothing left to plan = %d, want %d", s.Page().StatusCode, http.StatusUnprocessableEntity)
 	}

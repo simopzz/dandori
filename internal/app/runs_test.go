@@ -28,7 +28,7 @@ func TestARunsPageWithoutJavaScriptShowsItsTraceSoFarAndALink(t *testing.T) {
 	s := kitchenWith(t, rice)
 	asked, release := make(chan struct{}), make(chan struct{})
 	s.Model.Script(fakellm.CallTool("submit_recipe", submittedLasagne()), asksAgain(asked, fakellm.Reply("Parsed the lasagne.").After(release)))
-	s.StartsParse(pastedLasagne)
+	s.StartsPastingRecipe(pastedLasagne)
 	run := s.Page().Path
 
 	<-asked
@@ -59,7 +59,7 @@ func TestCancellingARunEndsItCancelledWithNoRecipeDraft(t *testing.T) {
 	s := kitchenWith(t, rice)
 	asked := make(chan struct{})
 	s.Model.Script(fakellm.CallTool("submit_recipe", submittedLasagne()), asksAgain(asked, fakellm.Hang()))
-	s.StartsParse(pastedLasagne)
+	s.StartsPastingRecipe(pastedLasagne)
 	run := s.Page().Path
 	<-asked
 	s.Open(run)
@@ -136,7 +136,7 @@ func TestTheRunsPageListsTheUsersRunsNewestFirst(t *testing.T) {
 	s.PastesRecipe("Two eggs, boiled.")
 	ended := s.Page().Path
 	s.At("Tue 10:30")
-	s.StartsParse(pastedLasagne)
+	s.StartsPastingRecipe(pastedLasagne)
 	going := s.Page().Path
 
 	s.Open("/")

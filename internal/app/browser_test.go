@@ -75,7 +75,7 @@ func TestBrowserChoosesALanguage(t *testing.T) {
 	b.Open(t, "/profile")
 	b.ChooseLanguage(t, "English", "Salva la Lingua")
 	b.IsAt(t, "/profile")
-	b.IsConfirmed(t, "Profile saved.")
+	b.SeesNotice(t, "Profile saved.")
 }
 
 // Today on a phone-sized screen: the Slot now, the day's later ones a click away, and
@@ -163,7 +163,7 @@ func TestBrowserAddsAnIngredientInTheSideSheet(t *testing.T) {
 	}
 
 	addEgg()
-	b.IsConfirmed(t, "Added egg.")
+	b.SeesNotice(t, "Added egg.")
 	if err := expect.Locator(sheet).ToContainText("per piece: 70 kcal"); err != nil {
 		t.Errorf("the sheet doesn't list egg: %v", err)
 	}
@@ -251,7 +251,7 @@ func TestBrowserSuggestsAndSearchesInTheSideSheet(t *testing.T) {
 
 	fills("egg")
 	pressesAdd()
-	b.IsConfirmed(t, "Added egg.")
+	b.SeesNotice(t, "Added egg.")
 	title, err := sheet.Locator(".row-title").BoundingBox()
 	if err != nil {
 		t.Fatalf("find the row's name: %v", err)
@@ -283,7 +283,7 @@ func TestBrowserSuggestsAndSearchesInTheSideSheet(t *testing.T) {
 	if err := sheet.GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "Use egg"}).Click(); err != nil {
 		t.Fatalf("pick egg: %v", err)
 	}
-	b.IsConfirmed(t, "egg is already one of your Ingredients.")
+	b.SeesNotice(t, "egg is already one of your Ingredients.")
 	if got, err := name.InputValue(); err != nil || got != "" {
 		t.Errorf("the name after picking egg is %q, %v, want cleared", got, err)
 	}
@@ -292,7 +292,7 @@ func TestBrowserSuggestsAndSearchesInTheSideSheet(t *testing.T) {
 	fills("eggs")
 	sees("Did you mean egg?")
 	pressesAdd()
-	b.IsConfirmed(t, "Added eggs.")
+	b.SeesNotice(t, "Added eggs.")
 
 	// Add pressed from the name, held as a finger holds it: the suggestion arrives and
 	// moves Add under the press, and one more press adds the name.
@@ -303,7 +303,7 @@ func TestBrowserSuggestsAndSearchesInTheSideSheet(t *testing.T) {
 	pressesAdd(playwright.LocatorClickOptions{Delay: playwright.Float(150)})
 	sees("Did you mean egg")
 	pressesAdd()
-	b.IsConfirmed(t, "Added eggys.")
+	b.SeesNotice(t, "Added eggys.")
 
 	fills("eggz")
 	sees("Did you mean")
@@ -318,12 +318,12 @@ func TestBrowserSuggestsAndSearchesInTheSideSheet(t *testing.T) {
 		t.Errorf("the changed name, matched again, isn't focused: %v", err)
 	}
 	pressesEnter()
-	b.IsConfirmed(t, "Added eggy.")
+	b.SeesNotice(t, "Added eggy.")
 	b.IsAt(t, "/kitchen")
 
 	fills("petto di pollo")
 	pressesAdd()
-	b.IsConfirmed(t, "Added petto di pollo.")
+	b.SeesNotice(t, "Added petto di pollo.")
 	if err := search.Fill(""); err != nil {
 		t.Fatalf("clear the search: %v", err)
 	}
@@ -388,7 +388,7 @@ func TestBrowserSavesTheTimesOfDayInPlace(t *testing.T) {
 	if err := save.Click(); err != nil {
 		t.Fatalf("save the times of day: %v", err)
 	}
-	b.IsConfirmed(t, "Profilo salvato.")
+	b.SeesNotice(t, "Profilo salvato.")
 	if err := expect.Locator(lunch).ToHaveValue("12:30"); err != nil {
 		t.Errorf("the saved lunch isn't shown: %v", err)
 	}
@@ -417,7 +417,7 @@ func TestBrowserSavesAnApplianceWithItsNoteInPlace(t *testing.T) {
 	if err := save.Click(); err != nil {
 		t.Fatalf("save the appliances: %v", err)
 	}
-	b.IsConfirmed(t, "Profile saved.")
+	b.SeesNotice(t, "Profile saved.")
 	if kept, err := b.Evaluate(`window.notReloaded === true`); err != nil || kept != true {
 		t.Errorf("saving the appliances reloaded the page (err %v)", err)
 	}

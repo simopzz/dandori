@@ -26,7 +26,7 @@ func TestTodaySaysAnOrderedDeliveryIsDueUntilItArrives(t *testing.T) {
 	plansFridaySplitting(t, s)
 	s.Follows("Grocery List")
 	s.Submits("mark-ordered")
-	s.IsConfirmed("Delivery marked ordered.")
+	s.SeesNotice("Delivery marked ordered.")
 
 	s.At("Thu 19:59")
 	s.Open("/")

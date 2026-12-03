@@ -30,7 +30,7 @@ func TestARecipeWrittenByHandAppearsInTheRecipeLibrary(t *testing.T) {
 	s.Open("/recipes")
 	s.Sees("No Recipes yet.")
 	s.WritesRecipe(riceBowl())
-	s.IsConfirmed("Added Rice bowl to the Recipe Library.")
+	s.SeesNotice("Added Rice bowl to the Recipe Library.")
 	s.Sees("Rice bowl")
 	s.Sees("Makes 2 Portions Active 10 min Total 25 min Eaten at lunch, dinner Needs hob, microwave")
 	s.Sees("350 kcal protein 7 g carbs 78 g fat 1 g fibre – unknown sugar – unknown")
@@ -92,7 +92,7 @@ func TestRecipeIngredientStorageLocationDoesNotImplyUseFromFrozen(t *testing.T) 
 	r := riceBowl()
 	r.Ingredients = []apptest.RecipeIngredientFormValues{row}
 	s.WritesRecipe(r)
-	s.IsConfirmed("Added Rice bowl to the Recipe Library.")
+	s.SeesNotice("Added Rice bowl to the Recipe Library.")
 	var usual string
 	var useFromFrozen bool
 	s.Scan(t, &usual, `SELECT storage_location FROM ingredient WHERE name = 'whole chicken'`)
@@ -652,7 +652,7 @@ func TestEditingARecipeChangesItsPageAndTheLibrary(t *testing.T) {
 
 	s.Follows("Edit")
 	s.Submits("recipe-form")
-	s.IsConfirmed("Saved Rice bowl.")
+	s.SeesNotice("Saved Rice bowl.")
 	s.IsAt(page)
 	s.Sees("Makes 2 Portions Active 10 min Total 25 min Eaten at lunch, dinner Needs hob, microwave")
 	s.Sees("rice 200 g")
@@ -763,7 +763,7 @@ func TestDeletingARecipeRemovesItAndFreesItsIngredients(t *testing.T) {
 	s.IsAt(page + "/delete")
 	s.Sees("Delete the Recipe Rice bowl?")
 	s.Submits("remove-step")
-	s.IsConfirmed("Deleted Rice bowl.")
+	s.SeesNotice("Deleted Rice bowl.")
 	s.IsAt("/recipes")
 	s.Sees("No Recipes yet.")
 	if got := s.Get(t, page); got.StatusCode != http.StatusNotFound {
@@ -777,7 +777,7 @@ func TestDeletingARecipeRemovesItAndFreesItsIngredients(t *testing.T) {
 	s.IsAt("/ingredients")
 	s.Open("/ingredients")
 	s.DeletesIngredient("rice")
-	s.IsConfirmed("Deleted rice.")
+	s.SeesNotice("Deleted rice.")
 }
 
 // An Ingredient an edit takes off the Recipe is free again.
@@ -794,7 +794,7 @@ func TestAnIngredientTakenOffARecipeIsFreed(t *testing.T) {
 
 	s.Open("/ingredients")
 	s.DeletesIngredient("tofu")
-	s.IsConfirmed("Deleted tofu.")
+	s.SeesNotice("Deleted tofu.")
 }
 
 // The sheet a Recipe's Delete opens asks in the User's Language, and its form posted as
@@ -963,7 +963,7 @@ func TestBrowserSearchesTheLibraryAndDeletesARecipe(t *testing.T) {
 		t.Fatalf("confirm: %v", err)
 	}
 	b.IsAt(t, "/recipes")
-	b.IsConfirmed(t, "Deleted Lentil soup.")
+	b.SeesNotice(t, "Deleted Lentil soup.")
 	b.Sees(t, "No Recipes yet.")
 }
 
@@ -998,12 +998,12 @@ func TestTheRecipeLibraryComesBeforeThePasteForm(t *testing.T) {
 		t.Errorf("pasting from the sheet lands on %s, want its Run", ran.Path)
 	}
 
-	s.StartsParse("Two eggs, fried.")
+	s.StartsPastingRecipe("Two eggs, fried.")
 	if !strings.HasPrefix(s.Page().Path, "/runs/") {
 		t.Errorf("pasting from the paste page lands on %s, want its Run", s.Page().Path)
 	}
 
-	s.StartsParse("  ")
+	s.StartsPastingRecipe("  ")
 	s.IsRefused()
 	s.Sees("Paste a recipe to read.")
 	apptest.Form(t, s.Page().Body, "paste-form")

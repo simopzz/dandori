@@ -25,7 +25,7 @@ func TestAddedPortionsShowGroupedAboveTheStockItems(t *testing.T) {
 
 	s.AddsPortions(lasagne)
 	s.IsAt("/kitchen")
-	s.IsConfirmed("Added lasagne × 3 to the freezer.")
+	s.SeesNotice("Added lasagne × 3 to the freezer.")
 	s.Sees("Freezer lasagne × 3 per Portion: 620 kcal protein 32 g carbs 58 g fat 28 g fibre 4 g sugar 8 g Count lasagne in the freezer Move lasagne in the freezer peas 400 g")
 }
 
@@ -149,7 +149,7 @@ func TestAddingPortionsSpeaksItalian(t *testing.T) {
 	s.ChoosesLanguage("Italiano")
 
 	s.AddsPortions(lasagne)
-	s.IsConfirmed("Aggiunto: lasagne × 3 nel congelatore.")
+	s.SeesNotice("Aggiunto: lasagne × 3 nel congelatore.")
 	s.Sees("Congelatore lasagne × 3 per Porzione: 620 kcal")
 }
 
@@ -279,7 +279,7 @@ func TestBrowserAddsPortionsInTheSheet(t *testing.T) {
 	if err := add.Click(); err != nil {
 		t.Fatalf("add again: %v", err)
 	}
-	b.IsConfirmed(t, "Added lasagne × 3 to the freezer.")
+	b.SeesNotice(t, "Added lasagne × 3 to the freezer.")
 	if err := expect.Locator(sheet).ToBeHidden(); err != nil {
 		t.Errorf("the sheet doesn't close: %v", err)
 	}
@@ -317,7 +317,7 @@ func TestCountingPortionsUpAddsMoreAlike(t *testing.T) {
 
 	s.CountsPortions(countLasagne, "5", "")
 	s.IsAt("/kitchen")
-	s.IsConfirmed("Counted lasagne: 5 in the freezer.")
+	s.SeesNotice("Counted lasagne: 5 in the freezer.")
 	s.Sees("Freezer lasagne × 5 per Portion: 620 kcal protein 32 g carbs 58 g fat 28 g fibre 4 g sugar 8 g")
 	s.DoesNotSee("× 3")
 }
@@ -328,7 +328,7 @@ func TestCountingPortionsDownRemovesThem(t *testing.T) {
 	s.AddsPortions(lasagne)
 
 	s.CountsPortions(countLasagne, "1", "ate two")
-	s.IsConfirmed("Counted lasagne: 1 in the freezer.")
+	s.SeesNotice("Counted lasagne: 1 in the freezer.")
 	s.Sees("lasagne × 1")
 
 	s.CountsPortions(countLasagne, "0", "")
@@ -366,12 +366,12 @@ func TestMovingPortions(t *testing.T) {
 
 	s.Moves(moveLasagne, "2", "fridge", "to thaw")
 	s.IsAt("/kitchen")
-	s.IsConfirmed("Moved lasagne × 2 to the fridge.")
+	s.SeesNotice("Moved lasagne × 2 to the fridge.")
 	s.Sees("Fridge lasagne × 2")
 	s.Sees("Freezer lasagne × 1")
 
 	s.Moves(moveLasagne, "", "fridge", "")
-	s.IsConfirmed("Moved lasagne × 1 to the fridge.")
+	s.SeesNotice("Moved lasagne × 1 to the fridge.")
 	s.Sees("Fridge lasagne × 3")
 	s.DoesNotSee("Freezer")
 }
@@ -453,7 +453,7 @@ func TestAPortionLotsMovementsInItalian(t *testing.T) {
 	s.At("Mon 14:05")
 	s.AddsPortions(lasagne)
 	s.CountsPortions("Conta lasagne nel congelatore", "2", "mangiata una")
-	s.IsConfirmed("Contato lasagne: 2 nel congelatore.")
+	s.SeesNotice("Contato lasagne: 2 nel congelatore.")
 
 	s.Open("/kitchen")
 	s.Follows("lasagne")
@@ -540,7 +540,7 @@ func TestBrowserOpensAPortionLotsMovementsInPlace(t *testing.T) {
 	if err := b.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Add", Exact: playwright.Bool(true)}).Click(); err != nil {
 		t.Fatalf("add: %v", err)
 	}
-	b.IsConfirmed(t, "Added lasagne × 3 to the freezer.")
+	b.SeesNotice(t, "Added lasagne × 3 to the freezer.")
 	b.Open(t, "/kitchen")
 	b.Sees(t, "lasagne")
 	b.Shot(t, "portion-lot-row")
@@ -609,7 +609,7 @@ func TestAStaleCountToNothingConfirmsNothing(t *testing.T) {
 	s.PostForm(t, form.Action, form.Values)
 	again := s.PostForm(t, form.Action, form.Values)
 	if got := apptest.Notices(t, again.Body); len(got) != 0 {
-		t.Errorf("a Count that recorded nothing is confirmed: %v", got)
+		t.Errorf("a Count that recorded nothing shows the Notices: %v", got)
 	}
 	s.Open("/kitchen")
 	s.Sees("Nothing in your kitchen yet.")
