@@ -80,7 +80,7 @@ func (s *Service) upToNow(ctx context.Context, now time.Time, beat bool) error {
 						return nil, err
 					}
 				}
-				return w.Written, ledger.SavePreparedPortions(ctx, tx, w.Made, w.Written)
+				return w.Written, ledger.SavePreparedPortions(ctx, tx, w.Prepared, w.Written)
 			})
 			if err != nil {
 				return err

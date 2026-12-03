@@ -131,7 +131,7 @@ func (f KitchenForecast) walk(to time.Time, ownCycleID int64) Walk {
 	}
 	w := f.k.Ledger.walk(f.plan, f.k.PortionIDByPlannedID, arrivals, f.k.Times, f.k.BroughtUpTo, to)
 	w.Arrivals, w.lists, w.known, w.times = arrived, lists, f.k.Ingredients, f.k.Times
-	w.portions = append(slices.Clone(f.k.Portions), w.Made...)
+	w.portions = append(slices.Clone(f.k.Portions), w.Prepared...)
 	return w
 }
 
@@ -143,11 +143,11 @@ type ArrivingDelivery struct {
 }
 
 // Walk is the Kitchen Forecast walked to a moment: the Movements Written, in the order
-// they happen, the Portions Made (KitchenLedger.MovementsUpTo), and the Deliveries that
-// arrive, in the order they do.
+// they happen, the Portions Prepared (KitchenLedger.MovementsUpTo), and the Deliveries
+// that arrive, in the order they do.
 type Walk struct {
 	Written  []Movement
-	Made     []Portion
+	Prepared []Portion
 	Arrivals []ArrivingDelivery
 	ledger   KitchenLedger
 	takes    map[int64]map[int64][]StorageLocation

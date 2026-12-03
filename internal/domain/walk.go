@@ -48,9 +48,9 @@ type happening struct {
 // used up, prepared, eaten, and at dinner's time of day the thaw for the next day of `p`
 // (thaw). An arrival after `to` doesn't happen: an evening's thaw counts it held. Each
 // Movement is dated at its time, or the latest Movement's if that is later (WriteAt).
-func (l KitchenLedger) MovementsUpTo(p Plan, portionIDByPlannedID map[int64]int64, arrivals []Arrival, times SlotTimesByDay, from, to time.Time) (written []Movement, made []Portion) {
+func (l KitchenLedger) MovementsUpTo(p Plan, portionIDByPlannedID map[int64]int64, arrivals []Arrival, times SlotTimesByDay, from, to time.Time) (written []Movement, prepared []Portion) {
 	w := l.walk(p, portionIDByPlannedID, arrivals, times, from, to)
-	return w.Written, w.Made
+	return w.Written, w.Prepared
 }
 
 // walk is MovementsUpTo, with the KitchenLedger it leaves and where each Prep Session it
@@ -115,7 +115,7 @@ func (l KitchenLedger) walk(p Plan, portionIDByPlannedID map[int64]int64, arriva
 			for _, made := range portions {
 				prepared[PlannedID(made.ID)] = made.ID
 			}
-			w.Made = append(w.Made, portions...)
+			w.Prepared = append(w.Prepared, portions...)
 		case eats:
 			ms = l.eats(e.at, p, e.slot, prepared)
 		case thaws:
