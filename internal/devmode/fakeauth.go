@@ -139,8 +139,8 @@ func (f *FakeAuth) Traceparents() []string {
 	return append([]string(nil), f.traceparents...)
 }
 
-// sendLink emails a link to `redirectTo` with a new token hash, as Supabase's email
-// templates for Dandori write it.
+// sendLink emails `email` a link to `redirectTo` with a new token hash, as Supabase's
+// email templates for Dandori write it.
 func (f *FakeAuth) sendLink(email, redirectTo, linkType string) {
 	hash := randomToken()
 	f.links[hash] = link{email: email, linkType: linkType}

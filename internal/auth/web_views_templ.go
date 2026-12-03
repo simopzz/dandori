@@ -398,8 +398,8 @@ func linkSentPage(today time.Time) templ.Component {
 }
 
 // confirmPage asks for one click before redeeming a magic link, so a mail scanner opening
-// the link can't use it up. `link` is the link, which switching Language keeps, and
-// `linkType` its type.
+// the link can't use it up. `link`, which switching Language keeps, is of
+// type `linkType`.
 func confirmPage(link *url.URL, today time.Time, tokenHash, linkType string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context

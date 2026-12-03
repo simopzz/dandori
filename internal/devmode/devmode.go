@@ -25,7 +25,7 @@ type Dev struct {
 }
 
 // New starts the dev mode: a manual clock standing one beat before `now`, and a fake
-// Supabase Auth for the `invitees` invited once the dev server's address is known, each
+// Supabase Auth for the `invitees`, invited once the dev server's address is known, each
 // an email or an email and the User's id, as "ada@example.com"
 // or "ada@example.com:<uuid>".
 func New(now time.Time, beatInterval time.Duration, invitees string) (*Dev, error) {

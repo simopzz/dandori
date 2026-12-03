@@ -77,8 +77,8 @@ templ linkSentPage(today time.Time) {
 }
 
 // confirmPage asks for one click before redeeming a magic link, so a mail scanner opening
-// the link can't use it up. `link` is the link, which switching Language keeps, and
-// `linkType` its type.
+// the link can't use it up. `link`, which switching Language keeps, is of
+// type `linkType`.
 templ confirmPage(link *url.URL, today time.Time, tokenHash, linkType string) {
 	@web.Layout(web.T(ctx, msgSignInTitle), web.SignedOut) {
 		@web.LanguageSwitch(link)
