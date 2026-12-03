@@ -1,0 +1,6 @@
+{
+  "files": ["internal/web/layout.templ"],
+  "insertBefore": "</body>",
+  "commentSyntax": "html",
+  "cspChecked": true
+}
