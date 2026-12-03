@@ -37,21 +37,21 @@ type FakeAuth struct {
 	clock clock.Clock
 	key   *ecdsa.PrivateKey
 
-	mu        sync.Mutex
-	users     map[string]string      // the invited Users' ids by email
-	confirmed map[string]bool        // the invited emails that have redeemed a link
-	links     map[string]link        // the unredeemed links by token hash
-	sessions  map[string]fakeSession // the session each live refresh token renews
-	revoked   map[string]bool        // the signed-out session ids
-	mail      map[string][]string
-	traced    []string // the traceparent headers the app sent, which it shouldn't
+	mu           sync.Mutex
+	userIDs      map[string]string      // the invited Users' ids by email
+	confirmed    map[string]bool        // the invited emails that have redeemed a link
+	links        map[string]link        // the unredeemed links by token hash
+	sessions     map[string]fakeSession // the session each live refresh token renews
+	revoked      map[string]bool        // the signed-out session ids
+	emailedLinks map[string][]string
+	traceparents []string // the traceparent headers the app sent, which it shouldn't
 
 	signingKeyDropped bool
 }
 
-type link struct{ email, kind string }
+type link struct{ email, linkType string }
 
-type fakeSession struct{ email, id string }
+type fakeSession struct{ email, sessionID string }
 
 // NewFakeAuth makes a fake Supabase Auth, which signs with a key of its own and tells the
 // time by `c`.
@@ -62,8 +62,8 @@ func NewFakeAuth(c clock.Clock) (*FakeAuth, error) {
 	}
 	return &FakeAuth{
 		clock: c, key: key,
-		users: map[string]string{}, confirmed: map[string]bool{}, links: map[string]link{}, sessions: map[string]fakeSession{},
-		revoked: map[string]bool{}, mail: map[string][]string{},
+		userIDs: map[string]string{}, confirmed: map[string]bool{}, links: map[string]link{}, sessions: map[string]fakeSession{},
+		revoked: map[string]bool{}, emailedLinks: map[string][]string{},
 	}, nil
 }
 
@@ -85,7 +85,7 @@ func (f *FakeAuth) Handler() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if tp := r.Header.Get("traceparent"); tp != "" {
 			f.mu.Lock()
-			f.traced = append(f.traced, tp)
+			f.traceparents = append(f.traceparents, tp)
 			f.mu.Unlock()
 		}
 		mux.ServeHTTP(w, r)
@@ -96,19 +96,20 @@ func (f *FakeAuth) Handler() http.Handler {
 // its mailbox gets an invitation linking to the app.
 func (f *FakeAuth) Invite(email string) { f.invite(email, "") }
 
-// InviteAs invites `email` as the User `id`, which the app signs in as: the User of a
+// InviteAs invites `email` as the User `userID`, which the app signs in as: the User of a
 // database built under real Supabase.
-func (f *FakeAuth) InviteAs(email, id string) { f.invite(email, id) }
+func (f *FakeAuth) InviteAs(email, userID string) { f.invite(email, userID) }
 
-// invite invites `email`, as the User `id`, or as one of its own when `id` is empty.
-func (f *FakeAuth) invite(email, id string) {
+// invite invites `email`, as the User `userID`, or as one of its own when `userID`
+// is empty.
+func (f *FakeAuth) invite(email, userID string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	switch {
-	case id != "":
-		f.users[email] = id
-	case f.users[email] == "":
-		f.users[email] = randomUUID()
+	case userID != "":
+		f.userIDs[email] = userID
+	case f.userIDs[email] == "":
+		f.userIDs[email] = randomUUID()
 	}
 	f.sendLink(email, f.SiteURL+"/auth/confirm", "invite")
 }
@@ -117,33 +118,33 @@ func (f *FakeAuth) invite(email, id string) {
 func (f *FakeAuth) LastLink(email string) (string, bool) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	mail := f.mail[email]
+	mail := f.emailedLinks[email]
 	if len(mail) == 0 {
 		return "", false
 	}
 	return mail[len(mail)-1], true
 }
 
-// Mail is every link emailed to `email`, oldest first.
-func (f *FakeAuth) Mail(email string) []string {
+// EmailedLinks is every link emailed to `email`, oldest first.
+func (f *FakeAuth) EmailedLinks(email string) []string {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	return append([]string(nil), f.mail[email]...)
+	return append([]string(nil), f.emailedLinks[email]...)
 }
 
 // Traceparents is every traceparent header the app sent, oldest first.
 func (f *FakeAuth) Traceparents() []string {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	return append([]string(nil), f.traced...)
+	return append([]string(nil), f.traceparents...)
 }
 
-// sendLink emails a link to `to` with a new token hash, as Supabase's email templates for
-// Dandori write it.
-func (f *FakeAuth) sendLink(email, to, kind string) {
+// sendLink emails a link to `redirectTo` with a new token hash, as Supabase's email
+// templates for Dandori write it.
+func (f *FakeAuth) sendLink(email, redirectTo, linkType string) {
 	hash := randomToken()
-	f.links[hash] = link{email: email, kind: kind}
-	f.mail[email] = append(f.mail[email], to+"?"+url.Values{"token_hash": {hash}, "type": {kind}}.Encode())
+	f.links[hash] = link{email: email, linkType: linkType}
+	f.emailedLinks[email] = append(f.emailedLinks[email], redirectTo+"?"+url.Values{"token_hash": {hash}, "type": {linkType}}.Encode())
 }
 
 func (f *FakeAuth) withKey(h http.HandlerFunc) http.HandlerFunc {
@@ -167,7 +168,7 @@ func (f *FakeAuth) otp(w http.ResponseWriter, r *http.Request) {
 	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	if _, ok := f.users[body.Email]; !ok {
+	if _, ok := f.userIDs[body.Email]; !ok {
 		// Public sign-ups are off.
 		apiError(w, http.StatusUnprocessableEntity, "otp_disabled")
 		return
@@ -194,13 +195,13 @@ func (f *FakeAuth) verify(w http.ResponseWriter, r *http.Request) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	l, ok := f.links[body.TokenHash]
-	if !ok || l.kind != body.Type {
+	if !ok || l.linkType != body.Type {
 		apiError(w, http.StatusForbidden, "otp_expired")
 		return
 	}
 	delete(f.links, body.TokenHash)
 	f.confirmed[l.email] = true
-	writeJSON(w, f.newSession(fakeSession{email: l.email, id: randomUUID()}))
+	writeJSON(w, f.newSession(fakeSession{email: l.email, sessionID: randomUUID()}))
 }
 
 func (f *FakeAuth) token(w http.ResponseWriter, r *http.Request) {
@@ -214,7 +215,7 @@ func (f *FakeAuth) token(w http.ResponseWriter, r *http.Request) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	sess, ok := f.sessions[body.RefreshToken]
-	if !ok || f.revoked[sess.id] {
+	if !ok || f.revoked[sess.sessionID] {
 		apiError(w, http.StatusBadRequest, "refresh_token_not_found")
 		return
 	}
@@ -249,7 +250,7 @@ func (f *FakeAuth) Forge(email string, method jwt.SigningMethod, key any, change
 	if key == nil {
 		key = f.key
 	}
-	return f.accessToken(fakeSession{email: email, id: randomUUID()}, method, key, change)
+	return f.accessToken(fakeSession{email: email, sessionID: randomUUID()}, method, key, change)
 }
 
 // accessToken is `sess`'s access token, for an hour, with `change` made to its claims,
@@ -259,10 +260,10 @@ func (f *FakeAuth) accessToken(sess fakeSession, method jwt.SigningMethod, key a
 	claims := jwt.MapClaims{
 		"iss":        f.URL + "/auth/v1",
 		"aud":        "authenticated",
-		"sub":        f.users[sess.email],
+		"sub":        f.userIDs[sess.email],
 		"email":      sess.email,
 		"role":       "authenticated",
-		"session_id": sess.id,
+		"session_id": sess.sessionID,
 		"iat":        now.Unix(),
 		"exp":        now.Add(time.Hour).Unix(),
 	}
@@ -280,7 +281,7 @@ func (f *FakeAuth) accessToken(sess fakeSession, method jwt.SigningMethod, key a
 
 // newSession issues `sess` a new access token and a refresh token that renews it once.
 func (f *FakeAuth) newSession(sess fakeSession) map[string]any {
-	userID, email := f.users[sess.email], sess.email
+	userID, email := f.userIDs[sess.email], sess.email
 	access := f.accessToken(sess, jwt.SigningMethodES256, f.key, nil)
 	refresh := randomToken()
 	f.sessions[refresh] = sess

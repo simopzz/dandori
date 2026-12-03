@@ -72,10 +72,10 @@ func TestWithoutAnEndpointNothingIsExported(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if tel.Logs != nil {
+	if tel.LoggerProvider != nil {
 		t.Error("Setup made a log provider without an endpoint")
 	}
-	_, span := tel.Spans.Tracer("test").Start(t.Context(), "request")
+	_, span := tel.TracerProvider.Tracer("test").Start(t.Context(), "request")
 	if span.IsRecording() {
 		t.Error("Setup records spans without an endpoint")
 	}
@@ -97,8 +97,8 @@ func TestWithAnEndpointSpansAndLogsAreSentThere(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ctx, span := tel.Spans.Tracer("test").Start(t.Context(), "request")
-	telemetry.Logger(&bytes.Buffer{}, tel.Logs).InfoContext(ctx, "hello")
+	ctx, span := tel.TracerProvider.Tracer("test").Start(t.Context(), "request")
+	telemetry.Logger(&bytes.Buffer{}, tel.LoggerProvider).InfoContext(ctx, "hello")
 	span.End()
 	if err := tel.Shutdown(t.Context()); err != nil {
 		t.Fatal(err)

@@ -83,7 +83,7 @@ func run(log *slog.Logger, args []string) error {
 		}
 		var dev *devmode.Dev
 		if raw := os.Getenv("DANDORI_DEV_NOW"); raw != "" {
-			at, err := devmode.Parse(raw, loc)
+			at, err := devmode.ParseDevTime(raw, loc)
 			if err != nil {
 				return fmt.Errorf("DANDORI_DEV_NOW: %w", err)
 			}
@@ -115,8 +115,8 @@ func run(log *slog.Logger, args []string) error {
 				log.Warn("flush telemetry", "err", err)
 			}
 		}()
-		cfg.Spans = tel.Spans
-		return serve(ctx, telemetry.Logger(os.Stderr, tel.Logs), cfg, addr, dev)
+		cfg.TracerProvider = tel.TracerProvider
+		return serve(ctx, telemetry.Logger(os.Stderr, tel.LoggerProvider), cfg, addr, dev)
 	case "healthcheck":
 		return healthcheck(ctx, addr)
 	default:
@@ -134,7 +134,7 @@ func serve(ctx context.Context, log *slog.Logger, cfg app.Config, addr string, d
 	defer ln.Close()
 	if devMode != nil {
 		// The fake Supabase Auth is the app's own, under /_test/supabase.
-		devMode.Listening(baseURL(ln.Addr()))
+		devMode.Start(baseURL(ln.Addr()))
 		cfg.Clock = devMode.Clock
 		cfg.Auth = devMode.Auth.AuthConfig()
 	}

@@ -31,16 +31,17 @@ var (
 	}
 )
 
-// recipe is the Recipe form for two Portions of `name`, eaten at `slots`, of `rows`, each
-// an Ingredient's name then its quantity, made with `steps` on the hob.
-func recipe(name string, slots, rows []string, steps ...string) url.Values {
+// recipe is the Recipe form for two Portions of `name`, eaten at `slots`, of
+// `ingredientQuantities`, each an Ingredient's name then its quantity, made with `steps`
+// on the hob.
+func recipe(name string, slots, ingredientQuantities []string, steps ...string) url.Values {
 	f := url.Values{
 		"name": {name}, "portions": {"2"}, "active": {"15"}, "total": {"30"},
 		"slots": slots, "appliances": {"hob"}, "steps": steps,
 	}
-	for i := 0; i < len(rows); i += 2 {
-		f.Set(fmt.Sprintf("ing_name_%d", i/2), rows[i])
-		f.Set(fmt.Sprintf("ing_quantity_%d", i/2), rows[i+1])
+	for i := 0; i < len(ingredientQuantities); i += 2 {
+		f.Set(fmt.Sprintf("ing_name_%d", i/2), ingredientQuantities[i])
+		f.Set(fmt.Sprintf("ing_quantity_%d", i/2), ingredientQuantities[i+1])
 	}
 	return f
 }

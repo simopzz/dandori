@@ -209,7 +209,7 @@ func KeepLanguage(w http.ResponseWriter, r *http.Request, l domain.Language) {
 		Path:     "/",
 		MaxAge:   400 * 24 * 60 * 60,
 		HttpOnly: true,
-		Secure:   httpx.Secure(r),
+		Secure:   httpx.IsHTTPS(r),
 		SameSite: http.SameSiteLaxMode,
 	})
 }
