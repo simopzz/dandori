@@ -167,7 +167,7 @@ templ Disclosure(summary string, open bool) {
 }
 
 // Fold is a line, `summary`, that opens in place to show what it holds, the children: its
-// chevron points right while closed and down while open, and it starts closed. Without
+// chevron points right while closed and down while open, and it starts closed. When not
 // `hasBody` it is the line alone, the chevron's room kept, so a list of Folds
 // stays aligned.
 templ Fold(summary templ.Component, hasBody bool) {
@@ -457,7 +457,8 @@ templ Field(label, hint, err string) {
 	</label>
 }
 
-// FieldInfo is a Field with an information mark that reveals `tooltip` as a tooltip.
+// FieldInfo is a Field with an information mark that reveals `tooltip` on hover, focus
+// or tap.
 templ FieldInfo(label, tooltip, hint, err, controlID string) {
 	<div class="field">
 		<span class="field-label">
@@ -981,8 +982,8 @@ templ AddButton(choices []AddChoice) {
 	}
 }
 
-// addFace is what the + of `c` shows: with others to choose from, the icon of what
-// it adds.
+// addFace is what the + of `c` shows: when `severalChoices`, the icon of what it
+// adds too.
 templ addFace(c AddChoice, severalChoices bool) {
 	@Icon("plus")
 	if severalChoices {

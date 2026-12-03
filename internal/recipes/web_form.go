@@ -265,13 +265,13 @@ func readForm(ctx context.Context, form url.Values, id, recipeDraftID int64, kno
 	return rec, f, ok && len(f.Errs) == 0 && !f.Confirm
 }
 
-// refusals are the fields `f` refused, in the order the form shows them: what its
+// refusedFields are the fields `f` refused, in the order the form shows them: what its
 // ErrorSummary lists.
-func (f RecipeForm) refusals(ctx context.Context) []web.RefusedField {
-	var refusals []web.RefusedField
+func (f RecipeForm) refusedFields(ctx context.Context) []web.RefusedField {
+	var refusedFields []web.RefusedField
 	refuse := func(id string, label web.Message, err string) {
 		if err != "" {
-			refusals = append(refusals, web.RefusedField{ID: id, Label: web.T(ctx, label), Err: err})
+			refusedFields = append(refusedFields, web.RefusedField{ID: id, Label: web.T(ctx, label), Err: err})
 		}
 	}
 	refuse("name", msgName, f.Errs["name"])
@@ -282,9 +282,9 @@ func (f RecipeForm) refusals(ctx context.Context) []web.RefusedField {
 	for i, row := range f.Ingredients {
 		refuse(rowField("name", i), msgIngredient, row.Errs["name"])
 		refuse(rowField("quantity", i), msgQuantity, cmp.Or(row.UnitChangedMessage, row.Errs["quantity"]))
-		refusals = append(refusals, ingredients.Refusals(ctx, func(field string) string { return rowField(field, i) }, row.Errs)...)
+		refusedFields = append(refusedFields, ingredients.RefusedFields(ctx, func(field string) string { return rowField(field, i) }, row.Errs)...)
 	}
-	return refusals
+	return refusedFields
 }
 
 // rowProblem says why `field` of a row is refused.

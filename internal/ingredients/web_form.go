@@ -106,13 +106,13 @@ func NutritionErrs(ctx context.Context, problems map[string]domain.Problem) map[
 	return errs
 }
 
-// Refusals are those of `errs`, the refused fields of NewIngredientFields or
+// RefusedFields are those of `errs`, the refused fields of NewIngredientFields or
 // NutritionFields, in the order they show them, each linking to the id `named` gives it.
-func Refusals(ctx context.Context, named func(string) string, errs map[string]string) []web.RefusedField {
-	var refusals []web.RefusedField
+func RefusedFields(ctx context.Context, named func(string) string, errs map[string]string) []web.RefusedField {
+	var refusedFields []web.RefusedField
 	refuse := func(field string, label web.Message) {
 		if err := errs[field]; err != "" {
-			refusals = append(refusals, web.RefusedField{ID: named(field), Label: web.T(ctx, label), Err: err})
+			refusedFields = append(refusedFields, web.RefusedField{ID: named(field), Label: web.T(ctx, label), Err: err})
 		}
 	}
 	refuse("unit", msgUnit)
@@ -121,7 +121,7 @@ func Refusals(ctx context.Context, named func(string) string, errs map[string]st
 	for _, field := range nutrients {
 		refuse(field, nutrientNames[field])
 	}
-	return refusals
+	return refusedFields
 }
 
 // ProblemMessage says why `field` of an Ingredient is refused for `problem`.

@@ -234,7 +234,7 @@ templ recipeForm(f RecipeForm) {
 		// Enter presses a form's first submit button: this one saves, not the add or pick
 		// buttons above the save button shown.
 		<button type="submit" hidden tabindex="-1"></button>
-		@web.ErrorSummary(f.refusals(ctx))
+		@web.ErrorSummary(f.refusedFields(ctx))
 		if f.Confirm {
 			@web.Alert() {
 				{ web.T(ctx, msgConfirmNew) }

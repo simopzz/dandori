@@ -469,7 +469,7 @@ func quantityStep(unit domain.Unit) string {
 templ portionsPage(now time.Time, f PortionsForm) {
 	@web.Layout(web.T(ctx, msgAddPortionsTitle), web.KitchenTab) {
 		@web.PageHeader("台所", web.T(ctx, msgAddPortions), now)
-		@web.ErrorSummary(f.refusals(ctx))
+		@web.ErrorSummary(f.refusedFields(ctx))
 		<div id={ web.SheetBodyID(portionsSheetID) }>
 			@portionsForm(f, false)
 		</div>
