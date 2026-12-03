@@ -17,7 +17,7 @@ func approvesFriday(t *testing.T, s *apptest.Scenario) {
 	plansFriday(t, s, "Rice bowls for Friday.")
 	s.Open("/plan")
 	s.Submits("approve")
-	s.IsConfirmed("Plan approved.")
+	s.SeesNotice("Plan approved.")
 }
 
 // countMovements is how many Movements of `cause` the kitchen of `s` holds, for a check
@@ -149,7 +149,7 @@ func TestADinnersSecondPortionIsEatenTwoDaysLater(t *testing.T) {
 	s.Sees("Planning a Cycle Succeeded")
 	s.Open("/plan")
 	s.Submits("approve")
-	s.IsConfirmed("Plan approved.")
+	s.SeesNotice("Plan approved.")
 
 	s.At("Sun 12:00")
 	s.Open("/kitchen")
@@ -170,7 +170,7 @@ func TestOnlyTheCurrentCyclesPlanHappens(t *testing.T) {
 	approvesFriday(t, s)
 	s.At("Thu 20:00")
 	s.OpensCycle(saturday)
-	s.IsConfirmed("Cycle opened.")
+	s.SeesNotice("Cycle opened.")
 
 	s.At("Fri 21:00")
 	s.Open("/kitchen")
@@ -193,7 +193,7 @@ func TestACycleClosedDaysAgoStillHappens(t *testing.T) {
 	approvesFriday(t, s)
 	s.At("Thu 20:00")
 	s.OpensCycle(saturday)
-	s.IsConfirmed("Cycle opened.")
+	s.SeesNotice("Cycle opened.")
 
 	s.At("Mon 21:00")
 	if got := countMovements(t, s, domain.UsedUp); got != 1 {

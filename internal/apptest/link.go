@@ -7,9 +7,9 @@ import (
 	"golang.org/x/net/html"
 )
 
-// Anchored returns the text shown by the element of `page` whose `id` is `id`, as Text
+// ElementText returns the text shown by the element of `page` whose `id` is `id`, as Text
 // reads it: where a link to #id lands.
-func Anchored(t testing.TB, page, id string) string {
+func ElementText(t testing.TB, page, id string) string {
 	t.Helper()
 	doc, err := html.Parse(strings.NewReader(page))
 	if err != nil {

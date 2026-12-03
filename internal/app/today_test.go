@@ -129,7 +129,7 @@ func TestTodaySaysToOpenTheNextCycleFromThreeDaysBeforeItsEnd(t *testing.T) {
 	s.Follows("Open the next Cycle")
 	s.IsAt("/plan/open")
 	s.OpensCycle(apptest.CycleFormValues{DeliveryOn: "11/15/2026", DeliveryFrom: "6pm", DeliveryTo: "8pm"})
-	s.IsConfirmed("Cycle opened.")
+	s.SeesNotice("Cycle opened.")
 	s.Open("/")
 	s.DoesNotSee("Open the next Cycle")
 }
@@ -174,7 +174,7 @@ func TestTodaySaysHowPlanningTheNextCycleStands(t *testing.T) {
 			s.Follows(link)
 			s.Sees("Cycle · Thu, Nov 5 – Fri, Nov 6")
 			if _, anchor, ok := strings.Cut(c.at, "#"); ok {
-				if got := apptest.Anchored(t, s.Page().Body, anchor); !strings.HasPrefix(got, "01 Plan Proposal Rice bowls for Friday.") {
+				if got := apptest.ElementText(t, s.Page().Body, anchor); !strings.HasPrefix(got, "01 Plan Proposal Rice bowls for Friday.") {
 					t.Errorf("%q lands on %q, want Section 01, the Plan Proposal", link, got)
 				}
 			}

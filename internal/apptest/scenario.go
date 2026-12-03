@@ -186,27 +186,27 @@ func (s *Scenario) DoesNotSee(unwanted string) {
 	s.record(fmt.Sprintf("does not see %q", unwanted))
 }
 
-// IsConfirmed checks the page last opened confirms `want` in a floating Notice.
-func (s *Scenario) IsConfirmed(want string) {
+// SeesNotice checks the page last opened shows `want` in a floating Notice.
+func (s *Scenario) SeesNotice(want string) {
 	s.t.Helper()
 	notices := Notices(s.t, s.page.Body)
 	if !slices.Contains(notices, want) {
-		s.record(fmt.Sprintf("is not confirmed %q", want))
-		s.t.Errorf("%s does not confirm %q, only %q", s.page.Path, want, notices)
+		s.record(fmt.Sprintf("does not see the Notice %q", want))
+		s.t.Errorf("%s shows no Notice %q, only %q", s.page.Path, want, notices)
 		return
 	}
-	s.record(fmt.Sprintf("is confirmed %q", want))
+	s.record(fmt.Sprintf("sees the Notice %q", want))
 }
 
-// IsNotConfirmed checks the page last opened shows no floating Notice.
-func (s *Scenario) IsNotConfirmed() {
+// SeesNoNotice checks the page last opened shows no floating Notice.
+func (s *Scenario) SeesNoNotice() {
 	s.t.Helper()
 	if notices := Notices(s.t, s.page.Body); len(notices) > 0 {
-		s.record(fmt.Sprintf("is confirmed %q", notices))
-		s.t.Errorf("%s confirms %q, want nothing", s.page.Path, notices)
+		s.record(fmt.Sprintf("sees the Notices %q", notices))
+		s.t.Errorf("%s shows the Notices %q, want none", s.page.Path, notices)
 		return
 	}
-	s.record("is not confirmed")
+	s.record("sees no Notice")
 }
 
 // stamp is how the timeline tells the clock's time.
@@ -281,7 +281,7 @@ func (s *Scenario) AddsPortions(p PortionLotFormValues) {
 // setting every field to `ing`'s, posted as a browser without htmx.
 func (s *Scenario) EditsIngredient(name string, ing IngredientFormValues) {
 	s.t.Helper()
-	form := EditForm(s.t, s.page.Body, name)
+	form := IngredientEditForm(s.t, s.page.Body, name)
 	ing.Fill(form)
 	s.page = s.PostForm(s.t, form.Action, form.Values)
 	s.record(fmt.Sprintf("edits the Ingredient %q to %q: %d %s", name, ing.Name, s.page.StatusCode, s.page.Path))
@@ -291,7 +291,7 @@ func (s *Scenario) EditsIngredient(name string, ing IngredientFormValues) {
 // Delete to the step that asks first and confirming there, as a browser without htmx.
 func (s *Scenario) DeletesIngredient(name string) {
 	s.t.Helper()
-	href, _ := DeleteLink(s.t, s.page.Body, name)
+	href, _ := IngredientDeleteLink(s.t, s.page.Body, name)
 	form := Form(s.t, s.Get(s.t, href).Body, "remove-step")
 	s.page = s.PostForm(s.t, form.Action, form.Values)
 	s.record(fmt.Sprintf("deletes the Ingredient %q: %d %s", name, s.page.StatusCode, s.page.Path))
@@ -494,14 +494,14 @@ func (s *Scenario) PostsRecipeForm(r RecipeFormValues) {
 // once the Run has ended.
 func (s *Scenario) PastesRecipe(text string) {
 	s.t.Helper()
-	s.StartsParse(text)
+	s.StartsPastingRecipe(text)
 	s.Settle()
 	s.Open(s.page.Path)
 }
 
-// StartsParse pastes `text` on the paste page, the Recipe Library's + without htmx, and
-// lands on its Run's page, the Run going.
-func (s *Scenario) StartsParse(text string) {
+// StartsPastingRecipe pastes `text` on the paste page, the Recipe Library's + without
+// htmx, and lands on its Run's page, the Run going.
+func (s *Scenario) StartsPastingRecipe(text string) {
 	s.t.Helper()
 	s.Open("/recipes/paste")
 	form := Form(s.t, s.page.Body, "paste-form")
@@ -691,9 +691,10 @@ func (s *Scenario) PlansCycle() {
 	s.Open(s.page.Path)
 }
 
-// Rejects rejects the pending Plan Proposal on the page open with the Planning Note
-// `note`, none when "", as a browser without htmx, and lands where that goes.
-func (s *Scenario) Rejects(note string) {
+// RejectsPlanProposal rejects the pending Plan Proposal on the page open with the
+// Planning Note `note`, none when "", as a browser without htmx, and lands where
+// that goes.
+func (s *Scenario) RejectsPlanProposal(note string) {
 	s.t.Helper()
 	form := Form(s.t, s.page.Body, "reject")
 	form.Values.Set("note", note)

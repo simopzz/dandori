@@ -50,13 +50,13 @@ func TestCountingWhatTheKitchenHolds(t *testing.T) {
 
 	s.Counts("rice", "", "700", "")
 	s.IsAt("/kitchen/count")
-	s.IsConfirmed("Counted rice: 700 g in the pantry.")
+	s.SeesNotice("Counted rice: 700 g in the pantry.")
 	if got := apptest.Form(t, s.Page().Body, "count-search").Get("q"); got != "" {
 		t.Errorf("the search after a Count holds %q, want it cleared", got)
 	}
 
 	s.Counts("egg", "", "1.5", "")
-	s.IsConfirmed("Counted egg: 1.5 pieces in the fridge.")
+	s.SeesNotice("Counted egg: 1.5 pieces in the fridge.")
 	s.Open("/kitchen")
 	s.DoesNotSee("Nothing in your kitchen yet.")
 	s.Sees("01 Pantry rice 700 g")
@@ -81,7 +81,7 @@ func TestACountShowsWhatDandoriBelieves(t *testing.T) {
 	}
 
 	s.Counts("rice", "freezer", "300", "for later")
-	s.IsConfirmed("Counted rice: 300 g in the freezer.")
+	s.SeesNotice("Counted rice: 300 g in the freezer.")
 	s.Counts("rice", "", "700", "")
 	s.Open("/kitchen")
 	s.Sees("Pantry rice 700 g")
@@ -112,7 +112,7 @@ func TestCountingToNothing(t *testing.T) {
 	s.Counts("egg", "", "6", "")
 
 	s.Counts("rice", "", "0", "it spoiled")
-	s.IsConfirmed("Counted rice: 0 g in the pantry.")
+	s.SeesNotice("Counted rice: 0 g in the pantry.")
 	s.Open("/kitchen")
 	s.DoesNotSee("rice 700 g")
 	s.DoesNotSee("Count rice")
@@ -236,14 +236,14 @@ func TestANoticeShowsOnce(t *testing.T) {
 	s := kitchenWith(t, rice)
 	s.Counts("rice", "", "700", "")
 	s.IsAt("/kitchen/count")
-	s.IsConfirmed("Counted rice: 700 g in the pantry.")
+	s.SeesNotice("Counted rice: 700 g in the pantry.")
 	s.Open("/kitchen/count")
-	s.IsNotConfirmed()
+	s.SeesNoNotice()
 
 	s.Moves("Move rice in the pantry", "200", "fridge", "")
-	s.IsConfirmed("Moved 200 g of rice to the fridge.")
+	s.SeesNotice("Moved 200 g of rice to the fridge.")
 	s.Open("/kitchen")
-	s.IsNotConfirmed()
+	s.SeesNoNotice()
 }
 
 // A plain post's confirmation waits past a page that only redirects, such as the Language
@@ -268,9 +268,9 @@ func TestANoticeWaitsPastARedirect(t *testing.T) {
 
 	s.Open("/language")
 	s.IsAt("/")
-	s.IsConfirmed("Counted rice: 700 g in the pantry.")
+	s.SeesNotice("Counted rice: 700 g in the pantry.")
 	s.Open("/")
-	s.IsNotConfirmed()
+	s.SeesNoNotice()
 }
 
 // ingredientID is the id of the Ingredient `name`, for a post no page offers.
@@ -325,12 +325,12 @@ func TestAnIngredientAddedToCountOpensItsCount(t *testing.T) {
 	s.Follows("Add pepper as a new Ingredient")
 	s.AddsIngredient(pepper)
 	s.IsAt("/ingredients")
-	s.IsConfirmed("Added pepper.")
+	s.SeesNotice("Added pepper.")
 
 	s.Open("/ingredients")
 	s.AddsIngredient(rice)
 	s.IsAt("/ingredients")
-	s.IsConfirmed("Added rice.")
+	s.SeesNotice("Added rice.")
 }
 
 // Posted from the sheet by htmx, an add to count answers with the Count sheet's body,
@@ -426,9 +426,9 @@ func TestCountingInItalian(t *testing.T) {
 	s.AddsIngredient(apptest.IngredientFormValues{Name: "cipolla", Unit: "piece", UsualLocation: "pantry", Kcal: "40", Protein: "1", Carbs: "9", Fat: "0"})
 
 	s.Counts("uovo", "", "1", "")
-	s.IsConfirmed("Contato uovo: 1 pezzo in frigo.")
+	s.SeesNotice("Contato uovo: 1 pezzo in frigo.")
 	s.Counts("cipolla", "", "0,5", "")
-	s.IsConfirmed("Contato cipolla: 0,5 pezzi in dispensa.")
+	s.SeesNotice("Contato cipolla: 0,5 pezzi in dispensa.")
 	s.Open("/kitchen")
 	s.Sees("Dispensa cipolla 0,5 pezzi")
 	s.Sees("Frigo uovo 1 pezzo")
@@ -485,7 +485,7 @@ func addsRiceInTheBrowser(t *testing.T, b *apptest.Browser) {
 	}
 	sheet := b.GetByRole("dialog", playwright.PageGetByRoleOptions{Name: "Ingredients"})
 	fillsIngredient(t, sheet, "rice")
-	b.IsConfirmed(t, "Added rice.")
+	b.SeesNotice(t, "Added rice.")
 	if err := sheet.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Close", Exact: playwright.Bool(true)}).Click(); err != nil {
 		t.Fatalf("close the Ingredients: %v", err)
 	}
@@ -564,7 +564,7 @@ func TestBrowserCountSheetStaysOpenUntilClosed(t *testing.T) {
 		t.Fatalf("save the Count: %v", err)
 	}
 
-	b.IsConfirmed(t, "Counted rice: 700 g in the pantry.")
+	b.SeesNotice(t, "Counted rice: 700 g in the pantry.")
 	search := sheet.GetByRole("searchbox")
 	if err := expect.Locator(search).ToHaveValue(""); err != nil {
 		t.Errorf("the sheet isn't cleared: %v", err)
@@ -665,7 +665,7 @@ func TestBrowserAddsAnIngredientFromTheCountSheet(t *testing.T) {
 	if err := count.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Count"}).Click(); err != nil {
 		t.Fatalf("save the Count: %v", err)
 	}
-	b.IsConfirmed(t, "Counted salmon: 300 g in the pantry.")
+	b.SeesNotice(t, "Counted salmon: 300 g in the pantry.")
 }
 
 // A Count's floating Notice shows over the Count sheet, which stays open with its form
@@ -742,7 +742,7 @@ func TestBrowserANoticeOverTheCountSheet(t *testing.T) {
 	}
 	before, sheetBefore := top()
 	counts("700")
-	b.IsConfirmed(t, "Counted rice: 700 g in the pantry.")
+	b.SeesNotice(t, "Counted rice: 700 g in the pantry.")
 	if err := expect.Locator(sheet).ToBeVisible(); err != nil {
 		t.Errorf("the Count sheet closed after a Count: %v", err)
 	}

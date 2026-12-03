@@ -108,20 +108,20 @@ func (b *Browser) SetClock(t testing.TB, now time.Time) {
 	}
 }
 
-// Held is the browser's requests to one path, held back as a server slow to answer would,
-// until Release lets them through or Fail drops them.
-type Held struct {
+// HeldRequests is the browser's requests to one path, held back as a server slow to
+// answer would, until Release lets them through or Fail drops them.
+type HeldRequests struct {
 	release chan struct{}
 	once    sync.Once
 	fail    atomic.Bool
 	count   atomic.Int32
 }
 
-// Hold holds every request the browser makes to `path`, from now until the returned Held
-// is released, and releases them when the test ends.
-func (b *Browser) Hold(t testing.TB, path string) *Held {
+// Hold holds every request the browser makes to `path`, from now until the returned
+// HeldRequests is released, and releases them when the test ends.
+func (b *Browser) Hold(t testing.TB, path string) *HeldRequests {
 	t.Helper()
-	h := &Held{release: make(chan struct{})}
+	h := &HeldRequests{release: make(chan struct{})}
 	err := b.Route(b.url+path, func(r playwright.Route) {
 		h.count.Add(1)
 		<-h.release
@@ -143,16 +143,16 @@ func (b *Browser) Hold(t testing.TB, path string) *Held {
 }
 
 // Release lets the held requests through, and any made after.
-func (h *Held) Release() { h.once.Do(func() { close(h.release) }) }
+func (h *HeldRequests) Release() { h.once.Do(func() { close(h.release) }) }
 
 // Fail drops the held requests, and any made after, as a lost connection would.
-func (h *Held) Fail() {
+func (h *HeldRequests) Fail() {
 	h.fail.Store(true)
 	h.Release()
 }
 
 // Count is how many requests were held.
-func (h *Held) Count() int { return int(h.count.Load()) }
+func (h *HeldRequests) Count() int { return int(h.count.Load()) }
 
 // Open goes to `path`, as typed into the address bar.
 func (b *Browser) Open(t testing.TB, path string) {
@@ -316,12 +316,12 @@ func (b *Browser) Opens(t testing.TB, text string) {
 // Notices are the floating Notices, newest first, wherever on the page they are.
 func (b *Browser) Notices() playwright.Locator { return b.Locator("#notices .notice") }
 
-// IsConfirmed checks a floating Notice says `want`, once it has dropped in.
-func (b *Browser) IsConfirmed(t testing.TB, want string) {
+// SeesNotice checks a floating Notice says `want`, once it has dropped in.
+func (b *Browser) SeesNotice(t testing.TB, want string) {
 	t.Helper()
 	notice := playwright.NewPlaywrightAssertions().Locator(b.Notices().Filter(playwright.LocatorFilterOptions{HasText: want}))
 	if err := notice.ToBeVisible(); err != nil {
-		t.Errorf("%s does not confirm %q: %v", b.URL(), want, err)
+		t.Errorf("%s shows no Notice %q: %v", b.URL(), want, err)
 		return
 	}
 	if err := notice.ToHaveCSS("opacity", "1"); err != nil {

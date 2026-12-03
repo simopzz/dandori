@@ -20,7 +20,7 @@ func TestMarkingTheDeliveryOrderedFixesTheGroceryList(t *testing.T) {
 	s.Follows("Grocery List")
 	s.Sees("Delivery Sat, Nov 7, 6:00 pm to 8:00 pm Tentative")
 	s.Submits("mark-ordered")
-	s.IsConfirmed("Delivery marked ordered.")
+	s.SeesNotice("Delivery marked ordered.")
 	s.IsAt("/plan/cycles/2/grocery-list")
 	s.Sees("Delivery Sat, Nov 7, 6:00 pm to 8:00 pm Ordered")
 	s.DoesNotSee("Tentative")
@@ -33,7 +33,7 @@ func TestMarkingTheDeliveryOrderedFixesTheGroceryList(t *testing.T) {
 	s.Settle()
 	s.Open("/plan/cycles/2")
 	s.Submits("approve")
-	s.IsConfirmed("Plan approved.")
+	s.SeesNotice("Plan approved.")
 	s.Follows("Grocery List")
 	s.Sees("01 To buy rice (25 g) yogurt (250 g) 02 Check you still have olive oil")
 }
@@ -107,13 +107,13 @@ func TestUndoingOrderedMakesTheDeliveryTentativeAgain(t *testing.T) {
 	s.Follows("Grocery List")
 	s.Sees("01 To buy rice (25 g) yogurt (250 g)")
 	s.Submits("undo-ordered")
-	s.IsConfirmed("Delivery tentative again.")
+	s.SeesNotice("Delivery tentative again.")
 	s.IsAt("/plan/cycles/2/grocery-list")
 	s.Sees("Delivery Sat, Nov 7, 6:00 pm to 8:00 pm Tentative")
 	s.Sees("01 To buy yogurt (250 g) 02 Check you still have")
 	s.DoesNotSee("rice (")
 	s.DropsCycle()
-	s.IsConfirmed("Cycle dropped.")
+	s.SeesNotice("Cycle dropped.")
 }
 
 // Today says "Order the next Delivery", linking to the Grocery List, while the upcoming
@@ -178,7 +178,7 @@ func TestBrowserMarksTheDeliveryOrdered(t *testing.T) {
 	if err := b.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Mark ordered"}).Click(); err != nil {
 		t.Fatalf("mark the Delivery ordered: %v", err)
 	}
-	b.IsConfirmed(t, "Delivery marked ordered.")
+	b.SeesNotice(t, "Delivery marked ordered.")
 	b.IsAt(t, "/plan/cycles/2/grocery-list")
 	b.SeesInTurn(t, "Ordered", "01 To buy", "rice (25 g)", "yogurt (250 g)", "Undo ordered")
 	b.ShotPage(t, "grocery-list-ordered")
@@ -218,5 +218,5 @@ func TestAReplanAfterOrderingMakesDoWithWhatWasOrdered(t *testing.T) {
 	s.Open("/plan/cycles/2")
 	s.Sees("01 Plan Proposal")
 	s.Submits("approve")
-	s.IsConfirmed("Plan approved.")
+	s.SeesNotice("Plan approved.")
 }

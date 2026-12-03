@@ -38,7 +38,7 @@ func TestTimesOfDayAreSavedAndTodayFollowsThem(t *testing.T) {
 	s := profileOf(t, "ada@example.com")
 	s.SavesSlotTimes(apptest.SlotTimesFormValues{Breakfast: "07:30", Lunch: "12.30", Snack: "4pm", Dinner: "1930"})
 	s.IsAt("/profile")
-	s.IsConfirmed("Profile saved.")
+	s.SeesNotice("Profile saved.")
 	if got := timesOnForm(t, s.Page().Body); got != savedTimes {
 		t.Errorf("the saved times of day show %+v, want %+v", got, savedTimes)
 	}
@@ -79,7 +79,7 @@ func TestATimeOfDayNotAfterTheOneBeforeIsRefusedOnItsField(t *testing.T) {
 				t.Errorf("the refused times of day answered %d, want 422", s.Page().StatusCode)
 			}
 			s.Sees(c.shown)
-			s.IsNotConfirmed()
+			s.SeesNoNotice()
 			if got := timesOnForm(t, s.Page().Body); got != typed {
 				t.Errorf("the refused times of day hold %+v, want what was typed, %+v", got, typed)
 			}
@@ -192,7 +192,7 @@ func TestTheTimesFormSaysNewTimesApplyFromTomorrow(t *testing.T) {
 		t.Run(language, func(t *testing.T) {
 			s := plannerOf(t, "ada@example.com")
 			s.OpensCycle(friday)
-			s.IsConfirmed("Cycle opened.")
+			s.SeesNotice("Cycle opened.")
 			s.Open("/profile")
 			s.ChangesLanguage(language)
 			s.Open("/profile")

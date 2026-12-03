@@ -48,14 +48,14 @@ func TestTheLanguageCanBeChangedOnTheProfile(t *testing.T) {
 	s.ChangesLanguage("Italiano")
 	s.IsAt("/profile")
 	s.Sees("Profilo")
-	s.IsConfirmed("Profilo salvato.")
+	s.SeesNotice("Profilo salvato.")
 	s.Open("/")
 	s.Sees("lunedì 2 novembre")
 
 	s.Open("/profile")
-	s.IsNotConfirmed()
+	s.SeesNoNotice()
 	s.ChangesLanguage("English")
-	s.IsConfirmed("Profile saved.")
+	s.SeesNotice("Profile saved.")
 }
 
 // Each User has their own Language.
@@ -175,7 +175,7 @@ func TestTheLanguageCantChangeWhileAParseRunIsGoing(t *testing.T) {
 	s := kitchenWith(t)
 	release := make(chan struct{})
 	s.Model.Script(fakellm.Reply("Not a recipe.").After(release))
-	s.StartsParse("Two eggs, boiled.")
+	s.StartsPastingRecipe("Two eggs, boiled.")
 
 	s.Open("/profile")
 	s.ChangesLanguage("Italiano")
@@ -186,7 +186,7 @@ func TestTheLanguageCantChangeWhileAParseRunIsGoing(t *testing.T) {
 	s.Settle()
 	s.Open("/profile")
 	s.ChangesLanguage("Italiano")
-	s.IsConfirmed("Profilo salvato.")
+	s.SeesNotice("Profilo salvato.")
 }
 
 // The Language switch opens a page of this site again, whatever slashes its path begins

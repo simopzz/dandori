@@ -174,23 +174,24 @@ func shownText(n *html.Node) string {
 	return strings.Join(strings.Fields(b.String()), " ")
 }
 
-// EditForm reads the form editing the Ingredient whose edit form holds the name `name`,
-// as Form does: the Ingredient so named, or the one just refused with that name typed.
-func EditForm(t testing.TB, page, name string) FormData {
+// IngredientEditForm reads the form editing the Ingredient whose edit form holds the name
+// `name`, as Form does: the Ingredient so named, or the one just refused with that
+// name typed.
+func IngredientEditForm(t testing.TB, page, name string) FormData {
 	t.Helper()
-	return Form(t, page, "ingredient-edit-"+editedID(t, page, name))
+	return Form(t, page, "ingredient-edit-"+editedIngredientID(t, page, name))
 }
 
-// DeleteLink is where the Delete of the Ingredient whose edit form holds the name `name`
-// leads: `href`, the step asking before deleting it as a page, and `src`, the same step
-// as the body of the sheet htmx opens.
-func DeleteLink(t testing.TB, page, name string) (href, src string) {
+// IngredientDeleteLink is where the Delete of the Ingredient whose edit form holds the
+// name `name` leads: `href`, the step asking before deleting it as a page, and `src`, the
+// same step as the body of the sheet htmx opens.
+func IngredientDeleteLink(t testing.TB, page, name string) (href, src string) {
 	t.Helper()
 	doc, err := html.Parse(strings.NewReader(page))
 	if err != nil {
 		t.Fatalf("parse page: %v", err)
 	}
-	step := "/ingredients/" + editedID(t, page, name) + "/delete"
+	step := "/ingredients/" + editedIngredientID(t, page, name) + "/delete"
 	for n := range doc.Descendants() {
 		if n.Type == html.ElementNode && n.Data == "a" && strings.HasPrefix(attr(n, "href"), step) {
 			return attr(n, "href"), attr(n, "hx-get")
@@ -200,8 +201,9 @@ func DeleteLink(t testing.TB, page, name string) (href, src string) {
 	return "", ""
 }
 
-// editedID is the id of the Ingredient whose edit form on `page` holds the name `name`.
-func editedID(t testing.TB, page, name string) string {
+// editedIngredientID is the id of the Ingredient whose edit form on `page` holds the
+// name `name`.
+func editedIngredientID(t testing.TB, page, name string) string {
 	t.Helper()
 	doc, err := html.Parse(strings.NewReader(page))
 	if err != nil {

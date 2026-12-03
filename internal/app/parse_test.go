@@ -144,7 +144,7 @@ func TestTryAgainOnAFailedParseRunStartsANewOneWithTheSameText(t *testing.T) {
 func TestAPasteOver20000CharactersIsRefusedOnItsField(t *testing.T) {
 	s := kitchenWith(t, rice)
 	long := strings.Repeat("è", 20001)
-	s.StartsParse(long)
+	s.StartsPastingRecipe(long)
 	s.IsRefused()
 	s.Sees("Paste at most 20,000 characters; this is 20,001.")
 	if !strings.Contains(s.Page().Body, long) {
@@ -157,7 +157,7 @@ func TestAPasteOver20000CharactersIsRefusedOnItsField(t *testing.T) {
 	s.Sees("No Runs yet.")
 
 	s.Model.Script(fakellm.Reply("Not a recipe."))
-	s.StartsParse("  " + strings.Repeat("è", 20000) + "\n")
+	s.StartsPastingRecipe("  " + strings.Repeat("è", 20000) + "\n")
 	if !strings.HasPrefix(s.Page().Path, "/runs/") {
 		t.Errorf("a paste of 20,000 characters lands on %s, want its Run", s.Page().Path)
 	}

@@ -19,7 +19,7 @@ func TestBrowserANoticeShowsWithoutJS(t *testing.T) {
 	b.Open(t, "/profile")
 	b.ChooseLanguage(t, "Italiano", "Save Language")
 	b.IsAt(t, "/profile")
-	b.IsConfirmed(t, "Profilo salvato.")
+	b.SeesNotice(t, "Profilo salvato.")
 	b.Shot(t, "notice-without-js")
 
 	b.Open(t, "/profile")
@@ -39,7 +39,7 @@ func TestBrowserANoticeOnAPhoneWithTheKeyboardUp(t *testing.T) {
 	b.Open(t, "/kitchen")
 	addsRiceInTheBrowser(t, b)
 	expect := playwright.NewPlaywrightAssertions()
-	b.IsConfirmed(t, "Added rice.")
+	b.SeesNotice(t, "Added rice.")
 	if _, err := b.Evaluate(`() => document.querySelectorAll("#notices .notice").forEach((n) => n.getAnimations().forEach((a) => a.finish()))`); err != nil {
 		t.Fatalf("run adding rice's Notice out: %v", err)
 	}
@@ -68,7 +68,7 @@ func TestBrowserANoticeOnAPhoneWithTheKeyboardUp(t *testing.T) {
 	if err := stated.Press("Enter"); err != nil {
 		t.Fatalf("save the Count: %v", err)
 	}
-	b.IsConfirmed(t, "Counted rice: 700 g in the pantry.")
+	b.SeesNotice(t, "Counted rice: 700 g in the pantry.")
 	b.Shot(t, "notice-phone-keyboard")
 
 	notice := b.Notices().First()
@@ -119,7 +119,7 @@ func TestBrowserANoticeKeepsItsTimeAsTheSheetCloses(t *testing.T) {
 	if err := sheet.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Count"}).Click(); err != nil {
 		t.Fatalf("save the Count: %v", err)
 	}
-	b.IsConfirmed(t, "Counted rice: 700 g in the pantry.")
+	b.SeesNotice(t, "Counted rice: 700 g in the pantry.")
 	notice := b.Notices().Filter(playwright.LocatorFilterOptions{HasText: "Counted rice"})
 	// Three seconds of its time have gone.
 	if _, err := notice.Evaluate(`(n) => n.getAnimations({ subtree: true }).forEach((a) => { a.currentTime = 3000 })`, nil); err != nil {
@@ -133,7 +133,7 @@ func TestBrowserANoticeKeepsItsTimeAsTheSheetCloses(t *testing.T) {
 	if err := expect.Locator(sheet).ToBeHidden(); err != nil {
 		t.Fatalf("a tap outside doesn't close the Count sheet: %v", err)
 	}
-	b.IsConfirmed(t, "Counted rice: 700 g in the pantry.")
+	b.SeesNotice(t, "Counted rice: 700 g in the pantry.")
 	kept, err := notice.Evaluate(`(n) => n.getAnimations().find((a) => a.animationName === "notice-time")?.currentTime >= 3000`, nil)
 	if err != nil {
 		t.Fatalf("read the Notice's time: %v", err)

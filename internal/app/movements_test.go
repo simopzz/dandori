@@ -273,7 +273,7 @@ func TestStorageLocationsInItalian(t *testing.T) {
 
 	for location, in := range map[string]string{"pantry": "in dispensa", "fridge": "in frigo", "freezer": "nel congelatore"} {
 		s.Counts("uovo", location, "2", "")
-		s.IsConfirmed("Contato uovo: 2 pezzi " + in + ".")
+		s.SeesNotice("Contato uovo: 2 pezzi " + in + ".")
 	}
 }
 

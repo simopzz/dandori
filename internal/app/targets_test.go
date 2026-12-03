@@ -48,7 +48,7 @@ func TestTargetsAreSavedAndShownBack(t *testing.T) {
 	s := profileOf(t, "ada@example.com")
 	s.SavesTargets(targets)
 	s.IsAt("/profile")
-	s.IsConfirmed("Profile saved.")
+	s.SeesNotice("Profile saved.")
 	s.DoesNotSee("Planning needs your Targets.")
 	if got := shownTargets(t, s.Page().Body); got != targets {
 		t.Errorf("the saved Targets show %+v, want %+v", got, targets)
@@ -93,7 +93,7 @@ func TestEachRefusedTargetIsRefusedOnItsField(t *testing.T) {
 				t.Errorf("the refused Targets answered %d, want 422", s.Page().StatusCode)
 			}
 			s.Sees(c.shown)
-			s.IsNotConfirmed()
+			s.SeesNoNotice()
 			if got := shownTargets(t, s.Page().Body); got != typed {
 				t.Errorf("the refused Targets hold %+v, want what was typed, %+v", got, typed)
 			}
@@ -206,7 +206,7 @@ func TestBrowserSavesTheTargetsInPlace(t *testing.T) {
 	if err := save.Click(); err != nil {
 		t.Fatalf("save the Targets: %v", err)
 	}
-	b.IsConfirmed(t, "Profile saved.")
+	b.SeesNotice(t, "Profile saved.")
 	if err := expect.Locator(section).Not().ToContainText("Planning needs your Targets."); err != nil {
 		t.Errorf("the saved Targets still say planning needs them: %v", err)
 	}

@@ -37,7 +37,7 @@ func TestAcceptingARecipeDraftAddsItAndItsNewIngredients(t *testing.T) {
 	draft := s.Page().Path
 
 	s.Submits("recipe-form")
-	s.IsConfirmed("Added Lasagne to the Recipe Library.")
+	s.SeesNotice("Added Lasagne to the Recipe Library.")
 	s.Sees("Makes 4 Portions Active 30 min Total 70 min Eaten at lunch, dinner Needs oven, hob")
 	s.Sees("beef mince 500 g")
 	s.Sees("rice 100 g")
@@ -133,7 +133,7 @@ func TestAKnownIngredientKeepsItsValuesAndUnitOnARecipeDraft(t *testing.T) {
 		t.Errorf("the known rice shows the proposed %q kcal", got)
 	}
 	s.Submits("recipe-form")
-	s.IsConfirmed("Added Lasagne to the Recipe Library.")
+	s.SeesNotice("Added Lasagne to the Recipe Library.")
 	s.Open("/ingredients")
 	s.Sees("rice Pantry per 100 g: 350 kcal protein 7 g")
 }
@@ -261,7 +261,7 @@ func TestDiscardingARecipeDraftRemovesIt(t *testing.T) {
 	s.Sees("Discard the Recipe Draft Lasagne?")
 	s.Submits("remove-step")
 	s.IsAt("/recipes")
-	s.IsConfirmed("Discarded the Recipe Draft Lasagne.")
+	s.SeesNotice("Discarded the Recipe Draft Lasagne.")
 	s.Sees("No Recipes yet.")
 	s.DoesNotSee("Recipe Drafts to check")
 	if res := s.Get(t, draft); res.StatusCode != http.StatusNotFound {
@@ -337,7 +337,7 @@ func TestBrowserDiscardsARecipeDraftWithoutJS(t *testing.T) {
 	b.SignUp(t, "ada@example.com")
 	b.Open(t, "/ingredients/new")
 	fillsIngredient(t, b.Locator("main"), "rice")
-	b.IsConfirmed(t, "Added rice.")
+	b.SeesNotice(t, "Added rice.")
 	h.Model.Script(fakellm.CallTool("submit_recipe", submittedLasagne()), fakellm.Reply("Done."))
 	b.Open(t, "/recipes/paste")
 	if err := b.Locator(`#paste-form [name="text"]`).Fill(pastedLasagne); err != nil {
@@ -358,7 +358,7 @@ func TestBrowserDiscardsARecipeDraftWithoutJS(t *testing.T) {
 	b.Sees(t, "Discard the Recipe Draft Lasagne?")
 	b.Click(t, "Discard")
 	b.IsAt(t, "/recipes")
-	b.IsConfirmed(t, "Discarded the Recipe Draft Lasagne.")
+	b.SeesNotice(t, "Discarded the Recipe Draft Lasagne.")
 	b.Sees(t, "No Recipes yet.")
 }
 

@@ -111,7 +111,7 @@ func TestPlanningACycleEndsInAPendingPlanProposal(t *testing.T) {
 	scriptsPlanProposal(t, s, fridayDraftPlan, "Rice bowls for Friday, with yogurt and the lasagne.")
 
 	s.OpensCycle(friday)
-	s.IsConfirmed("Cycle opened.")
+	s.SeesNotice("Cycle opened.")
 	s.Sees("Kitchen Check")
 	s.Sees("rice 800 g")
 	s.Sees("lasagne × 3")
@@ -191,7 +191,7 @@ func approvesPlanProposal(t *testing.T, s *apptest.Scenario, draftPlan func(*tes
 	startPlanning()
 	s.OpensUpcomingCycle()
 	s.Submits("approve")
-	s.IsConfirmed("Plan approved.")
+	s.SeesNotice("Plan approved.")
 }
 
 // plansFridayWithFreezerSplit plans friday as plansFriday does, with chicken breast,
@@ -218,7 +218,7 @@ func TestFreezerSplitsShowUnderTheDeliverysDay(t *testing.T) {
 	s.Sees("Thursday, November 5 1 to the freezer at put-away To the freezer at put-away chicken breast 400 g Friday, November 6")
 
 	s.Submits("approve")
-	s.IsConfirmed("Plan approved.")
+	s.SeesNotice("Plan approved.")
 	s.Sees("Thursday, November 5 1 to the freezer at put-away To the freezer at put-away chicken breast 400 g Friday, November 6")
 }
 
@@ -537,7 +537,7 @@ func TestBrowserPlansACycleThroughTheKitchenCheck(t *testing.T) {
 	if err := b.Locator("#profile-targets button[type=submit]").Click(); err != nil {
 		t.Fatalf("save the Targets: %v", err)
 	}
-	b.IsConfirmed(t, "Profile saved.")
+	b.SeesNotice(t, "Profile saved.")
 	b.Open(t, "/ingredients/new")
 	fill("#ingredient-add [name=name]", "yogurt")
 	choose("#ingredient-add [name=unit]", "g")
@@ -548,7 +548,7 @@ func TestBrowserPlansACycleThroughTheKitchenCheck(t *testing.T) {
 	if err := b.Locator("#ingredient-add button[type=submit]").Click(); err != nil {
 		t.Fatalf("add yogurt: %v", err)
 	}
-	b.IsConfirmed(t, "Added yogurt.")
+	b.SeesNotice(t, "Added yogurt.")
 
 	eaten := func(kind string) map[string]any {
 		return map[string]any{"location": "fridge", "eat_on": "2026-11-06", "eat_kind": kind}
@@ -586,7 +586,7 @@ func TestBrowserPlansACycleThroughTheKitchenCheck(t *testing.T) {
 	b.ShotPage(t, "plan-proposal")
 
 	b.Click(t, "Approve")
-	b.IsConfirmed(t, "Plan approved.")
+	b.SeesNotice(t, "Plan approved.")
 	if err := b.Locator("summary", playwright.PageLocatorOptions{HasText: "Friday, November 6"}).Click(); err != nil {
 		t.Fatalf("open Friday: %v", err)
 	}

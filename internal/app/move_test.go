@@ -23,17 +23,17 @@ func TestMovingStockBetweenStorageLocations(t *testing.T) {
 	s.At("Mon 10:00")
 	s.Moves("Move rice in the pantry", "300", "freezer", "for next week")
 	s.IsAt("/kitchen")
-	s.IsConfirmed("Moved 300 g of rice to the freezer.")
+	s.SeesNotice("Moved 300 g of rice to the freezer.")
 	s.Sees("Pantry rice 500 g")
 	s.Sees("Freezer rice 300 g")
 
 	s.At("Mon 11:00")
 	s.Moves("Move rice in the pantry", "", "freezer", "")
-	s.IsConfirmed("Moved 500 g of rice to the freezer.")
+	s.SeesNotice("Moved 500 g of rice to the freezer.")
 	s.DoesNotSee("01 Pantry")
 
 	s.Open("/kitchen")
-	s.IsNotConfirmed()
+	s.SeesNoNotice()
 	s.Sees("Freezer rice 800 g")
 
 	s.Follows("rice")
@@ -108,7 +108,7 @@ func TestARefusedMove(t *testing.T) {
 			s.Moves("Move rice in the pantry", c.quantity, "freezer", "a note")
 			s.IsRefused()
 			s.Sees(c.why)
-			s.IsNotConfirmed()
+			s.SeesNoNotice()
 			form := apptest.Form(t, s.Page().Body, "move-form")
 			if form.Get("to") != "freezer" || form.Get("note") != "a note" || form.Get("quantity") != strings.TrimSpace(c.quantity) {
 				t.Errorf("the refused move holds %q to %q with note %q, want what was typed", form.Get("quantity"), form.Get("to"), form.Get("note"))
@@ -250,7 +250,7 @@ func TestMovesInItalian(t *testing.T) {
 	s.Counts("uovo", "", "6", "")
 
 	s.Moves("Sposta uovo in frigo", "2", "freezer", "")
-	s.IsConfirmed("Spostato: 2 pezzi di uovo nel congelatore.")
+	s.SeesNotice("Spostato: 2 pezzi di uovo nel congelatore.")
 	s.Moves("Sposta uovo nel congelatore", "1", "pantry", "")
 	s.Moves("Sposta uovo in dispensa", "9", "fridge", "")
 	s.IsRefused()
@@ -367,7 +367,7 @@ func TestBrowserMovesStockInPlace(t *testing.T) {
 		t.Fatalf("the refusal isn't on the field: %v", err)
 	}
 	if err := expect.Locator(b.Notices().Filter(playwright.LocatorFilterOptions{HasText: "Moved"})).ToHaveCount(0); err != nil {
-		t.Errorf("the refused move is confirmed: %v", err)
+		t.Errorf("the refused move shows the Notice: %v", err)
 	}
 	b.Shot(t, "move-refused")
 
@@ -380,7 +380,7 @@ func TestBrowserMovesStockInPlace(t *testing.T) {
 	if err := expect.Locator(sheet).ToBeHidden(); err != nil {
 		t.Errorf("the Move sheet stays open after the move: %v", err)
 	}
-	b.IsConfirmed(t, "Moved 300 g of rice to the freezer.")
+	b.SeesNotice(t, "Moved 300 g of rice to the freezer.")
 	in := func(location string) playwright.Locator {
 		return b.Locator("#stock .section").Filter(playwright.LocatorFilterOptions{HasText: location})
 	}

@@ -107,7 +107,7 @@ func TestApprovingAPlanProposalAcceptsItsRecipeDraft(t *testing.T) {
 
 	s.Open("/plan")
 	s.Submits("approve")
-	s.IsConfirmed("Plan approved.")
+	s.SeesNotice("Plan approved.")
 	s.Sees("Miso salmon 1× · 593 kcal · 37 g protein Dinner cooked")
 	s.DoesNotSee("new Recipe")
 
@@ -139,7 +139,7 @@ func TestRejectingAPlanProposalDiscardsItsRecipeDraft(t *testing.T) {
 
 	s.Open("/plan")
 	s.Submits("reject")
-	s.IsConfirmed("Plan Proposal rejected.")
+	s.SeesNotice("Plan Proposal rejected.")
 	s.Open("/recipes")
 	s.DoesNotSee("Miso salmon")
 	s.Open("/ingredients")
@@ -239,7 +239,7 @@ func TestDeletingARecipeOnlyARejectedPlanProposalPreparesIsRefused(t *testing.T)
 	plansFriday(t, s, "Rice bowls for Friday.")
 	s.Open("/plan")
 	s.Submits("reject")
-	s.IsConfirmed("Plan Proposal rejected.")
+	s.SeesNotice("Plan Proposal rejected.")
 
 	s.Open("/recipes")
 	s.Follows("Rice bowl")
@@ -289,7 +289,7 @@ func TestApprovingAcceptsRecipeDraftsSharingANewIngredient(t *testing.T) {
 
 	s.Open("/plan")
 	s.Submits("approve")
-	s.IsConfirmed("Plan approved.")
+	s.SeesNotice("Plan approved.")
 	s.Open("/recipes")
 	s.Sees("Miso salmon")
 	s.Sees("Miso soup")

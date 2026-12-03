@@ -37,14 +37,14 @@ func TestTheMealOutEstimateIsSavedWithFibreAndSugarGivenOrUnknown(t *testing.T) 
 	given := apptest.MealOutEstimateFormValues{Kcal: "850", Protein: "40", Carbs: "0", Fat: "30", Fibre: "0", Sugar: "9"}
 	s.SavesMealOutEstimate(given)
 	s.IsAt("/profile")
-	s.IsConfirmed("Profile saved.")
+	s.SeesNotice("Profile saved.")
 	if got := mealOutOnForm(t, s.Page().Body); got != given {
 		t.Errorf("the saved Meal Out estimate shows %+v, want %+v", got, given)
 	}
 
 	unknown := apptest.MealOutEstimateFormValues{Kcal: "1200", Protein: "50", Carbs: "120", Fat: "55"}
 	s.SavesMealOutEstimate(unknown)
-	s.IsConfirmed("Profile saved.")
+	s.SeesNotice("Profile saved.")
 	s.Open("/profile")
 	if got := mealOutOnForm(t, s.Page().Body); got != unknown {
 		t.Errorf("the Meal Out estimate reopened shows %+v, want fibre and sugar unknown: %+v", got, unknown)
@@ -75,7 +75,7 @@ func TestARefusedMealOutValueIsRefusedOnItsField(t *testing.T) {
 				t.Errorf("the refused Meal Out estimate answered %d, want 422", s.Page().StatusCode)
 			}
 			s.Sees(c.shown)
-			s.IsNotConfirmed()
+			s.SeesNoNotice()
 			if got := mealOutOnForm(t, s.Page().Body); got != typed {
 				t.Errorf("the refused Meal Out estimate holds %+v, want what was typed, %+v", got, typed)
 			}
