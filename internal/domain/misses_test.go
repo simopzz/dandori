@@ -151,7 +151,7 @@ func TestTheTargetsMissedOverThePlannedDays(t *testing.T) {
 // sameMiss reports whether `a` and `b` are the same miss, their days compared as days.
 func sameMiss(a, b domain.Miss) bool {
 	return a.Rule == b.Rule && a.Target == b.Target && a.Value == b.Value && a.Floor == b.Floor && a.Under == b.Under &&
-		a.On.Equal(b.On) && a.Name == b.Name && a.Location == b.Location && a.Count == b.Count && a.Held == b.Held &&
+		a.On.Equal(b.On) && a.Name == b.Name && a.Location == b.Location && a.UnusedCount == b.UnusedCount && a.Held == b.Held &&
 		slices.EqualFunc(a.Days, b.Days, time.Time.Equal)
 }
 
@@ -197,7 +197,7 @@ func TestPortionsLeftWithoutASlot(t *testing.T) {
 		madeFor []string
 	}{
 		{"carried in and left unused", domain.Plan{UnslottedPortions: []domain.UnslottedPortion{{PortionID: 2, Slot: slot(2, domain.Lunch)}, {PortionID: 4, Slot: slot(3, domain.Lunch)}}}, []domain.Miss{
-			{Rule: domain.RuleUnusedPortion, Name: "lasagne", Location: domain.Freezer, Count: 2, Held: 3},
+			{Rule: domain.RuleUnusedPortion, Name: "lasagne", Location: domain.Freezer, UnusedCount: 2, Held: 3},
 		}, nil},
 		{"carried in and used", domain.Plan{UnslottedPortions: []domain.UnslottedPortion{{PortionID: 1}, {PortionID: 2}, {PortionID: 3}, {PortionID: 4}}}, nil, nil},
 		{"made by the Plan with no Slot", domain.Plan{
@@ -249,8 +249,8 @@ func TestUnusedPortionsAreAMissForEachPortionLot(t *testing.T) {
 		{Name: "Lasagne", Nutrition: chiliEaten(nil, nil, nil).NutritionPerPortion().Nutrition, Location: domain.Freezer, IDs: []int64{3}},
 	}
 	want := []domain.Miss{
-		{Rule: domain.RuleUnusedPortion, Name: "lasagne", Location: domain.Freezer, Count: 1, Held: 2},
-		{Rule: domain.RuleUnusedPortion, Name: "Lasagne", Location: domain.Freezer, Count: 1, Held: 1},
+		{Rule: domain.RuleUnusedPortion, Name: "lasagne", Location: domain.Freezer, UnusedCount: 1, Held: 2},
+		{Rule: domain.RuleUnusedPortion, Name: "Lasagne", Location: domain.Freezer, UnusedCount: 1, Held: 1},
 	}
 	plan := domain.Plan{UnslottedPortions: []domain.UnslottedPortion{{PortionID: 1, Slot: slot(2, domain.Lunch)}}}
 	if got := plan.SoftMisses(held, domain.Plan{}); !slices.EqualFunc(got, want, sameMiss) {
@@ -278,7 +278,7 @@ func TestPortionsNotYetPreparedLeftWithoutASlot(t *testing.T) {
 		kept domain.Plan
 		want []domain.Miss
 	}{
-		{"of an earlier Cycle", domain.Plan{}, []domain.Miss{{Rule: domain.RuleUnusedPortion, Name: "Chili", Location: domain.Freezer, Count: 1, Held: 1}}},
+		{"of an earlier Cycle", domain.Plan{}, []domain.Miss{{Rule: domain.RuleUnusedPortion, Name: "Chili", Location: domain.Freezer, UnusedCount: 1, Held: 1}}},
 		{"of a Prep Session kept", domain.Plan{PrepSessions: []domain.PrepSession{cooks}}, nil},
 	}
 	for _, tt := range tests {

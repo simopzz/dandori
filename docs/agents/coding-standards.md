@@ -30,8 +30,8 @@ Rules code review checks against. Each says what it protects.
   terms, never a word it lists under _Avoid_;
   `internal/web/glossary_test.go` enforces it in CI. A word used in its
   ordinary sense, not as the avoided synonym, goes in that test's
-  `ordinarySense` list with the reason, and the same holds for top-level Go
-  names and test names, with `nameSense` as their list. *Protects: the user
+  `ordinarySense` list with the reason, and the same holds for Go names
+  and test names, with `nameSense` as their list. *Protects: the user
   reads the same words the model and the code use.*
 - **No per-feature restyling of base elements.** No selectors like
   `.profile input` or `.stock-form select` in `app.css`: change the base style
@@ -102,6 +102,10 @@ Rules code review checks against. Each says what it protects.
 
 These hold for type, function, method, field, parameter and result names,
 test names included. Locals and receivers keep Go's short names.
+`internal/web/glossary_test.go` enforces their mechanical part in CI:
+`TestNamesAvoidWhatTheGlossaryAvoids` fails a name that uses a word
+`GLOSSARY.md` avoids, and `TestIDsSayWhose` fails an integer field,
+parameter or result named just a glossary term. Code review checks the rest.
 
 - **A name says what the thing is or returns, as a glossary noun.** It
   fails as an adjective with no noun (`AssumedRow`, `Kept`), as a name that

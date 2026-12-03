@@ -256,7 +256,7 @@ templ missRows(p PlanProposalView) {
 				if m.Rule == domain.RuleUnusedPortion {
 					@web.Row() {
 						@web.Icon("package")
-						<span class="row-title">{ web.Tf(ctx, msgUnused, m.Name, m.Count, m.Held, web.T(ctx, web.InLocations[m.Location])) }</span>
+						<span class="row-title">{ web.Tf(ctx, msgUnused, m.Name, m.UnusedCount, m.Held, web.T(ctx, web.InLocations[m.Location])) }</span>
 					}
 				}
 			}

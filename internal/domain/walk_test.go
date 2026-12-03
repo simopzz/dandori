@@ -50,9 +50,9 @@ func prepared(when time.Time, location domain.StorageLocation, ps int64, s domai
 	return domain.Movement{At: when, StockKey: domain.StockKey{Location: location}, PortionIDs: ids, Change: grams(float64(len(ids))), Cause: domain.Prepared, PrepSessionID: ps, Slot: s}
 }
 
-// ate is the Portion `portion` filling `s` eaten from `location` at `when`.
-func ate(when time.Time, location domain.StorageLocation, portion int64, s domain.Slot) domain.Movement {
-	return domain.Movement{At: when, StockKey: domain.StockKey{Location: location}, PortionIDs: []int64{portion}, Change: -grams(1), Cause: domain.PortionEaten, Slot: s}
+// ate is the Portion `portionID` filling `s` eaten from `location` at `when`.
+func ate(when time.Time, location domain.StorageLocation, portionID int64, s domain.Slot) domain.Movement {
+	return domain.Movement{At: when, StockKey: domain.StockKey{Location: location}, PortionIDs: []int64{portionID}, Change: -grams(1), Cause: domain.PortionEaten, Slot: s}
 }
 
 // A Prep Session uses up each Ingredient once: the Stock Items outside the freezer, the

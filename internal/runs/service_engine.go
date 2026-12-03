@@ -302,18 +302,18 @@ func (e *Engine) List(ctx context.Context) (list []Run, err error) {
 
 // TraceAfter is the stored Trace Events of the signed-in User's Run `id` with a Seq
 // above `afterSeq`.
-func (e *Engine) TraceAfter(ctx context.Context, id int64, afterSeq int) (events []StoredTraceEvent, err error) {
+func (e *Engine) TraceAfter(ctx context.Context, id int64, afterSeq int) (traceEvents []StoredTraceEvent, err error) {
 	err = db.AsUser(ctx, e.pool, func(tx pgx.Tx) (err error) {
-		events, err = loadTrace(ctx, tx, id, afterSeq)
+		traceEvents, err = loadTrace(ctx, tx, id, afterSeq)
 		return err
 	})
-	return events, err
+	return traceEvents, err
 }
 
 // Follow follows the Run `id`'s Trace Events from now on, while it goes in this process:
 // the channel closes once the Run has ended, or falls behind, and `stop` stops following.
 // `ok` is false when the Run isn't going here.
-func (e *Engine) Follow(id int64) (events <-chan StoredTraceEvent, stop func(), ok bool) {
+func (e *Engine) Follow(id int64) (traceEvents <-chan StoredTraceEvent, stop func(), ok bool) {
 	tr := e.running(id)
 	if tr == nil {
 		return nil, nil, false

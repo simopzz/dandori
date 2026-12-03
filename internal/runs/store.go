@@ -32,8 +32,8 @@ func setCancelledBy(ctx context.Context, q db.Querier, id int64, cancelledBy jso
 }
 
 // failGoing fails every Run still going, whatever User's it is, at `endedAt`, ending each
-// Trace with the Trace Events `failedEvent` and `endedEvent`.
-func failGoing(ctx context.Context, q db.Querier, endedAt time.Time, failedEvent, endedEvent []byte) error {
+// Trace with the Trace Events `failedTraceEvent` and `endedTraceEvent`.
+func failGoing(ctx context.Context, q db.Querier, endedAt time.Time, failedTraceEvent, endedTraceEvent []byte) error {
 	_, err := q.Exec(ctx, `
 		WITH going AS (
 			UPDATE run SET status = $2, ended_at = $1 WHERE status = $3 RETURNING id, user_id),
@@ -43,7 +43,7 @@ func failGoing(ctx context.Context, q db.Querier, endedAt time.Time, failedEvent
 		INSERT INTO trace_event (run_id, seq, user_id, at, kind, data)
 		SELECT id, seq + 1, user_id, $1, $4, $5::jsonb FROM last
 		UNION ALL SELECT id, seq + 2, user_id, $1, $6, $7::jsonb FROM last`,
-		endedAt, Failed, Going, agent.RunFailed, failedEvent, agent.RunEnded, endedEvent)
+		endedAt, Failed, Going, agent.RunFailed, failedTraceEvent, agent.RunEnded, endedTraceEvent)
 	return err
 }
 
