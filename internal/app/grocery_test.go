@@ -11,16 +11,16 @@ import (
 
 // sunday is a Cycle whose Delivery comes on Saturday 7 November between 6 and 8 pm, after
 // friday's ends, its Slots all of Sunday 8.
-var sunday = apptest.Cycle{Delivery: "11/07/2026", From: "6pm", To: "8pm", Ends: "11/08/2026"}
+var sunday = apptest.CycleFormValues{DeliveryOn: "11/07/2026", DeliveryFrom: "6pm", DeliveryTo: "8pm", Ends: "11/08/2026"}
 
 // stapleOil is olive oil marked a Staple, which no Grocery List buys.
-var stapleOil = func() apptest.Ingredient { ing := oil; ing.Staple = true; return ing }()
+var stapleOil = func() apptest.IngredientFormValues { ing := oil; ing.Staple = true; return ing }()
 
 // oiledRice is two Portions of 200 g rice and 10 ml olive oil as written.
-func oiledRice() apptest.Recipe {
+func oiledRice() apptest.RecipeFormValues {
 	r := riceBowl()
 	r.Name = "Oiled rice"
-	r.Ingredients = append(r.Ingredients, apptest.RecipeRow{Ingredient: apptest.Ingredient{Name: "olive oil"}, Quantity: "10"})
+	r.Ingredients = append(r.Ingredients, apptest.RecipeIngredientFormValues{IngredientFormValues: apptest.IngredientFormValues{Name: "olive oil"}, Quantity: "10"})
 	return r
 }
 

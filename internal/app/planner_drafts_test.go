@@ -254,7 +254,7 @@ func TestDeletingARecipeOnlyARejectedPlanProposalPreparesIsRefused(t *testing.T)
 func TestApprovingIsRefusedWhenARecipeDraftsNewIngredientIsAddedSince(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	plansMisoSalmon(t, s)
-	s.AddsIngredient(apptest.Ingredient{Name: "Miso", Unit: "g", Usual: "fridge", Kcal: "190", Protein: "11", Carbs: "25", Fat: "6"})
+	s.AddsIngredient(apptest.IngredientFormValues{Name: "Miso", Unit: "g", UsualLocation: "fridge", Kcal: "190", Protein: "11", Carbs: "25", Fat: "6"})
 
 	s.Open("/plan")
 	s.Submits("approve")

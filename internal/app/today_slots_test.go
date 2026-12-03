@@ -67,7 +67,7 @@ func TestATodaySlotCookingForLaterSaysWhenToStart(t *testing.T) {
 func TestTodaySaysToStartPreparingFromTheStartTimeToTheSlots(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	s.Open("/profile")
-	s.SavesTimesOfDay(apptest.TimesOfDay{Breakfast: "12:20", Lunch: "13:00", Snack: "17:00", Dinner: "20:00"})
+	s.SavesSlotTimes(apptest.SlotTimesFormValues{Breakfast: "12:20", Lunch: "13:00", Snack: "17:00", Dinner: "20:00"})
 	approvesFriday(t, s)
 
 	s.At("Fri 12:34")

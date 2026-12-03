@@ -12,7 +12,7 @@ import (
 
 // thursday is a Cycle whose Delivery comes on Thursday 5 November between 6 and 8 pm,
 // ending when left to.
-var thursday = apptest.Cycle{Delivery: "11/05/2026", From: "6pm", To: "8pm"}
+var thursday = apptest.CycleFormValues{DeliveryOn: "11/05/2026", DeliveryFrom: "6pm", DeliveryTo: "8pm"}
 
 // plannerOf signs up `email`, in English, with their Targets set, in an app started
 // with `opts`.
@@ -56,14 +56,16 @@ func TestACycleEndsOnTheDateTyped(t *testing.T) {
 func TestOpeningACycleRefusesEachFieldOnItsOwn(t *testing.T) {
 	cases := []struct {
 		name   string
-		change func(*apptest.Cycle)
+		change func(*apptest.CycleFormValues)
 		shown  string
 	}{
-		{"a window ending before it starts", func(c *apptest.Cycle) { c.To = "5pm" }, "Window to Must be after the window's start."},
-		{"a window already ended", func(c *apptest.Cycle) { c.Delivery, c.From, c.To = "11/02/2026", "6am", "8am" }, "Window to This window has already ended."},
-		{"a Delivery already past", func(c *apptest.Cycle) { c.Delivery = "11/01/2026" }, "Delivery date This window has already ended."},
-		{"an end date on the Delivery's", func(c *apptest.Cycle) { c.Ends = "11/05/2026" }, "End date (optional) Must be after the Delivery's date."},
-		{"an end date more than 14 days after", func(c *apptest.Cycle) { c.Ends = "11/20/2026" }, "End date (optional) At most 14 days after the Delivery's date."},
+		{"a window ending before it starts", func(c *apptest.CycleFormValues) { c.DeliveryTo = "5pm" }, "Window to Must be after the window's start."},
+		{"a window already ended", func(c *apptest.CycleFormValues) {
+			c.DeliveryOn, c.DeliveryFrom, c.DeliveryTo = "11/02/2026", "6am", "8am"
+		}, "Window to This window has already ended."},
+		{"a Delivery already past", func(c *apptest.CycleFormValues) { c.DeliveryOn = "11/01/2026" }, "Delivery date This window has already ended."},
+		{"an end date on the Delivery's", func(c *apptest.CycleFormValues) { c.Ends = "11/05/2026" }, "End date (optional) Must be after the Delivery's date."},
+		{"an end date more than 14 days after", func(c *apptest.CycleFormValues) { c.Ends = "11/20/2026" }, "End date (optional) At most 14 days after the Delivery's date."},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -74,8 +76,8 @@ func TestOpeningACycleRefusesEachFieldOnItsOwn(t *testing.T) {
 			s.OpensCycle(typed)
 			s.IsRefused()
 			s.Sees(c.shown)
-			if got := apptest.Form(t, s.Page().Body, "open-cycle").Get("from"); got != typed.From {
-				t.Errorf("the refused form keeps %q as the window's start, want %q", got, typed.From)
+			if got := apptest.Form(t, s.Page().Body, "open-cycle").Get("from"); got != typed.DeliveryFrom {
+				t.Errorf("the refused form keeps %q as the window's start, want %q", got, typed.DeliveryFrom)
 			}
 			s.Open("/plan")
 			s.Sees("No Cycle is upcoming.")
@@ -87,7 +89,7 @@ func TestOpeningACycleRefusesEachFieldOnItsOwn(t *testing.T) {
 func TestOpeningACycleIsRefusedWhileOneIsUpcoming(t *testing.T) {
 	s := plannerOf(t, "ada@example.com")
 	s.OpensCycle(thursday)
-	s.OpensCycle(apptest.Cycle{Delivery: "11/07/2026", From: "10am", To: "12pm"})
+	s.OpensCycle(apptest.CycleFormValues{DeliveryOn: "11/07/2026", DeliveryFrom: "10am", DeliveryTo: "12pm"})
 	s.IsRefused()
 	s.Sees("A Cycle is already upcoming. Drop it to open another.")
 	s.Follows("See the upcoming Cycle")
@@ -120,12 +122,12 @@ func TestADeliveryBeforeOrAfterAnotherCyclesEndIsAccepted(t *testing.T) {
 	s.Sees("Cycle · Thu, Nov 5 – Sun, Nov 15")
 	s.DoesNotSee("Tentative")
 
-	s.OpensCycle(apptest.Cycle{Delivery: "11/10/2026", From: "6pm", To: "8pm"})
+	s.OpensCycle(apptest.CycleFormValues{DeliveryOn: "11/10/2026", DeliveryFrom: "6pm", DeliveryTo: "8pm"})
 	s.IsConfirmed("Cycle opened.")
 	s.OpensUpcomingCycle()
 	s.Sees("Delivery Tue, Nov 10")
 	s.DropsCycle()
-	s.OpensCycle(apptest.Cycle{Delivery: "11/20/2026", From: "6pm", To: "8pm"})
+	s.OpensCycle(apptest.CycleFormValues{DeliveryOn: "11/20/2026", DeliveryFrom: "6pm", DeliveryTo: "8pm"})
 	s.IsConfirmed("Cycle opened.")
 	s.OpensUpcomingCycle()
 	s.Sees("Delivery Fri, Nov 20")
@@ -166,7 +168,7 @@ func TestCycleFormsPostedAsHTMX(t *testing.T) {
 	s := plannerOf(t, "ada@example.com")
 	open := apptest.Form(t, s.Get(t, "/plan/open").Body, "open-cycle")
 	refused := thursday
-	refused.To = "5pm"
+	refused.DeliveryTo = "5pm"
 	refused.Fill(open)
 	if got := s.HTMXPostForm(t, open.Action, open.Values); got.StatusCode != http.StatusUnprocessableEntity || apptest.Form(t, got.Body, "open-cycle").Get("to") != "5pm" {
 		t.Errorf("a refused opening as htmx answers %d, want 422 with the form as typed", got.StatusCode)
@@ -230,7 +232,7 @@ func TestACycleAcrossAChangeOfTheClocks(t *testing.T) {
 		{"2027-10-29 10:00", "10/30/2027", "Delivery Sat, Oct 30, 6:00 pm to 8:00 pm", "Sat, Oct 30 – Tue, Nov 9", "2027-10-30 19:59", "2027-10-30 20:00"},
 	} {
 		s.At(c.before)
-		s.OpensCycle(apptest.Cycle{Delivery: c.delivery, From: "6pm", To: "8pm"})
+		s.OpensCycle(apptest.CycleFormValues{DeliveryOn: c.delivery, DeliveryFrom: "6pm", DeliveryTo: "8pm"})
 		s.OpensUpcomingCycle()
 		s.Sees(c.shown)
 		s.Sees(c.ends)

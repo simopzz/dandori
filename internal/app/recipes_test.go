@@ -14,11 +14,11 @@ import (
 )
 
 // riceBowl is a valid Recipe of one Ingredient the User already has, rice.
-func riceBowl() apptest.Recipe {
-	return apptest.Recipe{
-		Name: "Rice bowl", Portions: "2", Active: "10", Total: "25", Appliances: []string{"microwave", "hob"},
+func riceBowl() apptest.RecipeFormValues {
+	return apptest.RecipeFormValues{
+		Name: "Rice bowl", PortionsAsWritten: "2", ActiveMinutes: "10", TotalMinutes: "25", Appliances: []string{"microwave", "hob"},
 		Slots: []string{"lunch", "dinner"}, Steps: []string{"Rinse the rice.", "Cook it."},
-		Ingredients: []apptest.RecipeRow{{Ingredient: apptest.Ingredient{Name: "rice"}, Quantity: "200"}},
+		Ingredients: []apptest.RecipeIngredientFormValues{{IngredientFormValues: apptest.IngredientFormValues{Name: "rice"}, Quantity: "200"}},
 	}
 }
 
@@ -51,10 +51,10 @@ func TestTheNavigationReachesTheRecipeLibrary(t *testing.T) {
 }
 
 // tofu is a row for a new Ingredient, its fields confirmed.
-func tofu() apptest.RecipeRow {
-	return apptest.RecipeRow{
-		Ingredient: apptest.Ingredient{Name: "tofu", Unit: "g", Usual: "fridge", Kcal: "120", Protein: "12", Carbs: "2", Fat: "7", Fibre: "1"},
-		Quantity:   "300", Confirmed: true,
+func tofu() apptest.RecipeIngredientFormValues {
+	return apptest.RecipeIngredientFormValues{
+		IngredientFormValues: apptest.IngredientFormValues{Name: "tofu", Unit: "g", UsualLocation: "fridge", Kcal: "120", Protein: "12", Carbs: "2", Fat: "7", Fibre: "1"},
+		Quantity:             "300", ConfirmsNewIngredient: true,
 	}
 }
 
@@ -63,7 +63,7 @@ func tofu() apptest.RecipeRow {
 func TestANewIngredientIsConfirmedInTheFormAndCreatedWithTheRecipe(t *testing.T) {
 	s := kitchenWith(t, rice)
 	r := riceBowl()
-	r.Ingredients = append(r.Ingredients, apptest.RecipeRow{Ingredient: apptest.Ingredient{Name: "tofu"}, Quantity: "300"})
+	r.Ingredients = append(r.Ingredients, apptest.RecipeIngredientFormValues{IngredientFormValues: apptest.IngredientFormValues{Name: "tofu"}, Quantity: "300"})
 
 	s.WritesRecipe(r)
 	s.IsRefused()
@@ -88,9 +88,9 @@ func TestANewIngredientIsConfirmedInTheFormAndCreatedWithTheRecipe(t *testing.T)
 func TestRecipeIngredientStorageLocationDoesNotImplyUseFromFrozen(t *testing.T) {
 	s := kitchenWith(t)
 	row := tofu()
-	row.Name, row.Usual, row.UseFromFrozen = "whole chicken", "freezer", false
+	row.Name, row.UsualLocation, row.UseFromFrozen = "whole chicken", "freezer", false
 	r := riceBowl()
-	r.Ingredients = []apptest.RecipeRow{row}
+	r.Ingredients = []apptest.RecipeIngredientFormValues{row}
 	s.WritesRecipe(r)
 	s.IsConfirmed("Added Rice bowl to the Recipe Library.")
 	var usual string
@@ -128,8 +128,8 @@ func TestANewIngredientsMissingValuesAreRefusedOnTheirFields(t *testing.T) {
 	s := kitchenWith(t, rice)
 	r := riceBowl()
 	row := tofu()
-	row.Kcal, row.Usual = "", ""
-	r.Ingredients = []apptest.RecipeRow{row}
+	row.Kcal, row.UsualLocation = "", ""
+	r.Ingredients = []apptest.RecipeIngredientFormValues{row}
 
 	s.WritesRecipe(r)
 	s.IsRefused()
@@ -155,21 +155,21 @@ func TestARecipeThatFailsCreatesNoIngredient(t *testing.T) {
 // recipeRefusals are the ways the Recipe form refuses a Recipe, writing or editing it.
 var recipeRefusals = []struct {
 	name    string
-	change  func(*apptest.Recipe)
+	change  func(*apptest.RecipeFormValues)
 	refused string
 }{
-	{"no name", func(r *apptest.Recipe) { r.Name = " " }, "Give it a name."},
-	{"no Ingredient", func(r *apptest.Recipe) { r.Ingredients = nil }, "List at least one Ingredient."},
-	{"an Ingredient twice", func(r *apptest.Recipe) { r.Ingredients = append(r.Ingredients, r.Ingredients[0]) }, "Already listed in this Recipe."},
-	{"no quantity", func(r *apptest.Recipe) { r.Ingredients[0].Quantity = "" }, "Say how much."},
-	{"a quantity of 0", func(r *apptest.Recipe) { r.Ingredients[0].Quantity = "0" }, "Must be more than 0."},
-	{"half a gram", func(r *apptest.Recipe) { r.Ingredients[0].Quantity = "0.5" }, "Whole grams and millilitres only."},
-	{"no kind of Slot", func(r *apptest.Recipe) { r.Slots = nil }, "Choose at least one kind of Slot."},
-	{"no Portions", func(r *apptest.Recipe) { r.Portions = "0" }, "Must be a whole number of at least 1."},
-	{"no total minutes", func(r *apptest.Recipe) { r.Total, r.Active = "0", "0" }, "Must be more than 0."},
-	{"blank active minutes", func(r *apptest.Recipe) { r.Active = "" }, "Say how many minutes."},
-	{"active above total", func(r *apptest.Recipe) { r.Active = "26" }, "Can't be more than the total minutes."},
-	{"over a week", func(r *apptest.Recipe) { r.Total = "10081" }, "Must be at most 10080 minutes."},
+	{"no name", func(r *apptest.RecipeFormValues) { r.Name = " " }, "Give it a name."},
+	{"no Ingredient", func(r *apptest.RecipeFormValues) { r.Ingredients = nil }, "List at least one Ingredient."},
+	{"an Ingredient twice", func(r *apptest.RecipeFormValues) { r.Ingredients = append(r.Ingredients, r.Ingredients[0]) }, "Already listed in this Recipe."},
+	{"no quantity", func(r *apptest.RecipeFormValues) { r.Ingredients[0].Quantity = "" }, "Say how much."},
+	{"a quantity of 0", func(r *apptest.RecipeFormValues) { r.Ingredients[0].Quantity = "0" }, "Must be more than 0."},
+	{"half a gram", func(r *apptest.RecipeFormValues) { r.Ingredients[0].Quantity = "0.5" }, "Whole grams and millilitres only."},
+	{"no kind of Slot", func(r *apptest.RecipeFormValues) { r.Slots = nil }, "Choose at least one kind of Slot."},
+	{"no Portions", func(r *apptest.RecipeFormValues) { r.PortionsAsWritten = "0" }, "Must be a whole number of at least 1."},
+	{"no total minutes", func(r *apptest.RecipeFormValues) { r.TotalMinutes, r.ActiveMinutes = "0", "0" }, "Must be more than 0."},
+	{"blank active minutes", func(r *apptest.RecipeFormValues) { r.ActiveMinutes = "" }, "Say how many minutes."},
+	{"active above total", func(r *apptest.RecipeFormValues) { r.ActiveMinutes = "26" }, "Can't be more than the total minutes."},
+	{"over a week", func(r *apptest.RecipeFormValues) { r.TotalMinutes = "10081" }, "Must be at most 10080 minutes."},
 }
 
 // Each validation is refused on its field, with the reason, keeping what was typed.
@@ -182,8 +182,8 @@ func TestARecipesProblemsAreRefusedOnTheirFields(t *testing.T) {
 			s.WritesRecipe(r)
 			s.IsRefused()
 			s.Sees(c.refused)
-			if got := apptest.Form(t, s.Page().Body, "recipe-form").Get("portions"); got != r.Portions {
-				t.Errorf("the refused form holds %q Portions, typed %q", got, r.Portions)
+			if got := apptest.Form(t, s.Page().Body, "recipe-form").Get("portions"); got != r.PortionsAsWritten {
+				t.Errorf("the refused form holds %q Portions, typed %q", got, r.PortionsAsWritten)
 			}
 			s.Open("/recipes")
 			s.Sees("No Recipes yet.")
@@ -212,7 +212,7 @@ func TestASecondRecipeOfTheSameNameIsRefusedWithALinkToTheFirst(t *testing.T) {
 func TestARecipesPageShowsFibreAsAFloorWhenAnIngredientDoesntKnowIt(t *testing.T) {
 	s := kitchenWith(t, rice)
 	r := riceBowl()
-	r.Portions = "1"
+	r.PortionsAsWritten = "1"
 	r.Ingredients = append(r.Ingredients, tofu())
 
 	s.WritesRecipe(r)
@@ -226,7 +226,7 @@ func TestARecipesPageShowsFibreAsAFloorWhenAnIngredientDoesntKnowIt(t *testing.T
 func TestARecipeFixesTheLanguage(t *testing.T) {
 	s := kitchenWith(t)
 	r := riceBowl()
-	r.Ingredients = []apptest.RecipeRow{tofu()}
+	r.Ingredients = []apptest.RecipeIngredientFormValues{tofu()}
 	s.WritesRecipe(r)
 
 	s.Open("/profile")
@@ -242,7 +242,7 @@ func TestARecipesKindsOfApplianceAreShownInTheUsersLanguage(t *testing.T) {
 	s.SignsIn("bea@example.com")
 	s.ChoosesLanguage("Italiano")
 	r := riceBowl()
-	r.Name, r.Ingredients, r.Appliances = "Tofu al forno", []apptest.RecipeRow{tofu()}, []string{"air_fryer", "oven"}
+	r.Name, r.Ingredients, r.Appliances = "Tofu al forno", []apptest.RecipeIngredientFormValues{tofu()}, []string{"air_fryer", "oven"}
 
 	s.WritesRecipe(r)
 	s.Sees("Richiede forno, friggitrice ad aria")
@@ -437,7 +437,7 @@ func TestRemovingARowKeepsTheRestAsTyped(t *testing.T) {
 	s.Open("/recipes/new")
 	form := apptest.Form(t, s.Page().Body, "recipe-form")
 	r := riceBowl()
-	r.Ingredients = append(r.Ingredients, apptest.RecipeRow{Ingredient: apptest.Ingredient{Name: "egg"}, Quantity: "3"})
+	r.Ingredients = append(r.Ingredients, apptest.RecipeIngredientFormValues{IngredientFormValues: apptest.IngredientFormValues{Name: "egg"}, Quantity: "3"})
 	r.Fill(form)
 
 	removesRow(t, s, form, "0", map[string]string{"name": "Rice bowl", "portions": "2", "ing_name_0": "egg", "ing_quantity_0": "3"}, "ing_name_1")
@@ -660,7 +660,7 @@ func TestEditingARecipeChangesItsPageAndTheLibrary(t *testing.T) {
 
 	s.Follows("Edit")
 	r := riceBowl()
-	r.Name, r.Portions, r.Slots, r.Steps = "Rice pot", "4", []string{"dinner"}, []string{"Boil it."}
+	r.Name, r.PortionsAsWritten, r.Slots, r.Steps = "Rice pot", "4", []string{"dinner"}, []string{"Boil it."}
 	r.Appliances = []string{"oven"}
 	r.Ingredients[0].Quantity = "400"
 	s.PostsRecipeForm(r)
@@ -686,12 +686,12 @@ func TestAnEditIsRefusedAsWritingARecipeIs(t *testing.T) {
 			s.Follows("Edit")
 
 			r := riceBowl()
-			r.Portions = "3"
+			r.PortionsAsWritten = "3"
 			c.change(&r)
 			s.PostsRecipeForm(r)
 			s.IsRefused()
 			s.Sees(c.refused)
-			if got := apptest.Form(t, s.Page().Body, "recipe-form"); got.Action != page || got.Get("portions") != r.Portions {
+			if got := apptest.Form(t, s.Page().Body, "recipe-form"); got.Action != page || got.Get("portions") != r.PortionsAsWritten {
 				t.Errorf("the refused form posts to %q holding %q Portions", got.Action, got.Get("portions"))
 			}
 			s.Open(page)
@@ -708,7 +708,7 @@ func TestANewIngredientAddedDuringAnEditIsConfirmedInTheForm(t *testing.T) {
 	s.Follows("Edit")
 
 	r := riceBowl()
-	r.Ingredients = append(r.Ingredients, apptest.RecipeRow{Ingredient: apptest.Ingredient{Name: "tofu"}, Quantity: "300"})
+	r.Ingredients = append(r.Ingredients, apptest.RecipeIngredientFormValues{IngredientFormValues: apptest.IngredientFormValues{Name: "tofu"}, Quantity: "300"})
 	s.PostsRecipeForm(r)
 	s.IsRefused()
 	s.Sees("Some Ingredients are new: check their values below, then save.")

@@ -15,7 +15,7 @@ import (
 func plansFridaySplitting(t *testing.T, s *apptest.Scenario) {
 	t.Helper()
 	s.Open("/profile")
-	s.SavesTimesOfDay(apptest.TimesOfDay{Breakfast: "8:00", Lunch: "13:00", Snack: "17:00", Dinner: "19:00"})
+	s.SavesSlotTimes(apptest.SlotTimesFormValues{Breakfast: "8:00", Lunch: "13:00", Snack: "17:00", Dinner: "19:00"})
 	s.AddsIngredient(chicken)
 	scriptsPlanProposal(t, s, func(t *testing.T, req agent.Request) map[string]any {
 		d := fridayDraftPlan(t, req)

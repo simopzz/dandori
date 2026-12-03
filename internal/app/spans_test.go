@@ -264,11 +264,11 @@ func TestARefusedRecipeSaysWhy(t *testing.T) {
 	noQuantity := riceBowl()
 	noQuantity.Ingredients[0].Quantity = "0"
 	newTofu := riceBowl()
-	newTofu.Ingredients = append(newTofu.Ingredients, apptest.RecipeRow{Ingredient: apptest.Ingredient{Name: "tofu"}, Quantity: "300"})
+	newTofu.Ingredients = append(newTofu.Ingredients, apptest.RecipeIngredientFormValues{IngredientFormValues: apptest.IngredientFormValues{Name: "tofu"}, Quantity: "300"})
 
 	for _, c := range []struct {
 		name   string
-		recipe apptest.Recipe
+		recipe apptest.RecipeFormValues
 		want   string
 	}{
 		{"a quantity of 0", noQuantity, "Recipe refused: ingredient quantity"},

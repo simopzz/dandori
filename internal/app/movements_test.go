@@ -245,7 +245,7 @@ func TestMovementsInItalian(t *testing.T) {
 	s.SignsIn("ada@example.com")
 	s.ChoosesLanguage("Italiano")
 	s.Open("/ingredients")
-	s.AddsIngredient(apptest.Ingredient{Name: "uovo", Unit: "piece", Usual: "fridge", Kcal: "70", Protein: "6", Carbs: "0", Fat: "5"})
+	s.AddsIngredient(apptest.IngredientFormValues{Name: "uovo", Unit: "piece", UsualLocation: "fridge", Kcal: "70", Protein: "6", Carbs: "0", Fat: "5"})
 	s.At("Mon 14:05")
 	s.Counts("uovo", "", "1", "dal vicino")
 
@@ -269,7 +269,7 @@ func TestStorageLocationsInItalian(t *testing.T) {
 	s.SignsIn("ada@example.com")
 	s.ChoosesLanguage("Italiano")
 	s.Open("/ingredients")
-	s.AddsIngredient(apptest.Ingredient{Name: "uovo", Unit: "piece", Usual: "fridge", Kcal: "70", Protein: "6", Carbs: "0", Fat: "5"})
+	s.AddsIngredient(apptest.IngredientFormValues{Name: "uovo", Unit: "piece", UsualLocation: "fridge", Kcal: "70", Protein: "6", Carbs: "0", Fat: "5"})
 
 	for location, in := range map[string]string{"pantry": "in dispensa", "fridge": "in frigo", "freezer": "nel congelatore"} {
 		s.Counts("uovo", location, "2", "")
@@ -410,7 +410,7 @@ func TestBrowserCountFormHoldsItsLayoutOnAPhoneInItalian(t *testing.T) {
 	s.SignsIn("ada@example.com")
 	s.ChoosesLanguage("Italiano")
 	s.Open("/ingredients")
-	s.AddsIngredient(apptest.Ingredient{Name: "riso", Unit: "g", Usual: "pantry", Kcal: "350", Protein: "7", Carbs: "78", Fat: "0.6"})
+	s.AddsIngredient(apptest.IngredientFormValues{Name: "riso", Unit: "g", UsualLocation: "pantry", Kcal: "350", Protein: "7", Carbs: "78", Fat: "0.6"})
 
 	b := s.Browser(t)
 	if err := b.SetViewportSize(360, 740); err != nil {

@@ -15,19 +15,19 @@ import (
 
 // rice and salt are a food measured in grams and a Staple, beside egg, in pieces.
 var (
-	rice = apptest.Ingredient{Name: "rice", Unit: "g", Usual: "pantry", Kcal: "350", Protein: "7", Carbs: "78", Fat: "0.6"}
-	salt = apptest.Ingredient{Name: "salt", Unit: "g", Usual: "pantry", Kcal: "0", Protein: "0", Carbs: "0", Fat: "0", Staple: true}
+	rice = apptest.IngredientFormValues{Name: "rice", Unit: "g", UsualLocation: "pantry", Kcal: "350", Protein: "7", Carbs: "78", Fat: "0.6"}
+	salt = apptest.IngredientFormValues{Name: "salt", Unit: "g", UsualLocation: "pantry", Kcal: "0", Protein: "0", Carbs: "0", Fat: "0", Staple: true}
 )
 
 // kitchenWith signs a new User in, in English, with these Ingredients.
-func kitchenWith(t *testing.T, ings ...apptest.Ingredient) *apptest.Scenario {
+func kitchenWith(t *testing.T, ings ...apptest.IngredientFormValues) *apptest.Scenario {
 	t.Helper()
 	return kitchenIn(t, "English", ings...)
 }
 
 // kitchenIn signs a new User in, in the Language named `language`, with
 // these Ingredients.
-func kitchenIn(t *testing.T, language string, ings ...apptest.Ingredient) *apptest.Scenario {
+func kitchenIn(t *testing.T, language string, ings ...apptest.IngredientFormValues) *apptest.Scenario {
 	t.Helper()
 	s := apptest.NewScenario(t)
 	s.Invite("ada@example.com")
@@ -306,7 +306,7 @@ func TestAnIngredientAddedToCountOpensItsCount(t *testing.T) {
 	s.Open("/kitchen/count?q=salmon")
 	s.Follows("Add salmon as a new Ingredient")
 
-	refused := apptest.Ingredient{Name: "salmon", Unit: "g", Usual: "fridge", Kcal: "-1", Protein: "20", Carbs: "0", Fat: "13"}
+	refused := apptest.IngredientFormValues{Name: "salmon", Unit: "g", UsualLocation: "fridge", Kcal: "-1", Protein: "20", Carbs: "0", Fat: "13"}
 	s.AddsIngredient(refused)
 	s.IsRefused()
 	salmon := refused
@@ -338,7 +338,7 @@ func TestAnIngredientAddedToCountOpensItsCount(t *testing.T) {
 func TestAnIngredientAddedToCountSwapsTheCountSheet(t *testing.T) {
 	s := kitchenWith(t)
 	form := apptest.Form(t, s.HTMXGet(t, "/ingredients/sheet?name=salmon&counting=1").Body, "ingredient-add")
-	salmon := apptest.Ingredient{Name: "salmon", Unit: "g", Usual: "fridge", Kcal: "208", Protein: "20", Carbs: "0", Fat: "13"}
+	salmon := apptest.IngredientFormValues{Name: "salmon", Unit: "g", UsualLocation: "fridge", Kcal: "208", Protein: "20", Carbs: "0", Fat: "13"}
 	salmon.Fill(form)
 
 	added := s.HTMXPostForm(t, form.Action, form.Values)
@@ -422,8 +422,8 @@ func TestCountingInItalian(t *testing.T) {
 	s.SignsIn("ada@example.com")
 	s.ChoosesLanguage("Italiano")
 	s.Open("/ingredients")
-	s.AddsIngredient(apptest.Ingredient{Name: "uovo", Unit: "piece", Usual: "fridge", Kcal: "70", Protein: "6", Carbs: "0", Fat: "5"})
-	s.AddsIngredient(apptest.Ingredient{Name: "cipolla", Unit: "piece", Usual: "pantry", Kcal: "40", Protein: "1", Carbs: "9", Fat: "0"})
+	s.AddsIngredient(apptest.IngredientFormValues{Name: "uovo", Unit: "piece", UsualLocation: "fridge", Kcal: "70", Protein: "6", Carbs: "0", Fat: "5"})
+	s.AddsIngredient(apptest.IngredientFormValues{Name: "cipolla", Unit: "piece", UsualLocation: "pantry", Kcal: "40", Protein: "1", Carbs: "9", Fat: "0"})
 
 	s.Counts("uovo", "", "1", "")
 	s.IsConfirmed("Contato uovo: 1 pezzo in frigo.")
@@ -833,7 +833,7 @@ func TestACountHappensAfterTheMovementItWaitedBehind(t *testing.T) {
 // A Count reads only its Ingredient's Movements, but still happens after a later Movement
 // of another Ingredient it waited behind.
 func TestACountHappensAfterAnotherIngredientsMovementItWaitedBehind(t *testing.T) {
-	salmon := apptest.Ingredient{Name: "salmon", Unit: "g", Usual: "fridge", Kcal: "208", Protein: "20", Carbs: "0", Fat: "13"}
+	salmon := apptest.IngredientFormValues{Name: "salmon", Unit: "g", UsualLocation: "fridge", Kcal: "208", Protein: "20", Carbs: "0", Fat: "13"}
 	s := kitchenWith(t, rice, salmon)
 	s.At("Mon 10:00")
 	s.Counts("salmon", "", "300", "")

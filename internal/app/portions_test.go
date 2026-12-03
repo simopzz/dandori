@@ -13,8 +13,8 @@ import (
 )
 
 var (
-	peas    = apptest.Ingredient{Name: "peas", Unit: "g", Usual: "freezer", Kcal: "81", Protein: "5.4", Carbs: "14", Fat: "0.4"}
-	lasagne = apptest.Portions{Name: "lasagne", HowMany: "3", Location: "freezer", Kcal: "620", Protein: "32", Carbs: "58", Fat: "28", Fibre: "4", Sugar: "8"}
+	peas    = apptest.IngredientFormValues{Name: "peas", Unit: "g", UsualLocation: "freezer", Kcal: "81", Protein: "5.4", Carbs: "14", Fat: "0.4"}
+	lasagne = apptest.PortionLotFormValues{Name: "lasagne", HowMany: "3", Location: "freezer", Kcal: "620", Protein: "32", Carbs: "58", Fat: "28", Fibre: "4", Sugar: "8"}
 )
 
 // Portions no Prep Session produced are added from the Kitchen page and show as one Lot

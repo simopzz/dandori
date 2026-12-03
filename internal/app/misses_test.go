@@ -46,7 +46,7 @@ func TestChangingTheTargetsLeavesAPlanProposalUnchanged(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	plansFriday(t, s, "Friday.")
 	s.Open("/profile")
-	s.SavesTargets(apptest.Targets{Kcal: "1500", Protein: "60", Fibre: "3", Sugar: "100", Tolerance: "10"})
+	s.SavesTargets(apptest.TargetsFormValues{Kcal: "1500", Protein: "60", Fibre: "3", Sugar: "100", Tolerance: "10"})
 
 	s.Open("/plan")
 	s.Sees("Average " + targetHeads + " calories 1586 under protein 65 under")
@@ -71,7 +71,7 @@ func TestTheSevenDaysBeforeAPlanProposalShowTheApprovedPlan(t *testing.T) {
 			"portions": []map[string]any{eaten("breakfast"), eaten("lunch"), eaten("snack"), eaten("dinner")},
 		}}}
 	}, "Saturday.")
-	s.OpensCycle(apptest.Cycle{Delivery: "11/06/2026", From: "6pm", To: "8pm", Ends: "11/07/2026"})
+	s.OpensCycle(apptest.CycleFormValues{DeliveryOn: "11/06/2026", DeliveryFrom: "6pm", DeliveryTo: "8pm", Ends: "11/07/2026"})
 	s.PlansCycle()
 	s.Sees("Planning a Cycle Succeeded")
 	reqs := s.Model.Requests()
@@ -90,7 +90,7 @@ func TestTheSevenDaysBeforeAPlanProposalShowTheApprovedPlan(t *testing.T) {
 func TestADayALittleUnderATargetIsUnmarked(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	s.Open("/profile")
-	s.SavesTargets(apptest.Targets{Kcal: "1600", Protein: "70", Fibre: "30", Sugar: "50", Tolerance: "5"})
+	s.SavesTargets(apptest.TargetsFormValues{Kcal: "1600", Protein: "70", Fibre: "30", Sugar: "50", Tolerance: "5"})
 	plansFriday(t, s, "Friday.")
 
 	s.Open("/plan")
@@ -106,7 +106,7 @@ func halvesTheRiceBowl(s *apptest.Scenario) {
 	s.Follows("Rice bowl")
 	s.Follows("Edit")
 	r := riceBowl()
-	r.Portions = "4"
+	r.PortionsAsWritten = "4"
 	s.PostsRecipeForm(r)
 	s.IsConfirmed("Saved Rice bowl.")
 }
@@ -158,7 +158,7 @@ func TestAPartlyPlannedFirstDayReadsTheSamePendingAndApproved(t *testing.T) {
 			"portions": portions,
 		}}}
 	}, "Yogurt.")
-	s.OpensCycle(apptest.Cycle{Delivery: "11/06/2026", From: "10am", To: "12pm", Ends: "11/07/2026"})
+	s.OpensCycle(apptest.CycleFormValues{DeliveryOn: "11/06/2026", DeliveryFrom: "10am", DeliveryTo: "12pm", Ends: "11/07/2026"})
 	s.PlansCycle()
 	s.Sees("Planning a Cycle Succeeded")
 

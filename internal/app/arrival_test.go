@@ -12,7 +12,7 @@ import (
 
 // saturday is a Cycle whose Delivery comes on Friday 6 November between 10 am and noon,
 // before friday ends: the Slots of Friday before noon stay with friday.
-var saturday = apptest.Cycle{Delivery: "11/06/2026", From: "10am", To: "12pm", Ends: "11/07/2026"}
+var saturday = apptest.CycleFormValues{DeliveryOn: "11/06/2026", DeliveryFrom: "10am", DeliveryTo: "12pm", Ends: "11/07/2026"}
 
 // With a current and an upcoming Cycle, the Cycle page opens on the current one, its
 // pending Plan Proposal at the top, with the upcoming one a link away, tagged with how

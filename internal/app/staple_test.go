@@ -41,7 +41,7 @@ func TestMarkingAStapleCountsItsStockToNothing(t *testing.T) {
 }
 
 // asStaple is `ing` marked a Staple.
-func asStaple(ing apptest.Ingredient) apptest.Ingredient {
+func asStaple(ing apptest.IngredientFormValues) apptest.IngredientFormValues {
 	ing.Staple = true
 	return ing
 }
@@ -134,7 +134,7 @@ func TestMarkingAStapleInItalian(t *testing.T) {
 	s.SignsIn("ada@example.com")
 	s.ChoosesLanguage("Italiano")
 	s.Open("/ingredients")
-	riso := apptest.Ingredient{Name: "riso", Unit: "g", Usual: "pantry", Kcal: "350", Protein: "7", Carbs: "78", Fat: "0.6"}
+	riso := apptest.IngredientFormValues{Name: "riso", Unit: "g", UsualLocation: "pantry", Kcal: "350", Protein: "7", Carbs: "78", Fat: "0.6"}
 	s.AddsIngredient(riso)
 	s.Counts("riso", "", "700", "")
 	s.Moves("Sposta riso in dispensa", "200", "fridge", "")
