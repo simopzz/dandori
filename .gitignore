@@ -25,7 +25,7 @@ bin/
 /.ua.bak-*
 
 # What the impeccable installer writes: reinstall it rather than track it.
-/.impeccable/
+# /.impeccable/
 /.claude/agents/impeccable-*
 /.codex/hooks.json
 /.github/agents/impeccable-*
