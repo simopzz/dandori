@@ -29,7 +29,7 @@ dark mode, out of scope for now, can later be one `prefers-color-scheme` block.
 | `--color-text` | `#111111` ink | text, 18.9:1 |
 | `--color-text-soft` | `#595959` | hints, metadata, 7:1 |
 | `--color-rule` | ink | the 2px rules under headings, a field's box, a sheet's edge |
-| `--color-hairline` | `#d4d4d4` | between rows |
+| `--color-hairline` | `#bdbdbd` | between rows, darker than the grid they run over |
 | `--color-fill` / `--color-fill-hover` | ink / `#3b3b3b` | a primary button, the current tab, a chosen segment, a Notice |
 | `--color-on-fill` | `#ffffff` | on ink and on VOID |
 | `--color-next` | `#ff4f1f` signal orange | **next / now only**: the monumental time, the now line; 3.3:1, so large type only |
@@ -45,8 +45,8 @@ line on a day's strip. Not a button, not a selection, not a heading: a page
 where orange is everywhere has lost its next thing. A selected day is outlined
 in ink.
 
-**Red means VOID**: a failure or a broken hard rule, a refused field, a
-destructive action's words. A soft Target miss is never red: it is a **hatched**
+**Red means VOID**: a failure or a broken hard rule, a refused field. Not a
+destructive action: what protects one is the dialog that asks first. A soft Target miss is never red: it is a **hatched**
 cell (`hatch-miss`), worth weighing, not wrong.
 
 **State is printed words, not hue**: a `Stamp` (see below) says ASSUMED,
@@ -112,8 +112,9 @@ instead. A new kind of line gets its own icon here before it lands on a page.
 ## Layout
 
 - **The grid ground** is behind every page: `body` draws one cell's hairlines
-  across the whole screen. What is read sits on it in white blocks: rows, tables,
-  fields, sheets. No cards, no shadows, no rounded corners.
+  across the whole screen. Rows, tables and headings run over it on their rules
+  and hairlines; only what is boxed is white on it: fields, segments, sheets,
+  stamps. No cards, no shadows, no rounded corners.
 - **The shell** (`Layout`): from 900px a left rail, white with a 2px ink edge,
   with 段取り at its head linking Today, the tabs as words under it and Runs at
   its foot; the current tab is reversed, white on an ink block. On a phone, a
@@ -125,7 +126,7 @@ instead. A new kind of line gets its own icon here before it lands on a page.
   Profile. Runs is secondary: at the rail's foot on desktop, and on a phone not
   a tab but a link on the Profile. A page passes its `Tab` to `Layout`, which
   marks it `aria-current="page"`.
-- **One column** (`--measure`, 48rem) on the grid, left-aligned one cell after
+- **One column** (`--measure`, 50rem, twenty desktop cells) on the grid, left-aligned one cell after
   the rail on desktop; a page that needs the width (a Plan's days beside its
   decision) widens with `SideColumn`.
 - **Every page opens with a `PageHeader`**: an eyebrow in capitals with the
@@ -282,7 +283,7 @@ elements themselves.
 | `TextButtonFold(label, open)` | A secondary action that needs something first, opening in place with a chevron (Reject, opening to the earlier Planning Notes, a hint and the note, and its own button). In `Actions` beside a `Button`, it opens onto a line of its own. Closed unless it holds what the User is at, such as a refused form. |
 | `ButtonFold(label, open)` | A `TextButtonFold` that is the page's step forward, so a filled `Button` with its chevron (Plan again after a failed planning Run, opening to the hint, the Planning Note and its own button). |
 | `TextLink(attrs)` | A secondary action that writes nothing, looking like a `TextButton`. Unlike one in a form, it isn't what Enter presses. It may lead with an `Icon` when it is a page's way to a page of its own (the Cycle page's Grocery List), the icon on the middle of its words' lowercase letters. |
-| `DestructiveButton(attrs)` | Remove, delete, discard, cancel: VOID red text. Deleting or discarding what the User wrote asks once, naming what will go; nothing is removed by a single tap. Its Delete or Discard is a `RemoveLink` to a `RemoveStep`, whose own `DestructiveButton` does it. Cancelling a Run stays one tap: the User didn't write it. |
+| `DestructiveButton(attrs)` | Remove, delete, discard, cancel: ink text with a double underline (red is VOID's alone). Deleting or discarding what the User wrote asks once, naming what will go; nothing is removed by a single tap. Its Delete or Discard is a `RemoveLink` to a `RemoveStep`, whose own `DestructiveButton` does it. Cancelling a Run stays one tap: the User didn't write it. |
 | `RemoveLink(id, href, src)` | A `DestructiveButton`'s look on a `SideSheetLink`: opens the `SideSheet` `id` on the `RemoveStep` at `src`, or without htmx goes to `href`, the step as a page of its own. |
 | `RemoveStep(question, removeLabel, action, back, attrs)` | The step that asks once: `question` names what will go ("Delete the Recipe Rice bowl?"), and its form posts to `action` with a `DestructiveButton` saying `removeLabel`; children are its hidden fields, `attrs` the htmx swap of a sheet's body if any. In a sheet, the sheet's Close is the way back; as a page, `back` gives a `TextLink`. |
 | `Segmented(legend, name, choices, selected, err)` | Choosing one of two to four options at a glance (moving a Portion), the chosen one reversed in ink. `legend` shows over them as a `Field`'s label; leave it empty when the group around it already names them (the Profile's Language). For more, or in a long form, use a `<select>`. |
@@ -296,7 +297,7 @@ elements themselves.
 | `Changed()` | What a Plan Proposal changes of the Plan it replaces, worth weighing: a CHANGED `Stamp`, after a changed day's, Slot's, Prep Session's or freezer split's title. |
 | `Tag(accent, title)` | A short label on a row (`New`, a Run's status), printed as a `Stamp` is. `accent` when it is wrong or urgent (a failed Run, an urgent row): VOID red. Pages move to `Stamp`; it goes once none uses it. |
 | `Stamp(kind)` | A state printed in bold capitals in a 2px square, the children its word in the User's Language, agreeing with what it stamps (a Delivery *provvisoria*, a Run *riuscita*): `StampAssumed` and `StampTentative` dashed in soft ink, as not yet sure; `StampChanged` in ink; `StampSentBack` a double ink line; `StampSucceeded` reversed in ink; `StampVoid` reversed in VOID red, a failure or a broken hard rule. The word is the state: never colour alone. |
-| `SlotKey(kind)` | A Slot's colour as a bar, its name for a screen reader, before what fills the Slot on a board row or a Plan's row. A thaw or a Prep Session on a strip uses the `slot-thaw` and `slot-prep` classes. |
+| `SlotKey(kind)` | A Slot's colour as a bar, its name for a screen reader, before what fills the Slot on a board row or a Plan's row (`SlotLine` leads with the bar, decorative there as its name is shown). A thaw or a Prep Session on a strip uses the `slot-thaw` and `slot-prep` classes. |
 | `AddButton(choices)` | A page's primary add action, one per page: a square ink `+` opening the sheet of the first `AddChoice`. One choice is a plain `+`. With more, the `+` shows the icon of what it adds, and a chevron joined to it opens a menu (a native popover of radios, so it needs no JS) that chooses another: choosing changes what the `+` adds and opens nothing, so the `+` always says what it will do. The first choice is the most frequent, and a new page starts on it again. An `AddChoice` whose sheet doesn't hold its body gives `Src` and `Href`, as a `SideSheetLink` does. One with only `Href` is a link to a page, for a form too long for a sheet. A page leads with what the User comes to find, its list; its add forms open from the `+` (paste and write on the Recipe Library), not above it. |
 | `AddSheet(id, title, open)` | The sheet of an add form: from the bottom on a phone, from the right on desktop, over the veil, as every sheet is. Every add form is one, whichever choice of the `AddButton` opens it. Every sheet is modal, a `<dialog>` opened with `showModal()`: the page behind it is inert and holds still, Tab stays in it, and a tap on the veil or Esc closes it, the top one where one sheet is open over another. A sheet taller than the screen scrolls itself, and only itself. Once the User has typed or chosen in its form since it opened, or since its last save for a sheet that keeps working (the Count), a tap on the veil leaves it open with what they typed; typing in a search box doesn't count. Esc and Close still close it, discarding the changes. Pass `open` when the form was rejected: it reopens with focus on the first field marked `aria-invalid`. |
 | `SideSheet(id, title)` | A sheet of content any page can open without leaving it (the Ingredients): from the right, the screen's full height and up to 60% of its width, on desktop; from the bottom on a phone, as `AddSheet`'s; over the same veil, and modal as every sheet is, keeping a changed form on a tap on the veil (see `AddSheet`). Its body is empty until opened. A page renders it once, then opens it with `SideSheetLink`s. One sheet pattern holds for every sheet: a sheet holding a `RemoveStep` is the one exception, a dialog in the middle of the screen, as a destructive confirmation is the one thing that interrupts. |
@@ -363,7 +364,7 @@ a phone.
   `internal/web` when a piece will recur, and catalogue it here.
 - **Do** use tokens for every colour, space and radius.
 - **Do** let the grid and the rules separate things: a 2px rule under a
-  heading, hairlines between rows, white blocks on the grid; not cards.
+  heading, hairlines between rows, all over the grid; not cards.
 - **Do** keep orange for next / now, red for VOID, and the Slot colours for the
   Slots.
 - **Do** give every form one primary `Button`; everything else is a

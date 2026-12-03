@@ -236,8 +236,10 @@ templ SlotRow(kind domain.SlotKind, slotTime, portionName string, changed bool, 
 }
 
 // SlotLine is what a SlotRow holds, laid out as a Row's: the summary of a FoldRow opening
-// to the Slot's Prep Session.
+// to the Slot's Prep Session. It leads with the Slot's colour, its name said in words
+// under it, so the key is decorative here.
 templ SlotLine(kind domain.SlotKind, slotTime, portionName string, changed bool, size string, figures templ.Component, sources ...string) {
+	<span class={ "slot-key", "slot-" + string(kind) } aria-hidden="true"></span>
 	@RowTitle(portionName, false, "", changed)
 	if size != "" || figures != nil {
 		<span class="row-figure">
