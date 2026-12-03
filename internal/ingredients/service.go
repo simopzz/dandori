@@ -312,7 +312,7 @@ func (s *Service) SearchWithMovements(ctx context.Context, query string) (found 
 			return err
 		}
 		found = search(query, ings)
-		withMovements, err = ledger.WithMovements(ctx, tx)
+		withMovements, err = ledger.IngredientIDsWithMovements(ctx, tx)
 		return err
 	})
 	return found, withMovements, err

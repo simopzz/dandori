@@ -763,20 +763,20 @@ func destinationChoices(ctx context.Context, f MoveForm) []web.Choice {
 	return choices
 }
 
-// BroughtUpTo says when the scheduler last brought the User's kitchen up to now,
-// `broughtUpTo`, told in `now`'s zone, with its date unless it was today. Before its
-// first beat, `everBroughtUp` is false and it says nothing.
-templ BroughtUpTo(now, broughtUpTo time.Time, everBroughtUp bool) {
-	if everBroughtUp {
+// LastBeat says when the scheduler last brought the User's kitchen up to now, `lastBeat`,
+// told in `now`'s zone, with its date unless it was today. Before its first beat,
+// `everBeaten` is false and it says nothing.
+templ LastBeat(now, lastBeat time.Time, everBeaten bool) {
+	if everBeaten {
 		@web.Hint() {
-			{ broughtUpToText(ctx, now, broughtUpTo.In(now.Location())) }
+			{ lastBeatText(ctx, now, lastBeat.In(now.Location())) }
 		}
 	}
 }
 
-func broughtUpToText(ctx context.Context, now, broughtUpTo time.Time) string {
-	if y, m, d := broughtUpTo.Date(); y == now.Year() && m == now.Month() && d == now.Day() {
-		return web.Tf(ctx, msgUpToDateAt, web.Time(ctx, broughtUpTo))
+func lastBeatText(ctx context.Context, now, lastBeat time.Time) string {
+	if y, m, d := lastBeat.Date(); y == now.Year() && m == now.Month() && d == now.Day() {
+		return web.Tf(ctx, msgUpToDateAt, web.Time(ctx, lastBeat))
 	}
-	return web.Tf(ctx, msgUpToDateOn, web.Date(ctx, broughtUpTo), web.Time(ctx, broughtUpTo))
+	return web.Tf(ctx, msgUpToDateOn, web.Date(ctx, lastBeat), web.Time(ctx, lastBeat))
 }

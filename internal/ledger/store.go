@@ -11,9 +11,9 @@ import (
 	"github.com/simopzz/dandori/internal/domain"
 )
 
-// saveUpTo records the signed-in User's kitchen as brought up to `now`, unless it already
-// is: it never moves back, and a moment reached is not written again.
-func saveUpTo(ctx context.Context, q db.Querier, now time.Time) error {
+// saveBroughtUpTo records the signed-in User's kitchen as brought up to `now`, unless it
+// already is: it never moves back, and a moment reached is not written again.
+func saveBroughtUpTo(ctx context.Context, q db.Querier, now time.Time) error {
 	_, err := q.Exec(ctx, `
 		INSERT INTO kitchen (up_to) VALUES ($1)
 		ON CONFLICT (user_id) DO UPDATE SET up_to = excluded.up_to
@@ -22,9 +22,10 @@ func saveUpTo(ctx context.Context, q db.Querier, now time.Time) error {
 	return err
 }
 
-// LoadUpTo is how far the signed-in User's kitchen has been brought up to now, `now` when
-// it never was or has been brought further. It has no WHERE on purpose, as loadBeat.
-func LoadUpTo(ctx context.Context, q db.Querier, now time.Time) (time.Time, error) {
+// LoadBroughtUpTo is how far the signed-in User's kitchen has been brought up to now,
+// `now` when it never was or has been brought further. It has no WHERE on purpose,
+// as loadBeat.
+func LoadBroughtUpTo(ctx context.Context, q db.Querier, now time.Time) (time.Time, error) {
 	var upTo time.Time
 	err := q.QueryRow(ctx, `SELECT up_to FROM kitchen`).Scan(&upTo)
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && upTo.After(now)) {
@@ -34,7 +35,7 @@ func LoadUpTo(ctx context.Context, q db.Querier, now time.Time) (time.Time, erro
 }
 
 // saveBeat records the scheduler's beat at `now` for the signed-in User, whose kitchen
-// row saveUpTo has made, unless a beat as late is recorded.
+// row saveBroughtUpTo has made, unless a beat as late is recorded.
 func saveBeat(ctx context.Context, q db.Querier, now time.Time) error {
 	_, err := q.Exec(ctx, `
 		UPDATE kitchen SET beaten_at = $1
@@ -58,7 +59,7 @@ func loadBeat(ctx context.Context, q db.Querier) (time.Time, bool, error) {
 }
 
 // lock holds the signed-in User's kitchen until `q`'s transaction ends, so what one Count
-// or move read isn't changed by another before it writes. SaveUpTo made their row.
+// or move read isn't changed by another before it writes. SaveBroughtUpTo made their row.
 func lock(ctx context.Context, q db.Querier) error {
 	_, err := q.Exec(ctx, `SELECT 1 FROM kitchen FOR UPDATE`)
 	return err
@@ -157,24 +158,25 @@ func savePortions(ctx context.Context, q db.Querier, p domain.AddedPortions) ([]
 		INSERT INTO portion (name, kcal, protein, carbs, fat, fibre, sugar)
 		SELECT $1, $2, $3, $4, $5, $6, $7 FROM generate_series(1, $8::int)
 		RETURNING id`,
-		p.Name, n.Kcal.Value, n.Protein.Value, n.Carbs.Value, n.Fat.Value, known(n.Fibre), known(n.Sugar), p.HowMany)
+		p.Name, n.Kcal.Value, n.Protein.Value, n.Carbs.Value, n.Fat.Value, amountOrNull(n.Fibre), amountOrNull(n.Sugar), p.HowMany)
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, pgx.RowTo[int64])
 }
 
-// savePrepared saves the Portions `made` for the signed-in User, each recording the
-// Planned Portion its PlannedID id names, and is their saved ids by those PlannedIDs.
-func savePrepared(ctx context.Context, q db.Querier, made []domain.Portion) (map[int64]int64, error) {
+// savePreparedPortions saves the Portions `prepared` for the signed-in User, each
+// recording the Planned Portion its PlannedID id names, and is their saved ids by
+// those PlannedIDs.
+func savePreparedPortions(ctx context.Context, q db.Querier, prepared []domain.Portion) (map[int64]int64, error) {
 	ids := map[int64]int64{}
-	for _, p := range made {
+	for _, p := range prepared {
 		n := p.Nutrition
 		var id int64
 		err := q.QueryRow(ctx, `
 			INSERT INTO portion (name, kcal, protein, carbs, fat, fibre, sugar, planned_portion_id)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
-			p.Name, n.Kcal.Value, n.Protein.Value, n.Carbs.Value, n.Fat.Value, known(n.Fibre), known(n.Sugar), domain.PlannedID(p.ID)).Scan(&id)
+			p.Name, n.Kcal.Value, n.Protein.Value, n.Carbs.Value, n.Fat.Value, amountOrNull(n.Fibre), amountOrNull(n.Sugar), domain.PlannedID(p.ID)).Scan(&id)
 		if err != nil {
 			return nil, err
 		}
@@ -183,9 +185,9 @@ func savePrepared(ctx context.Context, q db.Querier, made []domain.Portion) (map
 	return ids, nil
 }
 
-// LoadMadeFrom is the Portion each of the signed-in User's Planned Portions was prepared
-// as, by Planned Portion. It has no WHERE on purpose, as LoadMovements.
-func LoadMadeFrom(ctx context.Context, q db.Querier) (map[int64]int64, error) {
+// LoadPortionIDByPlannedID is the Portion each of the signed-in User's Planned Portions
+// was prepared as, by Planned Portion. It has no WHERE on purpose, as LoadMovements.
+func LoadPortionIDByPlannedID(ctx context.Context, q db.Querier) (map[int64]int64, error) {
 	rows, err := q.Query(ctx, `SELECT planned_portion_id, id FROM portion WHERE planned_portion_id IS NOT NULL`)
 	if err != nil {
 		return nil, err
@@ -199,8 +201,8 @@ func LoadMadeFrom(ctx context.Context, q db.Querier) (map[int64]int64, error) {
 	return made, err
 }
 
-// known is `a`, or nil for an unknown value, which is never 0.
-func known(a domain.Amount) *float64 {
+// amountOrNull is `a`, or nil for an unknown value, which is never 0.
+func amountOrNull(a domain.Amount) *float64 {
 	if !a.Known {
 		return nil
 	}
@@ -247,21 +249,22 @@ func CountPortions(ctx context.Context, q db.Querier) (int, error) {
 }
 
 // HasMovements says whether any Movement of the signed-in User's refers to the Ingredient
-// `id`, for the Ingredients, whose unit is then fixed. It holds the kitchen first, as a
-// Count or move does, so none of them writes a Movement of it until `q`'s
+// `ingredientID`, for the Ingredients, whose unit is then fixed. It holds the kitchen
+// first, as a Count or move does, so none of them writes a Movement of it until `q`'s
 // transaction ends.
-func HasMovements(ctx context.Context, q db.Querier, id int64) (bool, error) {
+func HasMovements(ctx context.Context, q db.Querier, ingredientID int64) (bool, error) {
 	if err := lock(ctx, q); err != nil {
 		return false, err
 	}
 	var has bool
-	err := q.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM movement WHERE ingredient_id = $1)`, id).Scan(&has)
+	err := q.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM movement WHERE ingredient_id = $1)`, ingredientID).Scan(&has)
 	return has, err
 }
 
-// WithMovements is the ids of the signed-in User's Ingredients that some Movement refers
-// to, in `q`'s transaction, for the Ingredients, whose rows link to their Movements.
-func WithMovements(ctx context.Context, q db.Querier) (map[int64]bool, error) {
+// IngredientIDsWithMovements is the ids of the signed-in User's Ingredients that some
+// Movement refers to, in `q`'s transaction, for the Ingredients, whose rows link to
+// their Movements.
+func IngredientIDsWithMovements(ctx context.Context, q db.Querier) (map[int64]bool, error) {
 	rows, err := q.Query(ctx, `SELECT DISTINCT ingredient_id FROM movement WHERE ingredient_id IS NOT NULL`)
 	if err != nil {
 		return nil, err
@@ -274,15 +277,16 @@ func WithMovements(ctx context.Context, q db.Querier) (map[int64]bool, error) {
 	return with, err
 }
 
-// LoadAssumed is the signed-in User's Movements assumed at a Slot after `since` and up to
-// `now`, in the order they happened, each with its Slot, its day in `now`'s zone.
-func LoadAssumed(ctx context.Context, q db.Querier, since, now time.Time) ([]domain.Movement, error) {
-	return loadAssumed(ctx, q, now.Location(), `slot_on IS NOT NULL AND happened_at > $1 AND happened_at <= $2`, since, now)
+// LoadAssumedMovements is the signed-in User's Movements assumed at a Slot after `since`
+// and up to `now`, in the order they happened, each with its Slot, its day in
+// `now`'s zone.
+func LoadAssumedMovements(ctx context.Context, q db.Querier, since, now time.Time) ([]domain.Movement, error) {
+	return loadAssumedMovements(ctx, q, now.Location(), `slot_on IS NOT NULL AND happened_at > $1 AND happened_at <= $2`, since, now)
 }
 
-// loadAssumed is the signed-in User's Movements that `where` keeps, with `args`, in the
-// order they happened, each with its Prep Session and its Slot, its day in `loc`.
-func loadAssumed(ctx context.Context, q db.Querier, loc *time.Location, where string, args ...any) ([]domain.Movement, error) {
+// loadAssumedMovements is the signed-in User's Movements that `where` keeps, with `args`,
+// in the order they happened, each with its Prep Session and its Slot, its day in `loc`.
+func loadAssumedMovements(ctx context.Context, q db.Querier, loc *time.Location, where string, args ...any) ([]domain.Movement, error) {
 	rows, err := q.Query(ctx, `
 		SELECT happened_at, coalesce(ingredient_id, 0), storage_location, coalesce(moved_to, ''), change, cause_kind,
 			coalesce(cause_ref, 0), slot_on, slot_kind,

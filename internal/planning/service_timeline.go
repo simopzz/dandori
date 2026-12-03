@@ -50,7 +50,7 @@ func loadTimeline(ctx context.Context, q db.Querier, now time.Time) (t timeline,
 	if t.kitchen.Times, err = profile.LoadSlotTimesChange(ctx, q); err != nil {
 		return t, err
 	}
-	if t.kitchen.BroughtUpTo, err = ledger.LoadUpTo(ctx, q, now); err != nil {
+	if t.kitchen.BroughtUpTo, err = ledger.LoadBroughtUpTo(ctx, q, now); err != nil {
 		return t, err
 	}
 	since := t.kitchen.BroughtUpTo
@@ -80,7 +80,7 @@ func loadTimeline(ctx context.Context, q db.Querier, now time.Time) (t timeline,
 		return t, err
 	}
 	t.kitchen.Ledger, t.kitchen.Ingredients = domain.NewLedger(movements), t.ingredients
-	if t.kitchen.PortionIDByPlannedID, err = ledger.LoadMadeFrom(ctx, q); err != nil {
+	if t.kitchen.PortionIDByPlannedID, err = ledger.LoadPortionIDByPlannedID(ctx, q); err != nil {
 		return t, err
 	}
 	t.kitchen.Portions, err = ledger.LoadPortions(ctx, q)

@@ -3676,10 +3676,10 @@ func destinationChoices(ctx context.Context, f MoveForm) []web.Choice {
 	return choices
 }
 
-// BroughtUpTo says when the scheduler last brought the User's kitchen up to now,
-// `broughtUpTo`, told in `now`'s zone, with its date unless it was today. Before its
-// first beat, `everBroughtUp` is false and it says nothing.
-func BroughtUpTo(now, broughtUpTo time.Time, everBroughtUp bool) templ.Component {
+// LastBeat says when the scheduler last brought the User's kitchen up to now, `lastBeat`,
+// told in `now`'s zone, with its date unless it was today. Before its first beat,
+// `everBeaten` is false and it says nothing.
+func LastBeat(now, lastBeat time.Time, everBeaten bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -3700,7 +3700,7 @@ func BroughtUpTo(now, broughtUpTo time.Time, everBroughtUp bool) templ.Component
 			templ_7745c5c3_Var175 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		if everBroughtUp {
+		if everBeaten {
 			templ_7745c5c3_Var176 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 				templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 				templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
@@ -3714,9 +3714,9 @@ func BroughtUpTo(now, broughtUpTo time.Time, everBroughtUp bool) templ.Component
 				}
 				ctx = templ.InitializeContext(ctx)
 				var templ_7745c5c3_Var177 string
-				templ_7745c5c3_Var177, templ_7745c5c3_Err = templ.JoinStringErrs(broughtUpToText(ctx, now, broughtUpTo.In(now.Location())))
+				templ_7745c5c3_Var177, templ_7745c5c3_Err = templ.JoinStringErrs(lastBeatText(ctx, now, lastBeat.In(now.Location())))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/kitchen/web_views.templ`, Line: 772, Col: 62}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/kitchen/web_views.templ`, Line: 772, Col: 56}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var177))
 				if templ_7745c5c3_Err != nil {
@@ -3733,11 +3733,11 @@ func BroughtUpTo(now, broughtUpTo time.Time, everBroughtUp bool) templ.Component
 	})
 }
 
-func broughtUpToText(ctx context.Context, now, broughtUpTo time.Time) string {
-	if y, m, d := broughtUpTo.Date(); y == now.Year() && m == now.Month() && d == now.Day() {
-		return web.Tf(ctx, msgUpToDateAt, web.Time(ctx, broughtUpTo))
+func lastBeatText(ctx context.Context, now, lastBeat time.Time) string {
+	if y, m, d := lastBeat.Date(); y == now.Year() && m == now.Month() && d == now.Day() {
+		return web.Tf(ctx, msgUpToDateAt, web.Time(ctx, lastBeat))
 	}
-	return web.Tf(ctx, msgUpToDateOn, web.Date(ctx, broughtUpTo), web.Time(ctx, broughtUpTo))
+	return web.Tf(ctx, msgUpToDateOn, web.Date(ctx, lastBeat), web.Time(ctx, lastBeat))
 }
 
 var _ = templruntime.GeneratedTemplate
