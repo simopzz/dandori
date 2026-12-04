@@ -7,16 +7,24 @@ import (
 
 // Today's Messages.
 var (
-	msgToday          = web.Message{En: "Today", It: "Oggi"}
-	msgTodayTitle     = web.Message{En: "Today · Dandori", It: "Oggi · Dandori"}
-	msgNowAt          = web.Message{En: "Now: %s at %s", It: "Ora: %s alle %s"}
-	msgNextAt         = web.Message{En: "Next: %s at %s", It: "A seguire: %s alle %s"}
-	msgNextTomorrowAt = web.Message{En: "Next: %s tomorrow at %s", It: "A seguire: %s domani alle %s"}
-	msgLaterToday     = web.Message{En: "Later today", It: "Più tardi oggi"}
-	msgNoPlan         = web.Message{
-		En: "Your Plan shows here once Dandori plans what you eat. To plan it, it needs to know your kitchen, your Recipes and your Targets.",
-		It: "Il tuo Piano compare qui quando Dandori pianifica cosa mangi. Per pianificarlo, deve conoscere la tua cucina, le tue Ricette e i tuoi Obiettivi.",
-	}
+	msgToday             = web.Message{En: "Today", It: "Oggi"}
+	msgTodayTitle        = web.Message{En: "Today · Dandori", It: "Oggi · Dandori"}
+	msgNoPlanYet         = web.Message{En: "No Plan yet", It: "Ancora nessun Piano"}
+	msgOpenSteps         = web.Message{En: "Open the steps", It: "Apri i passaggi"}
+	msgWentOtherwise     = web.Message{En: "It went otherwise…", It: "È andata diversamente…"}
+	msgNowPreparing      = web.Message{En: "Now · preparing for %s", It: "Ora · in preparazione per %s"}
+	msgNowSlot           = web.Message{En: "Now · %s", It: "Ora · %s"}
+	msgNextPrepIn        = web.Message{En: "Next · Prep Session · in %s", It: "A seguire · Sessione di preparazione · tra %s"}
+	msgNextIn            = web.Message{En: "Next · %s · in %s", It: "A seguire · %s · tra %s"}
+	msgNextTomorrow      = web.Message{En: "Next · %s · tomorrow", It: "A seguire · %s · domani"}
+	msgNextThawIn        = web.Message{En: "Next · in %s", It: "A seguire · tra %s"}
+	msgMinutes           = web.Message{En: "%d min", It: "%d min"}
+	msgHours             = web.Message{En: "%d h", It: "%d h"}
+	msgHoursMinutes      = web.Message{En: "%d h %d min", It: "%d h %d min"}
+	msgPrepFor           = web.Message{En: "For %s at %s · %d min", It: "Per %s alle %s · %d min"}
+	msgThaw              = web.Message{En: "Out of the freezer tonight", It: "Dal congelatore stasera"}
+	msgThawFor           = web.Message{En: "%s, for %s tomorrow", It: "%s, per %s di domani"}
+	msgAssumed           = web.Message{En: "assumed", It: "presunto"}
 	msgCountKitchen      = web.Message{En: "Count your kitchen", It: "Conta la tua cucina"}
 	msgAddRecipes        = web.Message{En: "Add Recipes", It: "Aggiungi Ricette"}
 	msgSetTargets        = web.Message{En: "Set your Targets", It: "Imposta i tuoi Obiettivi"}
@@ -28,15 +36,13 @@ var (
 	msgPutAway           = web.Message{En: "Put the Delivery away", It: "Metti via la spesa"}
 	msgDeliveryToday     = web.Message{En: "Delivery today, %s to %s", It: "Consegna oggi, dalle %s alle %s"}
 	msgNotOrderedYet     = web.Message{En: "not marked ordered yet", It: "non ancora segnata come ordinata"}
-	msgThawTonight       = web.Message{En: "Out of the freezer tonight", It: "Dal congelatore stasera"}
-	msgForTomorrow       = web.Message{En: "for %s tomorrow", It: "per %s di domani"}
 	msgCookedThen        = web.Message{En: "cooked then", It: "cucinata al momento"}
 	msgSetOut            = web.Message{En: "set out %s %s", It: "tira fuori %s di %s"}
+	msgSetOutIt          = web.Message{En: "set out %s", It: "tira fuori %s"}
 	msgFromEarlier       = web.Message{En: "from %s, %s", It: "da %s, %s"}
 	msgInTheKitchen      = web.Message{En: "already in the kitchen", It: "già in cucina"}
 	msgNotInTheKitchen   = web.Message{En: "not in the kitchen", It: "non in cucina"}
 	msgStartAt           = web.Message{En: "start at %s", It: "inizia alle %s"}
-	msgStartPreparing    = web.Message{En: "Start preparing %s for %s", It: "Inizia a preparare %s per %s"}
 	msgRecipeSteps       = web.Message{En: "The Recipe's steps", It: "I passaggi della Ricetta"}
 	msgSinceYouLooked    = web.Message{En: "Since you last looked", It: "Da quando hai guardato"}
 	msgPreparedPortions  = web.Message{En: "%s prepared", It: "%s: preparazione"}
@@ -64,14 +70,14 @@ var (
 )
 
 // offers are what Today says of each OpenCycleOffer about opening a Cycle, where it links
-// and the icon leading it, its page's.
+// and the icon leading it, its page's, and the action it names as a button.
 var offers = map[OpenCycleOffer]struct {
-	text       web.Message
-	href, icon string
+	text, action web.Message
+	href, icon   string
 }{
-	OpenFirst:    {msgOpenCycle, "/plan/open", "calendar"},
-	OpenUpcoming: {msgOpenUpcoming, "/plan/open", "calendar"},
-	TargetsFirst: {msgNeedsTargets, "/profile#targets", "user"},
+	OpenFirst:    {msgOpenCycle, msgOpenCycle, "/plan/open", "calendar"},
+	OpenUpcoming: {msgOpenUpcoming, msgOpenUpcoming, "/plan/open", "calendar"},
+	TargetsFirst: {msgNeedsTargets, msgSetTargets, "/profile#targets", "user"},
 }
 
 // planningStatusMessages are what Today says of how planning stands for a Cycle still to

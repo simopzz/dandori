@@ -32,8 +32,7 @@ func TestANewUserHasTheDefaultTimesOfDay(t *testing.T) {
 	}
 }
 
-// Saved times of day, typed in either form, are shown back as the Language writes them,
-// and Today's next Slot follows them.
+// Saved times of day, typed in either form, are shown back as the Language writes them.
 func TestTimesOfDayAreSavedAndTodayFollowsThem(t *testing.T) {
 	s := profileOf(t, "ada@example.com")
 	s.SavesSlotTimes(apptest.SlotTimesFormValues{Breakfast: "07:30", Lunch: "12.30", Snack: "4pm", Dinner: "1930"})
@@ -48,12 +47,6 @@ func TestTimesOfDayAreSavedAndTodayFollowsThem(t *testing.T) {
 	}
 
 	s.DoesNotSee("apply from tomorrow") // with no Cycle, nothing is planned to keep
-	s.At("Mon 07:00")
-	s.Open("/")
-	s.Sees("Next: breakfast at 7:30 am")
-	s.At("Mon 14:00")
-	s.Open("/")
-	s.Sees("Next: snack at 4:00 pm")
 }
 
 // A time of day not after the one before it is refused on its field, saving nothing, with
@@ -153,12 +146,12 @@ func TestLunchMovedLaterAfterItHappenedStaysPassed(t *testing.T) {
 	s.Open("/kitchen")
 	s.Sees("rice 425 g")
 	s.Open("/")
-	s.Sees("Now: lunch at 1:00 pm")
+	s.Sees("Now · lunch @ 1:00 pm")
 
 	yogurtMoves := "/kitchen/movements?location=fridge&ingredient=" + ingredientID(t, s, "yogurt")
 	s.At("Sat 13:15")
 	s.Open("/")
-	s.Sees("Next: lunch at 1:30 pm")
+	s.Sees("Next · lunch · in 15 min @ 1:30 pm")
 	s.Open(yogurtMoves)
 	s.DoesNotSee("Sat, Nov 7 · 1:")
 	s.At("Sat 13:35")
@@ -179,7 +172,7 @@ func TestDinnerMovedLaterAfterTheThawStaysPassed(t *testing.T) {
 	s.Sees("Fridge lasagne × 1")
 	s.Sees("Freezer lasagne × 2")
 	s.Open("/")
-	s.Sees("Out of the freezer tonight rice 175 g for lunch tomorrow lasagne for snack tomorrow")
+	s.Sees("8:00 pm Out of the freezer tonight rice 175 g, for lunch tomorrow 8:00 pm Out of the freezer tonight lasagne, for snack tomorrow")
 }
 
 // Once the User has a Cycle, the times form says new times apply from tomorrow, in

@@ -18,11 +18,12 @@ func TestTodayShowsEachSlotsPortionAndWhereItComesFrom(t *testing.T) {
 
 	s.At("Fri 07:00")
 	s.Open("/")
-	s.Sees("Next: breakfast at 8:00 am yogurt Breakfast 8:00 am set out 150 g yogurt")
-	s.Sees("Later today Rice bowl Lunch 1:00 pm cooked then start at 12:35 pm")
-	s.Sees("lasagne Snack 5:00 pm already in the kitchen")
-	s.Sees("Rice bowl Dinner 8:00 pm from lunch, in the fridge")
-	s.DoesNotSee("Start preparing")
+	s.Sees("Next · breakfast · in 1 h @ 8:00 am yogurt set out 150 g")
+	s.Sees("8:00 am Breakfast yogurt · set out 150 g")
+	s.Sees("1:00 pm Lunch Rice bowl · cooked then · start at 12:35 pm")
+	s.Sees("5:00 pm Snack lasagne · already in the kitchen")
+	s.Sees("8:00 pm Dinner Rice bowl · from lunch, in the fridge")
+	s.DoesNotSee("preparing")
 }
 
 // Opened, a Prep Session of a Recipe lists its Ingredients scaled to it, each with where
@@ -57,13 +58,13 @@ func TestATodaySlotCookingForLaterSaysWhenToStart(t *testing.T) {
 
 	s.At("Fri 19:40")
 	s.Open("/")
-	s.Sees("Start preparing Rice bowl for dinner")
-	s.Sees("yogurt Dinner 8:00 pm set out 150 g yogurt start at 7:35 pm Rice bowl rice 200 g in the pantry")
+	s.Sees("Now · preparing for dinner @ 8:00 pm Rice bowl For dinner at 8:00 pm · 25 min Open the steps")
+	s.Sees("8:00 pm Dinner yogurt · set out 150 g · start at 7:35 pm Rice bowl rice 200 g in the pantry")
 }
 
-// From a Prep Session's start time until its Slot's, a line at the top of Today says to
-// start preparing it, also while another Slot is now: with breakfast at 12:20, lunch's
-// Rice bowl starts at 12:35 while breakfast is now.
+// From a Prep Session's start time until its Slot's, Today sets its Slot's time large,
+// being prepared, also while another Slot is now: with breakfast at 12:20, lunch's Rice
+// bowl starts at 12:35 while breakfast is now.
 func TestTodaySaysToStartPreparingFromTheStartTimeToTheSlots(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	s.Open("/profile")
@@ -72,13 +73,15 @@ func TestTodaySaysToStartPreparingFromTheStartTimeToTheSlots(t *testing.T) {
 
 	s.At("Fri 12:34")
 	s.Open("/")
-	s.DoesNotSee("Start preparing")
+	s.Sees("Now · breakfast @ 12:20 pm yogurt")
+	s.DoesNotSee("preparing")
 	s.At("Fri 12:35")
 	s.Open("/")
-	s.Sees("Start preparing Rice bowl for lunch Now: breakfast at 12:20 pm yogurt Breakfast 12:20 pm set out 150 g yogurt")
+	s.Sees("Now · preparing for lunch @ 1:00 pm Rice bowl For lunch at 1:00 pm · 25 min")
+	s.Sees("12:20 pm Breakfast yogurt · set out 150 g")
 	s.At("Fri 13:00")
 	s.Open("/")
-	s.DoesNotSee("Start preparing")
+	s.DoesNotSee("preparing")
 }
 
 // A Slot whose Portion the kitchen no longer holds says so: the lasagne counted away
@@ -90,13 +93,13 @@ func TestATodaySlotWhosePortionWasCountedAwayIsNotInTheKitchen(t *testing.T) {
 	s.CountsPortions(countLasagne, "0", "")
 	s.At("Fri 07:00")
 	s.Open("/")
-	s.Sees("lasagne Snack 5:00 pm not in the kitchen")
+	s.Sees("5:00 pm Snack lasagne · not in the kitchen")
 	s.DoesNotSee("already in the kitchen")
 }
 
-// Today's main path in a browser: the line to start preparing the lunch, and its Slot, a
-// click away among the later ones, opening to its Ingredients and where each is taken
-// from, with a link to the Recipe.
+// Today's main path in a browser: the lunch being prepared, set large with the way to its
+// Recipe's steps, and its Slot on the board, opening to its Ingredients and where each is
+// taken from, with a link to the Recipe.
 func TestBrowserOpensTodaysPrepSession(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesFriday(t, s)
@@ -104,7 +107,7 @@ func TestBrowserOpensTodaysPrepSession(t *testing.T) {
 	b := s.Browser(t)
 	b.SignIn(t, "ada@example.com")
 	b.Open(t, "/")
-	b.SeesInTurn(t, "Start preparing Rice bowl for lunch", "Next: lunch at 1:00 pm", "Rice bowl", "cooked then", "start at 12:35 pm")
+	b.SeesInTurn(t, "NOW · PREPARING FOR LUNCH", "1:00 pm", "Rice bowl", "Open the steps", "Lunch", "Rice bowl · cooked then · start at 12:35 pm")
 
 	expect := playwright.NewPlaywrightAssertions()
 	pantry := b.GetByText("in the pantry")
