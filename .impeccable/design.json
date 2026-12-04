@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-03T22:44:22+00:00",
+  "generatedAt": "2026-12-04T17:29:42+00:00",
   "title": "Design System: Dandori",
   "extensions": {
     "colorMeta": {
@@ -356,6 +356,10 @@
       "mono": {
         "displayName": "Mono",
         "purpose": "Code and verbatim data."
+      },
+      "eyebrow": {
+        "displayName": "Eyebrow",
+        "purpose": "The capitals over a page's title; on a phone, the dateline in the top bar."
       }
     },
     "shadows": [],
@@ -384,6 +388,16 @@
         "name": "busy-delay",
         "value": "300ms",
         "purpose": "A request shows as busy (bar, button stripes) only after this."
+      },
+      {
+        "name": "busy-march",
+        "value": "0.6s linear infinite",
+        "purpose": "The busy bar's ink blocks marching right."
+      },
+      {
+        "name": "busy-run",
+        "value": "0.4s linear infinite",
+        "purpose": "A busy primary button's stripes."
       },
       {
         "name": "notice-time",
@@ -513,7 +527,7 @@
   ],
   "narrative": {
     "northStar": "The Grid Specimen",
-    "overview": "A day and a Cycle are grids of time, so the interface shows its grid. Every page sits on a white ground ruled with faint hairlines one cell apart (1.5rem on a phone, 2.5rem from 900px), and everything big lines up with it: the rail is five desktop cells wide, the column twenty, and the page starts one cell after the rail. Ink sets the type and draws 2px rules, and anything current (the tab, a chosen segment, a primary button) is reversed into an ink block. The content sits on the grid as a departures board does: a heading on a heavy rule, then hairline-separated rows straight under it.\n\nThe world uses very little colour, and each colour means one thing. One signal orange marks next and now. One red marks VOID. Each Slot has its own colour, the same on every page. Everything else is ink and white. State is printed as a word in a square (a Stamp), not shown by hue. A soft miss on a Target is hatched, because it is something to weigh, not an alarm.\n\nThe density is that of an operating tool. One grotesque runs at a real scale with tabular numerals throughout. Corners are square. Depth comes from rules and reversal, never from shadow. The world refuses the meal-planner default of a week of rounded cards.",
+    "overview": "A day and a Cycle are grids of time, so the interface shows its grid. Every page sits on white, ruled with faint hairlines one cell apart, and big things line up with those cells. Ink sets the type and draws the rules. Whatever is current is reversed into an ink block. Content reads like a departures board: a heading on a heavy rule, then hairline rows straight under it.\n\nColour is scarce and each colour means one thing: orange for next/now, red for VOID, and one colour per Slot. Everything else is ink and white. State is printed as a word in a square (a Stamp), not carried by hue. The density is that of an operating tool, with one grotesque, tabular numerals, square corners and no shadows. The world refuses the meal-planner default of a week of rounded cards.",
     "keyCharacteristics": [
       "A visible construction grid behind every page; big things land on its cells.",
       "Ink on white: 2px rules under headings and round boxes, 1px hairlines between rows.",
@@ -525,49 +539,46 @@
     "rules": [
       {
         "name": "The Next/Now Rule",
-        "body": "Orange marks next and now, and nothing else: the next time on Today and the now line. Never use it for a button, a selection, a heading or a link. A selected day is outlined in ink.",
+        "body": "Orange marks next and now, and nothing else. A selected day is outlined in ink.",
         "section": "colors"
       },
       {
         "name": "The VOID Rule",
-        "body": "Red means VOID: a failure, a broken hard rule or a refused field. Never use it for a destructive action. A Delete button is ink with a double underline, and what protects it is the step that asks first.",
+        "body": "Red means VOID: a failure, a broken hard rule or a refused field. A Delete button is ink with a double underline, and the step that asks first is what protects it.",
         "section": "colors"
       },
       {
         "name": "The Slot Ownership Rule",
-        "body": "The Slot colours belong to the Slots: a Slot key, a block on a day's strip, a Plan's row key. They are never decoration, and they never stand without the Slot's name.",
+        "body": "The Slot colours belong to the Slots, and a Slot's name always goes with its colour, shown or `sr-only`.",
         "section": "colors"
       },
       {
         "name": "The Hatched Miss Rule",
-        "body": "A soft miss on a Target is a hatched cell (1px grey lines at 135°, 6px apart) and is never red. A Portion eaten back to back is hatched at 45°, 4px apart.",
+        "body": "A soft miss on a Target is a hatched cell (1px grey lines at 135°, 6px apart), never red. A Portion eaten back to back is hatched at 45°, 4px apart.",
         "section": "colors"
       },
       {
         "name": "The Floor Rule",
-        "body": "Nothing a User reads to act on is set under 0.875rem. Only capitals at 0.75rem bold go below it.",
+        "body": "Nothing a User reads to act on is set under 0.875rem. Only 0.75rem capitals go below it: a Stamp and the eyebrow.",
         "section": "typography"
       },
       {
         "name": "The Tracking Rule",
-        "body": "Letter-spacing opens only the small capitals (+0.08em) and tightens only the titles (`h1` -0.03em, `h2` and a Section's heading -0.015em). Everything else is tracked at normal.",
+        "body": "Letter-spacing opens only the small capitals (+0.08em) and tightens only the titles (the display -0.04em, `h1` -0.03em, `h2` and a Section's heading -0.015em).",
         "section": "typography"
       },
       {
         "name": "The Flat Ground Rule",
-        "body": "Rules, reversal and the veil carry all depth. A drop shadow never does.",
+        "body": "Rules, reversal and the veil carry all depth. A drop shadow never does. An open edit row lifts by being boxed in a 2px ink rule on white. A refused field thickens its red box with a 1px inset line. Overlays stack by z-order and the top layer, each a flat block with a 2px ink edge or an ink fill.",
         "section": "elevation"
       }
     ],
     "dos": [
-      "**Do** let the grid, rules and hairlines separate things: a 2px ink rule under a heading, 1px hairlines between rows, all straight on the ground.",
-      "**Do** line big things up with the grid cell (1.5rem on a phone, 2.5rem from 900px).",
+      "**Do** let the grid, rules and hairlines separate things, all straight on the ground.",
+      "**Do** line big things up with the grid cell.",
       "**Do** reverse the current thing (tab, chosen segment, primary button) into an ink block.",
-      "**Do** keep orange for next/now, red for VOID, and the Slot colours for the Slots.",
       "**Do** print a state as a Stamp, its word in the User's Language.",
-      "**Do** hatch a soft Target miss.",
       "**Do** give each form one primary ink button. Every other action is underlined text.",
-      "**Do** set numerals tabular and keep anything a User acts on at 0.875rem or larger.",
       "**Do** write every colour as a token in the `:root` block of `app.css`."
     ],
     "donts": [
