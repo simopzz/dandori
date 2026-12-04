@@ -470,6 +470,12 @@ code { font-family: var(--font-mono); font-size: var(--text-sm); }
 
 .section { margin: 0 0 round(up, var(--space-6), var(--grid)); }
 
+/* After what a page says before its first Section, in its header or out of it, a heading
+   keeps its air above it. */
+.page-header:has(> :not(.eyebrow, h1)) { padding-bottom: round(up, var(--space-6), var(--grid)); }
+
+:not(.page-header, .section) + .section { margin-top: round(up, var(--space-6), var(--grid)); }
+
 .section-heading {
   display: flex;
   align-items: baseline;
