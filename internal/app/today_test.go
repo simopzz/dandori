@@ -18,27 +18,40 @@ func TestTodayShowsTheSlotNowOrNext(t *testing.T) {
 	s.At("Fri 07:00")
 	s.Open("/")
 	s.Sees("Friday, November 6")
-	s.Sees("8:00 am Next · breakfast · in 1 h yogurt")
+	s.Sees("Next · breakfast · in 1 h @ 8:00 am yogurt")
 
 	s.At("Fri 08:00")
 	s.Open("/")
-	s.Sees("8:00 am Now · breakfast yogurt")
+	s.Sees("Now · breakfast @ 8:00 am yogurt")
 	s.Sees("1:00 pm Lunch Rice bowl")
 	s.Sees("5:00 pm Snack lasagne")
 	s.Sees("8:00 pm Dinner Rice bowl")
 
 	s.At("Fri 13:30")
 	s.Open("/")
-	s.Sees("1:00 pm Now · lunch Rice bowl")
+	s.Sees("Now · lunch @ 1:00 pm Rice bowl")
 	s.Sees("8:00 am Breakfast yogurt · set out 150 g assumed")
 
 	s.At("Fri 21:00")
 	s.Open("/")
-	s.Sees("8:00 pm Now · dinner Rice bowl")
+	s.Sees("Now · dinner @ 8:00 pm Rice bowl")
 
 	s.At("Fri 21:01")
 	s.Open("/")
-	s.Sees("8:00 am Next · breakfast · tomorrow")
+	s.Sees("Next · breakfast · tomorrow @ 8:00 am")
+}
+
+// A Plan that starts tomorrow is a Plan: the day before, Today shows its Slots and what
+// to do next, not that there is no Plan yet.
+func TestTodayBeforeThePlanStartsShowsTheDay(t *testing.T) {
+	s := plannerWithKitchen(t, "ada@example.com")
+	approvesFriday(t, s)
+
+	s.At("Wed 10:00")
+	s.Open("/")
+	s.DoesNotSee("No Plan yet")
+	s.Sees("Next · lunch · in 3 h @ 1:00 pm")
+	s.Sees("Order the next Delivery")
 }
 
 // Opened through a whole day, Today moves from each Slot to the next: each is now for an
@@ -50,15 +63,15 @@ func TestTodayThroughADay(t *testing.T) {
 	approvesFriday(t, s)
 
 	for _, step := range []struct{ at, sees string }{
-		{"Fri 09:00", "8:00 am Now · breakfast"},
-		{"Fri 09:01", "12:35 pm Next · Prep Session · in 3 h 34 min Rice bowl For lunch at 1:00 pm · 25 min"},
-		{"Fri 12:35", "1:00 pm Now · preparing for lunch Rice bowl"},
-		{"Fri 13:00", "1:00 pm Now · lunch Rice bowl"},
-		{"Fri 14:01", "5:00 pm Next · snack · in 2 h 59 min lasagne"},
-		{"Fri 17:30", "5:00 pm Now · snack"},
-		{"Fri 18:30", "8:00 pm Next · dinner · in 1 h 30 min"},
-		{"Fri 20:00", "8:00 pm Now · dinner"},
-		{"Fri 23:59", "8:00 am Next · breakfast · tomorrow"},
+		{"Fri 09:00", "Now · breakfast @ 8:00 am"},
+		{"Fri 09:01", "Next · Prep Session · in 3 h 34 min @ 12:35 pm Rice bowl For lunch at 1:00 pm · 25 min"},
+		{"Fri 12:35", "Now · preparing for lunch @ 1:00 pm Rice bowl"},
+		{"Fri 13:00", "Now · lunch @ 1:00 pm Rice bowl"},
+		{"Fri 14:01", "Next · snack · in 2 h 59 min @ 5:00 pm lasagne"},
+		{"Fri 17:30", "Now · snack @ 5:00 pm"},
+		{"Fri 18:30", "Next · dinner · in 1 h 30 min @ 8:00 pm"},
+		{"Fri 20:00", "Now · dinner @ 8:00 pm"},
+		{"Fri 23:59", "Next · breakfast · tomorrow @ 8:00 am"},
 	} {
 		s.At(step.at)
 		s.Open("/")
@@ -75,16 +88,16 @@ func TestTodayFollowsTheProfilesTimesOfDay(t *testing.T) {
 
 	s.At("Fri 08:00")
 	s.Open("/")
-	s.Sees("7:30 am Now · breakfast")
+	s.Sees("Now · breakfast @ 7:30 am")
 	s.Sees("4:00 pm Snack lasagne")
 
 	s.At("Fri 13:30")
 	s.Open("/")
-	s.Sees("12:30 pm Now · lunch")
+	s.Sees("Now · lunch @ 12:30 pm")
 
 	s.At("Fri 21:00")
 	s.Open("/")
-	s.Sees("7:30 am Next · breakfast · tomorrow")
+	s.Sees("Next · breakfast · tomorrow @ 7:30 am")
 }
 
 // Today speaks the User's Language.

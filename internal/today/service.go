@@ -44,6 +44,9 @@ type DayView struct {
 	// PassedSlots are the day's Slots before Slots.First, as it filled them.
 	FilledSlots []planning.FilledSlot
 	PassedSlots []planning.FilledSlot
+	// HasPlan is whether the current or upcoming Cycle has a Plan, or one fills any of
+	// the Slots Today shows or thaws anything tonight.
+	HasPlan bool
 	// LastBeat is when the scheduler last brought the kitchen up to now; EverBeaten is
 	// false until it first has.
 	LastBeat   time.Time
@@ -239,6 +242,7 @@ func (s *Service) DayViewAt(ctx context.Context, now time.Time) (DayView, error)
 		return DayView{}, err
 	}
 	d.PassedSlots, d.FilledSlots, d.Thaws = filled[:len(passed)], filled[len(passed):], thaws
+	d.HasPlan = len(thaws) > 0 || slices.ContainsFunc(filled, func(f planning.FilledSlot) bool { return f.PortionName != "" || len(f.PrepSessions) > 0 })
 	for _, c := range []*domain.Cycle{current, upcoming} {
 		if c == nil {
 			continue
@@ -247,6 +251,7 @@ func (s *Service) DayViewAt(ctx context.Context, now time.Time) (DayView, error)
 		if err != nil {
 			return DayView{}, err
 		}
+		d.HasPlan = d.HasPlan || st == planning.Planned
 		switch {
 		case st != planning.Planned:
 			d.PlanningReminders = append(d.PlanningReminders, PlanningReminder{CycleID: c.ID, Upcoming: c == upcoming, PlanningStatus: st})

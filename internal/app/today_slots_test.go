@@ -18,7 +18,7 @@ func TestTodayShowsEachSlotsPortionAndWhereItComesFrom(t *testing.T) {
 
 	s.At("Fri 07:00")
 	s.Open("/")
-	s.Sees("8:00 am Next · breakfast · in 1 h yogurt set out 150 g")
+	s.Sees("Next · breakfast · in 1 h @ 8:00 am yogurt set out 150 g")
 	s.Sees("8:00 am Breakfast yogurt · set out 150 g")
 	s.Sees("1:00 pm Lunch Rice bowl · cooked then · start at 12:35 pm")
 	s.Sees("5:00 pm Snack lasagne · already in the kitchen")
@@ -58,7 +58,7 @@ func TestATodaySlotCookingForLaterSaysWhenToStart(t *testing.T) {
 
 	s.At("Fri 19:40")
 	s.Open("/")
-	s.Sees("8:00 pm Now · preparing for dinner Rice bowl For dinner at 8:00 pm · 25 min Open the steps")
+	s.Sees("Now · preparing for dinner @ 8:00 pm Rice bowl For dinner at 8:00 pm · 25 min Open the steps")
 	s.Sees("8:00 pm Dinner yogurt · set out 150 g · start at 7:35 pm Rice bowl rice 200 g in the pantry")
 }
 
@@ -73,11 +73,11 @@ func TestTodaySaysToStartPreparingFromTheStartTimeToTheSlots(t *testing.T) {
 
 	s.At("Fri 12:34")
 	s.Open("/")
-	s.Sees("12:20 pm Now · breakfast yogurt")
+	s.Sees("Now · breakfast @ 12:20 pm yogurt")
 	s.DoesNotSee("preparing")
 	s.At("Fri 12:35")
 	s.Open("/")
-	s.Sees("1:00 pm Now · preparing for lunch Rice bowl For lunch at 1:00 pm · 25 min")
+	s.Sees("Now · preparing for lunch @ 1:00 pm Rice bowl For lunch at 1:00 pm · 25 min")
 	s.Sees("12:20 pm Breakfast yogurt · set out 150 g")
 	s.At("Fri 13:00")
 	s.Open("/")
@@ -107,7 +107,7 @@ func TestBrowserOpensTodaysPrepSession(t *testing.T) {
 	b := s.Browser(t)
 	b.SignIn(t, "ada@example.com")
 	b.Open(t, "/")
-	b.SeesInTurn(t, "1:00 pm", "NOW · PREPARING FOR LUNCH", "Rice bowl", "Open the steps", "Lunch", "Rice bowl · cooked then · start at 12:35 pm")
+	b.SeesInTurn(t, "NOW · PREPARING FOR LUNCH", "1:00 pm", "Rice bowl", "Open the steps", "Lunch", "Rice bowl · cooked then · start at 12:35 pm")
 
 	expect := playwright.NewPlaywrightAssertions()
 	pantry := b.GetByText("in the pantry")

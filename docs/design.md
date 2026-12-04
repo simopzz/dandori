@@ -331,9 +331,11 @@ on a phone, where the heads are hidden and the note's placeholder, "Model
 label naming it for a screen reader at every width; the Recipe form (`ingredient-grid`, `ingredient-row`, `ingredient-details`, `draft-steps`), and the
 Run `trace` panel, and `cycle-switcher`, which keeps the current and upcoming
 Cycle links compact on a page and stacks them into full-width touch targets on
-a phone. Today adds three, its own: the `hero`, the next time monumental in
-orange (`hero-time`, the one display use, its "am" or "pm" small after it),
-what it is and when in small orange capitals (`hero-when`), its title, details
+a phone. Today adds four, its own: the `no-plan` heading, what is missing
+while the User has no Plan, large over its next step; the `hero`, the next time monumental in
+orange (`hero-time`, the one display use, an "@" before it as tall as it, so it doesn't
+read as the time now; the line shrinks to fit a column narrower than it, its "am" or "pm" small after it), under what it is and when in
+orange capitals (`hero-when`); then its title, details
 and actions; the `strip`, the day's 24 hours as a ruled bar holding a block per
 Slot a Portion fills in the Slot's colour, a Prep Session in ink from its
 start, tonight's thaws on a thin lane under it at dinner, the orange now line

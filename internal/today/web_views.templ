@@ -17,13 +17,13 @@ import (
 // page is Today at `now`: the time of what is next, or now, set large, what it is and the
 // way to its Recipe's steps; the day's strip; the day's Slots and tonight's thaws as a
 // board; a Delivery due that day, where a Delivery's lines go, what Dandori assumed since
-// the User last looked, what to do next about planning, and how up to date it is. With
-// nothing planned that day, what planning needs leads instead.
+// the User last looked, what to do next about planning, and how up to date it is. With no
+// Plan, what planning needs leads instead.
 templ page(now time.Time, d DayView) {
 	@web.Layout(web.T(ctx, msgTodayTitle), web.TodayTab) {
 		@web.PageHeaderUnseen("今日", web.T(ctx, msgToday), now)
-		if planned(d) {
-			@hero(now, nextOf(now, d))
+		if d.HasPlan {
+			@hero(now, heroItemOf(now, d))
 			@strip(now, d)
 			@board(now, d)
 		} else {
@@ -41,28 +41,17 @@ templ page(now time.Time, d DayView) {
 		if d.DeliveryPutAway != nil || len(d.AssumedMovements.Days) > 0 {
 			@kitchen.StockItemSheets()
 		}
-		if planned(d) {
+		if d.HasPlan {
 			@reminders(d)
 		}
 		@kitchen.LastBeat(now, d.LastBeat, d.EverBeaten)
 	}
 }
 
-// planned is whether a Plan fills any of the Slots Today shows, or thaws
-// anything tonight.
-func planned(d DayView) bool {
-	for _, f := range slices.Concat(d.PassedSlots, d.FilledSlots) {
-		if f.PortionName != "" || len(f.PrepSessions) > 0 {
-			return true
-		}
-	}
-	return len(d.Thaws) > 0
-}
-
-// noPlan leads Today while nothing is planned that day: what is missing, large, then the
-// next step as its one button (opening a Cycle, or setting the Targets planning needs
-// first), how planning a Cycle stands, and each thing planning needs, a link named for
-// what the User does there.
+// noPlan leads Today while the User has no Plan: what is missing, large, then the next
+// step as its one button (opening a Cycle, or setting the Targets planning needs first),
+// how planning a Cycle stands, and each thing planning needs, a link named for what the
+// User does there.
 templ noPlan(d DayView) {
 	<section class="section">
 		<h2 class="no-plan">{ web.T(ctx, msgNoPlanYet) }</h2>
@@ -89,11 +78,11 @@ templ noPlan(d DayView) {
 	}
 }
 
-// next is what Today sets large: the time `at` of a Slot's, `slot`, or of the start of
-// its Prep Session of a Recipe, `prep`, unless nil; `now` when the Slot is now or the
+// heroItem is what Today sets large: the time `at` of a Slot's, `slot`, or of the start
+// of its Prep Session of a Recipe, `prep`, unless nil; `now` when the Slot is now or the
 // Prep Session is being prepared, and then `at` is the Slot's. With `thaws`, it is
 // tonight's thaws instead, at dinner, while nothing the Plan fills comes first.
-type next struct {
+type heroItem struct {
 	at, slotAt time.Time
 	now        bool
 	slot       planning.FilledSlot
@@ -101,29 +90,26 @@ type next struct {
 	thaws      []domain.Thaw
 }
 
-// nextOf is what Today sets large at `now`: a Prep Session being prepared, then the Slot
-// now, then whichever comes first of the next Slot the Plan fills and the start of a Prep
-// Session of a Recipe for one of the day's Slots. With none filled, it is the Slot next.
-func nextOf(now time.Time, d DayView) next {
+// heroItemOf is what Today sets large at `now`: a Prep Session being prepared, then the
+// Slot now, while a Portion fills it, then whichever comes first of the next Slot one
+// fills, tonight's thaws and the start of a Prep Session of a Recipe for one of the day's
+// Slots. With none filled, it is tonight's thaws, or else the Slot now or next.
+func heroItemOf(now time.Time, d DayView) heroItem {
 	for _, f := range d.FilledSlots {
 		for _, ps := range recipePrepSessions(f.PrepSessions) {
 			if ps.Preparing(now, d.SlotTimes) {
 				at := f.Slot.At(d.SlotTimes)
-				return next{at: at, slotAt: at, now: true, slot: f, prep: &ps}
+				return heroItem{at: at, slotAt: at, now: true, slot: f, prep: &ps}
 			}
 		}
 	}
-	first := d.FilledSlots[0]
-	if !d.Slots.FirstHasStarted {
-		if i := slices.IndexFunc(d.FilledSlots, func(f planning.FilledSlot) bool { return f.PortionName != "" }); i >= 0 {
-			first = d.FilledSlots[i]
-		}
-	}
+	i := max(0, slices.IndexFunc(d.FilledSlots, func(f planning.FilledSlot) bool { return f.PortionName != "" }))
+	first := d.FilledSlots[i]
 	at := first.Slot.At(d.SlotTimes)
-	n := next{at: at, slotAt: at, now: d.Slots.FirstHasStarted, slot: first}
-	if len(d.Thaws) > 0 && first.PortionName == "" && len(first.PrepSessions) == 0 {
-		if thawAt := domain.ThawSlot(d.Thaws[0].Slot().On).At(d.SlotTimes); thawAt.After(now) {
-			n = next{at: thawAt, slotAt: thawAt, thaws: d.Thaws}
+	n := heroItem{at: at, slotAt: at, now: i == 0 && d.Slots.FirstHasStarted, slot: first}
+	if len(d.Thaws) > 0 {
+		if thawAt := domain.ThawSlot(d.Thaws[0].Slot().On).At(d.SlotTimes); thawAt.After(now) && (thawAt.Before(at) || first.PortionName == "" && len(first.PrepSessions) == 0) {
+			n = heroItem{at: thawAt, slotAt: thawAt, thaws: d.Thaws}
 		}
 	}
 	if n.now {
@@ -132,24 +118,25 @@ func nextOf(now time.Time, d DayView) next {
 	for _, f := range d.FilledSlots {
 		for _, ps := range recipePrepSessions(f.PrepSessions) {
 			if start, _ := ps.Start(d.SlotTimes); start.After(now) && start.Before(n.at) {
-				n = next{at: start, slotAt: f.Slot.At(d.SlotTimes), slot: f, prep: &ps}
+				n = heroItem{at: start, slotAt: f.Slot.At(d.SlotTimes), slot: f, prep: &ps}
 			}
 		}
 	}
 	return n
 }
 
-// hero is `n` set large: its time in orange, what it is and how soon, its title and
-// details, and its actions: the way to its Recipe's steps, when it has one, and saying it
-// went otherwise, shown but unavailable until Exceptions are logged.
-templ hero(now time.Time, n next) {
+// hero is `n` set large: what it is and how soon, then its time in orange after an "@",
+// so it doesn't read as the time now, its title and details, and its actions: the way to
+// its Recipe's steps, when it has one, and saying it went otherwise, shown but
+// unavailable until Exceptions are logged.
+templ hero(now time.Time, n heroItem) {
 	{{ clock, suffix, _ := strings.Cut(web.Time(ctx, n.at), " ") }}
 	<section class="hero">
-		<p class="hero-time"><time datetime={ n.at.Format("2006-01-02T15:04") }>{ clock }
+		<p class="hero-when">{ heroWhen(ctx, now, n) }</p>
+		<p class="hero-time"><span class="hero-at" aria-hidden="true">{ "@" }</span><time datetime={ n.at.Format("2006-01-02T15:04") }>{ clock }
 			if suffix != "" {
 				<span class="hero-suffix">{ " " + suffix }</span>
 			}</time></p>
-		<p class="hero-when">{ heroWhen(ctx, now, n) }</p>
 		<h2 class="hero-title">{ heroTitle(ctx, n) }</h2>
 		if details := heroDetails(ctx, n); details != "" {
 			<p class="hero-details">{ details }</p>
@@ -168,25 +155,25 @@ templ hero(now time.Time, n next) {
 }
 
 // heroWhen says what `n` is and when: now, in how long, or tomorrow.
-func heroWhen(ctx context.Context, now time.Time, n next) string {
+func heroWhen(ctx context.Context, now time.Time, n heroItem) string {
 	kind := web.T(ctx, web.SlotKindNames[n.slot.Slot.Kind])
 	switch {
 	case n.thaws != nil:
-		return web.Tf(ctx, msgNextThawIn, in(ctx, n.at.Sub(now)))
+		return web.Tf(ctx, msgNextThawIn, waitText(ctx, n.at.Sub(now)))
 	case n.now && n.prep != nil:
 		return web.Tf(ctx, msgNowPreparing, kind)
 	case n.now:
 		return web.Tf(ctx, msgNowSlot, kind)
 	case n.prep != nil:
-		return web.Tf(ctx, msgNextPrepIn, in(ctx, n.at.Sub(now)))
+		return web.Tf(ctx, msgNextPrepIn, waitText(ctx, n.at.Sub(now)))
 	case !sameDay(n.at, now):
 		return web.Tf(ctx, msgNextTomorrow, kind)
 	}
-	return web.Tf(ctx, msgNextIn, kind, in(ctx, n.at.Sub(now)))
+	return web.Tf(ctx, msgNextIn, kind, waitText(ctx, n.at.Sub(now)))
 }
 
-// in is `d`, a wait, in hours and minutes, rounded up to the minute.
-func in(ctx context.Context, d time.Duration) string {
+// waitText is `d`, a wait, in hours and minutes, rounded up to the minute.
+func waitText(ctx context.Context, d time.Duration) string {
 	minutes := int((d + time.Minute - 1) / time.Minute)
 	switch {
 	case minutes < 60:
@@ -206,7 +193,7 @@ func sameDay(a, b time.Time) bool {
 
 // heroTitle is what `n` is: its Prep Session's Recipe, the Portion filling its Slot, or
 // its Slot's kind when nothing does.
-func heroTitle(ctx context.Context, n next) string {
+func heroTitle(ctx context.Context, n heroItem) string {
 	switch {
 	case n.thaws != nil:
 		return web.T(ctx, msgThaw)
@@ -220,7 +207,7 @@ func heroTitle(ctx context.Context, n next) string {
 
 // heroDetails is what `n` is for: each thaw's, its Prep Session's Slot and how long it
 // takes, or where the Portion filling its Slot comes from.
-func heroDetails(ctx context.Context, n next) string {
+func heroDetails(ctx context.Context, n heroItem) string {
 	if n.thaws != nil {
 		var texts []string
 		for _, t := range n.thaws {
@@ -239,7 +226,7 @@ func heroDetails(ctx context.Context, n next) string {
 
 // heroRecipe is the Recipe whose steps `n` leads to: its Prep Session's, or the first
 // cooked at its Slot; nil when it has none.
-func heroRecipe(n next) *domain.Recipe {
+func heroRecipe(n heroItem) *domain.Recipe {
 	if n.prep != nil {
 		return n.prep.Recipe
 	}
@@ -409,10 +396,14 @@ templ stripBlock(now time.Time, class string, from, to time.Time) {
 	<span class={ "strip-block", class } style={ fmt.Sprintf("--from: %.3f; --to: %.3f", max(0, hoursInto(now, from)), min(24, hoursInto(now, to))) }></span>
 }
 
-// hoursInto is how many hours `at` is into the day of `now`.
+// hoursInto is how many hours `at` is into the day of `now` by the wall clock, as the
+// strip's hours are on a day the clocks change; negative for a day before, past 24 after.
 func hoursInto(now, at time.Time) float64 {
 	y, m, d := now.Date()
-	return at.Sub(time.Date(y, m, d, 0, 0, 0, 0, now.Location())).Hours()
+	ay, am, ad := at.Date()
+	days := time.Date(ay, am, ad, 0, 0, 0, 0, time.UTC).Sub(time.Date(y, m, d, 0, 0, 0, 0, time.UTC)).Hours()
+	h, minute, _ := at.Clock()
+	return days + float64(h) + float64(minute)/60
 }
 
 // board is the day's Slots, a row each, and tonight's thaws: those passed stamped
@@ -470,11 +461,11 @@ templ boardLine(at time.Time, class, title, meta string, passed, assumed bool) {
 // filling it and where it comes from, and when to start its Prep Sessions of a Recipe, if
 // it has one, opening to their Ingredients, each with where it is taken from, and a link
 // to each Recipe. A Slot with such a Prep Session and no Portion takes the Prep Session's
-// name. A `passed` one the Plan filled is stamped assumed, unless the kitchen didn't hold
-// its Portion.
+// name. A `passed` one is stamped assumed once the scheduler has recorded its
+// Portion eaten.
 templ slotRow(f planning.FilledSlot, times domain.SlotTimesByDay, passed bool) {
 	{{ at, kind := f.Slot.At(times), web.Capitalised(web.T(ctx, web.SlotKindNames[f.Slot.Kind])) }}
-	{{ assumed := passed && f.PortionName != "" && !f.NotInKitchen }}
+	{{ assumed := passed && f.PortionEaten }}
 	{{ cooked := recipePrepSessions(f.PrepSessions) }}
 	if len(cooked) > 0 {
 		{{ what, from := f.PortionName, portionSourceText(ctx, f) }}
@@ -482,7 +473,7 @@ templ slotRow(f planning.FilledSlot, times domain.SlotTimesByDay, passed bool) {
 			{{ what, from = cooked[0].Name(), "" }}
 		}
 		{{ start, _ := cooked[0].Start(times) }}
-		@web.FoldRow(boardLine(at, "slot-"+string(f.Slot.Kind), kind, joined(what, from, web.Tf(ctx, msgStartAt, web.Time(ctx, start))), passed, assumed)) {
+		@web.FoldRow(boardLine(at, "slot-"+string(f.Slot.Kind), kind, metaLine(what, from, web.Tf(ctx, msgStartAt, web.Time(ctx, start))), passed, assumed)) {
 			for _, ps := range cooked {
 				@web.RowsHead(ps.Name())
 				@web.IngredientRowsWith(ps.Ingredients(), takenFromLocations(ps.TakesFrom))
@@ -494,7 +485,7 @@ templ slotRow(f planning.FilledSlot, times domain.SlotTimesByDay, passed bool) {
 	} else {
 		@web.Row() {
 			if f.PortionName != "" {
-				@boardLine(at, "slot-"+string(f.Slot.Kind), kind, joined(f.PortionName, portionSourceText(ctx, f)), passed, assumed)
+				@boardLine(at, "slot-"+string(f.Slot.Kind), kind, metaLine(f.PortionName, portionSourceText(ctx, f)), passed, assumed)
 			} else {
 				@boardLine(at, "slot-none", kind, "", passed, false)
 			}
@@ -502,8 +493,8 @@ templ slotRow(f planning.FilledSlot, times domain.SlotTimesByDay, passed bool) {
 	}
 }
 
-// joined is `parts` that aren't "" in a line, apart by a dot.
-func joined(parts ...string) string {
+// metaLine is `parts` that aren't "" in a line, apart by a dot.
+func metaLine(parts ...string) string {
 	return strings.Join(slices.DeleteFunc(parts, func(p string) bool { return p == "" }), " · ")
 }
 

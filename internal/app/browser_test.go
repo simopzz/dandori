@@ -90,7 +90,7 @@ func TestBrowserTodayRendersOnAPhone(t *testing.T) {
 	}
 	b.SignIn(t, "ada@example.com")
 	b.Open(t, "/")
-	b.SeesInTurn(t, "1:00 pm", "NOW · PREPARING FOR LUNCH", "Rice bowl", "Open the steps", "Breakfast")
+	b.SeesInTurn(t, "NOW · PREPARING FOR LUNCH", "1:00 pm", "Rice bowl", "Open the steps", "Breakfast")
 
 	tabs, err := b.Locator(".shell").BoundingBox()
 	if err != nil {

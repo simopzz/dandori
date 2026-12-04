@@ -1367,37 +1367,44 @@ html:has(dialog:modal) { overflow: hidden; }
   .page-header-unseen { min-height: var(--grid); }
 }
 
-/* The next time, monumental in orange: the one display use, then what it is and when in
-   small orange capitals, what it is, its details and its actions. */
-.hero { margin: 0 0 var(--grid); }
+/* The next time, monumental in orange after an "@", the one display use, under what it is
+   and when in orange capitals; then what it is, its details and its actions. */
+.hero { margin: 0 0 var(--grid); container-type: inline-size; }
 
 .hero-time {
   margin: 0;
-  font: 800 var(--text-display)/0.8 var(--font-body);
+  /* Its widest, "@ 12:55 pm", is 3.54em: in a column narrower than that it shrinks to fit. */
+  font: 800 min(var(--text-display), 100cqi / 3.6)/0.8 var(--font-body);
   letter-spacing: -0.04em;
   font-variant-numeric: proportional-nums; /* a tabular 1 leaves a gap this large */
   color: var(--color-next);
   white-space: nowrap;
 }
 
+/* "@" before the time, as tall as it and in its face, lifted onto the digits' baseline */
+.hero-at { display: inline-block; translate: 0 -0.1em; margin-right: 0.02em; }
+
 /* "pm" after the hour, small: the hour is the time */
+
 .hero-suffix { font-size: var(--text-2xl); letter-spacing: normal; margin-left: calc(-0.05 * var(--text-display)); }
 
 .hero-when {
-  margin: var(--space-4) 0 var(--space-1);
-  font-size: var(--text-sm);
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-base);
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--color-next-text);
 }
 
-.hero-title { margin: 0; font: 800 var(--text-xl)/1.15 var(--font-body); text-wrap: balance; }
+.hero-title { margin: var(--space-4) 0 0; font: 800 var(--text-xl)/1.15 var(--font-body); text-wrap: balance; }
 
 .hero-details { margin: var(--space-1) 0 0; color: var(--color-text-soft); }
 
 @media (min-width: 900px) {
   .hero-title { font-size: var(--text-3xl); line-height: 1.05; }
+
+  .hero-when { font-size: var(--text-lg); }
 }
 
 /* The day's strip: its 24 hours, a block per Slot in its colour and per Prep Session in
@@ -1463,6 +1470,10 @@ html:has(dialog:modal) { overflow: hidden; }
 .row .board-line .row-meta { grid-column: 3 / -1; grid-row: 2; }
 
 .board-line > .stamp { grid-column: 4; grid-row: 1; justify-self: end; }
+
+/* A line that doesn't fold keeps the room of a FoldRow's chevron and its two gaps, so
+   every Stamp on the board ends on the same edge. */
+.row-static > .board-line { margin-inline-end: calc(2 * var(--space-4) + var(--icon)); }
 
 .board-passed :is(.board-time, .row-title) { font-weight: 400; color: var(--color-text-soft); }
 
