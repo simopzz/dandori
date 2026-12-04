@@ -18,8 +18,8 @@ func TestTodayShowsEachSlotsPortionAndWhereItComesFrom(t *testing.T) {
 
 	s.At("Fri 07:00")
 	s.Open("/")
-	s.Sees("8:00 am Next · breakfast · in 1 h yogurt set out 150 g yogurt")
-	s.Sees("8:00 am Breakfast yogurt · set out 150 g yogurt")
+	s.Sees("8:00 am Next · breakfast · in 1 h yogurt set out 150 g")
+	s.Sees("8:00 am Breakfast yogurt · set out 150 g")
 	s.Sees("1:00 pm Lunch Rice bowl · cooked then · start at 12:35 pm")
 	s.Sees("5:00 pm Snack lasagne · already in the kitchen")
 	s.Sees("8:00 pm Dinner Rice bowl · from lunch, in the fridge")
@@ -59,7 +59,7 @@ func TestATodaySlotCookingForLaterSaysWhenToStart(t *testing.T) {
 	s.At("Fri 19:40")
 	s.Open("/")
 	s.Sees("8:00 pm Now · preparing for dinner Rice bowl For dinner at 8:00 pm · 25 min Open the steps")
-	s.Sees("8:00 pm Dinner yogurt · set out 150 g yogurt · start at 7:35 pm Rice bowl rice 200 g in the pantry")
+	s.Sees("8:00 pm Dinner yogurt · set out 150 g · start at 7:35 pm Rice bowl rice 200 g in the pantry")
 }
 
 // From a Prep Session's start time until its Slot's, Today sets its Slot's time large,
@@ -78,7 +78,7 @@ func TestTodaySaysToStartPreparingFromTheStartTimeToTheSlots(t *testing.T) {
 	s.At("Fri 12:35")
 	s.Open("/")
 	s.Sees("1:00 pm Now · preparing for lunch Rice bowl For lunch at 1:00 pm · 25 min")
-	s.Sees("12:20 pm Breakfast yogurt · set out 150 g yogurt")
+	s.Sees("12:20 pm Breakfast yogurt · set out 150 g")
 	s.At("Fri 13:00")
 	s.Open("/")
 	s.DoesNotSee("preparing")

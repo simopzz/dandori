@@ -1606,7 +1606,7 @@ func board(now time.Time, d DayView) templ.Component {
 						}()
 					}
 					ctx = templ.InitializeContext(ctx)
-					templ_7745c5c3_Err = boardLine(domain.ThawSlot(t.Slot().On).At(d.SlotTimes), "slot-thaw", web.T(ctx, msgThaw), thawText(ctx, t), false).Render(ctx, templ_7745c5c3_Buffer)
+					templ_7745c5c3_Err = boardLine(domain.ThawSlot(t.Slot().On).At(d.SlotTimes), "slot-thaw", web.T(ctx, msgThaw), thawText(ctx, t), false, false).Render(ctx, templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -1639,8 +1639,8 @@ func thawText(ctx context.Context, t domain.Thaw) string {
 }
 
 // boardLine is a line of the board: `at`, the colour of `class`, `title`, `meta` under it
-// unless "", and an Assumed Stamp when `assumed`.
-func boardLine(at time.Time, class, title, meta string, assumed bool) templ.Component {
+// unless "", soft when `passed`, and an Assumed Stamp when `assumed`.
+func boardLine(at time.Time, class, title, meta string, passed, assumed bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -1661,7 +1661,7 @@ func boardLine(at time.Time, class, title, meta string, assumed bool) templ.Comp
 			templ_7745c5c3_Var67 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		var templ_7745c5c3_Var68 = []any{"board-line", templ.KV("board-passed", assumed)}
+		var templ_7745c5c3_Var68 = []any{"board-line", templ.KV("board-passed", passed)}
 		templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_Var68...)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
@@ -1882,7 +1882,7 @@ func slotRow(f planning.FilledSlot, times domain.SlotTimesByDay, passed bool) te
 				}
 				return nil
 			})
-			templ_7745c5c3_Err = web.FoldRow(boardLine(at, "slot-"+string(f.Slot.Kind), kind, joined(what, from, web.Tf(ctx, msgStartAt, web.Time(ctx, start))), assumed)).Render(templ.WithChildren(ctx, templ_7745c5c3_Var78), templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = web.FoldRow(boardLine(at, "slot-"+string(f.Slot.Kind), kind, joined(what, from, web.Tf(ctx, msgStartAt, web.Time(ctx, start))), passed, assumed)).Render(templ.WithChildren(ctx, templ_7745c5c3_Var78), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1900,12 +1900,12 @@ func slotRow(f planning.FilledSlot, times domain.SlotTimesByDay, passed bool) te
 				}
 				ctx = templ.InitializeContext(ctx)
 				if f.PortionName != "" {
-					templ_7745c5c3_Err = boardLine(at, "slot-"+string(f.Slot.Kind), kind, joined(f.PortionName, portionSourceText(ctx, f)), assumed).Render(ctx, templ_7745c5c3_Buffer)
+					templ_7745c5c3_Err = boardLine(at, "slot-"+string(f.Slot.Kind), kind, joined(f.PortionName, portionSourceText(ctx, f)), passed, assumed).Render(ctx, templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
 				} else {
-					templ_7745c5c3_Err = boardLine(at, "slot-none", kind, "", false).Render(ctx, templ_7745c5c3_Buffer)
+					templ_7745c5c3_Err = boardLine(at, "slot-none", kind, "", passed, false).Render(ctx, templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -2021,6 +2021,9 @@ func portionSourceText(ctx context.Context, f planning.FilledSlot) string {
 		return web.T(ctx, msgCookedThen)
 	case f.PortionPrepSession.Slot.Equal(f.Slot):
 		ri := f.PortionPrepSession.Ingredients()[0] // one without a Recipe sets out its one Ingredient
+		if ri.Ingredient.Name == f.PortionName {
+			return web.Tf(ctx, msgSetOutIt, web.Quantity(ctx, ri.Quantity, ri.Ingredient.Unit))
+		}
 		return web.Tf(ctx, msgSetOut, web.Quantity(ctx, ri.Quantity, ri.Ingredient.Unit), ri.Ingredient.Name)
 	case f.PortionPrepSession.Slot.On.Equal(f.Slot.On):
 		return web.Tf(ctx, msgFromEarlier, web.T(ctx, web.SlotKindNames[f.PortionPrepSession.Slot.Kind]), web.T(ctx, web.InLocations[f.StorageLocation]))
@@ -2204,7 +2207,7 @@ func assumedMovement(a AssumedMovements, m domain.Movement) templ.Component {
 				var templ_7745c5c3_Var93 string
 				templ_7745c5c3_Var93, templ_7745c5c3_Err = templ.JoinStringErrs(touchedName(a, m))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/today/web_views.templ`, Line: 606, Col: 23}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/today/web_views.templ`, Line: 609, Col: 23}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var93))
 				if templ_7745c5c3_Err != nil {
@@ -2228,7 +2231,7 @@ func assumedMovement(a AssumedMovements, m domain.Movement) templ.Component {
 				var templ_7745c5c3_Var94 string
 				templ_7745c5c3_Var94, templ_7745c5c3_Err = templ.JoinStringErrs(web.Tf(ctx, web.TimesCount, len(m.PortionIDs)))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/today/web_views.templ`, Line: 610, Col: 76}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/today/web_views.templ`, Line: 613, Col: 76}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var94))
 				if templ_7745c5c3_Err != nil {
@@ -2251,7 +2254,7 @@ func assumedMovement(a AssumedMovements, m domain.Movement) templ.Component {
 			var templ_7745c5c3_Var95 string
 			templ_7745c5c3_Var95, templ_7745c5c3_Err = templ.JoinStringErrs(kitchen.CauseName(ctx, m.Cause))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/today/web_views.templ`, Line: 615, Col: 42}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/today/web_views.templ`, Line: 618, Col: 42}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var95))
 			if templ_7745c5c3_Err != nil {
@@ -2264,7 +2267,7 @@ func assumedMovement(a AssumedMovements, m domain.Movement) templ.Component {
 			var templ_7745c5c3_Var96 string
 			templ_7745c5c3_Var96, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, web.InLocations[m.LocationAfter()]))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/today/web_views.templ`, Line: 616, Col: 57}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/today/web_views.templ`, Line: 619, Col: 57}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var96))
 			if templ_7745c5c3_Err != nil {

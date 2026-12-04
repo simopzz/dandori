@@ -17,7 +17,7 @@ var (
 	msgNextPrepIn        = web.Message{En: "Next · Prep Session · in %s", It: "A seguire · Sessione di preparazione · tra %s"}
 	msgNextIn            = web.Message{En: "Next · %s · in %s", It: "A seguire · %s · tra %s"}
 	msgNextTomorrow      = web.Message{En: "Next · %s · tomorrow", It: "A seguire · %s · domani"}
-	msgNextThawIn        = web.Message{En: "Next · tonight · in %s", It: "A seguire · stasera · tra %s"}
+	msgNextThawIn        = web.Message{En: "Next · in %s", It: "A seguire · tra %s"}
 	msgMinutes           = web.Message{En: "%d min", It: "%d min"}
 	msgHours             = web.Message{En: "%d h", It: "%d h"}
 	msgHoursMinutes      = web.Message{En: "%d h %d min", It: "%d h %d min"}
@@ -38,6 +38,7 @@ var (
 	msgNotOrderedYet     = web.Message{En: "not marked ordered yet", It: "non ancora segnata come ordinata"}
 	msgCookedThen        = web.Message{En: "cooked then", It: "cucinata al momento"}
 	msgSetOut            = web.Message{En: "set out %s %s", It: "tira fuori %s di %s"}
+	msgSetOutIt          = web.Message{En: "set out %s", It: "tira fuori %s"}
 	msgFromEarlier       = web.Message{En: "from %s, %s", It: "da %s, %s"}
 	msgInTheKitchen      = web.Message{En: "already in the kitchen", It: "già in cucina"}
 	msgNotInTheKitchen   = web.Message{En: "not in the kitchen", It: "non in cucina"}

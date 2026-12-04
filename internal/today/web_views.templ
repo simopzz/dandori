@@ -429,7 +429,7 @@ templ board(now time.Time, d DayView) {
 		}
 		for _, t := range d.Thaws {
 			@web.Row() {
-				@boardLine(domain.ThawSlot(t.Slot().On).At(d.SlotTimes), "slot-thaw", web.T(ctx, msgThaw), thawText(ctx, t), false)
+				@boardLine(domain.ThawSlot(t.Slot().On).At(d.SlotTimes), "slot-thaw", web.T(ctx, msgThaw), thawText(ctx, t), false, false)
 			}
 		}
 	}
@@ -447,9 +447,9 @@ func thawText(ctx context.Context, t domain.Thaw) string {
 }
 
 // boardLine is a line of the board: `at`, the colour of `class`, `title`, `meta` under it
-// unless "", and an Assumed Stamp when `assumed`.
-templ boardLine(at time.Time, class, title, meta string, assumed bool) {
-	<span class={ "board-line", templ.KV("board-passed", assumed) }>
+// unless "", soft when `passed`, and an Assumed Stamp when `assumed`.
+templ boardLine(at time.Time, class, title, meta string, passed, assumed bool) {
+	<span class={ "board-line", templ.KV("board-passed", passed) }>
 		<span class="board-time">{ web.Time(ctx, at) }</span>
 		<span class={ "slot-key", class } aria-hidden="true"></span>
 		<span class="board-what">
@@ -482,7 +482,7 @@ templ slotRow(f planning.FilledSlot, times domain.SlotTimesByDay, passed bool) {
 			{{ what, from = cooked[0].Name(), "" }}
 		}
 		{{ start, _ := cooked[0].Start(times) }}
-		@web.FoldRow(boardLine(at, "slot-"+string(f.Slot.Kind), kind, joined(what, from, web.Tf(ctx, msgStartAt, web.Time(ctx, start))), assumed)) {
+		@web.FoldRow(boardLine(at, "slot-"+string(f.Slot.Kind), kind, joined(what, from, web.Tf(ctx, msgStartAt, web.Time(ctx, start))), passed, assumed)) {
 			for _, ps := range cooked {
 				@web.RowsHead(ps.Name())
 				@web.IngredientRowsWith(ps.Ingredients(), takenFromLocations(ps.TakesFrom))
@@ -494,9 +494,9 @@ templ slotRow(f planning.FilledSlot, times domain.SlotTimesByDay, passed bool) {
 	} else {
 		@web.Row() {
 			if f.PortionName != "" {
-				@boardLine(at, "slot-"+string(f.Slot.Kind), kind, joined(f.PortionName, portionSourceText(ctx, f)), assumed)
+				@boardLine(at, "slot-"+string(f.Slot.Kind), kind, joined(f.PortionName, portionSourceText(ctx, f)), passed, assumed)
 			} else {
-				@boardLine(at, "slot-none", kind, "", false)
+				@boardLine(at, "slot-none", kind, "", passed, false)
 			}
 		}
 	}
@@ -560,6 +560,9 @@ func portionSourceText(ctx context.Context, f planning.FilledSlot) string {
 		return web.T(ctx, msgCookedThen)
 	case f.PortionPrepSession.Slot.Equal(f.Slot):
 		ri := f.PortionPrepSession.Ingredients()[0] // one without a Recipe sets out its one Ingredient
+		if ri.Ingredient.Name == f.PortionName {
+			return web.Tf(ctx, msgSetOutIt, web.Quantity(ctx, ri.Quantity, ri.Ingredient.Unit))
+		}
 		return web.Tf(ctx, msgSetOut, web.Quantity(ctx, ri.Quantity, ri.Ingredient.Unit), ri.Ingredient.Name)
 	case f.PortionPrepSession.Slot.On.Equal(f.Slot.On):
 		return web.Tf(ctx, msgFromEarlier, web.T(ctx, web.SlotKindNames[f.PortionPrepSession.Slot.Kind]), web.T(ctx, web.InLocations[f.StorageLocation]))
