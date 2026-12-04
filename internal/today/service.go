@@ -1,12 +1,13 @@
 // Package today is Today, the page a User opens Dandori on: the day's Slot now or next by
-// the Profile's times of day, the day's later ones, each with what fills it and when to
-// start preparing it, a Delivery due that day, where a Delivery's lines go, what Dandori
-// assumed since the User last looked, how up to date the kitchen is, and an offer to open
-// a Cycle while there's none.
+// the Profile's times of day, set large, and all the day's Slots, each with what fills it
+// and when to start preparing it, a Delivery due that day, where a Delivery's lines go,
+// what Dandori assumed since the User last looked, how up to date the kitchen is, and an
+// offer to open a Cycle while there's none.
 package today
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -39,8 +40,13 @@ func New(pool *pgxpool.Pool, profile *profile.Service, ledger *ledger.Service, p
 type DayView struct {
 	Slots     domain.DaySlots
 	SlotTimes domain.SlotTimesByDay
-	// FilledSlots are Slots.First, then each of Slots.Later, as the Plan fills them.
+	// FilledSlots are Slots.First, then each of Slots.Later, as the Plan fills them;
+	// PassedSlots are the day's Slots before Slots.First, as it filled them.
 	FilledSlots []planning.FilledSlot
+	PassedSlots []planning.FilledSlot
+	// HasPlan is whether the current or upcoming Cycle has a Plan, or one fills any of
+	// the Slots Today shows or thaws anything tonight.
+	HasPlan bool
 	// LastBeat is when the scheduler last brought the kitchen up to now; EverBeaten is
 	// false until it first has.
 	LastBeat   time.Time
@@ -115,6 +121,22 @@ func (s *Service) recordVisitAndAssumedMovements(ctx context.Context, now time.T
 		return nil
 	})
 	return a, err
+}
+
+// passedSlots are the Slots of `now`'s day before `first`, the Slot now or next: all of
+// them once `first` is tomorrow's, none while it is still yesterday's dinner.
+func passedSlots(now time.Time, first domain.Slot) []domain.Slot {
+	y, m, d := now.Date()
+	today := time.Date(y, m, d, 0, 0, 0, 0, now.Location())
+	var passed []domain.Slot
+	for _, k := range domain.SlotKinds {
+		s := domain.Slot{On: today, Kind: k}
+		if s.Equal(first) || first.On.Before(today) {
+			break
+		}
+		passed = append(passed, s)
+	}
+	return passed
 }
 
 // DeliveryPutAway is where a Delivery's lines go, and, once it has arrived, what the
@@ -214,9 +236,13 @@ func (s *Service) DayViewAt(ctx context.Context, now time.Time) (DayView, error)
 	if d.DeliveryPutAway, err = s.DeliveryPutAwayAt(ctx, now); err != nil {
 		return DayView{}, err
 	}
-	if d.FilledSlots, d.Thaws, err = s.planning.FilledSlotsAt(ctx, now, append([]domain.Slot{d.Slots.First}, d.Slots.Later...)); err != nil {
+	passed := passedSlots(now, d.Slots.First)
+	filled, thaws, err := s.planning.FilledSlotsAt(ctx, now, slices.Concat(passed, []domain.Slot{d.Slots.First}, d.Slots.Later))
+	if err != nil {
 		return DayView{}, err
 	}
+	d.PassedSlots, d.FilledSlots, d.Thaws = filled[:len(passed)], filled[len(passed):], thaws
+	d.HasPlan = len(thaws) > 0 || slices.ContainsFunc(filled, func(f planning.FilledSlot) bool { return f.PortionName != "" || len(f.PrepSessions) > 0 })
 	for _, c := range []*domain.Cycle{current, upcoming} {
 		if c == nil {
 			continue
@@ -225,6 +251,7 @@ func (s *Service) DayViewAt(ctx context.Context, now time.Time) (DayView, error)
 		if err != nil {
 			return DayView{}, err
 		}
+		d.HasPlan = d.HasPlan || st == planning.Planned
 		switch {
 		case st != planning.Planned:
 			d.PlanningReminders = append(d.PlanningReminders, PlanningReminder{CycleID: c.ID, Upcoming: c == upcoming, PlanningStatus: st})

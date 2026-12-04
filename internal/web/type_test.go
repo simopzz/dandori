@@ -10,14 +10,15 @@ import (
 
 // The type floor: nothing a User reads to act is under 0.875rem, a size token's value
 // included, but the eyebrow and a stamp, both in capitals; and letter-spacing opens only
-// those capitals and tightens only the titles. See docs/design.md.
+// those capitals and Today's next and now line, and tightens only the titles and Today's
+// monumental time. See docs/design.md.
 func TestTypeHasAFloorAndNoTrackingOnWords(t *testing.T) {
 	css, err := os.ReadFile("static/app.css")
 	if err != nil {
 		t.Fatal(err)
 	}
 	small := regexp.MustCompile(`\.eyebrow|\.stamp|\.tag`)
-	tracked := regexp.MustCompile(`^(h1|h2|\.section-heading|\.eyebrow|\.stamp|\.tag)$`)
+	tracked := regexp.MustCompile(`^(h1|h2|\.section-heading|\.eyebrow|\.stamp|\.tag|\.hero-time|\.hero-when)$`)
 	size := regexp.MustCompile(`(\d*\.?\d+)(rem|em|px)\b`)
 	token := regexp.MustCompile(`var\((--[\w-]+)\)`)
 	rules := cssRules(string(css))

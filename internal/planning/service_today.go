@@ -22,6 +22,9 @@ type FilledSlot struct {
 	// NotInKitchen is whether the kitchen doesn't hold the Portion, prepared or kept, nor
 	// has eaten it.
 	NotInKitchen bool
+	// PortionEaten is whether the Kitchen Ledger records the Portion eaten, as the
+	// scheduler assumes once its Slot's time has passed.
+	PortionEaten bool
 	// PrepSessions are the Prep Sessions at the Slot.
 	PrepSessions []TodayPrepSession
 }
@@ -80,7 +83,7 @@ func (s *Service) FilledSlotsAt(ctx context.Context, now time.Time, slots []doma
 		if isHeld {
 			f.StorageLocation = at
 		}
-		f.NotInKitchen = !isHeld && !eaten[id]
+		f.NotInKitchen, f.PortionEaten = !isHeld && !eaten[id], eaten[id]
 	}
 	return filled, w.Thaws(today), nil
 }

@@ -9,92 +9,98 @@ import (
 	"github.com/simopzz/dandori/internal/apptest"
 )
 
-// Today shows the day's Slot now, or the next one, by the Profile's times of day: the
-// defaults until the User changes them. The day's later Slots are a click away.
+// Today sets the time of the Slot now, or the next one, large, by the Profile's times of
+// day, with the day's Slots on the board under it, those passed stamped assumed.
 func TestTodayShowsTheSlotNowOrNext(t *testing.T) {
-	s := apptest.NewScenario(t)
-	s.Invite("ada@example.com")
-	s.SignsIn("ada@example.com")
-	s.ChoosesLanguage("English")
+	s := plannerWithKitchen(t, "ada@example.com")
+	approvesFriday(t, s)
 
-	s.At("Mon 07:00")
+	s.At("Fri 07:00")
 	s.Open("/")
-	s.Sees("Monday, November 2")
-	s.Sees("Next: breakfast at 8:00 am")
+	s.Sees("Friday, November 6")
+	s.Sees("Next · breakfast · in 1 h @ 8:00 am yogurt")
 
-	s.At("Mon 08:00")
+	s.At("Fri 08:00")
 	s.Open("/")
-	s.Sees("Now: breakfast at 8:00 am")
-	s.Sees("Later today lunch 1:00 pm snack 5:00 pm dinner 8:00 pm")
+	s.Sees("Now · breakfast @ 8:00 am yogurt")
+	s.Sees("1:00 pm Lunch Rice bowl")
+	s.Sees("5:00 pm Snack lasagne")
+	s.Sees("8:00 pm Dinner Rice bowl")
 
-	s.At("Mon 13:30")
+	s.At("Fri 13:30")
 	s.Open("/")
-	s.Sees("Now: lunch at 1:00 pm")
-	s.Sees("Later today snack 5:00 pm dinner 8:00 pm")
+	s.Sees("Now · lunch @ 1:00 pm Rice bowl")
+	s.Sees("8:00 am Breakfast yogurt · set out 150 g assumed")
 
-	s.At("Mon 21:00")
+	s.At("Fri 21:00")
 	s.Open("/")
-	s.Sees("Now: dinner at 8:00 pm")
-	s.DoesNotSee("Later today")
+	s.Sees("Now · dinner @ 8:00 pm Rice bowl")
 
-	s.At("Mon 21:01")
+	s.At("Fri 21:01")
 	s.Open("/")
-	s.Sees("Next: breakfast tomorrow at 8:00 am")
+	s.Sees("Next · breakfast · tomorrow @ 8:00 am")
+}
+
+// A Plan that starts tomorrow is a Plan: the day before, Today shows its Slots and what
+// to do next, not that there is no Plan yet.
+func TestTodayBeforeThePlanStartsShowsTheDay(t *testing.T) {
+	s := plannerWithKitchen(t, "ada@example.com")
+	approvesFriday(t, s)
+
+	s.At("Wed 10:00")
+	s.Open("/")
+	s.DoesNotSee("No Plan yet")
+	s.Sees("Next · lunch · in 3 h @ 1:00 pm")
+	s.Sees("Order the next Delivery")
 }
 
 // Opened through a whole day, Today moves from each Slot to the next: each is now for an
 // hour after its time of day, its last minute included, and the next one is next until
-// then. After midnight, breakfast is next today again.
+// then, unless a Prep Session for it starts first: then its start is next, and from it
+// until its Slot's time the Slot's time is set large, being prepared.
 func TestTodayThroughADay(t *testing.T) {
-	s := apptest.NewScenario(t)
-	s.Invite("ada@example.com")
-	s.SignsIn("ada@example.com")
-	s.ChoosesLanguage("English")
+	s := plannerWithKitchen(t, "ada@example.com")
+	approvesFriday(t, s)
 
 	for _, step := range []struct{ at, sees string }{
-		{"Mon 09:00", "Now: breakfast at 8:00 am"},
-		{"Mon 09:01", "Next: lunch at 1:00 pm"},
-		{"Mon 11:00", "Next: lunch at 1:00 pm"},
-		{"Mon 13:00", "Now: lunch at 1:00 pm"},
-		{"Mon 14:01", "Next: snack at 5:00 pm"},
-		{"Mon 17:30", "Now: snack at 5:00 pm"},
-		{"Mon 18:30", "Next: dinner at 8:00 pm"},
-		{"Mon 20:00", "Now: dinner at 8:00 pm"},
-		{"Mon 23:59", "Next: breakfast tomorrow at 8:00 am"},
-		{"Tue 00:00", "Next: breakfast at 8:00 am"},
-		{"Tue 06:00", "Next: breakfast at 8:00 am"},
+		{"Fri 09:00", "Now · breakfast @ 8:00 am"},
+		{"Fri 09:01", "Next · Prep Session · in 3 h 34 min @ 12:35 pm Rice bowl For lunch at 1:00 pm · 25 min"},
+		{"Fri 12:35", "Now · preparing for lunch @ 1:00 pm Rice bowl"},
+		{"Fri 13:00", "Now · lunch @ 1:00 pm Rice bowl"},
+		{"Fri 14:01", "Next · snack · in 2 h 59 min @ 5:00 pm lasagne"},
+		{"Fri 17:30", "Now · snack @ 5:00 pm"},
+		{"Fri 18:30", "Next · dinner · in 1 h 30 min @ 8:00 pm"},
+		{"Fri 20:00", "Now · dinner @ 8:00 pm"},
+		{"Fri 23:59", "Next · breakfast · tomorrow @ 8:00 am"},
 	} {
 		s.At(step.at)
 		s.Open("/")
 		s.Sees(step.sees)
 	}
-	s.Sees("Tuesday, November 3")
-	s.Sees("Later today lunch 1:00 pm snack 5:00 pm dinner 8:00 pm")
 }
 
 // Today follows the Profile's times of day, not the defaults.
 func TestTodayFollowsTheProfilesTimesOfDay(t *testing.T) {
-	s := apptest.NewScenario(t)
-	s.Invite("ada@example.com")
-	s.SignsIn("ada@example.com")
-	s.ChoosesLanguage("English")
+	s := plannerWithKitchen(t, "ada@example.com")
 	s.Open("/profile")
 	s.SavesSlotTimes(apptest.SlotTimesFormValues{Breakfast: "07:30", Lunch: "12:30", Snack: "16:00", Dinner: "19:30"})
+	approvesFriday(t, s)
 
-	s.At("Mon 08:00")
+	s.At("Fri 08:00")
 	s.Open("/")
-	s.Sees("Now: breakfast at 7:30 am")
+	s.Sees("Now · breakfast @ 7:30 am")
+	s.Sees("4:00 pm Snack lasagne")
 
-	s.At("Mon 13:30")
+	s.At("Fri 13:30")
 	s.Open("/")
-	s.Sees("Now: lunch at 12:30 pm")
+	s.Sees("Now · lunch @ 12:30 pm")
 
-	s.At("Mon 21:00")
+	s.At("Fri 21:00")
 	s.Open("/")
-	s.Sees("Next: breakfast tomorrow at 7:30 am")
+	s.Sees("Next · breakfast · tomorrow @ 7:30 am")
 }
 
-// Today speaks the User's Language, Slot kinds included.
+// Today speaks the User's Language.
 func TestTodaySpeaksTheUsersLanguage(t *testing.T) {
 	s := apptest.NewScenario(t)
 	s.Invite("ada@example.com")
@@ -103,13 +109,7 @@ func TestTodaySpeaksTheUsersLanguage(t *testing.T) {
 
 	s.At("Mon 13:30")
 	s.Open("/")
-	s.Sees("Ora: pranzo alle 13:00")
-	s.Sees("Più tardi oggi spuntino 17:00 cena 20:00")
-	s.Sees("Il tuo Piano compare qui quando Dandori pianifica cosa mangi. Per pianificarlo, deve conoscere la tua cucina, le tue Ricette e i tuoi Obiettivi. Conta la tua cucina Aggiungi Ricette Imposta i tuoi Obiettivi")
-
-	s.At("Mon 22:00")
-	s.Open("/")
-	s.Sees("A seguire: colazione domani alle 08:00")
+	s.Sees("Ancora nessun Piano Per pianificare servono i tuoi Obiettivi. Imposta i tuoi Obiettivi Conta la tua cucina Aggiungi Ricette Imposta i tuoi Obiettivi")
 }
 
 // From three days before the current Cycle's end date, not before, Today says to open the
@@ -218,7 +218,8 @@ func TestTodayPointsToTheProfileUntilTheTargetsAreSet(t *testing.T) {
 	s := profileOf(t, "ada@example.com")
 	s.Open("/")
 	s.DoesNotSee("Open a Cycle")
-	if got := apptest.Link(t, s.Page().Body, "Planning needs your Targets."); got != "/profile#targets" {
+	s.Sees("Planning needs your Targets.")
+	if got := apptest.Link(t, s.Page().Body, "Set your Targets"); got != "/profile#targets" {
 		t.Errorf("Today's pointer leads to %q, want /profile#targets", got)
 	}
 
@@ -229,8 +230,8 @@ func TestTodayPointsToTheProfileUntilTheTargetsAreSet(t *testing.T) {
 	s.Sees("Open a Cycle")
 }
 
-// Until Dandori plans, a new User's Today says their Plan shows there once it does, and
-// links each thing planning needs, named for what the User does there.
+// Until Dandori plans, a new User's Today says there is no Plan yet, leads to the next
+// step, and links each thing planning needs, named for what the User does there.
 func TestANewUsersTodaySaysWhatPlanningNeedsAndLinksIt(t *testing.T) {
 	s := apptest.NewScenario(t)
 	s.Invite("ada@example.com")
@@ -238,7 +239,7 @@ func TestANewUsersTodaySaysWhatPlanningNeedsAndLinksIt(t *testing.T) {
 	s.ChoosesLanguage("English")
 
 	s.Open("/")
-	s.Sees("Your Plan shows here once Dandori plans what you eat. To plan it, it needs to know your kitchen, your Recipes and your Targets. Count your kitchen Add Recipes Set your Targets")
+	s.Sees("No Plan yet Planning needs your Targets. Set your Targets Count your kitchen Add Recipes Set your Targets")
 	for _, link := range []struct{ text, at string }{
 		{"Count your kitchen", "/kitchen/count"},
 		{"Add Recipes", "/recipes"},

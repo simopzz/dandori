@@ -300,7 +300,13 @@ These are the board's lines.
 - **Busy bar:** a 4px bar across the top in which ink blocks march to the right. It appears only after 300ms.
 
 ### Slot Key
-The Slot's colour as a 0.375rem × 1.75rem bar before what fills the Slot, with the Slot's name for a screen reader. The same colour is used for a strip's block and a cell.
+The Slot's colour as a 0.375rem × 1.75rem bar before what fills the Slot, with the Slot's name for a screen reader. The same colour is used for a strip's block and a cell. A Slot nothing fills keeps its place as an empty bar outlined in Row Hairline.
+
+### Today
+- **Next time:** the monumental display (7.5rem on a phone, 14rem from 900px), 800, line-height 0.8, -0.04em, proportional figures, in Signal Orange; "am"/"pm" after it at 2.25rem. Under it, what it is and when ("NEXT · PREP SESSION · IN 40 MIN", "NOW · LUNCH") in 0.875rem 800 capitals at +0.08em in Burnt Signal; then its title (an `h2`, 1.5rem, 3rem from 900px), its details in Soft Ink, and its actions: "Open the steps", the ink button, when it has a Recipe, and "It went otherwise…", a text button shown disabled until Exceptions are logged. The page's `h1` is for a screen reader only.
+- **Day strip:** the day's 24 hours, two cells tall in a 2px ink box: a block per Slot a Portion fills, an hour wide in its colour; a Prep Session in ink from its start to its Slot; tonight's thaws on a half-cell lane under it, at dinner, in Thaw Ice; a 3px orange now line through both; the hours 0, 6, 12, 18, 24 under it in Soft Ink. It is hidden from a screen reader: the board under it lists the same.
+- **Board row:** a row of fixed columns: the time (4.5rem, 700) and the Slot key down both its lines, the Slot's name with its Stamp at the line's end, and under them what fills it and where it comes from, to the row's end. What has passed is Soft Ink at 400, and stamped ASSUMED unless nothing filled it or the kitchen didn't hold its Portion.
+- **Before a Plan:** "No Plan yet" at the headline size, then the next step as the one ink button, then what planning needs as rows of links.
 
 ## Do's and Don'ts
 
