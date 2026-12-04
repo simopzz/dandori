@@ -21,14 +21,15 @@ const (
 	RunsTab    Tab = "/runs"
 )
 
-// Layout is the page shell every page renders inside: the head, the masthead (the dusk
-// sky on a phone, a slim strip of it but on Today), the navigation (bottom tabs on a
-// phone, a rail under the sky on desktop) with the page's tab marked, and the page's
-// content. Every link and form is boosted, with a form's buttons disabled while its
-// request is in flight; ADR 0009 says why a rejection keeps its address and why settling
-// is off. A request slower than 300 ms shows the busy bar along the top, and its pressed
-// button busy. With a Faro url, the page loads Faro first (static/faro.js), and its shell
-// carries the signed-in User's id for it.
+// Layout is the page shell every page renders inside, on the grid's ground: the head, a
+// slim top bar with the wordmark on a phone (where the page's eyebrow joins it), the
+// navigation (bottom tabs on a phone, a rail under the wordmark on desktop) with the
+// page's tab reversed in ink, and the page's content. Every link and form is boosted,
+// with a form's buttons disabled while its request is in flight; ADR 0009 says why a
+// rejection keeps its address and why settling is off. A request slower than 300 ms shows
+// the busy bar along the top, and its pressed button busy. With a Faro url, the page
+// loads Faro first (static/faro.js), and its shell carries the signed-in User's id
+// for it.
 templ Layout(title string, current Tab) {
 	<!DOCTYPE html>
 	<html lang={ string(LanguageOf(ctx)) } translate="no">
@@ -42,11 +43,10 @@ templ Layout(title string, current Tab) {
 			<link rel="icon" href="/static/icon-192.png"/>
 			<link rel="apple-touch-icon" href="/static/icon-192.png"/>
 			<link rel="stylesheet" href="/static/app.css"/>
-			// The fonts come early: the body faces show from the first paint or not at
-			// all (app.css), and the title face swaps in sooner.
-			<link rel="preload" href="/static/fonts/zen-kaku-gothic-new-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin/>
-			<link rel="preload" href="/static/fonts/zen-kaku-gothic-new-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin/>
-			<link rel="preload" href="/static/fonts/dotgothic16-subset-400-normal.woff2" as="font" type="font/woff2" crossorigin/>
+			// The fonts come early: the grotesque shows from the first paint or not at
+			// all (app.css), and the wordmark's and the eyebrows' kanji swap in sooner.
+			<link rel="preload" href="/static/fonts/hanken-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin/>
+			<link rel="preload" href="/static/fonts/zen-kaku-gothic-new-ja-700.woff2" as="font" type="font/woff2" crossorigin/>
 			<meta name="htmx-config" content="defaultSettleDelay:0"/>
 			if url := faroURL(ctx); url != "" {
 				<script src="/static/faro-web-sdk.min.js" defer></script>
@@ -77,12 +77,11 @@ templ Layout(title string, current Tab) {
 				}
 			></div>
 			@busyButton()
-			<header class={ "masthead", templ.KV("masthead-slim", current != TodayTab) }>
-				@sky("masthead-sky", []string{"cream", "peach", "salmon"})
-				@ramp([]string{"deep", "paper"})
+			<header class="topbar">
+				@wordmark()
 			</header>
 			<nav class="shell" aria-label={ T(ctx, msgMainNav) }>
-				@sky("rail-sky", []string{"paper", "cream", "peach", "salmon"})
+				@wordmark()
 				if current != SignedOut {
 					<div class="tabs">
 						@tabLink(TodayTab, current, "calendar-day", T(ctx, msgToday), false)
@@ -180,29 +179,10 @@ templ showNotices() {
 	</script>
 }
 
-// sky is the README banner's dusk: a dithered ramp down through `colours`, the sun
-// setting behind Fuji, and the wordmark linking Today. It is the masthead above each page
-// on a phone and the top of the rail on desktop, each hidden where the other shows.
-templ sky(class string, colours []string) {
-	<div class={ "sky", class }>
-		@ramp(colours)
-		<span class="sky-sun">
-			@templ.Raw(sunArt)
-		</span>
-		<span class="sky-fuji">
-			@templ.Raw(fujiArt)
-		</span>
-		<a class="wordmark" href="/"><span class="wordmark-ja" lang="ja">段取り</span><span class="wordmark-latin">Dandori</span></a>
-	</div>
-}
-
-// ramp dithers down through `colours`, each to the next in four steps.
-templ ramp(colours []string) {
-	<div class="ramp" aria-hidden="true">
-		for _, step := range ditherSteps(colours) {
-			<div class={ step }></div>
-		}
-	</div>
+// wordmark is 段取り, linking Today: in the top bar on a phone and at the head of the rail
+// on desktop, each hidden where the other shows.
+templ wordmark() {
+	<a class="wordmark" href="/"><span lang="ja">段取り</span><span class="sr-only">Dandori</span></a>
 }
 
 // tabLink is the link of the shell to `tab`; `aux` ones sit apart, at the rail's foot,

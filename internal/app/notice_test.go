@@ -30,7 +30,7 @@ func TestBrowserANoticeShowsWithoutJS(t *testing.T) {
 
 // On a phone with the keyboard up, a Count's floating Notice shows whole at the top of
 // the screen, over the Count sheet, its Close a full touch target that, focused, has the
-// ring a navy ground needs.
+// ring an ink ground needs.
 func TestBrowserANoticeOnAPhoneWithTheKeyboardUp(t *testing.T) {
 	b := signedUpBrowser(t)
 	if err := b.SetViewportSize(390, 844); err != nil {
@@ -94,8 +94,8 @@ func TestBrowserANoticeOnAPhoneWithTheKeyboardUp(t *testing.T) {
 	if err := closes.Focus(); err != nil {
 		t.Fatalf("focus the Notice's Close: %v", err)
 	}
-	if err := expect.Locator(closes).ToHaveCSS("outline-color", "rgb(235, 160, 131)"); err != nil {
-		t.Errorf("the focused Close isn't ringed in salmon: %v", err)
+	if err := expect.Locator(closes).ToHaveCSS("outline-color", "rgb(255, 255, 255)"); err != nil {
+		t.Errorf("the focused Close isn't ringed in white: %v", err)
 	}
 }
 

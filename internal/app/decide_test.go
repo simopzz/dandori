@@ -23,14 +23,14 @@ func TestApprovingAPlanProposalShowsThePlanByDay(t *testing.T) {
 	s.IsAt("/plan/cycles/1")
 	s.SeesNotice("Plan approved.")
 	s.Sees("Cycle · Thu, Nov 5 – Fri, Nov 6 Delivery Thu, Nov 5, 6:00 pm to 8:00 pm Tentative")
-	s.Sees("01 Plan Average " + targetHeads + " calories 1586 under protein 65 under")
-	s.Sees("02 Days " + targetHeads + " Friday, November 6 calories 1586 under protein 65 under")
+	s.Sees("Plan Average " + targetHeads + " calories 1586 under protein 65 under")
+	s.Sees("Days " + targetHeads + " Friday, November 6 calories 1586 under protein 65 under")
 	s.Sees("Slots yogurt 90 kcal · 15 g protein Breakfast in the fridge")
 	s.Sees("Rice bowl 1.25× · 438 kcal · 9 g protein Lunch cooked")
 	s.Sees("Rice bowl 3 at 1.25× 25 min · 10 active")
-	s.Sees("03 Upcoming Cycle Ask for changes")
+	s.Sees("Upcoming Cycle Ask for changes")
 	s.Sees("Ask for changes Drop the Cycle")
-	s.DoesNotSee("01 Plan Proposal")
+	s.DoesNotSeeSection("Plan Proposal")
 	s.DoesNotSee("Rice bowls for Friday.")
 	s.DoesNotSee("Plan the Cycle")
 }
@@ -73,16 +73,16 @@ func TestApprovalIsRefusedOnceTheFirstSlotHasPassed(t *testing.T) {
 
 	s.At("Fri 08:00")
 	s.Open("/plan")
-	s.Sees("01 Plan Proposal")
+	s.Sees("Plan Proposal")
 	s.Sees("Rice bowls for Friday.")
 	s.Submits("approve")
 	if s.Page().StatusCode != http.StatusUnprocessableEntity {
 		t.Errorf("approving a Plan Proposal starting in the past = %d, want %d", s.Page().StatusCode, http.StatusUnprocessableEntity)
 	}
 	s.Sees("This Plan Proposal starts at a Slot that has passed, so it can't be approved. Reject it with a Planning Note to have it planned again, or reject it and plan the Cycle again.")
-	s.Sees("01 Plan Proposal")
+	s.Sees("Plan Proposal")
 	s.Sees("Rice bowls for Friday.")
-	s.Sees("02 Days")
+	s.Sees("Days")
 	if !strings.Contains(s.Page().Body, `<details class="button-fold" open`) {
 		t.Error("the refused approval says to reject with a Planning Note, but Reject is closed")
 	}
@@ -208,7 +208,7 @@ func TestAFailedPlanningRunOffersToPlanAgain(t *testing.T) {
 	s.Settle()
 	lastPromptHolds(t, s, []string{"Plan every Slot from breakfast on Fri 6 Nov on."})
 	s.Open("/plan")
-	s.Sees("01 Plan Proposal")
+	s.Sees("Plan Proposal")
 	s.Sees("Friday after all.")
 	s.DoesNotSee("Planning failed")
 }
@@ -258,7 +258,7 @@ func TestARefusedRejectionKeepsItsPlanningNote(t *testing.T) {
 	if got := apptest.Form(t, s.Page().Body, "reject").Values.Get("note"); got != "No lasagne." {
 		t.Errorf("the refused rejection's note = %q, want it as typed", got)
 	}
-	s.Sees("01 Plan Proposal")
+	s.Sees("Plan Proposal")
 	s.Sees("Rice bowls for Friday.")
 }
 

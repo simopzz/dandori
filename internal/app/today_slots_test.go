@@ -75,7 +75,7 @@ func TestTodaySaysToStartPreparingFromTheStartTimeToTheSlots(t *testing.T) {
 	s.DoesNotSee("Start preparing")
 	s.At("Fri 12:35")
 	s.Open("/")
-	s.Sees("Start preparing Rice bowl for lunch 01 Now: breakfast at 12:20 pm yogurt Breakfast 12:20 pm set out 150 g yogurt")
+	s.Sees("Start preparing Rice bowl for lunch Now: breakfast at 12:20 pm yogurt Breakfast 12:20 pm set out 150 g yogurt")
 	s.At("Fri 13:00")
 	s.Open("/")
 	s.DoesNotSee("Start preparing")

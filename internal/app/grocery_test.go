@@ -79,7 +79,7 @@ func TestAPlannedCyclesGroceryList(t *testing.T) {
 	s.Follows("Grocery List")
 	s.IsAt("/plan/cycles/2/grocery-list")
 	s.Sees("Grocery List · Sat, Nov 7 – Sun, Nov 8")
-	s.Sees("01 To buy rice (25 g) yogurt (250 g) 02 Check you still have olive oil")
+	s.Sees("To buy rice (25 g) yogurt (250 g) Check you still have olive oil")
 	s.Follows("Back to the Cycle")
 	s.IsAt("/plan/cycles/2")
 }
@@ -93,15 +93,15 @@ func TestAnApprovedReplanChangesTheGroceryList(t *testing.T) {
 	s.AsksForChanges("Smaller Portions.")
 	s.Settle()
 	s.Open("/plan/cycles/2")
-	s.Sees("01 Plan Proposal")
+	s.Sees("Plan Proposal")
 	s.Follows("Grocery List")
-	s.Sees("01 To buy rice (25 g) yogurt (250 g)")
+	s.Sees("To buy rice (25 g) yogurt (250 g)")
 
 	s.Open("/plan/cycles/2")
 	s.Submits("approve")
 	s.SeesNotice("Plan approved.")
 	s.Follows("Grocery List")
-	s.Sees("01 To buy yogurt (250 g) 02 Check you still have")
+	s.Sees("To buy yogurt (250 g) Check you still have")
 	s.DoesNotSee("rice (")
 }
 
@@ -147,7 +147,7 @@ func TestBrowserTicksOffTheGroceryList(t *testing.T) {
 		t.Fatalf("follow the Grocery List: %v", err)
 	}
 	b.IsAt(t, "/plan/cycles/2/grocery-list")
-	b.SeesInTurn(t, "Grocery List", "01 To buy", "rice (25 g)", "yogurt (250 g)", "02 Check you still have", "olive oil")
+	b.SeesInTurn(t, "Grocery List", "To buy", "rice (25 g)", "yogurt (250 g)", "Check you still have", "olive oil")
 
 	expect := playwright.NewPlaywrightAssertions()
 	rice := b.GetByRole("checkbox", playwright.PageGetByRoleOptions{Name: "rice (25 g)"})

@@ -1,6 +1,7 @@
 package app_test
 
 import (
+	"regexp"
 	"strings"
 	"testing"
 
@@ -8,9 +9,9 @@ import (
 	"github.com/simopzz/dandori/internal/apptest"
 )
 
-// A page numbers its own groups: the Recipe Library, a Recipe, a Run and the Ingredients
-// page. The square is for a side sheet's, such as the Ingredients sheet's.
-func TestAPageNumbersItsOwnGroups(t *testing.T) {
+// A group's heading is its title alone, on a page and in a side sheet: the Recipe
+// Library, a Recipe, a Run and the Ingredients.
+func TestAGroupsHeadingIsItsTitle(t *testing.T) {
 	s := kitchenWith(t, rice)
 	s.WritesRecipe(riceBowl())
 	recipe := s.Page().Path
@@ -18,47 +19,21 @@ func TestAPageNumbersItsOwnGroups(t *testing.T) {
 	s.PastesRecipe(pastedLasagne)
 	run := s.Page().Path
 
-	for path, want := range map[string]string{
-		"/recipes":     "01 Recipe Drafts to check Lasagne",
-		recipe:         "01 Per Portion",
-		run:            "01 Trace",
-		"/ingredients": "01 Your Ingredients",
-	} {
+	heading := regexp.MustCompile(`<h2 class="section-heading">([^<]*)</h2>`)
+	for path, want := range map[string]string{"/recipes": "Recipe Drafts to check", recipe: "Per Portion", run: "Trace", "/ingredients": "Your Ingredients"} {
 		s.Open(path)
-		s.Sees(want)
-		if strings.Contains(s.Page().Body, `class="mark"`) {
-			t.Errorf("%s marks one of its own groups with the square", path)
+		if m := heading.FindStringSubmatch(s.Page().Body); m == nil || m[1] != want {
+			t.Errorf("%s's first group heading = %v, want %q alone", path, m, want)
 		}
 	}
-	s.Open("/recipes")
-	s.Sees("02 Recipes")
-	s.Open(recipe)
-	s.Sees("02 Ingredients rice 200 g")
-	s.Sees("03 Steps")
-
-	if sheet := s.HTMXGet(t, "/ingredients/sheet"); !strings.Contains(sheet.Body, `class="mark"`) || strings.Contains(sheet.Body, `class="num"`) {
-		t.Errorf("the Ingredients side sheet numbers its groups, want the square:\n%s", sheet.Body)
+	if sheet := s.HTMXGet(t, "/ingredients/sheet"); !strings.Contains(sheet.Body, `<h2 class="section-heading">Your Ingredients</h2>`) {
+		t.Errorf("the Ingredients side sheet's heading isn't its title alone:\n%s", sheet.Body)
 	}
 }
 
-// A title sets its times, quantities and User text in the body face, where l, I and 1 are
-// told apart: Today's time of day, a Recipe's name.
-func TestATitleSetsItsDataInTheBodyFace(t *testing.T) {
-	s := kitchenWith(t, rice)
-	s.At("Mon 12:00")
-	s.Open("/")
-	if !strings.Contains(s.Page().Body, `<span class="data">1:00 pm</span>`) {
-		t.Errorf("Today's title sets its time in the pixel face:\n%s", s.Page().Body)
-	}
-	s.WritesRecipe(riceBowl())
-	if !strings.Contains(s.Page().Body, `<h1><span class="data">Rice bowl</span></h1>`) {
-		t.Errorf("a Recipe's title sets its name in the pixel face:\n%s", s.Page().Body)
-	}
-}
-
-// On a phone the full sky is Today's: every other page has a slim strip of it, so its
-// first content, after the page's header, sits within 300px of the top.
-func TestBrowserTheSkyIsSlimOnEveryPageButToday(t *testing.T) {
+// On a phone the top bar is slim on every page, so its first content, after the page's
+// header, sits within 300px of the top; the page's eyebrow sits in the top bar.
+func TestBrowserTheTopBarIsSlim(t *testing.T) {
 	h := apptest.Start(t)
 	h.Invite("ada@example.com")
 	b := h.Browser(t)
@@ -67,14 +42,13 @@ func TestBrowserTheSkyIsSlimOnEveryPageButToday(t *testing.T) {
 	}
 	b.SignUp(t, "ada@example.com")
 
-	b.Open(t, "/")
-	if got := measure(t, b, `document.querySelector(".masthead").getBoundingClientRect().height`); got < 150 {
-		t.Errorf("Today's sky is %vpx tall, want the full sky", got)
-	}
-	for _, path := range []string{"/recipes", "/kitchen", "/ingredients", "/profile", "/runs"} {
+	for _, path := range []string{"/", "/recipes", "/kitchen", "/ingredients", "/profile", "/runs"} {
 		b.Open(t, path)
 		if got := measure(t, b, `document.querySelector("main .page-header").nextElementSibling.getBoundingClientRect().top`); got > 300 {
 			t.Errorf("%s's first content starts %vpx down, want at most 300", path, got)
+		}
+		if got := measure(t, b, `document.querySelector(".page-header .eyebrow").getBoundingClientRect().bottom - document.querySelector(".topbar").getBoundingClientRect().bottom`); got > 0 {
+			t.Errorf("%s's eyebrow ends %vpx below the top bar, want it in the bar", path, got)
 		}
 	}
 }

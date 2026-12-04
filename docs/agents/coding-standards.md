@@ -5,7 +5,7 @@ Rules code review checks against. Each says what it protects.
 ## UI
 
 - **Pages are built from the shared templ components** in `internal/web`
-  (`Layout`, `PageHeader`, `Section`, `Rows`, `Field`, `Button`, … catalogued
+  (`Layout`, `PageHeader`, `Section`, `Rows`, `Field`, `Button`, `Stamp`, … catalogued
   in [`docs/design.md`](../design.md)). *Protects: one look across pages, and
   new pages built in it.*
 - **The third copy of a piece of UI is a component.** Markup repeated with

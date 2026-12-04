@@ -30,7 +30,7 @@ func TestTheCyclePageWithACurrentAndAnUpcomingCycle(t *testing.T) {
 		t.Errorf("the Cycle page shows %q, want the current Cycle", got)
 	}
 	s.Sees("Cycle · Thu, Nov 5 – Fri, Nov 6")
-	s.Sees("01 Plan Proposal")
+	s.Sees("Plan Proposal")
 	s.Sees("Rice bowls for Friday.")
 	s.DoesNotSee("Tentative")
 
@@ -202,7 +202,7 @@ func TestBrowserShowsTheCyclePageWithACurrentAndAnUpcomingCycle(t *testing.T) {
 		"Current · Thu, Nov 5 – Fri, Nov 6",
 		"Upcoming · Fri, Nov 6 – Sat, Nov 7",
 		"Cycle · Thu, Nov 5 – Fri, Nov 6",
-		"01 Plan Proposal",
+		"Plan Proposal",
 		"Rice bowls for Friday.",
 	)
 	current := b.Locator("nav.seg-links [aria-current=true]")
@@ -215,6 +215,6 @@ func TestBrowserShowsTheCyclePageWithACurrentAndAnUpcomingCycle(t *testing.T) {
 		t.Fatalf("follow the upcoming Cycle: %v", err)
 	}
 	b.IsAt(t, "/plan/cycles/2")
-	b.SeesInTurn(t, "Cycle · Fri, Nov 6 – Sat, Nov 7", "Delivery Fri, Nov 6, 10:00 am to 12:00 pm Tentative", "Plan the Cycle")
+	b.SeesInTurn(t, "Cycle · Fri, Nov 6 – Sat, Nov 7", "Delivery Fri, Nov 6, 10:00 am to 12:00 pm TENTATIVE", "Plan the Cycle")
 	b.Shot(t, "cycle-upcoming-linked")
 }

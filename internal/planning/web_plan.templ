@@ -21,7 +21,7 @@ templ planPage(now time.Time, v cycleView) {
 	@cycleHeader(now, v, ds)
 	@decisionAlert(v.Refusal)
 	@web.SideColumn(planSection(p)) {
-		@web.Section(2, web.T(ctx, msgDays)) {
+		@web.Section(web.T(ctx, msgDays)) {
 			@figureHeads(p.Targets)
 			@pastFold(p, past)
 			for _, d := range ahead {
@@ -46,7 +46,7 @@ templ planActions(v cycleView) {
 	{{ c, p := *v.Cycle, v.Planning }}
 	{{ ask := !p.AnyCycleBusy && p.FailedRun == nil }}
 	if p.GoingRunID != 0 || p.FailedRun != nil || ask || v.droppable() {
-		@web.Section(3, sectionTitle(ctx, v.upcoming())) {
+		@web.Section(sectionTitle(ctx, v.upcoming())) {
 			if p.FailedRun != nil {
 				@failedAlert(p.FailedRun.ID, v.Failure)
 			}
@@ -100,7 +100,7 @@ templ askForChanges(cycleID int64, notes []string, note, err string, open bool) 
 // planSection is the Plan `p` as Section 01: the averages and the soft misses it was
 // approved with.
 templ planSection(p PlanProposalView) {
-	@web.Section(1, web.T(ctx, msgPlan)) {
+	@web.Section(web.T(ctx, msgPlan)) {
 		@averages(p)
 		@missRows(p)
 	}

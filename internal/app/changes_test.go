@@ -55,7 +55,7 @@ func TestAskingForChangesReplansFromTheFirstSlotNotYetPrepared(t *testing.T) {
 	}, "breakfast on Fri 6 Nov: 150 g yogurt", "lunch on Fri 6 Nov: Rice bowl")
 
 	s.Open("/plan")
-	s.Sees("01 Plan Proposal")
+	s.Sees("Plan Proposal")
 	s.Sees("Yogurt at the snack.")
 	s.RejectsPlanProposal("")
 	s.Sees("lasagne 620 kcal · 32 g protein Snack already in the kitchen")
@@ -185,7 +185,7 @@ func TestAskForChangesIsAbsentWhileAnythingIsPendingOrGoing(t *testing.T) {
 	s.DoesNotSee("Ask for changes")
 
 	s.Submits("approve")
-	s.Sees("03 Upcoming Cycle Ask for changes")
+	s.Sees("Upcoming Cycle Ask for changes")
 	s.Model.Script(fakellm.Hang())
 	s.AsksForChanges("Smaller bowls.")
 	s.Open("/plan")
@@ -211,7 +211,7 @@ func TestThePlanPageShowsAReplanGoingOrFailed(t *testing.T) {
 	s.Model.Script(fakellm.Hang())
 	s.AsksForChanges("Smaller bowls.")
 	s.Open("/plan")
-	s.Sees("03 Upcoming Cycle Being planned See progress Drop the Cycle")
+	s.Sees("Upcoming Cycle Being planned See progress Drop the Cycle")
 	if got := apptest.Link(t, s.Page().Body, "See progress"); got != "/runs/2" {
 		t.Errorf("See progress leads to %q, want /runs/2", got)
 	}
@@ -219,13 +219,13 @@ func TestThePlanPageShowsAReplanGoingOrFailed(t *testing.T) {
 	s.CancelsRun(apptest.Form(t, s.Page().Body, "cancel-run"))
 
 	s.Open("/plan")
-	s.Sees("03 Upcoming Cycle Ask for changes")
+	s.Sees("Upcoming Cycle Ask for changes")
 	s.Model.Script(fakellm.Reply("No smaller bowls."))
 	s.AsksForChanges("Smaller bowls.")
 	s.Settle()
 	s.Open("/plan")
-	s.Sees("02 Days")
-	s.Sees("03 Upcoming Cycle Planning failed: The model ended without a Plan Proposal. No smaller bowls.")
+	s.Sees("Days")
+	s.Sees("Upcoming Cycle Planning failed: The model ended without a Plan Proposal. No smaller bowls.")
 	if got := apptest.Link(t, s.Page().Body, "See its Trace"); got != "/runs/3" {
 		t.Errorf("the failed Run's Trace link leads to %q, want /runs/3", got)
 	}

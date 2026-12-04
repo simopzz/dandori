@@ -154,8 +154,8 @@ templ contentsList(now time.Time, contents Contents) {
 			{ web.T(ctx, msgEmptyKitchen) }
 		}
 	}
-	for i, group := range byLocation(contents) {
-		@web.Section(i+1, web.T(ctx, ingredients.StorageLocationNames[group.location])) {
+	for _, group := range byLocation(contents) {
+		@web.Section(web.T(ctx, ingredients.StorageLocationNames[group.location])) {
 			@web.Rows() {
 				for _, p := range group.portions {
 					@web.Row() {
@@ -256,7 +256,7 @@ templ movementsBody(now time.Time, item StockItemMovements, inSheet bool) {
 			}
 		}
 	}
-	@web.Section(0, web.Tf(ctx, msgHeldIn, web.DataInTitle(item.Ingredient.Name), web.T(ctx, ingredients.StorageLocationNames[item.Location]))) {
+	@web.Section(web.Tf(ctx, msgHeldIn, item.Ingredient.Name, web.T(ctx, ingredients.StorageLocationNames[item.Location]))) {
 		@movementRows(now, item.Movements, item.Location, item.Ingredient.Unit)
 	}
 }
@@ -392,7 +392,7 @@ templ countForm(f CountForm) {
 	>
 		<input type="hidden" name="ingredient" value={ strconv.FormatInt(f.Ingredient.ID, 10) }/>
 		@backField(f.Back)
-		@web.FieldGroupAction("count-ingredient", 0, web.DataInTitle(f.Ingredient.Name), chooseAnother()) {
+		@web.FieldGroupAction("count-ingredient", f.Ingredient.Name, chooseAnother()) {
 			<div class="stack">
 				@web.Segmented(web.T(ctx, msgWhere), "location", locationChoices(ctx, f), string(f.Location), f.Errs["location"])
 				@web.Field(web.T(ctx, msgStated), "", f.Errs["stated"]) {
@@ -584,7 +584,7 @@ templ lotMovementsPage(now time.Time, item LotMovements) {
 // lotMovementsBody is a Lot's Movements, newest first, to read: a mistake in one is
 // corrected by another Count, never here.
 templ lotMovementsBody(now time.Time, item LotMovements) {
-	@web.Section(0, web.Tf(ctx, msgHeldIn, web.DataInTitle(item.Lot.Name), web.T(ctx, ingredients.StorageLocationNames[item.Lot.Location]))) {
+	@web.Section(web.Tf(ctx, msgHeldIn, item.Lot.Name, web.T(ctx, ingredients.StorageLocationNames[item.Lot.Location]))) {
 		@movementRows(now, item.Movements, item.Lot.Location, domain.PortionUnit)
 	}
 }
@@ -613,7 +613,7 @@ templ portionCountForm(f PortionLotForm) {
 	>
 		<input type="hidden" name="portion" value={ strconv.FormatInt(f.PortionID, 10) }/>
 		<input type="hidden" name="location" value={ string(f.Lot.Location) }/>
-		@web.FieldGroup(0, web.Tf(ctx, msgHeldIn, web.DataInTitle(f.Lot.Name), web.T(ctx, ingredients.StorageLocationNames[f.Lot.Location])), "") {
+		@web.FieldGroup(web.Tf(ctx, msgHeldIn, f.Lot.Name, web.T(ctx, ingredients.StorageLocationNames[f.Lot.Location])), "") {
 			<div class="stack">
 				@web.Hint() {
 					{ web.Tf(ctx, msgLotHolds, f.Lot.Count()) }
@@ -675,7 +675,7 @@ templ portionMoveForm(f PortionLotForm) {
 	>
 		<input type="hidden" name="portion" value={ strconv.FormatInt(f.PortionID, 10) }/>
 		<input type="hidden" name="location" value={ string(f.Lot.Location) }/>
-		@web.FieldGroup(0, web.Tf(ctx, msgHeldIn, web.DataInTitle(f.Lot.Name), web.T(ctx, ingredients.StorageLocationNames[f.Lot.Location])), "") {
+		@web.FieldGroup(web.Tf(ctx, msgHeldIn, f.Lot.Name, web.T(ctx, ingredients.StorageLocationNames[f.Lot.Location])), "") {
 			<div class="stack">
 				@wholeNumberField(web.T(ctx, msgMovePortionsQuantity), "quantity", "1", f.HowMany, f.Errs["quantity"])
 				@web.Segmented(web.T(ctx, msgPortionWhere), "to", portionLocations(ctx, f.Lot.Location), f.To, f.Errs["to"])
@@ -718,7 +718,7 @@ templ moveForm(f MoveForm) {
 		<input type="hidden" name="ingredient" value={ strconv.FormatInt(f.Ingredient.ID, 10) }/>
 		<input type="hidden" name="location" value={ string(f.From) }/>
 		@backField(f.Back)
-		@web.FieldGroup(0, web.Tf(ctx, msgHeldIn, web.DataInTitle(f.Ingredient.Name), web.T(ctx, ingredients.StorageLocationNames[f.From])), "") {
+		@web.FieldGroup(web.Tf(ctx, msgHeldIn, f.Ingredient.Name, web.T(ctx, ingredients.StorageLocationNames[f.From])), "") {
 			<div class="stack">
 				@web.Field(web.T(ctx, msgMoveQuantity), "", f.Errs["quantity"]) {
 					<input

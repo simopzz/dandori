@@ -300,7 +300,7 @@ func groceryPage(now time.Time, c domain.Cycle, list *domain.GroceryList, refusa
 					}
 					return nil
 				})
-				templ_7745c5c3_Err = web.Section(1, web.T(ctx, msgToBuy)).Render(templ.WithChildren(ctx, templ_7745c5c3_Var9), templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = web.Section(web.T(ctx, msgToBuy)).Render(templ.WithChildren(ctx, templ_7745c5c3_Var9), templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -361,7 +361,7 @@ func groceryPage(now time.Time, c domain.Cycle, list *domain.GroceryList, refusa
 						}
 						return nil
 					})
-					templ_7745c5c3_Err = web.Section(2, web.T(ctx, msgCheckYouHave)).Render(templ.WithChildren(ctx, templ_7745c5c3_Var15), templ_7745c5c3_Buffer)
+					templ_7745c5c3_Err = web.Section(web.T(ctx, msgCheckYouHave)).Render(templ.WithChildren(ctx, templ_7745c5c3_Var15), templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}

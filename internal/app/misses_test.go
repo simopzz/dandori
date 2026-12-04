@@ -25,12 +25,12 @@ func TestAPlanProposalShowsItsSoftMissesAndItsDays(t *testing.T) {
 	plansFriday(t, s, "Friday.")
 
 	s.Open("/plan")
-	s.Sees("01 Plan Proposal Friday. Average " + targetHeads +
+	s.Sees("Plan Proposal Friday. Average " + targetHeads +
 		" calories 1586 under protein 65 under fibre at least 4 + sugar at least 8 + A day is marked")
 	s.Sees("1 day more than 25% off Fri, Nov 6: calories under protein under " +
 		"Rice bowl eaten back to back, Fri, Nov 6 " +
 		"lasagne: 2 of 3 left unused, in the freezer Rice bowl: 1 made for after the Cycle, in the freezer Approve")
-	s.Sees("02 Days " + targetHeads + " 7 days before 7 with no Plan Fri, Oct 30 – Thu, Nov 5: no Plan " +
+	s.Sees("Days " + targetHeads + " 7 days before 7 with no Plan Fri, Oct 30 – Thu, Nov 5: no Plan " +
 		"Friday, November 6 calories 1586 under protein 65 under fibre at least 4 + sugar at least 8 + Rice bowl · 10 min active")
 	s.Sees("Slots yogurt 90 kcal · 15 g protein Breakfast in the fridge")
 	s.Sees("Prep Sessions Rice bowl 3 at 1.25× 25 min · 10 active Ingredients rice 375 g")
@@ -50,7 +50,7 @@ func TestChangingTheTargetsLeavesAPlanProposalUnchanged(t *testing.T) {
 
 	s.Open("/plan")
 	s.Sees("Average " + targetHeads + " calories 1586 under protein 65 under")
-	s.Sees("02 Days " + targetHeads)
+	s.Sees("Days " + targetHeads)
 }
 
 // The seven days before a Plan Proposal show what an approved Plan put in them, and the

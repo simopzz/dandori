@@ -95,7 +95,6 @@ type DietaryRestrictionsForm struct {
 // page it answers with replacing it, where the others swap their SectionBody.
 type section struct {
 	id     string
-	num    int
 	legend web.Message
 	save   web.Message
 	reload bool
@@ -104,19 +103,15 @@ type section struct {
 // route is where the section's form posts.
 func (s section) route() string { return "/profile/" + s.id }
 
-// The Profile page's sections, numbered in the order the page shows them: the Language
-// first, and signing in last.
-const signingInNum = 8
-
 var (
 	// The Language changes every word on the page, so its section reloads it.
-	languageSection            = section{id: "language", num: 1, legend: msgLanguage, save: msgSaveLanguage, reload: true}
-	slotTimesSection           = section{id: "times", num: 2, legend: msgTimesOfDay, save: msgSaveTimes}
-	targetsSection             = section{id: "targets", num: 3, legend: msgTargets, save: msgSaveTargets}
-	mealOutEstimateSection     = section{id: "meal-out", num: 4, legend: msgMealOut, save: msgSaveMealOut}
-	dietaryRestrictionsSection = section{id: "foods", num: 5, legend: msgDietaryRestrictions, save: msgSaveDietaryRestrictions}
-	appliancesSection          = section{id: "appliances", num: 6, legend: msgAppliances, save: msgSaveAppliances}
-	planningBriefSection       = section{id: "brief", num: 7, legend: msgBrief, save: msgSaveBrief}
+	languageSection            = section{id: "language", legend: msgLanguage, save: msgSaveLanguage, reload: true}
+	slotTimesSection           = section{id: "times", legend: msgTimesOfDay, save: msgSaveTimes}
+	targetsSection             = section{id: "targets", legend: msgTargets, save: msgSaveTargets}
+	mealOutEstimateSection     = section{id: "meal-out", legend: msgMealOut, save: msgSaveMealOut}
+	dietaryRestrictionsSection = section{id: "foods", legend: msgDietaryRestrictions, save: msgSaveDietaryRestrictions}
+	appliancesSection          = section{id: "appliances", legend: msgAppliances, save: msgSaveAppliances}
+	planningBriefSection       = section{id: "brief", legend: msgBrief, save: msgSaveBrief}
 )
 
 // profilePage is the User's Profile: their Language, the time of day of each kind of
@@ -149,7 +144,7 @@ templ profilePage(today time.Time, email string, forms profileForms) {
 		@web.SectionBody(planningBriefSection.id) {
 			@planningBriefForm(forms.PlanningBrief)
 		}
-		@web.Section(signingInNum, web.T(ctx, msgSigningIn)) {
+		@web.Section(web.T(ctx, msgSigningIn)) {
 			<form novalidate id="sign-out" method="post" action="/sign-out">
 				@web.Hint() {
 					{ web.Tf(ctx, msgSignedInAs, email) } ·
@@ -181,7 +176,7 @@ templ sectionForm(s section) {
 			hx-swap="innerHTML"
 		}
 	>
-		@web.FieldGroup(s.num, web.T(ctx, s.legend), "") {
+		@web.FieldGroup(web.T(ctx, s.legend), "") {
 			<div class="stack">
 				{ children... }
 				@web.Actions() {

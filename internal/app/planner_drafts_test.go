@@ -85,7 +85,7 @@ func TestAPlannersRecipeDraftShowsOnThePlanProposalOnly(t *testing.T) {
 	s.Sees("Miso salmon 1× · 593 kcal · 37 g protein Dinner new Recipe")
 	s.Sees("Miso salmon new Recipe 1 at 1× 25 min · 15 active Ingredients salmon New 150 g miso New 15 g rice 75 g")
 	sheet := s.HTMXGet(t, apptest.SheetSource(t, s.Page().Body, "New Recipe: Miso salmon"))
-	if shown := apptest.Text(sheet.Body); sheet.StatusCode != http.StatusOK || strings.Contains(sheet.Body, "<html") || !strings.Contains(shown, "01 Miso salmon salmon New 300 g") {
+	if shown := apptest.Text(sheet.Body); sheet.StatusCode != http.StatusOK || strings.Contains(sheet.Body, "<html") || !strings.Contains(shown, "Miso salmon salmon New 300 g") {
 		t.Errorf("the Recipe Draft's sheet answered %d:\n%s", sheet.StatusCode, sheet.Body)
 	}
 
@@ -227,7 +227,7 @@ func TestApprovingIsRefusedWhenARecipeDraftClashes(t *testing.T) {
 	s.Submits("approve")
 	s.Sees("The new Recipe Miso salmon no longer fits your Recipe Library or Ingredients")
 	s.Open("/plan")
-	s.Sees("01 Plan Proposal")
+	s.Sees("Plan Proposal")
 	s.Open("/ingredients")
 	s.DoesNotSee("salmon")
 }

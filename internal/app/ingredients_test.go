@@ -549,8 +549,8 @@ func TestEditingAnIngredientLeavesTheKitchenAsItWas(t *testing.T) {
 	s.SeesNotice("Saved brown rice.")
 
 	s.Open("/kitchen")
-	s.Sees("01 Pantry brown rice 700 g")
-	s.DoesNotSee("02 Fridge")
+	s.Sees("Pantry brown rice 700 g")
+	s.DoesNotSeeSection("Fridge")
 }
 
 // An Ingredient nothing refers to is deleted. One with a Movement is refused, saying why,
@@ -638,7 +638,7 @@ func TestTheUnitOfAnIngredientAPlanSetsOutIsFixed(t *testing.T) {
 	s.Open("/plan")
 	s.Sees("yogurt 90 kcal · 15 g protein Breakfast in the fridge")
 	s.Open("/plan/cycles/1/grocery-list")
-	s.Sees("01 To buy yogurt (150 g)")
+	s.Sees("To buy yogurt (150 g)")
 }
 
 // An Ingredient only a pending Plan Proposal's freezer split uses keeps its unit too, and
@@ -1187,5 +1187,5 @@ func TestTheIngredientsSheetRefusesAndConfirmsEditsInPlace(t *testing.T) {
 	s.Counts("eggs", "", "6", "")
 	post("changing eggs' calories", "eggs", map[string]string{"kcal": "140"}, http.StatusOK)
 	s.Open("/kitchen")
-	s.Sees("01 Pantry eggs 6 pieces")
+	s.Sees("Pantry eggs 6 pieces")
 }

@@ -24,7 +24,7 @@ func TestMarkingTheDeliveryOrderedFixesTheGroceryList(t *testing.T) {
 	s.IsAt("/plan/cycles/2/grocery-list")
 	s.Sees("Delivery Sat, Nov 7, 6:00 pm to 8:00 pm Ordered")
 	s.DoesNotSee("Tentative")
-	s.Sees("01 To buy rice (25 g) yogurt (250 g) 02 Check you still have olive oil")
+	s.Sees("To buy rice (25 g) yogurt (250 g) Check you still have olive oil")
 
 	scriptsPlanProposal(t, s, sundayDraftPlan(1.25), "Oiled rice for Sunday.")
 	s.Open("/plan/cycles/2")
@@ -35,7 +35,7 @@ func TestMarkingTheDeliveryOrderedFixesTheGroceryList(t *testing.T) {
 	s.Submits("approve")
 	s.SeesNotice("Plan approved.")
 	s.Follows("Grocery List")
-	s.Sees("01 To buy rice (25 g) yogurt (250 g) 02 Check you still have olive oil")
+	s.Sees("To buy rice (25 g) yogurt (250 g) Check you still have olive oil")
 }
 
 // Marking the Delivery ordered is refused, with the reason, while the Cycle has no Plan,
@@ -105,12 +105,12 @@ func TestUndoingOrderedMakesTheDeliveryTentativeAgain(t *testing.T) {
 	s.Open("/plan/cycles/2")
 	s.Submits("approve")
 	s.Follows("Grocery List")
-	s.Sees("01 To buy rice (25 g) yogurt (250 g)")
+	s.Sees("To buy rice (25 g) yogurt (250 g)")
 	s.Submits("undo-ordered")
 	s.SeesNotice("Delivery tentative again.")
 	s.IsAt("/plan/cycles/2/grocery-list")
 	s.Sees("Delivery Sat, Nov 7, 6:00 pm to 8:00 pm Tentative")
-	s.Sees("01 To buy yogurt (250 g) 02 Check you still have")
+	s.Sees("To buy yogurt (250 g) Check you still have")
 	s.DoesNotSee("rice (")
 	s.DropsCycle()
 	s.SeesNotice("Cycle dropped.")
@@ -173,14 +173,14 @@ func TestBrowserMarksTheDeliveryOrdered(t *testing.T) {
 	b := s.Browser(t)
 	b.SignIn(t, "ada@example.com")
 	b.Open(t, "/plan/cycles/2/grocery-list")
-	b.SeesInTurn(t, "Tentative", "01 To buy", "rice (25 g)", "Mark ordered")
+	b.SeesInTurn(t, "TENTATIVE", "To buy", "rice (25 g)", "Mark ordered")
 	b.ShotPage(t, "grocery-list-tentative")
 	if err := b.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Mark ordered"}).Click(); err != nil {
 		t.Fatalf("mark the Delivery ordered: %v", err)
 	}
 	b.SeesNotice(t, "Delivery marked ordered.")
 	b.IsAt(t, "/plan/cycles/2/grocery-list")
-	b.SeesInTurn(t, "Ordered", "01 To buy", "rice (25 g)", "yogurt (250 g)", "Undo ordered")
+	b.SeesInTurn(t, "ORDERED", "To buy", "rice (25 g)", "yogurt (250 g)", "Undo ordered")
 	b.ShotPage(t, "grocery-list-ordered")
 }
 
@@ -192,7 +192,7 @@ func TestBrowserMarksTheDeliveryOrdered(t *testing.T) {
 func TestAReplanAfterOrderingMakesDoWithWhatWasOrdered(t *testing.T) {
 	s := sundayAfterFriday(t, 1.25)
 	s.Follows("Grocery List")
-	s.Sees("01 To buy yogurt (250 g)")
+	s.Sees("To buy yogurt (250 g)")
 	s.Submits("mark-ordered")
 
 	s.Model.Script(
@@ -216,7 +216,7 @@ func TestAReplanAfterOrderingMakesDoWithWhatWasOrdered(t *testing.T) {
 	s.Submits("plan-again")
 	s.Settle()
 	s.Open("/plan/cycles/2")
-	s.Sees("01 Plan Proposal")
+	s.Sees("Plan Proposal")
 	s.Submits("approve")
 	s.SeesNotice("Plan approved.")
 }
