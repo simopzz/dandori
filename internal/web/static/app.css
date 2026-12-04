@@ -1431,14 +1431,14 @@ html:has(dialog:modal) { overflow: hidden; }
 .strip-now {
   position: absolute;
   top: calc(-1 * var(--space-2));
-  bottom: calc(1.25rem - var(--space-2));
+  bottom: calc(1.25rem + var(--space-3) - var(--space-2)); /* as far past the lane as above it, clear of the hours */
   left: calc(var(--at) / 24 * 100%);
   width: 3px;
   translate: -50% 0;
   background: var(--color-next);
 }
 
-.strip-hours { position: relative; height: 1.25rem; margin: var(--space-1) 0 0; padding: 0; list-style: none; font-size: var(--text-sm); color: var(--color-text-soft); }
+.strip-hours { position: relative; height: 1.25rem; margin: var(--space-3) 0 0; padding: 0; list-style: none; font-size: var(--text-sm); color: var(--color-text-soft); }
 
 .strip-hours li { position: absolute; left: calc(var(--at) / 24 * 100%); translate: -50% 0; line-height: 1.25rem; }
 

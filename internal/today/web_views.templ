@@ -260,9 +260,10 @@ const putAwayID = "put-away"
 
 // deliveryPutAway is Today's put-away list, listed again after each write to the Kitchen
 // Ledger. The sheets its Counts and moves open are the page's, outside it so a swap
-// leaves an open one be.
+// leaves an open one be. It is a Section itself, so it keeps a Section's air after
+// the board.
 templ deliveryPutAway(p *DeliveryPutAway) {
-	<div id={ putAwayID } hx-get="/today/put-away" hx-trigger={ kitchen.MovementSaved + " from:body" }>
+	<div id={ putAwayID } class="section" hx-get="/today/put-away" hx-trigger={ kitchen.MovementSaved + " from:body" }>
 		@deliveryPutAwayList(p)
 	</div>
 }
