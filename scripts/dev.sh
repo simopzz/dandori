@@ -23,15 +23,40 @@ export OTEL_RESOURCE_ATTRIBUTES="deployment.environment.name=dev"
 # back: on the dev database they would stay ahead of the next run's clock. So it gets
 # dandori_travel_<port>, dropped and made again each start, one per port so two dev
 # servers don't share one. A pinned User (email:<uuid>) lives in the dev database.
+# DANDORI_DEV_KEEP=1 resumes the last traveled run instead: its database as it was, each
+# email signing in as the User it already is there.
 if [ -n "${DANDORI_DEV_NOW:-}" ]; then
-  case "${DANDORI_DEV_USERS:-}" in
-    *:*) echo "dev mode on the dev database, for the pinned User: back it up first (docs/agents/dev-mode.md)" ;;
-    *)
-      travel="dandori_travel_${DANDORI_ADDR##*:}"
-      PGOPTIONS="-c client_min_messages=warning" psql "$DANDORI_DATABASE_URL" -q \
-        -c "DROP DATABASE IF EXISTS $travel WITH (FORCE)" -c "CREATE DATABASE $travel"
-      export DANDORI_DATABASE_URL="postgres://postgres:postgres@127.0.0.1:5434/$travel?sslmode=disable"
-      ;;
-  esac
+  travel="dandori_travel_${DANDORI_ADDR##*:}"
+  travel_url="postgres://postgres:postgres@127.0.0.1:5434/$travel?sslmode=disable"
+  if [ -n "${DANDORI_DEV_KEEP:-}" ]; then
+    if ! psql "$travel_url" -qAtc "SELECT 1" >/dev/null 2>&1; then
+      echo "DANDORI_DEV_KEEP: no $travel to resume; start once without it" >&2
+      exit 1
+    fi
+    # The fake Auth gives an email without an id a new User each start: pin it to its own.
+    pinned=()
+    for user in ${DANDORI_DEV_USERS//,/ }; do
+      case "$user" in
+        *:*) pinned+=("$user") ;;
+        *)
+          id=$(psql "$travel_url" -qAt -v email="$user" <<<'SELECT id FROM "user" WHERE email = :'"'email'")
+          pinned+=("$user${id:+:$id}")
+          ;;
+      esac
+    done
+    export DANDORI_DEV_USERS="$(IFS=,; echo "${pinned[*]}")"
+    export DANDORI_DATABASE_URL="$travel_url"
+    latest=$(psql "$travel_url" -qAtc "SELECT max(up_to) FROM kitchen")
+    echo "resuming $travel as $DANDORI_DEV_USERS; its kitchens are up to $latest: a DANDORI_DEV_NOW before that leaves them ahead"
+  else
+    case "${DANDORI_DEV_USERS:-}" in
+      *:*) echo "dev mode on the dev database, for the pinned User: back it up first (docs/agents/dev-mode.md)" ;;
+      *)
+        PGOPTIONS="-c client_min_messages=warning" psql "$DANDORI_DATABASE_URL" -q \
+          -c "DROP DATABASE IF EXISTS $travel WITH (FORCE)" -c "CREATE DATABASE $travel"
+        export DANDORI_DATABASE_URL="$travel_url"
+        ;;
+    esac
+  fi
 fi
 exec go run ./cmd/dandori
