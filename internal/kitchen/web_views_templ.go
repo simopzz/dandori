@@ -776,7 +776,7 @@ func contentsList(now time.Time, contents Contents) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		for i, group := range byLocation(contents) {
+		for _, group := range byLocation(contents) {
 			templ_7745c5c3_Var34 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 				templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 				templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
@@ -1089,7 +1089,7 @@ func contentsList(now time.Time, contents Contents) templ.Component {
 				}
 				return nil
 			})
-			templ_7745c5c3_Err = web.Section(i+1, web.T(ctx, ingredients.StorageLocationNames[group.location])).Render(templ.WithChildren(ctx, templ_7745c5c3_Var34), templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = web.Section(web.T(ctx, ingredients.StorageLocationNames[group.location])).Render(templ.WithChildren(ctx, templ_7745c5c3_Var34), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1277,7 +1277,7 @@ func movementsBody(now time.Time, item StockItemMovements, inSheet bool) templ.C
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = web.Section(0, web.Tf(ctx, msgHeldIn, web.DataInTitle(item.Ingredient.Name), web.T(ctx, ingredients.StorageLocationNames[item.Location]))).Render(templ.WithChildren(ctx, templ_7745c5c3_Var58), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = web.Section(web.Tf(ctx, msgHeldIn, item.Ingredient.Name, web.T(ctx, ingredients.StorageLocationNames[item.Location]))).Render(templ.WithChildren(ctx, templ_7745c5c3_Var58), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -2070,7 +2070,7 @@ func countForm(f CountForm) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = web.FieldGroupAction("count-ingredient", 0, web.DataInTitle(f.Ingredient.Name), chooseAnother()).Render(templ.WithChildren(ctx, templ_7745c5c3_Var90), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = web.FieldGroupAction("count-ingredient", f.Ingredient.Name, chooseAnother()).Render(templ.WithChildren(ctx, templ_7745c5c3_Var90), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -2694,7 +2694,7 @@ func lotMovementsBody(now time.Time, item LotMovements) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = web.Section(0, web.Tf(ctx, msgHeldIn, web.DataInTitle(item.Lot.Name), web.T(ctx, ingredients.StorageLocationNames[item.Lot.Location]))).Render(templ.WithChildren(ctx, templ_7745c5c3_Var125), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = web.Section(web.Tf(ctx, msgHeldIn, item.Lot.Name, web.T(ctx, ingredients.StorageLocationNames[item.Lot.Location]))).Render(templ.WithChildren(ctx, templ_7745c5c3_Var125), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -2974,7 +2974,7 @@ func portionCountForm(f PortionLotForm) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = web.FieldGroup(0, web.Tf(ctx, msgHeldIn, web.DataInTitle(f.Lot.Name), web.T(ctx, ingredients.StorageLocationNames[f.Lot.Location])), "").Render(templ.WithChildren(ctx, templ_7745c5c3_Var133), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = web.FieldGroup(web.Tf(ctx, msgHeldIn, f.Lot.Name, web.T(ctx, ingredients.StorageLocationNames[f.Lot.Location])), "").Render(templ.WithChildren(ctx, templ_7745c5c3_Var133), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -3331,7 +3331,7 @@ func portionMoveForm(f PortionLotForm) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = web.FieldGroup(0, web.Tf(ctx, msgHeldIn, web.DataInTitle(f.Lot.Name), web.T(ctx, ingredients.StorageLocationNames[f.Lot.Location])), "").Render(templ.WithChildren(ctx, templ_7745c5c3_Var153), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = web.FieldGroup(web.Tf(ctx, msgHeldIn, f.Lot.Name, web.T(ctx, ingredients.StorageLocationNames[f.Lot.Location])), "").Render(templ.WithChildren(ctx, templ_7745c5c3_Var153), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -3649,7 +3649,7 @@ func moveForm(f MoveForm) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = web.FieldGroup(0, web.Tf(ctx, msgHeldIn, web.DataInTitle(f.Ingredient.Name), web.T(ctx, ingredients.StorageLocationNames[f.From])), "").Render(templ.WithChildren(ctx, templ_7745c5c3_Var166), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = web.FieldGroup(web.Tf(ctx, msgHeldIn, f.Ingredient.Name, web.T(ctx, ingredients.StorageLocationNames[f.From])), "").Render(templ.WithChildren(ctx, templ_7745c5c3_Var166), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

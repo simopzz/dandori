@@ -186,6 +186,18 @@ func (s *Scenario) DoesNotSee(unwanted string) {
 	s.record(fmt.Sprintf("does not see %q", unwanted))
 }
 
+// DoesNotSeeSection checks the page last opened has no Section headed `title`, where the
+// words of the heading show elsewhere on it too (a Storage Location's name in a sheet).
+func (s *Scenario) DoesNotSeeSection(title string) {
+	s.t.Helper()
+	if strings.Contains(s.page.Body, `<h2 class="section-heading">`+title+`</h2>`) {
+		s.record(fmt.Sprintf("sees Section %q", title))
+		s.t.Errorf("%s shows a Section %q", s.page.Path, title)
+		return
+	}
+	s.record(fmt.Sprintf("does not see Section %q", title))
+}
+
 // SeesNotice checks the page last opened shows `want` in a floating Notice.
 func (s *Scenario) SeesNotice(want string) {
 	s.t.Helper()

@@ -21,14 +21,14 @@ import (
 // (sha256-hXQcRf0f1IdcXyWpWnlA4RceoR4wioPYj9XzpdyrjBw=): Faro starts it, static/faro.js,
 // in production only (ADR 0020).
 //
-// static/fonts holds DotGothic16 (400) and Zen Kaku Gothic New (400, 700), both SIL OFL
-// 1.1 (static/fonts/OFL.txt). Zen Kaku Gothic New is Fontsource's latin subset
-// (@fontsource/zen-kaku-gothic-new). DotGothic16 is subset from google/fonts'
-// ofl/dotgothic16 to Latin-1, typographic punctuation and 段取り, the titles it sets:
+// static/fonts holds Hanken Grotesk (variable, latin and latin-ext) and a subset of Zen
+// Kaku Gothic New 700 holding only the kana and kanji the pages show (段取り and the page
+// eyebrows), both SIL OFL 1.1 (static/fonts/OFL.txt), both from Google Fonts: the first
+// fetched by `impeccable font-fetch "Hanken Grotesk"`, the second from css2's text=
+// parameter, which subsets on the server. A page eyebrow in new kanji needs it fetched
+// again with them:
 //
-//	pyftsubset DotGothic16-Regular.ttf --flavor=woff2 --layout-features='*' \
-//	  --unicodes=U+0020-007E,U+00A0-00FF,U+2013-2014,U+2018-2019,U+201C-201D \
-//	  --text='…段取り'
+//	https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@700&text=段取り今日…
 //
 // static/icon-192.png and icon-512.png are drawn from icon.svg: 段 in sumi ink on the
 // paper with a vermilion seal, inside the maskable safe zone. Its 段 is set in Noto Serif
@@ -38,9 +38,9 @@ import (
 //go:embed static
 var static embed.FS
 
-// themeColour is the browser chrome's colour: the paper, --color-bg in app.css. The
+// themeColour is the browser chrome's colour: the ground, --color-bg in app.css. The
 // manifest's theme_color and background_color match it.
-const themeColour = "#fdfcfa"
+const themeColour = "#ffffff"
 
 //go:embed root/manifest.webmanifest
 var manifest []byte

@@ -30,7 +30,7 @@ func TestMovingStockBetweenStorageLocations(t *testing.T) {
 	s.At("Mon 11:00")
 	s.Moves("Move rice in the pantry", "", "freezer", "")
 	s.SeesNotice("Moved 500 g of rice to the freezer.")
-	s.DoesNotSee("01 Pantry")
+	s.DoesNotSeeSection("Pantry")
 
 	s.Open("/kitchen")
 	s.SeesNoNotice()
@@ -75,7 +75,7 @@ func TestAMoveStartsFromAllOfTheStockItem(t *testing.T) {
 	s.Moves("Move egg in the fridge", "", "pantry", "")
 	s.Sees("Pantry egg 1.5 pieces")
 	s.Sees("Freezer egg 4 pieces")
-	s.DoesNotSee("02 Fridge")
+	s.DoesNotSeeSection("Fridge")
 }
 
 // A quantity follows its unit's rules: pieces have one decimal place.
@@ -406,7 +406,7 @@ func TestAMoveHappensAfterTheMovementItWaitedBehind(t *testing.T) {
 
 	s.At("Mon 10:01")
 	s.Open("/kitchen")
-	s.DoesNotSee("01 Pantry")
+	s.DoesNotSeeSection("Pantry")
 	s.Sees("Fridge rice 100 g")
 	s.Follows("rice")
 	s.Follows("Pantry")

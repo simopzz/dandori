@@ -23,7 +23,7 @@ templ library(now time.Time, drafts []PastedRecipeDraft, recipes []domain.Recipe
 	@web.Layout(web.T(ctx, msgRecipesTitle), web.RecipesTab) {
 		@web.PageHeader("レシピ", web.T(ctx, msgRecipes), now)
 		if len(drafts) > 0 {
-			@web.Section(1, web.T(ctx, msgRecipeDraftsToCheck)) {
+			@web.Section(web.T(ctx, msgRecipeDraftsToCheck)) {
 				@web.Rows() {
 					for _, d := range drafts {
 						@web.Row() {
@@ -35,7 +35,7 @@ templ library(now time.Time, drafts []PastedRecipeDraft, recipes []domain.Recipe
 			}
 		}
 		// The Recipes follow the Recipe Drafts to check, if there are any.
-		@web.Section(min(len(drafts), 1)+1, web.T(ctx, msgRecipes)) {
+		@web.Section(web.T(ctx, msgRecipes)) {
 			if q != "" || len(recipes) > 0 {
 				@searchForm(q)
 			}
@@ -119,7 +119,7 @@ func kindNames[K comparable](ctx context.Context, kinds []K, names map[K]web.Mes
 // recipePage is one Recipe, all of it, its header leaving room for a rating later.
 templ recipePage(now time.Time, rec domain.Recipe) {
 	@web.Layout(web.Tf(ctx, msgRecipeTitle, rec.Name), web.RecipesTab) {
-		@web.PageHeader("レシピ", web.DataInTitle(rec.Name), now) {
+		@web.PageHeader("レシピ", rec.Name, now) {
 			<p class="lede">
 				@web.TextLink(templ.Attributes{"href": recipeURL(rec.ID) + "/edit"}) {
 					{ web.T(ctx, msgEdit) }
@@ -127,13 +127,13 @@ templ recipePage(now time.Time, rec domain.Recipe) {
 			</p>
 		}
 		@recipeFacts(rec)
-		@web.Section(1, web.T(ctx, msgPerPortion)) {
+		@web.Section(web.T(ctx, msgPerPortion)) {
 			@perPortion(rec.NutritionPerPortion())
 		}
-		@web.Section(2, web.T(ctx, msgIngredients)) {
+		@web.Section(web.T(ctx, msgIngredients)) {
 			@web.IngredientRows(rec.Ingredients)
 		}
-		@recipeSteps(3, rec.Steps)
+		@recipeSteps(rec.Steps)
 	}
 }
 
@@ -141,10 +141,10 @@ templ recipePage(now time.Time, rec domain.Recipe) {
 // shows it: its name over its Ingredients, each new one marked New with its proposed
 // values, then its steps.
 templ ProposalRecipeDraftDetails(rec domain.Recipe) {
-	@web.Section(1, web.DataInTitle(rec.Name)) {
+	@web.Section(rec.Name) {
 		@web.IngredientRowsWith(rec.Ingredients, newIngredientNutrition)
 	}
-	@recipeSteps(2, rec.Steps)
+	@recipeSteps(rec.Steps)
 }
 
 // newIngredientNutrition are `ing`'s proposed values if it is new, or nil.
@@ -258,7 +258,7 @@ templ recipeForm(f RecipeForm) {
 			}
 			@web.Checks(web.T(ctx, msgSlotKinds), "", "slots", web.SlotKindChoices(ctx), f.SlotKinds, f.Errs["slots"])
 		</div>
-		@web.FieldGroup(1, web.T(ctx, msgIngredients), "") {
+		@web.FieldGroup(web.T(ctx, msgIngredients), "") {
 			<div id="ingredients" class="ingredient-grid">
 				for i, row := range f.Ingredients {
 					if f.RecipeDraftID != 0 && row.NewIngredient {
@@ -284,7 +284,7 @@ templ recipeForm(f RecipeForm) {
 				{ web.T(ctx, msgAddIngredient) }
 			}
 		}
-		@web.FieldGroup(2, web.T(ctx, msgSteps), web.T(ctx, msgOptional)) {
+		@web.FieldGroup(web.T(ctx, msgSteps), web.T(ctx, msgOptional)) {
 			<ol id="steps" class="draft-steps">
 				for _, step := range f.Steps {
 					@stepRow(step, false)
@@ -507,10 +507,10 @@ templ recipeFacts(rec domain.Recipe) {
 	</dl>
 }
 
-// recipeSteps are a Recipe's `steps`, if it has any, as Section `sectionNum`.
-templ recipeSteps(sectionNum int, steps []string) {
+// recipeSteps are a Recipe's `steps`, if it has any, as a Section.
+templ recipeSteps(steps []string) {
 	if len(steps) > 0 {
-		@web.Section(sectionNum, web.T(ctx, msgSteps)) {
+		@web.Section(web.T(ctx, msgSteps)) {
 			<ol>
 				for _, step := range steps {
 					<li>{ step }</li>

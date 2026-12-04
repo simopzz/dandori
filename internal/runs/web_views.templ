@@ -143,7 +143,7 @@ templ runPage(now time.Time, r Run, k KindPage, resultLink resultLink, tryAgainU
 				}
 			</div>
 		}
-		@web.Section(1, web.T(ctx, msgTrace)) {
+		@web.Section(web.T(ctx, msgTrace)) {
 			<div
 				if r.Status == Going {
 					hx-get={ runURL(r.ID) + "?ended" }

@@ -59,8 +59,8 @@ func TestCountingWhatTheKitchenHolds(t *testing.T) {
 	s.SeesNotice("Counted egg: 1.5 pieces in the fridge.")
 	s.Open("/kitchen")
 	s.DoesNotSee("Nothing in your kitchen yet.")
-	s.Sees("01 Pantry rice 700 g")
-	s.Sees("02 Fridge egg 1.5 pieces")
+	s.Sees("Pantry rice 700 g")
+	s.Sees("Fridge egg 1.5 pieces")
 	s.DoesNotSee("Freezer rice")
 }
 
@@ -116,8 +116,8 @@ func TestCountingToNothing(t *testing.T) {
 	s.Open("/kitchen")
 	s.DoesNotSee("rice 700 g")
 	s.DoesNotSee("Count rice")
-	s.DoesNotSee("01 Pantry")
-	s.Sees("01 Fridge egg 6 pieces")
+	s.DoesNotSeeSection("Pantry")
+	s.Sees("Fridge egg 6 pieces")
 }
 
 // A Count happens at the moment it is saved, which the form has no say in: each Stock
@@ -853,15 +853,15 @@ func recordedAtTheLatest(t *testing.T, s *apptest.Scenario, want int) {
 	}
 }
 
-// Focus is a navy ring, so the Count sheet's search, focused as it opens, doesn't look
-// refused; a refused quantity, focused as it comes back, is marked by its vermilion box
-// and aria-invalid, in the same navy ring.
-func TestBrowserFocusIsNavyAndARefusalVermilion(t *testing.T) {
+// Focus is an ink ring, so the Count sheet's search, focused as it opens, doesn't look
+// refused; a refused quantity, focused as it comes back, is marked by its VOID red box
+// and aria-invalid, in the same ink ring.
+func TestBrowserFocusIsInkAndARefusalRed(t *testing.T) {
 	b := signedUpBrowser(t)
 	b.Open(t, "/kitchen")
 	addsRiceInTheBrowser(t, b)
 	expect := playwright.NewPlaywrightAssertions()
-	const navy, vermilion = "rgb(45, 51, 82)", "rgb(184, 50, 27)"
+	const ink, void = "rgb(17, 17, 17)", "rgb(204, 0, 51)"
 
 	if err := b.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Count"}).First().Click(); err != nil {
 		t.Fatalf("open the Count sheet: %v", err)
@@ -871,8 +871,8 @@ func TestBrowserFocusIsNavyAndARefusalVermilion(t *testing.T) {
 	if err := expect.Locator(search).ToBeFocused(); err != nil {
 		t.Fatalf("the Count sheet doesn't open on its search: %v", err)
 	}
-	if err := expect.Locator(search).ToHaveCSS("outline-color", navy); err != nil {
-		t.Errorf("the focused search isn't ringed in navy: %v", err)
+	if err := expect.Locator(search).ToHaveCSS("outline-color", ink); err != nil {
+		t.Errorf("the focused search isn't ringed in ink: %v", err)
 	}
 	if err := expect.Locator(search).ToHaveCSS("outline-width", "3px"); err != nil {
 		t.Errorf("the focus ring isn't 3px: %v", err)
@@ -894,10 +894,10 @@ func TestBrowserFocusIsNavyAndARefusalVermilion(t *testing.T) {
 	if err := expect.Locator(stated).ToBeFocused(); err != nil {
 		t.Errorf("the refused quantity isn't focused: %v", err)
 	}
-	if err := expect.Locator(stated).ToHaveCSS("border-bottom-color", vermilion); err != nil {
-		t.Errorf("the refused quantity isn't boxed in vermilion: %v", err)
+	if err := expect.Locator(stated).ToHaveCSS("border-bottom-color", void); err != nil {
+		t.Errorf("the refused quantity isn't boxed in VOID red: %v", err)
 	}
-	if err := expect.Locator(stated).ToHaveCSS("outline-color", navy); err != nil {
-		t.Errorf("the refused quantity's focus ring isn't navy: %v", err)
+	if err := expect.Locator(stated).ToHaveCSS("outline-color", ink); err != nil {
+		t.Errorf("the refused quantity's focus ring isn't ink: %v", err)
 	}
 }

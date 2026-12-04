@@ -71,9 +71,14 @@ var ApplianceKindNames = map[domain.ApplianceKind]Message{
 	domain.Steamer:        {En: "steamer", It: "vaporiera"},
 }
 
-// SlotKindChoices are the kinds of Slot as choices, each with its icon, in day order.
+// SlotKindChoices are the kinds of Slot as choices, each with its icon and colour, in
+// day order.
 func SlotKindChoices(ctx context.Context) []Choice {
-	return kindChoices(ctx, domain.SlotKinds, SlotKindNames)
+	choices := kindChoices(ctx, domain.SlotKinds, SlotKindNames)
+	for i := range choices {
+		choices[i].Slot = true
+	}
+	return choices
 }
 
 // ApplianceKindChoices are the kinds of appliance as choices, in the list's order, each

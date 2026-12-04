@@ -42,7 +42,7 @@ func TestTheDeliveryIsPutAwayWhenItArrives(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	plansFridaySplitting(t, s)
 	s.Follows("Grocery List")
-	s.Sees("01 To buy yogurt (150 g)")
+	s.Sees("To buy yogurt (150 g)")
 	mark := apptest.Form(t, s.Page().Body, "mark-ordered")
 	s.Submits("mark-ordered")
 	undo := apptest.Form(t, s.Page().Body, "undo-ordered")
@@ -60,7 +60,7 @@ func TestTheDeliveryIsPutAwayWhenItArrives(t *testing.T) {
 	s.DoesNotSee("Never marked ordered")
 	s.Follows("Grocery List")
 	s.Sees("Delivered on Thu, Nov 5")
-	s.Sees("01 To buy yogurt 150 g")
+	s.Sees("To buy yogurt 150 g")
 	s.DoesNotSee("Tick each line as you fill the cart.")
 	if strings.Contains(s.Page().Body, `type="checkbox"`) {
 		t.Error("the Grocery List of a Delivery put away has a checkbox")
@@ -80,7 +80,7 @@ func TestTheDeliveryIsPutAwayWhenItArrives(t *testing.T) {
 	s.Submits("approve")
 	s.SeesNotice("Plan approved.")
 	s.Follows("Grocery List")
-	s.Sees("01 To buy yogurt 150 g")
+	s.Sees("To buy yogurt 150 g")
 }
 
 // A Delivery has arrived once its window has ended, by the clock, even before it is put
@@ -145,7 +145,7 @@ func TestADeliveryNeverMarkedOrderedIsPutAwayAllTheSame(t *testing.T) {
 	s.Sees("Delivered on Thu, Nov 5 Never marked ordered")
 	s.Follows("Grocery List")
 	s.Sees("Delivered on Thu, Nov 5 Never marked ordered")
-	s.Sees("01 To buy yogurt 150 g")
+	s.Sees("To buy yogurt 150 g")
 }
 
 // A Cycle whose Delivery arrives without a Plan delivers nothing.
@@ -168,9 +168,9 @@ func TestACycleWhoseDeliveryArrivesWithoutAPlanDeliversNothing(t *testing.T) {
 func TestALatePutAwayTakesTheGroceryListAsItStoodAtArrival(t *testing.T) {
 	s := sundayAfterFriday(t, 1.5)
 	s.Follows("Grocery List")
-	s.Sees("01 To buy rice (25 g) yogurt (250 g)")
+	s.Sees("To buy rice (25 g) yogurt (250 g)")
 	s.At("Sat 20:05")
 	s.Open("/plan/cycles/2/grocery-list")
 	s.Sees("Delivered on Sat, Nov 7 Never marked ordered")
-	s.Sees("01 To buy rice 25 g yogurt 250 g")
+	s.Sees("To buy rice 25 g yogurt 250 g")
 }

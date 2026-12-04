@@ -200,6 +200,6 @@ func TestAppShellServesItsFonts(t *testing.T) {
 		}
 	}
 	if fonts != 3 {
-		t.Errorf("app.css loads %d fonts, want DotGothic16 and Zen Kaku Gothic New 400 and 700", fonts)
+		t.Errorf("app.css loads %d fonts, want Hanken Grotesk latin and latin-ext and Zen Kaku Gothic New's kanji", fonts)
 	}
 }
