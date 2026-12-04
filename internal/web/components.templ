@@ -38,6 +38,15 @@ templ PageHeaderBeside(ja, title, beside string, today time.Time) {
 	</header>
 }
 
+// PageHeaderUnseen is a PageHeader whose `title` only a screen reader reads: a page whose
+// first content says what it is, as Today's next time does.
+templ PageHeaderUnseen(ja, title string, today time.Time) {
+	<header class="page-header page-header-unseen">
+		<p class="eyebrow"><span lang="ja">{ ja }</span> · { Date(ctx, today) }</p>
+		<h1 class="sr-only">{ title }</h1>
+	</header>
+}
+
 // Section is a group of a page's content under a heading, `title`.
 templ Section(title string) {
 	<section class="section">

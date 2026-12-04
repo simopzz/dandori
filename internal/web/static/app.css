@@ -1356,3 +1356,111 @@ html:has(dialog:modal) { overflow: hidden; }
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* ── Today ────────────────────────────────────────────────────────────── */
+
+/* A page whose title a screen reader alone reads: on a phone its eyebrow is in the top
+   bar, so it takes no room; on desktop the eyebrow is a cell of its own. */
+.page-header-unseen { min-height: 0; }
+
+@media (min-width: 900px) {
+  .page-header-unseen { min-height: var(--grid); }
+}
+
+/* The next time, monumental in orange: the one display use, then what it is and when in
+   small orange capitals, what it is, its details and its actions. */
+.hero { margin: 0 0 var(--grid); }
+
+.hero-time {
+  margin: 0;
+  font: 800 var(--text-display)/0.8 var(--font-body);
+  letter-spacing: -0.04em;
+  font-variant-numeric: proportional-nums; /* a tabular 1 leaves a gap this large */
+  color: var(--color-next);
+  white-space: nowrap;
+}
+
+/* "pm" after the hour, small: the hour is the time */
+.hero-suffix { font-size: var(--text-2xl); letter-spacing: normal; }
+
+.hero-when {
+  margin: var(--space-4) 0 var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-next-text);
+}
+
+.hero-title { margin: 0; font: 800 var(--text-xl)/1.15 var(--font-body); text-wrap: balance; }
+
+.hero-details { margin: var(--space-1) 0 0; color: var(--color-text-soft); }
+
+@media (min-width: 900px) {
+  .hero-title { font-size: var(--text-3xl); line-height: 1.05; }
+}
+
+/* The day's strip: its 24 hours, a block per Slot in its colour and per Prep Session in
+   ink, the thaws on a lane under them, and the now line in orange. */
+.strip { position: relative; margin: 0 0 var(--space-5); }
+
+.strip-lane {
+  position: relative;
+  height: calc(2 * var(--grid));
+  background: var(--color-surface);
+  border: var(--rule) solid var(--color-rule);
+}
+
+.strip-thaws { height: calc(var(--grid) / 2); border-top: 0; }
+
+.strip-block {
+  position: absolute;
+  inset-block: 0;
+  left: calc(var(--from) / 24 * 100%);
+  width: calc((var(--to) - var(--from)) / 24 * 100%);
+  background: var(--slot-colour);
+}
+
+.strip-now {
+  position: absolute;
+  top: calc(-1 * var(--space-2));
+  bottom: calc(1.25rem - var(--space-2));
+  left: calc(var(--at) / 24 * 100%);
+  width: 3px;
+  translate: -50% 0;
+  background: var(--color-next);
+}
+
+.strip-hours { position: relative; height: 1.25rem; margin: var(--space-1) 0 0; padding: 0; list-style: none; font-size: var(--text-sm); color: var(--color-text-soft); }
+
+.strip-hours li { position: absolute; left: calc(var(--at) / 24 * 100%); translate: -50% 0; line-height: 1.25rem; }
+
+.strip-hours li:first-child { translate: 0 0; }
+
+.strip-hours li:last-child { translate: -100% 0; }
+
+/* The board: a Slot's time, its colour, what fills it, and its Stamp, in fixed columns
+   as a departures board's. What has passed is soft. */
+.board-line {
+  flex: 1 1 100%;
+  display: grid;
+  grid-template-columns: 4.5rem auto 1fr auto;
+  align-items: center;
+  column-gap: var(--space-3);
+}
+
+.board-time { font-weight: 700; }
+
+.board-what { display: grid; min-width: 0; }
+
+.board-passed :is(.board-time, .row-title) { font-weight: 400; color: var(--color-text-soft); }
+
+/* A Slot nothing fills: its place in the key column, empty. */
+.slot-none { --slot-colour: transparent; outline: 1px solid var(--color-hairline); outline-offset: -1px; }
+
+/* Before a Plan: what is missing, large, over the next step. */
+.no-plan { margin: 0 0 var(--space-3); font: 800 var(--text-2xl)/1.05 var(--font-body); }
+
+@media (min-width: 900px) {
+  .no-plan { font-size: var(--text-3xl); }
+}

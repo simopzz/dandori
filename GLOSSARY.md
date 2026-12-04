@@ -112,7 +112,7 @@ Frozen food Dandori takes as moved from the freezer to the fridge the evening be
 _Avoid_: Defrost
 
 **Today**:
-What Dandori shows the user from the moment they open it: the whole day's Slots, the next one first and the later ones a click away; when to start preparing and with what; what to take out of the freezer tonight; a Delivery due; the next Cycle to plan and order, from three days before the current Cycle's end date; and what it has assumed since they last looked, and at least all it has assumed that day, for them to correct if it went otherwise.
+What Dandori shows the user from the moment they open it: the whole day's Slots, the next one set large above them; when to start preparing and with what; what to take out of the freezer tonight; a Delivery due; the next Cycle to plan and order, from three days before the current Cycle's end date; and what it has assumed since they last looked, and at least all it has assumed that day, for them to correct if it went otherwise.
 _Avoid_: Dashboard, home
 
 **Kitchen Check**:
