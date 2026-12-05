@@ -415,4 +415,7 @@ Drafts, then Approve, a white block on the ink, and Reject with a note.
   grotesque, or an icon font.
 - **Don't** add runtime JS for presentation (the busy button's and the floating
   Notices' scripts are the exceptions, with the Plan grid's, which starts its box
-  scrolled to today: CSS can't set where a box starts scrolled).
+  scrolled to today: CSS can't set where a box starts scrolled, and the
+  `PanelSheet`'s, which opens it as a modal below 1200px, on load for a page
+  asked for what it shows and after a link swaps its body: a dialog opens modal
+  only from script).

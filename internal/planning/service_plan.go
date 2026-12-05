@@ -212,66 +212,47 @@ func (s *Service) PlanningOf(ctx context.Context, c domain.Cycle, now time.Time)
 		_, proposal.Verdict.Days = domain.PlanDays(before.SlotNutrition(named), planned, first, lastDay(planned, first.On))
 		p.Plan = proposal
 	}
-	return p, s.withThaws(ctx, c, &p, now)
+	return p, s.withThaws(ctx, c, &p, own, now)
 }
 
 // withThaws gives `p`, how planning the Cycle `c` stands at `now`, its pending Plan
-// Proposal's and its Plan's Thaws.
-func (s *Service) withThaws(ctx context.Context, c domain.Cycle, p *CyclePlanning, now time.Time) error {
+// Proposal's and its Plan's Thaws: those of the Kitchen Forecast walked through `c`'s
+// last evening, whose thaws are for the upcoming Cycle's first day. `own` are `c`'s
+// approved Plan Proposals, oldest first.
+func (s *Service) withThaws(ctx context.Context, c domain.Cycle, p *CyclePlanning, own []domain.PlanProposal, now time.Time) error {
 	t, err := s.timeline(ctx, now)
 	if err != nil {
 		return err
 	}
-	f := t.forecast()
-	if v := p.PendingProposal; v != nil {
-		// Before the evening its first day's food is thawed: another Plan's thaw then
-		// would leave it out of the freezer already.
-		stock, lots := f.AtSlot(domain.ThawSlot(v.FirstSlot.On))
-		v.Thaws = proposalThaws(*v, stock, lots)
-	}
 	if v := p.Plan; v != nil {
-		w := f.Through(domain.Slot{On: c.Ends, Kind: domain.Dinner}.At(t.kitchen.Times))
-		for day := c.Delivery.On; day.Before(c.Ends); day = day.AddDate(0, 0, 1) {
-			v.Thaws = append(v.Thaws, w.Thaws(day)...)
+		// From the evening before the Delivery's day, which thaws for that day's Slots.
+		v.Thaws = eveningThaws(t.forecast(), c.Delivery.On.AddDate(0, 0, -1), c.Ends, t.kitchen.Times)
+	}
+	if v := p.PendingProposal; v != nil {
+		// Walked as though approved now, so the Delivery brings what it needs and puts it
+		// away by its freezer splits: from the evening before its first Slot.
+		k := t.kitchen
+		k.Cycles = slices.Clone(k.Cycles)
+		if i := slices.IndexFunc(k.Cycles, func(pc domain.PlannedCycle) bool { return pc.Cycle.ID == c.ID }); i >= 0 {
+			approved := v.PlanProposal
+			approved.DecidedAt = now
+			k.Cycles[i].Plan, k.Cycles[i].HasPlan = k.Cycles[i].Cycle.Plan(append(slices.Clone(own), approved), k.Times), true
 		}
+		thaws := eveningThaws(domain.Forecast(k), domain.ThawSlot(v.FirstSlot.On).On, c.Ends, k.Times)
+		v.Thaws = slices.DeleteFunc(thaws, func(th domain.Thaw) bool { return th.Slot().Before(v.FirstSlot) })
 	}
 	return nil
 }
 
-// proposalThaws are the Thaws of the Plan Proposal `v` on the kitchen holding `stock` and
-// `lots`: what its Prep Sessions need of the freezer (domain.Plan.Thaws), then each
-// Portion eaten out of the freezer, in the order of its Slot: a frozen Portion the
-// kitchen holds, or one a Prep Session freezes for a later day.
-func proposalThaws(v PlanProposalView, stock map[domain.StockKey]domain.Quantity, lots []domain.PortionLot) []domain.Thaw {
-	frozen := map[int64]bool{}
-	for _, lot := range lots {
-		for _, id := range lot.IDs {
-			frozen[id] = lot.Location == domain.Freezer
-		}
+// eveningThaws are the Thaws of `f` on each evening from `from` through `to`, in the
+// order they happen.
+func eveningThaws(f domain.KitchenForecast, from, to time.Time, times domain.SlotTimesByDay) []domain.Thaw {
+	w := f.Through(domain.Slot{On: to, Kind: domain.Dinner}.At(times))
+	var thaws []domain.Thaw
+	for day := from; !day.After(to); day = day.AddDate(0, 0, 1) {
+		thaws = append(thaws, w.Thaws(day)...)
 	}
-	var portions []domain.Thaw
-	for _, kept := range v.Plan.UnslottedPortions {
-		if frozen[kept.PortionID] {
-			portions = append(portions, domain.PortionThaw(kept.Slot, v.UnslottedPortionByID[kept.PortionID]))
-		}
-	}
-	for _, ps := range v.Plan.PrepSessions {
-		for _, pp := range ps.Portions {
-			if pp.Location == domain.Freezer && pp.Slot != nil && pp.Slot.On.After(ps.Slot.On) {
-				portions = append(portions, domain.PortionThaw(*pp.Slot, domain.Portion{Name: ps.Name()}))
-			}
-		}
-	}
-	slices.SortStableFunc(portions, func(a, b domain.Thaw) int {
-		switch {
-		case a.Slot().Before(b.Slot()):
-			return -1
-		case b.Slot().Before(a.Slot()):
-			return 1
-		}
-		return 0
-	})
-	return append(v.Plan.Thaws(stock), portions...)
+	return thaws
 }
 
 // RecipeDraft is the Recipe Draft `id` of the signed-in User's pending Plan Proposal, for

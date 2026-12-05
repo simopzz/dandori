@@ -102,6 +102,15 @@ func gridOf(c domain.Cycle, shown PlanProposalView, earlier *PlanProposalView, n
 	for i := range g.days[:max(len(g.days)-1, 0)] {
 		g.days[i].thawsTonight = g.days[i+1].thaws
 	}
+	// The last evening's are for the day after the Cycle: no column of its own
+	// holds them.
+	if n := len(g.days); n > 0 {
+		for _, th := range shown.Thaws {
+			if dayKey(th.Slot().On) > dayKey(c.Ends) {
+				g.days[n-1].thawsTonight = append(g.days[n-1].thawsTonight, th)
+			}
+		}
+	}
 	if judged := domain.JudgedDays(shown.Verdict.Days); len(judged) > 0 {
 		avg := domain.Average(judged)
 		g.average = &avg
