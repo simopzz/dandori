@@ -49,6 +49,7 @@ var (
 
 	msgMovements      = web.Message{En: "Movements", It: "Movimenti"}
 	msgMovementsTitle = web.Message{En: "Movements · Dandori", It: "Movimenti · Dandori"}
+	msgMovementsWhere = web.Message{En: "Movements, by where it is kept", It: "Movimenti, per dove si tiene"}
 	msgLocations      = web.Message{En: "Where it is kept", It: "Dove si tiene"}
 	msgNoMovements    = web.Message{En: "No Movements here yet.", It: "Ancora nessun Movimento qui."}
 	msgHeldIn         = web.Message{En: "%s · %s", It: "%s · %s"}

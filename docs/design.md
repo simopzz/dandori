@@ -379,8 +379,8 @@ Stock Item), the name at 600, how much at 700 in tabular numerals, then when it 
 counted or the next Slot it fills in soft ink, under the name on a phone. A Stock Item's
 or a Portion Lot's sheet opens on `item-held`, how much it holds at the phone's title
 size, then `item-facts` (a Lot's values per Portion), Count as its one ink button
-and Move, the Storage Locations as `SegmentedLinks`, and its Movements under a
-`RowsHead`; it is listed again after each write while open.
+and Move, then its Movements under a `RowsHead`, a Stock Item's by Storage
+Location, chosen with `SegmentedLinks` under it; it is listed again after each write while open.
 
 The Runs pages add their own. The Runs page's `run-search` sets the search beside
 the kind of Run, as `SegmentedLinks`, and `run-lines` are its board lines of fixed

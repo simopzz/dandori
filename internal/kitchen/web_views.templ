@@ -301,6 +301,7 @@ templ movementsBody(now time.Time, item StockItemMovements, inSheet bool) {
 				<span class="sr-only">{ item.Ingredient.Name } { web.T(ctx, web.InLocations[item.Location]) }</span>
 			}
 		}
+		@web.RowsHead(web.T(ctx, msgMovementsWhere))
 		@web.SegmentedLinks(web.T(ctx, msgLocations)) {
 			for _, l := range domain.StorageLocations {
 				@web.SegmentLink(l == item.Location, movementsLink(item, l, inSheet)) {
@@ -308,7 +309,6 @@ templ movementsBody(now time.Time, item StockItemMovements, inSheet bool) {
 				}
 			}
 		}
-		@web.RowsHead(web.T(ctx, msgMovements))
 		@movementRows(now, item.Movements, item.Location, item.Ingredient.Unit)
 	}
 }

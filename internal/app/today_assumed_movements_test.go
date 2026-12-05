@@ -82,7 +82,7 @@ func TestWhatTodayListsAsAssumedLinksToTheKitchen(t *testing.T) {
 	s.Open("/")
 	s.Follows("rice")
 	s.Sees("rice · Pantry 425 g")
-	s.Sees("Movements Used up 800 g → 425 g Fri, Nov 6 · 1:00 pm")
+	s.Sees("Pantry Fridge Freezer Used up 800 g → 425 g Fri, Nov 6 · 1:00 pm")
 	s.Open("/")
 	s.Follows("Rice bowl") // the two prepared in the fridge, one of them eaten at lunch
 	s.Sees("Rice bowl · Fridge × 1")
