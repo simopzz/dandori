@@ -250,7 +250,7 @@ elements themselves.
 | `Hint()` | A quiet paragraph explaining what follows. |
 | `Empty()` | What a list or a page says when it has nothing in it: it says what would be here, why it isn't, and links the one action that fills it. Today, before it has a Plan, says so large over the next step's button instead, then each thing planning needs, a link named for its action. |
 | `Disclosure(summary, open)` | A group of a page's content a click away (the add form above the Ingredients side sheet's list): a quiet summary line with a chevron, closed until opened, or open when it holds what the User is at, such as a refused form. |
-| `Fold(summary, hasBody)` | A line that opens in place to show what it holds (a Trace Event's data): a chevron at its start points right while closed and down while open, and it starts closed. When not `hasBody` it is the line alone, aligned with its neighbours. |
+| `Fold(summary, hasBody)` | A line that opens in place to show what it holds: a chevron at its start points right while closed and down while open, and it starts closed. When not `hasBody` it is the line alone, aligned with its neighbours. |
 | `Group(title, meta, open)` | A part of a `Section` that folds: a `<details>` whose summary is an `h3`, `title`, with `meta`, a component or nil, under it (a soft line, or a day's `Figures` and what it cooks) and a chevron at the end, over a 1px ink rule, weaker than a Section's and stronger than a row's hairline (a day of a Plan). Closed unless it holds what the User is at, such as a refused form. It holds `Rows`, never a deeper heading. |
 | `RowsHead(label)` | A small soft caption over a `Rows`, on a 1px ink line (a day's Slots, then its Prep Sessions). |
 | `Rows()` | A list of `Row`s, `EditRow`s or `FoldRow`s. |
@@ -312,7 +312,7 @@ elements themselves.
 | `SideSheetLinkWith(id, href, src, attrs)` | A `SideSheetLink` with more attributes, such as an `hx-include` adding to `src` what the page around it says at that moment. |
 | `LanguageSwitch(u)` | The pages before a User has chosen their Language (sign-in, the Language choice): a link to each Language, named in itself, staying at `u`. The choice is remembered in this browser. |
 | `Markdown(text)` | Text an agent wrote in Markdown, such as a Run's notes. Raw HTML in it is left out. |
-| `Verbatim(text)` | Text shown exactly as it was, its lines kept, on the surface: what the User pasted (on a Run and its Recipe Draft), a Trace Event's data. |
+| `Verbatim(text)` | Text shown exactly as it was, its lines kept, on the surface: what the User pasted (on a Run and its Recipe Draft), what a Run's model sent a tool and what the tool said. |
 | `Icon(name)` | A line icon on a 20×20 grid, inline SVG in the text colour (see [Icons](#icons)). Draw new ones in `icons.go`; an unknown name fails the render. |
 
 Two layout classes go on elements a component can't wrap, such as a
@@ -330,8 +330,7 @@ them yet: the Profile's `appliance-grid`, each kind's `Check` with the note on
 its model beside it under column heads (`appliance-grid-head`), or under it
 on a phone, where the heads are hidden and the note's placeholder, "Model
 (optional)", says on screen what it is, as a `SearchField`'s does, a hidden
-label naming it for a screen reader at every width; the Recipe form (`ingredient-grid`, `ingredient-row`, `ingredient-details`, `draft-steps`), and the
-Run `trace` panel, and `cycle-switcher`, which keeps the current and upcoming
+label naming it for a screen reader at every width; the Recipe form (`ingredient-grid`, `ingredient-row`, `ingredient-details`, `draft-steps`), and `cycle-switcher`, which keeps the current and upcoming
 Cycle links compact on a page and stacks them into full-width touch targets on
 a phone. Today adds four, its own: the `no-plan` heading, what is missing
 while the User has no Plan, large over its next step; the `hero`, the next time monumental in
@@ -365,6 +364,27 @@ or up arrow icon when more than 25% off (the average when off at all). The
 title with WAITING FOR YOU and "Read the planner's note" in one row, the note
 clamped to two lines until read whole, which days it changes and its Recipe
 Drafts, then Approve, a white block on the ink, and Reject with a note.
+
+The Runs pages add their own. The Runs page's `run-search` sets the search beside
+the kind of Run, as `SegmentedLinks`, and `run-lines` are its board lines of fixed
+columns: when a Run started, its title over its kind and what it made, then its status
+`Stamp`, when going under the title on a phone. A Run's page opens with `run-facts`, one
+band ruled in ink, a cell each for its status, how long it took and what it made, linked
+and stamped with what became of it, a thing with no page of its own naming its items
+(what it made on a line of its own on a phone); `run-actions` under it holds Technical
+details, a `TextButtonFold` onto when it started, the model, its turns, tokens, tool calls
+counted by what Dandori answered them, and retries, beside the kind's own actions (Open
+the Cycle, Plan again), Try again or Cancel. The
+`run-board` holds the `conversation` and, when the Run made something, the `run-panel`
+("In this Run") beside it from 1200px, sticky, after it below. The conversation is two
+fixed columns under its `conversation-heads`, the model's on the left and Dandori's on the
+right, held at the top as it scrolls: each `say` a square block, the model's flat in the
+grid's grey, Dandori's white in a 2px ink rule led by its Stamp (DRAFTED, CHECKED, STORED,
+SENT BACK, BREAKS RULES in VOID); a line of the Run's own (a retry, why it failed, its end
+stamped with its status) runs across both on a hairline. What a message tells verbatim is a small `Details`
+link away, its target reaching 44px without growing the line. A Run going ends in
+`conversation-live`, the model at work in orange, as it is now, its blocks running
+(standing still under reduced motion).
 
 ## Accessibility baseline
 

@@ -455,8 +455,8 @@ func TestBrowserSavesAnApplianceWithItsNoteInPlace(t *testing.T) {
 	b.Shot(t, "appliances-phone")
 }
 
-// A finger's target is at least 44px tall: a Kitchen row's Count and Move, and a line of
-// a Run's Trace that opens.
+// A finger's target is at least 44px tall: a Kitchen row's Count and Move, and the
+// Details of a message in a Run's conversation.
 func TestBrowserTargetsAreAtLeast44pxTall(t *testing.T) {
 	s := kitchenWithLasagneRecipeDraft(t)
 	run := s.Page().Path
@@ -481,5 +481,5 @@ func TestBrowserTargetsAreAtLeast44pxTall(t *testing.T) {
 		t.Errorf("Count ends at %.1fpx, over Move, which starts at %.1fpx", c.X+c.Width, m.X)
 	}
 	b.Open(t, run)
-	tall("a Trace line that opens", b.Locator(".fold > summary").First())
+	tall("a message's Details", b.Locator(".say-details > summary").First())
 }

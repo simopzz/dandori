@@ -214,14 +214,13 @@ templ beingPlanned(runID int64) {
 	}
 }
 
-// runAbout is what a planning Run's page tells of its Cycle `c`: a line naming it,
-// linking to the Cycle page, and, after a failed Run, Plan again.
+// runAbout is what a planning Run's page offers of its Cycle `c`, on the line of its
+// actions, its title naming the Cycle: a link to the Cycle page, and, after a failed Run,
+// Plan again.
 templ runAbout(c domain.Cycle, again bool) {
-	<p class="lede">
-		@web.TextLink(templ.Attributes{"href": string(cycleURL(c.ID))}) {
-			{ web.Tf(ctx, msgPlanningCycle, dates(ctx, c)) }
-		}
-	</p>
+	@web.TextLink(templ.Attributes{"href": string(cycleURL(c.ID))}) {
+		{ web.T(ctx, msgOpenTheCycle) }
+	}
 	if again {
 		@web.Actions() {
 			@planAgain(c.ID, "", false)

@@ -75,7 +75,7 @@ func TestTheSevenDaysBeforeAPlanProposalShowTheApprovedPlan(t *testing.T) {
 	}, "Saturday.")
 	s.OpensCycle(apptest.CycleFormValues{DeliveryOn: "11/06/2026", DeliveryFrom: "6pm", DeliveryTo: "8pm", Ends: "11/07/2026"})
 	s.PlansCycle()
-	s.Sees("Planning a Cycle Succeeded")
+	s.Sees("Status Succeeded")
 	reqs := s.Model.Requests()
 	if p := firstTurn(reqs[len(reqs)-3]); !strings.Contains(p, "- Fri 6 Nov: 1586 kcal, 65 g protein, at least 4 g fibre, at least 8 g sugar") ||
 		!strings.Contains(p, "- Thu 5 Nov: no Plan") {
@@ -159,7 +159,7 @@ func TestAPartlyPlannedFirstDayReadsTheSamePendingAndApproved(t *testing.T) {
 	}, "Yogurt.")
 	s.OpensCycle(apptest.CycleFormValues{DeliveryOn: "11/06/2026", DeliveryFrom: "10am", DeliveryTo: "12pm", Ends: "11/07/2026"})
 	s.PlansCycle()
-	s.Sees("Planning a Cycle Succeeded")
+	s.Sees("Status Succeeded")
 
 	friday := "Friday, November 6, from lunch Slots yogurt"
 	s.OpensUpcomingCycle()

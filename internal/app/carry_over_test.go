@@ -84,5 +84,5 @@ func TestPlanningTheUpcomingCycleWaitsForTheCurrentPlanProposal(t *testing.T) {
 	s.Model.Script(fakellm.Hang())
 	s.Open(check)
 	s.StartsPlanning()
-	s.Sees("Planning a Cycle Going")
+	s.Sees("Status Going")
 }

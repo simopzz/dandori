@@ -102,25 +102,71 @@ func (s *Service) PastedRecipeDrafts(ctx context.Context) ([]PastedRecipeDraft, 
 }
 
 // AcceptRecipeDraft adds `rec`, which has no Problems and is what the User made of their
-// Recipe Draft `id`, as Add does, and deletes the Recipe Draft, all or nothing. A Recipe
-// Draft they haven't got, or whose Run is going, is ErrNoRecipeDraft.
+// Recipe Draft `id`, as Add does, and deletes the Recipe Draft, keeping on its Run that
+// it was added as `rec`, all or nothing. A Recipe Draft they haven't got, or whose Run is
+// going, is ErrNoRecipeDraft.
 func (s *Service) AcceptRecipeDraft(ctx context.Context, l domain.Language, id int64, rec domain.Recipe) (recipeID int64, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		if _, err := deleteRecipeDraft(ctx, tx, id); err != nil {
+		_, runID, err := deleteRecipeDraft(ctx, tx, id)
+		if err != nil {
 			return err
 		}
-		recipeID, err = addIn(ctx, tx, l, rec)
-		return err
+		if recipeID, err = addIn(ctx, tx, l, rec); err != nil {
+			return err
+		}
+		return saveRecipeDraftOutcome(ctx, tx, runID, DraftAdded, rec.Name, recipeID)
 	})
 	return recipeID, err
 }
 
-// DiscardRecipeDraft deletes the signed-in User's Recipe Draft `id` and is its `name`,
-// or ErrNoRecipeDraft.
+// DiscardRecipeDraft deletes the signed-in User's Recipe Draft `id`, keeping on its Run
+// that it was discarded, and is its `name`, or ErrNoRecipeDraft.
 func (s *Service) DiscardRecipeDraft(ctx context.Context, id int64) (name string, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		name, err = deleteRecipeDraft(ctx, tx, id)
-		return err
+		var runID int64
+		if name, runID, err = deleteRecipeDraft(ctx, tx, id); err != nil {
+			return err
+		}
+		return saveRecipeDraftOutcome(ctx, tx, runID, DraftDiscarded, name, 0)
 	})
 	return name, err
+}
+
+// RecipeDraftOutcome is what became of a pasted Recipe Draft.
+type RecipeDraftOutcome string
+
+const (
+	// DraftWaiting is a Recipe Draft waiting for the User to add or discard it.
+	DraftWaiting RecipeDraftOutcome = "waiting"
+	// DraftAdded is a Recipe Draft the User added to the Recipe Library.
+	DraftAdded RecipeDraftOutcome = "added"
+	// DraftDiscarded is a Recipe Draft the User discarded.
+	DraftDiscarded RecipeDraftOutcome = "discarded"
+)
+
+// RunRecipeDraft is the Recipe Draft a parse Run left, and what became of it. Adding or
+// discarding it deletes the Recipe Draft but keeps its outcome on the Run.
+type RunRecipeDraft struct {
+	// Outcome is DraftWaiting until the User adds or discards it.
+	Outcome RecipeDraftOutcome
+	// ID is the Recipe Draft's while it is DraftWaiting, then 0.
+	ID int64
+	// Name is the Recipe Draft's while it waits. Once added, it is the Recipe's name now,
+	// or the one it was added under once the Recipe is deleted; once discarded, the name
+	// it had.
+	Name string
+	// RecipeID is the Recipe it was added as, or 0: while it waits, once discarded, and
+	// once that Recipe is deleted.
+	RecipeID int64
+}
+
+// RecipeDraftsOfRuns are the Recipe Drafts the signed-in User's parse Runs `runIDs` left,
+// by their Run's id: of those that succeeded, while each waits, and once it has been
+// added or discarded.
+func (s *Service) RecipeDraftsOfRuns(ctx context.Context, runIDs []int64) (drafts map[int64]RunRecipeDraft, err error) {
+	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
+		drafts, err = loadRecipeDraftsOfRuns(ctx, tx, runIDs)
+		return err
+	})
+	return drafts, err
 }

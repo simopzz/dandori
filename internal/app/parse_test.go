@@ -60,8 +60,7 @@ func TestAPastedRecipeBecomesARecipeDraftThroughARun(t *testing.T) {
 	)
 
 	s.PastesRecipe(pastedLasagne)
-	s.Sees("Reading a Recipe")
-	s.Sees("Succeeded")
+	s.Sees("Lasagne Status Succeeded")
 	s.Sees("500g beef mince, 250g lasagne sheets")
 	s.Sees("submit_recipe")
 	s.Sees("Parsed the lasagne.")
@@ -98,10 +97,10 @@ func TestAPasteThatIsNotARecipeFailsItsRunWithTheModelsReason(t *testing.T) {
 	s.Model.Script(fakellm.Reply("This is a shopping list, not a recipe."))
 
 	s.PastesRecipe("Milk, eggs, bread.")
-	s.Sees("Reading a Recipe Failed")
+	s.Sees("Status Failed")
 	s.Sees("The model ended without a Recipe Draft.")
 	s.Sees("This is a shopping list, not a recipe.")
-	s.Sees("Ended: Failed")
+	s.Sees("Failed Ended at 12:00 am")
 	if strings.Contains(s.Page().Body, `href="/recipe-drafts/`) {
 		t.Errorf("a failed Run's page links a Recipe Draft")
 	}
@@ -117,7 +116,7 @@ func TestTryAgainOnAFailedParseRunStartsANewOneWithTheSameText(t *testing.T) {
 	)
 	s.PastesRecipe(pastedLasagne)
 	failed := s.Page().Path
-	s.Sees("Reading a Recipe Failed")
+	s.Sees("Status Failed")
 
 	s.Submits("try-again")
 	if s.Page().Path == failed {
@@ -125,8 +124,8 @@ func TestTryAgainOnAFailedParseRunStartsANewOneWithTheSameText(t *testing.T) {
 	}
 	s.Settle()
 	s.Open(s.Page().Path)
-	s.Sees("Reading a Recipe Succeeded")
-	s.Sees("Pasted recipe " + strings.Join(strings.Fields(pastedLasagne), " "))
+	s.Sees("Status Succeeded")
+	s.Sees(strings.Join(strings.Fields(pastedLasagne), " "))
 	if strings.Contains(s.Page().Body, `id="try-again"`) {
 		t.Errorf("a Run that succeeded offers to try again")
 	}
@@ -172,9 +171,9 @@ func TestAModelFailureWorthRetryingShowsInTheTraceAndTheRunSucceeds(t *testing.T
 		fakellm.CallTool("submit_recipe", submittedLasagne()), fakellm.Reply("Parsed the lasagne."),
 	)
 	s.PastesRecipe(pastedLasagne)
-	s.Sees("Reading a Recipe Succeeded")
-	s.Sees("Asking the model again (1 of 3) overloaded (529) Waiting 1 ms")
-	s.Sees("Ended: Succeeded")
+	s.Sees("Status Succeeded")
+	s.Sees("Asking the model again (1 of 3), after waiting 1 ms Details overloaded (529)")
+	s.Sees("Succeeded Ended at 12:00 am")
 }
 
 // A model that keeps calling tools fails its Run once it reaches the turn limit.
@@ -184,7 +183,7 @@ func TestARunPastTheTurnLimitFailsSayingSo(t *testing.T) {
 		s.Model.Script(fakellm.CallTool("submit_recipe", map[string]any{}))
 	}
 	s.PastesRecipe(pastedLasagne)
-	s.Sees("Reading a Recipe Failed")
+	s.Sees("Status Failed")
 	s.Sees("The model did not finish within 50 turns.")
 	if n := len(s.Model.Requests()); n != 50 {
 		t.Errorf("the model was asked %d times, want 50", n)
@@ -218,8 +217,10 @@ func TestSubmitRecipesProblemsGoBackToTheModelWhichFixesThem(t *testing.T) {
 	)
 
 	s.PastesRecipe(pastedLasagne)
-	s.Sees("Dandori sends it back submit_recipe")
-	s.Sees("Dandori answers submit_recipe")
+	s.Sees("Here is the Recipe: Lasagne")
+	s.Sees("4 Portions, 30 min active.")
+	s.Sees("Sent back It can't be saved yet: 2 things to fix.")
+	s.Sees("Drafted Saved as a Recipe Draft for you to check.")
 	s.Follows("Recipe Draft")
 	draftHolds(t, s, map[string]string{"ing_name_4": "rice", "ing_quantity_4": "100", "ing_name_0": "beef mince", "ing_kcal_0": "250"})
 }
@@ -249,7 +250,7 @@ func TestUnknownKindsGoBackToTheModelAllAtOnce(t *testing.T) {
 	)
 
 	s.PastesRecipe(pastedLasagne)
-	s.Sees("Dandori sends it back submit_recipe")
+	s.Sees("Sent back It can't be saved yet: 2 things to fix.")
 	s.Follows("Recipe Draft")
 	draftHolds(t, s, map[string]string{"appliances": "oven\nhob"})
 }
@@ -292,7 +293,7 @@ func TestARecipeInAnotherLanguageBecomesARecipeDraftInTheUsersLanguage(t *testin
 	)
 
 	s.PastesRecipe(pastedLasagne)
-	s.Sees("Lettura di una Ricetta")
+	s.Sees("Lasagne Stato Riuscita")
 	s.Follows("Bozza di Ricetta")
 	draftHolds(t, s, map[string]string{
 		"name": "Lasagne", "portions": "4", "slots": "dinner", "appliances": "oven",
@@ -385,23 +386,29 @@ func TestSubmitRecipesSchemaStatesTheRulesItChecks(t *testing.T) {
 	}
 }
 
-// A Trace's fixed lines are plain words in the User's Language, whichever it is when they
-// look, timed to the minute, each folding its data, the model's and the tool's names
-// included; what the model said is as it said it.
-func TestATracesFixedLinesAreInTheUsersLanguageAndTheModelsTextVerbatim(t *testing.T) {
+// A Run's conversation is in plain words in the User's Language, whichever it is when
+// they look, timed to the minute: Dandori's opening, what the model asks of a tool and
+// Dandori's answer, each folding what was sent or said verbatim; what the model said is
+// as it said it. The model and its tool calls are in the Technical details.
+func TestARunsConversationIsInTheUsersLanguageAndTheModelsTextVerbatim(t *testing.T) {
 	s := kitchenWith(t)
 	s.Model.Script(fakellm.CallTool("submit_recipe", submittedLasagne()), fakellm.Reply("Parsed *the* lasagne."))
 	s.PastesRecipe(pastedLasagne)
 	run := s.Page().Path
-	s.Sees("Reading a Recipe Failed")
-	s.Sees("Started at 12:00 am")
+	s.Sees("Lasagne for 4 Status Failed Took 0 s It made Nothing")
 	s.DoesNotSee("12:00:00 am")
-	s.Sees("Started " + runs.DefaultModel)
-	s.Sees("Asking the model (turn 1)")
-	s.Sees("The model asks Dandori submit_recipe")
-	s.Sees("The model says Parsed the lasagne.")
+	s.Sees("Started Mon, Nov 2 · 12:00 am Model " + runs.DefaultModel + " Model turns 2")
+	s.Sees("Tool calls submit_recipe × 1 (1 Sent back)")
+	s.Sees("The model Dandori Dandori Read this recipe. I sent what you pasted and the Ingredients you have. See what I sent")
+	s.Sees("The model Here is the Recipe: Lasagne")
+	s.Sees("4 Portions, 30 min active. Details submit_recipe")
+	s.Sees("Dandori Sent back It can't be saved yet:")
+	s.Sees("The model Parsed the lasagne.")
 	s.Sees("The model ended without a Recipe Draft.")
-	s.Sees("Ended: Failed")
+	s.Sees("Failed Ended at 12:00 am")
+	if n := strings.Count(apptest.Text(s.Page().Body), "Parsed"); n != 1 {
+		t.Errorf("the model's note shows %d times, want once: its failure doesn't repeat it", n)
+	}
 	if !strings.Contains(s.Page().Body, "Parsed <em>the</em> lasagne.") {
 		t.Errorf("the model's Markdown is not shown as it wrote it:\n%s", s.Page().Body)
 	}
@@ -409,13 +416,15 @@ func TestATracesFixedLinesAreInTheUsersLanguageAndTheModelsTextVerbatim(t *testi
 	s.Open("/profile")
 	s.ChangesLanguage("Italiano")
 	s.Open(run)
-	s.Sees("Lettura di una Ricetta Fallita")
-	s.Sees("Iniziata " + runs.DefaultModel)
-	s.Sees("Chiedo al modello (turno 1)")
-	s.Sees("Il modello chiede a Dandori submit_recipe")
-	s.Sees("Il modello dice Parsed the lasagne.")
+	s.Sees("Lasagne for 4 Stato Fallita")
+	s.Sees("Iniziata Lun 2 Nov · 00:00 Modello " + runs.DefaultModel)
+	s.Sees("Leggi questa ricetta. Ho inviato quello che hai incollato e i tuoi Ingredienti. Guarda cosa ho inviato")
+	s.Sees("Il modello Ecco la Ricetta: Lasagne")
+	s.Sees("4 Porzioni, 30 min di lavoro. Dettagli submit_recipe")
+	s.Sees("Dandori Rimandata Non si può ancora salvare:")
+	s.Sees("Il modello Parsed the lasagne.")
 	s.Sees("Il modello ha finito senza una Bozza di Ricetta.")
-	s.Sees("Finita: Fallita")
+	s.Sees("Fallita Finita alle 00:00")
 }
 
 // Several parse Runs can go at once, each making its own Recipe Draft: both are asking
@@ -475,7 +484,7 @@ func TestTwoUsersNeverSeeEachOthersRunsOrRecipeDrafts(t *testing.T) {
 		t.Errorf("another User discarding %s got %d, want 404", draft, res.StatusCode)
 	}
 	s.Open("/runs")
-	if shown := apptest.Text(s.Page().Body); strings.Contains(shown, "Reading a Recipe") {
+	if shown := apptest.Text(s.Page().Body); strings.Contains(shown, "Lasagne") {
 		t.Errorf("another User's Runs page lists the Run:\n%s", shown)
 	}
 }
@@ -542,9 +551,9 @@ func TestBrowserAPasteRefusedInTheSheetStaysInIt(t *testing.T) {
 	b.IsAt(t, "/recipes")
 }
 
-// A Run's page folds what the User gave it, the paste, at its top, and its Trace reads as
-// a list of timestamped lines: what the model was sent and what it and its tools said is
-// folded under each, closed until the User opens it.
+// A Run's conversation folds what Dandori sent the model, the paste among it, under "See
+// what I sent", and what the model sent a tool under its message's Details, closed until
+// the User opens them.
 func TestBrowserARunsInputAndTraceDataAreFoldedUntilOpened(t *testing.T) {
 	h := apptest.Start(t)
 	h.Invite("ada@example.com")
@@ -571,8 +580,8 @@ func TestBrowserARunsInputAndTraceDataAreFoldedUntilOpened(t *testing.T) {
 	}
 	b.Shot(t, "run-closed")
 
-	for _, line := range []string{"Pasted recipe", "Asking the model (turn 1)", "The model asks Dandori"} {
-		if err := b.GetByText(line, playwright.PageGetByTextOptions{Exact: playwright.Bool(true)}).Click(); err != nil {
+	for _, summary := range []playwright.Locator{b.GetByText("See what I sent", playwright.PageGetByTextOptions{Exact: playwright.Bool(true)}), b.Locator(".say-model .say-details > summary").First()} {
+		if err := summary.Click(); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -605,8 +614,8 @@ func TestTheDemoLLMReadsAnyPasteIntoARecipeDraft(t *testing.T) {
 	s.AddsIngredient(apptest.IngredientFormValues{Name: "Olive oil", Unit: "g", UsualLocation: "pantry", Kcal: "900", Protein: "0", Carbs: "0", Fat: "100"})
 
 	s.PastesRecipe("  Nonna's ragù\nSlow-cooked for hours.")
-	s.Sees("Started a demo model")
-	s.Sees("The model asks Dandori submit_recipe")
+	s.Sees("Model a demo model")
+	s.Sees("Here is the Recipe: Nonna's ragù")
 	s.Follows("Recipe Draft")
 	draftHolds(t, s, map[string]string{
 		"name": "Nonna's ragù", "ing_name_2": "Olive oil", "ing_quantity_2": "10", "ing_kcal_2": "",

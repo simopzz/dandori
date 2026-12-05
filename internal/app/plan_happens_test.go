@@ -146,7 +146,7 @@ func TestADinnersSecondPortionIsEatenTwoDaysLater(t *testing.T) {
 	scriptsPlanProposal(t, s, weekendDraftPlan, "Rice bowls over the weekend.")
 	s.OpensCycle(weekend)
 	s.PlansCycle()
-	s.Sees("Planning a Cycle Succeeded")
+	s.Sees("Status Succeeded")
 	s.Open("/plan")
 	s.Submits("approve")
 	s.SeesNotice("Plan approved.")

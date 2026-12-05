@@ -191,7 +191,7 @@ func TestBrowserShowsATenDayPlanProposalVerdictFirst(t *testing.T) {
 	s := tenDayKitchen(t, "ada@example.com", "English")
 	approvesTwoDays(t, s, twoDays)
 	plansTenDays(t, s, tenDays)
-	s.Sees("Planning a Cycle Succeeded")
+	s.Sees("Status Succeeded")
 
 	b := s.Browser(t)
 	b.SignIn(t, "ada@example.com")
@@ -232,7 +232,7 @@ func TestBrowserShowsATenDayPlanProposalVerdictFirst(t *testing.T) {
 func TestBrowserOpensADayOfATenDayPlanProposal(t *testing.T) {
 	s := tenDayKitchen(t, "ada@example.com", "English")
 	plansTenDays(t, s, tenDays)
-	s.Sees("Planning a Cycle Succeeded")
+	s.Sees("Status Succeeded")
 
 	b := s.Browser(t)
 	b.SignIn(t, "ada@example.com")

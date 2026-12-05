@@ -2,10 +2,12 @@ package runs
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"fmt"
 	"io"
 	"log/slog"
+	"maps"
 	"net/http"
 	"strconv"
 	"strings"
@@ -23,18 +25,21 @@ import (
 type KindPage struct {
 	// Kind is the kind of Run this tells of, as the feature starts it.
 	Kind Kind
-	// Name names a Run of the kind on the Runs page and as its page's title, such as
-	// "Reading a Recipe".
+	// Name names a Run of the kind, such as "Reading a Recipe": on the Runs page's kind
+	// filter, and as a Run's title when Describe gives none.
 	Name web.Message
-	// AskedLabel labels the fold on a Run's page holding what the Run was asked, such as
-	// "Pasted recipe" over the recipe text. Without one, the page shows no such fold.
-	AskedLabel web.Message
-	// ResultLabel is the text of the link from a succeeded Run's page to what it left,
-	// such as "Recipe Draft".
-	ResultLabel web.Message
-	// ResultURL is where what the Run runID left is, or "" if it left nothing: the
-	// ResultLabel link goes there, and so does the page of a Run that has just succeeded.
-	// Without one, a Run's page links to nothing.
+	// Opening is Dandori's first message in a Run's conversation, saying what it asked
+	// the model and what it sent: what it sent itself is a click away under it.
+	Opening web.Message
+	// Describe tells of each Run of `list`, all of the kind, by its ID: its title and
+	// what it made. A Run of the Runs page holds only the first line of what it was
+	// asked, and no Trace. Without one, a Run is titled by its Name and made nothing.
+	Describe func(ctx context.Context, list []Run) (map[int64]Description, error)
+	// Tools tell each exchange with a tool the kind's model calls, by the tool's name, in
+	// plain words. A tool without lines is told by its name.
+	Tools map[string]ToolLines
+	// ResultURL is where what the Run runID left is, or "" if it left nothing: the page
+	// of a Run that has just succeeded goes there.
 	ResultURL func(ctx context.Context, runID int64) (string, error)
 	// TryAgainURL is where a failed Run's "Try again" button posts what the Run was
 	// asked, as the form field text, to start another. Without one, there is no button.
@@ -42,13 +47,55 @@ type KindPage struct {
 	// Tab is the shell tab a Run of the kind belongs to, marked as current on its page.
 	// Without one, the Runs tab.
 	Tab web.Tab
-	// About is what the Run's page tells under its header beyond the Run, such as the
-	// Cycle it planned and what to do after it failed, or nothing.
+	// About is what the Run's page tells under its header beyond the Run, such as what to
+	// do after it failed, or nothing.
 	About func(ctx context.Context, run Run) (templ.Component, error)
 	// Reasons are why a Run of the kind fails, as its Trace tells it, beside the reasons
 	// every Run can fail for, such as agent.NoResult: the model ended without what the
 	// Run is for. A %s in one is what the failure said more, verbatim.
 	Reasons map[agent.FailureReason]web.Message
+}
+
+// Description is what the Runs pages tell of a Run beyond its Trace.
+type Description struct {
+	// Title names the Run by what it was about, such as the Cycle it planned or the
+	// Recipe it read.
+	Title string
+	// Outputs are what the Run made, each kind of thing in the order told, such as its
+	// Plan Proposal, then its Recipe Drafts.
+	Outputs []Output
+}
+
+// Output is one kind of thing a Run made. Text counts it in the User's Language, such as
+// "a Plan Proposal" or "3 Recipe Drafts", linking Href unless that is "". A Stamp, unless
+// Word is the zero Message, says what became of it. Items name each, linking each Href
+// unless "", for the Run's "In this Run" panel.
+type Output struct {
+	Text  string
+	Href  string
+	Stamp web.StampKind
+	Word  web.Message
+	Items []OutputItem
+}
+
+// OutputItem is one thing a Run made, named Name, at Href unless that is "".
+type OutputItem struct{ Name, Href string }
+
+// ToolLines tell an exchange with a tool in plain words.
+type ToolLines struct {
+	// Asks is what the model asks, from the `input` it sent the tool.
+	Asks func(input string) templ.Component
+	// Answers is Dandori's answer, from what the tool said, `answer`: what it answered,
+	// or when `refused` why it sent the request back.
+	Answers func(answer string, refused bool) ToolAnswer
+}
+
+// ToolAnswer is Dandori's answer to a tool call in plain words: a Stamp of Stamp's kind,
+// its word Word, then Line.
+type ToolAnswer struct {
+	Stamp web.StampKind
+	Word  web.Message
+	Line  templ.Component
 }
 
 // Handlers serve the Runs page, a Run's page and its live Trace, and cancel a Run.
@@ -88,22 +135,26 @@ func (h Handlers) Show(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	kind := h.page(run.Kind)
-	var res resultLink
-	if kind.ResultURL != nil && run.Status == Succeeded {
-		res.Text = web.T(ctx, kind.ResultLabel)
-		if res.Href, err = kind.ResultURL(ctx, id); err != nil {
+	// The page fetches itself as its Run ends: a Run that left something goes on to it.
+	if r.URL.Query().Has("ended") && kind.ResultURL != nil && run.Status == Succeeded {
+		href, err := kind.ResultURL(ctx, id)
+		if err != nil {
 			httpx.ServerError(w, r, h.Log, "find what the Run left", err)
 			return
 		}
+		if href != "" {
+			w.Header().Set("HX-Location", href)
+			return
+		}
 	}
-	// The page fetches itself as its Run ends: a Run that left something goes on to it.
-	if r.URL.Query().Has("ended") && res.Href != "" {
-		w.Header().Set("HX-Location", res.Href)
+	about, err := h.describe(ctx, []Run{run})
+	if err != nil {
+		httpx.ServerError(w, r, h.Log, "tell what the Run made", err)
 		return
 	}
-	var about templ.Component
+	var more templ.Component
 	if kind.About != nil {
-		if about, err = kind.About(ctx, run); err != nil {
+		if more, err = kind.About(ctx, run); err != nil {
 			httpx.ServerError(w, r, h.Log, "tell what the Run is about", err)
 			return
 		}
@@ -112,21 +163,113 @@ func (h Handlers) Show(w http.ResponseWriter, r *http.Request) {
 	if run.Status == Failed {
 		again = kind.TryAgainURL
 	}
-	httpx.Render(w, r, h.Log, http.StatusOK, runPage(h.Clock.Now(), run, kind, res, again, about))
+	httpx.Render(w, r, h.Log, http.StatusOK, runPage(h.Clock.Now(), run, kind, about[run.ID], again, more))
 }
 
-// List is the signed-in User's Runs, newest first.
+// describe tells of each of `list` as its kind does, by its ID: a Run whose kind tells
+// nothing is titled by its kind's name, or by what it was asked.
+func (h Handlers) describe(ctx context.Context, list []Run) (map[int64]Description, error) {
+	byKind := map[Kind][]Run{}
+	for _, r := range list {
+		byKind[r.Kind] = append(byKind[r.Kind], r)
+	}
+	about := make(map[int64]Description, len(list))
+	for k, rs := range byKind {
+		if p := h.page(k); p.Describe != nil {
+			told, err := p.Describe(ctx, rs)
+			if err != nil {
+				return nil, err
+			}
+			maps.Copy(about, told)
+		}
+	}
+	for _, r := range list {
+		if d := about[r.ID]; d.Title == "" {
+			d.Title = cmp.Or(headline(r.AskedText), web.T(ctx, h.page(r.Kind).Name))
+			about[r.ID] = d
+		}
+	}
+	return about, nil
+}
+
+// runsFilter is what the Runs page is searched for: the query q, matched in each Run's
+// title and what it made, and the kind, "" for every kind.
+type runsFilter struct {
+	Query string
+	Kind  Kind
+}
+
+// filterOf is the runsFilter `r` asks for.
+func filterOf(r *http.Request) runsFilter {
+	return runsFilter{Query: strings.TrimSpace(r.URL.Query().Get("q")), Kind: Kind(r.URL.Query().Get("kind"))}
+}
+
+// listed is the signed-in User's Runs, newest first, as `f` searches them, each with what
+// it tells of itself.
+func (h Handlers) listed(ctx context.Context, f runsFilter) ([]listedRun, error) {
+	list, err := h.Engine.List(ctx)
+	if err != nil {
+		return nil, err
+	}
+	about, err := h.describe(ctx, list)
+	if err != nil {
+		return nil, err
+	}
+	query := strings.ToLower(f.Query)
+	var shown []listedRun
+	for _, r := range list {
+		if f.Kind != "" && r.Kind != f.Kind {
+			continue
+		}
+		d := about[r.ID]
+		if query != "" && !strings.Contains(strings.ToLower(searchText(d)), query) {
+			continue
+		}
+		shown = append(shown, listedRun{Run: r, About: d})
+	}
+	return shown, nil
+}
+
+// searchText is what a search of the Runs page matches in a Run described by `d`: its
+// title, and what it made, each thing named.
+func searchText(d Description) string {
+	parts := []string{d.Title}
+	for _, m := range d.Outputs {
+		parts = append(parts, m.Text)
+		for _, it := range m.Items {
+			parts = append(parts, it.Name)
+		}
+	}
+	return strings.Join(parts, "\n")
+}
+
+// listedRun is a Run on the Runs page with what it tells of itself.
+type listedRun struct {
+	Run
+	About Description
+}
+
+// List is the signed-in User's Runs, newest first, searched as the query asks.
 func (h Handlers) List(w http.ResponseWriter, r *http.Request) {
-	list, err := h.Engine.List(r.Context())
+	f := filterOf(r)
+	shown, err := h.listed(r.Context(), f)
 	if err != nil {
 		httpx.ServerError(w, r, h.Log, "list the Runs", err)
 		return
 	}
-	names := map[Kind]web.Message{}
-	for _, k := range h.Kinds {
-		names[k.Kind] = k.Name
+	httpx.Render(w, r, h.Log, http.StatusOK, runsPage(h.Clock.Now(), shown, h.Kinds, f))
+}
+
+// ShowList is the list of the Runs page alone, searched as the query asks, which the
+// search swaps in as the User types, with the choice of kinds searched the same.
+func (h Handlers) ShowList(w http.ResponseWriter, r *http.Request) {
+	f := filterOf(r)
+	shown, err := h.listed(r.Context(), f)
+	if err != nil {
+		httpx.ServerError(w, r, h.Log, "search the Runs", err)
+		return
 	}
-	httpx.Render(w, r, h.Log, http.StatusOK, runsPage(h.Clock.Now(), list, names))
+	httpx.Render(w, r, h.Log, http.StatusOK, searchedList(h.Clock.Now(), shown, h.Kinds, f))
 }
 
 // Cancel cancels the signed-in User's Run if it is going, and goes back to its page,
@@ -258,7 +401,7 @@ func writeSSE(w io.Writer, id, name, data string) {
 func (k KindPage) Failure(ctx context.Context, run Run) string {
 	for _, ev := range run.Trace {
 		if ev.Kind == agent.RunFailed {
-			return traceEventLine(ctx, ev.TraceEvent, k)
+			return failureLine(ctx, ev.TraceEvent, k)
 		}
 	}
 	return ""

@@ -37,7 +37,7 @@ Rules code review checks against. Each says what it protects.
   `.profile input` or `.stock-form select` in `app.css`: change the base style
   for everyone, or add a component. The exceptions are the feature components
   `docs/design.md` names (the Recipe form's `ingredient-grid`, `ingredient-row`,
-  `ingredient-details` and `draft-steps`, the Run `trace` panel); a new one is catalogued there first. *Protects: a form control looks and
+  `ingredient-details` and `draft-steps`, and the rest it catalogues per page); a new one is catalogued there first. *Protects: a form control looks and
   behaves the same on every page.*
 - **The accessibility baseline in `docs/design.md` holds**: AA contrast,
   44px touch targets, visible focus, reduced motion, and meaning never carried

@@ -33,8 +33,10 @@ func TestARunsPageWithoutJavaScriptShowsItsTraceSoFarAndALink(t *testing.T) {
 
 	<-asked
 	s.Open(run)
-	s.Sees("Reading a Recipe Going")
-	s.Sees("The model asks Dandori submit_recipe")
+	s.Sees("Lasagne for 4 Status Going")
+	s.Sees("Here is the Recipe: Lasagne")
+	s.Sees("4 Portions, 30 min active.")
+	s.Sees("The model is working")
 	s.Follows("See how it's going")
 	if s.Page().Path != run {
 		t.Errorf("the link to see the Run further along leads to %s, want %s", s.Page().Path, run)
@@ -46,7 +48,7 @@ func TestARunsPageWithoutJavaScriptShowsItsTraceSoFarAndALink(t *testing.T) {
 		t.Errorf("the app doesn't log the Run's end:\n%s", logged)
 	}
 	s.Follows("See how it's going")
-	s.Sees("Reading a Recipe Succeeded")
+	s.Sees("Status Succeeded")
 	s.Sees("Parsed the lasagne.")
 	s.Follows("Recipe Draft")
 	draftHolds(t, s, map[string]string{"name": "Lasagne"})
@@ -71,8 +73,8 @@ func TestCancellingARunEndsItCancelledWithNoRecipeDraft(t *testing.T) {
 			t.Fatalf("cancelling the Run = %d at %s, want its page %s", res.StatusCode, res.Path, run)
 		}
 		// The page cancelling lands on already tells the end: Cancel waits for the Run.
-		s.Sees("Reading a Recipe Cancelled")
-		s.Sees("Ended: Cancelled")
+		s.Sees("Status Cancelled")
+		s.Sees("Cancelled Ended at 12:00 am")
 		if body := s.Page().Body; strings.Contains(body, `href="/recipe-drafts/`) || strings.Contains(body, "Dandori stopped") {
 			t.Errorf("a cancelled Run's page links a Recipe Draft or shows a failure:\n%s", apptest.Text(body))
 		}
@@ -110,13 +112,12 @@ func TestARunACrashLeftGoingIsFailedOnceDandoriStarts(t *testing.T) {
 	for _, email := range []string{"bob@example.com", "ada@example.com"} {
 		s.SwitchesTo(email)
 		s.Open("/runs")
-		s.Sees("Lasagne for 4 Failed")
+		s.Sees("Lasagne for 4 Reading a Recipe Failed")
 		s.Follows("Lasagne for 4")
 		run := s.Page().Path
-		s.Sees("Reading a Recipe Failed")
-		s.Sees("Started claude-opus-5-5")
-		s.Sees("Dandori stopped while it was going.")
-		s.Sees("Ended: Failed")
+		s.Sees("Lasagne for 4 Status Failed")
+		s.Sees("Model claude-opus-5-5")
+		s.Sees("Dandori stopped while it was going. Failed Ended at 12:00 am")
 		if strings.Contains(s.Page().Body, `id="cancel-run"`) {
 			t.Errorf("%s's Run a crash left is offered for cancelling", email)
 		}
@@ -141,7 +142,7 @@ func TestTheRunsPageListsTheUsersRunsNewestFirst(t *testing.T) {
 
 	s.Open("/")
 	s.Follows("Runs")
-	s.Sees("Runs Lasagne for 4 Going Reading a Recipe Tue, Nov 3 · 10:30 am Two eggs, boiled. Failed Reading a Recipe Tue, Nov 3 · 9:15 am")
+	s.Sees("Tue, Nov 3 · 10:30 am Lasagne for 4 Reading a Recipe Going Tue, Nov 3 · 9:15 am Two eggs, boiled. Reading a Recipe Failed")
 	s.Follows("Lasagne for 4")
 	if s.Page().Path != going {
 		t.Errorf("the newest Run opens %s, want %s", s.Page().Path, going)
@@ -154,7 +155,7 @@ func TestTheRunsPageListsTheUsersRunsNewestFirst(t *testing.T) {
 		t.Errorf("the ended Run opens %s, want %s", s.Page().Path, ended)
 	}
 	s.Sees("Failed")
-	s.Sees("The model says Not a recipe.")
+	s.Sees("The model Not a recipe.")
 }
 
 // In Italian, the Runs page says in Italian when each Run started, date and time apart.
@@ -164,7 +165,7 @@ func TestTheRunsPageInItalian(t *testing.T) {
 		INSERT INTO run (user_id, kind, asked, started_at)
 		SELECT id, 'parse', 'Lasagne per 4', '2026-11-03 10:30+01' FROM "user"`)
 	s.Open("/runs")
-	s.Sees("Lasagne per 4 In corso Lettura di una Ricetta Mar 3 Nov · 10:30")
+	s.Sees("Mar 3 Nov · 10:30 Lasagne per 4 Lettura di una Ricetta In corso")
 }
 
 // The Runs page names a Run by the first line of what it was given that isn't blank, cut
@@ -176,8 +177,8 @@ func TestTheRunsPageNamesARunByItsFirstLineCutWhenLong(t *testing.T) {
 	s.PastesRecipe("\n\n  Ragù\nSlow-cooked for hours.")
 
 	s.Open("/runs")
-	s.Sees("Ragù Failed")
-	s.Sees("Pasta e fagioli Pasta e fagioli Pasta e fagioli Pasta e fagi… Failed")
+	s.Sees("Ragù Reading a Recipe Failed")
+	s.Sees("Pasta e fagioli Pasta e fagioli Pasta e fagioli Pasta e fagi… Reading a Recipe Failed")
 }
 
 // A Browser follows a parse Run's Trace live, as it goes, and once the Run succeeds goes
@@ -196,14 +197,15 @@ func TestBrowserARunsTraceStreamsLiveAndThePageGoesToItsRecipeDraft(t *testing.T
 	if err := b.WaitForURL("**/runs/*"); err != nil {
 		t.Fatalf("pasting does not land on the Run's page: %v", err)
 	}
-	b.Sees(t, "Asking the model (turn 1)")
-	if err := playwright.NewPlaywrightAssertions().Locator(b.GetByText("The model asks Dandori")).ToHaveCount(0); err != nil {
+	b.Sees(t, "Read this recipe.")
+	b.Sees(t, "The model is working")
+	if err := playwright.NewPlaywrightAssertions().Locator(b.GetByText("Here is the Recipe:")).ToHaveCount(0); err != nil {
 		t.Fatal(err)
 	}
 
 	close(submit)
-	b.Sees(t, "The model asks Dandori")
-	b.Sees(t, "Dandori answers")
+	b.Sees(t, "Here is the Recipe: Lasagne, 4 Portions, 30 min active.")
+	b.Sees(t, "Saved as a Recipe Draft for you to check.")
 	b.Shot(t, "run-live")
 
 	close(reply)
@@ -211,4 +213,135 @@ func TestBrowserARunsTraceStreamsLiveAndThePageGoesToItsRecipeDraft(t *testing.T
 		t.Fatalf("the Run's page does not go to its Recipe Draft: %v", err)
 	}
 	b.Sees(t, "Recipe Draft")
+}
+
+// A planning Run's page tells its exchanges with the model in plain words, each answer
+// stamped: a Recipe drafted, a draft Plan breaking hard rules, one checked, then stored,
+// which its Technical details count. Its facts say it made a Plan Proposal, waiting, and
+// its Recipe Draft, linked while it waits; once the Plan Proposal is approved, both say
+// so, the Recipe Draft named alone.
+func TestAPlanningRunsPageTellsItsConversationAndWhatItMade(t *testing.T) {
+	s := plannerWithKitchen(t, "ada@example.com")
+	s.Model.Script(
+		fakellm.CallTool("draft_recipe", misoSalmon()),
+		fakellm.Then(func(req agent.Request) fakellm.Step { return fakellm.CallTool("check_plan", brokenDraftPlan(t, req)) }),
+		fakellm.Then(func(req agent.Request) fakellm.Step {
+			return fakellm.CallTool("check_plan", fridayDinnerDraftPlan(t, req, -1))
+		}),
+		fakellm.CallTool("submit_plan", map[string]any{"draft_id": 2}),
+		fakellm.Reply("Miso salmon for Friday's dinner."),
+	)
+	s.OpensCycle(friday)
+	s.PlansCycle()
+	run := s.Page().Path
+
+	s.Sees("Planning the Cycle of Thu, Nov 5 – Fri, Nov 6")
+	s.Sees("Status Succeeded")
+	s.Sees("It made a Plan Proposal Waiting for you and a Recipe Draft: Miso salmon")
+	s.Sees("Tool calls draft_recipe × 1 (1 Drafted), check_plan × 2 (1 Breaks rules, 1 Checked), submit_plan × 1 (1 Stored)")
+	s.Sees("Plan this Cycle. I sent your Profile, your Targets, your Recipe Library and what the kitchen will hold when the Delivery comes.")
+	s.Sees("Draft a new Recipe: Miso salmon")
+	s.Sees("2 Portions, 15 min active.")
+	s.Sees("Drafted Saved as a Recipe Draft.")
+	s.Sees("Check this draft Plan: 2 Prep Sessions on Fri, Nov 6.")
+	s.Sees("Breaks rules Draft Plan 1 breaks")
+	s.Sees("Checked Draft Plan 2 keeps every hard rule")
+	s.Sees("Make draft Plan 2 the Plan Proposal.")
+	s.Sees("Stored Stored as your Plan Proposal.")
+	s.Sees("In this Run A Plan Proposal Waiting for you A Recipe Draft Miso salmon")
+	if got := apptest.Link(t, s.Page().Body, "Miso salmon"); !strings.HasPrefix(got, "/plan/drafts/") {
+		t.Errorf("the Run's Recipe Draft links to %q, want its page while it waits", got)
+	}
+	if got := apptest.Link(t, s.Page().Body, "a Plan Proposal"); got != "/plan/cycles/1" {
+		t.Errorf("the Run's Plan Proposal links to %q, want its Cycle", got)
+	}
+
+	s.Open("/plan")
+	s.Submits("approve")
+	s.SeesNotice("Plan approved.")
+	s.Open(run)
+	s.Sees("It made a Plan Proposal Approved and a Recipe Draft: Miso salmon")
+	s.Sees("In this Run A Plan Proposal Approved A Recipe Draft Miso salmon")
+	if strings.Contains(s.Page().Body, `href="/plan/drafts/`) {
+		t.Errorf("an approved Plan Proposal's Run still links its Recipe Draft")
+	}
+}
+
+// A rejected Plan Proposal's Run names its Recipe Drafts, which no longer open, without
+// linking them.
+func TestARejectedPlanProposalsRunNamesItsRecipeDraftsUnlinked(t *testing.T) {
+	s := plannerWithKitchen(t, "ada@example.com")
+	plansMisoSalmon(t, s)
+	run := s.Page().Path
+
+	s.Open("/plan")
+	s.Submits("reject")
+	s.SeesNotice("Plan Proposal rejected.")
+	s.Open(run)
+	s.Sees("It made a Plan Proposal Rejected and a Recipe Draft: Miso salmon")
+	if strings.Contains(s.Page().Body, `href="/plan/drafts/`) {
+		t.Errorf("a rejected Plan Proposal's Run still links its Recipe Draft")
+	}
+	s.Open("/runs")
+	if strings.Contains(s.Page().Body, `href="/plan/drafts/`) {
+		t.Errorf("the Runs page links a rejected Plan Proposal's Recipe Draft")
+	}
+}
+
+// A planning Run whose Cycle was dropped is titled by its kind, a Message, never by what
+// it asked the model, which is in English.
+func TestAPlanningRunOfADroppedCycleIsTitledByItsKind(t *testing.T) {
+	s := plannerWithKitchen(t, "ada@example.com")
+	release := make(chan struct{})
+	s.Model.Script(fakellm.Reply("Friday.").After(release))
+	s.OpensCycle(friday)
+	s.StartsPlanning()
+	run := s.Page().Path
+	s.DropsCycle()
+	close(release)
+	s.Settle()
+
+	s.Open(run)
+	if !strings.Contains(s.Page().Body, "<title>Planning a Cycle · Dandori</title>") {
+		t.Errorf("the dropped Cycle's planning Run is not titled Planning a Cycle:\n%s", s.Page().Body)
+	}
+	s.Open("/runs")
+	s.Sees("12:00 am Planning a Cycle Cancelled") // its kind not said again under its title
+}
+
+// The Runs page searches its Runs by Recipe or Cycle, as the User types, and by kind;
+// without htmx a search opens the page searched.
+func TestTheRunsPageSearchesByRecipeOrCycleAndByKind(t *testing.T) {
+	s := plannerWithKitchen(t, "ada@example.com")
+	plansFriday(t, s, "Friday.")
+	s.Model.Script(fakellm.CallTool("submit_recipe", submittedLasagne()), fakellm.Reply("Parsed the lasagne."))
+	s.PastesRecipe(pastedLasagne)
+	s.Model.Script(fakellm.Reply("Not a recipe."))
+	s.PastesRecipe("Two eggs, boiled.")
+
+	s.Open("/runs")
+	s.Sees("Lasagne Reading a Recipe Made a Recipe Draft Succeeded")
+	s.Sees("Planning the Cycle of Thu, Nov 5 – Fri, Nov 6 Planning a Cycle Made a Plan Proposal Succeeded")
+
+	list := s.HTMXGet(t, "/runs/list?q=lasagne")
+	if shown := apptest.Text(list.Body); strings.Contains(list.Body, "<html") || !strings.Contains(shown, "Lasagne") ||
+		strings.Contains(shown, "Two eggs") || strings.Contains(shown, "Planning the Cycle") {
+		t.Errorf("searching the Runs for lasagne swaps in:\n%s", shown)
+	}
+	// The choice of kinds is swapped with the list, so choosing one keeps the search.
+	if got := apptest.Link(t, list.Body, "Reading a Recipe"); got != "/runs?kind=parse&q=lasagne" {
+		t.Errorf("after searching for lasagne, the kind filter links parse Runs as %q", got)
+	}
+	s.Open("/runs?q=nov+5")
+	s.Sees("Planning the Cycle of Thu, Nov 5 – Fri, Nov 6")
+	s.DoesNotSee("Lasagne")
+	s.Open("/runs?kind=parse")
+	s.Sees("Lasagne")
+	s.Sees("Two eggs, boiled.")
+	s.DoesNotSee("Planning the Cycle")
+	if got := apptest.Link(t, s.Page().Body, "Planning a Cycle"); got != "/runs?kind=planning" {
+		t.Errorf("the kind filter links planning Runs as %q", got)
+	}
+	s.Open("/runs?q=ragù")
+	s.Sees("No Run matches.")
 }

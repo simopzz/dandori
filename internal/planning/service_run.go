@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 	"time"
 
@@ -258,4 +259,56 @@ func (s *Service) CycleOfRun(ctx context.Context, runID int64, now time.Time) (c
 		return err
 	})
 	return c, latest, err
+}
+
+// RunOutputs are what a planning Run made: the Cycle it planned, and its Plan Proposal,
+// if it stored one.
+type RunOutputs struct {
+	RunID int64
+	Cycle domain.Cycle
+	// ProposalStatus is its Plan Proposal's, "" when it stored none.
+	ProposalStatus domain.PlanProposalStatus
+	// RecipeDrafts are the Recipe Drafts its Plan Proposal prepares, in the order stored:
+	// each with its id while the Plan Proposal is pending, and with none once it is
+	// decided and they are gone.
+	RecipeDrafts []PreparedRecipeDraft
+}
+
+// PreparedRecipeDraft is a Recipe Draft a planning Run's Plan Proposal prepares, Name,
+// with its ID while the Plan Proposal is pending, 0 after.
+type PreparedRecipeDraft struct {
+	ID   int64
+	Name string
+}
+
+// RunOutputsOf are the `outputs` of each of the signed-in User's planning Runs `runIDs`,
+// a Run whose Cycle was dropped left out, in `zone`.
+func (s *Service) RunOutputsOf(ctx context.Context, runIDs []int64, zone *time.Location) (outputs []RunOutputs, err error) {
+	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
+		cycles, err := loadCycles(ctx, tx, zone)
+		if err != nil {
+			return err
+		}
+		stored, err := loadRunOutputs(ctx, tx, runIDs)
+		if err != nil {
+			return err
+		}
+		for _, m := range stored {
+			i := slices.IndexFunc(cycles, func(c domain.Cycle) bool { return c.ID == m.cycleID })
+			if i < 0 {
+				continue
+			}
+			rm := RunOutputs{RunID: m.runID, Cycle: cycles[i], ProposalStatus: m.proposalStatus}
+			for j, name := range m.draftNames {
+				d := PreparedRecipeDraft{Name: name}
+				if j < len(m.pendingDraftIDs) {
+					d.ID = m.pendingDraftIDs[j]
+				}
+				rm.RecipeDrafts = append(rm.RecipeDrafts, d)
+			}
+			outputs = append(outputs, rm)
+		}
+		return nil
+	})
+	return outputs, err
 }
