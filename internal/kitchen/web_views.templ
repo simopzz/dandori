@@ -410,8 +410,9 @@ templ countSearch(q string) {
 	}
 }
 
-// foundList is the Ingredients a search for `q` found to count, each opening its form; or
-// why the Staple it named isn't one of them; or the offer to add what nothing matched.
+// foundList is the Ingredients a search for `q` found to count, each a stock line with
+// where it is usually kept, the whole line opening its form; or why the Staple it named
+// isn't one of them; or the offer to add what nothing matched.
 templ foundList(found []domain.Ingredient, staple, q string) {
 	if staple != "" {
 		@web.Empty() {
@@ -427,20 +428,23 @@ templ foundList(found []domain.Ingredient, staple, q string) {
 		}
 		@ingredients.AddLink(q)
 	} else {
-		@web.Rows() {
+		<ul class="rows stock-lines">
 			for _, ing := range found {
-				@web.Row() {
+				<li class="row">
 					<a
-						class="row-title"
+						class="row-link stock-line"
 						href={ ingredientURL("/kitchen/count", ing) }
 						hx-get={ string(ingredientURL("/kitchen/count/sheet", ing)) }
 						hx-target={ "#" + web.SheetBodyID(countSheetID) }
 						hx-swap="innerHTML"
-					>{ ing.Name }</a>
-					<span class="row-meta">{ web.T(ctx, ingredients.StorageLocationNames[ing.UsualLocation]) }</span>
-				}
+					>
+						<span class="stock-line-key"></span>
+						<span class="stock-line-name">{ ing.Name }</span>
+						<span class="stock-line-where">{ " " + web.T(ctx, ingredients.StorageLocationNames[ing.UsualLocation]) }</span>
+					</a>
+				</li>
 			}
-		}
+		</ul>
 	}
 }
 
@@ -469,7 +473,7 @@ templ countForm(f CountForm) {
 		@web.FieldGroupAction("count-ingredient", f.Ingredient.Name, chooseAnother()) {
 			<div class="stack">
 				@web.Segmented(web.T(ctx, msgWhere), "location", locationChoices(ctx, f), string(f.Location), f.Errs["location"])
-				@web.Field(web.T(ctx, msgStated), "", f.Errs["stated"]) {
+				@web.Field(web.T(ctx, msgStated), web.T(ctx, ingredients.QuantityUnitNames[f.Ingredient.Unit]), f.Errs["stated"]) {
 					<input
 						type="number"
 						inputmode="decimal"
@@ -819,7 +823,7 @@ templ moveForm(f MoveForm) {
 		@backField(f.Back)
 		@web.FieldGroup(web.Tf(ctx, msgHeldIn, f.Ingredient.Name, web.T(ctx, ingredients.StorageLocationNames[f.From])), "") {
 			<div class="stack">
-				@web.Field(web.T(ctx, msgMoveQuantity), "", f.Errs["quantity"]) {
+				@web.Field(web.T(ctx, msgMoveQuantity), web.T(ctx, ingredients.QuantityUnitNames[f.Ingredient.Unit]), f.Errs["quantity"]) {
 					<input
 						type="number"
 						inputmode="decimal"
