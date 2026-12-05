@@ -1184,7 +1184,10 @@ templ SheetRowLink(class, id string, href, src templ.SafeURL) {
 	}
 }
 
-// sheetLink is a link of `class` that opens the sheet `id`, as SideSheetLink does.
+// sheetLink is a link of `class` that opens the sheet `id`, as SideSheetLink does. With
+// that sheet already open beneath the link's own, it goes back down to it, closing its
+// own; once the User has changed the form there (see keepsChanges), it goes back without
+// swapping the body, so what they typed is kept.
 templ sheetLink(class, id string, href, src templ.SafeURL, attrs templ.Attributes) {
 	<a
 		class={ class }
@@ -1193,6 +1196,7 @@ templ sheetLink(class, id string, href, src templ.SafeURL, attrs templ.Attribute
 		hx-target={ "#" + SheetBodyID(id) }
 		hx-swap="innerHTML"
 		data-sheet={ id }
+		hx-on:htmx:before:request="const s = document.getElementById(this.dataset.sheet); if (s.open && s.changed && !s.contains(this)) { event.preventDefault(); this.closest('dialog')?.close() }"
 		hx-on:htmx:after:swap="const s = document.getElementById(this.dataset.sheet); if (!s.open) s.showModal(); else if (!s.contains(this)) this.closest('dialog')?.close(); (s.querySelector('.sheet-body [autofocus]') ?? s.querySelector('.sheet-body :is(input:not([type=hidden]), select, textarea):not(details:not([open]) *)'))?.focus()"
 		{ attrs... }
 	>

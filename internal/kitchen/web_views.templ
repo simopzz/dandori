@@ -88,8 +88,8 @@ templ liveContents(now time.Time, contents Contents, q string) {
 	</div>
 }
 
-// CheckList is what the kitchen holds as the Kitchen page lists it, each with its Count,
-// for the Kitchen Check, with the sheets its links open.
+// CheckList is what the kitchen holds as the Kitchen page lists it, for the Kitchen
+// Check, with the sheets its links open: each line opens its sheet, which has its Count.
 templ CheckList(now time.Time, contents Contents) {
 	@liveContents(now, contents, "")
 	@StockItemSheets()
@@ -284,7 +284,7 @@ templ movementsPage(now time.Time, item StockItemMovements) {
 // again after each write to the Kitchen Ledger, while the sheet is open.
 templ movementsBody(now time.Time, item StockItemMovements, inSheet bool) {
 	@itemFrame(web.Tf(ctx, msgHeldIn, item.Ingredient.Name, web.T(ctx, ingredients.StorageLocationNames[item.Location])), inSheet, stockItemURL("/kitchen/movements/sheet", item.Ingredient.ID, item.Location)) {
-		<p class="item-held">{ web.Quantity(ctx, item.Held(), item.Ingredient.Unit) }</p>
+		<p class="item-held">{ web.Quantity(ctx, item.HeldAt(now), item.Ingredient.Unit) }</p>
 		@web.Actions() {
 			if item.Ingredient.Staple {
 				@web.Hint() {
@@ -296,7 +296,7 @@ templ movementsBody(now time.Time, item StockItemMovements, inSheet bool) {
 					<span class="sr-only">{ item.Ingredient.Name } { web.T(ctx, web.InLocations[item.Location]) }</span>
 				}
 			}
-			@stockItemAction(moveSheetID, "/kitchen/move", item.Ingredient, item.Location, BackToKitchen, item.Held() > 0) {
+			@stockItemAction(moveSheetID, "/kitchen/move", item.Ingredient, item.Location, BackToKitchen, item.HeldAt(now) > 0) {
 				{ web.T(ctx, msgMove) }
 				<span class="sr-only">{ item.Ingredient.Name } { web.T(ctx, web.InLocations[item.Location]) }</span>
 			}

@@ -907,3 +907,40 @@ func TestBrowserFocusIsInkAndARefusalRed(t *testing.T) {
 		t.Errorf("the refused quantity's focus ring isn't ink: %v", err)
 	}
 }
+
+// From a Count the User has typed in, the Movements open over it, and the Count of the
+// same Stock Item there goes back down to it as they left it, closing the Movements.
+func TestBrowserGoingBackToACountKeepsWhatWasTyped(t *testing.T) {
+	b := signedUpBrowser(t)
+	b.Open(t, "/kitchen")
+	addsRiceInTheBrowser(t, b)
+	expect := playwright.NewPlaywrightAssertions()
+
+	if err := b.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Count"}).First().Click(); err != nil {
+		t.Fatalf("open the Count sheet: %v", err)
+	}
+	sheet := b.GetByRole("dialog", playwright.PageGetByRoleOptions{Name: "Count"})
+	if err := sheet.GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "rice"}).Click(); err != nil {
+		t.Fatalf("choose rice: %v", err)
+	}
+	stated := sheet.GetByLabel("How much is there")
+	if err := stated.Fill("800"); err != nil {
+		t.Fatalf("state the quantity: %v", err)
+	}
+	if err := sheet.GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "Movements"}).Click(); err != nil {
+		t.Fatalf("open the Movements: %v", err)
+	}
+	item := b.Locator("#movements")
+	if err := expect.Locator(item).ToBeVisible(); err != nil {
+		t.Fatalf("the Movements don't open: %v", err)
+	}
+	if err := item.GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "Count rice in the pantry"}).Click(); err != nil {
+		t.Fatalf("go back to the Count: %v", err)
+	}
+	if err := expect.Locator(item).ToBeHidden(); err != nil {
+		t.Errorf("the Movements stay open: %v", err)
+	}
+	if err := expect.Locator(stated).ToHaveValue("800"); err != nil {
+		t.Errorf("the Count lost what was typed: %v", err)
+	}
+}

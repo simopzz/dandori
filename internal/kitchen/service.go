@@ -118,7 +118,8 @@ func (c Contents) Holds(key domain.StockKey) bool {
 	})
 }
 
-// Contents is what the signed-in User's Kitchen Ledger adds up to at `now`.
+// Contents is what the signed-in User's Kitchen Ledger adds up to at `now`, without the
+// Slot each Portion fills: Searched has them, for a page listing Portion Lots.
 func (s *Service) Contents(ctx context.Context, now time.Time) (Contents, error) {
 	var c Contents
 	err := db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
@@ -165,12 +166,16 @@ type StockItemMovements struct {
 	Movements  []domain.MovementAndHeld
 }
 
-// Held is how much `item` holds: what its newest Movement left, nothing before its first.
-func (item StockItemMovements) Held() domain.Quantity {
-	if len(item.Movements) == 0 {
-		return 0
+// HeldAt is how much `item` holds at `at`, as the Kitchen page's row says: what its
+// newest Movement by then left, nothing before its first. A Movement after `at`, one the
+// clock was turned back past, doesn't count.
+func (item StockItemMovements) HeldAt(at time.Time) domain.Quantity {
+	for _, m := range item.Movements {
+		if !m.At.After(at) {
+			return m.HeldAfter
+		}
 	}
-	return item.Movements[0].HeldAfter
+	return 0
 }
 
 // StockItemMovements is the Stock Item of the Ingredient `ingredientID` in `location`

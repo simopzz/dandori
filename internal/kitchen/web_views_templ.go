@@ -365,8 +365,8 @@ func liveContents(now time.Time, contents Contents, q string) templ.Component {
 	})
 }
 
-// CheckList is what the kitchen holds as the Kitchen page lists it, each with its Count,
-// for the Kitchen Check, with the sheets its links open.
+// CheckList is what the kitchen holds as the Kitchen page lists it, for the Kitchen
+// Check, with the sheets its links open: each line opens its sheet, which has its Count.
 func CheckList(now time.Time, contents Contents) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -1282,9 +1282,9 @@ func movementsBody(now time.Time, item StockItemMovements, inSheet bool) templ.C
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var56 string
-			templ_7745c5c3_Var56, templ_7745c5c3_Err = templ.JoinStringErrs(web.Quantity(ctx, item.Held(), item.Ingredient.Unit))
+			templ_7745c5c3_Var56, templ_7745c5c3_Err = templ.JoinStringErrs(web.Quantity(ctx, item.HeldAt(now), item.Ingredient.Unit))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/kitchen/web_views.templ`, Line: 287, Col: 77}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/kitchen/web_views.templ`, Line: 287, Col: 82}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var56))
 			if templ_7745c5c3_Err != nil {
@@ -1450,7 +1450,7 @@ func movementsBody(now time.Time, item StockItemMovements, inSheet bool) templ.C
 					}
 					return nil
 				})
-				templ_7745c5c3_Err = stockItemAction(moveSheetID, "/kitchen/move", item.Ingredient, item.Location, BackToKitchen, item.Held() > 0).Render(templ.WithChildren(ctx, templ_7745c5c3_Var64), templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = stockItemAction(moveSheetID, "/kitchen/move", item.Ingredient, item.Location, BackToKitchen, item.HeldAt(now) > 0).Render(templ.WithChildren(ctx, templ_7745c5c3_Var64), templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

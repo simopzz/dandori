@@ -137,17 +137,20 @@ func TestTheKitchenSearchFindsStockItemsAndPortionLots(t *testing.T) {
 
 // A Portion Lot's row names the next Slot one of its Portions fills, in the Slot's
 // colour; one filling none has an empty key. The freezer's heading is keyed in its own.
+// The Kitchen Check lists them the same.
 func TestAPortionLotsRowNamesItsNextSlot(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	s.AddsPortions(apptest.PortionLotFormValues{Name: "chili", HowMany: "2", Location: "fridge", Kcal: "500", Protein: "30", Carbs: "40", Fat: "20"})
 	approvesFriday(t, s)
 
-	s.Open("/kitchen")
-	s.SeesInSection("Freezer", "lasagne × 3 Fri, Nov 6 · Snack")
-	s.SeesInSection("Fridge", "chili × 2")
-	for _, key := range []string{`class="slot-key slot-snack"`, `class="slot-key slot-none"`, `class="slot-key slot-thaw"`} {
-		if !strings.Contains(s.Page().Body, key) {
-			t.Errorf("the Kitchen page has no %s", key)
+	for _, path := range []string{"/kitchen", "/plan/cycles/1/check"} {
+		s.Open(path)
+		s.SeesInSection("Freezer", "lasagne × 3 Fri, Nov 6 · Snack")
+		s.SeesInSection("Fridge", "chili × 2")
+		for _, key := range []string{`class="slot-key slot-snack"`, `class="slot-key slot-none"`, `class="slot-key slot-thaw"`} {
+			if !strings.Contains(s.Page().Body, key) {
+				t.Errorf("%s has no %s", path, key)
+			}
 		}
 	}
 }

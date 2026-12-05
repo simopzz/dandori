@@ -462,3 +462,23 @@ func TestBrowserCountFormHoldsItsLayoutOnAPhoneInItalian(t *testing.T) {
 	}
 	b.Shot(t, "count-phone-italian")
 }
+
+// A Stock Item's sheet says what it holds now, as its Kitchen row does, even when a
+// Movement is dated after now, as one written while the clock was ahead is.
+func TestAStockItemsSheetSaysWhatItHoldsNow(t *testing.T) {
+	s := kitchenWith(t, rice)
+	s.Counts("rice", "", "800", "")
+	s.Exec(t, `
+		INSERT INTO movement (user_id, happened_at, ingredient_id, storage_location, change,
+			cause_kind, believed, stated)
+		SELECT user_id, happened_at + interval '1 hour', ingredient_id, storage_location, -375,
+			'counted', stated, 425
+		FROM movement`)
+
+	s.Open("/kitchen")
+	s.SeesInSection("Pantry", "rice 800 g")
+	s.Open("/kitchen/movements?location=pantry&ingredient=" + ingredientID(t, s, "rice"))
+	if !strings.Contains(s.Page().Body, `<p class="item-held">800 g</p>`) {
+		t.Errorf("the sheet doesn't say rice holds 800 g: %s", apptest.Text(s.Page().Body))
+	}
+}

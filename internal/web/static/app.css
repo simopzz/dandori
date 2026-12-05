@@ -2002,7 +2002,10 @@ html:has(dialog:modal) { overflow: hidden; }
   padding: var(--space-3) 0;
 }
 
-.stock-line > :is(.slot-key, .stock-line-key) { grid-row: 1 / span 2; align-self: stretch; height: auto; min-height: 1.5rem; }
+.stock-line > :is(.slot-key, .stock-line-key) { align-self: stretch; height: auto; min-height: 1.5rem; }
+
+/* The key runs down both lines, when there are two. */
+.stock-line:has(> .stock-line-when) > :is(.slot-key, .stock-line-key) { grid-row: 1 / span 2; }
 
 .stock-line-name { grid-column: 2; font-weight: 600; overflow-wrap: anywhere; }
 
@@ -2019,7 +2022,8 @@ html:has(dialog:modal) { overflow: hidden; }
 @media (min-width: 600px) {
   .stock-line { grid-template-columns: 0.375rem minmax(0, 1fr) 7rem 14rem; align-items: center; }
 
-  .stock-line > :is(.slot-key, .stock-line-key) { grid-row: 1; height: 1.75rem; align-self: center; }
+  .stock-line > :is(.slot-key, .stock-line-key),
+  .stock-line:has(> .stock-line-when) > :is(.slot-key, .stock-line-key) { grid-row: 1; height: 1.75rem; align-self: center; }
 
   .stock-line-when { grid-column: 4; grid-row: 1; }
 }
