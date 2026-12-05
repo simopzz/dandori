@@ -57,7 +57,7 @@ func TestAMoveStartsFromAllOfTheStockItem(t *testing.T) {
 	s.Counts("egg", "", "1.5", "")
 	s.Counts("egg", "freezer", "4", "")
 
-	s.Open("/kitchen")
+	s.OpensKitchenRowWith("Move egg in the fridge")
 	s.Follows("Move egg in the fridge")
 	s.IsAt("/kitchen/move")
 	s.Sees("egg · Fridge")
@@ -156,7 +156,7 @@ func TestAMoveNeedsAnotherStorageLocation(t *testing.T) {
 func TestAMoveFromAnOldFormIsChecked(t *testing.T) {
 	s := kitchenWith(t, rice)
 	s.Counts("rice", "", "800", "")
-	s.Open("/kitchen")
+	s.OpensKitchenRowWith("Move rice in the pantry")
 	s.Follows("Move rice in the pantry")
 	form := apptest.Form(t, s.Page().Body, "move-form")
 
@@ -345,7 +345,11 @@ func TestBrowserMovesStockInPlace(t *testing.T) {
 		t.Fatalf("close the Count sheet: %v", err)
 	}
 
-	if err := b.Locator("#stock").GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "Move rice in the pantry"}).Click(); err != nil {
+	if err := b.Locator("#stock").GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "rice"}).Click(); err != nil {
+		t.Fatalf("open rice: %v", err)
+	}
+	item := b.GetByRole("dialog", playwright.PageGetByRoleOptions{Name: "rice · Pantry"})
+	if err := item.GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "Move rice in the pantry"}).Click(); err != nil {
 		t.Fatalf("open the move: %v", err)
 	}
 	sheet := b.GetByRole("dialog", playwright.PageGetByRoleOptions{Name: "Move"})
@@ -381,6 +385,9 @@ func TestBrowserMovesStockInPlace(t *testing.T) {
 		t.Errorf("the Move sheet stays open after the move: %v", err)
 	}
 	b.SeesNotice(t, "Moved 300 g of rice to the freezer.")
+	if err := expect.Locator(item.Locator(".item-held")).ToHaveText("500 g"); err != nil {
+		t.Errorf("rice's sheet, under the Move sheet, doesn't show what is left: %v", err)
+	}
 	in := func(location string) playwright.Locator {
 		return b.Locator("#stock .section").Filter(playwright.LocatorFilterOptions{HasText: location})
 	}

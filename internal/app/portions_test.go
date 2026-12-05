@@ -26,7 +26,9 @@ func TestAddedPortionsShowGroupedAboveTheStockItems(t *testing.T) {
 	s.AddsPortions(lasagne)
 	s.IsAt("/kitchen")
 	s.SeesNotice("Added lasagne × 3 to the freezer.")
-	s.Sees("Freezer lasagne × 3 per Portion: 620 kcal protein 32 g carbs 58 g fat 28 g fibre 4 g sugar 8 g Count lasagne in the freezer Move lasagne in the freezer peas 400 g")
+	s.Sees("Freezer lasagne × 3 peas 400 g")
+	s.Follows("lasagne")
+	s.Sees("lasagne · Freezer × 3 per Portion: 620 kcal protein 32 g carbs 58 g fat 28 g fibre 4 g sugar 8 g Count lasagne in the freezer Move lasagne in the freezer")
 }
 
 // Calories, protein, carbs and fat are required, each refused on its field with what was
@@ -72,6 +74,7 @@ func TestAddedPortionsShowUnknownFibreAndSugarAsUnknown(t *testing.T) {
 	p.Fibre, p.Sugar = "", ""
 
 	s.AddsPortions(p)
+	s.Follows("lasagne")
 	s.Sees("fat 28 g fibre – unknown sugar – unknown")
 	s.DoesNotSee("fibre 0")
 }
@@ -121,13 +124,19 @@ func TestPortionsShareAPortionLotOnlyWhenAlike(t *testing.T) {
 	lighter := lasagne
 	lighter.Kcal, lighter.HowMany = "480", "2"
 	s.AddsPortions(lighter)
-	s.Sees("lasagne × 3 per Portion: 620 kcal")
-	s.Sees("lasagne × 2 per Portion: 480 kcal")
+	s.Sees("Freezer lasagne × 3 lasagne × 2")
+	s.Follows("lasagne × 3")
+	s.Sees("lasagne · Freezer × 3 per Portion: 620 kcal")
+	s.Open("/kitchen")
+	s.Follows("lasagne × 2")
+	s.Sees("lasagne · Freezer × 2 per Portion: 480 kcal")
 
 	spelled := lasagne
 	spelled.Name, spelled.HowMany = "  LASAGNE ", "1"
 	s.AddsPortions(spelled)
-	s.Sees("lasagne × 4 per Portion: 620 kcal")
+	s.Sees("Freezer lasagne × 4 lasagne × 2")
+	s.Follows("lasagne × 4")
+	s.Sees("lasagne · Freezer × 4 per Portion: 620 kcal")
 }
 
 // An added Portion's name is a Food Term, so it fixes the User's Language.
@@ -150,7 +159,9 @@ func TestAddingPortionsSpeaksItalian(t *testing.T) {
 
 	s.AddsPortions(lasagne)
 	s.SeesNotice("Aggiunto: lasagne × 3 nel congelatore.")
-	s.Sees("Congelatore lasagne × 3 per Porzione: 620 kcal")
+	s.Sees("Congelatore lasagne × 3")
+	s.Follows("lasagne")
+	s.Sees("lasagne · Congelatore × 3 per Porzione: 620 kcal")
 }
 
 // Two Users never see each other's Portions.
@@ -318,7 +329,9 @@ func TestCountingPortionsUpAddsMoreAlike(t *testing.T) {
 	s.CountsPortions(countLasagne, "5", "")
 	s.IsAt("/kitchen")
 	s.SeesNotice("Counted lasagne: 5 in the freezer.")
-	s.Sees("Freezer lasagne × 5 per Portion: 620 kcal protein 32 g carbs 58 g fat 28 g fibre 4 g sugar 8 g")
+	s.Sees("Freezer lasagne × 5")
+	s.Follows("lasagne")
+	s.Sees("lasagne · Freezer × 5 per Portion: 620 kcal protein 32 g carbs 58 g fat 28 g fibre 4 g sugar 8 g")
 	s.DoesNotSee("× 3")
 }
 
@@ -498,7 +511,7 @@ func TestPortionFormsAnswerHTMXWithFragments(t *testing.T) {
 		countLasagne: {"count-form", "stated", "-1", "2", "Counted lasagne: 2 in the freezer."},
 		moveLasagne:  {"move-form", "quantity", "9", "1", "Moved lasagne × 1 to the fridge."},
 	} {
-		s.Open("/kitchen")
+		s.OpensKitchenRowWith(link)
 		s.Follows(link)
 		f := apptest.Form(t, s.Page().Body, form.id)
 		f.Values.Set("to", "fridge")
@@ -545,7 +558,7 @@ func TestBrowserOpensAPortionLotsMovementsInPlace(t *testing.T) {
 	b.Sees(t, "lasagne")
 	b.Shot(t, "portion-lot-row")
 
-	link := b.Locator("#stock").GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "lasagne", Exact: playwright.Bool(true)})
+	link := b.Locator("#stock").GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "lasagne × 3"})
 	href, err := link.GetAttribute("href")
 	if err != nil || !strings.HasPrefix(href, "/kitchen/portions/movements?") {
 		t.Fatalf("the lot's plain URL is %q: %v", href, err)
@@ -553,7 +566,7 @@ func TestBrowserOpensAPortionLotsMovementsInPlace(t *testing.T) {
 	if err := link.Click(); err != nil {
 		t.Fatalf("open lasagne: %v", err)
 	}
-	sheet := b.GetByRole("dialog", playwright.PageGetByRoleOptions{Name: "Movements"})
+	sheet := b.GetByRole("dialog", playwright.PageGetByRoleOptions{Name: "lasagne · Freezer"})
 	if err := expect.Locator(sheet).ToContainText("Added"); err != nil {
 		t.Fatalf("the Movements don't open: %v", err)
 	}
@@ -601,7 +614,7 @@ func TestMovingPortionsRefusesMoreThanAPortionLotHolds(t *testing.T) {
 func TestAStaleCountToNothingConfirmsNothing(t *testing.T) {
 	s := kitchenWith(t)
 	s.AddsPortions(lasagne)
-	s.Open("/kitchen")
+	s.OpensKitchenRowWith(countLasagne)
 	s.Follows(countLasagne)
 	form := apptest.Form(t, s.Page().Body, "count-form")
 	form.Values.Set("stated", "0")
@@ -627,9 +640,10 @@ func TestOnlyASheetOrTheCountSearchFocusesAFieldAsItOpens(t *testing.T) {
 	if got := autofocused.FindAllString(s.Get(t, "/kitchen/portions").Body, -1); len(got) != 0 {
 		t.Errorf("the Add Portions page focuses %q", got)
 	}
-	s.Open("/kitchen")
-	// sheetOf is the sheet the Kitchen's link showing text opens.
+	// sheetOf is the sheet the link showing text opens, on the page of the Kitchen's row
+	// that has it.
 	sheetOf := func(text string) string {
+		s.OpensKitchenRowWith(text)
 		return strings.Replace(apptest.Link(t, s.Page().Body, text), "?", "/sheet?", 1)
 	}
 	for _, c := range []struct{ what, path, field string }{

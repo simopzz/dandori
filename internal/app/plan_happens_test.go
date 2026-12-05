@@ -42,8 +42,8 @@ func TestOpeningAPageBringsThePlanUpToNow(t *testing.T) {
 	s.At("Fri 13:03") // the beat, at 13:00, came before lunch
 	s.Open("/kitchen")
 	s.Sees("rice 425 g")
-	s.Sees("Move lasagne in the fridge Rice bowl × 1") // the lunch's eaten, the dinner's left
-	s.Sees("Count Rice bowl in the freezer")
+	s.SeesInSection("Fridge", "Rice bowl × 1") // the lunch's eaten, the dinner's left
+	s.SeesInSection("Freezer", "Rice bowl")
 	s.Follows("rice")
 	s.Sees("Used up 800 g → 425 g Fri, Nov 6 · 1:02 pm")
 
@@ -64,8 +64,8 @@ func TestTheBeatBringsThePlanUpToNow(t *testing.T) {
 	}
 	s.Open("/kitchen")
 	s.Sees("lasagne × 2")
-	s.DoesNotSee("Count Rice bowl in the fridge")
-	s.Sees("Count Rice bowl in the freezer")
+	s.DoesNotSeeInSection("Fridge", "Rice bowl")
+	s.SeesInSection("Freezer", "Rice bowl")
 	s.Follows("lasagne")
 	s.Sees("Thawed 3 → 2 Thu, Nov 5 · 8:00 pm")
 	s.Open("/kitchen")
@@ -153,13 +153,13 @@ func TestADinnersSecondPortionIsEatenTwoDaysLater(t *testing.T) {
 
 	s.At("Sun 12:00")
 	s.Open("/kitchen")
-	s.Sees("Count Rice bowl in the fridge")
-	s.Sees("Count Rice bowl in the freezer")
+	s.SeesInSection("Fridge", "Rice bowl")
+	s.SeesInSection("Freezer", "Rice bowl")
 
 	s.At("Sun 13:00")
 	s.Open("/kitchen")
-	s.DoesNotSee("Count Rice bowl in the fridge")
-	s.Sees("Count Rice bowl in the freezer")
+	s.DoesNotSeeInSection("Fridge", "Rice bowl")
+	s.SeesInSection("Freezer", "Rice bowl")
 }
 
 // Only the current Cycle's Plan writes: once the next Cycle's Delivery arrives, at noon

@@ -93,8 +93,7 @@ func TestACountShowsWhatDandoriBelieves(t *testing.T) {
 func TestAStockItemHasItsOwnCount(t *testing.T) {
 	s := kitchenWith(t, rice)
 	s.Counts("rice", "freezer", "300", "")
-	s.Open("/kitchen")
-
+	s.OpensKitchenRowWith("Count rice")
 	s.Follows("Count rice")
 	s.IsAt("/kitchen/count")
 	form := apptest.Form(t, s.Page().Body, "count-form")
@@ -115,7 +114,6 @@ func TestCountingToNothing(t *testing.T) {
 	s.SeesNotice("Counted rice: 0 g in the pantry.")
 	s.Open("/kitchen")
 	s.DoesNotSee("rice 700 g")
-	s.DoesNotSee("Count rice")
 	s.DoesNotSeeSection("Pantry")
 	s.Sees("Fridge egg 6 pieces")
 }
@@ -587,8 +585,13 @@ func TestBrowserCountSheetStaysOpenUntilClosed(t *testing.T) {
 		t.Errorf("the Count sheet doesn't close on request: %v", err)
 	}
 
-	// A Stock Item's own Count opens the same sheet on it, ready for the quantity.
-	if err := b.Locator("#stock").GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "Count"}).Click(); err != nil {
+	// A Stock Item's own Count, from its row's sheet, opens the same sheet on it over
+	// that one, ready for the quantity.
+	if err := b.Locator("#stock").GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "rice"}).Click(); err != nil {
+		t.Fatalf("open rice: %v", err)
+	}
+	item := b.Locator("#movements")
+	if err := item.GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "Count rice in the pantry"}).Click(); err != nil {
 		t.Fatalf("open the Stock Item's Count: %v", err)
 	}
 	if err := expect.Locator(stated).ToBeFocused(); err != nil {
@@ -598,6 +601,9 @@ func TestBrowserCountSheetStaysOpenUntilClosed(t *testing.T) {
 	// Closing the sheet resets it: the + opens it empty, on the search, and stays open.
 	if err := sheet.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Close", Exact: playwright.Bool(true)}).Click(); err != nil {
 		t.Fatalf("close the Stock Item's Count: %v", err)
+	}
+	if err := item.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Close", Exact: playwright.Bool(true)}).Click(); err != nil {
+		t.Fatalf("close rice's sheet: %v", err)
 	}
 	if err := expect.Locator(sheet).ToBeHidden(); err != nil {
 		t.Fatalf("the reset opened the Count sheet again: %v", err)
@@ -899,5 +905,42 @@ func TestBrowserFocusIsInkAndARefusalRed(t *testing.T) {
 	}
 	if err := expect.Locator(stated).ToHaveCSS("outline-color", ink); err != nil {
 		t.Errorf("the refused quantity's focus ring isn't ink: %v", err)
+	}
+}
+
+// From a Count the User has typed in, the Movements open over it, and the Count of the
+// same Stock Item there goes back down to it as they left it, closing the Movements.
+func TestBrowserGoingBackToACountKeepsWhatWasTyped(t *testing.T) {
+	b := signedUpBrowser(t)
+	b.Open(t, "/kitchen")
+	addsRiceInTheBrowser(t, b)
+	expect := playwright.NewPlaywrightAssertions()
+
+	if err := b.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Count"}).First().Click(); err != nil {
+		t.Fatalf("open the Count sheet: %v", err)
+	}
+	sheet := b.GetByRole("dialog", playwright.PageGetByRoleOptions{Name: "Count"})
+	if err := sheet.GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "rice"}).Click(); err != nil {
+		t.Fatalf("choose rice: %v", err)
+	}
+	stated := sheet.GetByLabel("How much is there")
+	if err := stated.Fill("800"); err != nil {
+		t.Fatalf("state the quantity: %v", err)
+	}
+	if err := sheet.GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "Movements"}).Click(); err != nil {
+		t.Fatalf("open the Movements: %v", err)
+	}
+	item := b.Locator("#movements")
+	if err := expect.Locator(item).ToBeVisible(); err != nil {
+		t.Fatalf("the Movements don't open: %v", err)
+	}
+	if err := item.GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "Count rice in the pantry"}).Click(); err != nil {
+		t.Fatalf("go back to the Count: %v", err)
+	}
+	if err := expect.Locator(item).ToBeHidden(); err != nil {
+		t.Errorf("the Movements stay open: %v", err)
+	}
+	if err := expect.Locator(stated).ToHaveValue("800"); err != nil {
+		t.Errorf("the Count lost what was typed: %v", err)
 	}
 }

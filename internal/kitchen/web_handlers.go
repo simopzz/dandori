@@ -40,8 +40,8 @@ type Handlers struct {
 
 // Show is the Kitchen page.
 func (h Handlers) Show(w http.ResponseWriter, r *http.Request) {
-	now := h.Clock.Now()
-	contents, err := h.Service.Contents(r.Context(), now)
+	now, q := h.Clock.Now(), strings.TrimSpace(r.URL.Query().Get("q"))
+	contents, err := h.Service.Searched(r.Context(), now, q)
 	if err != nil {
 		httpx.ServerError(w, r, h.Log, "add up the Kitchen Ledger", err)
 		return
@@ -51,19 +51,19 @@ func (h Handlers) Show(w http.ResponseWriter, r *http.Request) {
 		httpx.ServerError(w, r, h.Log, "start a Count", err)
 		return
 	}
-	httpx.Render(w, r, h.Log, http.StatusOK, page(now, contents, f))
+	httpx.Render(w, r, h.Log, http.StatusOK, page(now, contents, f, q))
 }
 
-// ShowContents is what the Kitchen page lists alone, which it swaps in after each write
-// to the Kitchen Ledger.
+// ShowContents is what the Kitchen page lists alone, as a search for its query q found
+// it, which it swaps in as the User types and after each write to the Kitchen Ledger.
 func (h Handlers) ShowContents(w http.ResponseWriter, r *http.Request) {
-	now := h.Clock.Now()
-	contents, err := h.Service.Contents(r.Context(), now)
+	now, q := h.Clock.Now(), strings.TrimSpace(r.URL.Query().Get("q"))
+	contents, err := h.Service.Searched(r.Context(), now, q)
 	if err != nil {
 		httpx.ServerError(w, r, h.Log, "add up the Kitchen Ledger", err)
 		return
 	}
-	httpx.Render(w, r, h.Log, http.StatusOK, contentsList(now, contents))
+	httpx.Render(w, r, h.Log, http.StatusOK, contentsList(now, contents, q))
 }
 
 // ShowMovements is a Stock Item's Movements as a page of their own, for a browser
@@ -256,7 +256,7 @@ func (h Handlers) ShowLotMovements(w http.ResponseWriter, r *http.Request) {
 // ShowLotMovementsSheet is the Movements sheet's body: a Portion Lot's Movements.
 func (h Handlers) ShowLotMovementsSheet(w http.ResponseWriter, r *http.Request) {
 	if item := h.lotMovements(w, r); item != nil {
-		httpx.Render(w, r, h.Log, http.StatusOK, lotMovementsBody(h.Clock.Now(), *item))
+		httpx.Render(w, r, h.Log, http.StatusOK, lotMovementsBody(h.Clock.Now(), *item, true))
 	}
 }
 

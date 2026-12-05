@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/mxschmitt/playwright-go"
+
 	"github.com/simopzz/dandori/internal/apptest"
 )
 
@@ -103,4 +105,98 @@ func TestBringingTheKitchenUpToNowTwiceForTheSameMomentChangesNothing(t *testing
 			EXECUTE FUNCTION refuse_a_change();`)
 	s.Open("/")
 	s.Sees("Kitchen up to date as of 2:05 pm")
+}
+
+// The Kitchen page's search finds the Stock Items and the Portion Lots whose names are
+// like what was typed, each under its Storage Location: as a page, for a browser without
+// htmx, and as the list htmx swaps in. Finding nothing, it says so.
+func TestTheKitchenSearchFindsStockItemsAndPortionLots(t *testing.T) {
+	s := kitchenWith(t, rice, peas)
+	s.Counts("rice", "", "800", "")
+	s.Counts("peas", "", "400", "")
+	s.AddsPortions(lasagne)
+	s.Open("/kitchen")
+	if search := apptest.Form(t, s.Page().Body, "kitchen-search"); search.Action != "/kitchen" {
+		t.Errorf("the search goes to %q, want the Kitchen page", search.Action)
+	}
+
+	s.Open("/kitchen?q=lasag")
+	s.SeesInSection("Freezer", "lasagne × 3")
+	s.DoesNotSeeInSection("Freezer", "peas")
+	s.DoesNotSeeSection("Pantry")
+
+	list := s.HTMXGet(t, "/kitchen/stock?q=RICE")
+	if shown := apptest.Text(list.Body); shown != "Pantry rice 800 g counted at 12:00 am" {
+		t.Errorf("the list searched for RICE shows %q", shown)
+	}
+
+	s.Open("/kitchen?q=salmon")
+	s.Sees("Nothing in your kitchen is like salmon.")
+	s.DoesNotSeeSection("Freezer")
+}
+
+// A Portion Lot's row names the next Slot one of its Portions fills, in the Slot's
+// colour; one filling none has an empty key. The freezer's heading is keyed in its own.
+// The Kitchen Check lists them the same.
+func TestAPortionLotsRowNamesItsNextSlot(t *testing.T) {
+	s := plannerWithKitchen(t, "ada@example.com")
+	s.AddsPortions(apptest.PortionLotFormValues{Name: "chili", HowMany: "2", Location: "fridge", Kcal: "500", Protein: "30", Carbs: "40", Fat: "20"})
+	approvesFriday(t, s)
+
+	for _, path := range []string{"/kitchen", "/plan/cycles/1/check"} {
+		s.Open(path)
+		s.SeesInSection("Freezer", "lasagne × 3 Fri, Nov 6 · Snack")
+		s.SeesInSection("Fridge", "chili × 2")
+		for _, key := range []string{`class="slot-key slot-snack"`, `class="slot-key slot-none"`, `class="slot-key slot-thaw"`} {
+			if !strings.Contains(s.Page().Body, key) {
+				t.Errorf("%s has no %s", path, key)
+			}
+		}
+	}
+}
+
+// The Kitchen page's search filters the list as the User types, and a move made from a
+// row it found lists the kitchen again searched as it was.
+func TestBrowserTheKitchenSearchFiltersAsTheUserTypes(t *testing.T) {
+	s := kitchenWith(t, rice)
+	s.Counts("rice", "", "800", "")
+	s.AddsPortions(lasagne)
+	b := s.Browser(t)
+	b.SignIn(t, "ada@example.com")
+	b.Open(t, "/kitchen")
+	expect := playwright.NewPlaywrightAssertions()
+	stock := b.Locator("#stock")
+
+	if err := b.GetByRole("searchbox", playwright.PageGetByRoleOptions{Name: "Search your kitchen"}).Fill("lasa"); err != nil {
+		t.Fatalf("search: %v", err)
+	}
+	if err := expect.Locator(stock).Not().ToContainText("rice"); err != nil {
+		t.Fatalf("the search doesn't filter the list: %v", err)
+	}
+	b.IsAt(t, "/kitchen")
+
+	if err := stock.GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "lasagne"}).Click(); err != nil {
+		t.Fatalf("open lasagne: %v", err)
+	}
+	if err := b.Locator("#movements").GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "Move lasagne in the freezer"}).Click(); err != nil {
+		t.Fatalf("open the move: %v", err)
+	}
+	move := b.GetByRole("dialog", playwright.PageGetByRoleOptions{Name: "Move"})
+	if err := move.GetByLabel("How many to move").Fill("1"); err != nil {
+		t.Fatalf("say how many: %v", err)
+	}
+	if err := move.Locator("label").Filter(playwright.LocatorFilterOptions{HasText: "Fridge"}).Click(); err != nil {
+		t.Fatalf("choose the fridge: %v", err)
+	}
+	if err := move.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Move"}).Click(); err != nil {
+		t.Fatalf("move: %v", err)
+	}
+	b.SeesNotice(t, "Moved lasagne × 1 to the fridge.")
+	fridge := stock.Locator(".section").Filter(playwright.LocatorFilterOptions{HasText: "Fridge"})
+	if err := expect.Locator(fridge).ToContainText("lasagne"); err != nil {
+		t.Errorf("the list isn't listed again: %v", err)
+	}
+	if err := expect.Locator(stock).Not().ToContainText("rice"); err != nil {
+		t.Errorf("the list listed again forgets the search: %v", err)
+	}
 }

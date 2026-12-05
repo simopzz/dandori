@@ -23,19 +23,25 @@ var ErrStaple = errors.New("a Staple is never counted")
 
 // Service is the signed-in User's Kitchen page.
 type Service struct {
-	pool                    *pgxpool.Pool
-	ingredients             *ingredients.Service
-	nextSlotTimeByPortionID NextSlotTimeByPortionID
+	pool                *pgxpool.Pool
+	ingredients         *ingredients.Service
+	nextSlotByPortionID NextSlotByPortionID
 }
 
-// NextSlotTimeByPortionID is the time of the Slot after `now` each Portion the signed-in
-// User's kitchen may hold fills, by its id, in their Plans. planning owns Plans and
-// depends on this feature, so app gives it.
-type NextSlotTimeByPortionID func(ctx context.Context, q db.Querier, now time.Time) (map[int64]time.Time, error)
+// NextSlot is the Slot after now a Portion fills, and when that Slot is.
+type NextSlot struct {
+	Slot domain.Slot
+	At   time.Time
+}
+
+// NextSlotByPortionID is the NextSlot after `now` of each Portion the signed-in User's
+// kitchen may hold, by its id, in their Plans. planning owns Plans and depends on this
+// feature, so app gives it.
+type NextSlotByPortionID func(ctx context.Context, q db.Querier, now time.Time) (map[int64]NextSlot, error)
 
 // New creates the Service.
-func New(pool *pgxpool.Pool, ings *ingredients.Service, nextSlotTimeByPortionID NextSlotTimeByPortionID) *Service {
-	return &Service{pool: pool, ingredients: ings, nextSlotTimeByPortionID: nextSlotTimeByPortionID}
+func New(pool *pgxpool.Pool, ings *ingredients.Service, nextSlotByPortionID NextSlotByPortionID) *Service {
+	return &Service{pool: pool, ingredients: ings, nextSlotByPortionID: nextSlotByPortionID}
 }
 
 // HeldStockItem is one Stock Item holding more than nothing, for the Kitchen page.
@@ -46,10 +52,63 @@ type HeldStockItem struct {
 }
 
 // Contents is the Kitchen Contents, for the Kitchen page: its Stock Items and its Portion
-// Lots, each by Storage Location and then by name.
+// Lots, each by Storage Location and then by name. NextSlotByPortionID is the Slot after
+// now each Portion fills, by its id, when the Kitchen page asked for them.
 type Contents struct {
-	StockItems []HeldStockItem
-	Portions   []domain.PortionLot
+	StockItems          []HeldStockItem
+	Portions            []domain.PortionLot
+	NextSlotByPortionID map[int64]domain.Slot
+}
+
+// NextSlot is the earliest Slot after now a Portion of `lot` fills, if any does.
+func (c Contents) NextSlot(lot domain.PortionLot) (next domain.Slot, ok bool) {
+	for _, id := range lot.IDs {
+		if s, fills := c.NextSlotByPortionID[id]; fills && (!ok || s.Before(next)) {
+			next, ok = s, true
+		}
+	}
+	return next, ok
+}
+
+// Searched is the Kitchen Contents at `now` a search for `query` finds, as the Kitchen
+// page lists them: the Stock Items whose Ingredient's name and the Portion Lots whose
+// name domain.SearchNames finds, in their order, every one for a blank `query`; with the
+// Slot after `now` each Portion fills.
+func (s *Service) Searched(ctx context.Context, now time.Time, query string) (Contents, error) {
+	var c Contents
+	err := db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
+		if c, err = loadContents(ctx, tx, now); err != nil {
+			return err
+		}
+		c.StockItems = found(query, c.StockItems, func(h HeldStockItem) string { return h.Ingredient.Name })
+		c.Portions = found(query, c.Portions, func(p domain.PortionLot) string { return p.Name })
+		if len(c.Portions) == 0 {
+			return nil
+		}
+		next, err := s.nextSlotByPortionID(ctx, tx, now)
+		c.NextSlotByPortionID = make(map[int64]domain.Slot, len(next))
+		for id, n := range next {
+			c.NextSlotByPortionID[id] = n.Slot
+		}
+		return err
+	})
+	return c, err
+}
+
+// found is those of `all` whose name, as `name` reads it, a search for `query` finds, in
+// their order: all of them for a blank `query`.
+func found[T any](query string, all []T, name func(T) string) []T {
+	names := make([]string, len(all))
+	for i, t := range all {
+		names[i] = name(t)
+	}
+	matched := domain.SearchNames(query, names)
+	slices.Sort(matched)
+	kept := make([]T, len(matched))
+	for i, j := range matched {
+		kept[i] = all[j]
+	}
+	return kept
 }
 
 // Holds reports whether `c` holds anything of the Stock Item `key`.
@@ -59,36 +118,45 @@ func (c Contents) Holds(key domain.StockKey) bool {
 	})
 }
 
-// Contents is what the signed-in User's Kitchen Ledger adds up to at `now`.
+// Contents is what the signed-in User's Kitchen Ledger adds up to at `now`, without the
+// Slot each Portion fills: Searched has them, for a page listing Portion Lots.
 func (s *Service) Contents(ctx context.Context, now time.Time) (Contents, error) {
 	var c Contents
-	err := db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		ings, err := ingredients.LoadIngredients(ctx, tx)
-		if err != nil {
-			return err
-		}
-		movements, err := ledger.LoadMovements(ctx, tx, now.Location())
-		if err != nil {
-			return err
-		}
-		portions, err := ledger.LoadPortions(ctx, tx)
-		if err != nil {
-			return err
-		}
-		l := domain.NewLedger(movements)
-		c.Portions = domain.PortionLots(portions, l.PortionLocationsAt(now))
-		items := l.StockItemsAt(now)
-		for _, location := range domain.StorageLocations {
-			for _, ing := range ings {
-				item := items[domain.StockKey{IngredientID: ing.ID, Location: location}]
-				if item.Held > 0 {
-					c.StockItems = append(c.StockItems, HeldStockItem{Ingredient: ing, Location: location, Item: item})
-				}
-			}
-		}
-		return nil
+	err := db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
+		c, err = loadContents(ctx, tx, now)
+		return err
 	})
 	return c, err
+}
+
+// loadContents is what the signed-in User's Kitchen Ledger adds up to at `now`, read
+// in `tx`.
+func loadContents(ctx context.Context, tx pgx.Tx, now time.Time) (Contents, error) {
+	var c Contents
+	ings, err := ingredients.LoadIngredients(ctx, tx)
+	if err != nil {
+		return c, err
+	}
+	movements, err := ledger.LoadMovements(ctx, tx, now.Location())
+	if err != nil {
+		return c, err
+	}
+	portions, err := ledger.LoadPortions(ctx, tx)
+	if err != nil {
+		return c, err
+	}
+	l := domain.NewLedger(movements)
+	c.Portions = domain.PortionLots(portions, l.PortionLocationsAt(now))
+	items := l.StockItemsAt(now)
+	for _, location := range domain.StorageLocations {
+		for _, ing := range ings {
+			item := items[domain.StockKey{IngredientID: ing.ID, Location: location}]
+			if item.Held > 0 {
+				c.StockItems = append(c.StockItems, HeldStockItem{Ingredient: ing, Location: location, Item: item})
+			}
+		}
+	}
+	return c, nil
 }
 
 // StockItemMovements is one Stock Item with its Movements, newest first.
@@ -96,6 +164,18 @@ type StockItemMovements struct {
 	Ingredient domain.Ingredient
 	Location   domain.StorageLocation
 	Movements  []domain.MovementAndHeld
+}
+
+// HeldAt is how much `item` holds at `at`, as the Kitchen page's row says: what its
+// newest Movement by then left, nothing before its first. A Movement after `at`, one the
+// clock was turned back past, doesn't count.
+func (item StockItemMovements) HeldAt(at time.Time) domain.Quantity {
+	for _, m := range item.Movements {
+		if !m.At.After(at) {
+			return m.HeldAfter
+		}
+	}
+	return 0
 }
 
 // StockItemMovements is the Stock Item of the Ingredient `ingredientID` in `location`
@@ -344,11 +424,15 @@ func (s *Service) CountPortions(ctx context.Context, now time.Time, key domain.L
 				return err
 			}
 		}
-		slots, err := s.nextSlotTimeByPortionID(ctx, tx, now)
+		next, err := s.nextSlotByPortionID(ctx, tx, now)
 		if err != nil {
 			return err
 		}
-		rec.Movement = l.CountPortions(now, rec.Lot, q, added, slots, strings.TrimSpace(note))
+		slotTimes := make(map[int64]time.Time, len(next))
+		for id, n := range next {
+			slotTimes[id] = n.At
+		}
+		rec.Movement = l.CountPortions(now, rec.Lot, q, added, slotTimes, strings.TrimSpace(note))
 		return nil
 	})
 }
