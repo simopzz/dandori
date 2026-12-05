@@ -205,6 +205,25 @@ func IngredientDeleteLink(t testing.TB, page, name string) (href, src string) {
 // name `name`.
 func editedIngredientID(t testing.TB, page, name string) string {
 	t.Helper()
+	id, names := findIngredientEditForm(t, page, name)
+	if id == "" {
+		t.Fatalf("page has no edit form holding the name %q; its edit forms hold %q", name, names)
+	}
+	return id
+}
+
+// HasIngredientEditForm reports whether `page` has the edit form of an Ingredient holding
+// the name `name`.
+func HasIngredientEditForm(t testing.TB, page, name string) bool {
+	t.Helper()
+	id, _ := findIngredientEditForm(t, page, name)
+	return id != ""
+}
+
+// findIngredientEditForm is the id of the Ingredient whose edit form on `page` holds the
+// name `name`, or "", with the names its edit forms hold.
+func findIngredientEditForm(t testing.TB, page, name string) (string, []string) {
+	t.Helper()
 	doc, err := html.Parse(strings.NewReader(page))
 	if err != nil {
 		t.Fatalf("parse page: %v", err)
@@ -217,10 +236,45 @@ func editedIngredientID(t testing.TB, page, name string) string {
 		}
 		got := Form(t, page, attr(n, "id")).Get("name")
 		if got == name {
-			return id
+			return id, nil
 		}
 		names = append(names, got)
 	}
-	t.Fatalf("page has no edit form holding the name %q; its edit forms hold %q", name, names)
-	return ""
+	return "", names
+}
+
+// IngredientLink is where the line of the Ingredient named `name` in the Ingredients'
+// list on `page` leads: its page, which holds its edit form.
+func IngredientLink(t testing.TB, page, name string) string {
+	t.Helper()
+	href, _ := IngredientLinks(t, page, name)
+	return href
+}
+
+// IngredientLinks are where the line of the Ingredient named `name` in the Ingredients'
+// list on `page` leads: `href`, its page, and `src`, its sheet's body, which htmx loads.
+func IngredientLinks(t testing.TB, page, name string) (href, src string) {
+	t.Helper()
+	doc, err := html.Parse(strings.NewReader(page))
+	if err != nil {
+		t.Fatalf("parse page: %v", err)
+	}
+	var names []string
+	for n := range doc.Descendants() {
+		if n.Type != html.ElementNode || n.Data != "a" || !strings.Contains(" "+attr(n, "class")+" ", " ingredient-line ") {
+			continue
+		}
+		for c := range n.Descendants() {
+			if c.Type == html.ElementNode && strings.Contains(" "+attr(c, "class")+" ", " stock-line-name ") && c.FirstChild != nil {
+				got := strings.TrimSpace(c.FirstChild.Data)
+				if got == name {
+					return attr(n, "href"), attr(n, "hx-get")
+				}
+				names = append(names, got)
+				break
+			}
+		}
+	}
+	t.Fatalf("page lists no Ingredient named %q; it lists %q", name, names)
+	return "", ""
 }

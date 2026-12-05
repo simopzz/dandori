@@ -113,12 +113,14 @@ func TestApprovingAPlanProposalAcceptsItsRecipeDraft(t *testing.T) {
 
 	s.Open("/recipes")
 	s.Follows("Miso salmon")
-	s.Sees("Makes 2 Portions Active 15 min Total 25 min Eaten at dinner Needs oven")
+	s.Sees("Makes 2 Portions Active 15 min Total 25 min Eaten at Dinner Needs oven")
 	s.Sees("salmon 300 g miso 30 g rice 150 g")
 	s.Sees("Bake it 12 minutes.")
 	s.Open("/ingredients")
-	s.Sees("salmon Freezer per 100 g: 200 kcal protein 20 g")
-	s.Sees("miso Fridge per 100 g: 200 kcal protein 12 g")
+	s.Sees("salmon 200 kcal per 100 g Freezer")
+	s.Sees("miso 200 kcal per 100 g Fridge")
+	wantIngredientValues(t, s, "salmon", map[string]string{"kcal": "200", "protein": "20"})
+	wantIngredientValues(t, s, "miso", map[string]string{"kcal": "200", "protein": "12"})
 	var salmonUsual string
 	var salmonUseFromFrozen bool
 	s.Scan(t, &salmonUsual, `SELECT storage_location FROM ingredient WHERE name = 'salmon'`)

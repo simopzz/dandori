@@ -167,7 +167,7 @@ func TestBrowserAddsAnIngredientInTheSideSheet(t *testing.T) {
 
 	addEgg()
 	b.SeesNotice(t, "Added egg.")
-	if err := expect.Locator(sheet).ToContainText("per piece: 70 kcal"); err != nil {
+	if err := expect.Locator(sheet).ToContainText("egg 70 kcal per piece Fridge"); err != nil {
 		t.Errorf("the sheet doesn't list egg: %v", err)
 	}
 	if err := expect.Locator(add.GetByLabel("Name")).ToHaveValue(""); err != nil {
@@ -255,16 +255,16 @@ func TestBrowserSuggestsAndSearchesInTheSideSheet(t *testing.T) {
 	fills("egg")
 	pressesAdd()
 	b.SeesNotice(t, "Added egg.")
-	title, err := sheet.Locator(".row-title").BoundingBox()
+	title, err := sheet.Locator(".ingredient-line .stock-line-name").BoundingBox()
 	if err != nil {
-		t.Fatalf("find the row's name: %v", err)
+		t.Fatalf("find the line's name: %v", err)
 	}
-	details, err := sheet.Locator(".row-meta").BoundingBox()
+	where, err := sheet.Locator(".ingredient-line .stock-line-when").BoundingBox()
 	if err != nil {
-		t.Fatalf("find the row's details: %v", err)
+		t.Fatalf("find where the line says it is kept: %v", err)
 	}
-	if details.X != title.X || details.Y < title.Y+title.Height {
-		t.Errorf("the row's details are at (%v, %v), want under its name at (%v, %v)", details.X, details.Y, title.X, title.Y)
+	if where.X <= title.X+title.Width || where.Y >= title.Y+title.Height {
+		t.Errorf("where egg is kept is at (%v, %v), want after its name, on its line, at (%v, %v)", where.X, where.Y, title.X, title.Y)
 	}
 
 	leavesName("eggs")
