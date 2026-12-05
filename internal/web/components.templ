@@ -55,6 +55,34 @@ templ Section(title string) {
 	</section>
 }
 
+// KeyedSection is a Section whose heading `title` is led by `key`, a colour that keys all
+// it holds, such as the freezer's: decorative, as the title names it.
+templ KeyedSection(title string, key templ.Component) {
+	<section class="section">
+		<h2 class="section-heading">
+			@key
+			{ title }
+		</h2>
+		{ children... }
+	</section>
+}
+
+// FreezerKey is the freezer's colour, Thaw Ice, as a bar: decorative beside the word that
+// names the freezer.
+templ FreezerKey() {
+	<span class="slot-key slot-thaw" aria-hidden="true"></span>
+}
+
+// SlotBar is a Slot of `kind`'s colour as a bar beside the Slot's name in words, so it is
+// decorative; a zero `kind` is an empty bar, filling no Slot.
+templ SlotBar(kind domain.SlotKind) {
+	if kind == "" {
+		<span class="slot-key slot-none" aria-hidden="true"></span>
+	} else {
+		<span class={ "slot-key", "slot-" + string(kind) } aria-hidden="true"></span>
+	}
+}
+
 // FieldGroup is a Section of a form: its fields under a `legend`, followed by `hint` in
 // brackets, as a Field's, when set.
 templ FieldGroup(legend, hint string) {
@@ -86,14 +114,16 @@ templ FieldGroupAction(id string, legend string, action templ.Component) {
 
 // Hint is a quiet paragraph explaining what follows.
 templ Hint() {
-	<p class="hint">{ children... }
-</p>
+	<p class="hint">
+		{ children... }
+	</p>
 }
 
 // Empty says a list has nothing in it yet.
 templ Empty() {
-	<p class="empty">{ children... }
-</p>
+	<p class="empty">
+		{ children... }
+	</p>
 }
 
 // Verbatim is `text` shown exactly as it was, such as a paste or a Trace Event's data:
@@ -826,8 +856,11 @@ templ SegmentLink(current bool, attrs templ.Attributes) {
 			aria-current="true"
 		}
 		{ attrs... }
-	><span>{ children... }
-</span></a>
+	>
+		<span>
+			{ children... }
+		</span>
+	</a>
 }
 
 // Alert says something went wrong, on the accent wash.
@@ -1007,12 +1040,30 @@ templ SideSheet(id, title string) {
 	}
 }
 
+// TitledSideSheet is a SideSheet titled by what its body shows: each body swapped into it
+// begins with its SheetHead, so the sheet is named after the thing it opened on.
+templ TitledSideSheet(id string) {
+	@sheet(id, "sheet", "", false) {
+		@SheetBody(id)
+	}
+}
+
+// SheetHead is the head of the sheet `id`, its `title` on a 2px rule with Close at the
+// end, which a TitledSideSheet's body begins with.
+templ SheetHead(id, title string) {
+	<div class="sheet-head">
+		<h2 id={ id + "-title" }>{ title }</h2>
+		<button type="button" class="btn-text" commandfor={ id } command="close">{ T(ctx, msgClose) }</button>
+	</div>
+}
+
 // sheet is a modal dialog of `class` titled `title`, the children under its head: the
 // page behind it is inert, and a tap on the veil or Esc closes it, the top one of
 // several. closedby="any" closes it on the veil where the browser knows it; where it
 // doesn't, a press that both starts and ends on the veil does, so dragging out of a field
 // doesn't close it. Once its form is changed the veil no longer closes it (see
-// keepsChanges). `open` marks it to open as the page loads.
+// keepsChanges). `open` marks it to open as the page loads. With no `title`, its body
+// brings its SheetHead.
 templ sheet(id, class, title string, open bool) {
 	<dialog
 		id={ id }
@@ -1024,10 +1075,9 @@ templ sheet(id, class, title string, open bool) {
 		{ closesOnDone... }
 		{ keepsChanges... }
 	>
-		<div class="sheet-head">
-			<h2 id={ id + "-title" }>{ title }</h2>
-			<button type="button" class="btn-text" commandfor={ id } command="close">{ T(ctx, msgClose) }</button>
-		</div>
+		if title != "" {
+			@SheetHead(id, title)
+		}
 		{ children... }
 	</dialog>
 }
@@ -1102,7 +1152,8 @@ func SheetBodyID(sheetID string) string { return sheetID + "-body" }
 // Disclosure. Without htmx it is a plain link to `href`, a page of the same content. htmx
 // tells the swap to the link, so the link opens the sheet; a form in the body, swapped
 // away, has htmx tell the body instead. The link is the sheet's source, so one inside
-// another sheet opens over it and leaves it open.
+// another sheet opens over it and leaves it open; one to a sheet already open beneath the
+// one it is in closes its own, going back to that sheet, swapped.
 templ SideSheetLink(id string, href, src templ.SafeURL) {
 	@SideSheetLinkWith(id, href, src, nil) {
 		{ children... }
@@ -1117,7 +1168,26 @@ templ SideSheetLinkWith(id string, href, src templ.SafeURL, attrs templ.Attribut
 	}
 }
 
-// sheetLink is a link of `class` that opens the sheet `id`, as SideSheetLink does.
+// SheetButtonLink is a SideSheetLink drawn as a Button: the one step forward of the sheet
+// or the page it is in.
+templ SheetButtonLink(id string, href, src templ.SafeURL) {
+	@sheetLink("btn", id, href, src, nil) {
+		{ children... }
+	}
+}
+
+// SheetRowLink is a SideSheetLink that is a whole Row's line, laid out as the children's
+// own classes say: the row opens the sheet of what it lists.
+templ SheetRowLink(class, id string, href, src templ.SafeURL) {
+	@sheetLink("row-link "+class, id, href, src, nil) {
+		{ children... }
+	}
+}
+
+// sheetLink is a link of `class` that opens the sheet `id`, as SideSheetLink does. With
+// that sheet already open beneath the link's own, it goes back down to it, closing its
+// own; once the User has changed the form there (see keepsChanges), it goes back without
+// swapping the body, so what they typed is kept.
 templ sheetLink(class, id string, href, src templ.SafeURL, attrs templ.Attributes) {
 	<a
 		class={ class }
@@ -1126,7 +1196,8 @@ templ sheetLink(class, id string, href, src templ.SafeURL, attrs templ.Attribute
 		hx-target={ "#" + SheetBodyID(id) }
 		hx-swap="innerHTML"
 		data-sheet={ id }
-		hx-on:htmx:after:swap="const s = document.getElementById(this.dataset.sheet); if (!s.open) s.showModal(); (s.querySelector('.sheet-body [autofocus]') ?? s.querySelector('.sheet-body :is(input:not([type=hidden]), select, textarea):not(details:not([open]) *)'))?.focus()"
+		hx-on:htmx:before:request="const s = document.getElementById(this.dataset.sheet); if (s.open && s.changed && !s.contains(this)) { event.preventDefault(); this.closest('dialog')?.close() }"
+		hx-on:htmx:after:swap="const s = document.getElementById(this.dataset.sheet); if (!s.open) s.showModal(); else if (!s.contains(this)) this.closest('dialog')?.close(); (s.querySelector('.sheet-body [autofocus]') ?? s.querySelector('.sheet-body :is(input:not([type=hidden]), select, textarea):not(details:not([open]) *)'))?.focus()"
 		{ attrs... }
 	>
 		{ children... }

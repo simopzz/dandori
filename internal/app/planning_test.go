@@ -115,7 +115,6 @@ func TestPlanningACycleEndsInAPendingPlanProposal(t *testing.T) {
 	s.Sees("Kitchen Check")
 	s.Sees("rice 800 g")
 	s.Sees("lasagne × 3")
-	s.Sees("Count rice")
 
 	s.PlansCycle()
 	s.Sees("Status Succeeded")
@@ -231,6 +230,7 @@ func TestACountOnTheKitchenCheckIsWhatThePlannerIsTold(t *testing.T) {
 	s.Model.Script(fakellm.Reply("Nothing to plan."))
 	s.OpensCycle(friday)
 	check := s.Page().Path
+	s.Follows("rice")
 	s.Follows("Count rice")
 	form := apptest.Form(t, s.Page().Body, "count-form")
 	form.Values.Set("stated", "500")

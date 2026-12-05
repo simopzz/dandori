@@ -97,11 +97,14 @@ func TestBrowserATapOutsideOrEscClosesTheTopSheetOnly(t *testing.T) {
 	countsRiceInTheBrowser(t, b)
 	expect := playwright.NewPlaywrightAssertions()
 	count := b.GetByRole("dialog", playwright.PageGetByRoleOptions{Name: "Count"})
-	movements := b.GetByRole("dialog", playwright.PageGetByRoleOptions{Name: "Movements"})
+	movements := b.GetByRole("dialog", playwright.PageGetByRoleOptions{Name: "rice · Pantry"})
 	opensTheMovementsOverTheCount := func() {
 		t.Helper()
-		if err := b.Locator("#stock").GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "Count"}).Click(); err != nil {
-			t.Fatalf("open the Stock Item's Count: %v", err)
+		if err := b.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Count"}).First().Click(); err != nil {
+			t.Fatalf("open the Count sheet: %v", err)
+		}
+		if err := count.GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "rice"}).Click(); err != nil {
+			t.Fatalf("choose rice: %v", err)
 		}
 		if err := count.GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "Movements"}).Click(); err != nil {
 			t.Fatalf("open the Movements from the Count: %v", err)
@@ -150,8 +153,11 @@ func TestBrowserTabStaysInAnOpenSheet(t *testing.T) {
 	b := signedUpBrowser(t)
 	b.Open(t, "/kitchen")
 	countsRiceInTheBrowser(t, b)
-	if err := b.Locator("#stock").GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "Count"}).Click(); err != nil {
-		t.Fatalf("open the Stock Item's Count: %v", err)
+	if err := b.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Count"}).First().Click(); err != nil {
+		t.Fatalf("open the Count sheet: %v", err)
+	}
+	if err := b.GetByRole("dialog", playwright.PageGetByRoleOptions{Name: "Count"}).GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "rice"}).Click(); err != nil {
+		t.Fatalf("choose rice: %v", err)
 	}
 	stated := b.GetByRole("dialog", playwright.PageGetByRoleOptions{Name: "Count"}).GetByLabel("How much is there")
 	if err := playwright.NewPlaywrightAssertions().Locator(stated).ToBeFocused(); err != nil {

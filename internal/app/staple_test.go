@@ -77,7 +77,7 @@ func TestUnmarkingAStapleStartsItFromNothing(t *testing.T) {
 	s := kitchenWith(t, rice)
 	s.At("Mon 09:00")
 	s.Counts("rice", "", "700", "")
-	s.Open("/kitchen")
+	s.OpensKitchenRowWith("Move rice in the pantry")
 	s.Follows("Move rice in the pantry")
 	move := apptest.Form(t, s.Page().Body, "move-form")
 

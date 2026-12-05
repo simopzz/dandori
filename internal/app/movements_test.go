@@ -73,7 +73,7 @@ func TestEachStockItemHasItsOwnMovements(t *testing.T) {
 	s.Sees("Counted 0 pieces → 6 pieces")
 	s.DoesNotSee("in the jar")
 
-	s.Open("/kitchen")
+	s.OpensKitchenRowWith("Count rice")
 	s.Follows("Count rice")
 	s.Follows("Movements")
 	s.Sees("rice · Pantry")
@@ -91,7 +91,7 @@ func TestAStockItemAtNothingKeepsItsMovements(t *testing.T) {
 	s.Counts("rice", "freezer", "300", "")
 	s.Counts("rice", "freezer", "0", "it thawed")
 	s.Open("/kitchen")
-	s.DoesNotSee("Count rice")
+	s.Sees("Nothing in your kitchen yet.")
 
 	s.Open("/kitchen/count")
 	s.Follows("rice")
@@ -318,10 +318,10 @@ func TestBrowserOpensAStockItemsMovementsInPlace(t *testing.T) {
 		t.Fatalf("close the Count sheet: %v", err)
 	}
 
-	if err := b.Locator("#stock").GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "rice", Exact: playwright.Bool(true)}).Click(); err != nil {
+	if err := b.Locator("#stock").GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "rice"}).Click(); err != nil {
 		t.Fatalf("open rice: %v", err)
 	}
-	sheet := b.GetByRole("dialog", playwright.PageGetByRoleOptions{Name: "Movements"})
+	sheet := b.GetByRole("dialog", playwright.PageGetByRoleOptions{Name: "rice · Pantry"})
 	if err := expect.Locator(sheet).ToContainText("Counted"); err != nil {
 		t.Fatalf("the Movements don't open: %v", err)
 	}
@@ -335,11 +335,15 @@ func TestBrowserOpensAStockItemsMovementsInPlace(t *testing.T) {
 	if err := expect.Locator(sheet).ToBeHidden(); err != nil {
 		t.Errorf("the Movements don't close: %v", err)
 	}
+	sheet = b.Locator("#movements") // named after the Storage Location it is swapped to
 
 	// A Count form's link opens the Storage Location chosen in the form at that moment,
 	// over the Count sheet, which stays open beneath.
-	if err := b.Locator("#stock").GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "Count"}).Click(); err != nil {
-		t.Fatalf("open the Stock Item's Count: %v", err)
+	if err := b.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Count"}).First().Click(); err != nil {
+		t.Fatalf("open the Count sheet again: %v", err)
+	}
+	if err := count.GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "rice"}).Click(); err != nil {
+		t.Fatalf("choose rice again: %v", err)
 	}
 	movements := count.GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "Movements"})
 	if err := movements.Click(); err != nil {
@@ -457,4 +461,24 @@ func TestBrowserCountFormHoldsItsLayoutOnAPhoneInItalian(t *testing.T) {
 		t.Errorf("the sheet overflows the phone: %v, %v", overflow, err)
 	}
 	b.Shot(t, "count-phone-italian")
+}
+
+// A Stock Item's sheet says what it holds now, as its Kitchen row does, even when a
+// Movement is dated after now, as one written while the clock was ahead is.
+func TestAStockItemsSheetSaysWhatItHoldsNow(t *testing.T) {
+	s := kitchenWith(t, rice)
+	s.Counts("rice", "", "800", "")
+	s.Exec(t, `
+		INSERT INTO movement (user_id, happened_at, ingredient_id, storage_location, change,
+			cause_kind, believed, stated)
+		SELECT user_id, happened_at + interval '1 hour', ingredient_id, storage_location, -375,
+			'counted', stated, 425
+		FROM movement`)
+
+	s.Open("/kitchen")
+	s.SeesInSection("Pantry", "rice 800 g")
+	s.Open("/kitchen/movements?location=pantry&ingredient=" + ingredientID(t, s, "rice"))
+	if !strings.Contains(s.Page().Body, `<p class="item-held">800 g</p>`) {
+		t.Errorf("the sheet doesn't say rice holds 800 g: %s", apptest.Text(s.Page().Body))
+	}
 }

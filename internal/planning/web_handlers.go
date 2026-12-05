@@ -326,7 +326,7 @@ func (h Handlers) kitchenCheck(w http.ResponseWriter, r *http.Request, status in
 		httpx.ServerError(w, r, h.Log, "load the Cycle to plan", err)
 		return
 	}
-	contents, err := h.Kitchen.Contents(ctx, now)
+	contents, err := h.Kitchen.Searched(ctx, now, "")
 	if err != nil {
 		httpx.ServerError(w, r, h.Log, "add up the Kitchen Ledger", err)
 		return

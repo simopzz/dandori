@@ -58,7 +58,7 @@ func TestTheUpcomingPlanPutsAPlannedPortionInASlot(t *testing.T) {
 
 	s.At("Sat 13:05")
 	s.Open("/kitchen")
-	s.Sees("Count Rice bowl in the fridge")
+	s.SeesInSection("Fridge", "Rice bowl")
 	s.At("Sat 20:05")
 	s.Open("/kitchen")
 	s.DoesNotSee("Rice bowl")
