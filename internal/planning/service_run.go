@@ -261,9 +261,9 @@ func (s *Service) CycleOfRun(ctx context.Context, runID int64, now time.Time) (c
 	return c, latest, err
 }
 
-// RunMade is what a planning Run made: the Cycle it planned, and its Plan Proposal, if it
-// stored one.
-type RunMade struct {
+// RunOutputs are what a planning Run made: the Cycle it planned, and its Plan Proposal,
+// if it stored one.
+type RunOutputs struct {
 	RunID int64
 	Cycle domain.Cycle
 	// ProposalStatus is its Plan Proposal's, "" when it stored none.
@@ -283,7 +283,7 @@ type MadeRecipeDraft struct {
 
 // RunsMade is `made`: what each of the signed-in User's planning Runs `runIDs` left, a
 // Run whose Cycle was dropped left out, in `zone`.
-func (s *Service) RunsMade(ctx context.Context, runIDs []int64, zone *time.Location) (made []RunMade, err error) {
+func (s *Service) RunsMade(ctx context.Context, runIDs []int64, zone *time.Location) (made []RunOutputs, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
 		cycles, err := loadCycles(ctx, tx, zone)
 		if err != nil {
@@ -298,7 +298,7 @@ func (s *Service) RunsMade(ctx context.Context, runIDs []int64, zone *time.Locat
 			if i < 0 {
 				continue
 			}
-			rm := RunMade{RunID: m.runID, Cycle: cycles[i], ProposalStatus: m.proposalStatus}
+			rm := RunOutputs{RunID: m.runID, Cycle: cycles[i], ProposalStatus: m.proposalStatus}
 			for j, name := range m.draftNames {
 				d := MadeRecipeDraft{Name: name}
 				if j < len(m.pendingDraftIDs) {

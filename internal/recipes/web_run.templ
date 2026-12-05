@@ -10,7 +10,9 @@ import (
 )
 
 // describeRuns tells of each parse Run of `list` by its ID: titled by the Recipe Draft it
-// left while that waits to be checked, linked, and by what was pasted after.
+// left, linked while it waits to be checked, then by the Recipe it was added as, linked
+// while it is there, or by the name it was discarded under; and by what was pasted before
+// it left one.
 func (h Handlers) describeRuns(ctx context.Context, list []runs.Run) (map[int64]runs.Description, error) {
 	ids := make([]int64, len(list))
 	for i, r := range list {
@@ -25,15 +27,22 @@ func (h Handlers) describeRuns(ctx context.Context, list []runs.Run) (map[int64]
 		d, ok := drafts[r.ID]
 		switch {
 		case ok:
-			about[r.ID] = runs.Description{Title: d.Name, Made: []runs.Made{{
-				Text:  web.T(ctx, msgARecipeDraft),
-				Href:  recipeDraftURL(d.ID),
-				Stamp: web.StampPlain,
-				Word:  msgWaitingForYou,
-				Items: []runs.MadeItem{{Name: d.Name, Href: recipeDraftURL(d.ID)}},
-			}}}
-		case r.Status == runs.Succeeded: // its Recipe Draft has been checked since
-			about[r.ID] = runs.Description{Made: []runs.Made{{Text: web.T(ctx, msgARecipeDraft)}}}
+			made := runs.Output{Text: web.T(ctx, msgARecipeDraft), Items: []runs.OutputItem{{Name: d.Name}}}
+			switch {
+			case !d.Checked:
+				made.Stamp, made.Word = web.StampPlain, msgWaitingForYou
+				made.Href, made.Items[0].Href = recipeDraftURL(d.ID), recipeDraftURL(d.ID)
+			case d.Added:
+				made.Stamp, made.Word = web.StampSucceeded, msgAddedWord
+				if d.RecipeID != 0 {
+					made.Items[0].Href = recipeURL(d.RecipeID)
+				}
+			default:
+				made.Stamp, made.Word = web.StampPlain, msgDiscardedWord
+			}
+			about[r.ID] = runs.Description{Title: d.Name, Outputs: []runs.Output{made}}
+		case r.Status == runs.Succeeded: // checked before Dandori kept what became of it
+			about[r.ID] = runs.Description{Outputs: []runs.Output{{Text: web.T(ctx, msgARecipeDraft)}}}
 		}
 	}
 	return about, nil

@@ -18,7 +18,9 @@ import (
 )
 
 // describeRuns tells of each parse Run of `list` by its ID: titled by the Recipe Draft it
-// left while that waits to be checked, linked, and by what was pasted after.
+// left, linked while it waits to be checked, then by the Recipe it was added as, linked
+// while it is there, or by the name it was discarded under; and by what was pasted before
+// it left one.
 func (h Handlers) describeRuns(ctx context.Context, list []runs.Run) (map[int64]runs.Description, error) {
 	ids := make([]int64, len(list))
 	for i, r := range list {
@@ -33,15 +35,22 @@ func (h Handlers) describeRuns(ctx context.Context, list []runs.Run) (map[int64]
 		d, ok := drafts[r.ID]
 		switch {
 		case ok:
-			about[r.ID] = runs.Description{Title: d.Name, Made: []runs.Made{{
-				Text:  web.T(ctx, msgARecipeDraft),
-				Href:  recipeDraftURL(d.ID),
-				Stamp: web.StampPlain,
-				Word:  msgWaitingForYou,
-				Items: []runs.MadeItem{{Name: d.Name, Href: recipeDraftURL(d.ID)}},
-			}}}
-		case r.Status == runs.Succeeded: // its Recipe Draft has been checked since
-			about[r.ID] = runs.Description{Made: []runs.Made{{Text: web.T(ctx, msgARecipeDraft)}}}
+			made := runs.Output{Text: web.T(ctx, msgARecipeDraft), Items: []runs.OutputItem{{Name: d.Name}}}
+			switch {
+			case !d.Checked:
+				made.Stamp, made.Word = web.StampPlain, msgWaitingForYou
+				made.Href, made.Items[0].Href = recipeDraftURL(d.ID), recipeDraftURL(d.ID)
+			case d.Added:
+				made.Stamp, made.Word = web.StampSucceeded, msgAddedWord
+				if d.RecipeID != 0 {
+					made.Items[0].Href = recipeURL(d.RecipeID)
+				}
+			default:
+				made.Stamp, made.Word = web.StampPlain, msgDiscardedWord
+			}
+			about[r.ID] = runs.Description{Title: d.Name, Outputs: []runs.Output{made}}
+		case r.Status == runs.Succeeded: // checked before Dandori kept what became of it
+			about[r.ID] = runs.Description{Outputs: []runs.Output{{Text: web.T(ctx, msgARecipeDraft)}}}
 		}
 	}
 	return about, nil
@@ -108,7 +117,7 @@ func asksRecipe(asks web.Message, input string) templ.Component {
 		var templ_7745c5c3_Var2 string
 		templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, asks) + " ")
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/recipes/web_run.templ`, Line: 80, Col: 25}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/recipes/web_run.templ`, Line: 89, Col: 25}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var2))
 		if templ_7745c5c3_Err != nil {
@@ -121,7 +130,7 @@ func asksRecipe(asks web.Message, input string) templ.Component {
 		var templ_7745c5c3_Var3 string
 		templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.JoinStringErrs(strings.TrimSpace(r.Name))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/recipes/web_run.templ`, Line: 80, Col: 62}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/recipes/web_run.templ`, Line: 89, Col: 62}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var3))
 		if templ_7745c5c3_Err != nil {
@@ -134,7 +143,7 @@ func asksRecipe(asks web.Message, input string) templ.Component {
 		var templ_7745c5c3_Var4 string
 		templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.JoinStringErrs(sentRecipeFacts(ctx, r))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/recipes/web_run.templ`, Line: 80, Col: 98}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/recipes/web_run.templ`, Line: 89, Col: 98}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var4))
 		if templ_7745c5c3_Err != nil {
@@ -185,7 +194,7 @@ func problemsLine(n int) templ.Component {
 			var templ_7745c5c3_Var6 string
 			templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, msgRecipeOneToFix))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/recipes/web_run.templ`, Line: 101, Col: 33}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/recipes/web_run.templ`, Line: 110, Col: 33}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var6))
 			if templ_7745c5c3_Err != nil {
@@ -195,7 +204,7 @@ func problemsLine(n int) templ.Component {
 			var templ_7745c5c3_Var7 string
 			templ_7745c5c3_Var7, templ_7745c5c3_Err = templ.JoinStringErrs(web.Tf(ctx, msgRecipeToFix, n))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/recipes/web_run.templ`, Line: 103, Col: 34}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/recipes/web_run.templ`, Line: 112, Col: 34}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var7))
 			if templ_7745c5c3_Err != nil {
@@ -231,7 +240,7 @@ func messageLine(m web.Message) templ.Component {
 		var templ_7745c5c3_Var9 string
 		templ_7745c5c3_Var9, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, m))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/recipes/web_run.templ`, Line: 109, Col: 16}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/recipes/web_run.templ`, Line: 118, Col: 16}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var9))
 		if templ_7745c5c3_Err != nil {

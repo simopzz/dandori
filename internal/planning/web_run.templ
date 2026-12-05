@@ -15,7 +15,8 @@ import (
 
 // describeRuns tells of each planning Run of `list` by its ID: titled by the Cycle it
 // planned, and what it made, its Plan Proposal, stamped with what became of it, and the
-// Recipe Drafts it prepares, linked while it waits.
+// Recipe Drafts it prepares, linked while it waits. A Run whose Cycle was dropped is
+// titled as planning one, never by what it asked the model, which is in English.
 func (h Handlers) describeRuns(ctx context.Context, list []runs.Run) (map[int64]runs.Description, error) {
 	ids := make([]int64, len(list))
 	for i, r := range list {
@@ -25,12 +26,15 @@ func (h Handlers) describeRuns(ctx context.Context, list []runs.Run) (map[int64]
 	if err != nil {
 		return nil, err
 	}
-	about := make(map[int64]runs.Description, len(made))
+	about := make(map[int64]runs.Description, len(list))
+	for _, r := range list {
+		about[r.ID] = runs.Description{Title: web.T(ctx, msgPlanningKind)}
+	}
 	for _, m := range made {
 		d := runs.Description{Title: web.Tf(ctx, msgPlanningCycle, dates(ctx, m.Cycle))}
 		if m.ProposalStatus != "" {
 			stamp := proposalStamps[m.ProposalStatus]
-			d.Made = append(d.Made, runs.Made{
+			d.Outputs = append(d.Outputs, runs.Output{
 				Text:  web.T(ctx, msgAPlanProposal),
 				Href:  string(cycleURL(m.Cycle.ID)),
 				Stamp: stamp.kind,
@@ -38,18 +42,18 @@ func (h Handlers) describeRuns(ctx context.Context, list []runs.Run) (map[int64]
 			})
 		}
 		if n := len(m.RecipeDrafts); n > 0 {
-			drafts := runs.Made{Text: web.T(ctx, msgARecipeDraft)}
+			drafts := runs.Output{Text: web.T(ctx, msgARecipeDraft)}
 			if n > 1 {
 				drafts.Text = web.Tf(ctx, msgRecipeDraftsCount, n)
 			}
 			for _, rd := range m.RecipeDrafts {
-				it := runs.MadeItem{Name: rd.Name}
+				it := runs.OutputItem{Name: rd.Name}
 				if rd.ID != 0 {
 					it.Href = string(draftURL(rd.ID))
 				}
 				drafts.Items = append(drafts.Items, it)
 			}
-			d.Made = append(d.Made, drafts)
+			d.Outputs = append(d.Outputs, drafts)
 		}
 		about[m.RunID] = d
 	}

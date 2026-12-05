@@ -52,6 +52,38 @@ func TestAcceptingARecipeDraftAddsItAndItsNewIngredients(t *testing.T) {
 	if strings.Contains(s.Page().Body, draft) {
 		t.Errorf("the Run still links to its accepted Recipe Draft")
 	}
+	s.Sees("It made a Recipe Draft: Lasagne Added")
+}
+
+// A parse Run whose Recipe Draft was added is named by the Recipe, as it is named now,
+// and links it, on its page and the Runs page, until the Recipe is deleted: then it keeps
+// the name, unlinked.
+func TestAParseRunIsNamedByTheRecipeItsDraftWasAddedAs(t *testing.T) {
+	s := kitchenWith(t, rice)
+	s.Model.Script(fakellm.CallTool("submit_recipe", submittedLasagne()), fakellm.Reply("Done."))
+	s.PastesRecipe("From grandma's notebook\n" + pastedLasagne)
+	run := s.Page().Path
+	s.Follows("Recipe Draft")
+	form := apptest.Form(t, s.Page().Body, "recipe-form")
+	form.Values.Set("name", "Ragù")
+	recipe := s.PostForm(t, form.Action, form.Values).Path
+
+	s.Open(run)
+	s.Sees("Ragù")
+	s.Sees("It made a Recipe Draft: Ragù Added")
+	if got := apptest.Link(t, s.Page().Body, "Ragù"); got != recipe {
+		t.Errorf("the Run links its Recipe as %q, want %q", got, recipe)
+	}
+	s.Open("/runs?q=ragù")
+	s.Sees("Ragù Reading a Recipe Made a Recipe Draft Succeeded")
+
+	s.Open(recipe + "/delete")
+	s.Submits("remove-step")
+	s.Open(run)
+	s.Sees("It made a Recipe Draft: Ragù Added")
+	if strings.Contains(s.Page().Body, `href="`+recipe+`"`) {
+		t.Errorf("the Run still links its deleted Recipe")
+	}
 }
 
 // A Recipe Draft is corrected in the form before it is accepted: its name, a row removed,
@@ -273,6 +305,8 @@ func TestDiscardingARecipeDraftRemovesIt(t *testing.T) {
 	if strings.Contains(s.Page().Body, draft) {
 		t.Errorf("the Run still links to its discarded Recipe Draft")
 	}
+	s.Sees("Lasagne")
+	s.Sees("It made a Recipe Draft: Lasagne Discarded")
 }
 
 // Every Recipe Draft awaiting a check is listed on the Recipe Library, newest first and

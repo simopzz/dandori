@@ -23,7 +23,8 @@ import (
 
 // describeRuns tells of each planning Run of `list` by its ID: titled by the Cycle it
 // planned, and what it made, its Plan Proposal, stamped with what became of it, and the
-// Recipe Drafts it prepares, linked while it waits.
+// Recipe Drafts it prepares, linked while it waits. A Run whose Cycle was dropped is
+// titled as planning one, never by what it asked the model, which is in English.
 func (h Handlers) describeRuns(ctx context.Context, list []runs.Run) (map[int64]runs.Description, error) {
 	ids := make([]int64, len(list))
 	for i, r := range list {
@@ -33,12 +34,15 @@ func (h Handlers) describeRuns(ctx context.Context, list []runs.Run) (map[int64]
 	if err != nil {
 		return nil, err
 	}
-	about := make(map[int64]runs.Description, len(made))
+	about := make(map[int64]runs.Description, len(list))
+	for _, r := range list {
+		about[r.ID] = runs.Description{Title: web.T(ctx, msgPlanningKind)}
+	}
 	for _, m := range made {
 		d := runs.Description{Title: web.Tf(ctx, msgPlanningCycle, dates(ctx, m.Cycle))}
 		if m.ProposalStatus != "" {
 			stamp := proposalStamps[m.ProposalStatus]
-			d.Made = append(d.Made, runs.Made{
+			d.Outputs = append(d.Outputs, runs.Output{
 				Text:  web.T(ctx, msgAPlanProposal),
 				Href:  string(cycleURL(m.Cycle.ID)),
 				Stamp: stamp.kind,
@@ -46,18 +50,18 @@ func (h Handlers) describeRuns(ctx context.Context, list []runs.Run) (map[int64]
 			})
 		}
 		if n := len(m.RecipeDrafts); n > 0 {
-			drafts := runs.Made{Text: web.T(ctx, msgARecipeDraft)}
+			drafts := runs.Output{Text: web.T(ctx, msgARecipeDraft)}
 			if n > 1 {
 				drafts.Text = web.Tf(ctx, msgRecipeDraftsCount, n)
 			}
 			for _, rd := range m.RecipeDrafts {
-				it := runs.MadeItem{Name: rd.Name}
+				it := runs.OutputItem{Name: rd.Name}
 				if rd.ID != 0 {
 					it.Href = string(draftURL(rd.ID))
 				}
 				drafts.Items = append(drafts.Items, it)
 			}
-			d.Made = append(d.Made, drafts)
+			d.Outputs = append(d.Outputs, drafts)
 		}
 		about[m.RunID] = d
 	}
@@ -116,7 +120,7 @@ func asksCheckPlan(input string) templ.Component {
 			var templ_7745c5c3_Var2 string
 			templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, msgAsksCheckPlan))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_run.templ`, Line: 88, Col: 33}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_run.templ`, Line: 92, Col: 33}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var2))
 			if templ_7745c5c3_Err != nil {
@@ -126,7 +130,7 @@ func asksCheckPlan(input string) templ.Component {
 			var templ_7745c5c3_Var3 string
 			templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.JoinStringErrs(web.Tf(ctx, msgAsksCheckOne, web.ShortDate(ctx, first)))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_run.templ`, Line: 90, Col: 60}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_run.templ`, Line: 94, Col: 60}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var3))
 			if templ_7745c5c3_Err != nil {
@@ -136,7 +140,7 @@ func asksCheckPlan(input string) templ.Component {
 			var templ_7745c5c3_Var4 string
 			templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.JoinStringErrs(web.Tf(ctx, msgAsksCheckPlanDay, n, web.ShortDate(ctx, first)))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_run.templ`, Line: 92, Col: 67}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_run.templ`, Line: 96, Col: 67}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var4))
 			if templ_7745c5c3_Err != nil {
@@ -146,7 +150,7 @@ func asksCheckPlan(input string) templ.Component {
 			var templ_7745c5c3_Var5 string
 			templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.JoinStringErrs(web.Tf(ctx, msgAsksCheckPlanSpan, n, web.ShortDate(ctx, first), web.ShortDate(ctx, last)))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_run.templ`, Line: 94, Col: 94}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_run.templ`, Line: 98, Col: 94}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var5))
 			if templ_7745c5c3_Err != nil {
@@ -229,7 +233,7 @@ func asksSubmitPlan(input string) templ.Component {
 		var templ_7745c5c3_Var7 string
 		templ_7745c5c3_Var7, templ_7745c5c3_Err = templ.JoinStringErrs(web.Tf(ctx, msgAsksSubmitPlan, draftPlanSent(input)))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_run.templ`, Line: 147, Col: 55}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_run.templ`, Line: 151, Col: 55}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var7))
 		if templ_7745c5c3_Err != nil {
@@ -332,7 +336,7 @@ func line(m web.Message) templ.Component {
 		var templ_7745c5c3_Var9 string
 		templ_7745c5c3_Var9, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, m))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_run.templ`, Line: 220, Col: 16}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_run.templ`, Line: 224, Col: 16}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var9))
 		if templ_7745c5c3_Err != nil {
@@ -367,7 +371,7 @@ func linef(m web.Message, args ...any) templ.Component {
 		var templ_7745c5c3_Var11 string
 		templ_7745c5c3_Var11, templ_7745c5c3_Err = templ.JoinStringErrs(web.Tf(ctx, m, args...))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_run.templ`, Line: 225, Col: 26}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_run.templ`, Line: 229, Col: 26}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var11))
 		if templ_7745c5c3_Err != nil {

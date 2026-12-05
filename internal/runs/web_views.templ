@@ -41,21 +41,41 @@ templ runsPage(now time.Time, shown []listedRun, kinds []KindPage, f runsFilter)
 					<input type="hidden" name="kind" value={ string(f.Kind) }/>
 				}
 			}
-			@web.SegmentedLinks(web.T(ctx, msgKinds)) {
-				@web.SegmentLink(f.Kind == "", templ.Attributes{"href": runsURL(f.Query, "")}) {
-					{ web.T(ctx, msgAllKinds) }
-				}
-				for _, k := range kinds {
-					@web.SegmentLink(f.Kind == k.Kind, templ.Attributes{"href": runsURL(f.Query, k.Kind)}) {
-						{ web.T(ctx, k.Name) }
-					}
-				}
-			}
+			<div id={ runKindsID } class="run-kinds">
+				@runKinds(kinds, f)
+			</div>
 		</div>
 		<div id={ runListID }>
 			@runList(now, shown, kinds, f)
 		</div>
 	}
+}
+
+// runKindsID is the id of the Runs page's choice of kinds, which the search swaps with
+// its list so each choice keeps what the User has typed.
+const runKindsID = "run-kinds"
+
+// runKinds is the choice of `kinds` of Run, each searched as `f` is, `f`'s kind chosen.
+templ runKinds(kinds []KindPage, f runsFilter) {
+	@web.SegmentedLinks(web.T(ctx, msgKinds)) {
+		@web.SegmentLink(f.Kind == "", templ.Attributes{"href": runsURL(f.Query, "")}) {
+			{ web.T(ctx, msgAllKinds) }
+		}
+		for _, k := range kinds {
+			@web.SegmentLink(f.Kind == k.Kind, templ.Attributes{"href": runsURL(f.Query, k.Kind)}) {
+				{ web.T(ctx, k.Name) }
+			}
+		}
+	}
+}
+
+// searchedList is what the search swaps in as the User types: the Runs `shown` as `f`
+// found them, and the choice of `kinds`, searched for what was typed.
+templ searchedList(now time.Time, shown []listedRun, kinds []KindPage, f runsFilter) {
+	@runList(now, shown, kinds, f)
+	<hx-partial hx-target={ "#" + runKindsID } hx-swap="innerHTML">
+		@runKinds(kinds, f)
+	</hx-partial>
 }
 
 // runsURL is the Runs page searched for `query`, showing Runs of `kind`, or of every kind
@@ -95,8 +115,8 @@ templ runList(now time.Time, shown []listedRun, kinds []KindPage, f runsFilter) 
 						<a class="run-line-title" href={ templ.SafeURL(runURL(r.ID)) }>{ r.About.Title }</a>
 						<span class="run-line-meta">
 							<span>{ web.T(ctx, kindName(kinds, r.Kind)) }</span>
-							if len(r.About.Made) > 0 {
-								<span>{ web.Tf(ctx, msgMade, madeText(ctx, r.About.Made)) }</span>
+							if len(r.About.Outputs) > 0 {
+								<span>{ web.Tf(ctx, msgMade, madeText(ctx, r.About.Outputs)) }</span>
 							}
 						</span>
 					</div>
@@ -119,7 +139,7 @@ func kindName(kinds []KindPage, k Kind) web.Message {
 
 // madeText is what `made` counts, joined as a sentence: "a Plan Proposal and 3
 // Recipe Drafts".
-func madeText(ctx context.Context, made []Made) string {
+func madeText(ctx context.Context, made []Output) string {
 	parts := make([]string, len(made))
 	for i, m := range made {
 		parts[i] = m.Text
@@ -192,7 +212,7 @@ templ runPage(now time.Time, r Run, k KindPage, about Description, tryAgainURL s
 				</form>
 			}
 		</div>
-		<div class={ "run-board", templ.KV("run-board-made", len(about.Made) > 0) }>
+		<div class={ "run-board", templ.KV("run-board-made", len(about.Outputs) > 0) }>
 			<section class="conversation" aria-labelledby="conversation">
 				<h2 class="sr-only" id="conversation">{ web.T(ctx, msgConversation) }</h2>
 				<p class="conversation-heads" aria-hidden="true">
@@ -227,8 +247,8 @@ templ runPage(now time.Time, r Run, k KindPage, about Description, tryAgainURL s
 					</p>
 				}
 			</section>
-			if len(about.Made) > 0 {
-				@inThisRun(about.Made)
+			if len(about.Outputs) > 0 {
+				@inThisRun(about.Outputs)
 			}
 		</div>
 	}
@@ -258,13 +278,13 @@ templ runFacts(now time.Time, r Run, about Description) {
 		<div class="run-facts-made">
 			<dt>{ web.T(ctx, msgItMade) }</dt>
 			<dd>
-				if len(about.Made) == 0 && r.Status == Going {
+				if len(about.Outputs) == 0 && r.Status == Going {
 					{ web.T(ctx, msgNothingYet) }
-				} else if len(about.Made) == 0 {
+				} else if len(about.Outputs) == 0 {
 					{ web.T(ctx, msgNothing) }
 				}
-				for i, m := range about.Made {
-					if i > 0 && i == len(about.Made)-1 {
+				for i, m := range about.Outputs {
+					if i > 0 && i == len(about.Outputs)-1 {
 						{ " " + web.T(ctx, msgAnd) + " " }
 					} else if i > 0 {
 						{ ", " }
@@ -297,7 +317,7 @@ templ runFacts(now time.Time, r Run, about Description) {
 }
 
 // madeLead is `m`'s text as it leads its items: followed by a colon when it has any.
-func madeLead(m Made) string {
+func madeLead(m Output) string {
 	if len(m.Items) > 0 {
 		return m.Text + ": "
 	}
@@ -318,13 +338,13 @@ func (r Run) endedAt(now time.Time) time.Time {
 }
 
 // duration is `d` as the User reads how long a Run took: seconds under a minute, then
-// minutes, then hours and minutes.
+// whole minutes, then hours and minutes.
 func duration(ctx context.Context, d time.Duration) string {
 	switch {
 	case d < time.Minute:
 		return web.Tf(ctx, msgSeconds, int(max(d, 0).Seconds()))
 	case d < time.Hour:
-		return web.Tf(ctx, msgMinutes, int(d.Round(time.Minute).Minutes()))
+		return web.Tf(ctx, msgMinutes, int(d.Minutes()))
 	}
 	return web.Tf(ctx, msgHours, int(d.Hours()), int(d.Minutes())%60)
 }
@@ -332,7 +352,7 @@ func duration(ctx context.Context, d time.Duration) string {
 // inThisRun is what a Run `made`, each kind of thing counted, stamped with what became of
 // it, and each thing named, linked while it is there: a kind whose things are named links
 // only them.
-templ inThisRun(made []Made) {
+templ inThisRun(made []Output) {
 	<aside class="run-panel" aria-labelledby="in-this-run">
 		<h2 id="in-this-run">{ web.T(ctx, msgInThisRun) }</h2>
 		<ul class="run-panel-made">
@@ -370,8 +390,8 @@ templ inThisRun(made []Made) {
 	</aside>
 }
 
-// technical is what a Run's Technical details tell, summed over its Trace.
-type technical struct {
+// technicalSummary is what a Run's Technical details tell, summed over its Trace.
+type technicalSummary struct {
 	Model   string
 	Turns   int
 	Usage   agent.Usage
@@ -404,8 +424,8 @@ func answersText(as []answerCount) string {
 
 // technicalOf sums `trace`, of a Run of the kind `k`, into its technical details, the
 // answers of the tools `k` has lines for counted by their word in the Language of `ctx`.
-func technicalOf(ctx context.Context, trace []StoredTraceEvent, k KindPage) technical {
-	var t technical
+func technicalOf(ctx context.Context, trace []StoredTraceEvent, k KindPage) technicalSummary {
+	var t technicalSummary
 	for _, ev := range trace {
 		switch ev.Kind {
 		case agent.RunStarted:

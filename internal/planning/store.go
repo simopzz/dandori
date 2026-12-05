@@ -706,8 +706,8 @@ func decide(ctx context.Context, q db.Querier, proposalID int64, status domain.P
 	return err
 }
 
-// runMade is what a planning Run made, as runsMade loads it.
-type runMade struct {
+// runOutputs are what a planning Run made, as runsMade loads them.
+type runOutputs struct {
 	runID, cycleID int64
 	// proposalStatus is its Plan Proposal's, "" when it stored none.
 	proposalStatus domain.PlanProposalStatus
@@ -718,14 +718,18 @@ type runMade struct {
 }
 
 // runsMade is what each of the planning Runs `runIDs` of the signed-in User made: its
-// Cycle and its Plan Proposal, if any. A Run whose Cycle was dropped has none.
-func runsMade(ctx context.Context, q db.Querier, runIDs []int64) ([]runMade, error) {
+// Cycle and its Plan Proposal, if any. A Run whose Cycle was dropped has none. Only a
+// pending Plan Proposal's Recipe Drafts have ids: a decided one's may be left, but no
+// page shows them.
+func runsMade(ctx context.Context, q db.Querier, runIDs []int64) ([]runOutputs, error) {
 	rows, _ := q.Query(ctx, `
 		SELECT cr.run_id, cr.cycle_id, coalesce(pp.status, ''), coalesce(pp.recipe_draft_names, '{}'),
-			coalesce((SELECT array_agg(d.id ORDER BY d.id) FROM proposal_recipe_draft d WHERE d.plan_proposal_id = pp.id), '{}')
+			CASE WHEN pp.status = $2 THEN coalesce(
+				(SELECT array_agg(d.id ORDER BY d.id) FROM proposal_recipe_draft d WHERE d.plan_proposal_id = pp.id), '{}')
+			ELSE '{}' END
 		FROM cycle_run cr LEFT JOIN plan_proposal pp ON pp.run_id = cr.run_id
-		WHERE cr.run_id = ANY($1)`, runIDs)
-	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (m runMade, err error) {
+		WHERE cr.run_id = ANY($1)`, runIDs, domain.Pending)
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (m runOutputs, err error) {
 		return m, row.Scan(&m.runID, &m.cycleID, &m.proposalStatus, &m.draftNames, &m.pendingDraftIDs)
 	})
 }

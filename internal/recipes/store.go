@@ -245,29 +245,44 @@ func loadPastedRecipeDrafts(ctx context.Context, q db.Querier) ([]PastedRecipeDr
 	})
 }
 
-// deleteRecipeDraft deletes the Recipe Draft `id` and is its `name`, or ErrNoRecipeDraft
-// unless its Run has succeeded, as loadRecipeDraft has it.
-func deleteRecipeDraft(ctx context.Context, q db.Querier, id int64) (name string, err error) {
+// deleteRecipeDraft deletes the Recipe Draft `id` and is its `name` and the Run that left
+// it, `runID`, or ErrNoRecipeDraft unless its Run has succeeded, as loadRecipeDraft
+// has it.
+func deleteRecipeDraft(ctx context.Context, q db.Querier, id int64) (name string, runID int64, err error) {
 	err = q.QueryRow(ctx, `
 		DELETE FROM recipe_draft d USING run r
 		WHERE d.id = $1 AND r.id = d.run_id AND r.status = $2
-		RETURNING d.document->>'name'`, id, runs.Succeeded).Scan(&name)
+		RETURNING d.document->>'name', d.run_id`, id, runs.Succeeded).Scan(&name, &runID)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return "", ErrNoRecipeDraft
+		return "", 0, ErrNoRecipeDraft
 	}
-	return name, err
+	return name, runID, err
 }
 
-// loadRecipeDraftsOfRuns are the Recipe Drafts the succeeded Runs among `runIDs` left, by
-// their Run's id: those still waiting to be checked.
-func loadRecipeDraftsOfRuns(ctx context.Context, q db.Querier, runIDs []int64) (map[int64]PastedRecipeDraft, error) {
+// saveCheckedRecipeDraft keeps what became of the Recipe Draft the Run `runID` left, once
+// checked: added as the Recipe `recipeID` named `name`, or, when `recipeID` is 0,
+// discarded under `name`.
+func saveCheckedRecipeDraft(ctx context.Context, q db.Querier, runID int64, name string, recipeID int64) error {
+	_, err := q.Exec(ctx, `
+		INSERT INTO checked_recipe_draft (run_id, name, added, recipe_id) VALUES ($1, $2, $3 <> 0, nullif($3, 0))`,
+		runID, name, recipeID)
+	return err
+}
+
+// loadRecipeDraftsOfRuns are the Recipe Drafts the Runs among `runIDs` left, by their
+// Run's id: those of succeeded Runs still waiting to be checked, and those checked since.
+func loadRecipeDraftsOfRuns(ctx context.Context, q db.Querier, runIDs []int64) (map[int64]RunRecipeDraft, error) {
 	rows, _ := q.Query(ctx, `
-		SELECT d.run_id, d.id, d.document->>'name', r.started_at FROM recipe_draft d JOIN run r ON r.id = d.run_id
-		WHERE r.status = $1 AND d.run_id = ANY($2)`, runs.Succeeded, runIDs)
-	drafts := map[int64]PastedRecipeDraft{}
+		SELECT d.run_id, d.id, d.document->>'name', false, false, 0 FROM recipe_draft d JOIN run r ON r.id = d.run_id
+		WHERE r.status = $1 AND d.run_id = ANY($2)
+		UNION ALL
+		SELECT c.run_id, 0, coalesce(rec.name, c.name), true, c.added, coalesce(rec.id, 0)
+		FROM checked_recipe_draft c LEFT JOIN recipe rec ON rec.id = c.recipe_id
+		WHERE c.run_id = ANY($2)`, runs.Succeeded, runIDs)
+	drafts := map[int64]RunRecipeDraft{}
 	var runID int64
-	var d PastedRecipeDraft
-	_, err := pgx.ForEachRow(rows, []any{&runID, &d.ID, &d.Name, &d.StartedAt}, func() error {
+	var d RunRecipeDraft
+	_, err := pgx.ForEachRow(rows, []any{&runID, &d.ID, &d.Name, &d.Checked, &d.Added, &d.RecipeID}, func() error {
 		drafts[runID] = d
 		return nil
 	})

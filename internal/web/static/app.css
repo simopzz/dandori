@@ -1750,7 +1750,10 @@ html:has(dialog:modal) { overflow: hidden; }
 
 .run-search > form { flex: 1 1 16rem; }
 
-.run-search > .seg-links { margin-bottom: var(--space-4); }
+/* The choice of kinds, which the search swaps, lays out as if it were the filter itself. */
+.run-kinds { display: contents; }
+
+.run-kinds > .seg-links { margin-bottom: var(--space-4); }
 
 /* The field as tall as the kind filter beside it, whose box rules its tap-high options. */
 .run-search input { min-height: calc(var(--tap) + 2 * var(--rule)); }

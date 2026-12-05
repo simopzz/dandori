@@ -267,6 +267,48 @@ func TestAPlanningRunsPageTellsItsConversationAndWhatItMade(t *testing.T) {
 	}
 }
 
+// A rejected Plan Proposal's Run names its Recipe Drafts, which no longer open, without
+// linking them.
+func TestARejectedPlanProposalsRunNamesItsRecipeDraftsUnlinked(t *testing.T) {
+	s := plannerWithKitchen(t, "ada@example.com")
+	plansMisoSalmon(t, s)
+	run := s.Page().Path
+
+	s.Open("/plan")
+	s.Submits("reject")
+	s.SeesNotice("Plan Proposal rejected.")
+	s.Open(run)
+	s.Sees("It made a Plan Proposal Rejected and a Recipe Draft: Miso salmon")
+	if strings.Contains(s.Page().Body, `href="/plan/drafts/`) {
+		t.Errorf("a rejected Plan Proposal's Run still links its Recipe Draft")
+	}
+	s.Open("/runs")
+	if strings.Contains(s.Page().Body, `href="/plan/drafts/`) {
+		t.Errorf("the Runs page links a rejected Plan Proposal's Recipe Draft")
+	}
+}
+
+// A planning Run whose Cycle was dropped is titled by its kind, a Message, never by what
+// it asked the model, which is in English.
+func TestAPlanningRunOfADroppedCycleIsTitledByItsKind(t *testing.T) {
+	s := plannerWithKitchen(t, "ada@example.com")
+	release := make(chan struct{})
+	s.Model.Script(fakellm.Reply("Friday.").After(release))
+	s.OpensCycle(friday)
+	s.StartsPlanning()
+	run := s.Page().Path
+	s.DropsCycle()
+	close(release)
+	s.Settle()
+
+	s.Open(run)
+	if !strings.Contains(s.Page().Body, "<title>Planning a Cycle · Dandori</title>") {
+		t.Errorf("the dropped Cycle's planning Run is not titled Planning a Cycle:\n%s", s.Page().Body)
+	}
+	s.Open("/runs")
+	s.Sees("Planning a Cycle Planning a Cycle Cancelled")
+}
+
 // The Runs page searches its Runs by Recipe or Cycle, as the User types, and by kind;
 // without htmx a search opens the page searched.
 func TestTheRunsPageSearchesByRecipeOrCycleAndByKind(t *testing.T) {
@@ -283,8 +325,12 @@ func TestTheRunsPageSearchesByRecipeOrCycleAndByKind(t *testing.T) {
 
 	list := s.HTMXGet(t, "/runs/list?q=lasagne")
 	if shown := apptest.Text(list.Body); strings.Contains(list.Body, "<html") || !strings.Contains(shown, "Lasagne") ||
-		strings.Contains(shown, "Two eggs") || strings.Contains(shown, "Planning") {
+		strings.Contains(shown, "Two eggs") || strings.Contains(shown, "Planning the Cycle") {
 		t.Errorf("searching the Runs for lasagne swaps in:\n%s", shown)
+	}
+	// The choice of kinds is swapped with the list, so choosing one keeps the search.
+	if got := apptest.Link(t, list.Body, "Reading a Recipe"); got != "/runs?kind=parse&q=lasagne" {
+		t.Errorf("after searching for lasagne, the kind filter links parse Runs as %q", got)
 	}
 	s.Open("/runs?q=nov+5")
 	s.Sees("Planning the Cycle of Thu, Nov 5 – Fri, Nov 6")

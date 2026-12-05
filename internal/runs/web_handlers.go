@@ -61,25 +61,25 @@ type Description struct {
 	// Title names the Run by what it was about, such as the Cycle it planned or the
 	// Recipe it read.
 	Title string
-	// Made is what the Run made, each kind of thing in the order told, such as its Plan
-	// Proposal, then its Recipe Drafts.
-	Made []Made
+	// Outputs are what the Run made, each kind of thing in the order told, such as its
+	// Plan Proposal, then its Recipe Drafts.
+	Outputs []Output
 }
 
-// Made is one kind of thing a Run made. Text counts it in the User's Language, such as "a
-// Plan Proposal" or "3 Recipe Drafts", linking Href unless that is "". A Stamp, unless
+// Output is one kind of thing a Run made. Text counts it in the User's Language, such as
+// "a Plan Proposal" or "3 Recipe Drafts", linking Href unless that is "". A Stamp, unless
 // Word is the zero Message, says what became of it. Items name each, linking each Href
 // unless "", for the Run's "In this Run" panel.
-type Made struct {
+type Output struct {
 	Text  string
 	Href  string
 	Stamp web.StampKind
 	Word  web.Message
-	Items []MadeItem
+	Items []OutputItem
 }
 
-// MadeItem is one thing a Run made, named Name, at Href unless that is "".
-type MadeItem struct{ Name, Href string }
+// OutputItem is one thing a Run made, named Name, at Href unless that is "".
+type OutputItem struct{ Name, Href string }
 
 // ToolLines tell an exchange with a tool in plain words.
 type ToolLines struct {
@@ -234,7 +234,7 @@ func (h Handlers) listed(ctx context.Context, f runsFilter) ([]listedRun, error)
 // title, and what it made, each thing named.
 func searchText(d Description) string {
 	parts := []string{d.Title}
-	for _, m := range d.Made {
+	for _, m := range d.Outputs {
 		parts = append(parts, m.Text)
 		for _, it := range m.Items {
 			parts = append(parts, it.Name)
@@ -261,7 +261,7 @@ func (h Handlers) List(w http.ResponseWriter, r *http.Request) {
 }
 
 // ShowList is the list of the Runs page alone, searched as the query asks, which the
-// search swaps in as the User types.
+// search swaps in as the User types, with the choice of kinds searched the same.
 func (h Handlers) ShowList(w http.ResponseWriter, r *http.Request) {
 	f := filterOf(r)
 	shown, err := h.listed(r.Context(), f)
@@ -269,7 +269,7 @@ func (h Handlers) ShowList(w http.ResponseWriter, r *http.Request) {
 		httpx.ServerError(w, r, h.Log, "search the Runs", err)
 		return
 	}
-	httpx.Render(w, r, h.Log, http.StatusOK, runList(h.Clock.Now(), shown, h.Kinds, f))
+	httpx.Render(w, r, h.Log, http.StatusOK, searchedList(h.Clock.Now(), shown, h.Kinds, f))
 }
 
 // Cancel cancels the signed-in User's Run if it is going, and goes back to its page,
