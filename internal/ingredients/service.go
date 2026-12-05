@@ -303,19 +303,19 @@ func (s *Service) Search(ctx context.Context, query string) ([]domain.Ingredient
 	return search(query, ings), nil
 }
 
-// SearchWithMovements is what Search finds for `query`, with the ids of the signed-in
-// User's Ingredients some Movement refers to, read together, for the Ingredients' list.
-func (s *Service) SearchWithMovements(ctx context.Context, query string) (found []domain.Ingredient, ingredientIDsWithMovements map[int64]bool, err error) {
+// FindWithMovements is the signed-in User's Ingredient `id`, and whether some Movement
+// refers to it, read together, for its sheet; `ok` is false if they have none.
+func (s *Service) FindWithMovements(ctx context.Context, id int64) (ing domain.Ingredient, hasMovements, ok bool, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		ings, err := LoadIngredients(ctx, tx)
-		if err != nil {
+		ing, ok, err = LoadIngredient(ctx, tx, id)
+		if err != nil || !ok {
 			return err
 		}
-		found = search(query, ings)
-		ingredientIDsWithMovements, err = ledger.IngredientIDsWithMovements(ctx, tx)
+		withMovements, err := ledger.IngredientIDsWithMovements(ctx, tx)
+		hasMovements = withMovements[id]
 		return err
 	})
-	return found, ingredientIDsWithMovements, err
+	return ing, hasMovements, ok, err
 }
 
 // search is the ones of `ings` a search for `query` finds by spelling, the most

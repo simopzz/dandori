@@ -335,7 +335,7 @@ them yet: the Profile's `appliance-grid`, each kind's `Check` with the note on
 its model beside it under column heads (`appliance-grid-head`), or under it
 on a phone, where the heads are hidden and the note's placeholder, "Model
 (optional)", says on screen what it is, as a `SearchField`'s does, a hidden
-label naming it for a screen reader at every width; the Recipe form (`ingredient-grid`, `ingredient-row`, `ingredient-details`, `draft-steps`), and `cycle-switcher`, which keeps the current and upcoming
+label naming it for a screen reader at every width; the Recipe form (`ingredient-grid`, `ingredient-heads`, `ingredient-row`, `quantity-input`, `ingredient-details`, `draft-steps`), and `cycle-switcher`, which keeps the current and upcoming
 Cycle links compact on a page and stacks them into full-width touch targets on
 a phone. Today adds four, its own: the `no-plan` heading, what is missing
 while the User has no Plan, large over its next step; the `hero`, the next time monumental in
@@ -381,6 +381,18 @@ or a Portion Lot's sheet opens on `item-held`, how much it holds at the phone's 
 size, then `item-facts` (a Lot's values per Portion), Count as its one ink button
 and Move, then its Movements under a `RowsHead`, a Stock Item's by Storage
 Location, chosen with `SegmentedLinks` under it; it is listed again after each write while open.
+
+The Recipes and Ingredients add their own. `recipe-lines` are the Library's board
+lines under `recipe-lines-head`, each a `recipe-line`: its Slot kinds as `SlotKey`s in
+`slot-lanes`, a lane per kind so an empty one is a gap, the name, total minutes, then
+kcal per Portion. A Recipe's page opens on `recipe-facts`, ruled as `run-facts` is, then
+`nutrition-figures`, the values per Portion as equal columns of figures, then
+`recipe-method`, its Ingredients beside its `step-lines` from 1200px, the page widened.
+The Recipe form's `ingredient-heads` name its Ingredient rows' columns from 600px, and
+`quantity-input` puts the unit after a quantity's input. The Ingredients sheet lists
+each as an `ingredient-line`, a `stock-line` whose `SheetRowLink` opens a
+`TitledSideSheet` over the list holding its edit form; saving closes it and lists the
+Ingredients again.
 
 The Runs pages add their own. The Runs page's `run-search` sets the search beside
 the kind of Run, as `SegmentedLinks`, and `run-lines` are its board lines of fixed

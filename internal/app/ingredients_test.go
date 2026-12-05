@@ -31,8 +31,10 @@ func TestAddingIngredients(t *testing.T) {
 	s.AddsIngredient(egg)
 	s.IsAt("/ingredients")
 	s.SeesNotice("Added egg.")
-	s.Sees("egg Fridge per piece: 70 kcal protein 6.3 g carbs 0.4 g fat 4.8 g fibre – unknown sugar – unknown")
+	s.Sees("egg 70 kcal per piece Fridge")
 	s.DoesNotSee("No Ingredients yet.")
+	wantIngredientValues(t, s, "egg", map[string]string{"kcal": "70", "protein": "6.3", "carbs": "0.4", "fat": "4.8", "fibre": "", "sugar": ""})
+	s.Open("/ingredients")
 
 	s.AddsIngredient(apptest.IngredientFormValues{
 		Name: "Rolled oats", Unit: "g", UsualLocation: "pantry", Kcal: "372", Protein: "13.5", Carbs: "58.7", Fat: "7",
@@ -42,11 +44,11 @@ func TestAddingIngredients(t *testing.T) {
 		Name: "olive oil", Unit: "ml", UsualLocation: "pantry", Kcal: "824", Protein: "0", Carbs: "0", Fat: "91.6", Staple: true,
 	})
 	s.SeesNotice("Added olive oil.")
-	s.Sees("egg Fridge per piece: 70 kcal")
-	s.Sees("olive oil Staple Pantry per 100 ml: 824 kcal protein 0 g carbs 0 g fat 91.6 g fibre – unknown sugar – unknown")
-	s.Sees("Rolled oats Pantry per 100 g: 372 kcal protein 13.5 g carbs 58.7 g fat 7 g fibre 10.1 g sugar 0 g")
+	s.Sees("egg 70 kcal per piece Fridge")
+	s.Sees("olive oil Staple 824 kcal per 100 ml Pantry")
+	s.Sees("Rolled oats 372 kcal per 100 g Pantry")
 	shown, last := apptest.Text(s.Page().Body), -1
-	for _, name := range []string{"egg Fridge", "olive oil Staple", "Rolled oats Pantry"} {
+	for _, name := range []string{"egg 70", "olive oil Staple", "Rolled oats 372"} {
 		at := strings.Index(shown, name)
 		if at < 0 {
 			t.Fatalf("the Ingredients don't show %q: %s", name, shown)
@@ -177,7 +179,9 @@ func TestIngredientsInItalian(t *testing.T) {
 		Name: "uovo", Unit: "piece", UsualLocation: "fridge", Kcal: "70", Protein: "6,3", Carbs: "0.4", Fat: "4.8",
 	})
 	s.SeesNotice("Aggiunto: uovo.")
-	s.Sees("uovo Frigo per pezzo: 70 kcal proteine 6,3 g carboidrati 0,4 g grassi 4,8 g fibre – non noto zuccheri – non noto")
+	s.Sees("uovo 70 kcal per pezzo Frigo")
+	wantIngredientValues(t, s, "uovo", map[string]string{"kcal": "70", "protein": "6.3", "carbs": "0.4", "fat": "4.8", "fibre": "", "sugar": ""})
+	s.Open("/ingredients")
 
 	s.AddsIngredient(apptest.IngredientFormValues{
 		Name: "Uovo grande", Unit: "piece", UsualLocation: "fridge", Kcal: "70", Protein: "6", Carbs: "0", Fat: "5",
@@ -202,7 +206,7 @@ func TestIngredientsInItalian(t *testing.T) {
 func TestTheIngredientsComeBeforeTheAddForm(t *testing.T) {
 	s := kitchenWith(t, egg)
 	s.Open("/ingredients")
-	s.Sees("egg Fridge per piece")
+	s.Sees("egg 70 kcal per piece Fridge")
 	if strings.Contains(s.Page().Body, `id="ingredient-add"`) {
 		t.Error("the Ingredients page holds the add form")
 	}
@@ -241,7 +245,7 @@ func TestTheIngredientsSheetAddsInPlace(t *testing.T) {
 	if added.StatusCode != http.StatusOK || strings.Contains(added.Body, "<html") {
 		t.Fatalf("adding from the sheet answered %d, want 200 and a fragment:\n%s", added.StatusCode, added.Body)
 	}
-	if shown := apptest.Text(added.Body); !strings.Contains(shown, "egg Fridge per piece") {
+	if shown := apptest.Text(added.Body); !strings.Contains(shown, "egg 70 kcal per piece Fridge") {
 		t.Errorf("the sheet after adding egg shows: %s", shown)
 	}
 	if notices := apptest.Notices(t, added.Body); !slices.Equal(notices, []string{"Added egg."}) {
@@ -415,7 +419,7 @@ func TestSearchingIngredientsBySpelling(t *testing.T) {
 	s.IsAt("/ingredients")
 	s.DoesNotSee("uovo")
 	shown := apptest.Text(s.Page().Body)
-	pollo, polenta := strings.Index(shown, "petto di pollo Frigo"), strings.Index(shown, "polenta Frigo")
+	pollo, polenta := strings.Index(shown, "petto di pollo 100 kcal"), strings.Index(shown, "polenta 100 kcal")
 	if pollo < 0 || polenta < 0 || polenta < pollo {
 		t.Errorf("searching for polo shows, want petto di pollo then polenta: %s", shown)
 	}
@@ -427,8 +431,8 @@ func TestSearchingIngredientsBySpelling(t *testing.T) {
 	s.Sees("Nessun Ingrediente somiglia a salmone.")
 
 	s.SearchesIngredients("")
-	s.Sees("uovo Frigo")
-	s.Sees("polenta Frigo")
+	s.Sees("uovo 100 kcal per 100 g Frigo")
+	s.Sees("polenta 100 kcal per 100 g Frigo")
 
 	list := s.HTMXGet(t, "/ingredients/list?q=polo")
 	if list.StatusCode != http.StatusOK || strings.Contains(list.Body, "<html") || strings.Contains(list.Body, "ingredient-add") {
@@ -446,6 +450,7 @@ func TestEditingAnIngredient(t *testing.T) {
 		Name: "Rolled oats", Unit: "g", UsualLocation: "pantry", Kcal: "372", Protein: "13.5", Carbs: "58.7", Fat: "7",
 		Fibre: "10.1", Sugar: "0",
 	})
+	s.OpensIngredient("Rolled oats")
 	if got := apptest.IngredientEditForm(t, s.Page().Body, "Rolled oats"); got.Get("kcal") != "372" || got.Get("fibre") != "10.1" || got.Get("unit") != "g" {
 		t.Errorf("the edit form of Rolled oats holds kcal %q, fibre %q, unit %q; want its values", got.Get("kcal"), got.Get("fibre"), got.Get("unit"))
 	}
@@ -455,8 +460,9 @@ func TestEditingAnIngredient(t *testing.T) {
 	})
 	s.IsAt("/ingredients")
 	s.SeesNotice("Saved oat flakes.")
-	s.Sees("oat flakes Fridge per 100 g: 370 kcal protein 13 g carbs 59 g fat 7 g fibre – unknown sugar – unknown")
+	s.Sees("oat flakes 370 kcal per 100 g Fridge")
 	s.DoesNotSee("Rolled oats")
+	wantIngredientValues(t, s, "oat flakes", map[string]string{"kcal": "370", "protein": "13", "carbs": "59", "fat": "7", "fibre": "", "sugar": ""})
 
 	s.EditsIngredient("oat flakes", apptest.IngredientFormValues{Name: "Oat Flakes", Unit: "g", UsualLocation: "fridge", Kcal: "", Protein: "13", Carbs: "59", Fat: "7"})
 	s.IsRefused()
@@ -465,7 +471,7 @@ func TestEditingAnIngredient(t *testing.T) {
 		t.Errorf("the refused edit form holds protein %q, want what was typed", got.Get("protein"))
 	}
 	s.Open("/ingredients")
-	s.Sees("oat flakes Fridge per 100 g: 370 kcal")
+	s.Sees("oat flakes 370 kcal per 100 g Fridge")
 }
 
 // A rename that normalises to another Ingredient's name is refused on the name, naming
@@ -483,7 +489,7 @@ func TestARenameToAnotherIngredientIsRefused(t *testing.T) {
 		t.Errorf("the refused edit form holds kcal %q, want what was typed", got)
 	}
 	s.Open("/ingredients")
-	s.Sees("rice Pantry")
+	s.Sees("rice 350 kcal per 100 g Pantry")
 
 	bigEgg := egg
 	bigEgg.Name = "Egg"
@@ -503,6 +509,20 @@ func TestARenameToAnotherIngredientIsRefused(t *testing.T) {
 // foreignKeyViolation is Postgres's code for a row deleted while another refers to it.
 const foreignKeyViolation = "23503"
 
+// wantIngredientValues opens the Ingredient named `name` from the Ingredients page and
+// fails for each of `want`'s fields its edit form doesn't hold as given there.
+func wantIngredientValues(t *testing.T, s *apptest.Scenario, name string, want map[string]string) {
+	t.Helper()
+	s.Open("/ingredients")
+	s.OpensIngredient(name)
+	form := apptest.IngredientEditForm(t, s.Page().Body, name)
+	for field, v := range want {
+		if got := form.Get(field); got != v {
+			t.Errorf("%s's %s is %q, want %q", name, field, got, v)
+		}
+	}
+}
+
 // editFormID is the id of the edit form on `page` holding the name `name`.
 func editFormID(t *testing.T, page, name string) string {
 	t.Helper()
@@ -519,9 +539,9 @@ func TestTheUnitIsFixedOnceStockIsCounted(t *testing.T) {
 	inPieces.Unit = "piece"
 	s.EditsIngredient("rice", inPieces)
 	s.SeesNotice("Saved rice.")
-	s.Sees("rice Pantry per piece")
+	s.Sees("rice 350 kcal per piece Pantry")
 	s.EditsIngredient("rice", rice)
-	s.Sees("rice Pantry per 100 g")
+	s.Sees("rice 350 kcal per 100 g Pantry")
 
 	s.Counts("rice", "", "700", "")
 	s.Counts("rice", "", "0", "")
@@ -534,7 +554,7 @@ func TestTheUnitIsFixedOnceStockIsCounted(t *testing.T) {
 		t.Errorf("the refused edit form holds unit %q, want what was chosen", got)
 	}
 	s.Open("/ingredients")
-	s.Sees("rice Pantry per 100 g: 350 kcal")
+	s.Sees("rice 350 kcal per 100 g Pantry")
 }
 
 // Editing nutrition, or renaming, changes no Movement: the Kitchen page holds what it
@@ -561,7 +581,7 @@ func TestDeletingAnIngredient(t *testing.T) {
 	s.IsAt("/ingredients")
 	s.SeesNotice("Deleted egg.")
 	s.DoesNotSee("egg")
-	s.Sees("rice Pantry")
+	s.Sees("rice 350 kcal per 100 g Pantry")
 
 	s.Counts("rice", "", "0", "")
 	s.Open("/ingredients")
@@ -569,7 +589,7 @@ func TestDeletingAnIngredient(t *testing.T) {
 	s.IsRefused()
 	s.Sees("It has Movements, so it can't be deleted: the Kitchen Ledger keeps every one.")
 	s.Open("/ingredients")
-	s.Sees("rice Pantry")
+	s.Sees("rice 350 kcal per 100 g Pantry")
 
 	s.Refuses(t, foreignKeyViolation, `DELETE FROM ingredient WHERE name = 'rice'`)
 }
@@ -586,7 +606,7 @@ func TestDeletingAnIngredientAPendingPlanProposalSetsOutIsRefused(t *testing.T) 
 	s.Sees("It's in a Plan or a Plan Proposal, so it can't be deleted.")
 	s.DoesNotSee("It has Movements")
 	s.Open("/ingredients")
-	s.Sees("yogurt Fridge")
+	s.Sees("yogurt 60 kcal per 100 g Fridge")
 }
 
 // An Ingredient only an approved Plan's freezer split uses is refused deletion too, and
@@ -624,6 +644,7 @@ func TestTheUnitOfAnIngredientAPlanSetsOutIsFixed(t *testing.T) {
 	s.SeesNotice("Plan approved.")
 
 	s.Open("/ingredients")
+	s.OpensIngredient("yogurt")
 	spans.Reset()
 	s.EditsIngredient("yogurt", withUnit(yogurt, "piece"))
 	s.IsRefused()
@@ -749,13 +770,13 @@ func TestTheUnitOfAnIngredientAPlanUsesIsFixedInItalian(t *testing.T) {
 	s.Sees("È in un Piano o in una Proposta di Piano, quindi l'unità non può cambiare.")
 }
 
-// Posted from the side sheet by htmx, editing and deleting answer with the sheet's body
-// alone, searched as it was: confirmed with the row closed, or refused with the row open
-// as typed and why.
+// Each line of the Ingredients opens its own sheet, searched as the list was. Posted from
+// it by htmx, a save closes it and has the list listed again; a refused edit or delete
+// answers with its body alone, as typed and with why. A delete answers with the
+// Ingredients' body, searched as it was, and closes the step's sheet.
 func TestTheIngredientsSheetEditsAndDeletesInPlace(t *testing.T) {
 	s := kitchenWith(t, egg, rice)
 	s.Counts("rice", "", "700", "")
-	sheet := s.HTMXGet(t, "/ingredients/list?q=rice")
 	fragment := func(what string, got apptest.Response, status int) string {
 		t.Helper()
 		if got.StatusCode != status || strings.Contains(got.Body, "<html") {
@@ -764,48 +785,51 @@ func TestTheIngredientsSheetEditsAndDeletesInPlace(t *testing.T) {
 		return apptest.Text(got.Body)
 	}
 
+	_, src := apptest.IngredientLinks(t, s.HTMXGet(t, "/ingredients/list?q=rice").Body, "rice")
+	sheet := s.HTMXGet(t, src)
+	if shown := fragment("opening rice", sheet, http.StatusOK); !strings.HasPrefix(shown, "rice · Pantry") {
+		t.Errorf("rice's sheet shows: %s", shown)
+	}
 	edit := apptest.IngredientEditForm(t, sheet.Body, "rice")
-	edit.Values.Set("q", "rice")
+	if got := edit.Get("q"); got != "rice" {
+		t.Errorf("rice's edit form, opened searched for rice, holds q %q", got)
+	}
 	edit.Values.Set("kcal", "360")
 	saved := s.HTMXPostForm(t, edit.Action, edit.Values)
-	if shown := fragment("saving rice", saved, http.StatusOK); !strings.Contains(shown, "rice Pantry per 100 g: 360 kcal") || strings.Contains(shown, "egg") {
-		t.Errorf("the sheet after saving rice, searched for rice, shows: %s", shown)
-	}
+	fragment("saving rice", saved, http.StatusOK)
 	if notices := apptest.Notices(t, saved.Body); !slices.Equal(notices, []string{"Saved rice."}) {
-		t.Errorf("saving rice from the sheet confirms %q", notices)
+		t.Errorf("saving rice from its sheet confirms %q", notices)
 	}
-	if got := apptest.Form(t, saved.Body, "ingredient-search").Get("q"); got != "rice" {
-		t.Errorf("the search after saving rice holds %q, want rice", got)
+	if got := saved.Header.Get("HX-Trigger"); got != "ingredient-saved, close-sheet" {
+		t.Errorf("saving rice triggers %q, want the list listed again and its sheet closed", got)
 	}
-	if strings.Contains(saved.Body, "<details open") {
-		t.Errorf("a row is open after saving rice:\n%s", saved.Body)
+	if shown := apptest.Text(s.HTMXGet(t, "/ingredients/list?q=rice").Body); !strings.Contains(shown, "rice 360 kcal per 100 g Pantry") || strings.Contains(shown, "egg") {
+		t.Errorf("the list after saving rice, searched for rice, shows: %s", shown)
 	}
 
 	edit.Values.Set("unit", "ml")
 	fixed := s.HTMXPostForm(t, edit.Action, edit.Values)
-	if shown := fragment("changing rice's unit", fixed, http.StatusUnprocessableEntity); !strings.Contains(shown, "Its Movements are recorded in g") {
-		t.Errorf("the sheet refusing rice's unit shows: %s", shown)
+	if shown := fragment("changing rice's unit", fixed, http.StatusUnprocessableEntity); !strings.Contains(shown, "Its Movements are recorded in g") || !strings.HasPrefix(shown, "rice · Pantry") {
+		t.Errorf("rice's sheet refusing its unit shows: %s", shown)
 	}
-	if !strings.Contains(fixed.Body, "<details open") || apptest.IngredientEditForm(t, fixed.Body, "rice").Get("unit") != "ml" {
-		t.Errorf("the refused row isn't open as typed:\n%s", fixed.Body)
+	if apptest.IngredientEditForm(t, fixed.Body, "rice").Get("unit") != "ml" {
+		t.Errorf("the refused edit form isn't as typed:\n%s", fixed.Body)
 	}
 
-	del := deleteStep(t, s, saved.Body, "rice")
+	del := deleteStep(t, s, sheet.Body, "rice")
 	refused := s.HTMXPostForm(t, del.Action, del.Values)
-	if shown := fragment("deleting rice", refused, http.StatusUnprocessableEntity); !strings.Contains(shown, "It has Movements, so it can't be deleted") {
-		t.Errorf("the sheet refusing to delete rice shows: %s", shown)
-	}
-	if !strings.Contains(refused.Body, "<details open") {
-		t.Errorf("the row refused deleting isn't open:\n%s", refused.Body)
+	if shown := fragment("deleting rice", refused, http.StatusUnprocessableEntity); !strings.Contains(shown, "It has Movements, so it can't be deleted") || !strings.HasPrefix(shown, "rice · Pantry") {
+		t.Errorf("rice's sheet refusing to delete it shows: %s", shown)
 	}
 	if got := refused.Header.Get("HX-Trigger"); got != "close-sheet" {
 		t.Errorf("refusing to delete rice triggers %q, want the step's sheet closed", got)
 	}
 
-	del = deleteStep(t, s, s.HTMXGet(t, "/ingredients/list").Body, "egg")
+	_, src = apptest.IngredientLinks(t, s.HTMXGet(t, "/ingredients/list").Body, "egg")
+	del = deleteStep(t, s, s.HTMXGet(t, src).Body, "egg")
 	deleted := s.HTMXPostForm(t, del.Action, del.Values)
-	if shown := fragment("deleting egg", deleted, http.StatusOK); strings.Contains(shown, "egg Fridge") {
-		t.Errorf("the sheet after deleting egg shows: %s", shown)
+	if shown := fragment("deleting egg", deleted, http.StatusOK); strings.Contains(shown, "egg 70") || !strings.Contains(shown, "Your Ingredients") {
+		t.Errorf("the Ingredients after deleting egg show: %s", shown)
 	}
 	if notices := apptest.Notices(t, deleted.Body); !slices.Equal(notices, []string{"Deleted egg."}) {
 		t.Errorf("deleting egg from the sheet confirms %q", notices)
@@ -827,8 +851,9 @@ func deleteStep(t *testing.T, s *apptest.Scenario, page, name string) apptest.Fo
 // row's Delete opens; the row has no Delete that posts at once.
 func TestDeletingAnIngredientAsksFirst(t *testing.T) {
 	s := kitchenIn(t, "Italiano", egg)
+	s.OpensIngredient("egg")
 	if regexp.MustCompile(`action="/ingredients/\d+/delete"`).MatchString(s.Page().Body) {
-		t.Errorf("the Ingredients page deletes in one post:\n%s", s.Page().Body)
+		t.Errorf("egg's page deletes in one post:\n%s", s.Page().Body)
 	}
 	href, src := apptest.IngredientDeleteLink(t, s.Page().Body, "egg")
 	sheet := s.HTMXGet(t, src)
@@ -847,6 +872,8 @@ func TestDeletingAnIngredientAsksFirst(t *testing.T) {
 // A User can neither edit nor delete another's Ingredient.
 func TestAnotherUsersIngredientCantBeEditedOrDeleted(t *testing.T) {
 	s := kitchenWith(t, rice)
+	page, sheet := apptest.IngredientLinks(t, s.Page().Body, "rice")
+	s.OpensIngredient("rice")
 	edit := apptest.IngredientEditForm(t, s.Page().Body, "rice")
 	href, src := apptest.IngredientDeleteLink(t, s.Page().Body, "rice")
 	del := apptest.Form(t, s.Get(t, href).Body, "remove-step")
@@ -857,9 +884,9 @@ func TestAnotherUsersIngredientCantBeEditedOrDeleted(t *testing.T) {
 	if got := s.PostForm(t, edit.Action, edit.Values); got.StatusCode != http.StatusNotFound {
 		t.Errorf("editing another User's Ingredient answered %d, want 404", got.StatusCode)
 	}
-	for _, step := range []string{href, src} {
+	for _, step := range []string{page, sheet, href, src} {
 		if got := s.Get(t, step); got.StatusCode != http.StatusNotFound {
-			t.Errorf("the step deleting another User's Ingredient, %s, answered %d, want 404", step, got.StatusCode)
+			t.Errorf("another User's Ingredient, %s, answered %d, want 404", step, got.StatusCode)
 		}
 	}
 	if got := s.PostForm(t, del.Action, del.Values); got.StatusCode != http.StatusNotFound {
@@ -867,12 +894,13 @@ func TestAnotherUsersIngredientCantBeEditedOrDeleted(t *testing.T) {
 	}
 	s.SwitchesTo("ada@example.com")
 	s.Open("/ingredients")
-	s.Sees("rice Pantry")
+	s.Sees("rice 350 kcal per 100 g Pantry")
 }
 
-// In the side sheet, an Ingredient's row opens to edit it, and saving closes it in place,
-// the sheet staying open; a refused delete keeps it open with why, and a delete, asked
-// once in a sheet over it, takes the Ingredient off the list.
+// In the side sheet, an Ingredient's line opens its own sheet over it to edit it, and
+// saving closes that sheet, the Ingredients staying open and listing it again; a refused
+// edit keeps it open with why, and a delete, asked once in the middle of the screen,
+// closes both and takes the Ingredient off the list.
 func TestBrowserEditsAndDeletesInTheSideSheet(t *testing.T) {
 	b := signedUpBrowser(t)
 	b.Open(t, "/kitchen")
@@ -884,43 +912,57 @@ func TestBrowserEditsAndDeletesInTheSideSheet(t *testing.T) {
 	b.SeesNotice(t, "Added rice.")
 
 	expect := playwright.NewPlaywrightAssertions()
-	row := sheet.Locator("li.row").Filter(playwright.LocatorFilterOptions{HasText: "rice"})
-	if err := row.Locator("details:not(.field-info) > summary").Click(); err != nil {
-		t.Fatalf("open rice's row: %v", err)
+	opens := func(name string) playwright.Locator {
+		t.Helper()
+		if err := sheet.Locator("a.ingredient-line").Filter(playwright.LocatorFilterOptions{HasText: name}).Click(); err != nil {
+			t.Fatalf("open %s's line: %v", name, err)
+		}
+		opened := b.GetByRole("dialog", playwright.PageGetByRoleOptions{Name: name + " · Pantry"})
+		if err := expect.Locator(opened).ToBeVisible(); err != nil {
+			t.Fatalf("%s's sheet never opened: %v", name, err)
+		}
+		return opened
 	}
+	edit := opens("rice")
 	// By its input's name, as the label of a refused field also says why.
-	name := row.Locator("input[name=name]")
+	name := edit.Locator("input[name=name]")
 	if err := name.Fill("brown rice"); err != nil {
 		t.Fatalf("rename rice: %v", err)
 	}
-	if err := row.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Save"}).Click(); err != nil {
+	if err := edit.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Save"}).Click(); err != nil {
 		t.Fatalf("save rice: %v", err)
 	}
 	b.SeesNotice(t, "Saved brown rice.")
+	if err := expect.Locator(edit).Not().ToBeVisible(); err != nil {
+		t.Errorf("rice's sheet stays open on saving: %v", err)
+	}
 	if err := expect.Locator(sheet).ToBeVisible(); err != nil {
-		t.Errorf("the sheet closes on saving: %v", err)
+		t.Errorf("the Ingredients close on saving: %v", err)
+	}
+	if err := expect.Locator(sheet).ToContainText("brown rice"); err != nil {
+		t.Errorf("the Ingredients aren't listed again on saving: %v", err)
+	}
+	saved := sheet.Locator("a.ingredient-line").Filter(playwright.LocatorFilterOptions{HasText: "brown rice"})
+	if err := expect.Locator(saved).ToBeFocused(); err != nil {
+		t.Errorf("the focus isn't handed back to brown rice's line: %v", err)
 	}
 	b.Shot(t, "ingredient-saved")
-	if err := expect.Locator(sheet.Locator("details[open]")).ToHaveCount(0); err != nil {
-		t.Errorf("a row stays open after saving: %v", err)
-	}
 
-	if err := row.Locator("details:not(.field-info) > summary").Click(); err != nil {
-		t.Fatalf("open brown rice's row: %v", err)
-	}
+	edit = opens("brown rice")
+	name = edit.Locator("input[name=name]")
 	if err := name.Fill(""); err != nil {
 		t.Fatalf("blank brown rice's name: %v", err)
 	}
-	if err := row.Locator("input[name=kcal]").Fill(""); err != nil {
+	if err := edit.Locator("input[name=kcal]").Fill(""); err != nil {
 		t.Fatalf("blank brown rice's calories: %v", err)
 	}
 	if _, err := name.Evaluate("e => e.form.noValidate = true", nil); err != nil {
 		t.Fatalf("let the browser post blanks: %v", err)
 	}
-	if err := row.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Save"}).Click(); err != nil {
+	if err := edit.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Save"}).Click(); err != nil {
 		t.Fatalf("save brown rice blank: %v", err)
 	}
-	if err := expect.Locator(row).ToContainText("Give it a name."); err != nil {
+	if err := expect.Locator(edit).ToContainText("Give it a name."); err != nil {
 		t.Fatalf("the sheet doesn't refuse a blank name: %v", err)
 	}
 	if err := expect.Locator(name).ToBeFocused(); err != nil {
@@ -930,7 +972,7 @@ func TestBrowserEditsAndDeletesInTheSideSheet(t *testing.T) {
 		t.Fatalf("name brown rice again: %v", err)
 	}
 	b.Shot(t, "ingredient-edit")
-	if err := row.GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "Delete"}).Click(); err != nil {
+	if err := edit.GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "Delete"}).Click(); err != nil {
 		t.Fatalf("delete brown rice: %v", err)
 	}
 	asks := b.GetByRole("dialog", playwright.PageGetByRoleOptions{Name: "Delete the Ingredient"})
@@ -944,8 +986,14 @@ func TestBrowserEditsAndDeletesInTheSideSheet(t *testing.T) {
 	if err := expect.Locator(asks).Not().ToBeVisible(); err != nil {
 		t.Errorf("the sheet asking first stays open: %v", err)
 	}
+	if err := expect.Locator(edit).Not().ToBeVisible(); err != nil {
+		t.Errorf("brown rice's sheet stays open: %v", err)
+	}
 	if err := expect.Locator(sheet).ToContainText("No Ingredients yet."); err != nil {
 		t.Errorf("the sheet still lists brown rice: %v", err)
+	}
+	if err := expect.Locator(sheet.GetByRole("searchbox")).ToBeFocused(); err != nil {
+		t.Errorf("the focus isn't handed to the search: %v", err)
 	}
 }
 
@@ -1142,7 +1190,8 @@ func TestTheIngredientsSheetRefusesAndConfirmsEditsInPlace(t *testing.T) {
 	})
 	post := func(what, name string, set map[string]string, status int) apptest.Response {
 		t.Helper()
-		form := apptest.IngredientEditForm(t, s.HTMXGet(t, "/ingredients/list").Body, name)
+		_, src := apptest.IngredientLinks(t, s.HTMXGet(t, "/ingredients/list").Body, name)
+		form := apptest.IngredientEditForm(t, s.HTMXGet(t, src).Body, name)
 		for field, v := range set {
 			form.Values.Set(field, v)
 		}
@@ -1154,7 +1203,7 @@ func TestTheIngredientsSheetRefusesAndConfirmsEditsInPlace(t *testing.T) {
 	}
 
 	blank := post("blanking rice's calories", "rice", map[string]string{"kcal": ""}, http.StatusUnprocessableEntity)
-	if !strings.Contains(apptest.Text(blank.Body), "Required.") || !strings.Contains(blank.Body, "<details open") {
+	if !strings.Contains(apptest.Text(blank.Body), "Required.") || !strings.Contains(blank.Body, `aria-invalid="true"`) {
 		t.Errorf("the sheet refusing rice without calories shows: %s", apptest.Text(blank.Body))
 	}
 
@@ -1180,7 +1229,7 @@ func TestTheIngredientsSheetRefusesAndConfirmsEditsInPlace(t *testing.T) {
 	}
 
 	post("changing eggs to pieces", "eggs", map[string]string{"unit": "piece", "fibre": "", "sugar": ""}, http.StatusOK)
-	if shown := apptest.Text(s.HTMXGet(t, "/ingredients/list?q=eggs").Body); !strings.Contains(shown, "eggs Pantry per piece: 350 kcal protein 7 g carbs 78 g fat 0.6 g fibre – unknown sugar – unknown") {
+	if shown := apptest.Text(s.HTMXGet(t, "/ingredients/list?q=eggs").Body); !strings.Contains(shown, "eggs 350 kcal per piece Pantry") {
 		t.Errorf("the sheet after changing eggs shows: %s", shown)
 	}
 

@@ -14,10 +14,22 @@ import (
 // the sheet closes listens on.
 const SheetID = "ingredients"
 
-// Sheet is the Ingredients side sheet, closed and empty until a SheetLink opens it. A
-// page that shows a SheetLink renders it once.
+// Sheet is the Ingredients side sheet, closed and empty until a SheetLink opens it, with
+// the sheet of each Ingredient its lines open over it, and the one asking before deleting
+// one. A page that shows a SheetLink renders it once.
 templ Sheet() {
 	@web.SideSheet(SheetID, web.T(ctx, msgIngredients))
+	@ingredientSheets()
+}
+
+// ingredientSheetID is the id of the sheet of one Ingredient, which a line of the
+// Ingredients opens to edit it.
+const ingredientSheetID = "ingredient"
+
+// ingredientSheets are the sheet of one Ingredient and the one asking before deleting it,
+// which opens over it.
+templ ingredientSheets() {
+	@web.TitledSideSheet(ingredientSheetID)
 	@deleteSheet()
 }
 
@@ -43,20 +55,34 @@ templ deletePage(today time.Time, ing domain.Ingredient, q string) {
 }
 
 // deleteBody is the step asking before deleting `ing`, searched for `q`, as its sheet's
-// body: confirmed, it swaps the Ingredients' body under it and closes.
+// body: confirmed, it swaps the Ingredients' body under it and closes, with the sheet of
+// `ing`; refused, it closes and says why in the sheet of `ing`.
 templ deleteBody(ing domain.Ingredient, q string) {
 	@web.RemoveStep(web.Tf(ctx, msgDeleteAsk, ing.Name), web.T(ctx, msgDelete), templ.SafeURL(ingredientURL(ing.ID, "/delete")), "", deleteSwap(ing.ID)) {
 		<input type="hidden" name="q" value={ q }/>
 	}
 }
 
+// deletedFocus closes the Ingredient's sheet once it is deleted and hands the focus to
+// the search once the step asking first has closed too, as each closing hands it back to
+// what opened it, which went with them.
+const deletedFocus = "if (event.detail.ctx.response?.status >= 400) return; " +
+	"const search = () => document.getElementById('" + searchID + "')?.querySelector('input')?.focus(); " +
+	"const asks = this.closest('dialog'); " +
+	"document.getElementById('" + ingredientSheetID + "')?.close(); " +
+	"if (asks?.open) asks.addEventListener('close', search, {once: true}); else search()"
+
 // deleteSwap posts the deletion of the Ingredient `id` by htmx, swapping the Ingredients'
-// body under the sheet that asked.
+// body under the sheets that asked, closing the Ingredient's sheet and handing the focus
+// to the search, as what opened the step went with it; a refusal swaps the Ingredient's
+// sheet instead, where it says why.
 func deleteSwap(id int64) templ.Attributes {
 	return templ.Attributes{
-		"hx-post":   ingredientURL(id, "/delete"),
-		"hx-target": "#" + web.SheetBodyID(SheetID),
-		"hx-swap":   "innerHTML",
+		"hx-post":               ingredientURL(id, "/delete"),
+		"hx-target":             "#" + web.SheetBodyID(SheetID),
+		"hx-swap":               "innerHTML",
+		"hx-status:422":         "target:#" + web.SheetBodyID(ingredientSheetID) + " swap:innerHTML",
+		"hx-on:htmx:after:swap": deletedFocus,
 	}
 }
 
@@ -90,8 +116,27 @@ templ page(today time.Time, ings []domain.Ingredient, view sheetView) {
 			@listing(ings, view)
 		</div>
 		@web.AddButton([]web.AddChoice{{Title: web.T(ctx, msgAddIngredient), Href: "/ingredients/new"}})
+		@ingredientSheets()
+	}
+}
+
+// ingredientPage is the sheet of `ing` as a page of its own, for a browser without htmx:
+// its edit form, `f` as typed, searched for `q`.
+templ ingredientPage(today time.Time, ing domain.Ingredient, f EditForm, q string, hasMovements bool) {
+	@web.Layout(web.T(ctx, msgIngredientsTitle), web.KitchenTab) {
+		@web.PageHeaderBeside("食材", ing.Name, web.T(ctx, StorageLocationNames[ing.UsualLocation]), today)
+		<div id={ web.SheetBodyID(ingredientSheetID) }>
+			@editForm(ing, f, q, hasMovements)
+		</div>
 		@deleteSheet()
 	}
+}
+
+// ingredientBody is the sheet of `ing`, named after it and where it is usually kept: its
+// edit form, `f` as typed, searched for `q`.
+templ ingredientBody(ing domain.Ingredient, f EditForm, q string, hasMovements bool) {
+	@web.SheetHead(ingredientSheetID, ing.Name+" · "+web.T(ctx, StorageLocationNames[ing.UsualLocation]))
+	@editForm(ing, f, q, hasMovements)
 }
 
 // addPage is the add form as a page of its own, `f` as typed, for a browser without htmx.
@@ -114,82 +159,119 @@ templ sheetBody(ings []domain.Ingredient, view sheetView) {
 	@listing(ings, view)
 }
 
-// listing is the search of the User's Ingredients for `view`'s Q.
+// listing is the search of the User's Ingredients for `view`'s Q, listed again, for what
+// the search says then, after each edit.
 templ listing(ings []domain.Ingredient, view sheetView) {
 	@web.Section(web.T(ctx, msgYourIngredients)) {
 		@searchForm(view.Q)
-		<div id={ listID }>
-			@list(ings, view)
+		<div
+			id={ listID }
+			hx-get="/ingredients/list"
+			hx-trigger={ IngredientSaved + " from:body" }
+			hx-include={ "#" + searchID }
+			{ templ.Attributes{"hx-on:htmx:before:swap": listedFocusKept, "hx-on:htmx:after:swap": listedFocusHanded}... }
+		>
+			@list(ings, view.Q)
 		</div>
 	}
 }
 
+// listedFocusKept remembers the line holding the focus as the list is listed again: the
+// one whose sheet just closed on a save handed it back.
+const listedFocusKept = "const at = document.activeElement; " +
+	"this.dataset.focused = this.contains(at) ? at.getAttribute('href') : ''"
+
+// listedFocusHanded gives the focus back to that line, listed again, or to the search
+// when it no longer matches.
+const listedFocusHanded = "const href = this.dataset.focused; if (!href) return; " +
+	"this.dataset.focused = ''; " +
+	"const line = [...this.querySelectorAll('a.ingredient-line')].find(a => a.getAttribute('href') === href); " +
+	"(line ?? document.getElementById('" + searchID + "')?.querySelector('input'))?.focus()"
+
 // listID is the id of the list a search swaps.
 const listID = "ingredient-list"
+
+// searchID is the id of the Ingredients' search, which the list includes when it is
+// listed again.
+const searchID = "ingredient-search"
 
 // searchForm searches the User's Ingredients as they type, swapping the list alone when
 // htmx sends it, so the field keeps its focus; without htmx it opens the page searched.
 templ searchForm(q string) {
-	@web.ListSearch("ingredient-search", "/ingredients", "/ingredients/list", listID, web.T(ctx, msgSearch)) {
+	@web.ListSearch(searchID, "/ingredients", "/ingredients/list", listID, web.T(ctx, msgSearch)) {
 		<input type="search" name="q" value={ q } placeholder={ web.T(ctx, msgSearch) } autocomplete="off"/>
 	}
 }
 
-// list is the User's Ingredients a search for `view`'s Q found, Staples marked, or why
-// there are none. Each opens in place to edit it, and `view`'s Edit is open with why it
-// was refused.
-templ list(ings []domain.Ingredient, view sheetView) {
+// list is the User's Ingredients a search for `q` found, or why there are none: a line
+// each, which opens its sheet to edit it.
+templ list(ings []domain.Ingredient, q string) {
 	if len(ings) == 0 {
 		@web.Empty() {
-			if view.Q == "" {
+			if q == "" {
 				{ web.T(ctx, msgNoIngredients) }
 			} else {
-				{ web.Tf(ctx, msgNoMatch, view.Q) }
+				{ web.Tf(ctx, msgNoMatch, q) }
 			}
 		}
 	} else {
-		@web.Rows() {
+		<ul class="rows stock-lines">
 			for _, ing := range ings {
-				@web.EditRow(view.Edit.ID == ing.ID, rowSummary(ing)) {
-					@editForm(ing, editing(ing, view.Edit), view.Q, view.IngredientIDsWithMovements[ing.ID])
-				}
+				<li class="row">
+					@web.SheetRowLink("stock-line ingredient-line", ingredientSheetID, templ.SafeURL(withQ(ingredientURL(ing.ID, ""), q)), templ.SafeURL(withQ(ingredientURL(ing.ID, "/sheet"), q))) {
+						@ingredientLine(ing)
+					}
+				</li>
 			}
-		}
+		</ul>
 	}
 }
 
-// rowSummary is `ing`'s line in the list: its name, Staple marked, where it is usually
-// kept and its nutritional values.
-templ rowSummary(ing domain.Ingredient) {
-	<span class="row-title">{ ing.Name }</span>
-	if ing.Staple {
-		@web.Tag(false, "") {
-			{ web.T(ctx, msgStaple) }
+// ingredientLine is `ing`'s line in the list: its name, Staple stamped, its calories per
+// what they are given for, and where it is usually kept. Its other values are in
+// its sheet.
+templ ingredientLine(ing domain.Ingredient) {
+	<span class="stock-line-name">
+		{ ing.Name }
+		if ing.Staple {
+			{ " " }
+			@web.Stamp(web.StampPlain) {
+				{ web.T(ctx, msgStaple) }
+			}
 		}
-	}
-	<span class="row-meta">
-		<span>{ web.T(ctx, StorageLocationNames[ing.UsualLocation]) }</span>
-		@NutritionFacts(web.T(ctx, perUnit[ing.Unit]), ing.Nutrition)
 	</span>
+	<span class="stock-line-quantity">
+		{ " " }
+		@web.Amount(ing.Nutrition.Kcal, false, web.T(ctx, msgKcalUnit))
+		<span class="ingredient-per">{ " " + web.T(ctx, perUnit[ing.Unit]) }</span>
+	</span>
+	<span class="stock-line-when">{ " " + web.T(ctx, StorageLocationNames[ing.UsualLocation]) }</span>
+}
+
+// withQ is `u` searched for `q`, unless it is blank.
+func withQ(u, q string) string {
+	if q == "" {
+		return u
+	}
+	return u + "?q=" + url.QueryEscape(q)
 }
 
 // editing is the edit form of `ing`: `edit` as typed when it was refused, else `ing` as
 // it is.
 func editing(ing domain.Ingredient, edit EditForm) EditForm {
-	if edit.ID != ing.ID {
-		return editFormOf(ing)
-	}
 	if edit.NutritionValues == nil {
 		edit.AddForm = editFormOf(ing).AddForm
 	}
+	edit.ID = ing.ID
 	return edit
 }
 
-// editForm edits `ing`, posted from its row, swapping the side sheet's body when htmx
-// posts it, searched for `q` as it was. Its Delete opens the step asking first, a link,
-// so Enter still saves. When some Movement refers to it, `hasMovements`, a link opens its
-// Movements in its usual Storage Location, which reach the other two: the only way to
-// them for a Staple, which no Stock Item holds.
+// editForm edits `ing`, posted from its sheet, swapping that sheet's body when htmx posts
+// it, searched for `q` as it was: refused, it shows again with why; saved, the sheet
+// closes and the list under it is listed again. Its Delete opens the step asking first, a
+// link, so Enter still saves. When some Movement refers to it, `hasMovements`, a link
+// opens its Movements in its usual Storage Location, which reach the other two: the only
+// way to them for a Staple, which no Stock Item holds.
 templ editForm(ing domain.Ingredient, f EditForm, q string, hasMovements bool) {
 	<form
 		novalidate
@@ -197,7 +279,7 @@ templ editForm(ing domain.Ingredient, f EditForm, q string, hasMovements bool) {
 		method="post"
 		action={ templ.SafeURL(ingredientURL(ing.ID, "")) }
 		hx-post={ ingredientURL(ing.ID, "") }
-		hx-target={ "#" + web.SheetBodyID(SheetID) }
+		hx-target={ "#" + web.SheetBodyID(ingredientSheetID) }
 		hx-swap="innerHTML"
 	>
 		<input type="hidden" name="q" value={ q }/>
@@ -240,10 +322,7 @@ templ editForm(ing domain.Ingredient, f EditForm, q string, hasMovements bool) {
 // deleteURL is the step asking before deleting the Ingredient `id`, searched for `q`,
 // then `rest`: "" for its page, "/sheet" for its sheet's body.
 func deleteURL(id int64, rest, q string) string {
-	if q == "" {
-		return ingredientURL(id, "/delete"+rest)
-	}
-	return ingredientURL(id, "/delete"+rest) + "?q=" + url.QueryEscape(q)
+	return withQ(ingredientURL(id, "/delete"+rest), q)
 }
 
 // stapleCheck marks an Ingredient a Staple, checked when `staple` says it is one.

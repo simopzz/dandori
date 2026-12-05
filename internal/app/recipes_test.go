@@ -32,13 +32,13 @@ func TestARecipeWrittenByHandAppearsInTheRecipeLibrary(t *testing.T) {
 	s.WritesRecipe(riceBowl())
 	s.SeesNotice("Added Rice bowl to the Recipe Library.")
 	s.Sees("Rice bowl")
-	s.Sees("Makes 2 Portions Active 10 min Total 25 min Eaten at lunch, dinner Needs hob, microwave")
-	s.Sees("350 kcal protein 7 g carbs 78 g fat 1 g fibre – unknown sugar – unknown")
+	s.Sees("Makes 2 Portions Active 10 min Total 25 min Eaten at Lunch , Dinner Needs hob, microwave")
+	s.Sees("Calories (kcal) 350 Protein (g) 7 Carbs (g) 78 Fat (g) 1 Fibre (g) – unknown Sugar (g) – unknown")
 	s.Sees("rice 200 g")
 	s.Sees("Rinse the rice. Cook it.")
 
 	s.Open("/recipes")
-	s.Sees("Rice bowl lunch, dinner 25 min 350 kcal per Portion")
+	s.Sees("Lunch Dinner Rice bowl 25 min 350 kcal per Portion")
 	s.DoesNotSee("No Recipes yet.")
 }
 
@@ -216,7 +216,7 @@ func TestARecipesPageShowsFibreAsAFloorWhenAnIngredientDoesntKnowIt(t *testing.T
 	r.Ingredients = append(r.Ingredients, tofu())
 
 	s.WritesRecipe(r)
-	s.Sees("fibre at least 3 + g sugar – unknown")
+	s.Sees("Fibre (g) at least 3 + Sugar (g) – unknown")
 	if body := s.Page().Body; !strings.Contains(body, `3<span aria-hidden="true">+</span>`) {
 		t.Errorf("the floor isn't written 3+, the + against the number: %s", body)
 	}
@@ -654,7 +654,7 @@ func TestEditingARecipeChangesItsPageAndTheLibrary(t *testing.T) {
 	s.Submits("recipe-form")
 	s.SeesNotice("Saved Rice bowl.")
 	s.IsAt(page)
-	s.Sees("Makes 2 Portions Active 10 min Total 25 min Eaten at lunch, dinner Needs hob, microwave")
+	s.Sees("Makes 2 Portions Active 10 min Total 25 min Eaten at Lunch , Dinner Needs hob, microwave")
 	s.Sees("rice 200 g")
 	s.Sees("Rinse the rice. Cook it.")
 
@@ -666,12 +666,12 @@ func TestEditingARecipeChangesItsPageAndTheLibrary(t *testing.T) {
 	s.PostsRecipeForm(r)
 	s.IsAt(page)
 	s.Sees("Rice pot")
-	s.Sees("Makes 4 Portions Active 10 min Total 25 min Eaten at dinner Needs oven")
+	s.Sees("Makes 4 Portions Active 10 min Total 25 min Eaten at Dinner Needs oven")
 	s.Sees("rice 400 g")
 	s.DoesNotSee("Rinse the rice.")
 
 	s.Open("/recipes")
-	s.Sees("Rice pot dinner 25 min 350 kcal per Portion")
+	s.Sees("Dinner Rice pot 25 min 350 kcal per Portion")
 	s.DoesNotSee("Rice bowl")
 }
 
