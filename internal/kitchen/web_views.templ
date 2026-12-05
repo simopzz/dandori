@@ -26,17 +26,27 @@ const portionsSheetID = "portions"
 // contentsID is the id of the list every write to the Kitchen Ledger refreshes.
 const contentsID = "stock"
 
-// page is the Kitchen page at `now`: what the kitchen holds, the Count sheet its primary
-// action opens, cleared each time it closes, the Add Portions sheet it can open instead,
-// and, in side sheets, each Stock Item's Movements and move, and the Ingredients.
-templ page(now time.Time, contents Contents, f CountForm) {
+// searchID is the id of the Kitchen page's search, which the list it swaps includes when
+// it is listed again.
+const searchID = "kitchen-search"
+
+// page is the Kitchen page at `now`: a search, what the kitchen holds as it found it for
+// `q`, the Count sheet its primary action opens, cleared each time it closes, the Add
+// Portions sheet it can open instead, and, in side sheets, the sheet of each Stock Item
+// or Portion Lot a row opens, their Count and move, and the Ingredients.
+templ page(now time.Time, contents Contents, f CountForm, q string) {
 	@web.Layout(web.T(ctx, msgKitchenTitle), web.KitchenTab) {
 		@web.PageHeader("台所", web.T(ctx, msgKitchen), now) {
 			<p class="lede">
 				@ingredients.SheetLink()
 			</p>
 		}
-		@liveContents(now, contents)
+		<div class="kitchen-search">
+			@web.ListSearch(searchID, "/kitchen", "/kitchen/stock", contentsID, web.T(ctx, msgSearchKitchen)) {
+				<input type="search" name="q" value={ q } placeholder={ web.T(ctx, msgSearchKitchen) } autocomplete="off"/>
+			}
+		</div>
+		@liveContents(now, contents, q)
 		@web.AddButton([]web.AddChoice{
 			{Sheet: countSheetID, Title: web.T(ctx, msgCount), Icon: "tally"},
 			{Sheet: portionsSheetID, Title: web.T(ctx, msgAddPortions), Icon: "bowl", Href: "/kitchen/portions", Src: "/kitchen/portions/sheet"},
@@ -55,7 +65,7 @@ templ page(now time.Time, contents Contents, f CountForm) {
 				hx-swap="innerHTML"
 			></div>
 		}
-		@web.SideSheet(movementsSheetID, web.T(ctx, msgMovements))
+		@web.TitledSideSheet(movementsSheetID)
 		@web.SideSheet(moveSheetID, web.T(ctx, msgMove))
 		@web.AddSheet(portionsSheetID, web.T(ctx, msgAddPortions), false) {
 			@web.SheetBody(portionsSheetID)
@@ -64,26 +74,32 @@ templ page(now time.Time, contents Contents, f CountForm) {
 	}
 }
 
-// liveContents is what the kitchen holds, listed again after each write to the Kitchen
-// Ledger or the Ingredients.
-templ liveContents(now time.Time, contents Contents) {
-	<div id={ contentsID } hx-get="/kitchen/stock" hx-trigger={ MovementSaved + " from:body, " + ingredients.IngredientSaved + " from:body" }>
-		@contentsList(now, contents)
+// liveContents is what the kitchen holds as a search for `q` found it, listed again after
+// each write to the Kitchen Ledger or the Ingredients, for what the page's search, if it
+// has one, says then.
+templ liveContents(now time.Time, contents Contents, q string) {
+	<div
+		id={ contentsID }
+		hx-get="/kitchen/stock"
+		hx-trigger={ MovementSaved + " from:body, " + ingredients.IngredientSaved + " from:body" }
+		hx-include={ "#" + searchID }
+	>
+		@contentsList(now, contents, q)
 	</div>
 }
 
 // CheckList is what the kitchen holds as the Kitchen page lists it, each with its Count,
 // for the Kitchen Check, with the sheets its links open.
 templ CheckList(now time.Time, contents Contents) {
-	@liveContents(now, contents)
+	@liveContents(now, contents, "")
 	@StockItemSheets()
 }
 
-// StockItemSheets are the sheets StockItemActions open, for a page other than the
-// Kitchen page.
+// StockItemSheets are the sheets StockItemActions and a Stock Item's or a Portion Lot's
+// sheet open, for a page other than the Kitchen page.
 templ StockItemSheets() {
 	@web.SideSheet(countSheetID, web.T(ctx, msgCount))
-	@web.SideSheet(movementsSheetID, web.T(ctx, msgMovements))
+	@web.TitledSideSheet(movementsSheetID)
 	@web.SideSheet(moveSheetID, web.T(ctx, msgMove))
 }
 
@@ -141,69 +157,85 @@ templ countPage(now time.Time, f CountForm) {
 		<div id={ web.SheetBodyID(countSheetID) }>
 			@countBody(f)
 		</div>
-		@web.SideSheet(movementsSheetID, web.T(ctx, msgMovements))
+		@web.TitledSideSheet(movementsSheetID)
 		@ingredients.Sheet()
 	}
 }
 
-// contentsList is what the kitchen holds under each Storage Location, its Portions above
-// its Stock Items, or how to start when it holds nothing.
-templ contentsList(now time.Time, contents Contents) {
+// contentsList is what the kitchen holds under each Storage Location, as a search for `q`
+// found it, its Portions above its Stock Items; or how to start when it holds nothing; or
+// that the search found nothing. The freezer's Section is keyed in its colour, as all it
+// holds is frozen.
+templ contentsList(now time.Time, contents Contents, q string) {
 	if len(contents.StockItems) == 0 && len(contents.Portions) == 0 {
 		@web.Empty() {
-			{ web.T(ctx, msgEmptyKitchen) }
+			if q == "" {
+				{ web.T(ctx, msgEmptyKitchen) }
+			} else {
+				{ web.Tf(ctx, msgNothingLike, q) }
+			}
 		}
 	}
 	for _, group := range byLocation(contents) {
-		@web.Section(web.T(ctx, ingredients.StorageLocationNames[group.location])) {
-			@web.Rows() {
-				for _, p := range group.portions {
-					@web.Row() {
-						<span class="row-title">
-							@web.SideSheetLink(movementsSheetID, lotURL("/kitchen/portions/movements", p), lotURL("/kitchen/portions/movements/sheet", p)) {
-								{ p.Name }
-							}
-						</span>
-						<span class="row-figure">{ web.Tf(ctx, web.TimesCount, p.Count()) }</span>
-						<span class="row-meta">
-							@ingredients.NutritionFacts(web.T(ctx, msgPerPortion), p.Nutrition)
-						</span>
-						<span class="row-action">
-							@web.SideSheetLink(countSheetID, lotURL("/kitchen/portions/count", p), lotURL("/kitchen/portions/count/sheet", p)) {
-								{ web.T(ctx, msgCount) }
-								<span class="sr-only">{ p.Name } { web.T(ctx, web.InLocations[p.Location]) }</span>
-							}
-							@web.SideSheetLink(moveSheetID, lotURL("/kitchen/portions/move", p), lotURL("/kitchen/portions/move/sheet", p)) {
-								{ web.T(ctx, msgMove) }
-								<span class="sr-only">{ p.Name } { web.T(ctx, web.InLocations[p.Location]) }</span>
-							}
-						</span>
-					}
-				}
-				for _, h := range group.stockItems {
-					@web.Row() {
-						<span class="row-title">
-							@web.SideSheetLink(movementsSheetID, stockItemURL("/kitchen/movements", h.Ingredient.ID, h.Location), stockItemURL("/kitchen/movements/sheet", h.Ingredient.ID, h.Location)) {
-								{ h.Ingredient.Name }
-							}
-						</span>
-						@web.QuantityFigure(h.Item.Held, h.Ingredient.Unit)
-						if !h.Item.CountedAt.IsZero() {
-							<span class="row-meta">{ countedText(ctx, now, h.Item.CountedAt.In(now.Location())) }</span>
-						}
-						@StockItemActions(h.Ingredient, h.Location, BackToKitchen, true, true)
-					}
-				}
+		if group.location == domain.Freezer {
+			@web.KeyedSection(web.T(ctx, ingredients.StorageLocationNames[group.location]), web.FreezerKey()) {
+				@groupLines(now, contents, group)
+			}
+		} else {
+			@web.Section(web.T(ctx, ingredients.StorageLocationNames[group.location])) {
+				@groupLines(now, contents, group)
 			}
 		}
 	}
 }
 
+// groupLines are the lines of what one Storage Location holds, each opening the sheet of
+// its Portion Lot or its Stock Item: its name, how much, and when it was counted, or for
+// a Portion Lot the next Slot it fills, keyed in that Slot's colour, an empty key when it
+// fills none.
+templ groupLines(now time.Time, contents Contents, group locationGroup) {
+	<ul class="rows stock-lines">
+		for _, p := range group.portions {
+			<li class="row">
+				@web.SheetRowLink("stock-line", movementsSheetID, lotURL("/kitchen/portions/movements", p), lotURL("/kitchen/portions/movements/sheet", p)) {
+					if next, ok := contents.NextSlot(p); ok {
+						@web.SlotBar(next.Kind)
+						<span class="stock-line-name">{ p.Name }</span>
+						<span class="stock-line-quantity">{ " " + web.Tf(ctx, web.TimesCount, p.Count()) }</span>
+						<span class="stock-line-when">{ " " + nextSlotText(ctx, next) }</span>
+					} else {
+						@web.SlotBar("")
+						<span class="stock-line-name">{ p.Name }</span>
+						<span class="stock-line-quantity">{ " " + web.Tf(ctx, web.TimesCount, p.Count()) }</span>
+					}
+				}
+			</li>
+		}
+		for _, h := range group.stockItems {
+			<li class="row">
+				@web.SheetRowLink("stock-line", movementsSheetID, stockItemURL("/kitchen/movements", h.Ingredient.ID, h.Location), stockItemURL("/kitchen/movements/sheet", h.Ingredient.ID, h.Location)) {
+					<span class="stock-line-key"></span>
+					<span class="stock-line-name">{ h.Ingredient.Name }</span>
+					<span class="stock-line-quantity">{ " " + web.Quantity(ctx, h.Item.Held, h.Ingredient.Unit) }</span>
+					if !h.Item.CountedAt.IsZero() {
+						<span class="stock-line-when">{ " " + countedText(ctx, now, h.Item.CountedAt.In(now.Location())) }</span>
+					}
+				}
+			</li>
+		}
+	</ul>
+}
+
+// nextSlotText names the Slot `s` a Portion fills next: its day and its kind.
+func nextSlotText(ctx context.Context, s domain.Slot) string {
+	return web.Tf(ctx, msgNextSlot, web.ShortDate(ctx, s.On), web.Capitalised(web.T(ctx, web.SlotKindNames[s.Kind])))
+}
+
 // locationGroup is what one Storage Location holds.
 type locationGroup struct {
-	location domain.StorageLocation
-	portions []domain.PortionLot
-	stockItems     []HeldStockItem
+	location   domain.StorageLocation
+	portions   []domain.PortionLot
+	stockItems []HeldStockItem
 }
 
 // byLocation splits `contents` into a group for each Storage Location holding anything,
@@ -236,8 +268,8 @@ func stockItemURL(path string, ingredientID int64, location domain.StorageLocati
 	return templ.SafeURL(path + "?" + query.Encode())
 }
 
-// movementsPage is a Stock Item's Movements as a page of their own, for a browser without
-// htmx: the sheet's body, under the page's header.
+// movementsPage is a Stock Item's sheet as a page of its own, for a browser without htmx:
+// the sheet's body, under the page's header.
 templ movementsPage(now time.Time, item StockItemMovements) {
 	@web.Layout(web.T(ctx, msgMovementsTitle), web.KitchenTab) {
 		@web.PageHeader("台所", web.T(ctx, msgMovements), now)
@@ -245,19 +277,61 @@ templ movementsPage(now time.Time, item StockItemMovements) {
 	}
 }
 
-// movementsBody is a Stock Item's Movements, newest first, to read: a mistake in one is
-// corrected by another Count, never here. Above them each Storage Location is a link, so
-// a move can be followed from one side to the other, swapping the body when `inSheet`.
+// movementsBody is a Stock Item's sheet: how much it holds, its Count and its move, and
+// its Movements, newest first, to read: a mistake in one is corrected by another Count,
+// never here. Above them each Storage Location is a link, so a move can be followed from
+// one side to the other, swapping the body when `inSheet`. In the sheet it is listed
+// again after each write to the Kitchen Ledger, while the sheet is open.
 templ movementsBody(now time.Time, item StockItemMovements, inSheet bool) {
-	@web.SegmentedLinks(web.T(ctx, msgLocations)) {
-		for _, l := range domain.StorageLocations {
-			@web.SegmentLink(l == item.Location, movementsLink(item, l, inSheet)) {
-				{ web.T(ctx, ingredients.StorageLocationNames[l]) }
+	@itemFrame(web.Tf(ctx, msgHeldIn, item.Ingredient.Name, web.T(ctx, ingredients.StorageLocationNames[item.Location])), inSheet, stockItemURL("/kitchen/movements/sheet", item.Ingredient.ID, item.Location)) {
+		<p class="item-held">{ web.Quantity(ctx, item.Held(), item.Ingredient.Unit) }</p>
+		@web.Actions() {
+			if item.Ingredient.Staple {
+				@web.Hint() {
+					{ web.Tf(ctx, msgStaple, item.Ingredient.Name) }
+				}
+			} else {
+				@web.SheetButtonLink(countSheetID, stockItemURL("/kitchen/count", item.Ingredient.ID, item.Location), stockItemURL("/kitchen/count/sheet", item.Ingredient.ID, item.Location)) {
+					{ web.T(ctx, msgCount) }
+					<span class="sr-only">{ item.Ingredient.Name } { web.T(ctx, web.InLocations[item.Location]) }</span>
+				}
+			}
+			@stockItemAction(moveSheetID, "/kitchen/move", item.Ingredient, item.Location, BackToKitchen, item.Held() > 0) {
+				{ web.T(ctx, msgMove) }
+				<span class="sr-only">{ item.Ingredient.Name } { web.T(ctx, web.InLocations[item.Location]) }</span>
 			}
 		}
-	}
-	@web.Section(web.Tf(ctx, msgHeldIn, item.Ingredient.Name, web.T(ctx, ingredients.StorageLocationNames[item.Location]))) {
+		@web.SegmentedLinks(web.T(ctx, msgLocations)) {
+			for _, l := range domain.StorageLocations {
+				@web.SegmentLink(l == item.Location, movementsLink(item, l, inSheet)) {
+					{ web.T(ctx, ingredients.StorageLocationNames[l]) }
+				}
+			}
+		}
+		@web.RowsHead(web.T(ctx, msgMovements))
 		@movementRows(now, item.Movements, item.Location, item.Ingredient.Unit)
+	}
+}
+
+// itemFrame frames a Stock Item's or a Portion Lot's sheet, the children, under its
+// `title`: in the sheet, `inSheet`, its SheetHead, the body listed again from `src` after
+// each write to the Kitchen Ledger while it is open; on a page, a Section.
+templ itemFrame(title string, inSheet bool, src templ.SafeURL) {
+	if inSheet {
+		@web.SheetHead(movementsSheetID, title)
+		<div
+			class="item-sheet"
+			hx-get={ string(src) }
+			hx-trigger={ MovementSaved + "[this.closest('dialog')?.open] from:body" }
+			hx-target={ "#" + web.SheetBodyID(movementsSheetID) }
+			hx-swap="innerHTML"
+		>
+			{ children... }
+		</div>
+	} else {
+		@web.Section(title) {
+			{ children... }
+		}
 	}
 }
 
@@ -569,22 +643,47 @@ func movementsURL(m domain.Movement) func(suffix string) templ.SafeURL {
 			return portionURL("/kitchen/portions/movements"+suffix, m.PortionIDs[0], location)
 		}
 	}
-	return func(suffix string) templ.SafeURL { return stockItemURL("/kitchen/movements"+suffix, m.StockKey.IngredientID, location) }
-}
-
-// lotMovementsPage is a Lot's Movements as a page of their own, for a browser without
-// htmx: the sheet's body, under the page's header.
-templ lotMovementsPage(now time.Time, item LotMovements) {
-	@web.Layout(web.T(ctx, msgMovementsTitle), web.KitchenTab) {
-		@web.PageHeader("台所", web.T(ctx, msgMovements), now)
-		@lotMovementsBody(now, item)
+	return func(suffix string) templ.SafeURL {
+		return stockItemURL("/kitchen/movements"+suffix, m.StockKey.IngredientID, location)
 	}
 }
 
-// lotMovementsBody is a Lot's Movements, newest first, to read: a mistake in one is
-// corrected by another Count, never here.
-templ lotMovementsBody(now time.Time, item LotMovements) {
-	@web.Section(web.Tf(ctx, msgHeldIn, item.Lot.Name, web.T(ctx, ingredients.StorageLocationNames[item.Lot.Location]))) {
+// lotMovementsPage is a Lot's sheet as a page of its own, for a browser without htmx: the
+// sheet's body, under the page's header.
+templ lotMovementsPage(now time.Time, item LotMovements) {
+	@web.Layout(web.T(ctx, msgMovementsTitle), web.KitchenTab) {
+		@web.PageHeader("台所", web.T(ctx, msgMovements), now)
+		@lotMovementsBody(now, item, false)
+	}
+}
+
+// lotMovementsBody is a Lot's sheet: how many it holds and what each is, its Count and
+// its move, and its Movements, newest first, to read: a mistake in one is corrected by
+// another Count, never here. In the sheet, `inSheet`, it is listed again after each write
+// to the Kitchen Ledger, while the sheet is open.
+templ lotMovementsBody(now time.Time, item LotMovements, inSheet bool) {
+	@itemFrame(web.Tf(ctx, msgHeldIn, item.Lot.Name, web.T(ctx, ingredients.StorageLocationNames[item.Lot.Location])), inSheet, lotURL("/kitchen/portions/movements/sheet", item.Lot)) {
+		<p class="item-held">{ web.Tf(ctx, web.TimesCount, item.Lot.Count()) }</p>
+		<p class="item-facts">
+			@ingredients.NutritionFacts(web.T(ctx, msgPerPortion), item.Lot.Nutrition)
+		</p>
+		@web.Actions() {
+			@web.SheetButtonLink(countSheetID, lotURL("/kitchen/portions/count", item.Lot), lotURL("/kitchen/portions/count/sheet", item.Lot)) {
+				{ web.T(ctx, msgCount) }
+				<span class="sr-only">{ item.Lot.Name } { web.T(ctx, web.InLocations[item.Lot.Location]) }</span>
+			}
+			if item.Lot.Count() > 0 {
+				@web.SideSheetLink(moveSheetID, lotURL("/kitchen/portions/move", item.Lot), lotURL("/kitchen/portions/move/sheet", item.Lot)) {
+					{ web.T(ctx, msgMove) }
+					<span class="sr-only">{ item.Lot.Name } { web.T(ctx, web.InLocations[item.Lot.Location]) }</span>
+				}
+			} else {
+				@web.TextButton(templ.Attributes{"type": "button", "disabled": true, "aria-disabled": "true"}) {
+					{ web.T(ctx, msgMove) }
+				}
+			}
+		}
+		@web.RowsHead(web.T(ctx, msgMovements))
 		@movementRows(now, item.Movements, item.Lot.Location, domain.PortionUnit)
 	}
 }

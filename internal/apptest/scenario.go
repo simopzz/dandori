@@ -198,6 +198,30 @@ func (s *Scenario) DoesNotSeeSection(title string) {
 	s.record(fmt.Sprintf("does not see Section %q", title))
 }
 
+// SeesInSection checks the Section titled `title` on the page last opened shows `want`,
+// such as a Portion Lot in the Kitchen page's Fridge.
+func (s *Scenario) SeesInSection(title, want string) {
+	s.t.Helper()
+	if shown := SectionText(s.t, s.page.Body, title); !strings.Contains(shown, want) {
+		s.record(fmt.Sprintf("does not see %q in Section %q", want, title))
+		s.t.Errorf("%s's Section %q does not show %q: %s", s.page.Path, title, want, shown)
+		return
+	}
+	s.record(fmt.Sprintf("sees %q in Section %q", want, title))
+}
+
+// DoesNotSeeInSection checks the Section titled `title` on the page last opened, if it
+// has one, doesn't show `unwanted`.
+func (s *Scenario) DoesNotSeeInSection(title, unwanted string) {
+	s.t.Helper()
+	if shown := SectionText(s.t, s.page.Body, title); strings.Contains(shown, unwanted) {
+		s.record(fmt.Sprintf("sees %q in Section %q", unwanted, title))
+		s.t.Errorf("%s's Section %q shows %q: %s", s.page.Path, title, unwanted, shown)
+		return
+	}
+	s.record(fmt.Sprintf("does not see %q in Section %q", unwanted, title))
+}
+
 // SeesNotice checks the page last opened shows `want` in a floating Notice.
 func (s *Scenario) SeesNotice(want string) {
 	s.t.Helper()
@@ -360,12 +384,12 @@ func (s *Scenario) IsRefused() {
 	s.record("is refused")
 }
 
-// Moves opens the Kitchen page, follows the row's `link` (such as "Move rice in the
-// pantry") and posts its form: `quantity`, unless blank leaves its default, to the
-// Storage Location `to`, with `note`.
+// Moves opens the Kitchen row whose page has the `link` (such as "Move rice in the
+// pantry"), follows it and posts its form: `quantity`, unless blank leaves its default,
+// to the Storage Location `to`, with `note`.
 func (s *Scenario) Moves(link, quantity, to, note string) {
 	s.t.Helper()
-	s.Open("/kitchen")
+	s.OpensKitchenRowWith(link)
 	s.Follows(link)
 	form := Form(s.t, s.page.Body, "move-form")
 	if quantity != "" {
@@ -408,11 +432,11 @@ func (s *Scenario) Counts(name, location, stated, note string) {
 	s.record(fmt.Sprintf("counts %s of %s in %q: %d %s", stated, name, location, s.page.StatusCode, s.page.Path))
 }
 
-// LinkQuery opens the Kitchen page and is the query of its link showing `text`, such as a
-// Portion Lot's "Count lasagne in the freezer".
+// LinkQuery opens the Kitchen row whose page has the link showing `text`, such as a
+// Portion Lot's "Count lasagne in the freezer", and is that link's query.
 func (s *Scenario) LinkQuery(text string) string {
 	s.t.Helper()
-	s.Open("/kitchen")
+	s.OpensKitchenRowWith(text)
 	_, query, ok := strings.Cut(Link(s.t, s.page.Body, text), "?")
 	if !ok {
 		s.t.Fatalf("the link %q has no query", text)
@@ -421,11 +445,29 @@ func (s *Scenario) LinkQuery(text string) string {
 	return query
 }
 
-// CountsPortions opens the Kitchen page, follows the Lot's `link` (such as "Count lasagne
-// in the freezer") and posts its form as a browser without htmx: `stated`, with `note`.
-func (s *Scenario) CountsPortions(link, stated, note string) {
+// OpensKitchenRowWith opens the Kitchen page, then, as a browser without htmx, the first
+// of its rows whose page has the link `text`, such as "Move rice in the pantry": as a
+// User opens a Stock Item or a Portion Lot to Count or Move it.
+func (s *Scenario) OpensKitchenRowWith(text string) {
 	s.t.Helper()
 	s.Open("/kitchen")
+	for _, href := range RowLinks(s.t, s.page.Body) {
+		if page := s.Get(s.t, href); HasLink(s.t, page.Body, text) {
+			s.page = page
+			s.record(fmt.Sprintf("opens the Kitchen row with %q: %d %s", text, page.StatusCode, page.Path))
+			return
+		}
+	}
+	s.record(fmt.Sprintf("finds no Kitchen row with %q", text))
+	s.t.Fatalf("no row of the Kitchen page opens a page with a link showing %q", text)
+}
+
+// CountsPortions opens the Kitchen row whose page has the Lot's `link` (such as "Count
+// lasagne in the freezer"), follows it and posts its form as a browser without htmx:
+// `stated`, with `note`.
+func (s *Scenario) CountsPortions(link, stated, note string) {
+	s.t.Helper()
+	s.OpensKitchenRowWith(link)
 	s.Follows(link)
 	form := Form(s.t, s.page.Body, "count-form")
 	form.Values.Set("stated", stated)

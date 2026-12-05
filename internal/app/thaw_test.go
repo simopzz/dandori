@@ -39,7 +39,8 @@ func TestTheEveningBeforeThawsIntoTheFridge(t *testing.T) {
 	s.Sees("Thawed 600 g → 425 g Thu, Nov 5 · 8:00 pm")
 	s.Open("/kitchen")
 	s.Follows("lasagne")
-	s.Sees("lasagne · Fridge Thawed 0 → 1 Thu, Nov 5 · 8:00 pm")
+	s.Sees("lasagne · Fridge")
+	s.Sees("Movements Thawed 0 → 1 Thu, Nov 5 · 8:00 pm")
 }
 
 // Through the day Today lists tonight's thaws, what, how much and the Slot each is for:

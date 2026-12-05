@@ -76,14 +76,17 @@ func TestWhatTodayListsAsAssumedLinksToTheKitchen(t *testing.T) {
 	s.At("Fri 09:00")
 	s.Open("/")
 	s.Follows("lasagne")
-	s.Sees("lasagne · Fridge Thawed 0 → 1 Thu, Nov 5 · 8:00 pm")
+	s.Sees("lasagne · Fridge")
+	s.Sees("Movements Thawed 0 → 1 Thu, Nov 5 · 8:00 pm")
 	s.At("Fri 14:00")
 	s.Open("/")
 	s.Follows("rice")
-	s.Sees("rice · Pantry Used up 800 g → 425 g Fri, Nov 6 · 1:00 pm")
+	s.Sees("rice · Pantry 425 g")
+	s.Sees("Movements Used up 800 g → 425 g Fri, Nov 6 · 1:00 pm")
 	s.Open("/")
 	s.Follows("Rice bowl") // the two prepared in the fridge, one of them eaten at lunch
-	s.Sees("Rice bowl · Fridge Eaten 2 → 1 Fri, Nov 6 · 1:00 pm Prepared 0 → 2 Fri, Nov 6 · 1:00 pm")
+	s.Sees("Rice bowl · Fridge × 1")
+	s.Sees("Movements Eaten 2 → 1 Fri, Nov 6 · 1:00 pm Prepared 0 → 2 Fri, Nov 6 · 1:00 pm")
 }
 
 // In a browser, an assumed Slot's row opens to its Movements.

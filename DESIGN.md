@@ -269,7 +269,7 @@ Ink on white, with three reserved signals: orange for time, red for failure, and
 - **VOID Red** (`void`): the VOID stamp, an Alert's box, a refused field's box and error line, a failed Trace Event's kind, and the urgent row's Seal. 5.8:1.
 
 ### Slot Colours
-Breakfast Yellow, Lunch Green, Snack Pink, Dinner Blue, Thaw Ice (a thaw and the freezer), and Prep Ink (a Prep Session is an ink block). They colour a Slot key, a block on a day's strip, a Plan grid row's head bar, and the small square of a grid mark (Prep Ink for "prep", Thaw Ice for "thawed").
+Breakfast Yellow, Lunch Green, Snack Pink, Dinner Blue, Thaw Ice (a thaw and the freezer), and Prep Ink (a Prep Session is an ink block). They colour a Slot key, a block on a day's strip, a Plan grid row's head bar, and the small square of a grid mark (Prep Ink for "prep", Thaw Ice for "thawed"), and the Kitchen's Freezer heading (Thaw Ice) and a Portion Lot's next Slot.
 
 ### Neutral
 - **Paper White** (`ground`, `surface`): the ground, and fields, segments, sheets, stamps and open rows on it.
@@ -393,6 +393,11 @@ A bar before what fills the Slot, with the Slot's name for a screen reader. A Sl
 - **Legend:** under the grid in soft ink at 0.875rem, each hatch as a small ruled swatch before its meaning.
 - **Proposal band:** a pending Plan Proposal reversed into an ink band above the grid: its title at 1.25rem with a WAITING FOR YOU Stamp on ink, "Read the planner's note" as a white text button, the note clamped to two lines until read whole, then Approve, the band's one primary button reversed again to a white block with ink text (grid-hairline grey under the pointer), and Reject as a white text button. The focus ring on the band is white.
 - **Day panel:** the chosen day as a PanelSheet: its date as a Title on a 2px rule, then its Slots as rows led by Slot keys, its Prep Sessions, thaws and Target values; a value off its Target is hatched as in the grid.
+
+### Kitchen
+- **Kitchen search:** the search field over what the kitchen holds, twelve cells wide from 900px. It filters as the User types and works as a GET form without JS. A list listed again after a write keeps what was typed.
+- **Stock lines:** each Storage Location is a Section of board lines in fixed columns: a 0.375rem key, the name at 600, how much at 700 in tabular numerals (7rem, end-aligned), then 14rem of soft 0.875rem for when a Stock Item was counted or the next Slot a Portion Lot fills ("Fri, Nov 6 · Snack"). On a phone that last column goes under the name and the key runs down both lines. A Portion Lot's key is its next Slot's colour, or an empty bar outlined in Row Hairline when it fills none. A Stock Item has no key. The whole line opens its sheet and underlines the name under the pointer. The Freezer Section's heading is led by a Thaw Ice bar, keying all it holds.
+- **Item sheet:** a row opens a sheet named after the item ("rice · Pantry"). It shows how much it holds at 2.25rem 800 in tabular numerals, a Lot's values per Portion in soft ink, then Count as the ink button and Move as a text button. Next come the Storage Locations as segmented links, then its Movements under a rows head. Count and Move open their own sheets over it. It is listed again after each write while it is open.
 
 ### Runs
 - **Run search:** the search field beside the kind of Run as segmented links, wrapping under it when narrow; the field is as tall as the segments' 2px box.

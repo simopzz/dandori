@@ -15,8 +15,11 @@ var (
 		En: "Nothing in your kitchen yet. Count what you have, or add an Ingredient to start.",
 		It: "Ancora niente nella tua cucina. Conta quello che hai, o aggiungi un Ingrediente per cominciare.",
 	}
-	msgUpToDateAt = web.Message{En: "Kitchen up to date as of %s", It: "Cucina aggiornata alle %s"}
-	msgUpToDateOn = web.Message{En: "Kitchen up to date as of %s, %s", It: "Cucina aggiornata %s alle %s"}
+	msgSearchKitchen = web.Message{En: "Search your kitchen", It: "Cerca nella tua cucina"}
+	msgNothingLike   = web.Message{En: "Nothing in your kitchen is like %s.", It: "Niente nella tua cucina somiglia a %s."}
+	msgNextSlot      = web.Message{En: "%s · %s", It: "%s · %s"}
+	msgUpToDateAt    = web.Message{En: "Kitchen up to date as of %s", It: "Cucina aggiornata alle %s"}
+	msgUpToDateOn    = web.Message{En: "Kitchen up to date as of %s, %s", It: "Cucina aggiornata %s alle %s"}
 
 	msgCount          = web.Message{En: "Count", It: "Conta"}
 	msgCountTitle     = web.Message{En: "Count · Dandori", It: "Conta · Dandori"}

@@ -121,9 +121,9 @@ func TestAPortionAReplanMovesIsEatenAtItsNewSlot(t *testing.T) {
 
 	s.At("Sun 13:05")
 	s.Open("/kitchen")
-	s.Sees("Count Rice bowl in the fridge")
+	s.SeesInSection("Fridge", "Rice bowl")
 	s.At("Sun 20:05")
 	s.Open("/kitchen")
-	s.DoesNotSee("Count Rice bowl in the fridge")
-	s.Sees("Count Rice bowl in the freezer")
+	s.DoesNotSeeInSection("Fridge", "Rice bowl")
+	s.SeesInSection("Freezer", "Rice bowl")
 }
