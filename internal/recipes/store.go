@@ -259,30 +259,30 @@ func deleteRecipeDraft(ctx context.Context, q db.Querier, id int64) (name string
 	return name, runID, err
 }
 
-// saveCheckedRecipeDraft keeps what became of the Recipe Draft the Run `runID` left, once
-// checked: added as the Recipe `recipeID` named `name`, or, when `recipeID` is 0,
-// discarded under `name`.
-func saveCheckedRecipeDraft(ctx context.Context, q db.Querier, runID int64, name string, recipeID int64) error {
+// saveRecipeDraftOutcome keeps what became of the Recipe Draft the Run `runID` left once
+// the User added or discarded it, `outcome`, under `name`: added as the Recipe
+// `recipeID`, 0 for one discarded.
+func saveRecipeDraftOutcome(ctx context.Context, q db.Querier, runID int64, outcome RecipeDraftOutcome, name string, recipeID int64) error {
 	_, err := q.Exec(ctx, `
-		INSERT INTO checked_recipe_draft (run_id, name, added, recipe_id) VALUES ($1, $2, $3 <> 0, nullif($3, 0))`,
-		runID, name, recipeID)
+		INSERT INTO recipe_draft_outcome (run_id, outcome, name, recipe_id) VALUES ($1, $2, $3, nullif($4, 0))`,
+		runID, outcome, name, recipeID)
 	return err
 }
 
 // loadRecipeDraftsOfRuns are the Recipe Drafts the Runs among `runIDs` left, by their
-// Run's id: those of succeeded Runs still waiting to be checked, and those checked since.
+// Run's id: those of succeeded Runs still waiting, and those added or discarded since.
 func loadRecipeDraftsOfRuns(ctx context.Context, q db.Querier, runIDs []int64) (map[int64]RunRecipeDraft, error) {
 	rows, _ := q.Query(ctx, `
-		SELECT d.run_id, d.id, d.document->>'name', false, false, 0 FROM recipe_draft d JOIN run r ON r.id = d.run_id
+		SELECT d.run_id, $3, d.id, d.document->>'name', 0 FROM recipe_draft d JOIN run r ON r.id = d.run_id
 		WHERE r.status = $1 AND d.run_id = ANY($2)
 		UNION ALL
-		SELECT c.run_id, 0, coalesce(rec.name, c.name), true, c.added, coalesce(rec.id, 0)
-		FROM checked_recipe_draft c LEFT JOIN recipe rec ON rec.id = c.recipe_id
-		WHERE c.run_id = ANY($2)`, runs.Succeeded, runIDs)
+		SELECT o.run_id, o.outcome, 0, coalesce(rec.name, o.name), coalesce(rec.id, 0)
+		FROM recipe_draft_outcome o LEFT JOIN recipe rec ON rec.id = o.recipe_id
+		WHERE o.run_id = ANY($2)`, runs.Succeeded, runIDs, DraftWaiting)
 	drafts := map[int64]RunRecipeDraft{}
 	var runID int64
 	var d RunRecipeDraft
-	_, err := pgx.ForEachRow(rows, []any{&runID, &d.ID, &d.Name, &d.Checked, &d.Added, &d.RecipeID}, func() error {
+	_, err := pgx.ForEachRow(rows, []any{&runID, &d.Outcome, &d.ID, &d.Name, &d.RecipeID}, func() error {
 		drafts[runID] = d
 		return nil
 	})

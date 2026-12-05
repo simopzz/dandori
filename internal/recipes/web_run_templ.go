@@ -18,9 +18,9 @@ import (
 )
 
 // describeRuns tells of each parse Run of `list` by its ID: titled by the Recipe Draft it
-// left, linked while it waits to be checked, then by the Recipe it was added as, linked
-// while it is there, or by the name it was discarded under; and by what was pasted before
-// it left one.
+// left, linked while it waits, then by the Recipe it was added as, linked while it is
+// there, or by the name it was discarded under; and by what was pasted before it
+// left one.
 func (h Handlers) describeRuns(ctx context.Context, list []runs.Run) (map[int64]runs.Description, error) {
 	ids := make([]int64, len(list))
 	for i, r := range list {
@@ -36,20 +36,20 @@ func (h Handlers) describeRuns(ctx context.Context, list []runs.Run) (map[int64]
 		switch {
 		case ok:
 			made := runs.Output{Text: web.T(ctx, msgARecipeDraft), Items: []runs.OutputItem{{Name: d.Name}}}
-			switch {
-			case !d.Checked:
+			switch d.Outcome {
+			case DraftWaiting:
 				made.Stamp, made.Word = web.StampPlain, msgWaitingForYou
 				made.Href, made.Items[0].Href = recipeDraftURL(d.ID), recipeDraftURL(d.ID)
-			case d.Added:
+			case DraftAdded:
 				made.Stamp, made.Word = web.StampSucceeded, msgAddedWord
 				if d.RecipeID != 0 {
 					made.Items[0].Href = recipeURL(d.RecipeID)
 				}
-			default:
+			case DraftDiscarded:
 				made.Stamp, made.Word = web.StampPlain, msgDiscardedWord
 			}
 			about[r.ID] = runs.Description{Title: d.Name, Outputs: []runs.Output{made}}
-		case r.Status == runs.Succeeded: // checked before Dandori kept what became of it
+		case r.Status == runs.Succeeded: // added or discarded before Dandori kept what became of it
 			about[r.ID] = runs.Description{Outputs: []runs.Output{{Text: web.T(ctx, msgARecipeDraft)}}}
 		}
 	}

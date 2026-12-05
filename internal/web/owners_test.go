@@ -27,7 +27,7 @@ var owners = map[string]string{
 	"recipe":                "recipes",
 	"recipe_ingredient":     "recipes",
 	"recipe_draft":          "recipes",
-	"checked_recipe_draft":  "recipes",
+	"recipe_draft_outcome":  "recipes",
 	"run":                   "runs",
 	"trace_event":           "runs",
 	"cycle":                 "planning",
@@ -59,7 +59,7 @@ var allowedStoreCrossings = map[storeCrossing]string{
 var allowedCascades = map[cascade]string{
 	{"recipe_draft", "run"}:         "no code deletes a Run: only deleting a User does, and that cascades everything anyway",
 	{"cycle_run", "run"}:            "no code deletes a Run: only deleting a User does, and that cascades everything anyway",
-	{"checked_recipe_draft", "run"}: "no code deletes a Run: only deleting a User does, and that cascades everything anyway",
+	{"recipe_draft_outcome", "run"}: "no code deletes a Run: only deleting a User does, and that cascades everything anyway",
 }
 
 // table matches a table's name in SQL, quoted or not, perhaps after ONLY or a schema; its
