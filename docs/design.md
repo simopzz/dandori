@@ -127,8 +127,9 @@ instead. A new kind of line gets its own icon here before it lands on a page.
   a tab but a link on the Profile. A page passes its `Tab` to `Layout`, which
   marks it `aria-current="page"`.
 - **One column** (`--measure`, 50rem, twenty desktop cells) on the grid, left-aligned one cell after
-  the rail on desktop; a page that needs the width (a Plan's days beside its
-  decision) widens with `SideColumn`.
+  the rail on desktop; a page that needs the width widens: with `SideColumn` (a
+  decision beside a long list), or as the Plan's `plan-board` does, its grid beside
+  its day panel.
 - **Every page opens with a `PageHeader`**: an eyebrow in capitals with the
   page's Japanese name and today's date (`台所 · WEDNESDAY, NOVEMBER 25`), in
   the top bar on a phone, and the title, the page's only `h1`, in the grotesque
@@ -298,11 +299,12 @@ elements themselves.
 | `ButtonLink(attrs)` | A `Button` that is a link: a state's one step forward when it only goes to another page (Open a Cycle, Plan the Cycle). Dropping sits apart after it, in `ActionsApart`. |
 | `Changed()` | What a Plan Proposal changes of the Plan it replaces, worth weighing: a CHANGED `Stamp`, after a changed day's, Slot's, Prep Session's or freezer split's title. |
 | `Tag(accent, title)` | A short label on a row (`New`, a Run's status), printed as a `Stamp` is. `accent` when it is wrong or urgent (a failed Run, an urgent row): VOID red. Pages move to `Stamp`; it goes once none uses it. |
-| `Stamp(kind)` | A state printed in bold capitals in a 2px square, the children its word in the User's Language, agreeing with what it stamps (a Delivery *provvisoria*, a Run *riuscita*): `StampAssumed` and `StampTentative` dashed in soft ink, as not yet sure; `StampChanged` in ink; `StampSentBack` a double ink line; `StampSucceeded` reversed in ink; `StampVoid` reversed in VOID red, a failure or a broken hard rule. The word is the state: never colour alone. |
+| `Stamp(kind)` | A state printed in bold capitals in a 2px square, the children its word in the User's Language, agreeing with what it stamps (a Delivery *provvisoria*, a Run *riuscita*): `StampPlain` in ink, a fact neither unsure nor a verdict (a Delivery ORDERED, a Plan Proposal WAITING FOR YOU); `StampAssumed` and `StampTentative` dashed in soft ink, as not yet sure; `StampChanged` in ink; `StampSentBack` a double ink line; `StampSucceeded` reversed in ink; `StampVoid` reversed in VOID red, a failure or a broken hard rule. The word is the state: never colour alone. |
 | `SlotKey(kind)` | A Slot's colour as a bar, its name for a screen reader, before what fills the Slot on a board row or a Plan's row (`SlotLine` leads with the bar, decorative there as its name is shown). A thaw or a Prep Session on a strip uses the `slot-thaw` and `slot-prep` classes. |
 | `AddButton(choices)` | A page's primary add action, one per page: a square ink `+` opening the sheet of the first `AddChoice`. One choice is a plain `+`. With more, the `+` shows the icon of what it adds, and a chevron joined to it opens a menu (a native popover of radios, so it needs no JS) that chooses another: choosing changes what the `+` adds and opens nothing, so the `+` always says what it will do. The first choice is the most frequent, and a new page starts on it again. An `AddChoice` whose sheet doesn't hold its body gives `Src` and `Href`, as a `SideSheetLink` does. One with only `Href` is a link to a page, for a form too long for a sheet. A page leads with what the User comes to find, its list; its add forms open from the `+` (paste and write on the Recipe Library), not above it. |
 | `AddSheet(id, title, open)` | The sheet of an add form: from the bottom on a phone, from the right on desktop, over the veil, as every sheet is. Every add form is one, whichever choice of the `AddButton` opens it. Every sheet is modal, a `<dialog>` opened with `showModal()`: the page behind it is inert and holds still, Tab stays in it, and a tap on the veil or Esc closes it, the top one where one sheet is open over another. A sheet taller than the screen scrolls itself, and only itself. Once the User has typed or chosen in its form since it opened, or since its last save for a sheet that keeps working (the Count), a tap on the veil leaves it open with what they typed; typing in a search box doesn't count. Esc and Close still close it, discarding the changes. Pass `open` when the form was rejected: it reopens with focus on the first field marked `aria-invalid`. |
 | `SideSheet(id, title)` | A sheet of content any page can open without leaving it (the Ingredients): from the right, the screen's full height and up to 60% of its width, on desktop; from the bottom on a phone, as `AddSheet`'s; over the same veil, and modal as every sheet is, keeping a changed form on a tap on the veil (see `AddSheet`). Its body is empty until opened. A page renders it once, then opens it with `SideSheetLink`s. One sheet pattern holds for every sheet: a sheet holding a `RemoveStep` is the one exception, a dialog in the middle of the screen, as a destructive confirmation is the one thing that interrupts. |
+| `PanelSheet(id, open)` | A sheet that stands open beside a page's main content from 1200px, boxed in ink and sticky as the page scrolls (the Plan's day panel), and below that is a `SideSheet`, closed until a link swaps its body. Its children are its body's one element, with the id `PanelSheetBodyID(id)`, holding an `h2` with the id `id-title`, which names it. A link to it is a plain link to the page asked for what it shows, which with htmx selects that element from the page and swaps it into the sheet's body, opening the sheet below 1200px with `PanelSheetOpens(id)`. `open` opens it as the page loads below 1200px, for a page asked for what it shows; without JS it shows in place. |
 | `SheetBody(id)` | The body of a sheet whose content swaps in place: every `SideSheet`'s, and an `AddSheet`'s that keeps working through several saves, as the Kitchen's Count does, or that loads as it opens, as Add Portions does. A form in it swaps it (`hx-target` on `SheetBodyID(id)`); a rejected one comes back with focus on its first field marked `aria-invalid`, or else the one marked `autofocus`, the sheet staying open. A swap into part of the body, such as a search's results, leaves the focus where it is. |
 | `autofocus` | Only for a sheet's first field as the sheet opens, or a page whose one job is that field: the Count page's search, a Count's or a Move's quantity. A page of a longer form, such as Add Portions without htmx, focuses nothing: on a phone the keyboard would cover half the page, and a screen reader would start past the `h1`. |
 | `SectionBody(id)` | A section of a page whose form swaps it in place, the form the children: each of the Profile's sections, saved on its own. The form targets `#id` with `innerHTML`; a rejected one comes back with focus on its first field marked `aria-invalid`. |
@@ -323,7 +325,7 @@ are styled once in `app.css`: every text input, select and textarea a square
 dense grids' cells included; tables ruled like rows, `dl` as a two-column list
 of facts.
 
-Five feature-shaped components, and Today's three, live in `app.css` because nothing else needs
+Five feature-shaped components, and Today's and the Plan's, live in `app.css` because nothing else needs
 them yet: the Profile's `appliance-grid`, each kind's `Check` with the note on
 its model beside it under column heads (`appliance-grid-head`), or under it
 on a phone, where the heads are hidden and the note's placeholder, "Model
@@ -342,6 +344,27 @@ start, tonight's thaws on a thin lane under it at dinner, the orange now line
 and the hours under it, hidden from a screen reader as the board under it lists
 the same; and the board's `board-line`, a row's time, Slot colour, what fills
 it and its Stamp in fixed columns, what has passed soft and stamped ASSUMED.
+
+The Plan adds four of its own. The `plan-board` holds the Cycle's grid, its
+legend and what follows them beside the day panel, a `PanelSheet`, from 1200px,
+the page widened to hold both. The `plan-grid` is the Cycle as one table in a
+box of its own (`plan-grid-box`) that scrolls sideways when the days don't fit,
+starting at today, the Slot column sticky: a column per day, its head the
+weekday over the date linking the day's panel, today's reversed in ink between
+heavier rules, the days past soft, the chosen day's cells outlined by one heavy
+rule on their edge, the Delivery's day naming it and counting its freezer
+splits; a row per kind of Slot, led by its colour as a bar over its name, each
+cell the Portion's name, under it a square of ink and "prep" for a Prep Session
+of a Recipe, of ice and "thawed" for a Portion out of the freezer, and CHANGED
+for what a Plan Proposal changes, the cell hatched at 45° when it is eaten back
+to back; then a row per Target, its head the unit over the bounds, each day's
+value through `Amount` and the average after them, hatched at 135° with a down
+or up arrow icon when more than 25% off (the average when off at all). The
+`grid-legend` under it says what each hatching and a "+" mean. The
+`proposal-band` is a pending Plan Proposal in an ink band above the grid: its
+title with WAITING FOR YOU and "Read the planner's note" in one row, the note
+clamped to two lines until read whole, which days it changes and its Recipe
+Drafts, then Approve, a white block on the ink, and Reject with a note.
 
 ## Accessibility baseline
 
@@ -391,4 +414,8 @@ it and its Stamp in fixed columns, what has passed soft and stamped ASSUMED.
 - **Don't** add rounded corners, shadows, gradients that blend, a second
   grotesque, or an icon font.
 - **Don't** add runtime JS for presentation (the busy button's and the floating
-  Notices' scripts are the exceptions).
+  Notices' scripts are the exceptions, with the Plan grid's, which starts its box
+  scrolled to today: CSS can't set where a box starts scrolled, and the
+  `PanelSheet`'s, which opens it as a modal below 1200px, on load for a page
+  asked for what it shows and after a link swaps its body: a dialog opens modal
+  only from script).

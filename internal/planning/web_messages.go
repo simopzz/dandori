@@ -8,14 +8,12 @@ import (
 
 // The Cycle page's Messages, and opening and dropping a Cycle's.
 var (
-	msgCycle         = web.Message{En: "Cycle", It: "Ciclo"}
-	msgCycleTitle    = web.Message{En: "Cycle · Dandori", It: "Ciclo · Dandori"}
-	msgUpcomingCycle = web.Message{En: "Upcoming Cycle", It: "Prossimo Ciclo"}
-	msgCurrentCycle  = web.Message{En: "Current Cycle", It: "Ciclo in corso"}
-	msgDelivery      = web.Message{En: "Delivery", It: "Consegna"}
-	msgWindow        = web.Message{En: "%s, %s to %s", It: "%s, dalle %s alle %s"}
-	msgEndDate       = web.Message{En: "End date", It: "Data di fine"}
-	msgNoCycle       = web.Message{
+	msgCycle      = web.Message{En: "Cycle", It: "Ciclo"}
+	msgCycleTitle = web.Message{En: "Cycle · Dandori", It: "Ciclo · Dandori"}
+	msgDelivery   = web.Message{En: "Delivery", It: "Consegna"}
+	msgWindow     = web.Message{En: "%s, %s to %s", It: "%s, dalle %s alle %s"}
+	msgEndDate    = web.Message{En: "End date", It: "Data di fine"}
+	msgNoCycle    = web.Message{
 		En: "No Cycle is upcoming. Open one to plan the stretch your next Delivery has to last.",
 		It: "Nessun Ciclo in arrivo. Aprine uno per pianificare il periodo che la prossima Consegna deve coprire.",
 	}
@@ -55,23 +53,22 @@ var (
 		En: "Another planning Run is going, or a Plan Proposal is waiting for you. Plan once it is decided.",
 		It: "C'è già un Run di pianificazione in corso, o una Proposta di Piano che ti aspetta. Pianifica quando sarà decisa.",
 	}
-	msgSeeCycle       = web.Message{En: "See the Cycle", It: "Vedi il Ciclo"}
-	msgPlanProposal   = web.Message{En: "Plan Proposal", It: "Proposta di Piano"}
-	msgPortions       = web.Message{En: "%s: %d Portions", It: "%s: %d Porzioni"}
-	msgOnePortion     = web.Message{En: "%s: 1 Portion", It: "%s: 1 Porzione"}
-	msgPortionsAt     = web.Message{En: "%s: %d Portions at %s", It: "%s: %d Porzioni a %s"}
-	msgOnePortionAt   = web.Message{En: "%s: 1 Portion at %s", It: "%s: 1 Porzione a %s"}
-	msgSize           = web.Message{En: "%s×", It: "%s×"}
-	msgSlotOn         = web.Message{En: "%s on %s", It: "%s di %s"}
-	msgMinutes        = web.Message{En: "%d active of %d minutes", It: "%d attivi su %d minuti"}
-	msgNoSlot         = web.Message{En: "No Slot", It: "Nessun Pasto"}
-	msgSlots          = web.Message{En: "Slots", It: "Pasti"}
-	msgPrepSessions   = web.Message{En: "Prep Sessions", It: "Sessioni di preparazione"}
-	msgToFreezer      = web.Message{En: "To the freezer at put-away", It: "Nel congelatore quando riponi la Consegna"}
-	msgToFreezerCount = web.Message{En: "%d to the freezer at put-away", It: "%d nel congelatore quando riponi la Consegna"}
-	msgIngredients    = web.Message{En: "Ingredients", It: "Ingredienti"}
-	msgPortionsHead   = web.Message{En: "Portions", It: "Porzioni"}
-	msgKcalUnit       = web.Message{En: "kcal", It: "kcal"}
+	msgSeeCycle     = web.Message{En: "See the Cycle", It: "Vedi il Ciclo"}
+	msgPlanProposal = web.Message{En: "Plan Proposal", It: "Proposta di Piano"}
+	msgPortions     = web.Message{En: "%s: %d Portions", It: "%s: %d Porzioni"}
+	msgOnePortion   = web.Message{En: "%s: 1 Portion", It: "%s: 1 Porzione"}
+	msgPortionsAt   = web.Message{En: "%s: %d Portions at %s", It: "%s: %d Porzioni a %s"}
+	msgOnePortionAt = web.Message{En: "%s: 1 Portion at %s", It: "%s: 1 Porzione a %s"}
+	msgSize         = web.Message{En: "%s×", It: "%s×"}
+	msgSlotOn       = web.Message{En: "%s on %s", It: "%s di %s"}
+	msgMinutes      = web.Message{En: "%d active of %d minutes", It: "%d attivi su %d minuti"}
+	msgNoSlot       = web.Message{En: "No Slot", It: "Nessun Pasto"}
+	msgSlots        = web.Message{En: "Slots", It: "Pasti"}
+	msgPrepSessions = web.Message{En: "Prep Sessions", It: "Sessioni di preparazione"}
+	msgToFreezer    = web.Message{En: "To the freezer at put-away", It: "Nel congelatore quando riponi la Consegna"}
+	msgIngredients  = web.Message{En: "Ingredients", It: "Ingredienti"}
+	msgPortionsHead = web.Message{En: "Portions", It: "Porzioni"}
+	msgKcalUnit     = web.Message{En: "kcal", It: "kcal"}
 
 	msgNothingToFreezer = web.Message{En: "Nothing to the freezer", It: "Niente nel congelatore"}
 
@@ -80,7 +77,6 @@ var (
 
 // Deciding on a Plan Proposal's Messages, the Plan's and a failed planning Run's.
 var (
-	msgPlan            = web.Message{En: "Plan", It: "Piano"}
 	msgApprove         = web.Message{En: "Approve", It: "Approva"}
 	msgApproved        = web.Message{En: "Plan approved.", It: "Piano approvato."}
 	msgPlanningNote    = web.Message{En: "Planning Note", It: "Nota di pianificazione"}
@@ -110,7 +106,6 @@ var (
 	msgCheckKitchenFirst = web.Message{En: "Check the kitchen first", It: "Controlla prima la cucina"}
 	msgBeingPlannedTag   = web.Message{En: "Being planned", It: "In pianificazione"}
 	msgSeeProgress       = web.Message{En: "See progress", It: "Vedi l'avanzamento"}
-	msgTentativeHint     = web.Message{En: "the Delivery's date may still move", It: "la data della Consegna può ancora cambiare"}
 	msgPlanningCycle     = web.Message{En: "Planning the Cycle of %s", It: "Pianificazione del Ciclo del %s"}
 )
 
@@ -131,8 +126,6 @@ var (
 
 // The Plan Proposal's soft misses' Messages, and the heads of its figures.
 var (
-	msgBackToBack   = web.Message{En: "%s eaten back to back, %s", It: "%s mangiato di seguito, %s"}
-	msgAnd          = web.Message{En: "%s and %s", It: "%s e %s"}
 	msgUnused       = web.Message{En: "%s: %d of %d left unused, %s", It: "%s: %d di %d non usate, %s"}
 	msgMadeForAfter = web.Message{En: "%s: %d made for after the Cycle, %s", It: "%s: %d preparate per dopo il Ciclo, %s"}
 	msgCaloriesWord = web.Message{En: "calories", It: "calorie"}
@@ -174,27 +167,12 @@ var cycleProblems = map[domain.Problem]web.Message{
 // The pending Plan Proposal's Messages: the Cycle's header, the averages and soft misses,
 // rejecting, and the days.
 var (
-	msgDates       = web.Message{En: "%s – %s", It: "%s – %s"}
-	msgPlannedFrom = web.Message{En: "planned from %s %s", It: "pianificato da %s, %s"}
-	msgDays        = web.Message{En: "Days", It: "Giorni"}
-	msgMarkRule    = web.Message{
-		En: "A day is marked when it is more than 25%% off a Target, the average when it misses at all. + means some Ingredients have no value.",
-		It: "Un giorno è segnato quando si scosta di oltre il 25%% da un Obiettivo, la media quando lo manca. + vuol dire che alcuni Ingredienti non hanno valori.",
-	}
-	msgOneDayOff     = web.Message{En: "1 day more than 25%% off", It: "1 giorno oltre il 25%%"}
-	msgDaysOff       = web.Message{En: "%d days more than 25%% off", It: "%d giorni oltre il 25%%"}
+	msgDates         = web.Message{En: "%s – %s", It: "%s – %s"}
+	msgPlannedFrom   = web.Message{En: "planned from %[2]s on %[1]s", It: "pianificato da %[2]s di %[1]s"}
+	msgDays          = web.Message{En: "Days", It: "Giorni"}
 	msgEarlierNotes  = web.Message{En: "Earlier Planning Notes", It: "Note di pianificazione precedenti"}
 	msgRejectHint    = web.Message{En: "With a note, Dandori plans again. Without one, it only rejects.", It: "Con una nota, Dandori pianifica di nuovo. Senza, rifiuta soltanto."}
-	msgToday         = web.Message{En: "Today", It: "Oggi"}
-	msgOneDayPast    = web.Message{En: "1 day past", It: "1 giorno passato"}
-	msgDaysPast      = web.Message{En: "%d days past", It: "%d giorni passati"}
-	msgDaysBefore    = web.Message{En: "%d days before", It: "I %d giorni prima"}
-	msgOnPlan        = web.Message{En: "%d on the current Plan", It: "%d nel Piano attuale"}
-	msgWithNoPlan    = web.Message{En: "%d with no Plan", It: "%d senza Piano"}
-	msgNoPlanOn      = web.Message{En: "%s: no Plan", It: "%s: nessun Piano"}
-	msgFromSlot      = web.Message{En: "%s · %s→", It: "%s · %s→"}
-	msgNothingCooked = web.Message{En: "Nothing to cook", It: "Niente da cucinare"}
-	msgCooked        = web.Message{En: "%s · %d min active", It: "%s · %d min attivi"}
+	msgFromSlot      = web.Message{En: "%s, from %s", It: "%s, da %s in poi"}
 	msgInTheKitchen  = web.Message{En: "already in the kitchen", It: "già in cucina"}
 	msgCookedThatDay = web.Message{En: "cooked", It: "cucinata"}
 	msgCookedOn      = web.Message{En: "from %s, %s", It: "da %s, %s"}
@@ -213,6 +191,28 @@ var (
 		En: "The new Recipe %s no longer fits your Recipe Library or Ingredients, which have changed since it was drafted, so this Plan Proposal can't be approved. Reject it with a Planning Note to have it planned again.",
 		It: "La nuova Ricetta %s non è più compatibile con il tuo Ricettario o i tuoi Ingredienti, cambiati da quando è stata scritta, quindi questa Proposta di Piano non può essere approvata. Rifiutala con una Nota di pianificazione per ripianificarla.",
 	}
+)
+
+// The Cycle's grid's and its day panel's Messages, and its Plan Proposal's band's.
+var (
+	msgCycleDates       = web.Message{En: "Cycle · %s", It: "Ciclo · %s"}
+	msgTodayWord        = web.Message{En: "today", It: "oggi"}
+	msgPrepMark         = web.Message{En: "prep", It: "prep."}
+	msgToFreezerCount   = web.Message{En: "%d to the freezer", It: "%d in congelatore"}
+	msgThawedMark       = web.Message{En: "thawed", It: "scongelata"}
+	msgEatenBackToBack  = web.Message{En: "eaten back to back", It: "mangiata di seguito"}
+	msgNothingPlannedOn = web.Message{En: "Nothing is planned on this day.", It: "Niente di pianificato in questo giorno."}
+	msgThawTonight      = web.Message{En: "Thaw tonight", It: "Da scongelare stasera"}
+	msgThawForTomorrow  = web.Message{En: "for %s tomorrow", It: "per %s di domani"}
+	msgTargetFit        = web.Message{En: "Against your Targets", It: "Rispetto ai tuoi Obiettivi"}
+	msgWaitingForYou    = web.Message{En: "Waiting for you", It: "Ti aspetta"}
+	msgReadTheNote      = web.Message{En: "Read the planner's note", It: "Leggi la nota del pianificatore"}
+	msgRejectWithNote   = web.Message{En: "Reject with a note", It: "Rifiuta con una nota"}
+	msgLegendMiss       = web.Message{
+		En: "more than 25%% off a Target, or the average off at all",
+		It: "oltre il 25%% da un Obiettivo, o la media che lo manca",
+	}
+	msgLegendFloor = web.Message{En: "29+: some Ingredients have no value", It: "29+: alcuni Ingredienti non hanno valori"}
 )
 
 // The Grocery List's Messages.
@@ -256,7 +256,8 @@ var (
 		En: "The Delivery has arrived: its Grocery List stays as it came.",
 		It: "La Consegna è arrivata: la sua Lista della spesa resta com'è arrivata.",
 	}
-	msgDeliveredOn      = web.Message{En: "Delivered on %s", It: "Consegnata il %s"}
+	msgDeliveredStamp   = web.Message{En: "Delivered", It: "Consegnata"}
+	msgOnDay            = web.Message{En: "on %s", It: "il %s"}
 	msgNeverOrderedTag  = web.Message{En: "Never marked ordered", It: "Mai segnata come ordinata"}
 	msgUndoOrderedFirst = web.Message{
 		En: "The Cycle's Delivery is marked ordered: undo that on its Grocery List to drop the Cycle.",

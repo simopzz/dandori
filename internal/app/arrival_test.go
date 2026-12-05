@@ -36,7 +36,7 @@ func TestTheCyclePageWithACurrentAndAnUpcomingCycle(t *testing.T) {
 
 	s.Follows("Upcoming · Fri, Nov 6")
 	s.Sees("Cycle · Fri, Nov 6 – Sat, Nov 7")
-	s.Sees("Delivery Fri, Nov 6, 10:00 am to 12:00 pm Tentative")
+	s.Sees("Tentative Delivery Fri, Nov 6, 10:00 am to 12:00 pm")
 	s.Sees("Plan the Cycle")
 	s.DoesNotSee("Rice bowls for Friday.")
 
@@ -215,6 +215,6 @@ func TestBrowserShowsTheCyclePageWithACurrentAndAnUpcomingCycle(t *testing.T) {
 		t.Fatalf("follow the upcoming Cycle: %v", err)
 	}
 	b.IsAt(t, "/plan/cycles/2")
-	b.SeesInTurn(t, "Cycle · Fri, Nov 6 – Sat, Nov 7", "Delivery Fri, Nov 6, 10:00 am to 12:00 pm TENTATIVE", "Plan the Cycle")
+	b.SeesInTurn(t, "Cycle · Fri, Nov 6 – Sat, Nov 7", "TENTATIVE Delivery Fri, Nov 6, 10:00 am to 12:00 pm", "Plan the Cycle")
 	b.Shot(t, "cycle-upcoming-linked")
 }

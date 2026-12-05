@@ -6,12 +6,20 @@ import (
 	"testing"
 )
 
-// Text is `page`'s main content without markup, its whitespace collapsed: what a test
-// checks a page shows.
+// Text is `page`'s main content without markup or scripts, its whitespace collapsed: what
+// a test checks a page shows.
 func Text(page string) string {
 	if _, main, ok := strings.Cut(page, "<main"); ok {
 		page, _, _ = strings.Cut(main, "</main>")
 		page = "<main" + page
+	}
+	for {
+		before, script, ok := strings.Cut(page, "<script")
+		if !ok {
+			break
+		}
+		_, after, _ := strings.Cut(script, "</script>")
+		page = before + after
 	}
 	var b strings.Builder
 	inTag := false

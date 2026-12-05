@@ -652,7 +652,7 @@ func TestTheUnitOfAnIngredientOnlyAFreezerSplitUsesIsFixed(t *testing.T) {
 	s.EditsIngredient("chicken breast", withUnit(chicken, "piece"))
 	s.IsRefused()
 	s.Sees("It's in a Plan or a Plan Proposal, so its unit can't change.")
-	s.Open("/plan")
+	s.Open("/plan?day=2026-11-05")
 	s.Sees("To the freezer at put-away chicken breast 400 g")
 
 	s.Open("/ingredients")

@@ -136,6 +136,9 @@ components:
     typography: "{typography.stamp}"
     rounded: "{rounded.none}"
     padding: "0.125rem 0.375rem"
+  stamp-plain:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
   stamp-tentative:
     textColor: "{colors.soft-ink}"
   stamp-succeeded:
@@ -143,6 +146,9 @@ components:
     textColor: "{colors.on-fill}"
   stamp-void:
     backgroundColor: "{colors.void}"
+    textColor: "{colors.on-fill}"
+  stamp-on-ink:
+    backgroundColor: "transparent"
     textColor: "{colors.on-fill}"
   alert:
     backgroundColor: "{colors.surface}"
@@ -165,6 +171,38 @@ components:
     backgroundColor: "{colors.slot-dinner}"
     width: "0.375rem"
     height: "1.75rem"
+  panel-sheet:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    padding: "1rem 1rem 1.5rem"
+    width: "22rem"
+  plan-grid-slot-column:
+    backgroundColor: "{colors.surface}"
+    width: "6.25rem"
+  plan-grid-cell:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    padding: "0.5rem 0.25rem"
+    width: "5.5rem"
+    height: "4.25rem"
+  plan-grid-today:
+    backgroundColor: "{colors.fill}"
+    textColor: "{colors.on-fill}"
+  grid-mark:
+    backgroundColor: "{colors.slot-prep}"
+    size: "0.625rem"
+  proposal-band:
+    backgroundColor: "{colors.fill}"
+    textColor: "{colors.on-fill}"
+    padding: "0.75rem 1.5rem"
+  button-on-ink:
+    backgroundColor: "{colors.on-fill}"
+    textColor: "{colors.fill}"
+    rounded: "{rounded.none}"
+    height: "{spacing.tap}"
+  button-on-ink-hover:
+    backgroundColor: "{colors.grid-hairline}"
+    textColor: "{colors.fill}"
 ---
 
 # Design System: Dandori
@@ -203,7 +241,7 @@ Ink on white, with three reserved signals: orange for time, red for failure, and
 - **VOID Red** (`void`): the VOID stamp, an Alert's box, a refused field's box and error line, a failed Trace Event's kind, and the urgent row's Seal. 5.8:1.
 
 ### Slot Colours
-Breakfast Yellow, Lunch Green, Snack Pink, Dinner Blue, Thaw Ice (a thaw and the freezer), and Prep Ink (a Prep Session is an ink block). They colour a Slot key, a block on a day's strip, and a Plan's row key.
+Breakfast Yellow, Lunch Green, Snack Pink, Dinner Blue, Thaw Ice (a thaw and the freezer), and Prep Ink (a Prep Session is an ink block). They colour a Slot key, a block on a day's strip, a Plan grid row's head bar, and the small square of a grid mark (Prep Ink for "prep", Thaw Ice for "thawed").
 
 ### Neutral
 - **Paper White** (`ground`, `surface`): the ground, and fields, segments, sheets, stamps and open rows on it.
@@ -220,7 +258,7 @@ Breakfast Yellow, Lunch Green, Snack Pink, Dinner Blue, Thaw Ice (a thaw and the
 
 **The Slot Ownership Rule.** The Slot colours belong to the Slots, and a Slot's name always goes with its colour, shown or `sr-only`.
 
-**The Hatched Miss Rule.** A soft miss on a Target is a hatched cell (1px grey lines at 135°, 6px apart), never red. A Portion eaten back to back is hatched at 45°, 4px apart.
+**The Hatched Miss Rule.** A soft miss on a Target is a hatched cell (1px grey lines at 135°, 6px apart), never red: on the Plan, a day's value more than 25% off, or the average off at all, with a 0.75rem up or down arrow icon after the figure. A Portion eaten back to back is hatched at 45°, 4px apart. Words over a hatch keep a white ground of their own, and a legend under the grid shows each hatch as a swatch beside what it means.
 
 ## Typography
 
@@ -248,11 +286,13 @@ Hanken Grotesk (variable 100–900, self-hosted, `font-display: optional`, prelo
 
 Sections are 2.5rem apart, and the page header ends 2.5rem above the first. Rows have 0.75rem vertical padding. A form's fields stack 1rem apart, with its actions 1.5rem below. Every target is at least 44px. On a phone a table's column gaps narrow to 8px so four figures fit in 360px.
 
-Breakpoints: 600px (a row's action joins its first line), 640px (tables and cell labels), 900px (rail and desktop grid), 1200px (side column).
+A wide table sits in a 2px ink box of its own that scrolls sideways, never the page: the Plan grid's box holds a sticky Slot column (6.25rem) at its start, days at 5.5rem, and from 900px a sticky Average column at its end, and it opens scrolled to today. From 1200px the Plan widens past the measure into a board: the grid on the left and a standing day panel (18–22rem) one cell to its right.
+
+Breakpoints: 600px (a row's action joins its first line), 640px (tables and cell labels), 900px (rail and desktop grid, sticky Average column), 1200px (side column, standing PanelSheet).
 
 ## Elevation & Depth
 
-**The Flat Ground Rule.** Rules, reversal and the veil carry all depth. A drop shadow never does. An open edit row lifts by being boxed in a 2px ink rule on white. A refused field thickens its red box with a 1px inset line. Overlays stack by z-order and the top layer, each a flat block with a 2px ink edge or an ink fill.
+**The Flat Ground Rule.** Rules, reversal and the veil carry all depth. A drop shadow never does. An open edit row lifts by being boxed in a 2px ink rule on white. A refused field thickens its red box with a 1px inset line. Overlays stack by z-order and the top layer, each a flat block with a 2px ink edge or an ink fill. A sticky column draws its edge as a flat 2px inset ink line, because collapsed borders stay behind as it sticks; that line is a rule, not a shadow.
 
 ## Shapes
 
@@ -271,7 +311,8 @@ Each form has one ink block. Every other action is underlined words.
 
 ### Stamps
 - **Style:** bold capitals in a 2px ink square on white.
-- **States:** ASSUMED and TENTATIVE dashed in soft ink; CHANGED in ink; SENT BACK with a 4px double ink line; SUCCEEDED reversed in ink; VOID reversed in red.
+- **States:** PLAIN in ink, a fact neither unsure nor a verdict (ORDERED, WAITING FOR YOU); ASSUMED and TENTATIVE dashed in soft ink; CHANGED in ink; SENT BACK with a 4px double ink line; SUCCEEDED reversed in ink; VOID reversed in red.
+- **On ink:** inside an ink band a Stamp keeps its 2px square, drawn white on the ink with no ground of its own.
 - **Seal:** a 0.75rem square of VOID red before an urgent row's title, always with text that says why.
 - **Legacy:** `Tag` and `ToneTag` are drawn as stamps; pages move to `Stamp` in their own issues.
 
@@ -302,6 +343,7 @@ Each form has one ink block. Every other action is underlined words.
 
 ### Sheets, Alerts, Notices
 - **Sheet:** a modal `<dialog>` over the veil. On a phone it rises from the bottom (max 90dvh, 2px ink top edge); on desktop it slides from the right (full height, 2px ink left edge). It moves 0.22s on cubic-bezier(0.2, 0.8, 0.2, 1). Its head is the title on a 2px rule with Close at the end. A removal step is the one centred dialog.
+- **Panel sheet:** the same sheet, standing open from 1200px as a sticky panel beside the page's main content, boxed in a 2px ink rule, its Close hidden; its heading is a Title on a 2px rule. Below 1200px it is a closed sheet that a link swaps and opens; without JS its content shows in place under the page.
 - **Alert:** a 2px VOID red border; the first line bold.
 - **Verbatim:** a paste or a Trace Event's data, kept as written, in a 1px hairline box.
 - **Notice:** at the top of the screen, holding the check, the text and Close. A 2px white inner line drains clockwise over 5s, pausing while hovered or focused. It drops in and rises out.
@@ -317,6 +359,13 @@ A bar before what fills the Slot, with the Slot's name for a screen reader. A Sl
 - **Board row:** fixed columns: the time (4.5rem, 700) and the Slot key down both lines, the Slot's name with its Stamp at the line's end, and under them what fills it and where it comes from. What has passed is soft ink at 400, stamped ASSUMED unless nothing filled it or the kitchen didn't hold its Portion.
 - **Before a Plan:** "No Plan yet" at headline size, the next step as the one ink button, then what planning needs as rows of links.
 
+### Plan
+- **Cycle head:** the Delivery's Stamp and line, then the Cycle's actions as text buttons on the same line while they fit, the last (Drop the Cycle, double-underlined) apart at the end.
+- **Plan grid:** the Cycle as one table, every cell ruled in 1px ink inside the 2px box. A column per day, its head the weekday at 700 over the date at 400, the whole head a link to the day's panel. Today's head is reversed in ink and its column runs between 2px rules; days past are soft ink; the chosen day's cells are outlined in a 2px ink rule. A row per kind of Slot, its head the Slot's colour as a bar over its name at 700, then each cell the Portion's name in at most two lines at 0.875rem, a grid mark under it (a 0.625rem square of the Slot colour before "prep" or "thawed" in soft ink), and CHANGED where a Plan Proposal changes it. Under a 2px rule, a row per Target: its name at 700 over its bounds in soft ink, each day's figure at 700 in tabular numerals, the average closing the row.
+- **Legend:** under the grid in soft ink at 0.875rem, each hatch as a small ruled swatch before its meaning.
+- **Proposal band:** a pending Plan Proposal reversed into an ink band above the grid: its title at 1.25rem with a WAITING FOR YOU Stamp on ink, "Read the planner's note" as a white text button, the note clamped to two lines until read whole, then Approve, the band's one primary button reversed again to a white block with ink text (grid-hairline grey under the pointer), and Reject as a white text button. The focus ring on the band is white.
+- **Day panel:** the chosen day as a PanelSheet: its date as a Title on a 2px rule, then its Slots as rows led by Slot keys, its Prep Sessions, thaws and Target values; a value off its Target is hatched as in the grid.
+
 ## Do's and Don'ts
 
 ### Do:
@@ -326,6 +375,8 @@ A bar before what fills the Slot, with the Slot's name for a screen reader. A Sl
 - **Do** print a state as a Stamp, its word in the User's Language.
 - **Do** give each form one primary ink button. Every other action is underlined text.
 - **Do** write every colour as a token in the `:root` block of `app.css`.
+- **Do** give a table too wide for the column a ruled box of its own that scrolls sideways, its label column sticky.
+- **Do** reverse a primary button to a white block when it sits on an ink band.
 
 ### Don't:
 - **Don't** use orange for a button, a link, a selection or a heading.

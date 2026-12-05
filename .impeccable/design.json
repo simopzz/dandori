@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-04T17:29:42+00:00",
+  "generatedAt": "2026-12-04T18:00:00+00:00",
   "title": "Design System: Dandori",
   "extensions": {
     "colorMeta": {
@@ -480,8 +480,8 @@
       "name": "Stamps",
       "kind": "chip",
       "refersTo": "stamp",
-      "description": "State printed as a word in a 2px square: dashed for not yet sure, reversed in ink for success, red for VOID alone.",
-      "html": "<span class=\"ds-stamp ds-dashed\">Assumed</span> <span class=\"ds-stamp\">Changed</span> <span class=\"ds-stamp ds-dashed\">Tentative</span> <span class=\"ds-stamp ds-sent\">Sent back</span> <span class=\"ds-stamp ds-ok\">Succeeded</span> <span class=\"ds-stamp ds-void\">Void</span>",
+      "description": "State printed as a word in a 2px square: plain in ink for a fact, dashed for not yet sure, reversed in ink for success, red for VOID alone.",
+      "html": "<span class=\"ds-stamp\">Waiting for you</span> <span class=\"ds-stamp ds-dashed\">Assumed</span> <span class=\"ds-stamp\">Changed</span> <span class=\"ds-stamp ds-dashed\">Tentative</span> <span class=\"ds-stamp ds-sent\">Sent back</span> <span class=\"ds-stamp ds-ok\">Succeeded</span> <span class=\"ds-stamp ds-void\">Void</span>",
       "css": ".ds-stamp{display:inline-block;padding:.125rem .375rem;border:2px solid var(--color-text,#111);background:var(--color-surface,#fff);color:var(--color-text,#111);font-family: var(--font-body);font-weight:800;font-size:.75rem;line-height:1.25;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}.ds-dashed{border-style:dashed;border-color:var(--color-text-soft,#595959);color:var(--color-text-soft,#595959)}.ds-sent{border-style:double;border-width:4px;padding-block:0}.ds-ok{background:var(--color-fill,#111);border-color:var(--color-fill,#111);color:var(--color-on-fill,#fff)}.ds-void{background:var(--color-void,#c03);border-color:var(--color-void,#c03);color:var(--color-on-fill,#fff)}"
     },
     {
@@ -523,6 +523,22 @@
       "description": "Done as asked: an ink block at the top of the screen, its time a white inner line.",
       "html": "<div class=\"ds-notice\" role=\"status\"><span>Moved 300 g of rice to the freezer.</span><button>Close</button></div>",
       "css": ".ds-notice{display:flex;align-items:center;gap:.5rem;max-width:24rem;padding:.25rem .25rem .25rem 1rem;font-family: var(--font-body);font-size:.875rem;font-weight:600;background:var(--color-fill,#111);color:var(--color-on-fill,#fff);box-shadow:inset 0 0 0 3px var(--color-fill,#111),inset 0 0 0 5px var(--color-on-fill,#fff)}.ds-notice span{flex:1;padding:.25rem 0}.ds-notice button{font:inherit;background:none;border:0;color:inherit;text-decoration:underline;min-height:2.75rem;padding:0 .5rem;cursor:pointer}.ds-notice button:focus-visible{outline:3px solid var(--color-on-fill,#fff);outline-offset:2px}"
+    },
+    {
+      "name": "Plan Grid",
+      "kind": "custom",
+      "refersTo": "plan-grid-cell",
+      "description": "The Cycle as one ink-ruled table in a sideways-scrolling box: sticky Slot column, today reversed between heavier rules, the chosen day outlined, marks as coloured squares, misses hatched at 135 degrees and repeats at 45.",
+      "html": "<div class=\"ds-grid-box\"><table class=\"ds-grid\"><thead><tr><th class=\"ds-corner\"></th><th class=\"ds-day ds-today\">Tue<br><span>10</span></th><th class=\"ds-day ds-chosen\">Wed<br><span>11</span></th></tr></thead><tbody><tr><th class=\"ds-corner\"><span class=\"ds-key\" style=\"background:#3a4bff\"></span>Dinner</th><td class=\"ds-cell ds-repeat\"><span class=\"ds-name\">Chicken rice bowl</span><span class=\"ds-mark\" style=\"--c:#7fd4ff\">thawed</span></td><td class=\"ds-cell ds-chosen\"><span class=\"ds-name\">Turkey chilli</span><span class=\"ds-mark\" style=\"--c:#111\">prep</span></td></tr><tr><th class=\"ds-corner\">Calories, kcal<span class=\"ds-bounds\">2024-2376</span></th><td class=\"ds-cell ds-miss\"><b class=\"ds-name\">2835 <svg viewBox=\"0 0 20 20\" width=\"12\" height=\"12\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"square\"><path d=\"M4 13l6-6 6 6\"/></svg></b></td><td class=\"ds-cell ds-chosen\"><b class=\"ds-name\">2310</b></td></tr></tbody></table></div>",
+      "css": ".ds-grid-box{overflow-x:auto;border:2px solid #111;background:#fff;max-width:20rem}.ds-grid{border-collapse:collapse;table-layout:fixed;min-width:17.25rem;font-size:.875rem;line-height:1.3}.ds-grid th,.ds-grid td{border:1px solid #111;padding:.5rem .25rem;vertical-align:top;text-align:left;width:5.5rem}.ds-corner{position:sticky;left:0;background:#fff;width:6.25rem!important;font-weight:700;box-shadow:inset -2px 0 0 #111}.ds-key{display:block;height:.5rem;margin-bottom:.5rem}.ds-bounds{display:block;font-weight:400;color:#595959}.ds-day{font-weight:700}.ds-day span{font-weight:400}.ds-today{background:#111;color:#fff}.ds-chosen{outline:2px solid #111;outline-offset:-2px}.ds-cell{height:4.25rem}.ds-name{background:#fff;-webkit-box-decoration-break:clone;box-decoration-break:clone}.ds-mark{display:flex;align-items:center;gap:.25rem;width:fit-content;margin-top:.25rem;color:#595959;background:#fff}.ds-mark::before{content:'';width:.625rem;height:.625rem;background:var(--c)}.ds-miss{background-image:repeating-linear-gradient(135deg,#8c8c8c 0 1px,transparent 1px 6px)}.ds-repeat{background-image:repeating-linear-gradient(45deg,#8c8c8c 0 1px,transparent 1px 4px)}"
+    },
+    {
+      "name": "Proposal Band",
+      "kind": "card",
+      "refersTo": "proposal-band",
+      "description": "A pending Plan Proposal reversed into an ink band: a Stamp drawn white on ink, the note clamped to two lines, Approve reversed again to a white block.",
+      "html": "<section class=\"ds-band\"><h2>Plan Proposal <span class=\"ds-bstamp\">Waiting for you</span></h2><p class=\"ds-note\">Rotates chicken rice bowl, turkey chilli and bolognese, cooking every other day with one batch.</p><div class=\"ds-acts\"><button class=\"ds-approve\">Approve</button> <button class=\"ds-reject\">Reject with a note</button></div></section>",
+      "css": ".ds-band{display:grid;gap:.75rem;padding:.75rem 1.5rem;background:#111;color:#fff;max-width:28rem}.ds-band h2{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem;margin:0;font-size:1.25rem;font-weight:800}.ds-bstamp{border:2px solid #fff;padding:.125rem .375rem;font-size:.75rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase}.ds-note{margin:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.ds-acts{display:flex;gap:1.5rem;align-items:center}.ds-approve{background:#fff;color:#111;border:2px solid #fff;border-radius:0;height:2.75rem;padding:0 1.5rem;font:inherit;font-weight:600;cursor:pointer}.ds-approve:hover{background:#ececec;border-color:#ececec}.ds-approve:active{transform:translateY(1px)}.ds-approve:focus-visible,.ds-reject:focus-visible{outline:3px solid #fff;outline-offset:2px}.ds-reject{background:none;border:0;color:#fff;font:inherit;font-weight:600;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:.2em;height:2.75rem;cursor:pointer}.ds-reject:hover{text-decoration-thickness:3px}"
     }
   ],
   "narrative": {
@@ -554,7 +570,7 @@
       },
       {
         "name": "The Hatched Miss Rule",
-        "body": "A soft miss on a Target is a hatched cell (1px grey lines at 135°, 6px apart), never red. A Portion eaten back to back is hatched at 45°, 4px apart.",
+        "body": "A soft miss on a Target is a hatched cell (1px grey lines at 135°, 6px apart), never red: on the Plan, a day's value more than 25% off, or the average off at all, with a 0.75rem up or down arrow icon after the figure. A Portion eaten back to back is hatched at 45°, 4px apart. Words over a hatch keep a white ground of their own, and a legend under the grid shows each hatch as a swatch beside what it means.",
         "section": "colors"
       },
       {
@@ -569,7 +585,7 @@
       },
       {
         "name": "The Flat Ground Rule",
-        "body": "Rules, reversal and the veil carry all depth. A drop shadow never does. An open edit row lifts by being boxed in a 2px ink rule on white. A refused field thickens its red box with a 1px inset line. Overlays stack by z-order and the top layer, each a flat block with a 2px ink edge or an ink fill.",
+        "body": "Rules, reversal and the veil carry all depth. A drop shadow never does. An open edit row lifts by being boxed in a 2px ink rule on white. A refused field thickens its red box with a 1px inset line. Overlays stack by z-order and the top layer, each a flat block with a 2px ink edge or an ink fill. A sticky column draws its edge as a flat 2px inset ink line, because collapsed borders stay behind as it sticks; that line is a rule, not a shadow.",
         "section": "elevation"
       }
     ],
@@ -579,7 +595,9 @@
       "**Do** reverse the current thing (tab, chosen segment, primary button) into an ink block.",
       "**Do** print a state as a Stamp, its word in the User's Language.",
       "**Do** give each form one primary ink button. Every other action is underlined text.",
-      "**Do** write every colour as a token in the `:root` block of `app.css`."
+      "**Do** write every colour as a token in the `:root` block of `app.css`.",
+      "**Do** give a table too wide for the column a ruled box of its own that scrolls sideways, its label column sticky.",
+      "**Do** reverse a primary button to a white block when it sits on an ink band."
     ],
     "donts": [
       "**Don't** use orange for a button, a link, a selection or a heading.",

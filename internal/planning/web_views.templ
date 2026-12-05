@@ -38,8 +38,9 @@ func window(ctx context.Context, d domain.Delivery) string {
 
 // cycleView is what the Cycle page shows: the Cycle, nil when there's none, upcoming or
 // current, how planning it stands, why its latest planning Run failed, if it did, why a
-// decision or planning was refused, if one was, the Planning Note typed with it, and the
-// Cycles it links, if any, as it stands when the page is shown.
+// decision or planning was refused, if one was, the Planning Note typed with it, the
+// Cycles it links, if any, and the day asked for in its day panel, if one was, as it
+// stands when the page is shown.
 type cycleView struct {
 	Cycle    *domain.Cycle
 	Planning CyclePlanning
@@ -47,6 +48,8 @@ type cycleView struct {
 	Refusal  error
 	Note     string
 	Links    *cycleLinks
+	Day      time.Time
+	DayAsked bool
 	now      time.Time
 }
 
@@ -110,23 +113,23 @@ templ switchCycles(shown int64, l cycleLinks) {
 	</div>
 }
 
-// planningTag is how planning stands as a Tag after a Cycle's dates: a Plan Proposal
+// planningTag is how planning stands as a Stamp after a Cycle's dates: a Plan Proposal
 // waiting, being planned, or its last planning Run failed; nothing otherwise.
 templ planningTag(p CyclePlanning) {
 	switch p.PlanningStatus() {
 		case ProposalWaiting:
 			{ " " }
-			@web.Tag(false, "") {
+			@web.Stamp(web.StampPlain) {
 				{ web.T(ctx, msgProposalWaitingTag) }
 			}
 		case BeingPlanned:
 			{ " " }
-			@web.ToneTag(web.Going) {
+			@web.Stamp(web.StampTentative) {
 				{ web.T(ctx, msgBeingPlannedTag) }
 			}
 		case PlanningFailed:
 			{ " " }
-			@web.Tag(true, "") {
+			@web.Stamp(web.StampVoid) {
 				{ web.T(ctx, msgFailedTag) }
 			}
 	}
@@ -138,9 +141,9 @@ func dates(ctx context.Context, c domain.Cycle) string {
 }
 
 // cycleBody is the Cycle page without a Plan Proposal or a Plan: with a Cycle, its dates
-// and Delivery under the title, why planning failed, if it did, and its one step forward,
-// a filled button: plan it, see it being planned, or plan it again; dropping it, while it
-// can be, sits apart at the end. With none, a button to open one.
+// as the title and its Delivery under it, why planning failed, if it did, and its one
+// step forward, a filled button: plan it, see it being planned, or plan it again;
+// dropping it, while it can be, sits apart at the end. With none, a button to open one.
 templ cycleBody(now time.Time, v cycleView) {
 	if v.Cycle == nil {
 		@web.PageHeader("献立", web.T(ctx, msgCycle), now)
@@ -156,7 +159,7 @@ templ cycleBody(now time.Time, v cycleView) {
 		</div>
 	} else {
 		{{ c, p := *v.Cycle, v.Planning }}
-		@cycleHeader(now, v, nil)
+		@cycleHeader(now, v, nil, nil)
 		@decisionAlert(v.Refusal)
 		<div class="section">
 			if p.FailedRun != nil && p.GoingRunID == 0 && p.PendingProposal == nil && p.Plan == nil {
@@ -203,7 +206,7 @@ templ failedAlert(runID int64, failure string) {
 
 // beingPlanned says a Cycle is being planned by the Run `runID`, linking to its progress.
 templ beingPlanned(runID int64) {
-	@web.ToneTag(web.Going) {
+	@web.Stamp(web.StampTentative) {
 		{ web.T(ctx, msgBeingPlannedTag) }
 	}
 	@web.TextLink(templ.Attributes{"href": fmt.Sprintf("/runs/%d", runID)}) {
@@ -537,21 +540,6 @@ templ bounds(t domain.Targets, target domain.TargetKind) {
 			<span aria-hidden="true">≥</span>
 			<span class="sr-only">{ web.T(ctx, msgAtLeast) + " " }</span>
 			{ web.Number(ctx, float64(t.Aim(target))) }
-	}
-}
-
-// worthWeighing marks the children, a value, as a soft miss to weigh: a cream Tag with ▼
-// under its Target or ▲ over it, said in words to a screen reader.
-templ worthWeighing(under bool) {
-	@web.Tag(false, "") {
-		{ children... }
-		if under {
-			@web.Icon("under")
-			<span class="sr-only">{ web.T(ctx, msgUnderWord) }</span>
-		} else {
-			@web.Icon("over")
-			<span class="sr-only">{ web.T(ctx, msgOverWord) }</span>
-		}
 	}
 }
 

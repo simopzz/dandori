@@ -126,9 +126,9 @@ func TestPlanningACycleEndsInAPendingPlanProposal(t *testing.T) {
 	s.IsAt("/plan/cycles/1")
 	s.Sees("Plan Proposal")
 	s.Sees("Rice bowls for Friday, with yogurt and the lasagne.")
-	s.Sees("Days")
-	s.Sees("Upcoming Cycle")
-	s.Sees("Fri, Nov 6")
+	s.Sees("Breakfast yogurt Lunch Rice bowl")
+	s.Sees("Drop the Cycle")
+	s.Sees("Friday, November 6")
 	s.Sees("yogurt 90 kcal · 15 g protein Breakfast in the fridge")
 	s.Sees("Rice bowl 1.25× · 438 kcal · 9 g protein Lunch cooked")
 	s.Sees("lasagne 620 kcal · 32 g protein Snack already in the kitchen")
@@ -208,18 +208,21 @@ func plansFridayWithFreezerSplit(t *testing.T, s *apptest.Scenario) {
 	s.PlansCycle()
 }
 
-// The freezer splits a Plan names are shown under its Delivery's day, flagged while it is
-// folded, on the Plan Proposal and on the Plan once approved.
+// The freezer splits a Plan names are counted under its Delivery's day in the grid, and
+// listed in that day's panel, on the Plan Proposal and on the Plan once approved.
 func TestFreezerSplitsShowUnderTheDeliverysDay(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	plansFridayWithFreezerSplit(t, s)
 
-	s.Open("/plan")
-	s.Sees("Thursday, November 5 1 to the freezer at put-away To the freezer at put-away chicken breast 400 g Friday, November 6")
+	s.Open("/plan?day=2026-11-05")
+	s.Sees("Thu 5 Delivery Thursday, November 5 1 to the freezer Fri 6")
+	s.Sees("Thursday, November 5 To the freezer at put-away chicken breast 400 g")
 
 	s.Submits("approve")
 	s.SeesNotice("Plan approved.")
-	s.Sees("Thursday, November 5 1 to the freezer at put-away To the freezer at put-away chicken breast 400 g Friday, November 6")
+	s.Open("/plan?day=2026-11-05")
+	s.Sees("Thu 5 Delivery Thursday, November 5 1 to the freezer Fri 6")
+	s.Sees("Thursday, November 5 To the freezer at put-away chicken breast 400 g")
 }
 
 // A Count made on the Kitchen Check is what the planner is told the kitchen holds.
@@ -587,11 +590,8 @@ func TestBrowserPlansACycleThroughTheKitchenCheck(t *testing.T) {
 
 	b.Click(t, "Approve")
 	b.SeesNotice(t, "Plan approved.")
-	if err := b.Locator("summary", playwright.PageLocatorOptions{HasText: "Friday, November 6"}).Click(); err != nil {
-		t.Fatalf("open Friday: %v", err)
-	}
 	if err := playwright.NewPlaywrightAssertions().Locator(b.GetByText("90 kcal").First()).ToBeVisible(); err != nil {
-		t.Errorf("Friday opened doesn't show its breakfast: %v", err)
+		t.Errorf("Friday's panel doesn't show its breakfast: %v", err)
 	}
 	b.ShotPage(t, "plan")
 }
