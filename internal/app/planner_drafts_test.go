@@ -81,7 +81,7 @@ func TestAPlannersRecipeDraftShowsOnThePlanProposalOnly(t *testing.T) {
 	s.Sees("Drafted Recipe -1")
 
 	s.Open("/plan")
-	s.Sees("New Recipe: Miso salmon 2 new Ingredients")
+	s.Sees("New Recipe: Miso salmon · 2 new Ingredients")
 	s.Sees("Miso salmon 1× · 593 kcal · 37 g protein Dinner new Recipe")
 	s.Sees("Miso salmon new Recipe 1 at 1× 25 min · 15 active Ingredients salmon New 150 g miso New 15 g rice 75 g")
 	sheet := s.HTMXGet(t, apptest.SheetSource(t, s.Page().Body, "New Recipe: Miso salmon"))
@@ -331,5 +331,6 @@ func TestARecipeDraftsPortionEatenLaterSaysWhereItIsKept(t *testing.T) {
 
 	s.Open("/plan")
 	s.Sees("Miso salmon 1× · 593 kcal · 37 g protein Dinner new Recipe")
+	s.Open("/plan?day=2026-11-07")
 	s.Sees("Miso salmon 1× · 593 kcal · 37 g protein Dinner from Fri, Nov 6, in the fridge")
 }

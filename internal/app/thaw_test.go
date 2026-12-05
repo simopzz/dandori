@@ -80,3 +80,11 @@ func TestTheLastEveningThawsForTheUpcomingCycle(t *testing.T) {
 	s.Sees("Fridge lasagne × 1")
 	s.Sees("Freezer lasagne × 1")
 }
+
+// The Plan's day panel lists what its evening thaws for the next day: an Ingredient a
+// Prep Session needs out of the freezer, how much, and the Slot it is for, as Today does.
+func TestThePlanListsEachEveningsThaws(t *testing.T) {
+	s := kitchenWithFrozenRice(t)
+	s.Open("/plan?day=2026-11-05")
+	s.Sees("Thaw tonight rice 175 g for lunch tomorrow lasagne for snack tomorrow")
+}

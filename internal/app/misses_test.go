@@ -14,31 +14,34 @@ import (
 // protein, at least 4 g fibre and at least 8 g sugar, against 2024–2376 kcal, at least
 // 130 g protein and 30 g fibre, at most 50 g sugar.
 
-// A Plan submitted is stored with its soft misses. The Plan Proposal shows first the
-// average under heads naming each Target's unit and bounds, each miss marked under or
-// over and a floor written "4+", then the soft misses grouped by kind with that
-// information; then its days under the same heads: the seven days before it, those no
-// Plan covered as one range, and each planned day with its misses marked, what it cooks,
-// its Slots and the Prep Sessions it holds.
+// A Plan submitted is stored with its soft misses. The Plan Proposal shows its grid: each
+// Slot's Portion, one eaten back to back marked so and a Prep Session's Slot marked prep,
+// then each Target's row, under its unit and bounds, the day's value and the average,
+// each miss marked under or over and a floor written "4+"; its soft misses the grid
+// doesn't show under it; and the day open in its panel, with its Slots, the Prep Sessions
+// it holds and its values against the Targets.
 func TestAPlanProposalShowsItsSoftMissesAndItsDays(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	plansFriday(t, s, "Friday.")
 
 	s.Open("/plan")
-	s.Sees("Plan Proposal Friday. Average " + targetHeads +
-		" calories 1586 under protein 65 under fibre at least 4 + sugar at least 8 + A day is marked")
-	s.Sees("1 day more than 25% off Fri, Nov 6: calories under protein under " +
-		"Rice bowl eaten back to back, Fri, Nov 6 " +
-		"lasagne: 2 of 3 left unused, in the freezer Rice bowl: 1 made for after the Cycle, in the freezer Approve")
-	s.Sees("Days " + targetHeads + " 7 days before 7 with no Plan Fri, Oct 30 – Thu, Nov 5: no Plan " +
-		"Friday, November 6 calories 1586 under protein 65 under fibre at least 4 + sugar at least 8 + Rice bowl · 10 min active")
-	s.Sees("Slots yogurt 90 kcal · 15 g protein Breakfast in the fridge")
+	s.Sees("Plan Proposal Waiting for you Read the planner's note Friday.")
+	s.Sees("Breakfast yogurt Lunch Rice bowl eaten back to back prep Snack lasagne thawed Dinner Rice bowl eaten back to back")
+	s.Sees(fridayFit)
+	s.Sees("lasagne: 2 of 3 left unused, in the freezer Rice bowl: 1 made for after the Cycle, in the freezer")
+	s.Sees("Friday, November 6 Slots yogurt 90 kcal · 15 g protein Breakfast in the fridge")
 	s.Sees("Prep Sessions Rice bowl 3 at 1.25× 25 min · 10 active Ingredients rice 375 g")
+	s.Sees("Against your Targets Calories, kcal 2024–2376 1586 under Protein, g ≥ at least 130 65 under " +
+		"Fibre, g ≥ at least 30 at least 4 + Sugar, g ≤ at most 50 at least 8 +")
 }
 
-// targetHeads are the four Targets' heads under targets: each names its Target's unit,
-// then its bounds.
-const targetHeads = "Calories, kcal 2024–2376 Protein, g ≥ at least 130 Fibre, g ≥ at least 30 Sugar, g ≤ at most 50"
+// fridayFit are the rows of fridayDraftPlan's Targets in its grid, under targets: each
+// names its Target's unit and bounds, then gives Friday's value and the average, each
+// more than 25% off marked.
+const fridayFit = "Calories, kcal 2024–2376 calories 1586 under calories 1586 under " +
+	"Protein, g ≥ at least 130 protein 65 under protein 65 under " +
+	"Fibre, g ≥ at least 30 fibre at least 4 + fibre at least 4 + " +
+	"Sugar, g ≤ at most 50 sugar at least 8 + sugar at least 8 +"
 
 // Changing the Targets once a Plan Proposal is made leaves what it shows unchanged: it
 // keeps the Targets it aimed at.
@@ -49,12 +52,11 @@ func TestChangingTheTargetsLeavesAPlanProposalUnchanged(t *testing.T) {
 	s.SavesTargets(apptest.TargetsFormValues{Kcal: "1500", Protein: "60", Fibre: "3", Sugar: "100", Tolerance: "10"})
 
 	s.Open("/plan")
-	s.Sees("Average " + targetHeads + " calories 1586 under protein 65 under")
-	s.Sees("Days " + targetHeads)
+	s.Sees(fridayFit)
 }
 
-// The seven days before a Plan Proposal show what an approved Plan put in them, and the
-// planner is told them.
+// The planner is told the seven days before a Plan Proposal, with what an approved Plan
+// put in them.
 func TestTheSevenDaysBeforeAPlanProposalShowTheApprovedPlan(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	plansFriday(t, s, "Friday.")
@@ -81,8 +83,7 @@ func TestTheSevenDaysBeforeAPlanProposalShowTheApprovedPlan(t *testing.T) {
 	}
 
 	s.OpensUpcomingCycle()
-	s.Sees("7 days before 1 on the current Plan, 6 with no Plan Sat, Oct 31 – Thu, Nov 5: no Plan " +
-		"Fri, Nov 6 calories 1586 protein 65 fibre at least 4 + sugar at least 8 + Saturday, November 7 calories 360")
+	s.Sees("Saturday, November 7 Slots yogurt")
 }
 
 // A day a little under a Target is no soft miss, so its row leaves it unmarked; the
@@ -94,9 +95,8 @@ func TestADayALittleUnderATargetIsUnmarked(t *testing.T) {
 	plansFriday(t, s, "Friday.")
 
 	s.Open("/plan")
-	s.Sees("calories 1586 protein 65 under fibre at least 4 + sugar at least 8 + A day is marked")
-	s.DoesNotSee("more than 25% off Fri")
-	s.Sees("Friday, November 6 calories 1586 protein 65 fibre at least 4 + sugar at least 8 +")
+	s.Sees("Calories, kcal 1520–1680 calories 1586 calories 1586 Protein, g ≥ at least 70 protein 65 protein 65 under")
+	s.Sees("Against your Targets Calories, kcal 1520–1680 1586 Protein, g ≥ at least 70 65 Fibre")
 }
 
 // halvesTheRiceBowl edits the Rice bowl to make 4 Portions of its 200 g of rice, not 2:
@@ -119,9 +119,8 @@ func TestAPendingPlanProposalKeepsItsVerdictWhenARecipeIsEdited(t *testing.T) {
 	halvesTheRiceBowl(s)
 
 	s.Open("/plan")
-	s.Sees("Average " + targetHeads + " calories 1586 under protein 65 under")
-	s.Sees("1 day more than 25% off Fri, Nov 6: calories under protein under")
-	s.Sees("Friday, November 6 calories 1586 under protein 65 under")
+	s.Sees(fridayFit)
+	s.Sees("Lunch Rice bowl eaten back to back prep")
 }
 
 // An approved Plan's days follow an edit to a Recipe it has yet to prepare: editing a
@@ -134,7 +133,7 @@ func TestAnApprovedPlansDaysFollowAnEditedRecipe(t *testing.T) {
 	halvesTheRiceBowl(s)
 
 	s.Open("/plan")
-	s.Sees("Friday, November 6 calories 1148 under protein 55 under")
+	s.Sees("Calories, kcal 2024–2376 calories 1148 under calories 1148 under Protein, g ≥ at least 130 protein 55 under")
 }
 
 // A Plan whose first day another approved Plan fills from breakfast, it from lunch on,
@@ -162,10 +161,12 @@ func TestAPartlyPlannedFirstDayReadsTheSamePendingAndApproved(t *testing.T) {
 	s.PlansCycle()
 	s.Sees("Planning a Cycle Succeeded")
 
-	friday := "Friday, November 6 · lunch→ calories 360 protein 60"
+	friday := "Friday, November 6, from lunch Slots yogurt"
 	s.OpensUpcomingCycle()
 	s.Sees(friday)
+	s.Sees("Against your Targets Calories, kcal 2024–2376 360 Protein, g ≥ at least 130 60 Fibre")
 	s.Submits("approve")
 	s.SeesNotice("Plan approved.")
 	s.Sees(friday)
+	s.Sees("Against your Targets Calories, kcal 2024–2376 360 Protein, g ≥ at least 130 60 Fibre")
 }

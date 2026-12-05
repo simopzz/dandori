@@ -22,13 +22,13 @@ func TestApprovingAPlanProposalShowsThePlanByDay(t *testing.T) {
 	s.Submits("approve")
 	s.IsAt("/plan/cycles/1")
 	s.SeesNotice("Plan approved.")
-	s.Sees("Cycle · Thu, Nov 5 – Fri, Nov 6 Delivery Thu, Nov 5, 6:00 pm to 8:00 pm Tentative")
-	s.Sees("Plan Average " + targetHeads + " calories 1586 under protein 65 under")
-	s.Sees("Days " + targetHeads + " Friday, November 6 calories 1586 under protein 65 under")
-	s.Sees("Slots yogurt 90 kcal · 15 g protein Breakfast in the fridge")
+	s.Sees("Cycle · Thu, Nov 5 – Fri, Nov 6 Tentative Delivery Thu, Nov 5, 6:00 pm to 8:00 pm")
+	s.Sees("Fri 6 Friday, November 6 Average Breakfast yogurt Lunch Rice bowl")
+	s.Sees("Calories, kcal 2024–2376 calories 1586 under calories 1586 under")
+	s.Sees("Friday, November 6 Slots yogurt 90 kcal · 15 g protein Breakfast in the fridge")
 	s.Sees("Rice bowl 1.25× · 438 kcal · 9 g protein Lunch cooked")
 	s.Sees("Rice bowl 3 at 1.25× 25 min · 10 active")
-	s.Sees("Upcoming Cycle Ask for changes")
+	s.Sees("Grocery List Ask for changes")
 	s.Sees("Ask for changes Drop the Cycle")
 	s.DoesNotSeeSection("Plan Proposal")
 	s.DoesNotSee("Rice bowls for Friday.")
@@ -82,7 +82,7 @@ func TestApprovalIsRefusedOnceTheFirstSlotHasPassed(t *testing.T) {
 	s.Sees("This Plan Proposal starts at a Slot that has passed, so it can't be approved. Reject it with a Planning Note to have it planned again, or reject it and plan the Cycle again.")
 	s.Sees("Plan Proposal")
 	s.Sees("Rice bowls for Friday.")
-	s.Sees("Days")
+	s.Sees("Friday, November 6 Slots yogurt")
 	if !strings.Contains(s.Page().Body, `<details class="button-fold" open`) {
 		t.Error("the refused approval says to reject with a Planning Note, but Reject is closed")
 	}
@@ -170,7 +170,7 @@ func TestRejectShowsTheEarlierPlanningNotesNewestFirst(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	plansFriday(t, s, "Rice bowls for Friday.")
 	s.Open("/plan")
-	s.Sees("Reject With a note, Dandori plans again. Without one, it only rejects. Planning Note (optional)")
+	s.Sees("Reject with a note With a note, Dandori plans again. Without one, it only rejects. Planning Note (optional)")
 	s.DoesNotSee("Earlier Planning Notes")
 
 	scriptsPlanProposal(t, s, fridayDraftPlan, "Less rice on Friday.")
@@ -183,7 +183,7 @@ func TestRejectShowsTheEarlierPlanningNotesNewestFirst(t *testing.T) {
 
 	s.Open("/plan")
 	s.Sees("No lasagne on Friday.")
-	s.Sees("Reject Earlier Planning Notes No lasagne. Less rice, please. " +
+	s.Sees("Reject with a note Earlier Planning Notes No lasagne. Less rice, please. " +
 		"With a note, Dandori plans again. Without one, it only rejects. Planning Note (optional)")
 }
 

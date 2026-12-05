@@ -91,7 +91,10 @@ func NextSlotTimeByPortionID(ctx context.Context, q db.Querier, now time.Time) (
 // what it changes of that Plan: the Slots it fills with other food, and the indexes of
 // its Prep Sessions the Plan has none alike of; and before the Delivery, the indexes of
 // its freezer splits the Plan has none alike of, and whether it changes the Plan's
-// freezer splits at all.
+// freezer splits at all. Thaws are what its evenings take out of the freezer for the next
+// day, in the order they happen, an evening's Ingredients first: for a pending one,
+// worked out on the kitchen the forecast holds as the evening before its first day comes;
+// for the Plan, those recorded already or walked.
 type PlanProposalView struct {
 	domain.PlanProposal
 	UnslottedPortionByID       map[int64]domain.Portion
@@ -100,6 +103,7 @@ type PlanProposalView struct {
 	ChangedPrepSessionIndexes  []int
 	ChangedFreezerSplitIndexes []int
 	ChangesFreezerSplits       bool
+	Thaws                      []domain.Thaw
 }
 
 // CyclePlanning is how planning a Cycle stands: its pending Plan Proposal, its Plan (what
@@ -208,7 +212,66 @@ func (s *Service) PlanningOf(ctx context.Context, c domain.Cycle, now time.Time)
 		_, proposal.Verdict.Days = domain.PlanDays(before.SlotNutrition(named), planned, first, lastDay(planned, first.On))
 		p.Plan = proposal
 	}
-	return p, nil
+	return p, s.withThaws(ctx, c, &p, now)
+}
+
+// withThaws gives `p`, how planning the Cycle `c` stands at `now`, its pending Plan
+// Proposal's and its Plan's Thaws.
+func (s *Service) withThaws(ctx context.Context, c domain.Cycle, p *CyclePlanning, now time.Time) error {
+	t, err := s.timeline(ctx, now)
+	if err != nil {
+		return err
+	}
+	f := t.forecast()
+	if v := p.PendingProposal; v != nil {
+		// Before the evening its first day's food is thawed: another Plan's thaw then
+		// would leave it out of the freezer already.
+		stock, lots := f.AtSlot(domain.ThawSlot(v.FirstSlot.On))
+		v.Thaws = proposalThaws(*v, stock, lots)
+	}
+	if v := p.Plan; v != nil {
+		w := f.Through(domain.Slot{On: c.Ends, Kind: domain.Dinner}.At(t.kitchen.Times))
+		for day := c.Delivery.On; day.Before(c.Ends); day = day.AddDate(0, 0, 1) {
+			v.Thaws = append(v.Thaws, w.Thaws(day)...)
+		}
+	}
+	return nil
+}
+
+// proposalThaws are the Thaws of the Plan Proposal `v` on the kitchen holding `stock` and
+// `lots`: what its Prep Sessions need of the freezer (domain.Plan.Thaws), then each
+// Portion eaten out of the freezer, in the order of its Slot: a frozen Portion the
+// kitchen holds, or one a Prep Session freezes for a later day.
+func proposalThaws(v PlanProposalView, stock map[domain.StockKey]domain.Quantity, lots []domain.PortionLot) []domain.Thaw {
+	frozen := map[int64]bool{}
+	for _, lot := range lots {
+		for _, id := range lot.IDs {
+			frozen[id] = lot.Location == domain.Freezer
+		}
+	}
+	var portions []domain.Thaw
+	for _, kept := range v.Plan.UnslottedPortions {
+		if frozen[kept.PortionID] {
+			portions = append(portions, domain.PortionThaw(kept.Slot, v.UnslottedPortionByID[kept.PortionID]))
+		}
+	}
+	for _, ps := range v.Plan.PrepSessions {
+		for _, pp := range ps.Portions {
+			if pp.Location == domain.Freezer && pp.Slot != nil && pp.Slot.On.After(ps.Slot.On) {
+				portions = append(portions, domain.PortionThaw(*pp.Slot, domain.Portion{Name: ps.Name()}))
+			}
+		}
+	}
+	slices.SortStableFunc(portions, func(a, b domain.Thaw) int {
+		switch {
+		case a.Slot().Before(b.Slot()):
+			return -1
+		case b.Slot().Before(a.Slot()):
+			return 1
+		}
+		return 0
+	})
+	return append(v.Plan.Thaws(stock), portions...)
 }
 
 // RecipeDraft is the Recipe Draft `id` of the signed-in User's pending Plan Proposal, for
