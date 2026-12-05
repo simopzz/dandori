@@ -83,8 +83,8 @@ func TestAskingForChangesReplansFromTheFirstSlotNotYetPrepared(t *testing.T) {
 }
 
 // A Plan Proposal from asking for changes marks what it changes of the Plan: one line in
-// Section 01 with the days, each changed day's row, and in it each changed Slot and Prep
-// Session; the rest is unmarked.
+// its band with the days, each changed Slot in the grid, and in the day panel each
+// changed day, Slot and Prep Session; the rest is unmarked.
 func TestAPlanProposalMarksWhatItChangesOfThePlan(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesFriday(t, s)
@@ -98,21 +98,23 @@ func TestAPlanProposalMarksWhatItChangesOfThePlan(t *testing.T) {
 	lastPromptHolds(t, s, []string{"Plan every Slot from breakfast on Fri 6 Nov on.", "- breakfast on Fri 6 Nov: 150 g yogurt, set out at breakfast on Fri 6 Nov"})
 
 	s.Open("/plan")
-	s.Sees("Changes from the Plan: Fri, Nov 6 1 day more than 25% off")
+	s.Sees("changed Changes from the Plan: Fri, Nov 6")
+	s.Sees("Breakfast yogurt Lunch Rice bowl eaten back to back prep changed Snack lasagne thawed Dinner Rice bowl eaten back to back changed")
 	s.Sees("Friday, November 6 changed")
 	s.Sees("yogurt 90 kcal · 15 g protein Breakfast in the fridge")
 	s.Sees("Rice bowl changed 1× · 350 kcal · 7 g protein Lunch cooked")
 	s.Sees("lasagne 620 kcal · 32 g protein Snack already in the kitchen")
 	s.Sees("Rice bowl changed 1× · 350 kcal · 7 g protein Dinner cooked")
 	s.Sees("Rice bowl changed 3 at 1×")
-	if n := strings.Count(apptest.Text(s.Page().Body), "changed"); n != 4 {
-		t.Errorf("the Plan Proposal marks %d things changed, want Friday, its lunch, dinner and Rice bowl", n)
+	if n := strings.Count(apptest.Text(s.Page().Body), "changed"); n != 7 {
+		t.Errorf("the Plan Proposal marks %d things changed, want its days, Friday's lunch and dinner in the grid, and Friday, its lunch, dinner and Rice bowl in its panel", n)
 	}
 }
 
 // A Plan Proposal from asking for changes before the Delivery marks the freezer splits it
-// changes of the Plan: each it names at another quantity, and the Delivery's day. One
-// naming none, where the Plan has some, says nothing goes to the freezer.
+// changes of the Plan: the Delivery's day in its grid and its panel, and each split it
+// names at another quantity. One naming none, where the Plan has some, says nothing goes
+// to the freezer.
 func TestAPlanProposalMarksTheFreezerSplitsItChanges(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	plansFridayWithFreezerSplit(t, s)
@@ -126,19 +128,21 @@ func TestAPlanProposalMarksTheFreezerSplitsItChanges(t *testing.T) {
 	}, "Less chicken to freeze.")
 	s.AsksForChanges("Less chicken in the freezer.")
 	s.Settle()
-	s.Open("/plan")
-	s.Sees("Changes from the Plan: Thu, Nov 5")
-	s.Sees("Thursday, November 5 changed 1 to the freezer at put-away To the freezer at put-away chicken breast changed 300 g Friday, November 6")
-	if n := strings.Count(apptest.Text(s.Page().Body), "changed"); n != 2 {
-		t.Errorf("the Plan Proposal marks %d things changed, want Thursday and its chicken breast", n)
+	s.Open("/plan?day=2026-11-05")
+	s.Sees("changed Changes from the Plan: Thu, Nov 5")
+	s.Sees("Thu 5 Delivery Thursday, November 5 1 to the freezer changed")
+	s.Sees("Thursday, November 5 changed To the freezer at put-away chicken breast changed 300 g")
+	if n := strings.Count(apptest.Text(s.Page().Body), "changed"); n != 4 {
+		t.Errorf("the Plan Proposal marks %d things changed, want its days, Thursday in the grid, and Thursday and its chicken breast in its panel", n)
 	}
 
 	scriptsPlanProposal(t, s, fridayDraftPlan, "No chicken to freeze.")
 	s.RejectsPlanProposal("None in the freezer.")
 	s.Settle()
-	s.Open("/plan")
-	s.Sees("Changes from the Plan: Thu, Nov 5")
-	s.Sees("Thursday, November 5 changed To the freezer at put-away Nothing to the freezer Friday, November 6")
+	s.Open("/plan?day=2026-11-05")
+	s.Sees("changed Changes from the Plan: Thu, Nov 5")
+	s.Sees("Thu 5 Delivery Thursday, November 5 Nothing to the freezer changed")
+	s.Sees("Thursday, November 5 changed To the freezer at put-away Nothing to the freezer")
 }
 
 // Asking for changes with an empty Planning Note is refused on its field, the step left
@@ -185,7 +189,7 @@ func TestAskForChangesIsAbsentWhileAnythingIsPendingOrGoing(t *testing.T) {
 	s.DoesNotSee("Ask for changes")
 
 	s.Submits("approve")
-	s.Sees("Upcoming Cycle Ask for changes")
+	s.Sees("Grocery List Ask for changes")
 	s.Model.Script(fakellm.Hang())
 	s.AsksForChanges("Smaller bowls.")
 	s.Open("/plan")
@@ -211,7 +215,7 @@ func TestThePlanPageShowsAReplanGoingOrFailed(t *testing.T) {
 	s.Model.Script(fakellm.Hang())
 	s.AsksForChanges("Smaller bowls.")
 	s.Open("/plan")
-	s.Sees("Upcoming Cycle Being planned See progress Drop the Cycle")
+	s.Sees("Grocery List Being planned See progress Drop the Cycle")
 	if got := apptest.Link(t, s.Page().Body, "See progress"); got != "/runs/2" {
 		t.Errorf("See progress leads to %q, want /runs/2", got)
 	}
@@ -219,13 +223,13 @@ func TestThePlanPageShowsAReplanGoingOrFailed(t *testing.T) {
 	s.CancelsRun(apptest.Form(t, s.Page().Body, "cancel-run"))
 
 	s.Open("/plan")
-	s.Sees("Upcoming Cycle Ask for changes")
+	s.Sees("Grocery List Ask for changes")
 	s.Model.Script(fakellm.Reply("No smaller bowls."))
 	s.AsksForChanges("Smaller bowls.")
 	s.Settle()
 	s.Open("/plan")
-	s.Sees("Days")
-	s.Sees("Upcoming Cycle Planning failed: The model ended without a Plan Proposal. No smaller bowls.")
+	s.Sees("Friday, November 6 Slots")
+	s.Sees("Drop the Cycle Planning failed: The model ended without a Plan Proposal. No smaller bowls.")
 	if got := apptest.Link(t, s.Page().Body, "See its Trace"); got != "/runs/3" {
 		t.Errorf("the failed Run's Trace link leads to %q, want /runs/3", got)
 	}
@@ -265,10 +269,11 @@ func TestAReplanAfterTheDeliveryKeepsThePlansFreezerSplits(t *testing.T) {
 	s.Open(s.Page().Path)
 	s.Sees("Draft 1 breaks these hard rules: - split-after-put-away: 300 g chicken breast is split to the freezer, and the Delivery is already put away")
 
-	s.Open("/plan")
+	s.Open("/plan?day=2026-11-05")
 	s.DoesNotSee("Nothing to the freezer")
 	s.Submits("approve")
 	s.SeesNotice("Plan approved.")
+	s.Open("/plan?day=2026-11-05")
 	s.Sees("To the freezer at put-away chicken breast 400 g")
 }
 

@@ -35,7 +35,7 @@ func TestOpeningACycleShowsItUpcoming(t *testing.T) {
 	s.Sees("Kitchen Check")
 	s.Open("/plan")
 	s.Sees("Cycle · Thu, Nov 5 – Sun, Nov 15")
-	s.Sees("Delivery Thu, Nov 5, 6:00 pm to 8:00 pm Tentative the Delivery's date may still move")
+	s.Sees("Tentative Delivery Thu, Nov 5, 6:00 pm to 8:00 pm")
 	s.DoesNotSee("No Cycle is upcoming.")
 
 	s.Open("/plan")

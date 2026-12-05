@@ -133,6 +133,9 @@ func (h Handlers) cycle(w http.ResponseWriter, r *http.Request, status int, id i
 		return
 	}
 	v := cycleView{Cycle: cmp.Or(current, upcoming), Refusal: refusal, Note: r.PostFormValue("note"), now: now}
+	if day, err := time.ParseInLocation(time.DateOnly, r.URL.Query().Get("day"), now.Location()); err == nil {
+		v.Day, v.DayAsked = day, true
+	}
 	switch {
 	case id == 0:
 	case current != nil && current.ID == id:

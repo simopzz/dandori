@@ -174,7 +174,7 @@ func TestTodaySaysHowPlanningTheNextCycleStands(t *testing.T) {
 			s.Follows(link)
 			s.Sees("Cycle · Thu, Nov 5 – Fri, Nov 6")
 			if _, anchor, ok := strings.Cut(c.at, "#"); ok {
-				if got := apptest.ElementText(t, s.Page().Body, anchor); !strings.HasPrefix(got, "Plan Proposal Rice bowls for Friday.") {
+				if got := apptest.ElementText(t, s.Page().Body, anchor); !strings.HasPrefix(got, "Plan Proposal Waiting for you Read the planner's note Rice bowls for Friday.") {
 					t.Errorf("%q lands on %q, want the Plan Proposal's Section", link, got)
 				}
 			}

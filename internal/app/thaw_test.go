@@ -80,3 +80,71 @@ func TestTheLastEveningThawsForTheUpcomingCycle(t *testing.T) {
 	s.Sees("Fridge lasagne × 1")
 	s.Sees("Freezer lasagne × 1")
 }
+
+// The Plan's day panel lists what its evening thaws for the next day: an Ingredient a
+// Prep Session needs out of the freezer, how much, and the Slot it is for, as Today does.
+func TestThePlanListsEachEveningsThaws(t *testing.T) {
+	s := kitchenWithFrozenRice(t)
+	s.Open("/plan?day=2026-11-05")
+	s.Sees("Thaw tonight rice 175 g for lunch tomorrow lasagne for snack tomorrow")
+}
+
+// The current Cycle's last day lists what its evening thaws for the upcoming Cycle's
+// first: friday's Plan page shows Friday evening's thaw of the lasagne afterFriday's Plan
+// keeps for Saturday's lunch.
+func TestThePlansLastDayListsTheUpcomingCyclesThaws(t *testing.T) {
+	s := plannerWithKitchen(t, "ada@example.com")
+	approvesFriday(t, s)
+	s.At("Thu 20:00")
+	approvesPlanProposal(t, s, func(t *testing.T, req agent.Request) map[string]any {
+		return map[string]any{
+			"prep_sessions": yogurtSetOut(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-07", "2026-11-08"}, "2026-11-07 lunch"),
+			"kept":          []map[string]any{{"portion_id": idIn(t, req, `Portion (\d+): lasagne`), "on": "2026-11-07", "kind": "lunch"}},
+		}
+	}, func() { s.OpensCycle(afterFriday); s.PlansCycle() })
+
+	s.At("Fri 18:00")
+	s.Open("/plan?day=2026-11-06")
+	s.Sees("Thaw tonight lasagne for lunch tomorrow")
+}
+
+// plansFridayFreezingYogurt plans friday with dinner at 9 pm, after its Delivery: its
+// Grocery List buys 150 g of yogurt, sends 100 g of it to the freezer at put-away and
+// sets it out at Friday's breakfast, and it keeps a lasagne from the freezer for
+// Thursday's dinner, the Delivery's day.
+func plansFridayFreezingYogurt(t *testing.T, s *apptest.Scenario) {
+	t.Helper()
+	s.Open("/profile")
+	s.SavesSlotTimes(apptest.SlotTimesFormValues{Breakfast: "8:00", Lunch: "13:00", Snack: "17:00", Dinner: "21:00"})
+	scriptsPlanProposal(t, s, func(t *testing.T, req agent.Request) map[string]any {
+		d := fridayDraftPlan(t, req)
+		d["freezer_splits"] = []map[string]any{{"ingredient_id": idIn(t, req, `Ingredient (\d+): yogurt`), "quantity": 100}}
+		d["kept"] = append(d["kept"].([]map[string]any), map[string]any{"portion_id": idsIn(t, req, `Portion (\d+): lasagne`)[1], "on": "2026-11-05", "kind": "dinner"})
+		return d
+	}, "Rice bowls, and some yogurt frozen.")
+	s.OpensCycle(friday)
+	s.PlansCycle()
+}
+
+// A pending Plan Proposal lists the thaws of what its Delivery brings and splits to the
+// freezer: Thursday evening, after the Delivery, thaws the 100 g of yogurt the fridge
+// lacks for Friday's breakfast.
+func TestAPlanProposalThawsWhatItsDeliveryFreezes(t *testing.T) {
+	s := plannerWithKitchen(t, "ada@example.com")
+	plansFridayFreezingYogurt(t, s)
+	s.Open("/plan?day=2026-11-05")
+	s.Sees("Thaw tonight yogurt 100 g for breakfast tomorrow")
+}
+
+// A Portion eaten on the Delivery's day is thawed the evening before the Cycle's first
+// day, and its cell is marked thawed all the same, on the Plan Proposal and on the Plan.
+func TestTheDeliverysDayMarksAPortionThawedTheEveningBefore(t *testing.T) {
+	s := plannerWithKitchen(t, "ada@example.com")
+	plansFridayFreezingYogurt(t, s)
+	s.Open("/plan")
+	s.Sees("Dinner lasagne thawed Rice bowl")
+	s.Submits("approve")
+	s.SeesNotice("Plan approved.")
+	s.Open("/plan")
+	s.Sees("Dinner lasagne thawed Rice bowl")
+}

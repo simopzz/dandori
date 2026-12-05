@@ -104,6 +104,11 @@ func ShortDate(ctx context.Context, day time.Time) string {
 	return dayAndMonth(ctx, day, weekdayNames[day.Weekday()], monthNames[day.Month()-1], shortName)
 }
 
+// ShortWeekday is `day`'s weekday for a column's head with little room: "Mon", "Lun".
+func ShortWeekday(ctx context.Context, day time.Time) string {
+	return shortName(T(ctx, weekdayNames[day.Weekday()]))
+}
+
 // ShortDateInYear is ShortDate with `day`'s year: "Mon, Nov 2, 2026", "Lun 2 Nov 2026".
 func ShortDateInYear(ctx context.Context, day time.Time) string {
 	if LanguageOf(ctx) == domain.Italian {

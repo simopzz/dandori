@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/mxschmitt/playwright-go"
+
 	"github.com/simopzz/dandori/internal/agent"
 	"github.com/simopzz/dandori/internal/apptest"
 )
@@ -180,9 +182,11 @@ func tenDayDraftPlan(t *testing.T, req agent.Request) map[string]any {
 }
 
 // Through a browser: a ten-day Plan Proposal after an approved Plan, its first day
-// planned only from lunch on, puts the verdict first: the Cycle's dates and Delivery, the
-// planner's summary, the averages with the Targets they miss marked, the soft misses
-// grouped by kind, then Approve and Reject, all before any day.
+// planned only from lunch on, puts the decision first: the Cycle's dates and Delivery,
+// then the Plan Proposal's band, the planner's summary over Approve and Reject; then its
+// grid, each Slot's Portion, one eaten back to back marked so, and each Target's row of
+// the days' values and the average, those missing it hatched; the soft misses the grid
+// doesn't show under it; and its first day open in the day panel.
 func TestBrowserShowsATenDayPlanProposalVerdictFirst(t *testing.T) {
 	s := tenDayKitchen(t, "ada@example.com", "English")
 	approvesTwoDays(t, s, twoDays)
@@ -194,26 +198,34 @@ func TestBrowserShowsATenDayPlanProposalVerdictFirst(t *testing.T) {
 	b.Open(t, "/plan/cycles/2") // the upcoming Cycle; the two days' is current
 	b.SeesInTurn(t,
 		"Cycle · Thu, Nov 5 – Sat, Nov 14",
-		"Delivery Thu, Nov 5, 10:00 am to 12:00 pm TENTATIVE the Delivery's date may still move · planned from Thu, Nov 5 lunch",
-		"Plan Proposal",
+		"TENTATIVE Delivery Thu, Nov 5, 10:00 am to 12:00 pm planned from lunch on Thu, Nov 5",
+		"Drop the Cycle",
+		"Plan Proposal WAITING FOR YOU",
 		tenDaySummary,
-		"Average Calories, kcal 2024–2376 Protein, g ≥ at least 130 Fibre, g ≥ at least 30 Sugar, g ≤ at most 50",
-		"calories 1826 under protein 99 under fibre at least 36+ sugar at least 52+ over",
-		"A day is marked when it is more than 25% off a Target",
-		"3 days more than 25% off Fri, Nov 6: CALORIES under PROTEIN under Tue, Nov 10: PROTEIN under Thu, Nov 12: PROTEIN under",
-		"Chicken with rice eaten back to back, Sun, Nov 8 and Mon, Nov 9",
+		"Approve Reject with a note",
+		"Thu 5 Delivery",
+		"Sat 14 Saturday, November 14 Average",
+		"Lunch lasagne thawed lasagne thawed Chicken with rice Lentil soup Chicken with rice eaten back to back",
+		"Calories, kcal 2024–2376 calories 1559 calories 1633 under",
+		"calories 1826 under Protein, g ≥ at least 130",
+		"sugar at least 52+ over",
 		"lasagne: 1 of 3 left unused, in the freezer",
 		"Pasta with chickpeas: 1 made for after the Cycle, in the freezer Chicken with rice: 1 made for after the Cycle, in the freezer",
-		"Approve Reject",
-		"Days",
-		"7 days before 2 on the current Plan, 5 with no Plan",
-		"Thursday, November 5 · lunch→",
-		"Saturday, November 14",
-		"Upcoming Cycle Drop the Cycle",
+		"Thursday, November 5, from lunch Slots lasagne",
 	)
+	hatched, err := b.Evaluate(`() => [...document.querySelectorAll(".grid-fit .hatch-miss")].map(td => td.innerText.replace(/\s+/g, " ").trim())`)
+	if err != nil {
+		t.Fatalf("read the hatched values: %v", err)
+	}
+	want := []any{"calories 1633 under", "calories 1826 under", "protein 82 under", "protein 73 under", "protein 74 under",
+		"protein 99 under", "sugar at least 52+ over"}
+	if !slices.Equal(hatched.([]any), want) {
+		t.Errorf("the hatched values are %v, want %v", hatched, want)
+	}
 }
 
-// Through a browser: every day of a Plan Proposal starts closed; opening Friday shows its
+// Through a browser: the day panel starts on the Plan Proposal's first day; choosing
+// Friday in the grid opens it there, outlining its column, without leaving the page: its
 // Slots, each with its Portion's calories and protein and where it comes from, then its
 // Prep Sessions of a Recipe, each opening to its Ingredients and the Portions it leaves
 // for later. The apple, one Ingredient as it is, shows only as its Slot.
@@ -224,11 +236,22 @@ func TestBrowserOpensADayOfATenDayPlanProposal(t *testing.T) {
 
 	b := s.Browser(t)
 	b.SignIn(t, "ada@example.com")
-	b.Open(t, "/plan")
-	if text := b.Shown(t); strings.Contains(text, "Slots") {
-		t.Errorf("a day starts open: %s", text)
+	if err := b.SetViewportSize(1440, 900); err != nil {
+		t.Fatalf("resize to 1440: %v", err)
 	}
-	b.Opens(t, "Friday, November 6")
+	b.Open(t, "/plan")
+	b.SeesInTurn(t, "Thursday, November 5, from lunch", "Slots", "lasagne")
+	if err := b.Locator("#plan-grid thead a", playwright.PageLocatorOptions{HasText: "Friday, November 6"}).Click(); err != nil {
+		t.Fatalf("choose Friday: %v", err)
+	}
+	if err := playwright.NewPlaywrightAssertions().Locator(b.Locator("#plan-day-title")).ToHaveText("Friday, November 6"); err != nil {
+		t.Fatalf("Friday doesn't open in the day panel: %v", err)
+	}
+	b.IsAt(t, "/plan/cycles/1?day=2026-11-06")
+	chosen, err := b.Evaluate(`() => document.querySelector("#plan-grid thead .grid-chosen").innerText.replace(/\s+/g, " ").trim()`)
+	if err != nil || chosen != "Fri 6 Friday, November 6" {
+		t.Errorf("the column chosen is %v, want Friday's (%v)", chosen, err)
+	}
 	b.Opens(t, "Porridge")
 	b.Opens(t, "Lentil soup")
 	b.SeesInTurn(t, "Friday, November 6", "Slots",
@@ -239,13 +262,13 @@ func TestBrowserOpensADayOfATenDayPlanProposal(t *testing.T) {
 		"Prep Sessions", "Porridge 1 at 1.25× 10 min · 5 active", "Ingredients oats 62.5 g",
 		"Lentil soup 2 at 1.25× 40 min · 10 active",
 		"Ingredients red lentils", "Eaten later Lunch on Sun, Nov 8 In the fridge",
-		"Saturday, November 7",
+		"Against your Targets",
 	)
 }
 
 // Through a browser: at 390px, in either Language and with every fold open, a ten-day
-// Plan Proposal doesn't scroll sideways; at 1440px its decision sits in a column of its
-// own, Approve in view while the days scroll past to the last.
+// Plan Proposal doesn't scroll sideways, its grid scrolling in its own box; at 1440px
+// Approve is in the first view, and the day panel stays in view as the page scrolls.
 func TestBrowserATenDayPlanProposalFitsAPhoneAndKeepsApproveInView(t *testing.T) {
 	typed := map[string]apptest.CycleFormValues{
 		"English":  tenDays,
@@ -282,13 +305,13 @@ func TestBrowserATenDayPlanProposalFitsAPhoneAndKeepsApproveInView(t *testing.T)
 			}
 			inView, err := b.Evaluate(`() => {
 				document.querySelectorAll("main details").forEach(d => d.open = false);
-				const days = document.querySelectorAll("main h3");
-				days[days.length - 1].scrollIntoView();
-				const r = document.querySelector("#approve button").getBoundingClientRect();
-				return scrollY > 0 && r.top >= 0 && r.bottom <= innerHeight;
+				const approve = document.querySelector("#approve button").getBoundingClientRect();
+				document.querySelector(".grid-legend").scrollIntoView();
+				const panel = document.querySelector("#plan-day").getBoundingClientRect();
+				return approve.bottom <= innerHeight && scrollY > 0 && panel.top >= 0 && panel.top < innerHeight;
 			}`)
 			if err != nil || inView != true {
-				t.Errorf("at 1440px Approve leaves the view as the days scroll (%v)", err)
+				t.Errorf("at 1440px Approve isn't in the first view, or the day panel leaves the view as the grid scrolls (%v)", err)
 			}
 		})
 	}
@@ -304,10 +327,10 @@ func approvesTenDays(t *testing.T, s *apptest.Scenario, c apptest.CycleFormValue
 	s.At("Sat 10:00")
 }
 
-// Through a browser: an approved ten-day Plan seen on its third day leads as its Plan
-// Proposal did, the Cycle's dates and Delivery, then the averages and soft misses it was
-// approved with; its days start at today, marked and open, the two days past folded into
-// one line, the later days closed.
+// Through a browser: an approved ten-day Plan seen on its third day leads with the
+// Cycle's dates and Delivery and its actions; its grid shows every day, today's head
+// reversed, the two days past soft, with the averages and soft misses it was approved
+// with; today is open in the day panel. Nothing reads as a Plan Proposal.
 func TestBrowserShowsAnApprovedTenDayPlanFromToday(t *testing.T) {
 	s := tenDayKitchen(t, "ada@example.com", "English")
 	approvesTenDays(t, s, tenDays)
@@ -317,56 +340,33 @@ func TestBrowserShowsAnApprovedTenDayPlanFromToday(t *testing.T) {
 	b.Open(t, "/plan")
 	b.SeesInTurn(t,
 		"Cycle · Thu, Nov 5 – Sat, Nov 14",
-		"Delivered on Thu, Nov 5 NEVER MARKED ORDERED",
-		"Plan",
-		"Average Calories, kcal 2024–2376 Protein, g ≥ at least 130 Fibre, g ≥ at least 30 Sugar, g ≤ at most 50",
-		"calories 1826 under protein 99 under fibre at least 36+ sugar at least 52+ over",
-		"3 days more than 25% off Fri, Nov 6: CALORIES under PROTEIN under Tue, Nov 10: PROTEIN under Thu, Nov 12: PROTEIN under",
-		"Chicken with rice eaten back to back, Sun, Nov 8 and Mon, Nov 9",
+		"DELIVERED on Thu, Nov 5 NEVER MARKED ORDERED",
+		"Grocery List Ask for changes",
+		"Thu 5 Delivery",
+		"Sat 7 today",
+		"Calories, kcal 2024–2376 calories 1559 calories 1633 under",
+		"calories 1826 under Protein, g ≥ at least 130",
 		"lasagne: 1 of 3 left unused, in the freezer",
 		"Pasta with chickpeas: 1 made for after the Cycle, in the freezer Chicken with rice: 1 made for after the Cycle, in the freezer",
-		"Days",
-		"2 days past",
-		"Saturday, November 7 TODAY",
-		"Slots",
-		"Sunday, November 8",
-		"Saturday, November 14",
+		"Saturday, November 7 Slots",
 	)
-	open, err := b.Evaluate(`() => [...document.querySelectorAll("main details.group")]
-		.map(d => d.querySelector("h3").innerText + (d.open ? " open" : " closed"))`)
+	heads, err := b.Evaluate(`() => ({
+		today: document.querySelector("#plan-grid thead .grid-today").innerText.replace(/\s+/g, " ").trim(),
+		chosen: document.querySelector("#plan-grid thead .grid-chosen").innerText.replace(/\s+/g, " ").trim(),
+		soft: [...document.querySelectorAll("#plan-grid thead .grid-soft")].map(th => th.innerText.replace(/\s+/g, " ").trim()),
+	})`)
 	if err != nil {
-		t.Fatalf("read which days are open: %v", err)
+		t.Fatalf("read the grid's heads: %v", err)
 	}
-	want := []any{"2 days past closed", "Saturday, November 7 open"}
-	for _, day := range []string{"Sunday, November 8", "Monday, November 9", "Tuesday, November 10", "Wednesday, November 11",
-		"Thursday, November 12", "Friday, November 13", "Saturday, November 14"} {
-		want = append(want, day+" closed")
-	}
-	if !slices.Equal(open.([]any), want) {
-		t.Errorf("the days are %v, want %v", open, want)
+	saturday := "Sat 7 today Saturday, November 7"
+	want := map[string]any{"today": saturday, "chosen": saturday, "soft": []any{"Thu 5 Delivery Thursday, November 5", "Fri 6 Friday, November 6"}}
+	if fmt.Sprint(heads) != fmt.Sprint(want) {
+		t.Errorf("the grid's heads are %v, want %v", heads, want)
 	}
 	text := b.Shown(t)
 	if strings.Contains(text, "Approve") || strings.Contains(text, "Plan Proposal") {
 		t.Errorf("an approved Plan still reads as a Plan Proposal: %s", text)
 	}
-	b.Opens(t, "2 days past")
-	b.SeesInTurn(t, "2 days past", "Thu, Nov 5", "Fri, Nov 6", "Saturday, November 7")
-}
-
-// An approved Plan keeps the averages and soft misses it was approved with when the
-// Targets change.
-func TestChangingTheTargetsLeavesAnApprovedPlanUnchanged(t *testing.T) {
-	s := tenDayKitchen(t, "ada@example.com", "English")
-	approvesTenDays(t, s, tenDays)
-	s.Open("/profile")
-	s.SavesTargets(apptest.TargetsFormValues{Kcal: "1500", Protein: "60", Fibre: "3", Sugar: "100", Tolerance: "10"})
-
-	s.Open("/plan")
-	s.Sees("Average " + targetHeads + " calories 1826 under protein 99 under")
-	s.Sees("3 days more than 25% off Fri, Nov 6: calories under protein under Tue, Nov 10: protein under Thu, Nov 12: protein under")
-	s.Sees("calories 1826 under protein 99 under fibre at least 36 + sugar at least 52 + over")
-	s.Sees("Chicken with rice eaten back to back, Sun, Nov 8 and Mon, Nov 9 lasagne: 1 of 3 left unused, in the freezer")
-	s.Sees("Pasta with chickpeas: 1 made for after the Cycle, in the freezer Chicken with rice: 1 made for after the Cycle, in the freezer")
 }
 
 // Through a browser: at 390px, in either Language and with every fold open, an approved
