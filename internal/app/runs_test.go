@@ -306,7 +306,7 @@ func TestAPlanningRunOfADroppedCycleIsTitledByItsKind(t *testing.T) {
 		t.Errorf("the dropped Cycle's planning Run is not titled Planning a Cycle:\n%s", s.Page().Body)
 	}
 	s.Open("/runs")
-	s.Sees("Planning a Cycle Planning a Cycle Cancelled")
+	s.Sees("12:00 am Planning a Cycle Cancelled") // its kind not said again under its title
 }
 
 // The Runs page searches its Runs by Recipe or Cycle, as the User types, and by kind;

@@ -113,12 +113,18 @@ templ runList(now time.Time, shown []listedRun, kinds []KindPage, f runsFilter) 
 					<time class="run-line-when" datetime={ r.StartedAt.Format(time.RFC3339) }>{ web.DateTime(ctx, now, r.StartedAt.In(now.Location())) }</time>
 					<div class="run-line-what">
 						<a class="run-line-title" href={ templ.SafeURL(runURL(r.ID)) }>{ r.About.Title }</a>
-						<span class="run-line-meta">
-							<span>{ web.T(ctx, kindName(kinds, r.Kind)) }</span>
-							if len(r.About.Outputs) > 0 {
-								<span>{ web.Tf(ctx, msgMade, madeText(ctx, r.About.Outputs)) }</span>
-							}
-						</span>
+						{{ kind := web.T(ctx, kindName(kinds, r.Kind)) }}
+						if kind != r.About.Title || len(r.About.Outputs) > 0 {
+							<span class="run-line-meta">
+								// The kind, unless the title already is the kind's name.
+								if kind != r.About.Title {
+									<span>{ kind }</span>
+								}
+								if len(r.About.Outputs) > 0 {
+									<span>{ web.Tf(ctx, msgMade, madeText(ctx, r.About.Outputs)) }</span>
+								}
+							</span>
+						}
 					</div>
 					@statusStamp(r.Status)
 				</li>
@@ -279,9 +285,9 @@ templ runFacts(now time.Time, r Run, about Description) {
 			<dt>{ web.T(ctx, msgItMade) }</dt>
 			<dd>
 				if len(about.Outputs) == 0 && r.Status == Going {
-					{ web.T(ctx, msgNothingYet) }
+					<span class="run-facts-none">{ web.T(ctx, msgNothingYet) }</span>
 				} else if len(about.Outputs) == 0 {
-					{ web.T(ctx, msgNothing) }
+					<span class="run-facts-none">{ web.T(ctx, msgNothing) }</span>
 				}
 				for i, m := range about.Outputs {
 					if i > 0 && i == len(about.Outputs)-1 {
