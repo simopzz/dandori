@@ -10,17 +10,16 @@ import (
 )
 
 // A group's heading is its title alone, on a page and in a side sheet: the Recipe
-// Library, a Recipe, a Run and the Ingredients.
+// Library, a Recipe and the Ingredients.
 func TestAGroupsHeadingIsItsTitle(t *testing.T) {
 	s := kitchenWith(t, rice)
 	s.WritesRecipe(riceBowl())
 	recipe := s.Page().Path
 	s.Model.Script(fakellm.CallTool("submit_recipe", submittedLasagne()), fakellm.Reply("Done."))
 	s.PastesRecipe(pastedLasagne)
-	run := s.Page().Path
 
 	heading := regexp.MustCompile(`<h2 class="section-heading">([^<]*)</h2>`)
-	for path, want := range map[string]string{"/recipes": "Recipe Drafts to check", recipe: "Per Portion", run: "Trace", "/ingredients": "Your Ingredients"} {
+	for path, want := range map[string]string{"/recipes": "Recipe Drafts to check", recipe: "Per Portion", "/ingredients": "Your Ingredients"} {
 		s.Open(path)
 		if m := heading.FindStringSubmatch(s.Page().Body); m == nil || m[1] != want {
 			t.Errorf("%s's first group heading = %v, want %q alone", path, m, want)

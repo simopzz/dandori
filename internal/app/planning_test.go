@@ -118,7 +118,7 @@ func TestPlanningACycleEndsInAPendingPlanProposal(t *testing.T) {
 	s.Sees("Count rice")
 
 	s.PlansCycle()
-	s.Sees("Planning a Cycle Succeeded")
+	s.Sees("Status Succeeded")
 	s.Sees("check_plan")
 	s.Sees("Rice bowls for Friday, with yogurt and the lasagne.")
 
@@ -179,7 +179,7 @@ func plansFriday(t *testing.T, s *apptest.Scenario, summary string) {
 	scriptsPlanProposal(t, s, fridayDraftPlan, summary)
 	s.OpensCycle(friday)
 	s.PlansCycle()
-	s.Sees("Planning a Cycle Succeeded")
+	s.Sees("Status Succeeded")
 }
 
 // approvesPlanProposal scripts a planning Run into a Plan Proposal of what `draftPlan`
@@ -387,12 +387,14 @@ func TestThreeSubmitsBreakingHardRulesFailThePlanningRun(t *testing.T) {
 	)
 	s.OpensCycle(friday)
 	s.PlansCycle()
-	s.Sees("Planning a Cycle Failed")
+	s.Sees("Status Failed")
+	s.Sees("It made Nothing")
 	s.Sees("Draft 1 breaks these hard rules: - eaten-before-prepared: Rice bowl is eaten at lunch on Fri 6 Nov, before it is prepared at dinner on Fri 6 Nov")
 	s.Sees("draft 1 breaks these hard rules (submit 1 of 3): - eaten-before-prepared")
 	s.Sees("submit 2 of 3")
 	s.Sees("The planner submitted three Plans breaking hard rules: Draft 1: - eaten-before-prepared")
-	s.DoesNotSee("Plan Proposal")
+	s.Sees("Make draft Plan 1 the Plan Proposal.")
+	s.Sees("Breaks rules Draft Plan 1 breaks")
 
 	s.Open("/plan")
 	s.DoesNotSee("Plan Proposal")
@@ -400,13 +402,17 @@ func TestThreeSubmitsBreakingHardRulesFailThePlanningRun(t *testing.T) {
 }
 
 // A planning Run whose model ends without submitting a Plan fails, its last message as
-// the reason.
+// the reason: on the Run's page, the message just above the failure, which doesn't repeat
+// it; on the Plan page, both together.
 func TestAPlanningRunEndingWithoutAPlanProposalFailsWithTheModelsLastMessage(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	s.Model.Script(fakellm.Reply("The kitchen is empty; I can't plan this."))
 	s.OpensCycle(friday)
 	s.PlansCycle()
-	s.Sees("Planning a Cycle Failed")
+	s.Sees("Status Failed")
+	s.Sees("The model The kitchen is empty; I can't plan this. The model ended without a Plan Proposal. Failed Ended at")
+
+	s.Open("/plan")
 	s.Sees("The model ended without a Plan Proposal. The kitchen is empty; I can't plan this.")
 }
 
@@ -430,7 +436,7 @@ func TestCheckPlanReportsAPlanVerdictAndItsCallsRunOut(t *testing.T) {
 	s.Sees("Information, nothing to fix: 1 Portion made for after the Cycle: Rice bowl: 1, in the freezer")
 	s.Sees("Draft 2 keeps every hard rule. 0 of 2 check_plan calls left.")
 	s.Sees("the check_plan budget of 2 calls is spent: submit the best draft you have with submit_plan")
-	s.Sees("Planning a Cycle Succeeded")
+	s.Sees("Status Succeeded")
 }
 
 // A second planning Run is refused while one is going, and while a Plan Proposal is
@@ -459,7 +465,7 @@ func TestASecondPlanningRunIsRefusedWhileOneIsGoingOrAPlanProposalIsPending(t *t
 
 	s.Open(run)
 	s.CancelsRun(apptest.Form(t, s.Page().Body, "cancel-run"))
-	s.Sees("Planning a Cycle Cancelled")
+	s.Sees("Status Cancelled")
 	s.Open("/plan")
 	s.DoesNotSee("Plan Proposal")
 	s.DoesNotSee("Plan again")
@@ -613,7 +619,7 @@ func TestCancellingAPlanningRunAfterItsSubmitLeavesNoPlanProposal(t *testing.T) 
 	s.Open(run)
 	s.Sees("is stored as the Plan Proposal")
 	s.CancelsRun(apptest.Form(t, s.Page().Body, "cancel-run"))
-	s.Sees("Planning a Cycle Cancelled")
+	s.Sees("Status Cancelled")
 	s.Open("/plan")
 	s.DoesNotSee("Plan Proposal")
 	s.Sees("Plan the Cycle")
@@ -636,7 +642,7 @@ func TestDroppingACycleCancelsItsPlanningRun(t *testing.T) {
 	close(release)
 	s.Settle()
 	s.Open(run)
-	s.Sees("Planning a Cycle Cancelled")
+	s.Sees("Status Cancelled")
 	s.Sees("Its Cycle was dropped.")
 	s.Open("/plan")
 	s.Sees("No Cycle is upcoming.")

@@ -104,7 +104,7 @@ func TestAnEarlyDeliveryRejectsTheClosingCyclesPlanProposal(t *testing.T) {
 	s.Model.Script(fakellm.Hang())
 	s.Follows("Plan the Cycle")
 	s.StartsPlanning()
-	s.Sees("Planning a Cycle Going")
+	s.Sees("Status Going")
 }
 
 // A Delivery arriving before the current Cycle ends cancels the closing Cycle's planning
@@ -118,7 +118,7 @@ func TestAnEarlyDeliveryCancelsTheClosingCyclesPlanningRun(t *testing.T) {
 	run := s.Page().Path
 	s.At("Thu 20:00")
 	s.Open(run)
-	s.Sees("Planning a Cycle Going")
+	s.Sees("Status Going")
 
 	s.OpensCycle(saturday)
 	s.At("Fri 12:00")
@@ -128,7 +128,7 @@ func TestAnEarlyDeliveryCancelsTheClosingCyclesPlanningRun(t *testing.T) {
 		t.Errorf("the closing Cycle's planning Run is %s, want cancelled", status)
 	}
 	s.Open(run)
-	s.Sees("Planning a Cycle Cancelled")
+	s.Sees("Status Cancelled")
 	s.Sees("The Delivery of Fri, Nov 6, 10:00 am to 12:00 pm arrived and closed its Cycle.")
 }
 
@@ -182,7 +182,7 @@ func TestACycleWhoseDeliveryArrivesWithNoPlanBecomesCurrentAndCanBePlanned(t *te
 	s.Model.Script(fakellm.Hang())
 	s.Follows("Plan the Cycle")
 	s.StartsPlanning()
-	s.Sees("Planning a Cycle Going")
+	s.Sees("Status Going")
 	firstPromptHolds(t, s, "Plan every Slot from snack on Fri 6 Nov on.", "Today is Friday 6 November 2026.")
 }
 

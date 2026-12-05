@@ -6,15 +6,14 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/url"
+	"slices"
 	"strings"
 	"time"
 
 	"github.com/simopzz/dandori/internal/agent"
 	"github.com/simopzz/dandori/internal/web"
 )
-
-// resultLink is the link to what a Run left the User.
-type resultLink struct{ Text, Href string }
 
 // runURL is the page of the Run `id`.
 func runURL(id int64) string { return fmt.Sprintf("/runs/%d", id) }
@@ -27,58 +26,125 @@ func (r Run) lastSeq() int {
 	return r.Trace[len(r.Trace)-1].Seq
 }
 
-// runsPage lists the User's Runs, newest first, `kinds` naming each kind.
-templ runsPage(now time.Time, list []Run, kinds map[Kind]web.Message) {
+// runListID is the id of the list the Runs page's search swaps.
+const runListID = "run-list"
+
+// runsPage lists the User's Runs, `shown` as the filter `f` searched them, newest first:
+// a search by Recipe or Cycle, and a choice of `kinds`.
+templ runsPage(now time.Time, shown []listedRun, kinds []KindPage, f runsFilter) {
 	@web.Layout(web.Tf(ctx, msgRunTitle, web.T(ctx, msgRuns)), web.RunsTab) {
 		@web.PageHeader("実行", web.T(ctx, msgRuns), now)
-		<div class="section">
-			if len(list) == 0 {
-				@web.Empty() {
-					{ web.T(ctx, msgNoRuns) }
+		<div class="section run-search">
+			@web.ListSearch("run-search", "/runs", "/runs/list", runListID, web.T(ctx, msgSearch)) {
+				<input type="search" name="q" value={ f.Query } placeholder={ web.T(ctx, msgSearch) } autocomplete="off"/>
+				if f.Kind != "" {
+					<input type="hidden" name="kind" value={ string(f.Kind) }/>
 				}
-			} else {
-				@web.Rows() {
-					for _, r := range list {
-						@web.Row() {
-							<a class="row-title" href={ templ.SafeURL(runURL(r.ID)) }>{ cmp.Or(headline(r.AskedText), web.T(ctx, kinds[r.Kind])) }</a>
-							@statusTag(r.Status)
-							<span class="row-meta">
-								<span>{ web.T(ctx, kinds[r.Kind]) }</span>
-								<span>{ web.DateTime(ctx, now, r.StartedAt.In(now.Location())) }</span>
-							</span>
-						}
+			}
+			@web.SegmentedLinks(web.T(ctx, msgKinds)) {
+				@web.SegmentLink(f.Kind == "", templ.Attributes{"href": runsURL(f.Query, "")}) {
+					{ web.T(ctx, msgAllKinds) }
+				}
+				for _, k := range kinds {
+					@web.SegmentLink(f.Kind == k.Kind, templ.Attributes{"href": runsURL(f.Query, k.Kind)}) {
+						{ web.T(ctx, k.Name) }
 					}
 				}
 			}
 		</div>
+		<div id={ runListID }>
+			@runList(now, shown, kinds, f)
+		</div>
 	}
 }
 
-// statusTag is a Run's status as a Tag in a tone of its own: going navy, succeeded sage,
-// failed the accent, and the rest cream.
-templ statusTag(s Status) {
-	switch s {
-		case Going:
-			@web.ToneTag(web.Going) {
-				{ web.T(ctx, statusNames[s]) }
+// runsURL is the Runs page searched for `query`, showing Runs of `kind`, or of every kind
+// when it is "".
+func runsURL(query string, kind Kind) string {
+	v := url.Values{}
+	if query != "" {
+		v.Set("q", query)
+	}
+	if kind != "" {
+		v.Set("kind", string(kind))
+	}
+	if len(v) == 0 {
+		return "/runs"
+	}
+	return "/runs?" + v.Encode()
+}
+
+// runList is the Runs `shown` as the filter `f` found them, as board lines of fixed
+// columns: when it started, its title over what it made and its kind, then its status; or
+// why there are none.
+templ runList(now time.Time, shown []listedRun, kinds []KindPage, f runsFilter) {
+	if len(shown) == 0 {
+		@web.Empty() {
+			if f == (runsFilter{}) {
+				{ web.T(ctx, msgNoRuns) }
+			} else {
+				{ web.T(ctx, msgNoMatch) }
 			}
-		case Succeeded:
-			@web.ToneTag(web.Done) {
-				{ web.T(ctx, statusNames[s]) }
+		}
+	} else {
+		<ol class="run-lines">
+			for _, r := range shown {
+				<li class="run-line">
+					<time class="run-line-when" datetime={ r.StartedAt.Format(time.RFC3339) }>{ web.DateTime(ctx, now, r.StartedAt.In(now.Location())) }</time>
+					<div class="run-line-what">
+						<a class="run-line-title" href={ templ.SafeURL(runURL(r.ID)) }>{ r.About.Title }</a>
+						<span class="run-line-meta">
+							<span>{ web.T(ctx, kindName(kinds, r.Kind)) }</span>
+							if len(r.About.Made) > 0 {
+								<span>{ web.Tf(ctx, msgMade, madeText(ctx, r.About.Made)) }</span>
+							}
+						</span>
+					</div>
+					@statusStamp(r.Status)
+				</li>
 			}
-		default:
-			@web.Tag(s == Failed, "") {
-				{ web.T(ctx, statusNames[s]) }
-			}
+		</ol>
+	}
+}
+
+// kindName is the name of the kind of Run `k`, as `kinds` tell it.
+func kindName(kinds []KindPage, k Kind) web.Message {
+	for _, p := range kinds {
+		if p.Kind == k {
+			return p.Name
+		}
+	}
+	return web.Message{En: string(k), It: string(k)}
+}
+
+// madeText is what `made` counts, joined as a sentence: "a Plan Proposal and 3
+// Recipe Drafts".
+func madeText(ctx context.Context, made []Made) string {
+	parts := make([]string, len(made))
+	for i, m := range made {
+		parts[i] = m.Text
+	}
+	if len(parts) == 1 {
+		return parts[0]
+	}
+	return strings.Join(parts[:len(parts)-1], ", ") + " " + web.T(ctx, msgAnd) + " " + parts[len(parts)-1]
+}
+
+// statusStamp is a Run's status `s` as a Stamp: a failure in VOID red, a Run
+// going dashed.
+templ statusStamp(s Status) {
+	@web.Stamp(statusStamps[s]) {
+		{ web.T(ctx, statusNames[s]) }
 	}
 }
 
 // headlineRunes is how much of what a Run was asked names it on the Runs page.
 const headlineRunes = 60
 
-// headline names a Run on the Runs page by `line`, the first of what it was asked: cut to
-// headlineRunes, with an ellipsis where it was cut.
-func headline(line string) string {
+// headline names a Run by `asked`, the first line of what it was asked that isn't blank:
+// cut to headlineRunes, with an ellipsis where it was cut.
+func headline(asked string) string {
+	line, _, _ := strings.Cut(strings.TrimSpace(asked), "\n")
 	line = strings.TrimSpace(line)
 	if r := []rune(line); len(r) > headlineRunes {
 		return strings.TrimSpace(string(r[:headlineRunes])) + "…"
@@ -86,48 +152,38 @@ func headline(line string) string {
 	return line
 }
 
-// runPage is a Run and its Trace, with what the User gave it, folded under askedName, and
-// a link to what it left, if anything, or a form posting what it was asked to
-// `tryAgainURL`. While the Run goes, the page offers to cancel it and appends its Trace
-// Events as they stream in; once it ends, it fetches itself again into the body, which
-// goes on to what the Run left. Without JavaScript, a link opens it again further along.
-templ runPage(now time.Time, r Run, k KindPage, resultLink resultLink, tryAgainURL string, about templ.Component) {
-	{{ kind, askedName := web.T(ctx, k.Name), web.T(ctx, k.AskedLabel) }}
-	@web.Layout(web.Tf(ctx, msgRunTitle, kind), cmp.Or(k.Tab, web.RunsTab)) {
-		@web.PageHeader("実行", kind, now) {
-			<p class="lede">
-				@statusTag(r.Status)
-				{ " " + web.Tf(ctx, msgStarted, web.Time(ctx, r.StartedAt.In(now.Location()))) }
-				if tryAgainURL != "" {
-					{ " · " }
-					@web.TextButton(templ.Attributes{"type": "submit", "form": "try-again"}) {
-						{ web.T(ctx, msgTryAgain) }
-					}
-				}
-			</p>
-			if about != nil {
-				@about
+// runPage is a Run, `about` telling its title and what it made, `k` its kind. Under the
+// title, its facts in one ruled band: status, when it started, how long it took and what
+// it made, each linked; its Technical details folded under them; then its Trace as a
+// conversation between the model and Dandori, beside "In this Run". A failed Run offers
+// to post what it was asked to `tryAgainURL`, unless "", and `more` tells what else its
+// kind says of it. While the Run goes, the page offers to cancel it and appends what is
+// said as it streams in; once it ends, it fetches itself again into the body, which goes
+// on to what the Run left. Without JavaScript, a link opens it again further along.
+templ runPage(now time.Time, r Run, k KindPage, about Description, tryAgainURL string, more templ.Component) {
+	@web.Layout(web.Tf(ctx, msgRunTitle, about.Title), cmp.Or(k.Tab, web.RunsTab)) {
+		@web.PageHeader("実行", about.Title, now)
+		@runFacts(now, r, about)
+		<div class="run-actions">
+			@web.TextButtonFold(web.T(ctx, msgTechnical), false) {
+				@technicalDetails(now, r, k)
 			}
-			if resultLink.Href != "" {
-				<p class="lede">
-					@web.TextLink(templ.Attributes{"href": resultLink.Href}) {
-						{ resultLink.Text }
-					}
-				</p>
+			if more != nil {
+				@more
 			}
 			if tryAgainURL != "" {
-				// Its button sits in the line above: a form can't go inside a <p>.
 				<form novalidate id="try-again" method="post" action={ templ.SafeURL(tryAgainURL) }>
 					<input type="hidden" name="text" value={ r.AskedText }/>
+					@web.TextButton(templ.Attributes{"type": "submit"}) {
+						{ web.T(ctx, msgTryAgain) }
+					}
 				</form>
 			}
 			if r.Status == Going {
 				<noscript>
-					<p class="lede">
-						@web.TextLink(templ.Attributes{"href": runURL(r.ID)}) {
-							{ web.T(ctx, msgSeeFurther) }
-						}
-					</p>
+					@web.TextLink(templ.Attributes{"href": runURL(r.ID)}) {
+						{ web.T(ctx, msgSeeFurther) }
+					}
 				</noscript>
 				<form novalidate id="cancel-run" method="post" action={ templ.SafeURL(runURL(r.ID) + "/cancel") }>
 					@web.DestructiveButton(templ.Attributes{"type": "submit"}) {
@@ -135,123 +191,459 @@ templ runPage(now time.Time, r Run, k KindPage, resultLink resultLink, tryAgainU
 					}
 				</form>
 			}
-		}
-		if r.AskedText != "" && askedName != "" {
-			<div class="section">
-				@web.Fold(label(askedName), true) {
-					@web.Verbatim(r.AskedText)
-				}
-			</div>
-		}
-		@web.Section(web.T(ctx, msgTrace)) {
-			<div
-				if r.Status == Going {
-					hx-get={ runURL(r.ID) + "?ended" }
-					hx-trigger="end"
-					hx-target="body"
-				}
-			>
-				<ol
-					class="trace"
+		</div>
+		<div class={ "run-board", templ.KV("run-board-made", len(about.Made) > 0) }>
+			<section class="conversation" aria-labelledby="conversation">
+				<h2 class="sr-only" id="conversation">{ web.T(ctx, msgConversation) }</h2>
+				<p class="conversation-heads" aria-hidden="true">
+					<span>{ web.T(ctx, msgTheModel) }</span>
+					<span>{ web.T(ctx, msgDandori) }</span>
+				</p>
+				<div
 					if r.Status == Going {
-						hx-sse:connect={ fmt.Sprintf("%s/events?after=%d", runURL(r.ID), r.lastSeq()) }
-						hx-swap="beforeend"
-						hx-sse:close="end"
+						hx-get={ runURL(r.ID) + "?ended" }
+						hx-trigger="end"
+						hx-target="body"
 					}
 				>
-					for _, ev := range r.Trace {
-						@traceEvent(ev, now.Location(), k)
-					}
-				</ol>
-			</div>
-		}
+					<ol
+						class="conversation-lines"
+						if r.Status == Going {
+							role="log"
+							hx-sse:connect={ fmt.Sprintf("%s/events?after=%d", runURL(r.ID), r.lastSeq()) }
+							hx-swap="beforeend"
+							hx-sse:close="end"
+						}
+					>
+						for _, ev := range r.Trace {
+							@traceEvent(ev, now.Location(), k)
+						}
+					</ol>
+				</div>
+				if r.Status == Going {
+					<p class="conversation-live">
+						<span class="conversation-live-mark" aria-hidden="true"></span>
+						{ web.T(ctx, msgWorking) }
+					</p>
+				}
+			</section>
+			if len(about.Made) > 0 {
+				@inThisRun(about.Made)
+			}
+		</div>
 	}
 }
 
-// traceEvent is one Trace Event, a line of when and its fixed line in the User's
-// Language, folding its data: what the model was sent or what it or a tool said,
-// verbatim, under the model's or the tool's name.
-templ traceEvent(ev StoredTraceEvent, zone *time.Location, k KindPage) {
-	{{ d := traceEventDetail(ctx, ev.TraceEvent) }}
-	<li class={ "trace-event", "trace-" + string(ev.Kind) }>
-		@web.Fold(traceLine(ev, zone, k), d != "") {
-			if ev.Kind == agent.ModelSaid {
-				@web.Markdown(ev.Text)
-			} else {
-				@web.Verbatim(d)
-			}
+// runFacts is a Run's facts in one ruled band: its status, how long it took, so far while
+// it goes, and what it made, each linked unless gone; a thing that links to no page of
+// its own names its items, each linked unless gone.
+templ runFacts(now time.Time, r Run, about Description) {
+	<dl class="run-facts">
+		<div>
+			<dt>{ web.T(ctx, msgStatus) }</dt>
+			<dd>
+				@statusStamp(r.Status)
+			</dd>
+		</div>
+		<div>
+			<dt>{ web.T(ctx, msgTook) }</dt>
+			<dd>
+				if r.Status == Going {
+					{ web.Tf(ctx, msgSoFar, duration(ctx, now.Sub(r.StartedAt))) }
+				} else {
+					{ duration(ctx, r.endedAt(now).Sub(r.StartedAt)) }
+				}
+			</dd>
+		</div>
+		<div class="run-facts-made">
+			<dt>{ web.T(ctx, msgItMade) }</dt>
+			<dd>
+				if len(about.Made) == 0 && r.Status == Going {
+					{ web.T(ctx, msgNothingYet) }
+				} else if len(about.Made) == 0 {
+					{ web.T(ctx, msgNothing) }
+				}
+				for i, m := range about.Made {
+					if i > 0 && i == len(about.Made)-1 {
+						{ " " + web.T(ctx, msgAnd) + " " }
+					} else if i > 0 {
+						{ ", " }
+					}
+					if m.Href != "" {
+						<a href={ templ.SafeURL(m.Href) }>{ m.Text }</a>
+					} else {
+						{ madeLead(m) }
+						for j, it := range m.Items {
+							if j > 0 {
+								{ ", " }
+							}
+							if it.Href != "" {
+								<a href={ templ.SafeURL(it.Href) }>{ it.Name }</a>
+							} else {
+								{ it.Name }
+							}
+						}
+					}
+					if m.Word != (web.Message{}) {
+						{ " " }
+						@web.Stamp(m.Stamp) {
+							{ web.T(ctx, m.Word) }
+						}
+					}
+				}
+			</dd>
+		</div>
+	</dl>
+}
+
+// madeLead is `m`'s text as it leads its items: followed by a colon when it has any.
+func madeLead(m Made) string {
+	if len(m.Items) > 0 {
+		return m.Text + ": "
+	}
+	return m.Text
+}
+
+// endedAt is when `r` ended, as its Trace tells it, or `now` while it goes.
+func (r Run) endedAt(now time.Time) time.Time {
+	for _, ev := range slices.Backward(r.Trace) {
+		if ev.Kind == agent.RunEnded {
+			return ev.At
 		}
+	}
+	if r.Status == Going || len(r.Trace) == 0 {
+		return now
+	}
+	return r.Trace[len(r.Trace)-1].At
+}
+
+// duration is `d` as the User reads how long a Run took: seconds under a minute, then
+// minutes, then hours and minutes.
+func duration(ctx context.Context, d time.Duration) string {
+	switch {
+	case d < time.Minute:
+		return web.Tf(ctx, msgSeconds, int(max(d, 0).Seconds()))
+	case d < time.Hour:
+		return web.Tf(ctx, msgMinutes, int(d.Round(time.Minute).Minutes()))
+	}
+	return web.Tf(ctx, msgHours, int(d.Hours()), int(d.Minutes())%60)
+}
+
+// inThisRun is what a Run `made`, each kind of thing counted, stamped with what became of
+// it, and each thing named, linked while it is there: a kind whose things are named links
+// only them.
+templ inThisRun(made []Made) {
+	<aside class="run-panel" aria-labelledby="in-this-run">
+		<h2 id="in-this-run">{ web.T(ctx, msgInThisRun) }</h2>
+		<ul class="run-panel-made">
+			for _, m := range made {
+				<li>
+					<p class="run-panel-what">
+						if m.Href != "" && len(m.Items) == 0 {
+							<a href={ templ.SafeURL(m.Href) }>{ web.Capitalised(m.Text) }</a>
+						} else {
+							{ web.Capitalised(m.Text) }
+						}
+						if m.Word != (web.Message{}) {
+							{ " " }
+							@web.Stamp(m.Stamp) {
+								{ web.T(ctx, m.Word) }
+							}
+						}
+					</p>
+					if len(m.Items) > 0 {
+						<ul class="run-panel-items">
+							for _, it := range m.Items {
+								<li>
+									if it.Href != "" {
+										<a href={ templ.SafeURL(it.Href) }>{ it.Name }</a>
+									} else {
+										{ it.Name }
+									}
+								</li>
+							}
+						</ul>
+					}
+				</li>
+			}
+		</ul>
+	</aside>
+}
+
+// technical is what a Run's Technical details tell, summed over its Trace.
+type technical struct {
+	Model   string
+	Turns   int
+	Usage   agent.Usage
+	Calls   []toolCount
+	Retries int
+}
+
+// toolCount is how many times the model called Tool, and Answers how many times Dandori
+// answered it with each word, in the Language of the page, in the order first given.
+type toolCount struct {
+	Tool    string
+	Count   int
+	Answers []answerCount
+}
+
+// answerCount is how many of a tool's answers were stamped Word.
+type answerCount struct {
+	Word  string
+	Count int
+}
+
+// answersText is `as` as one phrase: "1 Breaks rules, 1 Checked".
+func answersText(as []answerCount) string {
+	parts := make([]string, len(as))
+	for i, a := range as {
+		parts[i] = fmt.Sprintf("%d %s", a.Count, a.Word)
+	}
+	return strings.Join(parts, ", ")
+}
+
+// technicalOf sums `trace`, of a Run of the kind `k`, into its technical details, the
+// answers of the tools `k` has lines for counted by their word in the Language of `ctx`.
+func technicalOf(ctx context.Context, trace []StoredTraceEvent, k KindPage) technical {
+	var t technical
+	for _, ev := range trace {
+		switch ev.Kind {
+		case agent.RunStarted:
+			t.Model = ev.Model
+		case agent.ModelAsked:
+			t.Turns = max(t.Turns, ev.Turn)
+		case agent.TokensUsed:
+			if u := ev.Usage; u != nil {
+				t.Usage.Input += u.Input
+				t.Usage.Output += u.Output
+				t.Usage.Thinking += u.Thinking
+				t.Usage.CacheRead += u.CacheRead
+				t.Usage.CacheWrite += u.CacheWrite
+			}
+		case agent.ToolCalled:
+			if i := slices.IndexFunc(t.Calls, func(c toolCount) bool { return c.Tool == ev.Tool }); i >= 0 {
+				t.Calls[i].Count++
+			} else {
+				t.Calls = append(t.Calls, toolCount{Tool: ev.Tool, Count: 1})
+			}
+		case agent.ToolAnswered, agent.ToolFailed:
+			lines, ok := k.Tools[ev.Tool]
+			i := slices.IndexFunc(t.Calls, func(c toolCount) bool { return c.Tool == ev.Tool })
+			if !ok || lines.Answers == nil || i < 0 {
+				continue
+			}
+			word := web.T(ctx, lines.Answers(ev.Text, ev.Kind == agent.ToolFailed).Word)
+			c := &t.Calls[i]
+			if j := slices.IndexFunc(c.Answers, func(a answerCount) bool { return a.Word == word }); j >= 0 {
+				c.Answers[j].Count++
+			} else {
+				c.Answers = append(c.Answers, answerCount{word, 1})
+			}
+		case agent.ModelRetrying:
+			t.Retries++
+		}
+	}
+	return t
+}
+
+// technicalDetails is what `r`, of the kind `k`, tells beyond the conversation: when it
+// started, the model, its turns, the tokens they used, the tools it called, with what
+// Dandori answered each, and how many times it was asked again.
+templ technicalDetails(now time.Time, r Run, k KindPage) {
+	{{ t := technicalOf(ctx, r.Trace, k) }}
+	<dl class="run-technical">
+		<dt>{ web.T(ctx, msgStartedAt) }</dt>
+		<dd>{ web.DateTime(ctx, now, r.StartedAt.In(now.Location())) }</dd>
+		if t.Model != "" {
+			<dt>{ web.T(ctx, msgModel) }</dt>
+			<dd><code>{ t.Model }</code></dd>
+		}
+		<dt>{ web.T(ctx, msgModelTurns) }</dt>
+		<dd>{ fmt.Sprint(t.Turns) }</dd>
+		<dt>{ web.T(ctx, msgTokenUse) }</dt>
+		<dd>{ web.Tf(ctx, msgTokens, t.Usage.Input, t.Usage.Output, t.Usage.Thinking, t.Usage.CacheRead, t.Usage.CacheWrite) }</dd>
+		<dt>{ web.T(ctx, msgToolCalls) }</dt>
+		<dd>
+			if len(t.Calls) == 0 {
+				{ web.T(ctx, msgNoToolCalls) }
+			}
+			for i, c := range t.Calls {
+				if i > 0 {
+					{ ", " }
+				}
+				<code>{ c.Tool }</code>
+				{ fmt.Sprintf(" × %d", c.Count) }
+				if len(c.Answers) > 0 {
+					{ " (" + answersText(c.Answers) + ")" }
+				}
+			}
+		</dd>
+		<dt>{ web.T(ctx, msgRetries) }</dt>
+		<dd>{ fmt.Sprint(t.Retries) }</dd>
+	</dl>
+}
+
+// traceEvent is one Trace Event in a Run's conversation, `k` its kind: Dandori's opening,
+// what the model says or asks of a tool, Dandori's answer, or a line of the Run's own,
+// across both sides: a retry, why it failed, its end, stamped with its status. The rest,
+// the start and each turn's tokens, are in the Technical details, and show nothing here.
+templ traceEvent(ev StoredTraceEvent, zone *time.Location, k KindPage) {
+	switch ev.Kind {
+		case agent.ModelAsked:
+			if ev.Turn <= 1 {
+				@dandoriSays(ev) {
+					<p class="say-line">{ web.T(ctx, cmp.Or(k.Opening, msgOpening)) }</p>
+					@sayDetails(web.T(ctx, msgSeeWhatISent), ev.Text)
+				}
+			}
+		case agent.ModelSaid:
+			@modelSays(ev) {
+				@web.Markdown(ev.Text)
+			}
+		case agent.ToolCalled:
+			@modelSays(ev) {
+				<p class="say-line">
+					if t, ok := k.Tools[ev.Tool]; ok && t.Asks != nil {
+						@t.Asks(ev.Text)
+					} else {
+						{ web.Tf(ctx, msgToolAsked, ev.Tool) }
+					}
+				</p>
+				@sayDetails(web.T(ctx, msgDetails), toolDetail(ev.TraceEvent))
+			}
+		case agent.ToolAnswered, agent.ToolFailed:
+			{{ a := answerOf(k, ev.TraceEvent) }}
+			@dandoriSays(ev) {
+				<p class="say-line">
+					if a.Word != (web.Message{}) {
+						@web.Stamp(a.Stamp) {
+							{ web.T(ctx, a.Word) }
+						}
+						{ " " }
+					}
+					@a.Line
+				</p>
+				@sayDetails(web.T(ctx, msgDetails), toolDetail(ev.TraceEvent))
+			}
+		case agent.ModelRetrying:
+			@runSays(ev) {
+				<p class="say-line">{ web.Tf(ctx, msgRetrying, ev.Attempt, ev.Retries, waited(ctx, ev.WaitMillis)) }</p>
+				@sayDetails(web.T(ctx, msgDetails), ev.Text)
+			}
+		case agent.RunFailed:
+			@runSays(ev) {
+				<p class="say-line">{ failureLine(ctx, saidAbove(ev.TraceEvent), k) }</p>
+			}
+		case agent.RunEnded:
+			@runSays(ev) {
+				<p class="say-line">
+					@statusStamp(Status(ev.RunStatus))
+					{ " " + web.Tf(ctx, msgEndedAt, web.Time(ctx, ev.At.In(zone))) }
+				</p>
+			}
+	}
+}
+
+// modelSays is a message of the model's, the children, on the conversation's left: a flat
+// grey block.
+templ modelSays(ev StoredTraceEvent) {
+	<li class="say say-model" id={ fmt.Sprintf("say-%d", ev.Seq) }>
+		<p class="sr-only">{ web.T(ctx, msgTheModel) }</p>
+		<div class="say-block">
+			{ children... }
+		</div>
 	</li>
 }
 
-templ traceLine(ev StoredTraceEvent, zone *time.Location, k KindPage) {
-	<time datetime={ ev.At.Format(time.RFC3339) }>{ web.Time(ctx, ev.At.In(zone)) }</time>
-	<span class="trace-kind">{ traceEventLine(ctx, ev.TraceEvent, k) }</span>
+// dandoriSays is a message of Dandori's, the children, on the conversation's right: a
+// white block in an ink rule.
+templ dandoriSays(ev StoredTraceEvent) {
+	<li class="say say-dandori" id={ fmt.Sprintf("say-%d", ev.Seq) }>
+		<p class="sr-only">{ web.T(ctx, msgDandori) }</p>
+		<div class="say-block">
+			{ children... }
+		</div>
+	</li>
 }
 
-templ label(text string) {
-	<span class="trace-kind">{ text }</span>
+// runSays is a line of the Run's own, the children, across the conversation: a retry, a
+// failure, its end.
+templ runSays(ev StoredTraceEvent) {
+	<li class="say say-run" id={ fmt.Sprintf("say-%d", ev.Seq) }>
+		{ children... }
+	</li>
 }
 
-// traceEventDetail is what `ev`'s Fold holds, its data verbatim: the model's name, or a
-// tool's over what it was sent, indented to read, or what it said; a retry's wait; a
-// turn's tokens.
-func traceEventDetail(ctx context.Context, ev agent.TraceEvent) string {
+// sayDetails is what a message tells in plain words, verbatim, `text`, a click on
+// `summary` away; nothing when there is no `text`.
+templ sayDetails(summary, text string) {
+	if strings.TrimSpace(text) != "" {
+		<details class="say-details">
+			<summary>{ summary }</summary>
+			@web.Verbatim(text)
+		</details>
+	}
+}
+
+// answerOf is Dandori's answer to a tool call, `ev`, as the kind `k` tells it, or the
+// line any tool's answer has: answered, or sent back.
+func answerOf(k KindPage, ev agent.TraceEvent) ToolAnswer {
+	refused := ev.Kind == agent.ToolFailed
+	if t, ok := k.Tools[ev.Tool]; ok && t.Answers != nil {
+		return t.Answers(ev.Text, refused)
+	}
+	if refused {
+		return ToolAnswer{Stamp: web.StampSentBack, Word: msgSentBack, Line: messageLine(msgRefused)}
+	}
+	return ToolAnswer{Stamp: web.StampPlain, Word: msgAnsweredWord, Line: messageLine(msgAnswered)}
+}
+
+// messageLine is the Message `m` in the User's Language.
+templ messageLine(m web.Message) {
+	{ web.T(ctx, m) }
+}
+
+// toolDetail is what a tool was sent or said, `ev`, verbatim under its name: what it was
+// sent indented to read.
+func toolDetail(ev agent.TraceEvent) string {
 	text := ev.Text
 	var b bytes.Buffer
 	if ev.Kind == agent.ToolCalled && json.Indent(&b, []byte(text), "", "  ") == nil {
 		text = b.String()
 	}
-	switch ev.Kind {
-	case agent.RunStarted:
-		return ev.Model
-	case agent.ToolCalled, agent.ToolAnswered, agent.ToolFailed:
-		return strings.TrimSpace(ev.Tool + "\n\n" + text)
-	case agent.ModelRetrying:
-		return text + "\n\n" + web.Tf(ctx, msgWaiting, ev.WaitMillis)
-	case agent.TokensUsed:
-		u := ev.Usage
-		return web.Tf(ctx, msgTokens, u.Input, u.Output, u.Thinking, u.CacheRead, u.CacheWrite)
-	case agent.RunFailed, agent.RunEnded:
-		return ""
-	}
-	return text
+	return strings.TrimSpace(ev.Tool + "\n\n" + text)
 }
 
-// traceEventLine is `ev`'s fixed line in the Language of `ctx`, in a Run of kind `k`.
-func traceEventLine(ctx context.Context, ev agent.TraceEvent, k KindPage) string {
-	switch ev.Kind {
-	case agent.RunStarted:
-		return web.T(ctx, msgStartedRun)
-	case agent.ModelAsked:
-		return web.Tf(ctx, msgAsked, ev.Turn)
-	case agent.ModelSaid:
-		return web.T(ctx, msgSaid)
-	case agent.ToolCalled:
-		return web.T(ctx, msgCalled)
-	case agent.ToolAnswered:
-		return web.T(ctx, msgAnswered)
-	case agent.ToolFailed:
-		return web.T(ctx, msgRefused)
-	case agent.ModelRetrying:
-		return web.Tf(ctx, msgRetrying, ev.Attempt, ev.Retries)
-	case agent.TokensUsed:
-		return web.Tf(ctx, msgUsed, ev.Usage.Input+ev.Usage.Output)
-	case agent.RunFailed:
-		msg, ok := k.Reasons[ev.FailureReason]
-		if !ok {
-			msg = reasonNames[ev.FailureReason]
-		}
-		reason := web.T(ctx, msg)
-		if strings.Contains(reason, "%s") {
-			return web.Tf(ctx, msg, ev.Text)
-		}
-		if ev.Text != "" { // a detail that is not always there, such as why the model refused
-			return reason + " " + ev.Text
-		}
-		return reason
-	case agent.RunEnded:
-		return web.Tf(ctx, msgEnded, web.T(ctx, statusNames[Status(ev.RunStatus)]))
+// waited is how long a retry waited, `millis`, as the User reads it.
+func waited(ctx context.Context, millis int64) string {
+	if millis < 1000 {
+		return web.Tf(ctx, msgWaitedMs, millis)
 	}
-	return string(ev.Kind)
+	return duration(ctx, time.Duration(millis)*time.Millisecond)
+}
+
+// saidAbove is the failure `ev` without the model's note when it is what the model said
+// last, which the conversation shows just above it: the failure for no result.
+func saidAbove(ev agent.TraceEvent) agent.TraceEvent {
+	if ev.FailureReason == agent.NoResult {
+		ev.Text = ""
+	}
+	return ev
+}
+
+// failureLine is why the Run failed, `ev`, in the Language of `ctx`, in a Run of
+// kind `k`.
+func failureLine(ctx context.Context, ev agent.TraceEvent, k KindPage) string {
+	msg, ok := k.Reasons[ev.FailureReason]
+	if !ok {
+		msg = reasonNames[ev.FailureReason]
+	}
+	reason := web.T(ctx, msg)
+	if strings.Contains(reason, "%s") {
+		return web.Tf(ctx, msg, ev.Text)
+	}
+	if ev.Text != "" { // a detail that is not always there, such as why the model refused
+		return reason + " " + ev.Text
+	}
+	return reason
 }

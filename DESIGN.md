@@ -203,6 +203,34 @@ components:
   button-on-ink-hover:
     backgroundColor: "{colors.grid-hairline}"
     textColor: "{colors.fill}"
+  run-facts:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.none}"
+    padding: "0.5rem 0.75rem"
+  say-model:
+    backgroundColor: "{colors.grid-hairline}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.none}"
+    padding: "0.5rem 0.75rem"
+    width: "38rem"
+  say-dandori:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.none}"
+    padding: "0.5rem 0.75rem"
+    width: "38rem"
+  conversation-live:
+    backgroundColor: "{colors.next}"
+    textColor: "{colors.next-text}"
+    typography: "{typography.label}"
+    height: "0.375rem"
+  run-panel:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.none}"
+    padding: "0.75rem 1rem"
+    width: "22rem"
 ---
 
 # Design System: Dandori
@@ -365,6 +393,18 @@ A bar before what fills the Slot, with the Slot's name for a screen reader. A Sl
 - **Legend:** under the grid in soft ink at 0.875rem, each hatch as a small ruled swatch before its meaning.
 - **Proposal band:** a pending Plan Proposal reversed into an ink band above the grid: its title at 1.25rem with a WAITING FOR YOU Stamp on ink, "Read the planner's note" as a white text button, the note clamped to two lines until read whole, then Approve, the band's one primary button reversed again to a white block with ink text (grid-hairline grey under the pointer), and Reject as a white text button. The focus ring on the band is white.
 - **Day panel:** the chosen day as a PanelSheet: its date as a Title on a 2px rule, then its Slots as rows led by Slot keys, its Prep Sessions, thaws and Target values; a value off its Target is hatched as in the grid.
+
+### Runs
+- **Run search:** the search field beside the kind of Run as segmented links, wrapping under it when narrow; the field is as tall as the segments' 2px box.
+- **Run lines:** board lines of fixed columns on a 2px ink top rule, split by hairlines: when it started (10rem, soft 0.875rem), its title at 700 over its kind and what it made in soft 0.875rem, its status Stamp at the end. On a phone when goes under the title.
+- **Run status Stamps:** GOING tentative (dashed), SUCCEEDED reversed in ink, FAILED in VOID red, CANCELLED plain.
+- **Facts band:** a Run's page opens with one band boxed in a 2px ink rule, its cells split by 2px ink rules: Status (its Stamp), Took, It made, each a 700 label over a 700 value (1.25rem from 900px). It made takes the rest of the band, its things linked and stamped with what became of them: a Plan Proposal WAITING FOR YOU plain, APPROVED reversed in ink, REJECTED and REPLACED plain. On a phone It made has a row of its own under a 2px rule.
+- **Run actions:** under the band, Technical details (a text-button fold opening onto a 0.875rem list of its own line) beside the kind's own actions as text buttons. Why Dandori cancelled a Run reads above them.
+- **Conversation:** two fixed columns under sticky column heads (the model left, Dandori right, 0.875rem 800 on a 2px ink rule, on the ground so lines scroll under them, under the top bar on a phone). Messages are square blocks at most 38rem wide, 0.5rem apart, one cell short of the far side. The model's are flat Grid Hairline grey with no rule; Dandori's are white in a 2px ink rule, each answer led by its Stamp: DRAFTED and a plain CHECKED in ink, CHECKED (keeps every hard rule) and STORED reversed in ink, SENT BACK with the double line, BREAKS RULES in VOID red.
+- **Details:** what a message says verbatim is a soft underlined 0.875rem link at the block's end, its target 44px tall with negative margins so the line does not grow; open, a Verbatim box on a line of its own, at most 24rem tall, scrolling.
+- **Run line:** a line of the Run's own (a retry, why it failed, its end stamped with its status) runs across both columns on a hairline, in soft 0.875rem.
+- **Live line:** a going Run ends in the model at work in Burnt Signal 700 0.875rem, after a mark one cell wide and 0.375rem tall of Signal Orange blocks marching right (0.6s loop), standing still under reduced motion. It is the Run's now, the one orange on the page.
+- **In this Run:** what the Run made, boxed in a 2px ink rule on white, its heading at 1.25rem over a hairline, each kind of thing split by hairlines. From 1200px it stands beside the conversation (16–22rem, one cell to the right), sticky one cell from the top; below, it follows the conversation.
 
 ## Do's and Don'ts
 

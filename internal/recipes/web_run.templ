@@ -1,0 +1,110 @@
+package recipes
+
+import (
+	"context"
+	"encoding/json"
+	"strings"
+
+	"github.com/simopzz/dandori/internal/runs"
+	"github.com/simopzz/dandori/internal/web"
+)
+
+// describeRuns tells of each parse Run of `list` by its ID: titled by the Recipe Draft it
+// left while that waits to be checked, linked, and by what was pasted after.
+func (h Handlers) describeRuns(ctx context.Context, list []runs.Run) (map[int64]runs.Description, error) {
+	ids := make([]int64, len(list))
+	for i, r := range list {
+		ids[i] = r.ID
+	}
+	drafts, err := h.Service.RecipeDraftsOfRuns(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	about := make(map[int64]runs.Description, len(list))
+	for _, r := range list {
+		d, ok := drafts[r.ID]
+		switch {
+		case ok:
+			about[r.ID] = runs.Description{Title: d.Name, Made: []runs.Made{{
+				Text:  web.T(ctx, msgARecipeDraft),
+				Href:  recipeDraftURL(d.ID),
+				Stamp: web.StampPlain,
+				Word:  msgWaitingForYou,
+				Items: []runs.MadeItem{{Name: d.Name, Href: recipeDraftURL(d.ID)}},
+			}}}
+		case r.Status == runs.Succeeded: // its Recipe Draft has been checked since
+			about[r.ID] = runs.Description{Made: []runs.Made{{Text: web.T(ctx, msgARecipeDraft)}}}
+		}
+	}
+	return about, nil
+}
+
+// RecipeToolLines tell an exchange with a tool taking a Recipe as submit_recipe does: the
+// model's request led by `asks`, then the Recipe's name, its Portions and active minutes;
+// Dandori's answer `saved`, or sent back with how many things to fix.
+func RecipeToolLines(asks, saved web.Message) runs.ToolLines {
+	return runs.ToolLines{
+		Asks: func(input string) templ.Component { return asksRecipe(asks, input) },
+		Answers: func(answer string, refused bool) runs.ToolAnswer {
+			if !refused {
+				return runs.ToolAnswer{Stamp: web.StampPlain, Word: msgDraftedWord, Line: messageLine(saved)}
+			}
+			if n := problemCount(answer); n > 0 {
+				return runs.ToolAnswer{Stamp: web.StampSentBack, Word: msgSentBackWord, Line: problemsLine(n)}
+			}
+			return runs.ToolAnswer{Stamp: web.StampSentBack, Word: msgSentBackWord, Line: messageLine(msgRecipeUnread)}
+		},
+	}
+}
+
+// problemCount is how many problems the refusal `answer` lists, as problemsError writes
+// them: a line each after its first.
+func problemCount(answer string) int {
+	_, rest, ok := strings.Cut(answer, "fix these and submit again:\n")
+	if !ok {
+		return 0
+	}
+	n := 0
+	for l := range strings.SplitSeq(rest, "\n") {
+		if strings.TrimSpace(l) != "" {
+			n++
+		}
+	}
+	return n
+}
+
+// asksRecipe is a Recipe sent as `input`, in plain words led by `asks`: its name, then
+// its Portions and active minutes.
+templ asksRecipe(asks web.Message, input string) {
+	{{ r := sentRecipe(input) }}
+	{ web.T(ctx, asks) + " " }<strong>{ strings.TrimSpace(r.Name) }</strong>{ sentRecipeFacts(ctx, r) }
+}
+
+// sentRecipeFacts is what follows a Recipe's name, `r`, in plain words: its Portions and
+// active minutes, when it has Portions.
+func sentRecipeFacts(ctx context.Context, r unresolvedRecipe) string {
+	if r.Portions <= 0 {
+		return ""
+	}
+	return ", " + web.Tf(ctx, msgRecipeFacts, r.Portions, r.ActiveMinutes)
+}
+
+// sentRecipe is the Recipe sent as `input`, as far as it reads.
+func sentRecipe(input string) (r unresolvedRecipe) {
+	_ = json.Unmarshal([]byte(input), &r)
+	return r
+}
+
+// problemsLine says a Recipe sent back has `n` things to fix.
+templ problemsLine(n int) {
+	if n == 1 {
+		{ web.T(ctx, msgRecipeOneToFix) }
+	} else {
+		{ web.Tf(ctx, msgRecipeToFix, n) }
+	}
+}
+
+// messageLine is the Message `m` in the User's Language.
+templ messageLine(m web.Message) {
+	{ web.T(ctx, m) }
+}

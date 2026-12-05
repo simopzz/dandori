@@ -124,3 +124,13 @@ func (s *Service) DiscardRecipeDraft(ctx context.Context, id int64) (name string
 	})
 	return name, err
 }
+
+// RecipeDraftsOfRuns are the Recipe Drafts the signed-in User's parse Runs `runIDs` left,
+// by their Run's id: of those that succeeded, while each waits to be checked.
+func (s *Service) RecipeDraftsOfRuns(ctx context.Context, runIDs []int64) (drafts map[int64]PastedRecipeDraft, err error) {
+	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
+		drafts, err = loadRecipeDraftsOfRuns(ctx, tx, runIDs)
+		return err
+	})
+	return drafts, err
+}

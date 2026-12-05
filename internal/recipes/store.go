@@ -257,3 +257,19 @@ func deleteRecipeDraft(ctx context.Context, q db.Querier, id int64) (name string
 	}
 	return name, err
 }
+
+// loadRecipeDraftsOfRuns are the Recipe Drafts the succeeded Runs among `runIDs` left, by
+// their Run's id: those still waiting to be checked.
+func loadRecipeDraftsOfRuns(ctx context.Context, q db.Querier, runIDs []int64) (map[int64]PastedRecipeDraft, error) {
+	rows, _ := q.Query(ctx, `
+		SELECT d.run_id, d.id, d.document->>'name', r.started_at FROM recipe_draft d JOIN run r ON r.id = d.run_id
+		WHERE r.status = $1 AND d.run_id = ANY($2)`, runs.Succeeded, runIDs)
+	drafts := map[int64]PastedRecipeDraft{}
+	var runID int64
+	var d PastedRecipeDraft
+	_, err := pgx.ForEachRow(rows, []any{&runID, &d.ID, &d.Name, &d.StartedAt}, func() error {
+		drafts[runID] = d
+		return nil
+	})
+	return drafts, err
+}

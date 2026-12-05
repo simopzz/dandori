@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-04T18:00:00+00:00",
+  "generatedAt": "2026-12-05T18:00:00+00:00",
   "title": "Design System: Dandori",
   "extensions": {
     "colorMeta": {
@@ -405,6 +405,11 @@
         "purpose": "A Notice's life; its inner line drains clockwise; paused on hover or focus."
       },
       {
+        "name": "live-run",
+        "value": "0.6s linear infinite",
+        "purpose": "A going Run's live line: its orange blocks marching right; still under reduced motion."
+      },
+      {
         "name": "reduced-motion",
         "value": "prefers-reduced-motion: reduce",
         "purpose": "Transitions and animations off; the busy bar still and whole, still after 300ms."
@@ -448,6 +453,11 @@
         "name": "hatch-repeat",
         "value": "repeating-linear-gradient(45deg, #8c8c8c 0 1px, transparent 1px 4px)",
         "purpose": "A Portion eaten back to back."
+      },
+      {
+        "name": "live-run-blocks",
+        "value": "linear-gradient(90deg, #ff4f1f 0 50%, transparent 50%) 0 0 / 0.75rem 100%",
+        "purpose": "The live line's mark, one cell wide and 0.375rem tall: hard-stop orange blocks, a going Run's now."
       }
     ]
   },
@@ -539,6 +549,30 @@
       "description": "A pending Plan Proposal reversed into an ink band: a Stamp drawn white on ink, the note clamped to two lines, Approve reversed again to a white block.",
       "html": "<section class=\"ds-band\"><h2>Plan Proposal <span class=\"ds-bstamp\">Waiting for you</span></h2><p class=\"ds-note\">Rotates chicken rice bowl, turkey chilli and bolognese, cooking every other day with one batch.</p><div class=\"ds-acts\"><button class=\"ds-approve\">Approve</button> <button class=\"ds-reject\">Reject with a note</button></div></section>",
       "css": ".ds-band{display:grid;gap:.75rem;padding:.75rem 1.5rem;background:#111;color:#fff;max-width:28rem}.ds-band h2{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem;margin:0;font-size:1.25rem;font-weight:800}.ds-bstamp{border:2px solid #fff;padding:.125rem .375rem;font-size:.75rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase}.ds-note{margin:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.ds-acts{display:flex;gap:1.5rem;align-items:center}.ds-approve{background:#fff;color:#111;border:2px solid #fff;border-radius:0;height:2.75rem;padding:0 1.5rem;font:inherit;font-weight:600;cursor:pointer}.ds-approve:hover{background:#ececec;border-color:#ececec}.ds-approve:active{transform:translateY(1px)}.ds-approve:focus-visible,.ds-reject:focus-visible{outline:3px solid #fff;outline-offset:2px}.ds-reject{background:none;border:0;color:#fff;font:inherit;font-weight:600;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:.2em;height:2.75rem;cursor:pointer}.ds-reject:hover{text-decoration-thickness:3px}"
+    },
+    {
+      "name": "Run Facts Band",
+      "kind": "card",
+      "refersTo": "run-facts",
+      "description": "A Run's page opens with one band ruled in 2px ink: Status | Took | It made, the last taking the rest, its things linked and stamped with what became of them.",
+      "html": "<dl class=\"ds-facts\"><div><dt>Status</dt><dd><span class=\"ds-stamp ds-ok\">Succeeded</span></dd></div><div><dt>Took</dt><dd>48 s</dd></div><div class=\"ds-made\"><dt>It made</dt><dd><a href=\"#\">a Plan Proposal</a> <span class=\"ds-stamp\">Waiting for you</span> and a Recipe Draft: <a href=\"#\">Miso salmon</a></dd></div></dl>",
+      "css": ".ds-facts{display:grid;grid-template-columns:auto auto minmax(0,1fr);margin:0;border:2px solid #111;background:#fff;color:#111;max-width:44rem}.ds-facts>div{padding:.5rem .75rem;min-width:0}.ds-facts>div+div{border-left:2px solid #111}.ds-facts dt{font-size:.875rem;font-weight:700}.ds-facts dd{margin:0;font-size:1.25rem;font-weight:700;line-height:1.3}.ds-facts a{color:inherit;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:.2em}.ds-facts a:hover{text-decoration-thickness:3px}.ds-facts a:focus-visible{outline:3px solid #111;outline-offset:2px}.ds-stamp{display:inline-block;vertical-align:.2em;padding:.125rem .375rem;border:2px solid #111;background:#fff;font-size:.75rem;font-weight:800;line-height:1.25;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}.ds-ok{background:#111;color:#fff}"
+    },
+    {
+      "name": "Run Conversation",
+      "kind": "custom",
+      "refersTo": "say-model",
+      "description": "A Run read as two fixed columns under sticky heads: the model's flat grey blocks on the left, Dandori's white blocks in a 2px ink rule on the right, each answer led by its Stamp; a going Run ends in the orange live line.",
+      "html": "<div class=\"ds-conv\"><p class=\"ds-heads\"><span>The model</span><span>Dandori</span></p><div class=\"ds-say ds-model\"><p>Check this draft Plan: 2 Prep Sessions on Fri, Nov 6. <a href=\"#\">Details</a></p></div><div class=\"ds-say ds-dandori\"><p><span class=\"ds-stamp ds-void\">Breaks rules</span> Draft Plan 1 breaks 5 hard rules. <a href=\"#\">Details</a></p></div><div class=\"ds-say ds-dandori\"><p><span class=\"ds-stamp ds-sent\">Sent back</span> It can't be saved yet: 2 things to fix. <a href=\"#\">Details</a></p></div><div class=\"ds-say ds-dandori\"><p><span class=\"ds-stamp ds-ok\">Stored</span> Stored as your Plan Proposal. <a href=\"#\">Details</a></p></div><p class=\"ds-live\"><span class=\"ds-mark\"></span>The model is at work</p></div>",
+      "css": ".ds-conv{display:flex;flex-direction:column;gap:.5rem;max-width:40rem;color:#111}.ds-heads{display:flex;justify-content:space-between;margin:0 0 .25rem;padding:.5rem 0 .25rem;border-bottom:2px solid #111;font-size:.875rem;font-weight:800}.ds-say{display:flex}.ds-say p{margin:0;max-width:min(100%,38rem);padding:.5rem .75rem}.ds-model p{margin-right:2.5rem;background:#ececec}.ds-dandori{justify-content:flex-end}.ds-dandori p{margin-left:2.5rem;border:2px solid #111;background:#fff}.ds-say a{font-size:.875rem;color:#595959;text-decoration:underline;text-underline-offset:.2em}.ds-say a:hover{color:#111}.ds-say a:focus-visible{outline:3px solid #111;outline-offset:2px}.ds-stamp{display:inline-block;margin-right:.25rem;padding:.125rem .375rem;border:2px solid #111;background:#fff;font-size:.75rem;font-weight:800;line-height:1.25;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}.ds-ok{background:#111;color:#fff}.ds-void{background:#c03;border-color:#c03;color:#fff}.ds-sent{border-style:double;border-width:4px;padding-block:0}.ds-live{display:flex;align-items:center;gap:.5rem;margin:.75rem 0 0;color:#c93a0c;font-size:.875rem;font-weight:700}.ds-mark{width:2.5rem;height:.375rem;background:linear-gradient(90deg,#ff4f1f 0 50%,transparent 50%) 0 0/.75rem 100%;animation:ds-live .6s linear infinite}@keyframes ds-live{to{background-position:.75rem 0}}@media (prefers-reduced-motion:reduce){.ds-mark{animation:none}}"
+    },
+    {
+      "name": "In this Run",
+      "kind": "card",
+      "refersTo": "run-panel",
+      "description": "What a Run made, boxed in a 2px ink rule beside the conversation, sticky from 1200px; each kind of thing split by hairlines.",
+      "html": "<aside class=\"ds-rpanel\"><h2>In this Run</h2><ul><li><p><a href=\"#\">A Plan Proposal</a> <span class=\"ds-stamp\">Waiting for you</span></p></li><li><p class=\"ds-what\">A Recipe Draft</p><a href=\"#\">Miso salmon</a></li></ul></aside>",
+      "css": ".ds-rpanel{max-width:22rem;padding:.75rem 1rem;border:2px solid #111;background:#fff;color:#111}.ds-rpanel h2{margin:0 0 .5rem;padding-bottom:.5rem;border-bottom:1px solid #bdbdbd;font-size:1.25rem;font-weight:800;letter-spacing:-.015em}.ds-rpanel ul{list-style:none;margin:0;padding:0}.ds-rpanel li+li{margin-top:.75rem;padding-top:.75rem;border-top:1px solid #bdbdbd}.ds-rpanel p{margin:0}.ds-what{font-weight:700}.ds-rpanel a{color:inherit;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:.2em}.ds-rpanel a:hover{text-decoration-thickness:3px}.ds-rpanel a:focus-visible{outline:3px solid #111;outline-offset:2px}.ds-stamp{display:inline-block;padding:.125rem .375rem;border:2px solid #111;font-size:.75rem;font-weight:800;line-height:1.25;letter-spacing:.08em;text-transform:uppercase}"
     }
   ],
   "narrative": {

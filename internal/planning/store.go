@@ -212,9 +212,17 @@ func saveProposal(ctx context.Context, q db.Querier, runID int64, plan domain.Pl
 	if misses == nil {
 		misses = []domain.Miss{} // stored as [], not null
 	}
+	// The names of the Recipe Drafts it prepares, in the order they are stored below.
+	names, named := []string{}, map[*domain.Recipe]bool{}
+	for _, ps := range plan.PrepSessions {
+		if ps.Recipe != nil && ps.Recipe.IsDraft() && !named[ps.Recipe] {
+			names, named[ps.Recipe] = append(names, ps.Recipe.Name), true
+		}
+	}
 	err := q.QueryRow(ctx, `
-		INSERT INTO plan_proposal (run_id, status, summary, targets, misses, days_before, days) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
-		runID, domain.Pending, summary, targets, misses, v.TrailingDays, v.Days).Scan(&proposalID)
+		INSERT INTO plan_proposal (run_id, status, summary, targets, misses, days_before, days, recipe_draft_names)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
+		runID, domain.Pending, summary, targets, misses, v.TrailingDays, v.Days, names).Scan(&proposalID)
 	if err != nil {
 		return err
 	}
@@ -696,4 +704,28 @@ func decide(ctx context.Context, q db.Querier, proposalID int64, status domain.P
 		return ErrNoProposal
 	}
 	return err
+}
+
+// runMade is what a planning Run made, as runsMade loads it.
+type runMade struct {
+	runID, cycleID int64
+	// proposalStatus is its Plan Proposal's, "" when it stored none.
+	proposalStatus domain.PlanProposalStatus
+	// draftNames are the Recipe Drafts its Plan Proposal prepares, in the order stored;
+	// pendingDraftIDs their ids while it is pending, in the same order, and none after.
+	draftNames      []string
+	pendingDraftIDs []int64
+}
+
+// runsMade is what each of the planning Runs `runIDs` of the signed-in User made: its
+// Cycle and its Plan Proposal, if any. A Run whose Cycle was dropped has none.
+func runsMade(ctx context.Context, q db.Querier, runIDs []int64) ([]runMade, error) {
+	rows, _ := q.Query(ctx, `
+		SELECT cr.run_id, cr.cycle_id, coalesce(pp.status, ''), coalesce(pp.recipe_draft_names, '{}'),
+			coalesce((SELECT array_agg(d.id ORDER BY d.id) FROM proposal_recipe_draft d WHERE d.plan_proposal_id = pp.id), '{}')
+		FROM cycle_run cr LEFT JOIN plan_proposal pp ON pp.run_id = cr.run_id
+		WHERE cr.run_id = ANY($1)`, runIDs)
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (m runMade, err error) {
+		return m, row.Scan(&m.runID, &m.cycleID, &m.proposalStatus, &m.draftNames, &m.pendingDraftIDs)
+	})
 }

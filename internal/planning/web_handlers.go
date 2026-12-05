@@ -55,13 +55,15 @@ type Handlers struct {
 // Proposal, which the Cycle page shows.
 func (h Handlers) RunPage() runs.KindPage {
 	return runs.KindPage{
-		Kind:        planningKind,
-		Tab:         web.PlanTab,
-		About:       h.about,
-		Name:        msgPlanningKind,
-		ResultLabel: msgPlanProposal,
-		ResultURL:   h.resultURL,
-		Reasons:     planningReasons,
+		Kind:      planningKind,
+		Tab:       web.PlanTab,
+		About:     h.about,
+		Name:      msgPlanningKind,
+		Opening:   msgPlanningOpening,
+		Describe:  h.describeRuns,
+		Tools:     runTools,
+		ResultURL: h.resultURL,
+		Reasons:   planningReasons,
 	}
 }
 

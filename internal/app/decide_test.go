@@ -304,9 +304,9 @@ func TestPlanAgainWithAPlanningNoteSendsItToThePlanner(t *testing.T) {
 	s.Sees("Earlier Planning Notes No lasagne.")
 }
 
-// A failed planning Run's Trace links back to its Cycle and offers Plan again, which a
-// going one doesn't; both name the Cycle, and the Cycle page links to a going Run as
-// being planned, with a filled Plan the Cycle button before Drop.
+// A planning Run's page names its Cycle and links back to it; a failed one offers Plan
+// again, which a going one doesn't; and the Cycle page links to a going Run as being
+// planned, with a filled Plan the Cycle button before Drop.
 func TestPlanningTracesNameTheirCycle(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	s.OpensCycle(friday)
@@ -321,9 +321,9 @@ func TestPlanningTracesNameTheirCycle(t *testing.T) {
 	s.Model.Script(fakellm.Reply("The kitchen is empty."))
 	s.Follows("Plan the Cycle")
 	s.StartsPlanning()
-	s.Sees("Planning a Cycle")
-	if got := apptest.Link(t, s.Page().Body, "Planning the Cycle of Thu, Nov 5 – Fri, Nov 6"); got != "/plan/cycles/1" {
-		t.Errorf("the Trace's Cycle links to %q, want its page", got)
+	s.Sees("Planning the Cycle of Thu, Nov 5 – Fri, Nov 6")
+	if got := apptest.Link(t, s.Page().Body, "Open the Cycle"); got != "/plan/cycles/1" {
+		t.Errorf("the Run's page links its Cycle as %q, want its page", got)
 	}
 
 	s.Settle()

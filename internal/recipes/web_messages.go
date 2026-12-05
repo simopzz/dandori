@@ -35,7 +35,6 @@ var (
 	msgPasteRequired       = web.Message{En: "Paste a recipe to read.", It: "Incolla una ricetta da leggere."}
 	msgPasteTooLong        = web.Message{En: "Paste at most %s characters; this is %s.", It: "Incolla al massimo %s caratteri; questa ne ha %s."}
 	msgParseKind           = web.Message{En: "Reading a Recipe", It: "Lettura di una Ricetta"}
-	msgPasted              = web.Message{En: "Pasted recipe", It: "Ricetta incollata"}
 	msgRecipeDraftName     = web.Message{En: "Recipe Draft", It: "Bozza di Ricetta"}
 	msgRecipeDraftTitle    = web.Message{En: "Recipe Draft · Dandori", It: "Bozza di Ricetta · Dandori"}
 	msgWhatYouPasted       = web.Message{En: "What you pasted", It: "Cosa hai incollato"}
@@ -151,3 +150,19 @@ var rowNameMessages = map[domain.Problem]web.Message{
 var parseReasons = map[agent.FailureReason]web.Message{
 	agent.NoResult: {En: "The model ended without a Recipe Draft.", It: "Il modello ha finito senza una Bozza di Ricetta."},
 }
+
+// A parse Run's page: its opening, what it made, and submit_recipe's exchange in plain
+// words, which the planner's draft_recipe shares.
+var (
+	msgParseOpening   = web.Message{En: "Read this recipe. I sent what you pasted and the Ingredients you have.", It: "Leggi questa ricetta. Ho inviato quello che hai incollato e i tuoi Ingredienti."}
+	msgARecipeDraft   = web.Message{En: "a Recipe Draft", It: "una Bozza di Ricetta"}
+	msgWaitingForYou  = web.Message{En: "Waiting for you", It: "Ti aspetta"}
+	msgAsksRecipe     = web.Message{En: "Here is the Recipe:", It: "Ecco la Ricetta:"}
+	msgRecipeFacts    = web.Message{En: "%d Portions, %d min active.", It: "%d Porzioni, %d min di lavoro."}
+	msgDraftedWord    = web.Message{En: "Drafted", It: "In bozza"}
+	msgSavedToCheck   = web.Message{En: "Saved as a Recipe Draft for you to check.", It: "Salvata come Bozza di Ricetta da controllare."}
+	msgSentBackWord   = web.Message{En: "Sent back", It: "Rimandata"}
+	msgRecipeOneToFix = web.Message{En: "It can't be saved yet: 1 thing to fix.", It: "Non si può ancora salvare: 1 cosa da sistemare."}
+	msgRecipeToFix    = web.Message{En: "It can't be saved yet: %d things to fix.", It: "Non si può ancora salvare: %d cose da sistemare."}
+	msgRecipeUnread   = web.Message{En: "It can't be saved as it is.", It: "Così com'è non si può salvare."}
+)
