@@ -1,0 +1,230 @@
+package planning
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/simopzz/dandori/internal/domain"
+	"github.com/simopzz/dandori/internal/recipes"
+	"github.com/simopzz/dandori/internal/runs"
+	"github.com/simopzz/dandori/internal/web"
+)
+
+// describeRuns tells of each planning Run of `list` by its ID: titled by the Cycle it
+// planned, and what it made, its Plan Proposal, stamped with what became of it, and the
+// Recipe Drafts it prepares, linked while it waits. A Run whose Cycle was dropped is
+// titled as planning one, never by what it asked the model, which is in English.
+func (h Handlers) describeRuns(ctx context.Context, list []runs.Run) (map[int64]runs.Description, error) {
+	ids := make([]int64, len(list))
+	for i, r := range list {
+		ids[i] = r.ID
+	}
+	outputs, err := h.Service.RunOutputsOf(ctx, ids, h.Clock.Now().Location())
+	if err != nil {
+		return nil, err
+	}
+	about := make(map[int64]runs.Description, len(list))
+	for _, r := range list {
+		about[r.ID] = runs.Description{Title: web.T(ctx, msgPlanningKind)}
+	}
+	for _, m := range outputs {
+		d := runs.Description{Title: web.Tf(ctx, msgPlanningCycle, dates(ctx, m.Cycle))}
+		if m.ProposalStatus != "" {
+			stamp := proposalStamps[m.ProposalStatus]
+			d.Outputs = append(d.Outputs, runs.Output{
+				Text:  web.T(ctx, msgAPlanProposal),
+				Href:  string(cycleURL(m.Cycle.ID)),
+				Stamp: stamp.kind,
+				Word:  stamp.word,
+			})
+		}
+		if n := len(m.RecipeDrafts); n > 0 {
+			drafts := runs.Output{Text: web.T(ctx, msgARecipeDraft)}
+			if n > 1 {
+				drafts.Text = web.Tf(ctx, msgRecipeDraftsCount, n)
+			}
+			for _, rd := range m.RecipeDrafts {
+				it := runs.OutputItem{Name: rd.Name}
+				if rd.ID != 0 {
+					it.Href = string(draftURL(rd.ID))
+				}
+				drafts.Items = append(drafts.Items, it)
+			}
+			d.Outputs = append(d.Outputs, drafts)
+		}
+		about[m.RunID] = d
+	}
+	return about, nil
+}
+
+// proposalStamp is the Stamp a Run's page prints on its Plan Proposal: its kind and word.
+type proposalStamp struct {
+	kind web.StampKind
+	word web.Message
+}
+
+// proposalStamps say what became of a planning Run's Plan Proposal.
+var proposalStamps = map[domain.PlanProposalStatus]proposalStamp{
+	domain.Pending:  {web.StampPlain, msgWaitingForYou},
+	domain.Approved: {web.StampSucceeded, msgApprovedWord},
+	domain.Rejected: {web.StampPlain, msgRejectedWord},
+	domain.Replaced: {web.StampPlain, msgReplacedWord},
+}
+
+// runTools tell a planning Run's exchanges with its tools in plain words, from what the
+// model sent and what check, submit and draftRecipe said back: draft_recipe takes a
+// Recipe as submit_recipe does.
+var runTools = map[string]runs.ToolLines{
+	"draft_recipe": recipes.RecipeToolLines(msgAsksDraftRecipe, msgSavedAsRecipeDraft),
+	"check_plan":   {Asks: asksCheckPlan, Answers: answersCheckPlan},
+	"submit_plan":  {Asks: asksSubmitPlan, Answers: answersSubmitPlan},
+}
+
+// asksCheckPlan is check_plan's `input` in plain words: how many Prep Sessions its draft
+// Plan has, and the days they span.
+templ asksCheckPlan(input string) {
+	{{ n, first, last := prepSessionsSent(input) }}
+	switch {
+		case first.IsZero():
+			{ web.T(ctx, msgAsksCheckPlan) }
+		case n == 1:
+			{ web.Tf(ctx, msgAsksCheckOne, web.ShortDate(ctx, first)) }
+		case first.Equal(last):
+			{ web.Tf(ctx, msgAsksCheckPlanDay, n, web.ShortDate(ctx, first)) }
+		default:
+			{ web.Tf(ctx, msgAsksCheckPlanSpan, n, web.ShortDate(ctx, first), web.ShortDate(ctx, last)) }
+	}
+}
+
+// prepSessionsSent is how many Prep Sessions the draft Plan sent as `input` has, `n`, and
+// the `first` and `last` days they are on, zero when none reads.
+func prepSessionsSent(input string) (n int, first, last time.Time) {
+	var p struct {
+		PrepSessions []struct {
+			On string `json:"on"`
+		} `json:"prep_sessions"`
+	}
+	_ = json.Unmarshal([]byte(input), &p)
+	for _, ps := range p.PrepSessions {
+		on, err := time.Parse(time.DateOnly, ps.On)
+		if err != nil {
+			continue
+		}
+		if first.IsZero() || on.Before(first) {
+			first = on
+		}
+		if on.After(last) {
+			last = on
+		}
+	}
+	return len(p.PrepSessions), first, last
+}
+
+// answersCheckPlan is what check said, `answer`, in plain words: the draft Plan keeps
+// every hard rule or breaks some, how many, or it was sent back unread, or with no
+// checks left.
+func answersCheckPlan(answer string, refused bool) runs.ToolAnswer {
+	var id int
+	switch {
+	case refused && strings.Contains(answer, "budget"):
+		return runs.ToolAnswer{Stamp: web.StampSentBack, Word: msgSentBackWord, Line: line(msgNoChecksLeft)}
+	case refused:
+		return runs.ToolAnswer{Stamp: web.StampSentBack, Word: msgSentBackWord, Line: counted(msgPlanOneToFix, msgPlanToFix, countAfter(answer, "check it again:", "- "))}
+	case scan(answer, "Draft %d keeps every hard rule.", &id):
+		if n := countAfter(answer, "Soft rules it breaks", "- "); n == 1 {
+			return runs.ToolAnswer{Stamp: web.StampSucceeded, Word: msgCheckedWord, Line: linef(msgKeepsHardRulesMissesOne, id)}
+		} else if n > 1 {
+			return runs.ToolAnswer{Stamp: web.StampSucceeded, Word: msgCheckedWord, Line: linef(msgKeepsHardRulesMisses, id, n)}
+		}
+		return runs.ToolAnswer{Stamp: web.StampSucceeded, Word: msgCheckedWord, Line: linef(msgKeepsHardRules, id)}
+	case scan(answer, "Draft %d breaks these hard rules:", &id):
+		return runs.ToolAnswer{Stamp: web.StampVoid, Word: msgBreaksWord, Line: breaksLine(id, countAfter(answer, "breaks these hard rules:", "- "))}
+	}
+	return runs.ToolAnswer{Stamp: web.StampPlain, Word: msgCheckedWord, Line: line(msgChecked)}
+}
+
+// asksSubmitPlan is submit_plan's `input` in plain words: the draft Plan it submits.
+templ asksSubmitPlan(input string) {
+	{ web.Tf(ctx, msgAsksSubmitPlan, draftPlanSent(input)) }
+}
+
+// draftPlanSent is the id of the draft Plan submit_plan was sent as `input`.
+func draftPlanSent(input string) int {
+	var in struct {
+		DraftID int `json:"draft_id"`
+	}
+	_ = json.Unmarshal([]byte(input), &in)
+	return in.DraftID
+}
+
+// answersSubmitPlan is what submit said, `answer`, in plain words: stored as the Plan
+// Proposal, or sent back as breaking hard rules, as no draft Plan checked, or as one more
+// after the Plan Proposal.
+func answersSubmitPlan(answer string, refused bool) runs.ToolAnswer {
+	var id int
+	switch {
+	case !refused:
+		return runs.ToolAnswer{Stamp: web.StampSucceeded, Word: msgStoredWord, Line: line(msgStoredAsProposal)}
+	case scan(answer, "draft %d breaks these hard rules", &id):
+		return runs.ToolAnswer{Stamp: web.StampVoid, Word: msgBreaksWord, Line: breaksLine(id, countAfter(answer, "breaks these hard rules", "- "))}
+	case scan(answer, "there is no draft %d", &id):
+		return runs.ToolAnswer{Stamp: web.StampSentBack, Word: msgSentBackWord, Line: linef(msgNoDraftPlan, id)}
+	case strings.Contains(answer, "already stored"):
+		return runs.ToolAnswer{Stamp: web.StampSentBack, Word: msgSentBackWord, Line: line(msgAlreadyStored)}
+	}
+	return runs.ToolAnswer{Stamp: web.StampSentBack, Word: msgSentBackWord, Line: line(msgNotStored)}
+}
+
+// scan reads `answer` as starting with `format`, into `args`.
+func scan(answer, format string, args ...any) bool {
+	n, err := fmt.Sscanf(answer, format, args...)
+	return err == nil && n == len(args)
+}
+
+// countAfter is how many lines of `answer` after the line holding `heading` start with
+// `prefix`, up to the first that doesn't, or how many there are at all when `prefix` is
+// "": the problems a tool lists under a heading.
+func countAfter(answer, heading, prefix string) int {
+	_, rest, ok := strings.Cut(answer, heading)
+	if !ok {
+		return 0
+	}
+	lines := strings.Split(rest, "\n")[1:]
+	n := 0
+	for _, l := range lines {
+		if strings.TrimSpace(l) == "" || !strings.HasPrefix(l, prefix) {
+			break
+		}
+		n++
+	}
+	return n
+}
+
+// breaksLine says the draft Plan `id` breaks `n` hard rules.
+func breaksLine(id, n int) templ.Component {
+	if n == 1 {
+		return linef(msgBreaksHardRule, id)
+	}
+	return linef(msgBreaksHardRules, id, n)
+}
+
+// counted is `one` when `n` is 1, else `many` filled with `n`.
+func counted(one, many web.Message, n int) templ.Component {
+	if n == 1 {
+		return line(one)
+	}
+	return linef(many, n)
+}
+
+// line is the Message `m` in the User's Language.
+templ line(m web.Message) {
+	{ web.T(ctx, m) }
+}
+
+// linef is the Message `m` in the User's Language, filled with `args`.
+templ linef(m web.Message, args ...any) {
+	{ web.Tf(ctx, m, args...) }
+}

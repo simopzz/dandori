@@ -211,6 +211,7 @@ func (a *App) Handler() http.Handler {
 	mux.Handle("GET /recipe-drafts/{id}/discard/sheet", signedIn(recs.ShowDiscardRecipeDraftSheet))
 	mux.Handle("POST /recipe-drafts/{id}/discard", signedIn(recs.DiscardRecipeDraft))
 	mux.Handle("GET /runs", signedIn(run.List))
+	mux.Handle("GET /runs/list", signedIn(run.ShowList))
 	mux.Handle("GET /runs/{id}", signedIn(run.Show))
 	mux.Handle("GET /runs/{id}/events", signedIn(run.Stream))
 	mux.Handle("POST /runs/{id}/cancel", signedIn(run.Cancel))

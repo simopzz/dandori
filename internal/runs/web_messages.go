@@ -5,34 +5,65 @@ import (
 	"github.com/simopzz/dandori/internal/web"
 )
 
-// The Runs' Messages: every fixed line of a Trace, in each Language.
+// The Runs' Messages: the Runs page, a Run's page and every fixed line of its
+// conversation, in each Language.
 var (
 	msgRunTitle = web.Message{En: "%s · Dandori", It: "%s · Dandori"}
-	msgStarted  = web.Message{En: "Started at %s", It: "Iniziata alle %s"}
-	msgTrace    = web.Message{En: "Trace", It: "Traccia"}
 	msgRuns     = web.Message{En: "Runs", It: "Run"}
 	msgNoRuns   = web.Message{En: "No Runs yet.", It: "Ancora nessuna Run."}
+	msgNoMatch  = web.Message{En: "No Run matches.", It: "Nessuna Run corrisponde."}
+	msgSearch   = web.Message{En: "Search by Recipe or Cycle", It: "Cerca per Ricetta o Ciclo"}
+	msgKinds    = web.Message{En: "Kind of Run", It: "Tipo di Run"}
+	msgAllKinds = web.Message{En: "All", It: "Tutte"}
 	msgCancel   = web.Message{En: "Cancel", It: "Annulla"}
 	msgTryAgain = web.Message{En: "Try again", It: "Riprova"}
 	// msgSeeFurther opens a Run's page again, further along, without JavaScript.
 	msgSeeFurther = web.Message{En: "See how it's going", It: "Guarda a che punto è"}
 
-	// A Trace Event's line says what happened in plain words; the model's and the tools'
-	// names, and their data, are in its Fold.
-	msgStartedRun = web.Message{En: "Started", It: "Iniziata"}
-	msgAsked      = web.Message{En: "Asking the model (turn %d)", It: "Chiedo al modello (turno %d)"}
-	msgSaid       = web.Message{En: "The model says", It: "Il modello dice"}
-	msgCalled     = web.Message{En: "The model asks Dandori", It: "Il modello chiede a Dandori"}
-	msgAnswered   = web.Message{En: "Dandori answers", It: "Dandori risponde"}
-	msgRefused    = web.Message{En: "Dandori sends it back", It: "Dandori lo rimanda indietro"}
-	msgRetrying   = web.Message{En: "Asking the model again (%d of %d)", It: "Chiedo di nuovo al modello (%d di %d)"}
-	msgWaiting    = web.Message{En: "Waiting %d ms", It: "Attendo %d ms"}
-	msgUsed       = web.Message{En: "The model used %d tokens", It: "Il modello ha usato %d token"}
-	msgTokens     = web.Message{
-		En: "%d tokens in, %d out, %d of them thinking; %d read from the cache, %d written to it",
-		It: "%d token in entrata, %d in uscita, di cui %d di ragionamento; %d letti dalla cache, %d scritti",
+	// A Run's facts, over its conversation.
+	msgStatus      = web.Message{En: "Status", It: "Stato"}
+	msgStartedAt   = web.Message{En: "Started", It: "Iniziata"}
+	msgTook        = web.Message{En: "Took", It: "Durata"}
+	msgSoFar       = web.Message{En: "%s so far", It: "%s finora"}
+	msgItMade      = web.Message{En: "It made", It: "Ha creato"}
+	msgNothing     = web.Message{En: "Nothing", It: "Niente"}
+	msgNothingYet  = web.Message{En: "Nothing yet", It: "Ancora niente"}
+	msgMade        = web.Message{En: "Made %s", It: "Ha creato %s"}
+	msgAnd         = web.Message{En: "and", It: "e"}
+	msgSeconds     = web.Message{En: "%d s", It: "%d s"}
+	msgMinutes     = web.Message{En: "%d min", It: "%d min"}
+	msgHours       = web.Message{En: "%d h %d min", It: "%d h %d min"}
+	msgInThisRun   = web.Message{En: "In this Run", It: "In questa Run"}
+	msgTechnical   = web.Message{En: "Technical details", It: "Dettagli tecnici"}
+	msgModel       = web.Message{En: "Model", It: "Modello"}
+	msgModelTurns  = web.Message{En: "Model turns", It: "Turni del modello"}
+	msgTokenUse    = web.Message{En: "Tokens", It: "Token"}
+	msgToolCalls   = web.Message{En: "Tool calls", It: "Chiamate agli strumenti"}
+	msgRetries     = web.Message{En: "Retries", It: "Nuovi tentativi"}
+	msgNoToolCalls = web.Message{En: "None", It: "Nessuna"}
+	msgTokens      = web.Message{
+		En: "%d in, %d out, %d of them thinking; %d read from the cache, %d written to it",
+		It: "%d in entrata, %d in uscita, di cui %d di ragionamento; %d letti dalla cache, %d scritti",
 	}
-	msgEnded = web.Message{En: "Ended: %s", It: "Finita: %s"}
+
+	// The conversation: the model on the left, Dandori on the right.
+	msgConversation = web.Message{En: "Conversation", It: "Conversazione"}
+	msgTheModel     = web.Message{En: "The model", It: "Il modello"}
+	msgDandori      = web.Message{En: "Dandori", It: "Dandori"}
+	msgSeeWhatISent = web.Message{En: "See what I sent", It: "Guarda cosa ho inviato"}
+	msgDetails      = web.Message{En: "Details", It: "Dettagli"}
+	msgOpening      = web.Message{En: "Here is what to do, and what you need for it.", It: "Ecco cosa fare, e quello che ti serve."}
+	msgWorking      = web.Message{En: "The model is working", It: "Il modello sta lavorando"}
+	// A tool no kind tells of, by its name, and Dandori's answer to it.
+	msgToolAsked    = web.Message{En: "The model asks Dandori: %s", It: "Il modello chiede a Dandori: %s"}
+	msgAnswered     = web.Message{En: "Dandori answers.", It: "Dandori risponde."}
+	msgAnsweredWord = web.Message{En: "Answered", It: "Risposto"}
+	msgRefused      = web.Message{En: "Dandori sends it back.", It: "Dandori lo rimanda indietro."}
+	msgSentBack     = web.Message{En: "Sent back", It: "Rimandato"}
+	// A Run's own lines, across the conversation.
+	msgRetrying = web.Message{En: "Asking the model again (%d of %d), after waiting %s", It: "Chiedo di nuovo al modello (%d di %d), dopo un'attesa di %s"}
+	msgWaitedMs = web.Message{En: "%d ms", It: "%d ms"}
+	msgEndedAt  = web.Message{En: "Ended at %s", It: "Finita alle %s"}
 )
 
 // statusNames are each status of a Run.
@@ -41,6 +72,15 @@ var statusNames = map[Status]web.Message{
 	Succeeded: {En: "Succeeded", It: "Riuscita"},
 	Failed:    {En: "Failed", It: "Fallita"},
 	Cancelled: {En: "Cancelled", It: "Annullata"},
+}
+
+// statusStamps are the Stamp each status of a Run prints: a failure is VOID, a Run going
+// is not yet sure.
+var statusStamps = map[Status]web.StampKind{
+	Going:     web.StampTentative,
+	Succeeded: web.StampSucceeded,
+	Failed:    web.StampVoid,
+	Cancelled: web.StampPlain,
 }
 
 // reasonNames are why a Run fails; %s is what was said more, verbatim.

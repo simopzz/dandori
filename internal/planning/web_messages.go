@@ -271,3 +271,43 @@ var deliveryTags = map[domain.DeliveryState]web.Message{
 	domain.Tentative: {En: "Tentative", It: "Provvisoria"},
 	domain.Ordered:   {En: "Ordered", It: "Ordinata"},
 }
+
+// A planning Run's page: its opening, what it made, and each exchange with a tool in
+// plain words.
+var (
+	msgPlanningOpening = web.Message{
+		En: "Plan this Cycle. I sent your Profile, your Targets, your Recipe Library and what the kitchen will hold when the Delivery comes.",
+		It: "Pianifica questo Ciclo. Ho inviato il tuo Profilo, i tuoi Obiettivi, il tuo Ricettario e cosa ci sarà in cucina all'arrivo della Consegna.",
+	}
+	msgOpenTheCycle            = web.Message{En: "Open the Cycle", It: "Apri il Ciclo"}
+	msgAPlanProposal           = web.Message{En: "a Plan Proposal", It: "una Proposta di Piano"}
+	msgARecipeDraft            = web.Message{En: "a Recipe Draft", It: "una Bozza di Ricetta"}
+	msgRecipeDraftsCount       = web.Message{En: "%d Recipe Drafts", It: "%d Bozze di Ricetta"}
+	msgApprovedWord            = web.Message{En: "Approved", It: "Approvata"}
+	msgRejectedWord            = web.Message{En: "Rejected", It: "Rifiutata"}
+	msgReplacedWord            = web.Message{En: "Replaced", It: "Sostituita"}
+	msgAsksDraftRecipe         = web.Message{En: "Draft a new Recipe:", It: "Scrivi in bozza una nuova Ricetta:"}
+	msgSavedAsRecipeDraft      = web.Message{En: "Saved as a Recipe Draft.", It: "Salvata come Bozza di Ricetta."}
+	msgSentBackWord            = web.Message{En: "Sent back", It: "Rimandato"}
+	msgAsksCheckPlan           = web.Message{En: "Check this draft Plan.", It: "Controlla questa bozza di Piano."}
+	msgAsksCheckOne            = web.Message{En: "Check this draft Plan: 1 Prep Session, on %s.", It: "Controlla questa bozza di Piano: 1 Sessione di preparazione, %s."}
+	msgAsksCheckPlanDay        = web.Message{En: "Check this draft Plan: %d Prep Sessions on %s.", It: "Controlla questa bozza di Piano: %d Sessioni di preparazione, %s."}
+	msgAsksCheckPlanSpan       = web.Message{En: "Check this draft Plan: %d Prep Sessions from %s to %s.", It: "Controlla questa bozza di Piano: %d Sessioni di preparazione da %s a %s."}
+	msgCheckedWord             = web.Message{En: "Checked", It: "Controllata"}
+	msgChecked                 = web.Message{En: "Checked.", It: "Controllata."}
+	msgKeepsHardRules          = web.Message{En: "Draft Plan %d keeps every hard rule.", It: "La bozza di Piano %d rispetta ogni regola rigida."}
+	msgKeepsHardRulesMisses    = web.Message{En: "Draft Plan %d keeps every hard rule, and misses %d soft ones.", It: "La bozza di Piano %d rispetta ogni regola rigida, ma manca %d regole flessibili."}
+	msgBreaksWord              = web.Message{En: "Breaks rules", It: "Viola regole"}
+	msgBreaksHardRule          = web.Message{En: "Draft Plan %d breaks a hard rule.", It: "La bozza di Piano %d viola una regola rigida."}
+	msgKeepsHardRulesMissesOne = web.Message{En: "Draft Plan %d keeps every hard rule, and misses a soft one.", It: "La bozza di Piano %d rispetta ogni regola rigida, ma manca una regola flessibile."}
+	msgPlanOneToFix            = web.Message{En: "It can't be read: 1 thing to fix.", It: "Non si riesce a leggere: 1 cosa da sistemare."}
+	msgBreaksHardRules         = web.Message{En: "Draft Plan %d breaks %d hard rules.", It: "La bozza di Piano %d viola %d regole rigide."}
+	msgPlanToFix               = web.Message{En: "It can't be read: %d things to fix.", It: "Non si riesce a leggere: %d cose da sistemare."}
+	msgNoChecksLeft            = web.Message{En: "No checks left: submit the best draft Plan so far.", It: "Controlli finiti: invia la bozza di Piano migliore finora."}
+	msgAsksSubmitPlan          = web.Message{En: "Make draft Plan %d the Plan Proposal.", It: "Fai della bozza di Piano %d la Proposta di Piano."}
+	msgStoredWord              = web.Message{En: "Stored", It: "Salvata"}
+	msgStoredAsProposal        = web.Message{En: "Stored as your Plan Proposal.", It: "Salvata come tua Proposta di Piano."}
+	msgNoDraftPlan             = web.Message{En: "There is no draft Plan %d: check one first.", It: "Non c'è una bozza di Piano %d: prima controllane una."}
+	msgAlreadyStored           = web.Message{En: "A Plan Proposal is already stored.", It: "Una Proposta di Piano è già salvata."}
+	msgNotStored               = web.Message{En: "Not stored.", It: "Non salvata."}
+)

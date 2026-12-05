@@ -977,16 +977,23 @@ body:has(.htmx-request) .busy-bar::before { animation: busy-march 0.6s linear in
 
 /* segmented choice: square toggles for one of a few options, the chosen one reversed */
 
-.seg { display: flex; flex-wrap: wrap; justify-self: start; border: var(--rule) solid var(--color-rule); background: var(--color-surface); }
+/* The ink between the options is the box's own, showing through a rule-wide gap, so the
+   rules hold when they wrap onto more lines than one: each option then grows to fill its
+   line, leaving no hole in the box. */
+.seg { display: flex; flex-wrap: wrap; gap: var(--rule); justify-self: start; border: var(--rule) solid var(--color-rule); background: var(--color-rule); }
+
+.seg > :is(label, a) { flex: 1 0 auto; background: var(--color-surface); }
 
 .seg label { position: relative; }
 
 .seg input { position: absolute; inset: 0; opacity: 0; margin: 0; min-height: 0; cursor: pointer; }
 
-.seg :is(label, a) > span { display: block; padding: 0 var(--space-3); line-height: var(--tap); min-height: var(--tap); font-weight: 600; }
+.seg :is(label, a) > span { display: block; padding: 0 var(--space-3); line-height: var(--tap); min-height: var(--tap); font-weight: 600; text-align: center; }
 
-.seg label + label > span,
-.seg a + a > span { border-left: var(--rule) solid var(--color-rule); }
+@media (hover: hover) {
+  .seg a:not([aria-current]):hover > span,
+  .seg input:not(:checked):hover + span { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 0.2em; }
+}
 
 .seg-links { width: fit-content; margin-bottom: var(--space-5); }
 
@@ -1327,28 +1334,9 @@ html:has(dialog:modal) { overflow: hidden; }
 
 .draft-steps textarea { field-sizing: content; min-height: var(--tap); vertical-align: top; }
 
-/* trace panel: a Run's Trace Events */
-
-.trace { list-style: none; padding: 0; margin: var(--space-4) 0; font-size: 0.9375rem; }
-
-.trace-event {
-  padding: var(--space-2) 0;
-  border-bottom: 1px solid var(--color-hairline);
-}
-
-.trace-event time { margin-right: var(--space-2); color: var(--color-text-soft); }
-
-.trace-kind { font-weight: 700; }
-
-.trace-summary { overflow-wrap: anywhere; }
-
-.trace-failed .trace-kind,
-.trace-retrying .trace-kind,
-.trace-refused .trace-kind { color: var(--color-void); }
-
 /* Markdown an agent wrote */
 
-.trace .prose > :last-child { margin-bottom: 0; }
+.say-block .prose > :last-child { margin-bottom: 0; }
 
 .prose ul, .prose ol { margin: 0 0 var(--space-3); padding-left: var(--space-5); }
 
@@ -1761,3 +1749,218 @@ html:has(dialog:modal) { overflow: hidden; }
 .band-actions { align-self: center; }
 
 .band-actions .actions { margin-top: 0; }
+
+/* ── Runs ─────────────────────────────────────────────────────────────── */
+
+/* The Runs page's search over its kind of Run, side by side when there is room. */
+.run-search { display: flex; flex-wrap: wrap; align-items: start; gap: 0 var(--space-4); margin-bottom: var(--space-2); }
+
+.run-search > form { flex: 1 1 16rem; }
+
+/* The choice of kinds, which the search swaps, lays out as if it were the filter itself. */
+.run-kinds { display: contents; }
+
+.run-kinds > .seg-links { margin-bottom: var(--space-4); }
+
+/* The field as tall as the kind filter beside it, whose box rules its tap-high options. */
+.run-search input { min-height: calc(var(--tap) + 2 * var(--rule)); }
+
+/* The Runs as board lines of fixed columns: when it started, its title over its kind and
+   what it made, its status. On a phone, when goes under the title. */
+.run-lines { list-style: none; margin: 0; padding: 0; border-top: var(--rule) solid var(--color-rule); }
+
+.run-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-4);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-hairline);
+}
+
+.run-line-when { grid-row: 2; color: var(--color-text-soft); font-size: var(--text-sm); }
+
+.run-line-what { min-width: 0; }
+
+.run-line-title { display: block; font-weight: 700; overflow-wrap: anywhere; }
+
+.run-line-meta { display: flex; flex-wrap: wrap; gap: 0 var(--space-4); overflow: hidden; color: var(--color-text-soft); font-size: var(--text-sm); }
+
+/* Its kind and what it made, set apart by a dot in the gap as when's day and time are; a
+   line's first dot falls outside the box, so a wrapped line starts clean. */
+.run-line-meta > span::before { content: "·"; display: inline-block; width: var(--space-4); margin-left: calc(-1 * var(--space-4)); text-align: center; }
+
+.run-line > .stamp { grid-column: 2; grid-row: 1; justify-self: end; }
+
+@media (min-width: 600px) {
+  .run-line { grid-template-columns: 10rem minmax(0, 1fr) auto; }
+
+  .run-line-when { grid-row: 1; }
+
+  .run-line > .stamp { grid-column: 3; }
+}
+
+/* A Run's facts: one band ruled in ink, a cell each, what it made taking the rest. On a
+   phone what it made has a line of its own. */
+.run-facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0;
+  margin: 0;
+  border: var(--rule) solid var(--color-rule);
+  background: var(--color-surface);
+}
+
+.run-facts > div { padding: var(--space-2) var(--space-3); min-width: 0; }
+
+.run-facts > div + div { border-left: var(--rule) solid var(--color-rule); }
+
+.run-facts dt { font-weight: 700; }
+
+.run-facts dd { font-size: var(--text-base); font-weight: 700; line-height: 1.3; }
+
+.run-facts dd .stamp { vertical-align: 0.2em; }
+
+/* Nothing made reads as an absence, not as a thing. */
+.run-facts-none { color: var(--color-text-soft); font-weight: 400; }
+
+.run-facts-outputs { grid-column: 1 / -1; }
+
+.run-facts > .run-facts-outputs { border-left: 0; border-top: var(--rule) solid var(--color-rule); }
+
+@media (min-width: 900px) {
+  .run-facts { grid-template-columns: auto auto minmax(0, 1fr); }
+
+  .run-facts dd { font-size: var(--text-lg); }
+
+  .run-facts-outputs { grid-column: auto; }
+
+  .run-facts > .run-facts-outputs { border-top: 0; border-left: var(--rule) solid var(--color-rule); }
+}
+
+/* Under the facts: Technical details, opening onto a line of its own, and the Run's
+   actions. */
+.run-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-5); margin: var(--space-2) 0 var(--space-5); }
+
+.run-actions form { margin: 0; }
+
+.run-technical { margin: 0; font-size: var(--text-sm); }
+
+.run-technical dt { font-weight: 700; }
+
+/* The conversation, and from 1200px "In this Run" beside it, in view as it scrolls. */
+.run-board { display: grid; gap: var(--space-5); align-items: start; }
+
+@media (min-width: 1200px) {
+  .page:has(.run-board-outputs) { max-width: calc(var(--rail-width) + var(--measure) + 22rem + 3 * var(--grid)); }
+
+  .run-board-outputs { grid-template-columns: minmax(0, var(--measure)) minmax(16rem, 22rem); column-gap: var(--grid); }
+
+  .run-panel { position: sticky; top: var(--grid); }
+}
+
+/* The conversation's column heads, the model's left and Dandori's right, held at the top
+   as it scrolls under them. */
+.conversation-heads {
+  position: sticky;
+  z-index: 1;
+  top: var(--topbar-height);
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 var(--space-3);
+  padding: var(--space-2) 0 var(--space-1);
+  border-bottom: var(--rule) solid var(--color-rule);
+  background: var(--color-bg);
+  font-size: var(--text-sm);
+  font-weight: 800;
+}
+
+@media (min-width: 900px) {
+  .conversation-heads { top: 0; }
+}
+
+.conversation-lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+
+/* Each exchange, the model's turn after Dandori's answer, apart from the one before. */
+.say-dandori + .say-model { margin-top: var(--space-3); }
+
+/* A message: a square block, the model's flat grey on the left, Dandori's white in an ink
+   rule on the right, each at most most of the column. */
+.say { display: flex; }
+
+.say-block {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  max-width: min(100%, 38rem);
+  padding: var(--space-2) var(--space-3);
+  overflow-wrap: anywhere;
+}
+
+.say-model .say-block { margin-right: var(--grid); background: var(--color-grid); }
+
+.say-dandori { justify-content: flex-end; }
+
+.say-dandori .say-block { margin-left: var(--grid); border: var(--rule) solid var(--color-rule); background: var(--color-surface); }
+
+.say-line { margin: 0; }
+
+.say-line > .stamp { margin-right: var(--space-1); }
+
+.say-block > .prose { flex-basis: 100%; }
+
+/* What a message tells verbatim, a small link away; open, on a line of its own. Its
+   target is a touch's size, its margins taking back what it adds to the line. */
+.say-details { font-size: var(--text-sm); }
+
+.say-details > summary { display: inline-flex; align-items: center; min-height: var(--tap); margin-block: -0.75rem; list-style: none; cursor: pointer; color: var(--color-text-soft); text-decoration: underline; text-underline-offset: 0.2em; }
+
+.say-details > summary::-webkit-details-marker { display: none; }
+
+/* A Run's links, and what a message tells verbatim, answer the pointer as a text button does. */
+@media (hover: hover) {
+  :is(.run-line-title, .run-facts a, .run-panel a):hover { text-decoration-thickness: 3px; }
+
+  .say-details > summary:hover { color: var(--color-text); }
+}
+
+.say-details[open] { flex-basis: 100%; }
+
+.say-details .verbatim { max-height: 24rem; overflow: auto; font: var(--text-sm)/1.45 var(--font-mono); }
+
+/* A line of the Run's own, across both sides on a hairline: a retry, a failure, its
+   end. */
+.say-run { flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); padding-top: var(--space-2); border-top: 1px solid var(--color-hairline); font-size: var(--text-sm); color: var(--color-text-soft); }
+
+.say-run .say-details[open] { flex-basis: 100%; }
+
+/* A Run going: the model at work, the live line in orange, as now is. */
+.conversation-live { display: flex; align-items: center; gap: var(--space-2); margin: var(--space-3) 0 0; color: var(--color-next-text); font-size: var(--text-sm); font-weight: 700; }
+
+.conversation-live-mark { width: var(--grid); height: 0.375rem; background: linear-gradient(90deg, var(--color-next) 0 50%, transparent 50%) 0 0 / 0.75rem 100%; animation: live-run 0.6s linear infinite; }
+
+@keyframes live-run { to { background-position: 0.75rem 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .conversation-live-mark { animation: none; }
+}
+
+/* In this Run: what it made, boxed in ink beside the conversation. */
+.run-panel { padding: var(--space-3) var(--space-4); border: var(--rule) solid var(--color-rule); background: var(--color-surface); }
+
+.run-panel h2 { margin: 0 0 var(--space-2); padding-bottom: var(--space-2); border-bottom: 1px solid var(--color-hairline); font-size: var(--text-lg); }
+
+.run-panel-outputs { list-style: none; margin: 0; padding: 0; }
+
+.run-panel-outputs > li + li { margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--color-hairline); }
+
+.run-panel-what { margin: 0; font-weight: 700; }
+
+.run-panel-items { list-style: none; margin: var(--space-1) 0 0; padding: 0; }
+
+.run-panel-items li + li { margin-top: var(--space-1); }
+
+
+/* Why a Run was cancelled, when Dandori did it, reads above its actions. */
+.run-actions > .lede { flex-basis: 100%; order: -1; margin: 0 0 var(--space-2); }

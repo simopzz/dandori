@@ -68,7 +68,7 @@ func plansMisoSalmon(t *testing.T, s *apptest.Scenario) {
 	)
 	s.OpensCycle(friday)
 	s.PlansCycle()
-	s.Sees("Planning a Cycle Succeeded")
+	s.Sees("Status Succeeded")
 }
 
 // The planner's Recipe Draft shows on its Plan Proposal: a line naming it and its new
@@ -285,7 +285,7 @@ func TestApprovingAcceptsRecipeDraftsSharingANewIngredient(t *testing.T) {
 	)
 	s.OpensCycle(friday)
 	s.PlansCycle()
-	s.Sees("Planning a Cycle Succeeded")
+	s.Sees("Status Succeeded")
 
 	s.Open("/plan")
 	s.Submits("approve")
@@ -327,7 +327,7 @@ func TestARecipeDraftsPortionEatenLaterSaysWhereItIsKept(t *testing.T) {
 	twoDays.Ends = "11/07/2026"
 	s.OpensCycle(twoDays)
 	s.PlansCycle()
-	s.Sees("Planning a Cycle Succeeded")
+	s.Sees("Status Succeeded")
 
 	s.Open("/plan")
 	s.Sees("Miso salmon 1× · 593 kcal · 37 g protein Dinner new Recipe")
