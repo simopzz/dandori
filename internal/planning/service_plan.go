@@ -212,36 +212,40 @@ func (s *Service) PlanningOf(ctx context.Context, c domain.Cycle, now time.Time)
 		_, proposal.Verdict.Days = domain.PlanDays(before.SlotNutrition(named), planned, first, lastDay(planned, first.On))
 		p.Plan = proposal
 	}
-	return p, s.withThaws(ctx, c, &p, own, now)
-}
-
-// withThaws gives `p`, how planning the Cycle `c` stands at `now`, its pending Plan
-// Proposal's and its Plan's Thaws: those of the Kitchen Forecast walked through `c`'s
-// last evening, whose thaws are for the upcoming Cycle's first day. `own` are `c`'s
-// approved Plan Proposals, oldest first.
-func (s *Service) withThaws(ctx context.Context, c domain.Cycle, p *CyclePlanning, own []domain.PlanProposal, now time.Time) error {
 	t, err := s.timeline(ctx, now)
 	if err != nil {
-		return err
+		return p, err
 	}
-	if v := p.Plan; v != nil {
-		// From the evening before the Delivery's day, which thaws for that day's Slots.
-		v.Thaws = eveningThaws(t.forecast(), c.Delivery.On.AddDate(0, 0, -1), c.Ends, t.kitchen.Times)
+	if p.Plan != nil {
+		p.Plan.Thaws = planThaws(t, c)
 	}
-	if v := p.PendingProposal; v != nil {
-		// Walked as though approved now, so the Delivery brings what it needs and puts it
-		// away by its freezer splits: from the evening before its first Slot.
-		k := t.kitchen
-		k.Cycles = slices.Clone(k.Cycles)
-		if i := slices.IndexFunc(k.Cycles, func(pc domain.PlannedCycle) bool { return pc.Cycle.ID == c.ID }); i >= 0 {
-			approved := v.PlanProposal
-			approved.DecidedAt = now
-			k.Cycles[i].Plan, k.Cycles[i].HasPlan = k.Cycles[i].Cycle.Plan(append(slices.Clone(own), approved), k.Times), true
-		}
-		thaws := eveningThaws(domain.Forecast(k), domain.ThawSlot(v.FirstSlot.On).On, c.Ends, k.Times)
-		v.Thaws = slices.DeleteFunc(thaws, func(th domain.Thaw) bool { return th.Slot().Before(v.FirstSlot) })
+	if p.PendingProposal != nil {
+		p.PendingProposal.Thaws = proposalThaws(t, c, own, p.PendingProposal.PlanProposal, now)
 	}
-	return nil
+	return p, nil
+}
+
+// planThaws are the Thaws of the Plan of the Cycle `c` on the timeline `t`: those of its
+// Kitchen Forecast from the evening before the Delivery's day, which thaws for that day's
+// Slots, through `c`'s last, which thaws for the upcoming Cycle's first day.
+func planThaws(t timeline, c domain.Cycle) []domain.Thaw {
+	return eveningThaws(t.forecast(), c.Delivery.On.AddDate(0, 0, -1), c.Ends, t.kitchen.Times)
+}
+
+// proposalThaws are the Thaws of the pending Plan Proposal `pending` of the Cycle `c`, on
+// the timeline `t`, for its Slots: those of the Kitchen Forecast walked as though
+// `pending` were approved at `now` after `own`, `c`'s approved Plan Proposals oldest
+// first, so the Delivery brings what it needs and puts it away by its freezer splits.
+// They run from the evening before its first Slot through `c`'s last evening.
+func proposalThaws(t timeline, c domain.Cycle, own []domain.PlanProposal, pending domain.PlanProposal, now time.Time) []domain.Thaw {
+	k := t.kitchen
+	k.Cycles = slices.Clone(k.Cycles)
+	if i := slices.IndexFunc(k.Cycles, func(pc domain.PlannedCycle) bool { return pc.Cycle.ID == c.ID }); i >= 0 {
+		pending.DecidedAt = now
+		k.Cycles[i].Plan, k.Cycles[i].HasPlan = k.Cycles[i].Cycle.Plan(append(slices.Clone(own), pending), k.Times), true
+	}
+	thaws := eveningThaws(domain.Forecast(k), domain.ThawSlot(pending.FirstSlot.On).On, c.Ends, k.Times)
+	return slices.DeleteFunc(thaws, func(th domain.Thaw) bool { return th.Slot().Before(pending.FirstSlot) })
 }
 
 // eveningThaws are the Thaws of `f` on each evening from `from` through `to`, in the
