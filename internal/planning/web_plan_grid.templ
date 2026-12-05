@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/simopzz/dandori/internal/domain"
@@ -585,7 +586,11 @@ func unusedMisses(misses []domain.Miss) []domain.Miss {
 	return out
 }
 
-// cycleTitle is the Cycle page's title: the Cycle with its dates.
+// cycleTitle is the Cycle page's title: the Cycle with its dates, each kept whole and the
+// dash kept with the first, so a narrow screen breaks the title after the dash, never
+// inside a date.
 func cycleTitle(ctx context.Context, c domain.Cycle) string {
-	return web.Tf(ctx, msgCycleDates, dates(ctx, c))
+	whole := func(day time.Time) string { return strings.ReplaceAll(web.ShortDate(ctx, day), " ", "\u00a0") }
+	ds := strings.Replace(web.Tf(ctx, msgDates, whole(c.Delivery.On), whole(c.Ends)), " –", "\u00a0–", 1)
+	return web.Tf(ctx, msgCycleDates, ds)
 }
