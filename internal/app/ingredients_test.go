@@ -942,6 +942,10 @@ func TestBrowserEditsAndDeletesInTheSideSheet(t *testing.T) {
 	if err := expect.Locator(sheet).ToContainText("brown rice"); err != nil {
 		t.Errorf("the Ingredients aren't listed again on saving: %v", err)
 	}
+	saved := sheet.Locator("a.ingredient-line").Filter(playwright.LocatorFilterOptions{HasText: "brown rice"})
+	if err := expect.Locator(saved).ToBeFocused(); err != nil {
+		t.Errorf("the focus isn't handed back to brown rice's line: %v", err)
+	}
 	b.Shot(t, "ingredient-saved")
 
 	edit = opens("brown rice")

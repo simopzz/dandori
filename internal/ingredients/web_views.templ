@@ -169,11 +169,24 @@ templ listing(ings []domain.Ingredient, view sheetView) {
 			hx-get="/ingredients/list"
 			hx-trigger={ IngredientSaved + " from:body" }
 			hx-include={ "#" + searchID }
+			{ templ.Attributes{"hx-on:htmx:before:swap": listedFocusKept, "hx-on:htmx:after:swap": listedFocusHanded}... }
 		>
 			@list(ings, view.Q)
 		</div>
 	}
 }
+
+// listedFocusKept remembers the line holding the focus as the list is listed again: the
+// one whose sheet just closed on a save handed it back.
+const listedFocusKept = "const at = document.activeElement; " +
+	"this.dataset.focused = this.contains(at) ? at.getAttribute('href') : ''"
+
+// listedFocusHanded gives the focus back to that line, listed again, or to the search
+// when it no longer matches.
+const listedFocusHanded = "const href = this.dataset.focused; if (!href) return; " +
+	"this.dataset.focused = ''; " +
+	"const line = [...this.querySelectorAll('a.ingredient-line')].find(a => a.getAttribute('href') === href); " +
+	"(line ?? document.getElementById('" + searchID + "')?.querySelector('input'))?.focus()"
 
 // listID is the id of the list a search swaps.
 const listID = "ingredient-list"
