@@ -271,25 +271,25 @@ type RunOutputs struct {
 	// RecipeDrafts are the Recipe Drafts its Plan Proposal prepares, in the order stored:
 	// each with its id while the Plan Proposal is pending, and with none once it is
 	// decided and they are gone.
-	RecipeDrafts []MadeRecipeDraft
+	RecipeDrafts []PreparedRecipeDraft
 }
 
-// MadeRecipeDraft is a Recipe Draft a planning Run's Plan Proposal prepares, Name, with
-// its ID while the Plan Proposal is pending, 0 after.
-type MadeRecipeDraft struct {
+// PreparedRecipeDraft is a Recipe Draft a planning Run's Plan Proposal prepares, Name,
+// with its ID while the Plan Proposal is pending, 0 after.
+type PreparedRecipeDraft struct {
 	ID   int64
 	Name string
 }
 
-// RunsMade is `made`: what each of the signed-in User's planning Runs `runIDs` left, a
-// Run whose Cycle was dropped left out, in `zone`.
-func (s *Service) RunsMade(ctx context.Context, runIDs []int64, zone *time.Location) (made []RunOutputs, err error) {
+// RunOutputsOf are the `outputs` of each of the signed-in User's planning Runs `runIDs`,
+// a Run whose Cycle was dropped left out, in `zone`.
+func (s *Service) RunOutputsOf(ctx context.Context, runIDs []int64, zone *time.Location) (outputs []RunOutputs, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
 		cycles, err := loadCycles(ctx, tx, zone)
 		if err != nil {
 			return err
 		}
-		stored, err := runsMade(ctx, tx, runIDs)
+		stored, err := loadRunOutputs(ctx, tx, runIDs)
 		if err != nil {
 			return err
 		}
@@ -300,15 +300,15 @@ func (s *Service) RunsMade(ctx context.Context, runIDs []int64, zone *time.Locat
 			}
 			rm := RunOutputs{RunID: m.runID, Cycle: cycles[i], ProposalStatus: m.proposalStatus}
 			for j, name := range m.draftNames {
-				d := MadeRecipeDraft{Name: name}
+				d := PreparedRecipeDraft{Name: name}
 				if j < len(m.pendingDraftIDs) {
 					d.ID = m.pendingDraftIDs[j]
 				}
 				rm.RecipeDrafts = append(rm.RecipeDrafts, d)
 			}
-			made = append(made, rm)
+			outputs = append(outputs, rm)
 		}
 		return nil
 	})
-	return made, err
+	return outputs, err
 }

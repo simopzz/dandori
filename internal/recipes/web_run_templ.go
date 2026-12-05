@@ -35,20 +35,20 @@ func (h Handlers) describeRuns(ctx context.Context, list []runs.Run) (map[int64]
 		d, ok := drafts[r.ID]
 		switch {
 		case ok:
-			made := runs.Output{Text: web.T(ctx, msgARecipeDraft), Items: []runs.OutputItem{{Name: d.Name}}}
+			output := runs.Output{Text: web.T(ctx, msgARecipeDraft), Items: []runs.OutputItem{{Name: d.Name}}}
 			switch d.Outcome {
 			case DraftWaiting:
-				made.Stamp, made.Word = web.StampPlain, msgWaitingForYou
-				made.Href, made.Items[0].Href = recipeDraftURL(d.ID), recipeDraftURL(d.ID)
+				output.Stamp, output.Word = web.StampPlain, msgWaitingForYou
+				output.Href, output.Items[0].Href = recipeDraftURL(d.ID), recipeDraftURL(d.ID)
 			case DraftAdded:
-				made.Stamp, made.Word = web.StampSucceeded, msgAddedWord
+				output.Stamp, output.Word = web.StampSucceeded, msgAddedWord
 				if d.RecipeID != 0 {
-					made.Items[0].Href = recipeURL(d.RecipeID)
+					output.Items[0].Href = recipeURL(d.RecipeID)
 				}
 			case DraftDiscarded:
-				made.Stamp, made.Word = web.StampPlain, msgDiscardedWord
+				output.Stamp, output.Word = web.StampPlain, msgDiscardedWord
 			}
-			about[r.ID] = runs.Description{Title: d.Name, Outputs: []runs.Output{made}}
+			about[r.ID] = runs.Description{Title: d.Name, Outputs: []runs.Output{output}}
 		case r.Status == runs.Succeeded: // added or discarded before Dandori kept what became of it
 			about[r.ID] = runs.Description{Outputs: []runs.Output{{Text: web.T(ctx, msgARecipeDraft)}}}
 		}

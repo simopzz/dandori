@@ -30,7 +30,7 @@ func (h Handlers) describeRuns(ctx context.Context, list []runs.Run) (map[int64]
 	for i, r := range list {
 		ids[i] = r.ID
 	}
-	made, err := h.Service.RunsMade(ctx, ids, h.Clock.Now().Location())
+	outputs, err := h.Service.RunOutputsOf(ctx, ids, h.Clock.Now().Location())
 	if err != nil {
 		return nil, err
 	}
@@ -38,7 +38,7 @@ func (h Handlers) describeRuns(ctx context.Context, list []runs.Run) (map[int64]
 	for _, r := range list {
 		about[r.ID] = runs.Description{Title: web.T(ctx, msgPlanningKind)}
 	}
-	for _, m := range made {
+	for _, m := range outputs {
 		d := runs.Description{Title: web.Tf(ctx, msgPlanningCycle, dates(ctx, m.Cycle))}
 		if m.ProposalStatus != "" {
 			stamp := proposalStamps[m.ProposalStatus]

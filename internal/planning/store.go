@@ -706,7 +706,7 @@ func decide(ctx context.Context, q db.Querier, proposalID int64, status domain.P
 	return err
 }
 
-// runOutputs are what a planning Run made, as runsMade loads them.
+// runOutputs are what a planning Run made, as loadRunOutputs loads them.
 type runOutputs struct {
 	runID, cycleID int64
 	// proposalStatus is its Plan Proposal's, "" when it stored none.
@@ -717,11 +717,11 @@ type runOutputs struct {
 	pendingDraftIDs []int64
 }
 
-// runsMade is what each of the planning Runs `runIDs` of the signed-in User made: its
-// Cycle and its Plan Proposal, if any. A Run whose Cycle was dropped has none. Only a
+// loadRunOutputs are what each of the planning Runs `runIDs` of the signed-in User made:
+// its Cycle and its Plan Proposal, if any. A Run whose Cycle was dropped has none. Only a
 // pending Plan Proposal's Recipe Drafts have ids: a decided one's may be left, but no
 // page shows them.
-func runsMade(ctx context.Context, q db.Querier, runIDs []int64) ([]runOutputs, error) {
+func loadRunOutputs(ctx context.Context, q db.Querier, runIDs []int64) ([]runOutputs, error) {
 	rows, _ := q.Query(ctx, `
 		SELECT cr.run_id, cr.cycle_id, coalesce(pp.status, ''), coalesce(pp.recipe_draft_names, '{}'),
 			CASE WHEN pp.status = $2 THEN coalesce(

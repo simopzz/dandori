@@ -536,9 +536,9 @@ func runList(now time.Time, shown []listedRun, kinds []KindPage, f runsFilter) t
 							return templ_7745c5c3_Err
 						}
 						var templ_7745c5c3_Var26 string
-						templ_7745c5c3_Var26, templ_7745c5c3_Err = templ.JoinStringErrs(web.Tf(ctx, msgMade, madeText(ctx, r.About.Outputs)))
+						templ_7745c5c3_Var26, templ_7745c5c3_Err = templ.JoinStringErrs(web.Tf(ctx, msgMade, outputsText(ctx, r.About.Outputs)))
 						if templ_7745c5c3_Err != nil {
-							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/runs/web_views.templ`, Line: 124, Col: 69}
+							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/runs/web_views.templ`, Line: 124, Col: 72}
 						}
 						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var26))
 						if templ_7745c5c3_Err != nil {
@@ -586,11 +586,11 @@ func kindName(kinds []KindPage, k Kind) web.Message {
 	return web.Message{En: string(k), It: string(k)}
 }
 
-// madeText is what `made` counts, joined as a sentence: "a Plan Proposal and 3
+// outputsText is what `outputs` count, joined as a sentence: "a Plan Proposal and 3
 // Recipe Drafts".
-func madeText(ctx context.Context, made []Output) string {
-	parts := make([]string, len(made))
-	for i, m := range made {
+func outputsText(ctx context.Context, outputs []Output) string {
+	parts := make([]string, len(outputs))
+	for i, m := range outputs {
 		parts[i] = m.Text
 	}
 	if len(parts) == 1 {
@@ -896,7 +896,7 @@ func runPage(now time.Time, r Run, k KindPage, about Description, tryAgainURL st
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			var templ_7745c5c3_Var42 = []any{"run-board", templ.KV("run-board-made", len(about.Outputs) > 0)}
+			var templ_7745c5c3_Var42 = []any{"run-board", templ.KV("run-board-outputs", len(about.Outputs) > 0)}
 			templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_Var42...)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -1139,7 +1139,7 @@ func runFacts(now time.Time, r Run, about Description) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 60, "</dd></div><div class=\"run-facts-made\"><dt>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 60, "</dd></div><div class=\"run-facts-outputs\"><dt>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1252,9 +1252,9 @@ func runFacts(now time.Time, r Run, about Description) templ.Component {
 				}
 			} else {
 				var templ_7745c5c3_Var62 string
-				templ_7745c5c3_Var62, templ_7745c5c3_Err = templ.JoinStringErrs(madeLead(m))
+				templ_7745c5c3_Var62, templ_7745c5c3_Err = templ.JoinStringErrs(outputLead(m))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/runs/web_views.templ`, Line: 301, Col: 19}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/runs/web_views.templ`, Line: 301, Col: 21}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var62))
 				if templ_7745c5c3_Err != nil {
@@ -1375,8 +1375,8 @@ func runFacts(now time.Time, r Run, about Description) templ.Component {
 	})
 }
 
-// madeLead is `m`'s text as it leads its items: followed by a colon when it has any.
-func madeLead(m Output) string {
+// outputLead is `m`'s text as it leads its items: followed by a colon when it has any.
+func outputLead(m Output) string {
 	if len(m.Items) > 0 {
 		return m.Text + ": "
 	}
@@ -1408,10 +1408,10 @@ func duration(ctx context.Context, d time.Duration) string {
 	return web.Tf(ctx, msgHours, int(d.Hours()), int(d.Minutes())%60)
 }
 
-// inThisRun is what a Run `made`, each kind of thing counted, stamped with what became of
+// inThisRun is a Run's `outputs`, each kind of thing counted, stamped with what became of
 // it, and each thing named, linked while it is there: a kind whose things are named links
 // only them.
-func inThisRun(made []Output) templ.Component {
+func inThisRun(outputs []Output) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -1445,11 +1445,11 @@ func inThisRun(made []Output) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 78, "</h2><ul class=\"run-panel-made\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 78, "</h2><ul class=\"run-panel-outputs\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		for _, m := range made {
+		for _, m := range outputs {
 			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 79, "<li><p class=\"run-panel-what\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err

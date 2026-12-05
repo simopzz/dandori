@@ -121,7 +121,7 @@ templ runList(now time.Time, shown []listedRun, kinds []KindPage, f runsFilter) 
 									<span>{ kind }</span>
 								}
 								if len(r.About.Outputs) > 0 {
-									<span>{ web.Tf(ctx, msgMade, madeText(ctx, r.About.Outputs)) }</span>
+									<span>{ web.Tf(ctx, msgMade, outputsText(ctx, r.About.Outputs)) }</span>
 								}
 							</span>
 						}
@@ -143,11 +143,11 @@ func kindName(kinds []KindPage, k Kind) web.Message {
 	return web.Message{En: string(k), It: string(k)}
 }
 
-// madeText is what `made` counts, joined as a sentence: "a Plan Proposal and 3
+// outputsText is what `outputs` count, joined as a sentence: "a Plan Proposal and 3
 // Recipe Drafts".
-func madeText(ctx context.Context, made []Output) string {
-	parts := make([]string, len(made))
-	for i, m := range made {
+func outputsText(ctx context.Context, outputs []Output) string {
+	parts := make([]string, len(outputs))
+	for i, m := range outputs {
 		parts[i] = m.Text
 	}
 	if len(parts) == 1 {
@@ -218,7 +218,7 @@ templ runPage(now time.Time, r Run, k KindPage, about Description, tryAgainURL s
 				</form>
 			}
 		</div>
-		<div class={ "run-board", templ.KV("run-board-made", len(about.Outputs) > 0) }>
+		<div class={ "run-board", templ.KV("run-board-outputs", len(about.Outputs) > 0) }>
 			<section class="conversation" aria-labelledby="conversation">
 				<h2 class="sr-only" id="conversation">{ web.T(ctx, msgConversation) }</h2>
 				<p class="conversation-heads" aria-hidden="true">
@@ -281,7 +281,7 @@ templ runFacts(now time.Time, r Run, about Description) {
 				}
 			</dd>
 		</div>
-		<div class="run-facts-made">
+		<div class="run-facts-outputs">
 			<dt>{ web.T(ctx, msgItMade) }</dt>
 			<dd>
 				if len(about.Outputs) == 0 && r.Status == Going {
@@ -298,7 +298,7 @@ templ runFacts(now time.Time, r Run, about Description) {
 					if m.Href != "" {
 						<a href={ templ.SafeURL(m.Href) }>{ m.Text }</a>
 					} else {
-						{ madeLead(m) }
+						{ outputLead(m) }
 						for j, it := range m.Items {
 							if j > 0 {
 								{ ", " }
@@ -322,8 +322,8 @@ templ runFacts(now time.Time, r Run, about Description) {
 	</dl>
 }
 
-// madeLead is `m`'s text as it leads its items: followed by a colon when it has any.
-func madeLead(m Output) string {
+// outputLead is `m`'s text as it leads its items: followed by a colon when it has any.
+func outputLead(m Output) string {
 	if len(m.Items) > 0 {
 		return m.Text + ": "
 	}
@@ -355,14 +355,14 @@ func duration(ctx context.Context, d time.Duration) string {
 	return web.Tf(ctx, msgHours, int(d.Hours()), int(d.Minutes())%60)
 }
 
-// inThisRun is what a Run `made`, each kind of thing counted, stamped with what became of
+// inThisRun is a Run's `outputs`, each kind of thing counted, stamped with what became of
 // it, and each thing named, linked while it is there: a kind whose things are named links
 // only them.
-templ inThisRun(made []Output) {
+templ inThisRun(outputs []Output) {
 	<aside class="run-panel" aria-labelledby="in-this-run">
 		<h2 id="in-this-run">{ web.T(ctx, msgInThisRun) }</h2>
-		<ul class="run-panel-made">
-			for _, m := range made {
+		<ul class="run-panel-outputs">
+			for _, m := range outputs {
 				<li>
 					<p class="run-panel-what">
 						if m.Href != "" && len(m.Items) == 0 {

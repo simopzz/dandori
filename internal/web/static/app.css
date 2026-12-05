@@ -1824,18 +1824,18 @@ html:has(dialog:modal) { overflow: hidden; }
 /* Nothing made reads as an absence, not as a thing. */
 .run-facts-none { color: var(--color-text-soft); font-weight: 400; }
 
-.run-facts-made { grid-column: 1 / -1; }
+.run-facts-outputs { grid-column: 1 / -1; }
 
-.run-facts > .run-facts-made { border-left: 0; border-top: var(--rule) solid var(--color-rule); }
+.run-facts > .run-facts-outputs { border-left: 0; border-top: var(--rule) solid var(--color-rule); }
 
 @media (min-width: 900px) {
   .run-facts { grid-template-columns: auto auto minmax(0, 1fr); }
 
   .run-facts dd { font-size: var(--text-lg); }
 
-  .run-facts-made { grid-column: auto; }
+  .run-facts-outputs { grid-column: auto; }
 
-  .run-facts > .run-facts-made { border-top: 0; border-left: var(--rule) solid var(--color-rule); }
+  .run-facts > .run-facts-outputs { border-top: 0; border-left: var(--rule) solid var(--color-rule); }
 }
 
 /* Under the facts: Technical details, opening onto a line of its own, and the Run's
@@ -1852,9 +1852,9 @@ html:has(dialog:modal) { overflow: hidden; }
 .run-board { display: grid; gap: var(--space-5); align-items: start; }
 
 @media (min-width: 1200px) {
-  .page:has(.run-board-made) { max-width: calc(var(--rail-width) + var(--measure) + 22rem + 3 * var(--grid)); }
+  .page:has(.run-board-outputs) { max-width: calc(var(--rail-width) + var(--measure) + 22rem + 3 * var(--grid)); }
 
-  .run-board-made { grid-template-columns: minmax(0, var(--measure)) minmax(16rem, 22rem); column-gap: var(--grid); }
+  .run-board-outputs { grid-template-columns: minmax(0, var(--measure)) minmax(16rem, 22rem); column-gap: var(--grid); }
 
   .run-panel { position: sticky; top: var(--grid); }
 }
@@ -1951,9 +1951,9 @@ html:has(dialog:modal) { overflow: hidden; }
 
 .run-panel h2 { margin: 0 0 var(--space-2); padding-bottom: var(--space-2); border-bottom: 1px solid var(--color-hairline); font-size: var(--text-lg); }
 
-.run-panel-made { list-style: none; margin: 0; padding: 0; }
+.run-panel-outputs { list-style: none; margin: 0; padding: 0; }
 
-.run-panel-made > li + li { margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--color-hairline); }
+.run-panel-outputs > li + li { margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--color-hairline); }
 
 .run-panel-what { margin: 0; font-weight: 700; }
 
