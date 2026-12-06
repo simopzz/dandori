@@ -24,9 +24,9 @@ templ library(now time.Time, drafts []PastedRecipeDraft, recipes []domain.Recipe
 		@web.PageHeader("レシピ", web.T(ctx, msgRecipes), now)
 		if len(drafts) > 0 {
 			@web.Section(web.T(ctx, msgRecipeDraftsToCheck)) {
-				<ul class="rows recipe-lines">
+				@web.LineRows("recipe-lines") {
 					for _, d := range drafts {
-						<li class="row">
+						@web.LineRow() {
 							<a class="row-link recipe-line" href={ templ.SafeURL(recipeDraftURL(d.ID)) }>
 								<span class="recipe-line-name">{ d.Name }</span>
 								<span class="recipe-line-when">{ " " + web.Tf(ctx, msgParsedOn, parsedDate(ctx, now, d.StartedAt.In(now.Location()))) }</span>
@@ -35,9 +35,9 @@ templ library(now time.Time, drafts []PastedRecipeDraft, recipes []domain.Recipe
 									{ web.T(ctx, msgWaitingForYou) }
 								}
 							</a>
-						</li>
+						}
 					}
-				</ul>
+				}
 			}
 		}
 		// The Recipes follow the Recipe Drafts to check, if there are any.
@@ -90,13 +90,13 @@ templ recipeList(recipes []domain.Recipe, q string) {
 			}
 		}
 	} else {
-		<ul class="rows recipe-lines">
+		@web.LineRows("recipe-lines") {
 			<li class="recipe-lines-head" aria-hidden="true">
 				<span>{ web.T(ctx, msgTotalShort) }</span>
 				<span>{ web.T(ctx, msgPerPortion) }</span>
 			</li>
 			for _, rec := range recipes {
-				<li class="row">
+				@web.LineRow() {
 					<a class="row-link recipe-line" href={ templ.SafeURL(recipeURL(rec.ID)) }>
 						@slotKindKeys(rec.SlotKinds)
 						<span class="recipe-line-name">{ rec.Name }</span>
@@ -106,22 +106,27 @@ templ recipeList(recipes []domain.Recipe, q string) {
 							<span class="recipe-line-per">{ " " + web.T(ctx, msgPerPortionLower) }</span>
 						</span>
 					</a>
-				</li>
+				}
 			}
-		</ul>
+		}
 	}
 }
 
 // slotKindKeys are the kinds of Slot `kinds` a Recipe is eaten at, a Slot key each, each
-// kind in a lane of its own, so the kinds line up down a list.
+// kind in a lane of its own, so the kinds line up down a list. A screen reader says them
+// apart, and apart from what follows.
 templ slotKindKeys(kinds []domain.SlotKind) {
 	<span class="slot-lanes">
-		for _, k := range kinds {
+		for i, k := range kinds {
 			<span class={ "slot-lane", "slot-lane-" + string(k) }>
 				@web.SlotKey(k)
+				if i < len(kinds)-1 {
+					<span class="sr-only">,</span>
+				}
 			</span>
 		}
 	</span>
+	{ " " }
 }
 
 // parsedDate is the day a Recipe Draft was parsed, with its year unless it is `now`'s.

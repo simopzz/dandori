@@ -56,9 +56,11 @@ templ deletePage(today time.Time, ing domain.Ingredient, q string) {
 
 // deleteBody is the step asking before deleting `ing`, searched for `q`, as its sheet's
 // body: confirmed, it swaps the Ingredients' body under it and closes, with the sheet of
-// `ing`; refused, it closes and says why in the sheet of `ing`.
-templ deleteBody(ing domain.Ingredient, q string) {
-	@web.RemoveStep(web.Tf(ctx, msgDeleteAsk, ing.Name), web.T(ctx, msgDelete), templ.SafeURL(ingredientURL(ing.ID, "/delete")), "", deleteSwap(ing.ID)) {
+// `ing`; refused, it closes and says why in the sheet of `ing`. Opened `overPage`, over
+// the Ingredient's page, which has neither, it posts as a page instead: confirmed, it
+// lands on the Ingredients page; refused, on the Ingredient's page saying why.
+templ deleteBody(ing domain.Ingredient, q string, overPage bool) {
+	@web.RemoveStep(web.Tf(ctx, msgDeleteAsk, ing.Name), web.T(ctx, msgDelete), templ.SafeURL(ingredientURL(ing.ID, "/delete")), "", deleteAttrs(ing.ID, overPage)) {
 		<input type="hidden" name="q" value={ q }/>
 	}
 }
@@ -71,6 +73,15 @@ const deletedFocus = "if (event.detail.ctx.response?.status >= 400) return; " +
 	"const asks = this.closest('dialog'); " +
 	"document.getElementById('" + ingredientSheetID + "')?.close(); " +
 	"if (asks?.open) asks.addEventListener('close', search, {once: true}); else search()"
+
+// deleteAttrs are deleteSwap, unless the step opened `overPage`, where none: a
+// page's post.
+func deleteAttrs(id int64, overPage bool) templ.Attributes {
+	if overPage {
+		return nil
+	}
+	return deleteSwap(id)
+}
 
 // deleteSwap posts the deletion of the Ingredient `id` by htmx, swapping the Ingredients'
 // body under the sheets that asked, closing the Ingredient's sheet and handing the focus
@@ -120,13 +131,14 @@ templ page(today time.Time, ings []domain.Ingredient, view sheetView) {
 	}
 }
 
-// ingredientPage is the sheet of `ing` as a page of its own, for a browser without htmx:
-// its edit form, `f` as typed, searched for `q`.
+// ingredientPage is the sheet of `ing` as a page of its own, for a browser without htmx
+// and a line opened in a tab of its own: its edit form, `f` as typed, searched for `q`,
+// posted as a page.
 templ ingredientPage(today time.Time, ing domain.Ingredient, f EditForm, q string, hasMovements bool) {
 	@web.Layout(web.T(ctx, msgIngredientsTitle), web.KitchenTab) {
 		@web.PageHeaderBeside("食材", ing.Name, web.T(ctx, StorageLocationNames[ing.UsualLocation]), today)
 		<div id={ web.SheetBodyID(ingredientSheetID) }>
-			@editForm(ing, f, q, hasMovements)
+			@editForm(ing, f, q, hasMovements, false)
 		</div>
 		@deleteSheet()
 	}
@@ -136,7 +148,7 @@ templ ingredientPage(today time.Time, ing domain.Ingredient, f EditForm, q strin
 // edit form, `f` as typed, searched for `q`.
 templ ingredientBody(ing domain.Ingredient, f EditForm, q string, hasMovements bool) {
 	@web.SheetHead(ingredientSheetID, ing.Name+" · "+web.T(ctx, StorageLocationNames[ing.UsualLocation]))
-	@editForm(ing, f, q, hasMovements)
+	@editForm(ing, f, q, hasMovements, true)
 }
 
 // addPage is the add form as a page of its own, `f` as typed, for a browser without htmx.
@@ -177,13 +189,16 @@ templ listing(ings []domain.Ingredient, view sheetView) {
 }
 
 // listedFocusKept remembers the line holding the focus as the list is listed again: the
-// one whose sheet just closed on a save handed it back.
-const listedFocusKept = "const at = document.activeElement; " +
+// one whose sheet just closed on a save handed it back. A swap a line starts, opening its
+// sheet, bubbles here too, and isn't the list's.
+const listedFocusKept = "if (event.detail.ctx.target !== this) return; " +
+	"const at = document.activeElement; " +
 	"this.dataset.focused = this.contains(at) ? at.getAttribute('href') : ''"
 
 // listedFocusHanded gives the focus back to that line, listed again, or to the search
 // when it no longer matches.
-const listedFocusHanded = "const href = this.dataset.focused; if (!href) return; " +
+const listedFocusHanded = "if (event.detail.ctx.target !== this) return; " +
+	"const href = this.dataset.focused; if (!href) return; " +
 	"this.dataset.focused = ''; " +
 	"const line = [...this.querySelectorAll('a.ingredient-line')].find(a => a.getAttribute('href') === href); " +
 	"(line ?? document.getElementById('" + searchID + "')?.querySelector('input'))?.focus()"
@@ -215,15 +230,15 @@ templ list(ings []domain.Ingredient, q string) {
 			}
 		}
 	} else {
-		<ul class="rows stock-lines">
+		@web.LineRows("stock-lines") {
 			for _, ing := range ings {
-				<li class="row">
+				@web.LineRow() {
 					@web.SheetRowLink("stock-line ingredient-line", ingredientSheetID, templ.SafeURL(withQ(ingredientURL(ing.ID, ""), q)), templ.SafeURL(withQ(ingredientURL(ing.ID, "/sheet"), q))) {
 						@ingredientLine(ing)
 					}
-				</li>
+				}
 			}
-		</ul>
+		}
 	}
 }
 
@@ -266,21 +281,24 @@ func editing(ing domain.Ingredient, edit EditForm) EditForm {
 	return edit
 }
 
-// editForm edits `ing`, posted from its sheet, swapping that sheet's body when htmx posts
-// it, searched for `q` as it was: refused, it shows again with why; saved, the sheet
-// closes and the list under it is listed again. Its Delete opens the step asking first, a
-// link, so Enter still saves. When some Movement refers to it, `hasMovements`, a link
-// opens its Movements in its usual Storage Location, which reach the other two: the only
-// way to them for a Staple, which no Stock Item holds.
-templ editForm(ing domain.Ingredient, f EditForm, q string, hasMovements bool) {
+// editForm edits `ing`, searched for `q` as it was. `inSheet`, posted from its sheet, it
+// swaps that sheet's body when htmx posts it: refused, it shows again with why; saved,
+// the sheet closes and the list under it is listed again. Else it posts as a page, as
+// without htmx. Its Delete opens the step asking first, a link, so Enter still saves.
+// When some Movement refers to it, `hasMovements`, a link opens its Movements in its
+// usual Storage Location, which reach the other two: the only way to them for a Staple,
+// which no Stock Item holds.
+templ editForm(ing domain.Ingredient, f EditForm, q string, hasMovements, inSheet bool) {
 	<form
 		novalidate
 		id={ editFormID(ing.ID) }
 		method="post"
 		action={ templ.SafeURL(ingredientURL(ing.ID, "")) }
-		hx-post={ ingredientURL(ing.ID, "") }
-		hx-target={ "#" + web.SheetBodyID(ingredientSheetID) }
-		hx-swap="innerHTML"
+		if inSheet {
+			hx-post={ ingredientURL(ing.ID, "") }
+			hx-target={ "#" + web.SheetBodyID(ingredientSheetID) }
+			hx-swap="innerHTML"
+		}
 	>
 		<input type="hidden" name="q" value={ q }/>
 		<div class="stack">
@@ -310,7 +328,7 @@ templ editForm(ing domain.Ingredient, f EditForm, q string, hasMovements bool) {
 				@web.Button(templ.Attributes{"type": "submit"}) {
 					{ web.T(ctx, msgSave) }
 				}
-				@web.RemoveLink(deleteSheetID, templ.SafeURL(deleteURL(ing.ID, "", q)), templ.SafeURL(deleteURL(ing.ID, "/sheet", q))) {
+				@web.RemoveLink(deleteSheetID, templ.SafeURL(deleteURL(ing.ID, "", q, false)), templ.SafeURL(deleteURL(ing.ID, "/sheet", q, !inSheet))) {
 					{ web.T(ctx, msgDelete) }
 				}
 			}
@@ -320,10 +338,26 @@ templ editForm(ing domain.Ingredient, f EditForm, q string, hasMovements bool) {
 }
 
 // deleteURL is the step asking before deleting the Ingredient `id`, searched for `q`,
-// then `rest`: "" for its page, "/sheet" for its sheet's body.
-func deleteURL(id int64, rest, q string) string {
-	return withQ(ingredientURL(id, "/delete"+rest), q)
+// then `rest`: "" for its page, "/sheet" for its sheet's body, opened `overPage`, over
+// the Ingredient's page, when it says so.
+func deleteURL(id int64, rest, q string, overPage bool) string {
+	query := url.Values{}
+	if q != "" {
+		query.Set("q", q)
+	}
+	if overPage {
+		query.Set(overPageParam, "1")
+	}
+	u := ingredientURL(id, "/delete"+rest)
+	if len(query) > 0 {
+		u += "?" + query.Encode()
+	}
+	return u
 }
+
+// overPageParam marks the step asking before deleting an Ingredient as opened over the
+// Ingredient's page.
+const overPageParam = "page"
 
 // stapleCheck marks an Ingredient a Staple, checked when `staple` says it is one.
 templ stapleCheck(staple bool) {

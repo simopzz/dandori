@@ -289,7 +289,8 @@ func stapleNotice(ctx context.Context, ing domain.Ingredient, counted []domain.M
 // ShowDelete is the page asking once before deleting the Ingredient id, searched for q.
 func (h Handlers) ShowDelete(w http.ResponseWriter, r *http.Request) { h.showDelete(w, r, false) }
 
-// ShowDeleteSheet is ShowDelete as the body of the sheet over the Ingredients.
+// ShowDeleteSheet is ShowDelete as the body of the sheet over the Ingredients, or, with
+// page=1, over the Ingredient's page.
 func (h Handlers) ShowDeleteSheet(w http.ResponseWriter, r *http.Request) { h.showDelete(w, r, true) }
 
 // showDelete answers with the step asking before deleting the Ingredient id: as its
@@ -310,7 +311,7 @@ func (h Handlers) showDelete(w http.ResponseWriter, r *http.Request, sheet bool)
 	}
 	q := r.URL.Query().Get("q")
 	if sheet {
-		httpx.Render(w, r, h.Log, http.StatusOK, deleteBody(ing, q))
+		httpx.Render(w, r, h.Log, http.StatusOK, deleteBody(ing, q, r.URL.Query().Get(overPageParam) == "1"))
 		return
 	}
 	httpx.Render(w, r, h.Log, http.StatusOK, deletePage(h.Clock.Now(), ing, q))

@@ -175,6 +175,22 @@ templ Rows() {
 	</ul>
 }
 
+// LineRows is a list of LineRows, a board's lines, laid out as `class` says: the
+// Kitchen's stock-lines, the Library's recipe-lines.
+templ LineRows(class string) {
+	<ul class={ "rows", class }>
+		{ children... }
+	</ul>
+}
+
+// LineRow is one line of a LineRows, the children a row-link that is the whole line, such
+// as a SheetRowLink.
+templ LineRow() {
+	<li class="row">
+		{ children... }
+	</li>
+}
+
 // Row is one line of a list. Lay it out with a row-title, a row-figure, row-meta and
 // a row-action.
 templ Row() {

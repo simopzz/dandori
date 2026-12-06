@@ -38,7 +38,7 @@ func TestARecipeWrittenByHandAppearsInTheRecipeLibrary(t *testing.T) {
 	s.Sees("Rinse the rice. Cook it.")
 
 	s.Open("/recipes")
-	s.Sees("Lunch Dinner Rice bowl 25 min 350 kcal per Portion")
+	s.Sees("Lunch , Dinner Rice bowl 25 min 350 kcal per Portion")
 	s.DoesNotSee("No Recipes yet.")
 }
 

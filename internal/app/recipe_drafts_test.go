@@ -324,7 +324,7 @@ func TestRecipeDraftsToCheckAreListedFirstOnTheRecipeLibrary(t *testing.T) {
 	s.PastesRecipe("Curry for 4")
 
 	s.Open("/recipes")
-	s.Sees("Recipe Drafts to check Curry read Wed, Nov 4 Waiting for you Lasagne read Mon, Nov 2 Waiting for you Recipes Search Total Per Portion Lunch Dinner Rice bowl")
+	s.Sees("Recipe Drafts to check Curry read Wed, Nov 4 Waiting for you Lasagne read Mon, Nov 2 Waiting for you Recipes Search Total Per Portion Lunch , Dinner Rice bowl")
 	s.Follows("Lasagne")
 	s.Sees("Recipe Draft What you pasted")
 	s.Submits("recipe-form")

@@ -311,8 +311,7 @@ func (s *Service) FindWithMovements(ctx context.Context, id int64) (ing domain.I
 		if err != nil || !ok {
 			return err
 		}
-		withMovements, err := ledger.IngredientIDsWithMovements(ctx, tx)
-		hasMovements = withMovements[id]
+		hasMovements, err = ledger.ReadHasMovements(ctx, tx, id)
 		return err
 	})
 	return ing, hasMovements, ok, err

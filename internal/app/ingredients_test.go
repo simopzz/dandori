@@ -1009,6 +1009,48 @@ func TestBrowserEditsAndDeletesInTheSideSheet(t *testing.T) {
 	}
 }
 
+// An Ingredient's line opened in a tab of its own is its page, which saves and deletes as
+// a page: each lands on the Ingredients, the delete after the step asking first.
+func TestBrowserEditsAndDeletesOnAnIngredientsPage(t *testing.T) {
+	b := signedUpBrowser(t)
+	b.Open(t, "/kitchen")
+	if err := b.Locator("main").GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "Ingredients"}).First().Click(); err != nil {
+		t.Fatalf("open the Ingredients: %v", err)
+	}
+	sheet := b.GetByRole("dialog", playwright.PageGetByRoleOptions{Name: "Ingredients"})
+	fillsIngredient(t, sheet, "rice")
+	b.SeesNotice(t, "Added rice.")
+	href, err := sheet.Locator("a.ingredient-line").Filter(playwright.LocatorFilterOptions{HasText: "rice"}).GetAttribute("href")
+	if err != nil {
+		t.Fatalf("read rice's line: %v", err)
+	}
+
+	b.Open(t, href)
+	if err := b.Locator("main input[name=kcal]").Fill("360"); err != nil {
+		t.Fatalf("change rice's calories: %v", err)
+	}
+	b.Click(t, "Save")
+	b.IsAt(t, "/ingredients")
+	b.SeesNotice(t, "Saved rice.")
+	b.Sees(t, "360 kcal")
+
+	expect := playwright.NewPlaywrightAssertions()
+	b.Open(t, href)
+	if err := b.Locator("main").GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "Delete"}).Click(); err != nil {
+		t.Fatalf("delete rice: %v", err)
+	}
+	asks := b.GetByRole("dialog", playwright.PageGetByRoleOptions{Name: "Delete the Ingredient"})
+	if err := expect.Locator(asks).ToContainText("Delete the Ingredient rice?"); err != nil {
+		t.Fatalf("the sheet asking first never showed: %v", err)
+	}
+	if err := asks.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Delete"}).Click(); err != nil {
+		t.Fatalf("confirm deleting rice: %v", err)
+	}
+	b.IsAt(t, "/ingredients")
+	b.SeesNotice(t, "Deleted rice.")
+	b.Sees(t, "No Ingredients yet.")
+}
+
 func TestBrowserFieldInfoHoverDismissAndCheckboxAlignment(t *testing.T) {
 	b := signedUpBrowser(t)
 	b.Open(t, "/ingredients/new")
