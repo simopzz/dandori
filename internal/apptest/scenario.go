@@ -313,24 +313,47 @@ func (s *Scenario) AddsPortions(p PortionLotFormValues) {
 	s.record(fmt.Sprintf("adds %s of the Portions %q: %d %s", p.HowMany, p.Name, s.page.StatusCode, s.page.Path))
 }
 
-// EditsIngredient edits the Ingredient named `name` with its edit form on the page open,
-// setting every field to `ing`'s, posted as a browser without htmx.
+// EditsIngredient edits the Ingredient named `name` with its edit form, on the page open
+// or on its page, opened from the Ingredients' list there, setting every field to
+// `ing`'s, posted as a browser without htmx.
 func (s *Scenario) EditsIngredient(name string, ing IngredientFormValues) {
 	s.t.Helper()
+	s.opensIngredientUnlessOpen(name)
 	form := IngredientEditForm(s.t, s.page.Body, name)
 	ing.Fill(form)
 	s.page = s.PostForm(s.t, form.Action, form.Values)
 	s.record(fmt.Sprintf("edits the Ingredient %q to %q: %d %s", name, ing.Name, s.page.StatusCode, s.page.Path))
 }
 
-// DeletesIngredient deletes the Ingredient named `name` from the page open, following its
-// Delete to the step that asks first and confirming there, as a browser without htmx.
+// DeletesIngredient deletes the Ingredient named `name` from the page open, or from its
+// page, opened from the Ingredients' list there, following its Delete to the step that
+// asks first and confirming there, as a browser without htmx.
 func (s *Scenario) DeletesIngredient(name string) {
 	s.t.Helper()
+	s.opensIngredientUnlessOpen(name)
 	href, _ := IngredientDeleteLink(s.t, s.page.Body, name)
 	form := Form(s.t, s.Get(s.t, href).Body, "remove-step")
 	s.page = s.PostForm(s.t, form.Action, form.Values)
 	s.record(fmt.Sprintf("deletes the Ingredient %q: %d %s", name, s.page.StatusCode, s.page.Path))
+}
+
+// OpensIngredient opens the Ingredient named `name` from the Ingredients' list on the
+// page open, following its line, as a browser without htmx: its page, with its
+// edit form.
+func (s *Scenario) OpensIngredient(name string) {
+	s.t.Helper()
+	href := IngredientLink(s.t, s.page.Body, name)
+	s.page = s.Get(s.t, href)
+	s.record(fmt.Sprintf("opens the Ingredient %q: %d %s", name, s.page.StatusCode, s.page.Path))
+}
+
+// opensIngredientUnlessOpen opens the Ingredient named `name` from the Ingredients' list
+// on the page open, unless the page is already its edit form, holding that name.
+func (s *Scenario) opensIngredientUnlessOpen(name string) {
+	s.t.Helper()
+	if !HasIngredientEditForm(s.t, s.page.Body, name) {
+		s.OpensIngredient(name)
+	}
 }
 
 // Submits submits the form with `id` on the page open as it is shown, as a browser

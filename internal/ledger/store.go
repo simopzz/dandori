@@ -256,25 +256,15 @@ func HasMovements(ctx context.Context, q db.Querier, ingredientID int64) (bool, 
 	if err := lock(ctx, q); err != nil {
 		return false, err
 	}
+	return ReadHasMovements(ctx, q, ingredientID)
+}
+
+// ReadHasMovements is HasMovements without holding the kitchen, for a page that only
+// shows it, such as the Ingredient's sheet linking to its Movements.
+func ReadHasMovements(ctx context.Context, q db.Querier, ingredientID int64) (bool, error) {
 	var has bool
 	err := q.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM movement WHERE ingredient_id = $1)`, ingredientID).Scan(&has)
 	return has, err
-}
-
-// IngredientIDsWithMovements is the ids of the signed-in User's Ingredients that some
-// Movement refers to, in `q`'s transaction, for the Ingredients, whose rows link to
-// their Movements.
-func IngredientIDsWithMovements(ctx context.Context, q db.Querier) (map[int64]bool, error) {
-	rows, err := q.Query(ctx, `SELECT DISTINCT ingredient_id FROM movement WHERE ingredient_id IS NOT NULL`)
-	if err != nil {
-		return nil, err
-	}
-	ids, err := pgx.CollectRows(rows, pgx.RowTo[int64])
-	with := make(map[int64]bool, len(ids))
-	for _, id := range ids {
-		with[id] = true
-	}
-	return with, err
 }
 
 // LoadAssumedMovements is the signed-in User's Movements assumed at a Slot after `since`

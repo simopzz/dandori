@@ -24,11 +24,17 @@ templ library(now time.Time, drafts []PastedRecipeDraft, recipes []domain.Recipe
 		@web.PageHeader("レシピ", web.T(ctx, msgRecipes), now)
 		if len(drafts) > 0 {
 			@web.Section(web.T(ctx, msgRecipeDraftsToCheck)) {
-				@web.Rows() {
+				@web.LineRows("recipe-lines") {
 					for _, d := range drafts {
-						@web.Row() {
-							<a class="row-title" href={ templ.SafeURL(recipeDraftURL(d.ID)) }>{ d.Name }</a>
-							<span class="row-meta">{ web.Tf(ctx, msgParsedOn, parsedDate(ctx, now, d.StartedAt.In(now.Location()))) }</span>
+						@web.LineRow() {
+							<a class="row-link recipe-line" href={ templ.SafeURL(recipeDraftURL(d.ID)) }>
+								<span class="recipe-line-name">{ d.Name }</span>
+								<span class="recipe-line-when">{ " " + web.Tf(ctx, msgParsedOn, parsedDate(ctx, now, d.StartedAt.In(now.Location()))) }</span>
+								{ " " }
+								@web.Stamp(web.StampPlain) {
+									{ web.T(ctx, msgWaitingForYou) }
+								}
+							</a>
 						}
 					}
 				}
@@ -84,19 +90,43 @@ templ recipeList(recipes []domain.Recipe, q string) {
 			}
 		}
 	} else {
-		@web.Rows() {
+		@web.LineRows("recipe-lines") {
+			<li class="recipe-lines-head" aria-hidden="true">
+				<span>{ web.T(ctx, msgTotalShort) }</span>
+				<span>{ web.T(ctx, msgPerPortion) }</span>
+			</li>
 			for _, rec := range recipes {
-				@web.Row() {
-					<a class="row-title" href={ templ.SafeURL(recipeURL(rec.ID)) }>{ rec.Name }</a>
-					<span class="row-meta">
-						<span>{ kindNames(ctx, rec.SlotKinds, web.SlotKindNames) }</span>
-						<span>{ web.Tf(ctx, msgMinutes, rec.TotalMinutes) }</span>
-						<span>{ web.Tf(ctx, msgKcalPer, web.AmountText(ctx, rec.NutritionPerPortion().Kcal, false, "")) }</span>
-					</span>
+				@web.LineRow() {
+					<a class="row-link recipe-line" href={ templ.SafeURL(recipeURL(rec.ID)) }>
+						@slotKindKeys(rec.SlotKinds)
+						<span class="recipe-line-name">{ rec.Name }</span>
+						<span class="recipe-line-minutes">{ " " + web.Tf(ctx, msgMinutes, rec.TotalMinutes) }</span>
+						<span class="recipe-line-kcal">
+							{ " " + web.AmountText(ctx, rec.NutritionPerPortion().Kcal, false, web.T(ctx, msgKcalUnit)) }
+							<span class="recipe-line-per">{ " " + web.T(ctx, msgPerPortionLower) }</span>
+						</span>
+					</a>
 				}
 			}
 		}
 	}
+}
+
+// slotKindKeys are the kinds of Slot `kinds` a Recipe is eaten at, a Slot key each, each
+// kind in a lane of its own, so the kinds line up down a list. A screen reader says them
+// apart, and apart from what follows.
+templ slotKindKeys(kinds []domain.SlotKind) {
+	<span class="slot-lanes">
+		for i, k := range kinds {
+			<span class={ "slot-lane", "slot-lane-" + string(k) }>
+				@web.SlotKey(k)
+				if i < len(kinds)-1 {
+					<span class="sr-only">,</span>
+				}
+			</span>
+		}
+	</span>
+	{ " " }
 }
 
 // parsedDate is the day a Recipe Draft was parsed, with its year unless it is `now`'s.
@@ -130,10 +160,14 @@ templ recipePage(now time.Time, rec domain.Recipe) {
 		@web.Section(web.T(ctx, msgPerPortion)) {
 			@perPortion(rec.NutritionPerPortion())
 		}
-		@web.Section(web.T(ctx, msgIngredients)) {
-			@web.IngredientRows(rec.Ingredients)
-		}
-		@recipeSteps(rec.Steps)
+		<div class="recipe-method">
+			@web.Section(web.T(ctx, msgIngredients)) {
+				<div class="recipe-ingredients">
+					@web.IngredientRows(rec.Ingredients)
+				</div>
+			}
+			@recipeSteps(rec.Steps)
+		</div>
 	}
 }
 
@@ -155,29 +189,32 @@ func newIngredientNutrition(ing domain.Ingredient) templ.Component {
 	return ingredients.IngredientNutritionFacts(ing)
 }
 
-// perPortion is one Portion's nutritional values, fibre and sugar a floor when some of
-// the Recipe's Ingredients don't know them, and a dash a screen reader says is unknown
-// when none does.
+// perPortion is one Portion's nutritional values as figures in equal columns, each named
+// with its unit over it: fibre and sugar a floor when some of the Recipe's Ingredients
+// don't know them, and a dash a screen reader says is unknown when none does.
 templ perPortion(n domain.NutritionWithFloors) {
-	<p class="row-meta">
-		<span>
-			@web.Amount(n.Kcal, false, web.T(ctx, msgKcalUnit))
-		</span>
-		@gramsOf(msgProtein, n.Protein, false)
-		@gramsOf(msgCarbs, n.Carbs, false)
-		@gramsOf(msgFat, n.Fat, false)
-		@gramsOf(msgFibre, n.Fibre, n.FibreFloor)
-		@gramsOf(msgSugar, n.Sugar, n.SugarFloor)
-	</p>
+	<dl class="nutrition-figures">
+		@nutritionFigure(msgCalories, web.T(ctx, msgKcalUnit), n.Kcal, false)
+		@nutritionFigure(msgProtein, web.T(ctx, msgGramsUnit), n.Protein, false)
+		@nutritionFigure(msgCarbs, web.T(ctx, msgGramsUnit), n.Carbs, false)
+		@nutritionFigure(msgFat, web.T(ctx, msgGramsUnit), n.Fat, false)
+		@nutritionFigure(msgFibre, web.T(ctx, msgGramsUnit), n.Fibre, n.FibreFloor)
+		@nutritionFigure(msgSugar, web.T(ctx, msgGramsUnit), n.Sugar, n.SugarFloor)
+	</dl>
 }
 
-// gramsOf is the value `a` in grams, named `name`, a floor when `floor` says so,
-// or unknown.
-templ gramsOf(name web.Message, a domain.Amount, floor bool) {
-	<span>
-		{ web.T(ctx, name) + " " }
-		@web.Amount(a, floor, web.T(ctx, msgGramsUnit))
-	</span>
+// nutritionFigure is the value `a`, named `name` with its `unit` over it, a floor when
+// `floor` says so, or unknown.
+templ nutritionFigure(name web.Message, unit string, a domain.Amount, floor bool) {
+	<div>
+		<dt>
+			{ web.Capitalised(web.T(ctx, name)) }
+			<span class="nutrition-unit">{ " (" + unit + ")" }</span>
+		</dt>
+		<dd>
+			@web.Amount(a, floor, "")
+		</dd>
+	</div>
 }
 
 // formPage is the Recipe form as a page.
@@ -259,6 +296,10 @@ templ recipeForm(f RecipeForm) {
 			@web.Checks(web.T(ctx, msgSlotKinds), "", "slots", web.SlotKindChoices(ctx), f.SlotKinds, f.Errs["slots"])
 		</div>
 		@web.FieldGroup(web.T(ctx, msgIngredients), "") {
+			<div class="ingredient-heads" aria-hidden="true">
+				<span>{ web.T(ctx, msgIngredient) }</span>
+				<span>{ web.T(ctx, msgQuantity) }</span>
+			</div>
 			<div id="ingredients" class="ingredient-grid">
 				for i, row := range f.Ingredients {
 					if f.RecipeDraftID != 0 && row.NewIngredient {
@@ -319,7 +360,19 @@ templ recipeForm(f RecipeForm) {
 // New, and its quantity in its unit.
 templ ingredientRowSummary(row IngredientRow) {
 	@web.RowTitle(row.Name, true, web.T(ctx, msgNew), false)
-	<span class="row-figure">{ strings.TrimSpace(row.Quantity + " " + quantityUnit(ctx, row)) }</span>
+	<span class="row-figure">{ rowQuantity(ctx, row) }</span>
+}
+
+// rowQuantity is `row`'s quantity in its unit, as a Quantity is written ("1 piece") once
+// it reads as one, else as typed.
+func rowQuantity(ctx context.Context, row IngredientRow) string {
+	unit := domain.Unit(row.Unit)
+	if _, ok := ingredients.QuantityUnitNames[unit]; ok {
+		if q, problem := domain.ParseQuantity(unit, row.Quantity); problem == "" {
+			return web.Quantity(ctx, q, unit)
+		}
+	}
+	return strings.TrimSpace(row.Quantity + " " + quantityUnit(ctx, row))
 }
 
 // saveButton saves `f`.
@@ -397,8 +450,9 @@ func quantityUnit(ctx context.Context, row IngredientRow) string {
 // leaves it, and its quantity, with what the name leads to beneath them, and a Remove
 // that posts the form back without the `row`, renumbering the rest.
 templ ingredientRow(i int, row IngredientRow) {
+	{{ quantityErr := cmp.Or(row.UnitChangedMessage, row.Errs["quantity"]) }}
 	<div class="ingredient-row">
-		@web.Field(web.T(ctx, msgIngredient), "", row.Errs["name"]) {
+		@web.CellField(web.T(ctx, msgIngredient), row.Errs["name"]) {
 			<input
 				id={ rowField("name", i) }
 				name={ rowField("name", i) }
@@ -410,19 +464,33 @@ templ ingredientRow(i int, row IngredientRow) {
 				{ web.InvalidAttrs(row.Errs["name"])... }
 			/>
 		}
-		@web.Field(web.T(ctx, msgQuantity), quantityUnit(ctx, row), cmp.Or(row.UnitChangedMessage, row.Errs["quantity"])) {
-			<input id={ rowField("quantity", i) } name={ rowField("quantity", i) } value={ row.Quantity } inputmode="decimal" autocomplete="off" { web.InvalidAttrs(cmp.Or(row.UnitChangedMessage, row.Errs["quantity"]))... }/>
+		@web.CellField(quantityLabel(ctx, row), quantityErr) {
+			<span class="quantity-input">
+				<input id={ rowField("quantity", i) } name={ rowField("quantity", i) } value={ row.Quantity } inputmode="decimal" autocomplete="off" { web.InvalidAttrs(quantityErr)... }/>
+				if unit := quantityUnit(ctx, row); unit != "" {
+					<span class="quantity-unit" aria-hidden="true">{ unit }</span>
+				}
+			</span>
 		}
-		<div class="ingredient-details">
-			@rowDetails(i, row)
-		</div>
 		@web.TextButton(templ.Attributes{"type": "submit", "name": "remove", "value": strconv.Itoa(i)}) {
 			{ web.T(ctx, msgRemoveRow) }
 			if row.Name != "" {
 				<span class="sr-only">{ row.Name }</span>
 			}
 		}
+		<div class="ingredient-details">
+			@rowDetails(i, row)
+		</div>
 	</div>
+}
+
+// quantityLabel is the label of `row`'s quantity: Quantity, then its unit once its
+// Ingredient has one.
+func quantityLabel(ctx context.Context, row IngredientRow) string {
+	if unit := quantityUnit(ctx, row); unit != "" {
+		return web.T(ctx, msgQuantity) + " (" + unit + ")"
+	}
+	return web.T(ctx, msgQuantity)
 }
 
 // rowDetails is what the `row` at index `i` shows beneath its name: the fields that
@@ -482,36 +550,57 @@ templ pasteForm(f PasteForm, inSheet bool) {
 	</form>
 }
 
-// recipeFacts is how many Portions `rec` makes, its minutes, kinds of Slot
-// and appliances.
+// recipeFacts is how many Portions `rec` makes, its minutes, the kinds of Slot it is
+// eaten at, each keyed in its colour, and its appliances, as one band ruled in ink.
 templ recipeFacts(rec domain.Recipe) {
-	<dl>
-		<dt>{ web.T(ctx, msgMakes) }</dt>
-		<dd>
-			if rec.PortionsAsWritten == 1 {
-				{ web.T(ctx, msgMakesOne) }
-			} else {
-				{ web.Tf(ctx, msgMakesValue, rec.PortionsAsWritten) }
-			}
-		</dd>
-		<dt>{ web.T(ctx, msgActiveShort) }</dt>
-		<dd>{ web.Tf(ctx, msgMinutes, rec.ActiveMinutes) }</dd>
-		<dt>{ web.T(ctx, msgTotalShort) }</dt>
-		<dd>{ web.Tf(ctx, msgMinutes, rec.TotalMinutes) }</dd>
-		<dt>{ web.T(ctx, msgSlotKinds) }</dt>
-		<dd>{ kindNames(ctx, rec.SlotKinds, web.SlotKindNames) }</dd>
+	<dl class="recipe-facts">
+		<div>
+			<dt>{ web.T(ctx, msgMakes) }</dt>
+			<dd>
+				if rec.PortionsAsWritten == 1 {
+					{ web.T(ctx, msgMakesOne) }
+				} else {
+					{ web.Tf(ctx, msgMakesValue, rec.PortionsAsWritten) }
+				}
+			</dd>
+		</div>
+		<div>
+			<dt>{ web.T(ctx, msgActiveShort) }</dt>
+			<dd>{ web.Tf(ctx, msgMinutes, rec.ActiveMinutes) }</dd>
+		</div>
+		<div>
+			<dt>{ web.T(ctx, msgTotalShort) }</dt>
+			<dd>{ web.Tf(ctx, msgMinutes, rec.TotalMinutes) }</dd>
+		</div>
+		<div class="recipe-facts-wide">
+			<dt>{ web.T(ctx, msgSlotKinds) }</dt>
+			<dd class="recipe-facts-kinds">
+				for i, k := range rec.SlotKinds {
+					<span>
+						@web.SlotBar(k)
+						{ web.Capitalised(web.T(ctx, web.SlotKindNames[k])) }
+						if i < len(rec.SlotKinds)-1 {
+							<span class="sr-only">,</span>
+						}
+					</span>
+				}
+			</dd>
+		</div>
 		if len(rec.Appliances) > 0 {
-			<dt>{ web.T(ctx, msgNeeds) }</dt>
-			<dd>{ kindNames(ctx, rec.Appliances, web.ApplianceKindNames) }</dd>
+			<div class="recipe-facts-wide">
+				<dt>{ web.T(ctx, msgNeeds) }</dt>
+				<dd>{ kindNames(ctx, rec.Appliances, web.ApplianceKindNames) }</dd>
+			</div>
 		}
 	</dl>
 }
 
-// recipeSteps are a Recipe's `steps`, if it has any, as a Section.
+// recipeSteps are a Recipe's `steps`, if it has any, as a Section: numbered lines, each
+// number in a column of its own.
 templ recipeSteps(steps []string) {
 	if len(steps) > 0 {
 		@web.Section(web.T(ctx, msgSteps)) {
-			<ol>
+			<ol class="step-lines">
 				for _, step := range steps {
 					<li>{ step }</li>
 				}

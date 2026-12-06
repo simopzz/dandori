@@ -26,12 +26,13 @@ func TestMarkingAStapleCountsItsStockToNothing(t *testing.T) {
 	s.EditsIngredient("rice", asStaple(rice))
 	s.IsAt("/ingredients")
 	s.SeesNotice("700 g of rice in the pantry and 200 g in the freezer counted to nothing: it's a Staple now.")
-	s.Sees("rice Staple Pantry")
+	s.Sees("rice Staple 350 kcal per 100 g Pantry")
 
 	s.Open("/kitchen")
 	s.DoesNotSee("rice")
 
 	s.Open("/ingredients")
+	s.OpensIngredient("rice")
 	s.Follows("Movements")
 	s.IsAt("/kitchen/movements")
 	s.Sees("rice · Pantry")
@@ -61,14 +62,15 @@ func TestMarkingAStapleWithNoStockRecordsNoMovement(t *testing.T) {
 	s := kitchenWith(t, rice)
 	s.EditsIngredient("rice", asStaple(rice))
 	s.SeesNotice("Saved rice.")
-	s.Sees("rice Staple Pantry")
+	s.Sees("rice Staple 350 kcal per 100 g Pantry")
+	s.OpensIngredient("rice")
 	s.DoesNotSee("Movements")
 
 	inPieces := asStaple(rice)
 	inPieces.Unit = "piece"
 	s.EditsIngredient("rice", inPieces)
 	s.SeesNotice("Saved rice.")
-	s.Sees("rice Staple Pantry per piece")
+	s.Sees("rice Staple 350 kcal per piece Pantry")
 }
 
 // A Staple counted to nothing and still a Staple is never counted again, nor moved by a
@@ -107,13 +109,14 @@ func TestUnmarkingAStapleStartsItFromNothing(t *testing.T) {
 	s.Sees("Counted 0 g → 300 g Mon, Nov 2 · 11:00 am Marked a Staple 700 g → 0 g Mon, Nov 2 · 10:00 am Counted 0 g → 700 g")
 }
 
-// Posted from the side sheet by htmx, marking a Staple answers with the sheet's body,
-// confirming what was counted, and tells the page under it that an Ingredient changed:
+// Posted from its sheet by htmx, marking a Staple closes the sheet, confirming what was
+// counted, and tells the page under it that an Ingredient changed:
 // TestBrowserMarksAStapleInTheSideSheet sees the Kitchen page list its stock again.
 func TestTheIngredientsSheetMarksAStapleInPlace(t *testing.T) {
 	s := kitchenWith(t, rice)
 	s.Counts("rice", "", "700", "")
-	edit := apptest.IngredientEditForm(t, s.HTMXGet(t, "/ingredients/sheet").Body, "rice")
+	_, src := apptest.IngredientLinks(t, s.HTMXGet(t, "/ingredients/sheet").Body, "rice")
+	edit := apptest.IngredientEditForm(t, s.HTMXGet(t, src).Body, "rice")
 	edit.Values.Set("staple", "on")
 	marked := s.HTMXPostForm(t, edit.Action, edit.Values)
 	if marked.StatusCode != http.StatusOK || strings.Contains(marked.Body, "<html") {
@@ -122,8 +125,8 @@ func TestTheIngredientsSheetMarksAStapleInPlace(t *testing.T) {
 	if notices := apptest.Notices(t, marked.Body); !slices.Equal(notices, []string{"700 g of rice counted to nothing: it's a Staple now."}) {
 		t.Errorf("marking rice from the sheet confirms %q", notices)
 	}
-	if got := marked.Header.Get("HX-Trigger"); got != "ingredient-saved" {
-		t.Errorf("marking rice from the sheet triggers %q, want ingredient-saved", got)
+	if got := marked.Header.Get("HX-Trigger"); got != "ingredient-saved, close-sheet" {
+		t.Errorf("marking rice from the sheet triggers %q, want ingredient-saved and its sheet closed", got)
 	}
 }
 
@@ -141,6 +144,7 @@ func TestMarkingAStapleInItalian(t *testing.T) {
 	s.Open("/ingredients")
 	s.EditsIngredient("riso", asStaple(riso))
 	s.SeesNotice("500 g di riso in dispensa e 200 g in frigo: contato a zero, ora è una Base.")
+	s.OpensIngredient("riso")
 	s.Follows("Movimenti")
 	s.Sees("Segnato come Base 500 g → 0 g")
 }
@@ -177,33 +181,37 @@ func TestBrowserMarksAStapleInTheSideSheet(t *testing.T) {
 		t.Fatalf("open the Ingredients: %v", err)
 	}
 	sheet := b.GetByRole("dialog", playwright.PageGetByRoleOptions{Name: "Ingredients"})
-	row := sheet.Locator("li.row").Filter(playwright.LocatorFilterOptions{HasText: "rice"})
-	if err := row.Locator("details:not(.field-info) > summary").Click(); err != nil {
-		t.Fatalf("open rice's row: %v", err)
+	line := sheet.Locator("a.ingredient-line").Filter(playwright.LocatorFilterOptions{HasText: "rice"})
+	edit := b.GetByRole("dialog", playwright.PageGetByRoleOptions{Name: "rice · Pantry"})
+	if err := line.Click(); err != nil {
+		t.Fatalf("open rice's line: %v", err)
 	}
-	if err := row.GetByLabel("Staple").Check(); err != nil {
+	if err := edit.GetByLabel("Staple").Check(); err != nil {
 		t.Fatalf("mark rice a Staple: %v", err)
 	}
-	if err := row.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Save"}).Click(); err != nil {
+	if err := edit.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Save"}).Click(); err != nil {
 		t.Fatalf("save rice: %v", err)
 	}
 	b.SeesNotice(t, "700 g of rice counted to nothing: it's a Staple now.")
 	if err := expect.Locator(sheet).ToBeVisible(); err != nil {
-		t.Errorf("the sheet closes on marking a Staple: %v", err)
+		t.Errorf("the Ingredients close on marking a Staple: %v", err)
+	}
+	if err := expect.Locator(line).ToContainText("Staple"); err != nil {
+		t.Errorf("rice's line isn't stamped a Staple: %v", err)
 	}
 	if err := expect.Locator(b.Locator("#stock")).ToContainText("Nothing in your kitchen yet."); err != nil {
 		t.Errorf("rice stays on the Kitchen page under the sheet: %v", err)
 	}
-	if err := row.Locator("details:not(.field-info) > summary").Click(); err != nil {
-		t.Fatalf("open rice's row again: %v", err)
-	}
 	b.Shot(t, "staple-marked")
-	movements := row.GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "Movements"})
-	if err := movements.ScrollIntoViewIfNeeded(); err != nil {
-		t.Fatalf("rice's row links no Movements: %v", err)
+	if err := line.Click(); err != nil {
+		t.Fatalf("open rice's line again: %v", err)
 	}
-	if err := expect.Locator(row.GetByLabel("Staple")).ToBeChecked(); err != nil {
-		t.Errorf("rice's row isn't marked a Staple: %v", err)
+	movements := edit.GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "Movements"})
+	if err := movements.ScrollIntoViewIfNeeded(); err != nil {
+		t.Fatalf("rice's sheet links no Movements: %v", err)
+	}
+	if err := expect.Locator(edit.GetByLabel("Staple")).ToBeChecked(); err != nil {
+		t.Errorf("rice's sheet isn't marked a Staple: %v", err)
 	}
 	b.Shot(t, "staple-row")
 }

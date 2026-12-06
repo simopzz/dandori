@@ -83,16 +83,62 @@ func (h Handlers) ShowSheet(w http.ResponseWriter, r *http.Request) {
 }
 
 // ShowList is the list of the User's Ingredients alone, searched for its query q, which
-// the search swaps in as the User types.
+// the search swaps in as the User types, and which is listed again after an edit.
 func (h Handlers) ShowList(w http.ResponseWriter, r *http.Request) {
-	view := sheetView{Q: r.URL.Query().Get("q")}
-	ings, ingredientIDsWithMovements, err := h.Service.SearchWithMovements(r.Context(), view.Q)
+	q := r.URL.Query().Get("q")
+	ings, err := h.Service.Search(r.Context(), q)
 	if err != nil {
 		httpx.ServerError(w, r, h.Log, "search the Ingredients", err)
 		return
 	}
-	view.IngredientIDsWithMovements = ingredientIDsWithMovements
-	httpx.Render(w, r, h.Log, http.StatusOK, list(ings, view))
+	httpx.Render(w, r, h.Log, http.StatusOK, list(ings, q))
+}
+
+// ShowIngredient is the sheet of the Ingredient id, searched for its query q, as a page
+// of its own, for a browser without htmx.
+func (h Handlers) ShowIngredient(w http.ResponseWriter, r *http.Request) {
+	if id, ok := httpx.PathID(w, r); ok {
+		h.showIngredient(w, r, id, EditForm{}, r.URL.Query().Get("q"), web.Answer{})
+	}
+}
+
+// ShowIngredientSheet is the body of the sheet of the Ingredient id, searched for its
+// query q: its edit form.
+func (h Handlers) ShowIngredientSheet(w http.ResponseWriter, r *http.Request) {
+	if id, ok := httpx.PathID(w, r); ok {
+		ing, hasMovements, ok := h.findIngredient(w, r, id)
+		if ok {
+			q := r.URL.Query().Get("q")
+			httpx.Render(w, r, h.Log, http.StatusOK, ingredientBody(ing, editing(ing, EditForm{}), q, hasMovements))
+		}
+	}
+}
+
+// showIngredient answers with `a`, its page and fragment the sheet of the Ingredient
+// `id`, its edit form `f` as typed, searched for `q`.
+func (h Handlers) showIngredient(w http.ResponseWriter, r *http.Request, id int64, f EditForm, q string, a web.Answer) {
+	ing, hasMovements, ok := h.findIngredient(w, r, id)
+	if !ok {
+		return
+	}
+	f = editing(ing, f)
+	a.Page, a.Fragment = ingredientPage(h.Clock.Now(), ing, f, q, hasMovements), ingredientBody(ing, f, q, hasMovements)
+	a.Write(w, r, h.Log)
+}
+
+// findIngredient is the signed-in User's Ingredient `id`, and whether some Movement
+// refers to it. When there is none, or on a failure, it answers `r` itself and
+// reports false.
+func (h Handlers) findIngredient(w http.ResponseWriter, r *http.Request, id int64) (domain.Ingredient, bool, bool) {
+	ing, hasMovements, ok, err := h.Service.FindWithMovements(r.Context(), id)
+	if err != nil {
+		httpx.ServerError(w, r, h.Log, "load the Ingredient", err)
+		return domain.Ingredient{}, false, false
+	}
+	if !ok {
+		http.NotFound(w, r)
+	}
+	return ing, hasMovements, ok
 }
 
 // ShowSuggestion is what the add form says of its query name as the User leaves it,
@@ -154,13 +200,13 @@ func (h Handlers) refuseAdd(w http.ResponseWriter, r *http.Request, f AddForm) {
 	}
 }
 
-// Edit edits the Ingredient id. Posted from the side sheet by htmx, it answers with the
-// sheet's body, searched as it was: the edit confirmed and its row closed, or the row
-// open as typed with why it was refused. A plain post lands on the Ingredients page. A
-// new name close to an Ingredient's is refused with that one suggested, unless the
-// suggestion was already shown for this name, which confirms it. Marked a Staple, the
-// confirmation says what stock was counted to nothing, and a page under the sheet lists
-// its Stock Items again.
+// Edit edits the Ingredient id. Posted from its sheet by htmx, it closes the sheet and
+// has the list under it listed again, or answers with the sheet's body as typed with why
+// it was refused. A plain post lands on the Ingredients page, searched as it was, or
+// refused on the Ingredient's page. A new name close to an Ingredient's is refused with
+// that one suggested, unless the suggestion was already shown for this name, which
+// confirms it. Marked a Staple, the confirmation says what stock was counted to nothing,
+// and a page under the sheet lists its Stock Items again.
 func (h Handlers) Edit(w http.ResponseWriter, r *http.Request) {
 	id, ok := httpx.PathID(w, r)
 	if !ok {
@@ -168,41 +214,44 @@ func (h Handlers) Edit(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx := r.Context()
 	ing, f := parseAddForm(r)
-	view := sheetView{Edit: EditForm{ID: id, AddForm: f}, Q: r.PostFormValue("q")}
+	edit, q := EditForm{ID: id, AddForm: f}, r.PostFormValue("q")
+	refuse := func() {
+		h.showIngredient(w, r, id, edit, q, web.Answer{Status: http.StatusUnprocessableEntity})
+	}
 	if len(f.Errs) > 0 {
 		httpx.Refused(r, refusedIngredient, f.Errs)
-		h.answerWrite(w, r, web.Answer{Status: http.StatusUnprocessableEntity}, view)
+		refuse()
 		return
 	}
 	counted, err := h.Service.Edit(ctx, web.LanguageOf(ctx), h.Clock.Now(), id, ing, r.PostFormValue("confirm") == f.Name)
 	if taken, ok := errors.AsType[*NameTakenError](err); ok {
-		view.Edit.Errs["name"] = web.Tf(ctx, msgNameTaken, taken.Existing)
+		edit.Errs["name"] = web.Tf(ctx, msgNameTaken, taken.Existing)
 		httpx.Refused(r, refusedNameTaken, nil)
-		h.answerWrite(w, r, web.Answer{Status: http.StatusUnprocessableEntity}, view)
+		refuse()
 		return
 	}
 	if suggested, ok := errors.AsType[*CloseNameError](err); ok {
-		view.Edit.SuggestedName = suggested.Closest
+		edit.SuggestedName = suggested.Closest
 		httpx.Refused(r, refusedCloseName, nil)
-		h.answerWrite(w, r, web.Answer{Status: http.StatusUnprocessableEntity}, view)
+		refuse()
 		return
 	}
 	if fixed, ok := errors.AsType[*UnitFixedError](err); ok {
-		view.Edit.Errs["unit"] = web.Tf(ctx, msgUnitFixed, web.T(ctx, QuantityUnitNames[fixed.Unit]))
+		edit.Errs["unit"] = web.Tf(ctx, msgUnitFixed, web.T(ctx, QuantityUnitNames[fixed.Unit]))
 		httpx.Refused(r, refusedUnitFixed, nil)
-		h.answerWrite(w, r, web.Answer{Status: http.StatusUnprocessableEntity}, view)
+		refuse()
 		return
 	}
 	if inRecipe, ok := errors.AsType[*InRecipeError](err); ok {
-		view.Edit.Errs["unit"] = web.Tf(ctx, msgUnitInRecipe, recipesNamed(ctx, inRecipe))
+		edit.Errs["unit"] = web.Tf(ctx, msgUnitInRecipe, recipesNamed(ctx, inRecipe))
 		httpx.Refused(r, refusedUnitInRecipe, nil)
-		h.answerWrite(w, r, web.Answer{Status: http.StatusUnprocessableEntity}, view)
+		refuse()
 		return
 	}
 	if errors.Is(err, ErrInPlan) {
-		view.Edit.Errs["unit"] = web.T(ctx, msgUnitInPlan)
+		edit.Errs["unit"] = web.T(ctx, msgUnitInPlan)
 		httpx.Refused(r, refusedUnitInPlan, nil)
-		h.answerWrite(w, r, web.Answer{Status: http.StatusUnprocessableEntity}, view)
+		refuse()
 		return
 	}
 	if errors.Is(err, ErrNoIngredient) {
@@ -217,7 +266,7 @@ func (h Handlers) Edit(w http.ResponseWriter, r *http.Request) {
 	if len(counted) > 0 {
 		notice = stapleNotice(ctx, ing, counted)
 	}
-	h.answerWrite(w, r, web.Answer{Notice: notice, Trigger: IngredientSaved, RedirectTo: searchURL(view.Q)}, sheetView{Q: view.Q})
+	web.Answer{Notice: notice, Trigger: IngredientSaved + ", " + web.CloseSheet, RedirectTo: searchURL(q)}.Write(w, r, h.Log)
 }
 
 // stapleNotice confirms `ing` marked a Staple, with each of its Stock Items counted, in
@@ -240,7 +289,8 @@ func stapleNotice(ctx context.Context, ing domain.Ingredient, counted []domain.M
 // ShowDelete is the page asking once before deleting the Ingredient id, searched for q.
 func (h Handlers) ShowDelete(w http.ResponseWriter, r *http.Request) { h.showDelete(w, r, false) }
 
-// ShowDeleteSheet is ShowDelete as the body of the sheet over the Ingredients.
+// ShowDeleteSheet is ShowDelete as the body of the sheet over the Ingredients, or, with
+// page=1, over the Ingredient's page.
 func (h Handlers) ShowDeleteSheet(w http.ResponseWriter, r *http.Request) { h.showDelete(w, r, true) }
 
 // showDelete answers with the step asking before deleting the Ingredient id: as its
@@ -261,15 +311,16 @@ func (h Handlers) showDelete(w http.ResponseWriter, r *http.Request, sheet bool)
 	}
 	q := r.URL.Query().Get("q")
 	if sheet {
-		httpx.Render(w, r, h.Log, http.StatusOK, deleteBody(ing, q))
+		httpx.Render(w, r, h.Log, http.StatusOK, deleteBody(ing, q, r.URL.Query().Get(overPageParam) == "1"))
 		return
 	}
 	httpx.Render(w, r, h.Log, http.StatusOK, deletePage(h.Clock.Now(), ing, q))
 }
 
-// Delete deletes the Ingredient id, answering as Edit does, and closes the sheet that
-// asked first. One Movements refer to, a Recipe lists or a Plan uses is refused, its row
-// open with why.
+// Delete deletes the Ingredient id, answering with the Ingredients' body, searched as it
+// was, and closes the sheet that asked first. One Movements refer to, a Recipe lists or a
+// Plan uses is refused, answering with its sheet's body, saying why. A plain post lands
+// on the Ingredients page, or refused on the Ingredient's page.
 func (h Handlers) Delete(w http.ResponseWriter, r *http.Request) {
 	id, ok := httpx.PathID(w, r)
 	if !ok {
@@ -279,21 +330,18 @@ func (h Handlers) Delete(w http.ResponseWriter, r *http.Request) {
 	q := r.PostFormValue("q")
 	name, err := h.Service.Delete(ctx, id)
 	if errors.Is(err, ErrHasMovements) {
-		view := sheetView{Edit: EditForm{ID: id, DeleteErr: web.T(ctx, msgHasMovements)}, Q: q}
 		httpx.Refused(r, refusedHasMovements, nil)
-		h.answerWrite(w, r, web.Answer{Status: http.StatusUnprocessableEntity, Trigger: web.CloseSheet}, view)
+		h.showIngredient(w, r, id, EditForm{DeleteErr: web.T(ctx, msgHasMovements)}, q, web.Answer{Status: http.StatusUnprocessableEntity, Trigger: web.CloseSheet})
 		return
 	}
 	if inRecipe, ok := errors.AsType[*InRecipeError](err); ok {
-		view := sheetView{Edit: EditForm{ID: id, DeleteErr: web.Tf(ctx, msgDeleteInRecipe, recipesNamed(ctx, inRecipe))}, Q: q}
 		httpx.Refused(r, refusedInRecipe, nil)
-		h.answerWrite(w, r, web.Answer{Status: http.StatusUnprocessableEntity, Trigger: web.CloseSheet}, view)
+		h.showIngredient(w, r, id, EditForm{DeleteErr: web.Tf(ctx, msgDeleteInRecipe, recipesNamed(ctx, inRecipe))}, q, web.Answer{Status: http.StatusUnprocessableEntity, Trigger: web.CloseSheet})
 		return
 	}
 	if errors.Is(err, ErrInPlan) {
-		view := sheetView{Edit: EditForm{ID: id, DeleteErr: web.T(ctx, msgDeleteInPlan)}, Q: q}
 		httpx.Refused(r, refusedInPlan, nil)
-		h.answerWrite(w, r, web.Answer{Status: http.StatusUnprocessableEntity, Trigger: web.CloseSheet}, view)
+		h.showIngredient(w, r, id, EditForm{DeleteErr: web.T(ctx, msgDeleteInPlan)}, q, web.Answer{Status: http.StatusUnprocessableEntity, Trigger: web.CloseSheet})
 		return
 	}
 	if errors.Is(err, ErrNoIngredient) {
@@ -327,14 +375,10 @@ func searchURL(q string) string {
 	return "/ingredients?q=" + url.QueryEscape(q)
 }
 
-// sheetView is what the Ingredients show: the add form, the Ingredient being edited, the
-// search, and which Ingredients have Movements.
+// sheetView is what the Ingredients show: the add form and the search.
 type sheetView struct {
-	Add  AddForm
-	Edit EditForm
-	Q    string
-	// IngredientIDsWithMovements is the ids of the Ingredients some Movement refers to.
-	IngredientIDsWithMovements map[int64]bool
+	Add AddForm
+	Q   string
 }
 
 // answerWrite answers a write with `a`, its page and sheet body `view`, which it lists
@@ -355,12 +399,11 @@ func (h Handlers) answerWrite(w http.ResponseWriter, r *http.Request, a web.Answ
 // Ingredients page and as the sheet's body, with the Notice confirming the Ingredient
 // picked, if any. On a failure it answers `r` itself and reports false.
 func (h Handlers) answer(w http.ResponseWriter, r *http.Request, view sheetView) (web.Answer, bool) {
-	ings, ingredientIDsWithMovements, err := h.Service.SearchWithMovements(r.Context(), view.Q)
+	ings, err := h.Service.Search(r.Context(), view.Q)
 	if err != nil {
 		httpx.ServerError(w, r, h.Log, "list the Ingredients", err)
 		return web.Answer{}, false
 	}
-	view.IngredientIDsWithMovements = ingredientIDsWithMovements
 	f := &view.Add
 	if !slices.ContainsFunc(ings, func(ing domain.Ingredient) bool { return ing.Name == f.PickedName }) {
 		f.PickedName = ""
