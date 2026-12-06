@@ -466,6 +466,40 @@ code { font-family: var(--font-mono); font-size: var(--text-sm); }
 
 .lang-switch a[aria-current] { color: var(--color-text); font-weight: 700; text-decoration: none; }
 
+/* Before signing in there are no tabs, so from 900px the rail holds the Language switch
+   in their place, each Language a tab and the current one reversed, and at its foot
+   what 段取り means. */
+.rail-gloss { display: none; }
+
+@media (min-width: 900px) {
+  .lang-switch {
+    position: fixed;
+    z-index: 11;
+    top: calc(3 * var(--grid));
+    left: 0;
+    width: calc(var(--rail-width) - var(--rule));
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    font-size: var(--text-base);
+    color: var(--color-text);
+  }
+
+  .lang-switch > span { display: none; }
+
+  .lang-switch a { padding: 0 var(--space-5); font-weight: 600; text-decoration: none; }
+
+  .lang-switch a[aria-current] { background: var(--color-fill); color: var(--color-on-fill); font-weight: 600; }
+
+  .rail-gloss { display: block; margin: auto var(--space-5) 0; font-size: var(--text-sm); color: var(--color-text-soft); }
+
+  .rail-gloss [lang="ja"] { display: block; margin-bottom: var(--space-1); font-size: var(--text-base); font-weight: 700; color: var(--color-text); }
+}
+
+@media (min-width: 900px) and (hover: hover) {
+  .lang-switch a:not([aria-current]):hover { text-decoration: underline; }
+}
+
 /* sections: a heading on a 2px ink rule, the content straight under it, as a board */
 
 .section { margin: 0 0 round(up, var(--space-6), var(--grid)); }
@@ -802,24 +836,88 @@ legend.field-label { margin-bottom: var(--space-1); }
 
 .check > .icon { flex: none; }
 
-/* The Profile's appliances: each kind's Check with the note on its model beside it,
-   under the column heads, or under it on a phone, where its placeholder names it
-   instead. */
-.appliance-grid { display: grid; grid-template-columns: minmax(0, 1fr); }
+/* The Profile's appliances: a line per kind on a hairline, its Check, then the note on
+   its model while it is ticked: beside it under the column heads, or under it on a
+   phone, where its placeholder names it instead. Unticked, the note is hidden, not
+   dropped: it still posts. */
+.appliance-grid { display: grid; grid-template-columns: minmax(0, 1fr); border-top: 1px solid var(--color-rule); }
 
-.appliance-grid > label { margin-bottom: var(--space-4); }
+.appliance-line { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; border-bottom: 1px solid var(--color-hairline); }
+
+.appliance-line:not(:has(input[type="checkbox"]:checked)) .appliance-model { display: none; }
+
+.appliance-model { padding-bottom: var(--space-3); }
 
 .appliance-grid-head { display: none; }
 
 @media (width > 40rem) {
-  .appliance-grid { grid-template-columns: 14rem minmax(0, 1fr); column-gap: var(--space-4); row-gap: var(--space-2); align-items: center; }
+  .appliance-grid { grid-template-columns: 14rem minmax(0, 1fr); column-gap: var(--space-4); border-top: 0; }
 
-  .appliance-grid > label { margin-bottom: 0; }
+  .appliance-line { min-height: calc(var(--tap) + var(--space-3)); }
 
-  .appliance-grid-head { display: block; font-size: var(--text-sm); font-weight: 600; }
+  .appliance-model { padding-bottom: 0; }
+
+  .appliance-grid-head { display: block; padding-bottom: var(--space-1); border-bottom: 1px solid var(--color-rule); font-size: var(--text-sm); font-weight: 700; }
 
   .appliance-grid input::placeholder { color: transparent; }
 }
+
+/* A field named after a kind of Slot leads its name with the Slot's colour. */
+.field-label-keyed { display: flex; align-items: center; gap: var(--space-2); }
+
+.field-label-keyed .slot-key { height: 1rem; }
+
+/* The times of the four kinds of Slot: two by two on a phone, not three and one. */
+@media (width <= 40rem) {
+  .field-row:has(.field-label-keyed) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.sign-out { margin-top: var(--space-2); }
+
+/* The Profile: from 1200px its contents stand in a narrow column to the right, six cells
+   wide, its links on hairlines; narrower they are hidden, and a phone links Runs at the
+   page's foot instead of a tab. */
+.profile .side-column { display: none; }
+
+.profile [id] { scroll-margin-top: var(--grid); }
+
+.page-contents .rows-head { margin-top: 0; }
+
+.page-contents ul { margin: 0; padding: 0; list-style: none; }
+
+.page-contents a { display: flex; align-items: center; min-height: var(--tap); border-bottom: 1px solid var(--color-hairline); font-weight: 600; text-decoration: none; }
+
+@media (hover: hover) {
+  .page-contents a:hover { text-decoration: underline; }
+}
+
+@media (min-width: 1200px) {
+  .profile .side-columns { grid-template-columns: minmax(0, var(--measure)) calc(6 * var(--grid)); }
+
+  .profile .side-column { display: block; }
+}
+
+.runs-link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: calc(var(--tap) + var(--space-3));
+  margin-top: round(up, var(--space-6), var(--grid));
+  border-top: var(--rule) solid var(--color-rule);
+  border-bottom: 1px solid var(--color-hairline);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+@media (min-width: 900px) {
+  .runs-link { display: none; }
+}
+
+/* An error page: its Stamp over the lede, and a failure's trace to quote, whole on a
+   line however narrow. */
+.error-stamp { margin: var(--space-4) 0 var(--space-3); }
+
+.error-trace { font: 600 var(--text-base)/1.5 var(--font-mono); overflow-wrap: anywhere; user-select: all; }
 
 /* Checks: a group of checkboxes in as many columns as the width allows */
 .check-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); column-gap: var(--space-4); }

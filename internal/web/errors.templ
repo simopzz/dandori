@@ -1,0 +1,92 @@
+package web
+
+import (
+	"net/http"
+	"strconv"
+	"time"
+)
+
+// ErrorKind is what went wrong with a request, as an error page tells it.
+type ErrorKind string
+
+// The kinds of error page: nothing at the address, a request the app refuses, and one it
+// failed to answer.
+const (
+	NotFound ErrorKind = "not-found"
+	Refused  ErrorKind = "refused"
+	Failed   ErrorKind = "failed"
+)
+
+// ErrorKindOf is the kind of error page an answer of `status` is: 404 nothing there, any
+// other 4xx refused, a 5xx failed.
+func ErrorKindOf(status int) ErrorKind {
+	switch {
+	case status == http.StatusNotFound:
+		return NotFound
+	case status >= http.StatusInternalServerError:
+		return Failed
+	default:
+		return Refused
+	}
+}
+
+// errorPage is how each kind of error page reads: its Japanese name, its title, its
+// Stamp, and what to do next.
+type errorPage struct {
+	ja           string
+	title, stamp Message
+	stampKind    StampKind
+	lede         Message
+}
+
+var errorPages = map[ErrorKind]errorPage{
+	NotFound: {ja: "不在", title: msgNotFoundTitle, stamp: msgNotFoundStamp, stampKind: StampPlain, lede: msgNotFoundLede},
+	Refused:  {ja: "不可", title: msgRefusedTitle, stamp: msgRefusedStamp, stampKind: StampSentBack, lede: msgRefusedLede},
+	Failed:   {ja: "故障", title: msgFailedTitle, stamp: msgFailedStamp, stampKind: StampVoid, lede: msgFailedLede},
+}
+
+// ErrorPage answers a request that went wrong with `status`, of `kind`, on `today`: what
+// happened as a Stamp beside the status, what to do next, and the way back, to Today for
+// a `signedIn` User, whose shell keeps its tabs, else to sign in. A failure quotes
+// `trace`, unless "", for a report.
+templ ErrorPage(kind ErrorKind, status int, signedIn bool, trace string, today time.Time) {
+	{{ p := errorPages[kind] }}
+	@Layout(T(ctx, p.title)+" · Dandori", shellOf(signedIn)) {
+		@PageHeaderBeside(p.ja, T(ctx, p.title), strconv.Itoa(status), today) {
+			<p class="error-stamp">
+				@Stamp(p.stampKind) {
+					{ T(ctx, p.stamp) }
+				}
+			</p>
+			<p class="lede">{ T(ctx, p.lede) }</p>
+		}
+		if trace != "" {
+			@Section(T(ctx, msgFailedTrace)) {
+				@Hint() {
+					{ T(ctx, msgFailedTraceHint) }
+				}
+				<pre class="verbatim error-trace">{ trace }</pre>
+			}
+		}
+		@Actions() {
+			if signedIn {
+				@ButtonLink(templ.Attributes{"href": "/"}) {
+					{ T(ctx, msgGoToday) }
+				}
+			} else {
+				@ButtonLink(templ.Attributes{"href": "/sign-in"}) {
+					{ T(ctx, msgGoSignIn) }
+				}
+			}
+		}
+	}
+}
+
+// shellOf is an error page's shell: the tabs, none of them current, for a
+// `signedIn` User.
+func shellOf(signedIn bool) Tab {
+	if signedIn {
+		return NoTab
+	}
+	return SignedOut
+}

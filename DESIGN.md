@@ -421,6 +421,23 @@ A bar before what fills the Slot, with the Slot's name for a screen reader. A Sl
 - **Live line:** a going Run ends in the model at work in Burnt Signal 700 0.875rem, after a mark one cell wide and 0.375rem tall of Signal Orange blocks marching right (0.6s loop), standing still under reduced motion. It is the Run's now, the one orange on the page.
 - **In this Run:** what the Run made, boxed in a 2px ink rule on white, its heading at 1.25rem over a hairline, each kind of thing split by hairlines. From 1200px it stands beside the conversation (16–22rem, one cell to the right), sticky one cell from the top; below, it follows the conversation.
 
+### Profile
+- **Sections:** each a Section with its own Save, in the order Language, Times of day, Targets, Meal Out estimate, Exclusions and allergies, Appliances, Planning Brief, then Signing in. Sign out is a text button on its own line under who is signed in.
+- **Times of day:** each kind of Slot's field label is led by its Slot key (1rem tall), two by two on a phone.
+- **Appliances:** a line per kind on a hairline under 700 column heads on a 1px ink line (Appliance, Model): the Check, then its Model field only while it is ticked. Unticked, the field is hidden but still posts. On a phone the heads go and the field sits under its Check.
+- **Contents:** from 1200px a column six cells wide to the right, sticky, a rows head ("On this page") over the sections as 600 links on hairlines. Narrower it is hidden.
+- **Runs link:** on a phone only, a line at the page's foot between a 2px rule and a hairline, the activity icon before "See your Runs".
+
+### Before signing in
+- **Rail:** from 900px the empty rail holds the Language switch in place of the tabs, each Language a tab and the current one reversed in ink, and at its foot 段取り at 700 over "dandori: arranging the work so it runs smoothly." in soft 0.875rem. On a phone the switch stays at the page's top right.
+
+### Error pages
+- **Kinds:** a page request answered with a plain-text error gets a page in the shell, keeping its status: 404 不在 "Nothing here" stamped NOT FOUND (plain); any other 4xx 不可 "Refused" stamped SENT BACK; a 5xx 故障 "Something went wrong" stamped FAILED (VOID). A request swapping part of a page keeps the bare text.
+- **Layout:** the header with the status beside the title, the Stamp, the lede saying what to do, then one ink button: Go to Today signed in (the tabs shown, none current), Sign in signed out. A failure adds a Section with its trace in a Verbatim box, mono 600 1rem, selected whole on a click.
+
+### App icon
+- 段 in Zen Kaku Gothic New 700, white on an ink square, inside the maskable safe zone: reversed as the current tab is. The manifest and `theme-color` stay the ground's white.
+
 ## Do's and Don'ts
 
 ### Do:

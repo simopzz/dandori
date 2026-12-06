@@ -260,7 +260,7 @@ func (a *App) Handler() http.Handler {
 	mux.Handle("GET /ingredients/{id}/delete", signedIn(ings.ShowDelete))
 	mux.Handle("GET /ingredients/{id}/delete/sheet", signedIn(ings.ShowDeleteSheet))
 	mux.Handle("POST /ingredients/{id}/delete", signedIn(ings.Delete))
-	return otelhttp.NewHandler(described(web.Faro(a.faroURL, web.Languages(web.Notices(named(recovered(a.log, mux)))))), "request",
+	return otelhttp.NewHandler(described(web.Faro(a.faroURL, web.Languages(web.Notices(errorPages(a.clock, a.log, signIn.IsSignedIn, named(recovered(a.log, mux))))))), "request",
 		otelhttp.WithTracerProvider(a.spans),
 		otelhttp.WithPropagators(propagation.NewCompositeTextMapPropagator()),
 		otelhttp.WithFilter(traced))

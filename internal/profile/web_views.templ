@@ -103,6 +103,15 @@ type section struct {
 // route is where the section's form posts.
 func (s section) route() string { return "/profile/" + s.id }
 
+// anchor is the id of what holds the section, for the contents to link to: its
+// SectionBody, or for one that reloads, which has none, its form.
+func (s section) anchor() string {
+	if s.reload {
+		return "profile-" + s.id
+	}
+	return s.id
+}
+
 var (
 	// The Language changes every word on the page, so its section reloads it.
 	languageSection            = section{id: "language", legend: msgLanguage, save: msgSaveLanguage, reload: true}
@@ -120,43 +129,79 @@ var (
 templ profilePage(today time.Time, email string, forms profileForms) {
 	@web.Layout(web.T(ctx, msgProfileTitle), web.ProfileTab) {
 		@web.PageHeader("設定", web.T(ctx, msgProfile), today)
-		@sectionForm(languageSection) {
-			@web.Segmented("", "language", languageChoices(ctx), string(forms.Language.Language), web.T(ctx, forms.Language.Err))
-			@web.Hint() {
-				{ web.T(ctx, msgChooseHint) }
+		<div class="profile">
+			@web.SideColumn(contents()) {
+				@profileSections(email, forms)
 			}
-		}
-		@web.SectionBody(slotTimesSection.id) {
-			@slotTimesForm(forms.SlotTimes)
-		}
-		@web.SectionBody(targetsSection.id) {
-			@targetsForm(forms.Targets)
-		}
-		@web.SectionBody(mealOutEstimateSection.id) {
-			@mealOutEstimateForm(forms.MealOutEstimate)
-		}
-		@web.SectionBody(dietaryRestrictionsSection.id) {
-			@dietaryRestrictionsForm(forms.DietaryRestrictions)
-		}
-		@web.SectionBody(appliancesSection.id) {
-			@appliancesForm(forms.Appliances)
-		}
-		@web.SectionBody(planningBriefSection.id) {
-			@planningBriefForm(forms.PlanningBrief)
-		}
-		@web.Section(web.T(ctx, msgSigningIn)) {
-			<form novalidate id="sign-out" method="post" action="/sign-out">
-				@web.Hint() {
-					{ web.Tf(ctx, msgSignedInAs, email) } ·
-					@web.TextButton(templ.Attributes{"type": "submit"}) {
-						{ web.T(ctx, msgSignOut) }
-					}
-				}
-			</form>
-		}
-		// Runs is no bottom tab on a phone, so the Profile links it.
-		<p class="section"><a href="/runs">{ web.T(ctx, msgOpenRuns) }</a></p>
+		</div>
 	}
+}
+
+// sections are the Profile's sections in the order the page shows them.
+var sections = []section{
+	languageSection, slotTimesSection, targetsSection, mealOutEstimateSection,
+	dietaryRestrictionsSection, appliancesSection, planningBriefSection,
+}
+
+// contents lists the Profile's sections, each linking to its own, beside them from
+// 1200px, where the page is long enough to want it; narrower, the page is one column of
+// them, and it is hidden.
+templ contents() {
+	<nav class="page-contents" aria-label={ web.T(ctx, msgOnThisPage) }>
+		<p class="rows-head">{ web.T(ctx, msgOnThisPage) }</p>
+		<ul>
+			for _, s := range sections {
+				<li><a href={ templ.SafeURL("#" + s.anchor()) }>{ web.T(ctx, s.legend) }</a></li>
+			}
+		</ul>
+	</nav>
+}
+
+// profileSections are the Profile's sections, each saved on its own, then who is
+// signed in.
+templ profileSections(email string, forms profileForms) {
+	@sectionForm(languageSection) {
+		@web.Segmented("", "language", languageChoices(ctx), string(forms.Language.Language), web.T(ctx, forms.Language.Err))
+		@web.Hint() {
+			{ web.T(ctx, msgChooseHint) }
+		}
+	}
+	@web.SectionBody(slotTimesSection.id) {
+		@slotTimesForm(forms.SlotTimes)
+	}
+	@web.SectionBody(targetsSection.id) {
+		@targetsForm(forms.Targets)
+	}
+	@web.SectionBody(mealOutEstimateSection.id) {
+		@mealOutEstimateForm(forms.MealOutEstimate)
+	}
+	@web.SectionBody(dietaryRestrictionsSection.id) {
+		@dietaryRestrictionsForm(forms.DietaryRestrictions)
+	}
+	@web.SectionBody(appliancesSection.id) {
+		@appliancesForm(forms.Appliances)
+	}
+	@web.SectionBody(planningBriefSection.id) {
+		@planningBriefForm(forms.PlanningBrief)
+	}
+	@web.Section(web.T(ctx, msgSigningIn)) {
+		<form novalidate id="sign-out" method="post" action="/sign-out">
+			@web.Hint() {
+				{ web.Tf(ctx, msgSignedInAs, email) }
+			}
+			<div class="actions sign-out">
+				@web.TextButton(templ.Attributes{"type": "submit"}) {
+					{ web.T(ctx, msgSignOut) }
+				}
+			</div>
+		</form>
+	}
+	// Runs is no bottom tab on a phone, so the Profile links it there; the rail holds it
+	// from 900px.
+	<a class="runs-link" href="/runs">
+		@web.Icon("activity")
+		<span>{ web.T(ctx, msgOpenRuns) }</span>
+	</a>
 }
 
 // sectionForm is the section `s`, its fields and hints the children, followed by the
@@ -242,7 +287,7 @@ templ slotTimesForm(f SlotTimesForm) {
 		}
 		@web.FieldRow() {
 			for _, k := range domain.SlotKinds {
-				@web.TimeField(web.Capitalised(web.T(ctx, web.SlotKindNames[k])), string(k), f.Values[string(k)], f.Errs[string(k)])
+				@web.SlotTimeField(k, f.Values[string(k)], f.Errs[string(k)])
 			}
 		}
 	}
@@ -325,20 +370,24 @@ templ appliancesForm(owned domain.Appliances) {
 			</span>
 			for _, k := range domain.ApplianceKinds {
 				{{ _, isOwned := owned[k] }}
-				@web.Check(web.Capitalised(web.T(ctx, web.ApplianceKindNames[k])), "") {
-					<input type="checkbox" name="appliances" value={ string(k) } checked?={ isOwned }/>
-					@web.Icon(string(k))
-				}
-				<label>
-					<span class="sr-only">{ web.Tf(ctx, msgModelOf, web.T(ctx, web.ApplianceKindNames[k])) }</span>
-					<input
-						type="text"
-						name={ noteField(k) }
-						value={ owned[k] }
-						placeholder={ web.T(ctx, msgModelPlaceholder) }
-						autocomplete="off"
-					/>
-				</label>
+				<div class="appliance-line">
+					@web.Check(web.Capitalised(web.T(ctx, web.ApplianceKindNames[k])), "") {
+						<input type="checkbox" name="appliances" value={ string(k) } checked?={ isOwned }/>
+						@web.Icon(string(k))
+					}
+					// Shown only while its appliance is ticked; what it holds posts
+					// either way.
+					<label class="appliance-model">
+						<span class="sr-only">{ web.Tf(ctx, msgModelOf, web.T(ctx, web.ApplianceKindNames[k])) }</span>
+						<input
+							type="text"
+							name={ noteField(k) }
+							value={ owned[k] }
+							placeholder={ web.T(ctx, msgModelPlaceholder) }
+							autocomplete="off"
+						/>
+					</label>
+				</div>
 			}
 		</div>
 	}

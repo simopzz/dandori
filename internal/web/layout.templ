@@ -19,6 +19,9 @@ const (
 	KitchenTab Tab = "/kitchen"
 	ProfileTab Tab = "/profile"
 	RunsTab    Tab = "/runs"
+	// NoTab is a page of no tab for a signed-in User, such as an error page: the tabs
+	// show, none of them current.
+	NoTab Tab = ""
 )
 
 // Layout is the page shell every page renders inside, on the grid's ground: the head, a
@@ -91,6 +94,8 @@ templ Layout(title string, current Tab) {
 						@tabLink(ProfileTab, current, "user", T(ctx, msgProfile), false)
 						@tabLink(RunsTab, current, "activity", T(ctx, msgRuns), true)
 					</div>
+				} else {
+					<p class="rail-gloss"><span lang="ja">段取り</span>{ T(ctx, msgDandoriMeans) }</p>
 				}
 			</nav>
 			<main class="page">
