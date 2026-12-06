@@ -761,11 +761,19 @@ a.row-title { display: flex; align-items: center; min-height: var(--tap); }
 
 .stack { display: grid; gap: var(--space-4); }
 
+/* The gap spaces a stack: a paragraph's own margin would add to it, so a hint before the
+   actions stood further from them than a field did. */
+.stack > p { margin: 0; }
+
 .field { display: grid; gap: var(--space-1); align-content: start; }
 
 .field-label { font-size: var(--text-sm); font-weight: 600; }
 
 .field-hint { font-weight: 400; color: var(--color-text-soft); }
+
+/* In a row of fields, a label's hint wraps whole onto its own line before it breaks
+   inside: "Protein / (g, at least)" in a narrow column, not "Protein (g, at / least)". */
+.field-row .field-label .field-hint { display: inline-block; }
 
 legend.field-label { margin-bottom: var(--space-1); }
 
@@ -881,7 +889,9 @@ legend.field-label { margin-bottom: var(--space-1); }
 
 .profile [id] { scroll-margin-top: var(--grid); }
 
-.page-contents .rows-head { margin-top: 0; }
+/* The contents' head fills the cell beside the first section's heading, so its rule runs
+   on the heading's line. */
+.page-contents .rows-head { display: flex; align-items: flex-end; min-height: var(--grid); margin-top: 0; }
 
 .page-contents ul { margin: 0; padding: 0; list-style: none; }
 
