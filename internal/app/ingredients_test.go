@@ -979,6 +979,18 @@ func TestBrowserEditsAndDeletesInTheSideSheet(t *testing.T) {
 	if err := expect.Locator(asks).ToContainText("Delete the Ingredient brown rice?"); err != nil {
 		t.Fatalf("the sheet asking first never showed: %v", err)
 	}
+	if err := asks.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Back"}).Click(); err != nil {
+		t.Fatalf("go back from deleting brown rice: %v", err)
+	}
+	if err := expect.Locator(asks).Not().ToBeVisible(); err != nil {
+		t.Errorf("Back leaves the step asking first open: %v", err)
+	}
+	if err := expect.Locator(edit).ToBeVisible(); err != nil {
+		t.Errorf("Back closes brown rice's sheet too: %v", err)
+	}
+	if err := edit.GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "Delete"}).Click(); err != nil {
+		t.Fatalf("delete brown rice again: %v", err)
+	}
 	if err := asks.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Delete"}).Click(); err != nil {
 		t.Fatalf("confirm deleting brown rice: %v", err)
 	}

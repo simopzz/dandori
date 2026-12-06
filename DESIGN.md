@@ -334,7 +334,7 @@ Each form has one ink block. Every other action is underlined words.
 - **Focus** (every control): a 3px ink ring with a 2px gap, so a focused field never reads as refused.
 - **Busy:** after 300ms, ink/lifted-ink stripes run along a primary button (0.4s loop). A text button turns soft with a dotted underline.
 - **Text:** a 1.5px underline at 0.2em offset, 3px under the pointer. A negative margin returns its padding, so the text lines up with the column. Disabled, it is soft ink with no underline.
-- **Destructive:** a text button with a double underline, in ink.
+- **Destructive:** a text button with a double underline, in ink. In the removal dialog, where it is the one thing asked, it is the dialog's block of ink edged with a double rule (2px white, then 2px ink), at the far end after Back.
 - **Add (FAB):** fixed at the bottom right, a white + on ink. An optional chevron segment, split off by a 1px white line, opens a flat menu boxed in a 2px ink rule, its options split by hairlines, the chosen one reversed in ink.
 
 ### Stamps
@@ -407,7 +407,7 @@ A bar before what fills the Slot, with the Slot's name for a screen reader. A Sl
 - **Method:** the Ingredients as lines, each quantity at 700 end-aligned, then the steps as numbered lines, each number at 800 in a 2rem column. From 1200px the Ingredients stand beside the steps, sticky, and the page widens.
 - **Recipe form:** each Ingredient row is the name, then the quantity with its unit after the input in soft ink, then Remove, under column heads; on a phone the heads go and each field keeps its own label.
 - **Ingredient lines:** the Ingredients sheet lists each as a stock line: the name at 600 with a STAPLE Stamp when it is one, kcal per its unit at 700 in tabular numerals with "per 100 g" in soft ink, then where it is usually kept in soft 0.875rem (under the name on a phone). The whole line opens its own sheet over the list, named after it ("rice · Pantry"), holding its edit form, Save as the ink button and Delete. Saving closes it and lists the Ingredients again, as searched. Deleting asks in the centred dialog and closes both, handing the focus to the search.
-- **Removal step:** the one centred dialog, as tall as what it holds.
+- **Removal step:** the one centred dialog, as tall as what it holds: the question, then Back and the destructive block at the far end. Back closes it; Close in its head does the same.
 
 ### Runs
 - **Run search:** the search field beside the kind of Run as segmented links, wrapping under it when narrow; the field is as tall as the segments' 2px box.

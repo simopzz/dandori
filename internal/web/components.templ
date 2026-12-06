@@ -775,25 +775,38 @@ templ RemoveLink(id string, href, src templ.SafeURL) {
 const RemoveStepID = "remove-step"
 
 // RemoveStep asks once before deleting or discarding what the User wrote, `question`
-// naming what will go: a form posting to `action`, whose DestructiveButton says
-// `removeLabel`, `attrs` adding such as the swap of a sheet's body, and the children its
-// hidden fields. `back`, unless "", is a TextLink back, for the step as a page of its
-// own; in a sheet, the sheet's Close is the way back.
+// naming what will go: a form posting to `action`, `attrs` adding such as the swap of a
+// sheet's body, and the children its hidden fields. It ends on its decision, at the far
+// end: Back, a TextLink to `back` for the step as a page of its own, or with `back` ""
+// closing the sheet it is in, then its one block, a DestructiveBlockButton
+// saying `removeLabel`.
 templ RemoveStep(question, removeLabel string, action, back templ.SafeURL, attrs templ.Attributes) {
 	<form novalidate id={ RemoveStepID } class="stack" method="post" action={ action } { attrs... }>
 		<p>{ question }</p>
 		{ children... }
-		@Actions() {
-			@DestructiveButton(templ.Attributes{"type": "submit"}) {
-				{ removeLabel }
-			}
+		<div class="actions remove-step-actions">
 			if back != "" {
 				@TextLink(templ.Attributes{"href": back}) {
 					{ T(ctx, msgBack) }
 				}
+			} else {
+				@TextButton(templ.Attributes{"type": "button", "hx-on:click": "this.closest('dialog')?.close()"}) {
+					{ T(ctx, msgBack) }
+				}
 			}
-		}
+			@DestructiveBlockButton(templ.Attributes{"type": "submit"}) {
+				{ removeLabel }
+			}
+		</div>
 	</form>
+}
+
+// DestructiveBlockButton is a RemoveStep's decision, the one thing it asks: a Button
+// edged with a double rule, as destructive. `attrs` must give its type.
+templ DestructiveBlockButton(attrs templ.Attributes) {
+	<button class="btn btn-destructive" { attrs... }>
+		{ children... }
+	</button>
 }
 
 // Choice is one option of a Segmented choice or of Checks. Icon, if any, names the icon
