@@ -360,7 +360,19 @@ templ recipeForm(f RecipeForm) {
 // New, and its quantity in its unit.
 templ ingredientRowSummary(row IngredientRow) {
 	@web.RowTitle(row.Name, true, web.T(ctx, msgNew), false)
-	<span class="row-figure">{ strings.TrimSpace(row.Quantity + " " + quantityUnit(ctx, row)) }</span>
+	<span class="row-figure">{ rowQuantity(ctx, row) }</span>
+}
+
+// rowQuantity is `row`'s quantity in its unit, as a Quantity is written ("1 piece") once
+// it reads as one, else as typed.
+func rowQuantity(ctx context.Context, row IngredientRow) string {
+	unit := domain.Unit(row.Unit)
+	if _, ok := ingredients.QuantityUnitNames[unit]; ok {
+		if q, problem := domain.ParseQuantity(unit, row.Quantity); problem == "" {
+			return web.Quantity(ctx, q, unit)
+		}
+	}
+	return strings.TrimSpace(row.Quantity + " " + quantityUnit(ctx, row))
 }
 
 // saveButton saves `f`.

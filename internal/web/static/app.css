@@ -492,7 +492,7 @@ code { font-family: var(--font-mono); font-size: var(--text-sm); }
   border-bottom: var(--rule) solid var(--color-rule);
 }
 
-.section-heading .field-hint { margin-left: 0; font: 400 var(--text-sm) var(--font-body); letter-spacing: normal; color: var(--color-text-soft); }
+.section-heading .field-hint { font: 400 var(--text-sm) var(--font-body); letter-spacing: normal; color: var(--color-text-soft); }
 
 .heading-action { margin-left: auto; font: 400 var(--text-base) var(--font-body); letter-spacing: normal; }
 
@@ -731,7 +731,7 @@ a.row-title { display: flex; align-items: center; min-height: var(--tap); }
 
 .field-label { font-size: var(--text-sm); font-weight: 600; }
 
-.field-hint { margin-left: var(--space-1); font-weight: 400; color: var(--color-text-soft); }
+.field-hint { font-weight: 400; color: var(--color-text-soft); }
 
 legend.field-label { margin-bottom: var(--space-1); }
 
@@ -1352,7 +1352,8 @@ html:has(dialog:modal) { overflow: hidden; }
 
 .ingredient-details { grid-column: 1 / -1; display: grid; gap: var(--space-3); justify-items: stretch; }
 
-.ingredient-details:empty { display: none; }
+/* Hidden inputs alone leave it nothing to show, nor a row gap to open. */
+.ingredient-details:not(:has(> :not(input[type="hidden"]))) { display: none; }
 
 .ingredient-details .stamp, .ingredient-details .tag { justify-self: start; }
 
