@@ -254,6 +254,8 @@ func (a *App) Handler() http.Handler {
 	mux.Handle("GET /ingredients/list", signedIn(ings.ShowList))
 	mux.Handle("GET /ingredients/suggestion", signedIn(ings.ShowSuggestion))
 	mux.Handle("POST /ingredients", signedIn(ings.Add))
+	mux.Handle("GET /ingredients/{id}", signedIn(ings.ShowIngredient))
+	mux.Handle("GET /ingredients/{id}/sheet", signedIn(ings.ShowIngredientSheet))
 	mux.Handle("POST /ingredients/{id}", signedIn(ings.Edit))
 	mux.Handle("GET /ingredients/{id}/delete", signedIn(ings.ShowDelete))
 	mux.Handle("GET /ingredients/{id}/delete/sheet", signedIn(ings.ShowDeleteSheet))

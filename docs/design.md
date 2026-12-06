@@ -255,6 +255,8 @@ elements themselves.
 | `Group(title, meta, open)` | A part of a `Section` that folds: a `<details>` whose summary is an `h3`, `title`, with `meta`, a component or nil, under it (a soft line, or a day's `Figures` and what it cooks) and a chevron at the end, over a 1px ink rule, weaker than a Section's and stronger than a row's hairline (a day of a Plan). Closed unless it holds what the User is at, such as a refused form. It holds `Rows`, never a deeper heading. |
 | `RowsHead(label)` | A small soft caption over a `Rows`, on a 1px ink line (a day's Slots, then its Prep Sessions). |
 | `Rows()` | A list of `Row`s, `EditRow`s or `FoldRow`s. |
+| `LineRows(class)` | A board's lines, laid out by `class` (the Kitchen's `stock-lines`, the Library's `recipe-lines`): a list of `LineRow`s. |
+| `LineRow()` | One line of a `LineRows`, the children a `row-link` that is the whole line, such as a `SheetRowLink`. |
 | `Row()` | A read-only line. Lay it out with spans of class `row-title` (the name, or a link), `row-figure` (a quantity), `row-meta` (a second line of details) and a `row-action` form. With an action, from 600px the title, the figure right after it and the action at the end share the first line, and the details are the line under them. A kind of line (a soft miss) leads with its `Icon`, and its `row-meta` lines up under the title. |
 | `Figures()` | A line of figures in equal columns, the children each a cell, lined up down a `Section` under a `Figures` of their heads (class `figures figures-head` on the head line): a day's four values against the Targets, without a table, so a day's row can fold as a `Group`. A head names its value and unit over its Target ("Protein, g" over "≥ 130"); a cell holds `Amount`, its name `sr-only`. |
 | `RowTitle(name, tagged, tag, changed)` | A `Row`'s `row-title`: the name, and when `tagged`, `tag` after it as a plain `Tag` (a `New` Ingredient, a "new Recipe"), then `Changed` when a Plan Proposal `changed` it. |
@@ -289,7 +291,8 @@ elements themselves.
 | `TextLink(attrs)` | A secondary action that writes nothing, looking like a `TextButton`. Unlike one in a form, it isn't what Enter presses. It may lead with an `Icon` when it is a page's way to a page of its own (the Cycle page's Grocery List), the icon on the middle of its words' lowercase letters. |
 | `DestructiveButton(attrs)` | Remove, delete, discard, cancel: ink text with a double underline (red is VOID's alone). Deleting or discarding what the User wrote asks once, naming what will go; nothing is removed by a single tap. Its Delete or Discard is a `RemoveLink` to a `RemoveStep`, whose own `DestructiveButton` does it. Cancelling a Run stays one tap: the User didn't write it. |
 | `RemoveLink(id, href, src)` | A `DestructiveButton`'s look on a `SideSheetLink`: opens the `SideSheet` `id` on the `RemoveStep` at `src`, or without htmx goes to `href`, the step as a page of its own. |
-| `RemoveStep(question, removeLabel, action, back, attrs)` | The step that asks once: `question` names what will go ("Delete the Recipe Rice bowl?"), and its form posts to `action` with a `DestructiveButton` saying `removeLabel`; children are its hidden fields, `attrs` the htmx swap of a sheet's body if any. In a sheet, the sheet's Close is the way back; as a page, `back` gives a `TextLink`. |
+| `RemoveStep(question, removeLabel, action, back, attrs)` | The step that asks once: `question` names what will go ("Delete the Recipe Rice bowl?"), and its form posts to `action` with a `DestructiveBlockButton` saying `removeLabel`, after Back; children are its hidden fields, `attrs` the htmx swap of a sheet's body if any. In its dialog the two sit at the far end and Back closes it; as a page, `back` gives Back as a `TextLink` and they start the line. Back, not Cancel: cancelling is the glossary's word for a Run, a Delivery and a Cycle. |
+| `DestructiveBlockButton(attrs)` | A `RemoveStep`'s decision, its one block: a `Button` edged with a double rule, the double line that marks destructive. Only there: elsewhere a destructive action is a `DestructiveButton`. |
 | `Segmented(legend, name, choices, selected, err)` | Choosing one of two to four options at a glance (moving a Portion), the chosen one reversed in ink. `legend` shows over them as a `Field`'s label; leave it empty when the group around it already names them (the Profile's Language). For more, or in a long form, use a `<select>`. |
 | `SegmentedLinks(label)` | A `Segmented` whose options each open something instead of filling in a form, so what is shown is reachable from the others (a Stock Item's Movements in each Storage Location). Children are `SegmentLink`s; `label` is for a screen reader. |
 | `SegmentLink(current, attrs)` | One option of `SegmentedLinks`, marked `aria-current` and shown as the chosen segment when `current`. `attrs` give its `href`, and in a sheet the swap of its body. |
@@ -335,7 +338,7 @@ them yet: the Profile's `appliance-grid`, each kind's `Check` with the note on
 its model beside it under column heads (`appliance-grid-head`), or under it
 on a phone, where the heads are hidden and the note's placeholder, "Model
 (optional)", says on screen what it is, as a `SearchField`'s does, a hidden
-label naming it for a screen reader at every width; the Recipe form (`ingredient-grid`, `ingredient-row`, `ingredient-details`, `draft-steps`), and `cycle-switcher`, which keeps the current and upcoming
+label naming it for a screen reader at every width; the Recipe form (`ingredient-grid`, `ingredient-heads`, `ingredient-row`, `quantity-input`, `ingredient-details`, `draft-steps`), and `cycle-switcher`, which keeps the current and upcoming
 Cycle links compact on a page and stacks them into full-width touch targets on
 a phone. Today adds four, its own: the `no-plan` heading, what is missing
 while the User has no Plan, large over its next step; the `hero`, the next time monumental in
@@ -381,6 +384,18 @@ or a Portion Lot's sheet opens on `item-held`, how much it holds at the phone's 
 size, then `item-facts` (a Lot's values per Portion), Count as its one ink button
 and Move, then its Movements under a `RowsHead`, a Stock Item's by Storage
 Location, chosen with `SegmentedLinks` under it; it is listed again after each write while open.
+
+The Recipes and Ingredients add their own. `recipe-lines` are the Library's board
+lines under `recipe-lines-head`, each a `recipe-line`: its Slot kinds as `SlotKey`s in
+`slot-lanes`, a lane per kind so an empty one is a gap, the name, total minutes, then
+kcal per Portion. A Recipe's page opens on `recipe-facts`, ruled as `run-facts` is, then
+`nutrition-figures`, the values per Portion as equal columns of figures, then
+`recipe-method`, its Ingredients beside its `step-lines` from 1200px, the page widened.
+The Recipe form's `ingredient-heads` name its Ingredient rows' columns from 600px, and
+`quantity-input` puts the unit after a quantity's input. The Ingredients sheet lists
+each as an `ingredient-line`, a `stock-line` whose `SheetRowLink` opens a
+`TitledSideSheet` over the list holding its edit form; saving closes it and lists the
+Ingredients again.
 
 The Runs pages add their own. The Runs page's `run-search` sets the search beside
 the kind of Run, as `SegmentedLinks`, and `run-lines` are its board lines of fixed

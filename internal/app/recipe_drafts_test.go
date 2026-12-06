@@ -38,7 +38,7 @@ func TestAcceptingARecipeDraftAddsItAndItsNewIngredients(t *testing.T) {
 
 	s.Submits("recipe-form")
 	s.SeesNotice("Added Lasagne to the Recipe Library.")
-	s.Sees("Makes 4 Portions Active 30 min Total 70 min Eaten at lunch, dinner Needs oven, hob")
+	s.Sees("Makes 4 Portions Active 30 min Total 70 min Eaten at Lunch , Dinner Needs oven, hob")
 	s.Sees("beef mince 500 g")
 	s.Sees("rice 100 g")
 	s.Open("/ingredients")
@@ -167,7 +167,8 @@ func TestAKnownIngredientKeepsItsValuesAndUnitOnARecipeDraft(t *testing.T) {
 	s.Submits("recipe-form")
 	s.SeesNotice("Added Lasagne to the Recipe Library.")
 	s.Open("/ingredients")
-	s.Sees("rice Pantry per 100 g: 350 kcal protein 7 g")
+	s.Sees("rice 350 kcal per 100 g Pantry")
+	wantIngredientValues(t, s, "rice", map[string]string{"kcal": "350", "protein": "7"})
 }
 
 // Each row of a Recipe Draft gives its quantity's unit, and a new Ingredient's values say
@@ -176,7 +177,7 @@ func TestARecipeDraftRowGivesItsUnitAndWhatItsValuesArePer(t *testing.T) {
 	s := kitchenWithLasagneRecipeDraft(t)
 	s.Follows("Recipe Draft")
 
-	s.Sees("Quantity (ml) New")
+	s.Sees("Quantity (ml) ml Remove olive oil New")
 	s.Sees("Per 100 ml, as on the label.")
 	s.Sees("Per 100 g, as on the label.")
 	// beef mince, lasagne sheets, chopped tomatoes and the known rice
@@ -323,7 +324,7 @@ func TestRecipeDraftsToCheckAreListedFirstOnTheRecipeLibrary(t *testing.T) {
 	s.PastesRecipe("Curry for 4")
 
 	s.Open("/recipes")
-	s.Sees("Recipe Drafts to check Curry read Wed, Nov 4 Lasagne read Mon, Nov 2 Recipes Search Rice bowl")
+	s.Sees("Recipe Drafts to check Curry read Wed, Nov 4 Waiting for you Lasagne read Mon, Nov 2 Waiting for you Recipes Search Total Per Portion Lunch , Dinner Rice bowl")
 	s.Follows("Lasagne")
 	s.Sees("Recipe Draft What you pasted")
 	s.Submits("recipe-form")

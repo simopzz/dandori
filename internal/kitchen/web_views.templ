@@ -194,9 +194,9 @@ templ contentsList(now time.Time, contents Contents, q string) {
 // a Portion Lot the next Slot it fills, keyed in that Slot's colour, an empty key when it
 // fills none.
 templ groupLines(now time.Time, contents Contents, group locationGroup) {
-	<ul class="rows stock-lines">
+	@web.LineRows("stock-lines") {
 		for _, p := range group.portions {
-			<li class="row">
+			@web.LineRow() {
 				@web.SheetRowLink("stock-line", movementsSheetID, lotURL("/kitchen/portions/movements", p), lotURL("/kitchen/portions/movements/sheet", p)) {
 					if next, ok := contents.NextSlot(p); ok {
 						@web.SlotBar(next.Kind)
@@ -209,10 +209,10 @@ templ groupLines(now time.Time, contents Contents, group locationGroup) {
 						<span class="stock-line-quantity">{ " " + web.Tf(ctx, web.TimesCount, p.Count()) }</span>
 					}
 				}
-			</li>
+			}
 		}
 		for _, h := range group.stockItems {
-			<li class="row">
+			@web.LineRow() {
 				@web.SheetRowLink("stock-line", movementsSheetID, stockItemURL("/kitchen/movements", h.Ingredient.ID, h.Location), stockItemURL("/kitchen/movements/sheet", h.Ingredient.ID, h.Location)) {
 					<span class="stock-line-key"></span>
 					<span class="stock-line-name">{ h.Ingredient.Name }</span>
@@ -221,9 +221,9 @@ templ groupLines(now time.Time, contents Contents, group locationGroup) {
 						<span class="stock-line-when">{ " " + countedText(ctx, now, h.Item.CountedAt.In(now.Location())) }</span>
 					}
 				}
-			</li>
+			}
 		}
-	</ul>
+	}
 }
 
 // nextSlotText names the Slot `s` a Portion fills next: its day and its kind.
@@ -428,9 +428,9 @@ templ foundList(found []domain.Ingredient, staple, q string) {
 		}
 		@ingredients.AddLink(q)
 	} else {
-		<ul class="rows stock-lines">
+		@web.LineRows("stock-lines") {
 			for _, ing := range found {
-				<li class="row">
+				@web.LineRow() {
 					<a
 						class="row-link stock-line"
 						href={ ingredientURL("/kitchen/count", ing) }
@@ -442,9 +442,9 @@ templ foundList(found []domain.Ingredient, staple, q string) {
 						<span class="stock-line-name">{ ing.Name }</span>
 						<span class="stock-line-where">{ " " + web.T(ctx, ingredients.StorageLocationNames[ing.UsualLocation]) }</span>
 					</a>
-				</li>
+				}
 			}
-		</ul>
+		}
 	}
 }
 
