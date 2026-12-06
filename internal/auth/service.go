@@ -108,13 +108,6 @@ func (s *Service) Authenticate(ctx context.Context, tokens Tokens) (userID strin
 	return userID, &Tokens{Access: sess.AccessToken, Refresh: sess.RefreshToken}, nil
 }
 
-// SignsIn reports whether `accessToken` signs someone in as it is, without refreshing it:
-// an expired one doesn't.
-func (s *Service) SignsIn(ctx context.Context, accessToken string) bool {
-	_, err := s.supabase.check(ctx, accessToken)
-	return err == nil
-}
-
 // SignOut ends the session `tokens` belong to, at Supabase. Supabase takes only a live
 // access token for it, so an expired one is refreshed first.
 func (s *Service) SignOut(ctx context.Context, tokens Tokens) error {

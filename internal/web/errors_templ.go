@@ -38,26 +38,27 @@ func ErrorKindOf(status int) ErrorKind {
 	}
 }
 
-// errorPage is how each kind of error page reads: its Japanese name, its title, its
-// Stamp, and what to do next.
+// errorPage is how each kind of error page reads: its Japanese name, its title in the
+// browser and on the page, its Stamp, and what to do next.
 type errorPage struct {
-	ja           string
-	title, stamp Message
-	stampKind    StampKind
-	lede         Message
+	ja                      string
+	pageTitle, title, stamp Message
+	stampKind               StampKind
+	lede                    Message
 }
 
 var errorPages = map[ErrorKind]errorPage{
-	NotFound: {ja: "不在", title: msgNotFoundTitle, stamp: msgNotFoundStamp, stampKind: StampPlain, lede: msgNotFoundLede},
-	Refused:  {ja: "不可", title: msgRefusedTitle, stamp: msgRefusedStamp, stampKind: StampSentBack, lede: msgRefusedLede},
-	Failed:   {ja: "故障", title: msgFailedTitle, stamp: msgFailedStamp, stampKind: StampVoid, lede: msgFailedLede},
+	NotFound: {ja: "不在", pageTitle: msgNotFoundPageTitle, title: msgNotFoundTitle, stamp: msgNotFoundStamp, stampKind: StampPlain, lede: msgNotFoundLede},
+	Refused:  {ja: "不可", pageTitle: msgRefusedPageTitle, title: msgRefusedTitle, stamp: msgRefusedStamp, stampKind: StampSentBack, lede: msgRefusedLede},
+	Failed:   {ja: "故障", pageTitle: msgFailedPageTitle, title: msgFailedTitle, stamp: msgFailedStamp, stampKind: StampVoid, lede: msgFailedLede},
 }
 
 // ErrorPage answers a request that went wrong with `status`, of `kind`, on `today`: what
 // happened as a Stamp beside the status, what to do next, and the way back, to Today for
-// a `signedIn` User, whose shell keeps its tabs, else to sign in. A failure quotes
+// a `signedIn` User, else to sign in. The shell keeps its tabs only once the User's
+// Language is `chosen`: until then each would lead to choosing it. A failure quotes
 // `trace`, unless "", for a report.
-func ErrorPage(kind ErrorKind, status int, signedIn bool, trace string, today time.Time) templ.Component {
+func ErrorPage(kind ErrorKind, status int, signedIn, chosen bool, trace string, today time.Time) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -122,7 +123,7 @@ func ErrorPage(kind ErrorKind, status int, signedIn bool, trace string, today ti
 					var templ_7745c5c3_Var5 string
 					templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.JoinStringErrs(T(ctx, p.stamp))
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/errors.templ`, Line: 58, Col: 22}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/errors.templ`, Line: 59, Col: 22}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var5))
 					if templ_7745c5c3_Err != nil {
@@ -141,7 +142,7 @@ func ErrorPage(kind ErrorKind, status int, signedIn bool, trace string, today ti
 				var templ_7745c5c3_Var6 string
 				templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.JoinStringErrs(T(ctx, p.lede))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/errors.templ`, Line: 61, Col: 35}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/errors.templ`, Line: 62, Col: 35}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var6))
 				if templ_7745c5c3_Err != nil {
@@ -185,7 +186,7 @@ func ErrorPage(kind ErrorKind, status int, signedIn bool, trace string, today ti
 						var templ_7745c5c3_Var9 string
 						templ_7745c5c3_Var9, templ_7745c5c3_Err = templ.JoinStringErrs(T(ctx, msgFailedTraceHint))
 						if templ_7745c5c3_Err != nil {
-							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/errors.templ`, Line: 66, Col: 33}
+							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/errors.templ`, Line: 67, Col: 33}
 						}
 						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var9))
 						if templ_7745c5c3_Err != nil {
@@ -204,7 +205,7 @@ func ErrorPage(kind ErrorKind, status int, signedIn bool, trace string, today ti
 					var templ_7745c5c3_Var10 string
 					templ_7745c5c3_Var10, templ_7745c5c3_Err = templ.JoinStringErrs(trace)
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/errors.templ`, Line: 68, Col: 45}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/errors.templ`, Line: 69, Col: 45}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var10))
 					if templ_7745c5c3_Err != nil {
@@ -253,7 +254,7 @@ func ErrorPage(kind ErrorKind, status int, signedIn bool, trace string, today ti
 						var templ_7745c5c3_Var13 string
 						templ_7745c5c3_Var13, templ_7745c5c3_Err = templ.JoinStringErrs(T(ctx, msgGoToday))
 						if templ_7745c5c3_Err != nil {
-							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/errors.templ`, Line: 74, Col: 25}
+							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/errors.templ`, Line: 75, Col: 25}
 						}
 						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var13))
 						if templ_7745c5c3_Err != nil {
@@ -281,7 +282,7 @@ func ErrorPage(kind ErrorKind, status int, signedIn bool, trace string, today ti
 						var templ_7745c5c3_Var15 string
 						templ_7745c5c3_Var15, templ_7745c5c3_Err = templ.JoinStringErrs(T(ctx, msgGoSignIn))
 						if templ_7745c5c3_Err != nil {
-							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/errors.templ`, Line: 78, Col: 26}
+							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/web/errors.templ`, Line: 79, Col: 26}
 						}
 						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var15))
 						if templ_7745c5c3_Err != nil {
@@ -302,7 +303,7 @@ func ErrorPage(kind ErrorKind, status int, signedIn bool, trace string, today ti
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = Layout(T(ctx, p.title)+" · Dandori", shellOf(signedIn)).Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = Layout(T(ctx, p.pageTitle), shellOf(signedIn && chosen)).Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -310,10 +311,9 @@ func ErrorPage(kind ErrorKind, status int, signedIn bool, trace string, today ti
 	})
 }
 
-// shellOf is an error page's shell: the tabs, none of them current, for a
-// `signedIn` User.
-func shellOf(signedIn bool) Tab {
-	if signedIn {
+// shellOf is an error page's shell: the tabs, none of them current, `withTabs`.
+func shellOf(withTabs bool) Tab {
+	if withTabs {
 		return NoTab
 	}
 	return SignedOut

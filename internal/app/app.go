@@ -157,9 +157,12 @@ func (a *App) Handler() http.Handler {
 		Log:    a.log,
 	}
 	day := today.Handlers{Service: a.today, Clock: a.clock, Log: a.log}
-	choosing := func(h http.HandlerFunc) http.Handler { return signIn.SignedIn(plan.UpToNow(h)) }
+	choosing := func(h http.HandlerFunc) http.Handler { return asked(signIn.SignedIn(seen(false, plan.UpToNow(h)))) }
 	signedIn := func(h http.HandlerFunc) http.Handler {
-		return signIn.SignedIn(plan.UpToNow(prof.LanguageChosen(h)))
+		return asked(signIn.SignedIn(seen(false, plan.UpToNow(prof.LanguageChosen(seen(true, h))))))
+	}
+	whoAsks := func(h http.Handler) http.Handler {
+		return signIn.SignedIn(seen(false, prof.LanguageChosen(seen(true, h))))
 	}
 	mux := http.NewServeMux()
 	web.Assets(mux)
@@ -260,7 +263,7 @@ func (a *App) Handler() http.Handler {
 	mux.Handle("GET /ingredients/{id}/delete", signedIn(ings.ShowDelete))
 	mux.Handle("GET /ingredients/{id}/delete/sheet", signedIn(ings.ShowDeleteSheet))
 	mux.Handle("POST /ingredients/{id}/delete", signedIn(ings.Delete))
-	return otelhttp.NewHandler(described(web.Faro(a.faroURL, web.Languages(web.Notices(errorPages(a.clock, a.log, signIn.IsSignedIn, named(recovered(a.log, mux))))))), "request",
+	return otelhttp.NewHandler(described(web.Faro(a.faroURL, web.Languages(web.Notices(errorPages(a.clock, a.log, whoAsks, named(recovered(a.log, mux))))))), "request",
 		otelhttp.WithTracerProvider(a.spans),
 		otelhttp.WithPropagators(propagation.NewCompositeTextMapPropagator()),
 		otelhttp.WithFilter(traced))

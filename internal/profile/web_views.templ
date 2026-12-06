@@ -148,7 +148,7 @@ var sections = []section{
 // them, and it is hidden.
 templ contents() {
 	<nav class="page-contents" aria-label={ web.T(ctx, msgOnThisPage) }>
-		<p class="rows-head">{ web.T(ctx, msgOnThisPage) }</p>
+		@web.RowsHead(web.T(ctx, msgOnThisPage))
 		<ul>
 			for _, s := range sections {
 				<li><a href={ templ.SafeURL("#" + s.anchor()) }>{ web.T(ctx, s.legend) }</a></li>

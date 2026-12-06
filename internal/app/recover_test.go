@@ -70,7 +70,8 @@ func TestAFailedPageQuotesItsTrace(t *testing.T) {
 	mux.HandleFunc("GET /boom", func(w http.ResponseWriter, _ *http.Request) {
 		panic("unknown Target zucchini")
 	})
-	signedOut := func(*http.Request) bool { return false }
+	// No one is signed in: finding out who asks answers nothing.
+	signedOut := func(http.Handler) http.Handler { return http.NotFoundHandler() }
 	clk := clock.NewManual(time.Date(2026, 11, 2, 9, 0, 0, 0, time.UTC))
 	handler := otelhttp.NewHandler(web.Languages(errorPages(clk, log, signedOut, recovered(log, mux))),
 		"request", otelhttp.WithTracerProvider(tp))

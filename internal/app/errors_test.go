@@ -5,6 +5,7 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/simopzz/dandori/internal/apptest"
 )
@@ -49,6 +50,65 @@ func TestANotFoundPageSignedInKeepsTheTabs(t *testing.T) {
 	}
 	if strings.Contains(page.Body, `aria-current="page"`) {
 		t.Errorf("the 404 page marks a tab as current:\n%s", page.Body)
+	}
+}
+
+// Signed in on a session whose access token has expired, a 404 still keeps the tabs, both
+// on a route for the signed-in and at an address no route takes: the session is renewed
+// as any page renews it.
+func TestANotFoundPageKeepsTheTabsOnAnExpiredSession(t *testing.T) {
+	for _, path := range []string{"/recipes/99999", "/nowhere"} {
+		t.Run(path, func(t *testing.T) {
+			h := apptest.Start(t)
+			h.Invite("ada@example.com")
+			h.SignUp(t, "ada@example.com")
+			h.Clock.Set(h.Clock.Now().Add(2 * time.Hour))
+
+			page := h.Get(t, path)
+
+			if page.StatusCode != http.StatusNotFound {
+				t.Fatalf("GET %s answered %d, want 404", path, page.StatusCode)
+			}
+			if !strings.Contains(page.Body, `href="/plan"`) || !strings.Contains(apptest.Text(page.Body), "Go to Today") {
+				t.Errorf("the 404 page on an expired session isn't a signed-in one:\n%s", apptest.Text(page.Body))
+			}
+		})
+	}
+}
+
+// A 404 speaks the signed-in User's Language, not the one this browser was switched to.
+func TestANotFoundPageSpeaksTheUsersLanguage(t *testing.T) {
+	for _, path := range []string{"/recipes/99999", "/nowhere"} {
+		t.Run(path, func(t *testing.T) {
+			h := apptest.Start(t)
+			h.Invite("ada@example.com")
+			h.ChooseLanguage(t, h.SignIn(t, "ada@example.com"), "Italiano")
+			// A new browser, signed in, that was never switched to Italian.
+			h.Client.Jar.SetCookies(mustParse(t, h.URL), []*http.Cookie{{Name: "dandori_language", Value: "en", Path: "/"}})
+
+			page := h.Get(t, path)
+
+			if text := apptest.Text(page.Body); !strings.Contains(text, "Qui non c'è niente") {
+				t.Errorf("the 404 page isn't in Italian:\n%s", text)
+			}
+		})
+	}
+}
+
+// Signed in before choosing a Language, a 404 shows no tabs, each of which would lead to
+// choosing it, but leads on as for the signed-in.
+func TestANotFoundPageBeforeChoosingALanguageShowsNoTabs(t *testing.T) {
+	h := apptest.Start(t)
+	h.Invite("ada@example.com")
+	h.SignIn(t, "ada@example.com")
+
+	page := h.Get(t, "/nowhere")
+
+	if strings.Contains(page.Body, `class="tab`) {
+		t.Errorf("the 404 page before choosing a Language shows the tabs:\n%s", page.Body)
+	}
+	if !strings.Contains(apptest.Text(page.Body), "Go to Today") {
+		t.Errorf("the 404 page before choosing a Language doesn't lead on as signed in:\n%s", apptest.Text(page.Body))
 	}
 }
 

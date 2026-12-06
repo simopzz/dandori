@@ -58,14 +58,6 @@ func (h Handlers) SignedIn(next http.Handler) http.Handler {
 	})
 }
 
-// IsSignedIn reports whether `r` comes from a signed-in User, as SignedIn would let them
-// through, but leaving their session as it is: for a page any route may answer, such as
-// an error page, to show the tabs.
-func (h Handlers) IsSignedIn(r *http.Request) bool {
-	tokens, ok := cookieTokens(r)
-	return ok && h.Service.SignsIn(r.Context(), tokens.Access)
-}
-
 func (h Handlers) ShowSignIn(w http.ResponseWriter, r *http.Request) {
 	httpx.Render(w, r, h.Log, http.StatusOK, signInPage(h.Clock.Now(), SignInForm{}))
 }
