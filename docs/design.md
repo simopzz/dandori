@@ -9,8 +9,10 @@ default of a week of rounded cards.
 
 Every page is built from the templ components in `internal/web`
 (`components.templ`, `layout.templ`) and styled by one plain stylesheet,
-`internal/web/static/app.css`, organised as tokens → base → components. There
-is no CSS build step (ADR-0002). A class no page uses any more goes with its
+`internal/web/static/app.css`, organised as tokens → base → shared components,
+then a section per feature. There is no CSS build step: the templ components
+already do the reuse, the tokens and guardrails keep the styles consistent, and
+there is nothing to install or run. A class no page uses any more goes with its
 markup: `internal/web/classes_test.go` fails CI on one left in `app.css`.
 
 ## Tokens
