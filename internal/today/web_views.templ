@@ -494,9 +494,10 @@ templ slotRow(f planning.FilledSlot, times domain.SlotTimesByDay, passed bool) {
 	}
 }
 
-// metaLine is `parts` that aren't "" in a line, apart by a dot.
+// metaLine is `parts` that aren't "" in a line, apart by a dot held to the part before
+// it, so a line that wraps never starts with the dot.
 func metaLine(parts ...string) string {
-	return strings.Join(slices.DeleteFunc(parts, func(p string) bool { return p == "" }), " · ")
+	return strings.Join(slices.DeleteFunc(parts, func(p string) bool { return p == "" }), "\u00a0· ")
 }
 
 // takenFromLocations is the Storage Locations each Ingredient is taken from by `from`, as

@@ -403,6 +403,12 @@ code { font-family: var(--font-mono); font-size: var(--text-sm); }
   padding: var(--space-5) var(--space-4) calc(var(--tabs-height) + var(--space-7) + env(safe-area-inset-bottom));
 }
 
+/* On a phone a page with a floating add button ends far enough below it for its last row
+   to scroll clear of the button. */
+@media (max-width: 899.98px) {
+  body:has(.fab-group) .page { padding-bottom: calc(var(--tabs-height) + var(--fab-size) + var(--space-4) + var(--space-6) + env(safe-area-inset-bottom)); }
+}
+
 /* On a phone the eyebrow joins the top bar, right of the wordmark. */
 @media (max-width: 899.98px) {
   .page-header .eyebrow {
@@ -1386,6 +1392,7 @@ body:has(.htmx-request) .busy-bar::before { animation: busy-march 0.6s linear in
   max-height: 90dvh;
   overflow-y: auto;
   overscroll-behavior: contain;
+  scrollbar-color: var(--color-text) var(--color-surface);
   border: 0;
   border-top: var(--rule) solid var(--color-rule);
   background: var(--color-surface);
@@ -1581,9 +1588,12 @@ html:has(dialog:modal) { overflow: hidden; }
   .page-header-unseen { min-height: var(--grid); }
 }
 
-/* The next time, monumental in orange after an "@", the one display use, under what it is
-   and when in orange capitals; then what it is, its details and its actions. */
-.hero { margin: 0 0 var(--grid); container-type: inline-size; }
+/* The next time, monumental in orange after an "@", the one display use, with what it is
+   and when in orange capitals under it; then what it is, its details and its actions.
+   The words come first in the markup, so a screen reader says "Now · lunch @ 1:00 pm". */
+.hero { display: flex; flex-direction: column; align-items: flex-start; margin: 0 0 var(--grid); container-type: inline-size; }
+
+.hero > .hero-time { order: -1; align-self: stretch; }
 
 .hero-time {
   margin: 0;
@@ -1603,7 +1613,7 @@ html:has(dialog:modal) { overflow: hidden; }
 .hero-suffix { font-size: var(--text-2xl); letter-spacing: normal; margin-left: calc(-0.05 * var(--text-display)); }
 
 .hero-when {
-  margin: 0 0 var(--space-3);
+  margin: var(--space-4) 0 0;
   font-size: var(--text-base);
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -1611,7 +1621,7 @@ html:has(dialog:modal) { overflow: hidden; }
   color: var(--color-next-text);
 }
 
-.hero-title { margin: var(--space-4) 0 0; font: 800 var(--text-xl)/1.15 var(--font-body); text-wrap: balance; }
+.hero-title { margin: var(--space-2) 0 0; font: 800 var(--text-xl)/1.15 var(--font-body); text-wrap: balance; }
 
 .hero-details { margin: var(--space-1) 0 0; color: var(--color-text-soft); }
 
@@ -1816,6 +1826,8 @@ html:has(dialog:modal) { overflow: hidden; }
 .grid-date { font-weight: 400; }
 
 .grid-today.grid-day { background: var(--color-fill); color: var(--color-on-fill); }
+
+.grid-today.grid-day > .grid-mark { color: var(--color-on-fill); }
 
 .grid-today { border-inline: var(--rule) solid var(--color-rule); }
 
