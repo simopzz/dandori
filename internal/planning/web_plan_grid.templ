@@ -374,10 +374,10 @@ func boolInt(b bool) int {
 	return 0
 }
 
-// dayClasses are the classes of a cell of the day `d`'s column, starting with `base`:
+// dayClasses are the classes of a cell of the day `d`'s column, starting with `class`:
 // today's, past or before a Plan Proposal, soft, and the column of the day `chosen`.
-func dayClasses(d gridDay, chosen time.Time, base string) string {
-	cls := base
+func dayClasses(d gridDay, chosen time.Time, class string) string {
+	cls := class
 	if d.today {
 		cls += " grid-today"
 	}
@@ -422,12 +422,13 @@ templ gridCellOf(cycleID int64, d gridDay, cell gridCell, chosen time.Time) {
 }
 
 // fitCell is the day `d`'s value of `target`, hatched with the way it misses when
-// `missed` says it does, a cell of the classes `base` and those of its day when `chosen`.
-templ fitCell(d gridDay, target domain.TargetKind, missed func(domain.TargetKind) (bool, bool), chosen time.Time, base string) {
+// `missed` says it does, a cell of the classes `class` and those of its day
+// when `chosen`.
+templ fitCell(d gridDay, target domain.TargetKind, missed func(domain.TargetKind) (bool, bool), chosen time.Time, class string) {
 	{{ a, floor := d.Nutrition.Of(target) }}
 	{{ a.Value = math.Round(a.Value) }}
 	{{ off, under := missOf(missed, target) }}
-	{{ cls := dayClasses(d, chosen, base) }}
+	{{ cls := dayClasses(d, chosen, class) }}
 	if off {
 		{{ cls += " hatch-miss" }}
 	}

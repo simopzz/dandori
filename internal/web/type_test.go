@@ -74,9 +74,7 @@ type cssDecl struct {
 
 // cssRules are app.css's innermost rules, a media query's included, comments removed.
 func cssRules(css string) []cssRule {
-	css = regexp.MustCompile(`(?s)/\*.*?\*/`).ReplaceAllStringFunc(css, func(c string) string {
-		return regexp.MustCompile(`[^\n]`).ReplaceAllString(c, " ")
-	})
+	css = withoutCSSComments(css)
 	var rules []cssRule
 	for _, at := range regexp.MustCompile(`([^{}]+)\{([^{}]*)\}`).FindAllStringSubmatchIndex(css, -1) {
 		r := cssRule{selector: strings.Join(strings.Fields(css[at[2]:at[3]]), " ")}
@@ -91,4 +89,12 @@ func cssRules(css string) []cssRule {
 		rules = append(rules, r)
 	}
 	return rules
+}
+
+// withoutCSSComments blanks the comments of `css`, keeping their lines so line numbers
+// still match.
+func withoutCSSComments(css string) string {
+	return regexp.MustCompile(`(?s)/\*.*?\*/`).ReplaceAllStringFunc(css, func(c string) string {
+		return regexp.MustCompile(`[^\n]`).ReplaceAllString(c, " ")
+	})
 }

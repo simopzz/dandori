@@ -1051,6 +1051,36 @@ func TestBrowserEditsAndDeletesOnAnIngredientsPage(t *testing.T) {
 	b.Sees(t, "No Ingredients yet.")
 }
 
+func TestBrowserFieldInfoOpensOnEnterNotOnFocus(t *testing.T) {
+	b := signedUpBrowser(t)
+	b.Open(t, "/ingredients/new")
+	expect := playwright.NewPlaywrightAssertions()
+	mark := b.Locator("#ingredient-add .field-info").First()
+	trigger, tip := mark.Locator(".field-info-trigger"), mark.Locator(".field-tooltip")
+
+	// Tabbed to, not focused by a script, so the focus is the keyboard's.
+	if err := trigger.Focus(); err != nil {
+		t.Fatalf("focus the information mark: %v", err)
+	}
+	for _, key := range []string{"Shift+Tab", "Tab"} {
+		if err := b.Keyboard().Press(key); err != nil {
+			t.Fatalf("press %s: %v", key, err)
+		}
+	}
+	if err := expect.Locator(trigger).ToBeFocused(); err != nil {
+		t.Fatalf("the information mark isn't tabbed to: %v", err)
+	}
+	if err := expect.Locator(tip).ToBeHidden(); err != nil {
+		t.Errorf("keyboard focus alone opens the tooltip: %v", err)
+	}
+	if err := b.Keyboard().Press("Enter"); err != nil {
+		t.Fatalf("press Enter: %v", err)
+	}
+	if err := expect.Locator(tip).ToBeVisible(); err != nil {
+		t.Errorf("Enter doesn't open the tooltip: %v", err)
+	}
+}
+
 func TestBrowserFieldInfoHoverDismissAndCheckboxAlignment(t *testing.T) {
 	b := signedUpBrowser(t)
 	b.Open(t, "/ingredients/new")

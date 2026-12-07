@@ -61,6 +61,7 @@
   /* shape and size */
   --radius: 0;
   --rule: 2px;                      /* a rule's and a box's weight */
+  --underline: 1.5px;               /* an underline's weight */
   --tap: 2.75rem;                   /* smallest touch target, 44px */
   --focus-ring: 3px solid var(--color-text);
   --rail-width: 12.5rem;            /* five cells of the desktop grid */
@@ -69,6 +70,8 @@
   --fab-size: 3.5rem;
   --measure: 50rem;                 /* twenty desktop cells */
   --icon: 1.25rem;
+  --icon-small: 0.75rem;            /* a fold's chevron, a miss's mark */
+  --slot-key: 0.375rem;             /* the Slot key's width, and its column's */
   --sheet-width: min(44rem, 60vw);
 }
 
@@ -131,7 +134,7 @@ body {
 
 ::selection { background: var(--color-text); color: var(--color-on-fill); }
 
-a { color: inherit; text-underline-offset: 0.2em; text-decoration-thickness: 1.5px; }
+a { color: inherit; text-underline-offset: 0.2em; text-decoration-thickness: var(--underline); }
 
 h1 {
   font: 800 var(--text-2xl)/1.05 var(--font-body);
@@ -205,17 +208,15 @@ textarea::placeholder { color: var(--color-text-soft); }
 
 textarea { resize: vertical; }
 
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
-
 /* A refused field: a red box a step heavier than the rest, without moving its text. */
 [aria-invalid="true"] { border-color: var(--color-void); box-shadow: inset 0 0 0 1px var(--color-void); }
+
+input[type="checkbox"] { width: 1.25rem; height: 1.25rem; min-height: 0; margin: 0; }
 
 /* A checkbox: a square in a field's 2px ink, reversed with a white check when ticked, soft
    ink while disabled. Forced colours keep the browser's own. */
 @media (forced-colors: none) {
-  input[type="checkbox"] { appearance: none; display: inline-grid; flex: none; width: 1.25rem; height: 1.25rem; min-height: 0; margin: 0; padding: 0; cursor: inherit; }
+  input[type="checkbox"] { appearance: none; display: inline-grid; flex: none; padding: 0; cursor: inherit; }
 
   input[type="checkbox"]:checked { background: var(--color-fill); }
 
@@ -238,6 +239,11 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 
 legend { padding: 0; }
 
+/* What opens has a chevron or reads as a link, never the browser's marker. */
+summary { list-style: none; }
+
+summary::-webkit-details-marker { display: none; }
+
 pre,
 code { font-family: var(--font-mono); font-size: var(--text-sm); }
 
@@ -251,7 +257,11 @@ code { font-family: var(--font-mono); font-size: var(--text-sm); }
 
 /* ── components ───────────────────────────────────────────────────────── */
 
-.sr-only {
+/* Words for a screen reader alone. A CellField's label and a Recipe line's "per Portion"
+   are so only where a column's head says them, and show on a phone. */
+.sr-only,
+.cell-label,
+.recipe-line-per {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -300,7 +310,7 @@ code { font-family: var(--font-mono); font-size: var(--text-sm); }
 
 /* The Slot key: a Slot's colour as a bar, its name for a screen reader. Each Slot's
    colour is a class, for a key, a strip's block or a cell. */
-.slot-key { display: inline-block; align-self: center; width: 0.375rem; height: 1.75rem; flex: none; background: var(--slot-colour); vertical-align: middle; }
+.slot-key { display: inline-block; align-self: center; width: var(--slot-key); height: 1.75rem; flex: none; background: var(--slot-colour); vertical-align: middle; }
 
 .slot-breakfast { --slot-colour: var(--color-slot-breakfast); }
 .slot-lunch { --slot-colour: var(--color-slot-lunch); }
@@ -599,7 +609,6 @@ legend.section-heading + * { clear: both; }
    when open */
 
 .disclosure > summary {
-  list-style: none;
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -609,8 +618,6 @@ legend.section-heading + * { clear: both; }
   border-bottom: 1px solid var(--color-hairline);
   font-weight: 600;
 }
-
-.disclosure > summary::-webkit-details-marker { display: none; }
 
 @media (hover: hover) {
   .disclosure > summary:hover span { text-decoration: underline; }
@@ -622,22 +629,19 @@ legend.section-heading + * { clear: both; }
 
 /* fold: a line that opens in place, its chevron pointing right while closed */
 
-.fold { --fold-chevron: 0.75rem; }
+.fold { --fold-chevron: var(--icon-small); }
 
 .fold > summary > .icon,
 .fold-line > .icon { width: var(--fold-chevron); height: var(--fold-chevron); }
 
 .fold > summary,
 .fold-line {
-  list-style: none;
   display: flex;
   align-items: center;
   gap: var(--space-2);
 }
 
 .fold > summary { cursor: pointer; min-height: var(--tap); }
-
-.fold > summary::-webkit-details-marker { display: none; }
 
 .fold > summary svg { transform: rotate(-90deg); transition: transform 0.15s; }
 
@@ -661,7 +665,6 @@ legend.section-heading + * { clear: both; }
 }
 
 .row summary {
-  list-style: none;
   cursor: pointer;
   display: grid;
   grid-template-columns: 1fr auto auto;
@@ -670,8 +673,6 @@ legend.section-heading + * { clear: both; }
   padding: var(--space-3) 0;
   min-height: var(--tap);
 }
-
-.row summary::-webkit-details-marker { display: none; }
 
 @media (hover: hover) {
   .row summary:hover .row-title { text-decoration: underline; text-underline-offset: 0.2em; }
@@ -737,7 +738,6 @@ a.row-title { display: flex; align-items: center; min-height: var(--tap); }
 .group { border-bottom: 1px solid var(--color-rule); }
 
 .group > summary {
-  list-style: none;
   cursor: pointer;
   display: grid;
   grid-template-columns: 1fr auto;
@@ -746,8 +746,6 @@ a.row-title { display: flex; align-items: center; min-height: var(--tap); }
   padding: var(--space-3) 0;
   min-height: var(--tap);
 }
-
-.group > summary::-webkit-details-marker { display: none; }
 
 .group > summary > h3 { margin: 0; }
 
@@ -759,32 +757,12 @@ a.row-title { display: flex; align-items: center; min-height: var(--tap); }
 
 .group-body { padding: 0 0 var(--space-5); }
 
-/* Figures: a line of figures in equal columns, lined up with a Figures of their heads
-   above; a head's lines (a name and its unit, then the Target) stack. */
-.figures {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  column-gap: var(--space-2);
-  flex-basis: 100%;
-  font-size: var(--text-base);
-  color: var(--color-text);
-}
-
-.figures > * { justify-self: start; white-space: nowrap; }
-
-.figures-head { font-size: var(--text-sm); line-height: 1.35; color: var(--color-text-soft); padding-bottom: var(--space-2); border-bottom: 1px solid var(--color-rule); }
-
-.figures-head > * { display: grid; white-space: normal; }
-
-.figures-head > * > :first-child { color: var(--color-text); font-weight: 700; }
-
 /* A kind of line led by its icon: what it says under it lines up with its title. The
    icon rides the row's baseline, so it sits on the title's first line whether that is
    text or a link centred in its tap target, wrapped or not. */
 .row-static > :is(.icon, .seal) ~ .row-meta { padding-left: calc(var(--icon) + var(--space-4)); }
 
-.row-static > .slot-key ~ .row-meta { padding-left: calc(0.375rem + var(--space-4)); }
+.row-static > .slot-key ~ .row-meta { padding-left: calc(var(--slot-key) + var(--space-4)); }
 
 /* Why a change to a row that can't open was refused, under it. */
 .row-static > .alert { flex-basis: 100%; margin: var(--space-2) 0 0; }
@@ -862,11 +840,8 @@ legend.field-label { margin-bottom: var(--space-1); }
   pointer-events: none;
 }
 
-.field-tooltip[popover]:popover-open,
-.field-info-trigger:focus-visible + .field-tooltip[popover] { visibility: visible; opacity: 1; }
-
 @media (any-hover: hover) {
-  .field-info:hover .field-tooltip[popover]:not(:popover-open) { display: block; visibility: visible; opacity: 1; }
+  .field-info:hover .field-tooltip[popover]:not(:popover-open) { display: block; }
 }
 
 /* search field: a square box, the glass inside it, set apart from the rows it searches */
@@ -891,9 +866,7 @@ legend.field-label { margin-bottom: var(--space-1); }
 /* check: a checkbox before its label, the whole line its target */
 .check { display: flex; align-items: center; gap: var(--space-3); min-height: var(--tap); cursor: pointer; }
 
-.check input { width: 1.25rem; height: 1.25rem; min-height: 0; margin: 0; flex: none; }
-
-.check > .icon { flex: none; }
+.check > :is(input, .icon) { flex: none; }
 
 /* The Profile's appliances: a line per kind on a hairline, its Check, then the note on
    its model while it is ticked: beside it under the column heads, or under it on a
@@ -1002,7 +975,7 @@ legend.field-label { margin-bottom: var(--space-1); }
 .field-info-check { grid-template-columns: minmax(0, 1fr); row-gap: 0; }
 .field-info-check > .field-label { grid-column: 1 / -1; grid-row: 1; margin: 0 0 var(--space-1); }
 .field-info-check .field-info { margin-left: 0; }
-.field-info-check > input[type="checkbox"] { grid-column: 1; grid-row: 2; justify-self: start; align-self: center; width: 1.25rem; height: 1.25rem; min-height: 0; margin: 0; }
+.field-info-check > input[type="checkbox"] { grid-column: 1; grid-row: 2; justify-self: start; align-self: center; }
 .field-info-check > .field-error { grid-column: 1 / -1; grid-row: 3; }
 
 .actions { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-4); align-items: center; margin: var(--space-5) 0 0; }
@@ -1054,7 +1027,7 @@ legend.field-label { margin-bottom: var(--space-1); }
   cursor: pointer;
   color: var(--color-text);
   text-decoration: underline;
-  text-decoration-thickness: 1.5px;
+  text-decoration-thickness: var(--underline);
   text-underline-offset: 0.2em;
 }
 
@@ -1074,18 +1047,17 @@ legend.field-label { margin-bottom: var(--space-1); }
 
 /* Its line aligns on baselines, for an icon before its words, and is centred in its tap
    target. */
-a.btn-text { display: inline-flex; flex-wrap: wrap; align-content: center; align-items: baseline; gap: var(--space-2); }
+a.btn-text,
+.grid-more .btn-text { display: inline-flex; flex-wrap: wrap; align-content: center; align-items: baseline; gap: var(--space-2); }
 
 /* Ink, as red is VOID's alone: what protects a removal is the dialog asking first. */
 .btn-danger { text-decoration-style: double; }
 
 /* TextButtonFold and ButtonFold: a TextButton or Button that opens in place onto a line
    of its own, its chevron turning */
-.button-fold > summary { list-style: none; display: inline-flex; align-items: center; gap: var(--space-1); }
+.button-fold > summary { display: inline-flex; align-items: center; gap: var(--space-1); }
 
-.button-fold > summary::-webkit-details-marker { display: none; }
-
-.button-fold > summary .icon { width: 0.75rem; height: 0.75rem; transition: transform 0.15s; }
+.button-fold > summary .icon { width: var(--icon-small); height: var(--icon-small); transition: transform 0.15s; }
 
 .button-fold[open] { flex-basis: 100%; }
 
@@ -1164,13 +1136,15 @@ body:has(.htmx-request) .busy-bar::before { animation: busy-march 0.6s linear in
 
 .seg label { position: relative; }
 
-.seg input { position: absolute; inset: 0; opacity: 0; margin: 0; min-height: 0; cursor: pointer; }
+/* A radio unseen over the whole option it chooses, here and in a FabMenu. */
+.seg input,
+.fab-option input { position: absolute; inset: 0; opacity: 0; margin: 0; min-height: 0; cursor: pointer; }
 
 .seg :is(label, a) > span { display: block; padding: 0 var(--space-3); line-height: var(--tap); min-height: var(--tap); font-weight: 600; text-align: center; }
 
 @media (hover: hover) {
   .seg a:not([aria-current]):hover > span,
-  .seg input:not(:checked):hover + span { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 0.2em; }
+  .seg input:not(:checked):hover + span { text-decoration: underline; text-decoration-thickness: var(--underline); text-underline-offset: 0.2em; }
 }
 
 .seg-links { width: fit-content; margin-bottom: var(--space-5); }
@@ -1391,8 +1365,6 @@ body:has(.htmx-request) .busy-bar::before { animation: busy-march 0.6s linear in
 
 .fab-option + .fab-option { border-top: 1px solid var(--color-hairline); }
 
-.fab-option input { position: absolute; inset: 0; opacity: 0; margin: 0; min-height: 0; cursor: pointer; }
-
 .fab-option:has(input:checked) { background: var(--color-fill); color: var(--color-on-fill); }
 
 .fab-option:has(input:focus-visible) { outline: var(--focus-ring); outline-offset: 2px; }
@@ -1521,15 +1493,6 @@ html:has(dialog:modal) { overflow: hidden; }
 .ingredient-grid > .rows { margin: 0; }
 
 .row-body > .ingredient-row { padding: 0; border-bottom: 0; }
-
-.cell-label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
 
 @media (max-width: 40rem) {
   .cell-label { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
@@ -1797,9 +1760,7 @@ html:has(dialog:modal) { overflow: hidden; }
   background: var(--color-surface);
 }
 
-.grid-more .btn-text { display: inline-flex; flex-wrap: wrap; align-content: center; align-items: baseline; gap: var(--space-2); margin: 0; font-size: var(--text-sm); white-space: nowrap; }
-
-.plan-grid-box:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+.grid-more .btn-text { margin: 0; font-size: var(--text-sm); white-space: nowrap; }
 
 .plan-grid {
   table-layout: fixed;
@@ -1845,7 +1806,7 @@ html:has(dialog:modal) { overflow: hidden; }
 
 .grid-day .grid-link { display: block; min-height: var(--tap); padding: var(--space-2); color: inherit; text-decoration: none; }
 
-.grid-day .grid-link:hover .grid-weekday { text-decoration: underline; text-decoration-thickness: 1.5px; }
+.grid-day .grid-link:hover .grid-weekday { text-decoration: underline; text-decoration-thickness: var(--underline); }
 
 .grid-weekday,
 .grid-date { display: block; }
@@ -1874,7 +1835,7 @@ html:has(dialog:modal) { overflow: hidden; }
 
 .grid-cell .grid-link { display: block; color: inherit; text-decoration: none; }
 
-.grid-cell .grid-link:hover { text-decoration: underline; text-decoration-thickness: 1.5px; }
+.grid-cell .grid-link:hover { text-decoration: underline; text-decoration-thickness: var(--underline); }
 
 .grid-name {
   display: -webkit-box;
@@ -1903,7 +1864,9 @@ html:has(dialog:modal) { overflow: hidden; }
 
 .grid-figure { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
-.grid-value .icon { width: 0.75rem; height: 0.75rem; margin-left: var(--space-1); vertical-align: -0.05em; }
+/* The mark of a miss, in a cell and in the day panel. */
+.grid-value .icon,
+.fit-row .icon { width: var(--icon-small); height: var(--icon-small); margin-left: var(--space-1); vertical-align: -0.05em; }
 
 /* From 900px the average sticks at the box's end, as the Slot column does at its start,
    so the days scrolled under it read as more days. */
@@ -1947,8 +1910,6 @@ html:has(dialog:modal) { overflow: hidden; }
 
 .fit-row .row-figure { font-weight: 700; color: var(--color-text); font-variant-numeric: tabular-nums; }
 
-.fit-row .icon { width: 0.75rem; height: 0.75rem; margin-left: var(--space-1); vertical-align: -0.05em; }
-
 .fit-row.hatch-miss .row-title,
 .fit-row.hatch-miss .row-figure { background: var(--color-surface); }
 
@@ -1987,9 +1948,7 @@ html:has(dialog:modal) { overflow: hidden; }
 
 .proposal-band:not(:has(.band-more[open])) .band-note > * { display: inline; }
 
-.band-more > summary { display: inline-flex; align-items: center; min-height: var(--tap); cursor: pointer; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 0.2em; list-style: none; }
-
-.band-more > summary::-webkit-details-marker { display: none; }
+.band-more > summary { display: inline-flex; align-items: center; min-height: var(--tap); cursor: pointer; text-decoration: underline; text-decoration-thickness: var(--underline); text-underline-offset: 0.2em; }
 
 .band-more[open] > summary { display: none; }
 
@@ -2173,9 +2132,7 @@ html:has(dialog:modal) { overflow: hidden; }
    target is a touch's size, its margins taking back what it adds to the line. */
 .say-details { font-size: var(--text-sm); }
 
-.say-details > summary { display: inline-flex; align-items: center; min-height: var(--tap); margin-block: -0.75rem; list-style: none; cursor: pointer; color: var(--color-text-soft); text-decoration: underline; text-underline-offset: 0.2em; }
-
-.say-details > summary::-webkit-details-marker { display: none; }
+.say-details > summary { display: inline-flex; align-items: center; min-height: var(--tap); margin-block: -0.75rem; cursor: pointer; color: var(--color-text-soft); text-decoration: underline; text-underline-offset: 0.2em; }
 
 /* A Run's links, and what a message tells verbatim, answer the pointer as a text button does. */
 @media (hover: hover) {
@@ -2200,10 +2157,6 @@ html:has(dialog:modal) { overflow: hidden; }
 .conversation-live-mark { width: var(--grid); height: 0.375rem; background: linear-gradient(90deg, var(--color-next) 0 50%, transparent 50%) 0 0 / 0.75rem 100%; animation: live-run 0.6s linear infinite; }
 
 @keyframes live-run { to { background-position: 0.75rem 0; } }
-
-@media (prefers-reduced-motion: reduce) {
-  .conversation-live-mark { animation: none; }
-}
 
 /* In this Run: what it made, boxed in ink beside the conversation. */
 .run-panel { padding: var(--space-3) var(--space-4); border: var(--rule) solid var(--color-rule); background: var(--color-surface); }
@@ -2241,7 +2194,7 @@ html:has(dialog:modal) { overflow: hidden; }
 
 .stock-line {
   display: grid;
-  grid-template-columns: 0.375rem minmax(0, 1fr) auto;
+  grid-template-columns: var(--slot-key) minmax(0, 1fr) auto;
   column-gap: var(--space-4);
   row-gap: var(--space-1);
   align-items: baseline;
@@ -2264,14 +2217,12 @@ html:has(dialog:modal) { overflow: hidden; }
    in soft ink, at the end. */
 .stock-line-where { grid-column: 3 / -1; grid-row: 1; justify-self: end; font-size: var(--text-sm); color: var(--color-text-soft); white-space: nowrap; }
 
-.stock-line:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
-
 @media (hover: hover) {
-  .stock-line:hover .stock-line-name { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 0.2em; }
+  .stock-line:hover .stock-line-name { text-decoration: underline; text-decoration-thickness: var(--underline); text-underline-offset: 0.2em; }
 }
 
 @media (min-width: 600px) {
-  .stock-line { grid-template-columns: 0.375rem minmax(0, 1fr) 7rem 14rem; align-items: center; }
+  .stock-line { grid-template-columns: var(--slot-key) minmax(0, 1fr) 7rem 14rem; align-items: center; }
 
   .stock-line > :is(.slot-key, .stock-line-key),
   .stock-line:has(> .stock-line-when) > :is(.slot-key, .stock-line-key) { grid-row: 1; height: 1.75rem; align-self: center; }
@@ -2325,6 +2276,10 @@ html:has(dialog:modal) { overflow: hidden; }
 
 .recipe-line-per { font-weight: 400; color: var(--color-text-soft); }
 
+@media (width < 600px) {
+  .recipe-line-per { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+}
+
 .recipe-line-when { grid-column: 1 / 3; }
 
 .recipe-line > .stamp { grid-column: 3; grid-row: 1; justify-self: end; }
@@ -2334,7 +2289,7 @@ html:has(dialog:modal) { overflow: hidden; }
   grid-row: 1 / span 2;
   align-self: stretch;
   display: grid;
-  grid-template-columns: repeat(4, 0.375rem);
+  grid-template-columns: repeat(4, var(--slot-key));
   column-gap: 2px;
 }
 
@@ -2350,10 +2305,8 @@ html:has(dialog:modal) { overflow: hidden; }
 
 .slot-lane-dinner { grid-column: 4; }
 
-.recipe-line:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
-
 @media (hover: hover) {
-  .recipe-line:hover .recipe-line-name { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 0.2em; }
+  .recipe-line:hover .recipe-line-name { text-decoration: underline; text-decoration-thickness: var(--underline); text-underline-offset: 0.2em; }
 }
 
 @media (min-width: 600px) {
@@ -2383,8 +2336,6 @@ html:has(dialog:modal) { overflow: hidden; }
   .recipe-line-minutes { grid-column: 3; color: var(--color-text); }
 
   .recipe-line-kcal { grid-column: 4; }
-
-  .recipe-line-per { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
   .recipe-line-when { grid-column: 2; grid-row: 1; justify-self: end; }
 
@@ -2505,7 +2456,7 @@ html:has(dialog:modal) { overflow: hidden; }
 .grocery-line-tick { grid-template-columns: 1.25rem minmax(0, 1fr) auto; cursor: pointer; }
 
 /* Centred on the name's first line, 1.5rem tall. */
-.grocery-line-tick > input { grid-column: 1; align-self: start; width: 1.25rem; height: 1.25rem; min-height: 0; margin: 0.125rem 0 0; }
+.grocery-line-tick > input { grid-column: 1; align-self: start; margin-top: 0.125rem; }
 
 .grocery-line-tick > .stock-line-name { grid-column: 2; }
 
@@ -2513,10 +2464,10 @@ html:has(dialog:modal) { overflow: hidden; }
 
 .grocery-line-tick:has(> input:checked) > :is(.stock-line-name, .stock-line-quantity) { color: var(--color-text-soft); font-weight: 400; }
 
-.grocery-line-tick:has(> input:checked) > .stock-line-name { text-decoration: line-through; text-decoration-thickness: 1.5px; }
+.grocery-line-tick:has(> input:checked) > .stock-line-name { text-decoration: line-through; text-decoration-thickness: var(--underline); }
 
 @media (hover: hover) {
-  .grocery-line-tick:hover > .stock-line-name { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 0.2em; }
+  .grocery-line-tick:hover > .stock-line-name { text-decoration: underline; text-decoration-thickness: var(--underline); text-underline-offset: 0.2em; }
 
   .grocery-line-tick:hover:has(> input:checked) > .stock-line-name { text-decoration: line-through; }
 }

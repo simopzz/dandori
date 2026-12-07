@@ -10,7 +10,8 @@ default of a week of rounded cards.
 Every page is built from the templ components in `internal/web`
 (`components.templ`, `layout.templ`) and styled by one plain stylesheet,
 `internal/web/static/app.css`, organised as tokens → base → components. There
-is no CSS build step (ADR-0002).
+is no CSS build step (ADR-0002). A class no page uses any more goes with its
+markup: `internal/web/classes_test.go` fails CI on one left in `app.css`.
 
 ## Tokens
 
@@ -74,10 +75,11 @@ tightens only the titles (`h1`, `h2`, a section's heading);
 The grid: `--grid` is one cell, 1.5rem on a phone and 2.5rem from 900px; the
 rail is five desktop cells wide and the page starts one cell after it, so big
 things line up with the ground. Space: `--space-1` … `--space-7` (0.25rem to
-4rem). Shape: `--radius` 0, `--rule` 2px. Size: `--tap` (44px) is the smallest
+4rem). Shape: `--radius` 0, `--rule` 2px, `--underline` 1.5px. Size: `--tap` (44px) is the smallest
 touch target; `--measure` the content column; `--rail-width`,
 `--topbar-height` and `--tabs-height` size the shell; `--sheet-width` a side
-sheet.
+sheet; `--icon` (20px) and `--icon-small` (12px) an icon; `--slot-key` the width of
+a Slot key and its column.
 
 `themeColour` in `internal/web/web.go` and the manifest's colours repeat
 `--color-bg` because the browser can't read a custom property there;
@@ -260,13 +262,12 @@ elements themselves.
 | `Empty()` | What a list or a page says when it has nothing in it: it says what would be here, why it isn't, and links the one action that fills it. Today, before it has a Plan, says so large over the next step's button instead, then each thing planning needs, a link named for its action. |
 | `Disclosure(summary, open)` | A group of a page's content a click away (the add form above the Ingredients side sheet's list): a quiet summary line with a chevron, closed until opened, or open when it holds what the User is at, such as a refused form. |
 | `Fold(summary, hasBody)` | A line that opens in place to show what it holds: a chevron at its start points right while closed and down while open, and it starts closed. When not `hasBody` it is the line alone, aligned with its neighbours. |
-| `Group(title, meta, open)` | A part of a `Section` that folds: a `<details>` whose summary is an `h3`, `title`, with `meta`, a component or nil, under it (a soft line, or a day's `Figures` and what it cooks) and a chevron at the end, over a 1px ink rule, weaker than a Section's and stronger than a row's hairline (a day of a Plan). Closed unless it holds what the User is at, such as a refused form. It holds `Rows`, never a deeper heading. |
+| `Group(title, meta, open)` | A part of a `Section` that folds: a `<details>` whose summary is an `h3`, `title`, with `meta`, a component or nil, under it (a soft line) and a chevron at the end, over a 1px ink rule, weaker than a Section's and stronger than a row's hairline (a day of a Plan). Closed unless it holds what the User is at, such as a refused form. It holds `Rows`, never a deeper heading. |
 | `RowsHead(label)` | A small soft caption over a `Rows`, on a 1px ink line (a day's Slots, then its Prep Sessions). |
 | `Rows()` | A list of `Row`s, `EditRow`s or `FoldRow`s. |
 | `LineRows(class)` | A board's lines, laid out by `class` (the Kitchen's `stock-lines`, the Library's `recipe-lines`, the Grocery List's `grocery-lines`): a list of `LineRow`s. |
 | `LineRow()` | One line of a `LineRows`, the children laying out the whole line: a `row-link`, such as a `SheetRowLink`, or a Grocery List's `grocery-line`, a checkbox's label or plain text. |
 | `Row()` | A read-only line. Lay it out with spans of class `row-title` (the name, or a link), `row-figure` (a quantity), `row-meta` (a second line of details) and a `row-action` form. With an action, from 600px the title, the figure right after it and the action at the end share the first line, and the details are the line under them. A kind of line (a soft miss) leads with its `Icon`, and its `row-meta` lines up under the title. |
-| `Figures()` | A line of figures in equal columns, the children each a cell, lined up down a `Section` under a `Figures` of their heads (class `figures figures-head` on the head line): a day's four values against the Targets, without a table, so a day's row can fold as a `Group`. A head names its value and unit over its Target ("Protein, g" over "≥ 130"); a cell holds `Amount`, its name `sr-only`. |
 | `RowTitle(name, tagged, tag, changed)` | A `Row`'s `row-title`: the name, and when `tagged`, `tag` after it as a plain `Stamp` (a `New` Ingredient, a "new Recipe"), then `Changed` when a Plan Proposal `changed` it. |
 | `SlotRow(kind, slotTime, portionName, changed, size, figures, sources...)` | A Slot and the Portion filling it, as a `Row`: the Portion as its `RowTitle`, marked when `changed`; its `size` and `figures` (calories and protein through `Amount`) as the `row-figure`; the Slot's kind, its time, `slotTime`, where shown (Today), and `sources`, words for where the Portion comes from ("cooked", "from Thu, in the fridge", "already in the kitchen", "new Recipe", "start at 12:35 pm"), as its `row-meta`. Leave out what isn't shown with `""` or a nil `figures`. `SlotLine` is the same line, the summary of a `FoldRow` that opens to the Slot's Prep Session. |
 | `QuantityFigure(q, unit)` | A `Row`'s `row-figure` holding a quantity in its Ingredient's unit, after whatever title the row has (an Ingredient's name, a Stock Item's Movements link). |
@@ -279,7 +280,7 @@ elements themselves.
 | `FoldRow(summary)` | A `Row` that opens in place to read (a Prep Session, opening to its Ingredients and Portions): its summary is a Row's `row-title`, `row-figure` and `row-meta`, with a chevron that turns. Unlike an `EditRow` it changes nothing, so it says no "Change" and isn't raised. |
 | `EditRowIn(group, open, summary)` | An `EditRow` one of a group, such as the Slots of a day: opening it closes the group's open one. |
 | `Field(label, hint, err)` | Any labelled control: the control is the children; `hint` follows the label in brackets (`optional`, a unit); `err` shows under it. A field that may be left blank says `optional`, and a value's unit (`g`, `kcal`, `minutes`) is always in the hint, never in the label or a paragraph; a paragraph says only what a group of values is per (`Per Portion.`). The label sits 4px (`--space-1`) above its own field. |
-| `FieldInfo(label, tooltip, hint, err)` | A `Field` with a small information mark; its wrapping tooltip appears on hover, keyboard focus or tap. |
+| `FieldInfo(label, tooltip, hint, err)` | A `Field` with a small information mark; its wrapping tooltip appears on hover, and on a tap or Enter; keyboard focus alone doesn't open it. |
 | `FieldInfoCheck(label, tooltip, err)` | A checkbox with its information mark, label and control aligned on one line. |
 | `SearchField(label)` | The search box over a list, the input the child: a square box with the magnifying glass inside, so it doesn't read as one of the rows. `label` is for a screen reader; the input's placeholder says it on screen. |
 | `ListSearch(id, action, listURL, listID, label)` | A `SearchField` in a form that swaps the list as the User types and opens `action` searched without htmx, the input the child. |

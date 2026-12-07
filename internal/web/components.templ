@@ -246,9 +246,8 @@ templ SlotKey(kind domain.SlotKind) {
 }
 
 // Group is a part of a Section's content under an h3, `title`, with `meta`, unless nil,
-// under it: a soft line, or a day's Figures. It opens in place, closed unless `open` says
-// it holds what the User is at, such as a refused form. What a Group holds is Rows, never
-// a deeper heading.
+// under it: a soft line. It opens in place, closed unless `open` says it holds what the
+// User is at, such as a refused form. What a Group holds is Rows, never a deeper heading.
 templ Group(title string, meta templ.Component, open bool) {
 	<details class="group" open?={ open }>
 		<summary>
@@ -326,15 +325,6 @@ templ SlotLine(kind domain.SlotKind, slotTime, portionName string, changed bool,
 				<span>{ source }</span>
 			}
 		}
-	</span>
-}
-
-// Figures is a line of figures in equal columns, the children each a cell, under a
-// Figures of their heads: the same values of a day, of an average or of a row, lined up
-// down a Section without a table.
-templ Figures() {
-	<span class="figures">
-		{ children... }
 	</span>
 }
 
