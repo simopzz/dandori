@@ -29,14 +29,14 @@ var (
 	msgOptional     = web.Message{En: "optional", It: "facoltativa"}
 	msgOpen         = web.Message{En: "Open the Cycle", It: "Apri il Ciclo"}
 	msgOpened       = web.Message{En: "Cycle opened.", It: "Ciclo aperto."}
-	msgUpcoming     = web.Message{En: "A Cycle is already upcoming. Drop it to open another.", It: "C'è già un Ciclo in arrivo. Annullalo per aprirne un altro."}
+	msgUpcoming     = web.Message{En: "A Cycle is already upcoming. Drop it to open another.", It: "C'è già un Ciclo in arrivo. Eliminalo per aprirne un altro."}
 	msgSeeUpcoming  = web.Message{En: "See the upcoming Cycle", It: "Vedi il prossimo Ciclo"}
 	msgNoTargets    = web.Message{En: "Planning needs your Targets.", It: "Per pianificare servono i tuoi Obiettivi."}
 	msgSetTargets   = web.Message{En: "Set your Targets", It: "Imposta i tuoi Obiettivi"}
-	msgDropCycle    = web.Message{En: "Drop the Cycle", It: "Annulla il Ciclo"}
-	msgDropAsk      = web.Message{En: "Drop the Cycle whose Delivery comes on %s?", It: "Annullare il Ciclo con la Consegna di %s?"}
+	msgDropCycle    = web.Message{En: "Drop the Cycle", It: "Elimina il Ciclo"}
+	msgDropAsk      = web.Message{En: "Drop the Cycle whose Delivery comes on %s?", It: "Eliminare il Ciclo con la Consegna di %s?"}
 	msgDrop         = web.Message{En: "Drop", It: "Elimina"}
-	msgDropped      = web.Message{En: "Cycle dropped.", It: "Ciclo annullato."}
+	msgDropped      = web.Message{En: "Cycle dropped.", It: "Ciclo eliminato."}
 )
 
 // The Kitchen Check's Messages, the planning Run's and the Plan Proposal's.
@@ -121,7 +121,7 @@ var (
 // What cancelled a planning Run when the User didn't, on its page.
 var (
 	msgClosedBy     = web.Message{En: "The Delivery of %s arrived and closed its Cycle.", It: "La Consegna di %s è arrivata e ha chiuso il suo Ciclo."}
-	msgCycleDropped = web.Message{En: "Its Cycle was dropped.", It: "Il suo Ciclo è stato annullato."}
+	msgCycleDropped = web.Message{En: "Its Cycle was dropped.", It: "Il suo Ciclo è stato eliminato."}
 )
 
 // The Plan Proposal's soft misses' Messages, and the heads of its figures.
@@ -262,7 +262,7 @@ var (
 	msgNeverOrderedTag  = web.Message{En: "Never marked ordered", It: "Mai segnata come ordinata"}
 	msgUndoOrderedFirst = web.Message{
 		En: "The Cycle's Delivery is marked ordered: undo that on its Grocery List to drop the Cycle.",
-		It: "La Consegna del Ciclo è segnata come ordinata: annullalo nella sua Lista della spesa per annullare il Ciclo.",
+		It: "La Consegna del Ciclo è segnata come ordinata: annullalo nella sua Lista della spesa per eliminare il Ciclo.",
 	}
 )
 
