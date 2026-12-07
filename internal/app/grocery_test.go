@@ -1,6 +1,7 @@
 package app_test
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/mxschmitt/playwright-go"
@@ -79,7 +80,7 @@ func TestAPlannedCyclesGroceryList(t *testing.T) {
 	s.Follows("Grocery List")
 	s.IsAt("/plan/cycles/2/grocery-list")
 	s.Sees("Grocery List · Sat, Nov 7 – Sun, Nov 8")
-	s.Sees("To buy rice (25 g) yogurt (250 g) Check you still have olive oil")
+	s.Sees("To buy rice 25 g yogurt 250 g Check you still have olive oil Pantry")
 	s.Follows("Back to the Cycle")
 	s.IsAt("/plan/cycles/2")
 }
@@ -95,13 +96,13 @@ func TestAnApprovedReplanChangesTheGroceryList(t *testing.T) {
 	s.Open("/plan/cycles/2")
 	s.Sees("Plan Proposal")
 	s.Follows("Grocery List")
-	s.Sees("To buy rice (25 g) yogurt (250 g)")
+	s.Sees("To buy rice 25 g yogurt 250 g")
 
 	s.Open("/plan/cycles/2")
 	s.Submits("approve")
 	s.SeesNotice("Plan approved.")
 	s.Follows("Grocery List")
-	s.Sees("To buy yogurt (250 g) Check you still have")
+	s.Sees("To buy yogurt 250 g Check you still have")
 	s.DoesNotSee("rice (")
 }
 
@@ -136,7 +137,8 @@ func TestOnlyTheUsersOpenCyclesHaveAGroceryList(t *testing.T) {
 }
 
 // Through a browser: the Cycle page links the Grocery List, whose lines tick off as the
-// User fills the cart, a whole line being its checkbox's target.
+// User fills the cart, a whole line being its checkbox's target, a ticked line's name
+// struck through as done; each line's quantity sits in the same column.
 func TestBrowserTicksOffTheGroceryList(t *testing.T) {
 	s := sundayAfterFriday(t, 1.5)
 	b := s.Browser(t)
@@ -147,10 +149,10 @@ func TestBrowserTicksOffTheGroceryList(t *testing.T) {
 		t.Fatalf("follow the Grocery List: %v", err)
 	}
 	b.IsAt(t, "/plan/cycles/2/grocery-list")
-	b.SeesInTurn(t, "Grocery List", "To buy", "rice (25 g)", "yogurt (250 g)", "Check you still have", "olive oil")
+	b.SeesInTurn(t, "Grocery List", "To buy", "rice 25 g", "yogurt 250 g", "Check you still have", "olive oil")
 
 	expect := playwright.NewPlaywrightAssertions()
-	rice := b.GetByRole("checkbox", playwright.PageGetByRoleOptions{Name: "rice (25 g)"})
+	rice := b.GetByRole("checkbox", playwright.PageGetByRoleOptions{Name: "rice 25 g"})
 	if err := rice.Check(); err != nil {
 		t.Fatalf("tick rice: %v", err)
 	}
@@ -160,9 +162,19 @@ func TestBrowserTicksOffTheGroceryList(t *testing.T) {
 	if err := expect.Locator(rice).ToBeChecked(); err != nil {
 		t.Errorf("rice isn't ticked: %v", err)
 	}
-	yogurt := b.GetByRole("checkbox", playwright.PageGetByRoleOptions{Name: "yogurt (250 g)"})
+	yogurt := b.GetByRole("checkbox", playwright.PageGetByRoleOptions{Name: "yogurt 250 g"})
 	if err := expect.Locator(yogurt).ToBeChecked(); err != nil {
 		t.Errorf("yogurt isn't ticked by its line: %v", err)
+	}
+	struck, err := b.Evaluate(`() => [...document.querySelectorAll(".grocery-line-tick .stock-line-name")]
+		.map(n => getComputedStyle(n).textDecorationLine)`)
+	if err != nil || fmt.Sprint(struck) != "[line-through line-through]" {
+		t.Errorf("the ticked lines' names are %v, want struck through (%v)", struck, err)
+	}
+	ends, err := b.Evaluate(`() => new Set([...document.querySelectorAll(".grocery-line .stock-line-quantity")]
+		.map(q => Math.round(q.getBoundingClientRect().right))).size`)
+	if err != nil || ends != 1 {
+		t.Errorf("the quantities end in %v columns, want 1 (%v)", ends, err)
 	}
 	b.Shot(t, "grocery-list")
 }

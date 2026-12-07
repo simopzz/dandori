@@ -379,6 +379,17 @@ title with WAITING FOR YOU and "Read the planner's note" in one row, the note
 clamped to two lines until read whole, which days it changes and its Recipe
 Drafts, then Approve, a white block on the ink, and Reject with a note.
 
+The Grocery List adds its own. Its header is the Cycle's: the Delivery's Stamp
+and line, Back to the Cycle on the same line. `grocery` holds its Sections,
+fourteen cells wide from 900px. Its `grocery-lines` are board lines in fixed
+columns, each a `grocery-line`: the name at 600, then the quantity at 700 in
+tabular numerals, end-aligned in 7rem. While the Delivery is tentative a
+`grocery-line-tick` leads with a checkbox kept only in the page, the
+whole line its label, and a ticked line reads as done, soft ink at 400 with its
+name struck through. Once it is ordered the checkboxes and the hint go; once it
+arrives the Section is "In the Delivery". A Staple's line has where it is usually kept, in soft
+ink, in the quantity's place.
+
 The Profile adds its own. Each kind of Slot's time field is a `field-label-keyed`, its
 label led by its `SlotKey` 1rem tall, two by two on a phone; `sign-out` sets Sign out on a
 line of its own under who is signed in. From 1200px `page-contents` is the `SideColumn`

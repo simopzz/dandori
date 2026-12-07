@@ -820,7 +820,7 @@ templ RemoveStep(question, removeLabel string, action, back templ.SafeURL, attrs
 		{ children... }
 		<div class="actions remove-step-actions">
 			if back != "" {
-				@TextLink(templ.Attributes{"href": back}) {
+				@TextLink(templ.Attributes{"href": string(back)}) {
 					{ T(ctx, msgBack) }
 				}
 			} else {

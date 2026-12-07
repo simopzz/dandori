@@ -224,6 +224,7 @@ var (
 		It: "Ciò che serve al Piano oltre a quanto la cucina avrà all'arrivo della Consegna. Spunta ogni riga mentre riempi il carrello.",
 	}
 	msgToBuy           = web.Message{En: "To buy", It: "Da comprare"}
+	msgInTheDelivery   = web.Message{En: "In the Delivery", It: "Nella Consegna"}
 	msgNothingToBuy    = web.Message{En: "The kitchen will hold all the Plan needs.", It: "La cucina avrà tutto ciò che serve al Piano."}
 	msgCheckYouHave    = web.Message{En: "Check you still have", It: "Controlla di avere ancora"}
 	msgBackToTheCycle  = web.Message{En: "Back to the Cycle", It: "Torna al Ciclo"}

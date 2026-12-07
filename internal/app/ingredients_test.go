@@ -659,7 +659,7 @@ func TestTheUnitOfAnIngredientAPlanSetsOutIsFixed(t *testing.T) {
 	s.Open("/plan")
 	s.Sees("yogurt 90 kcal · 15 g protein Breakfast in the fridge")
 	s.Open("/plan/cycles/1/grocery-list")
-	s.Sees("To buy yogurt (150 g)")
+	s.Sees("To buy yogurt 150 g")
 }
 
 // An Ingredient only a pending Plan Proposal's freezer split uses keeps its unit too, and
@@ -699,7 +699,7 @@ func TestTheUnitOfAnIngredientOnlyAFixedGroceryListBuysIsFixed(t *testing.T) {
 	s.Follows("Grocery List")
 	s.Submits("mark-ordered")
 	s.SeesNotice("Delivery marked ordered.")
-	s.Sees("olive oil (23 ml)")
+	s.Sees("olive oil 23 ml")
 
 	s.Open("/recipes")
 	s.Follows("Oiled rice")
@@ -715,7 +715,7 @@ func TestTheUnitOfAnIngredientOnlyAFixedGroceryListBuysIsFixed(t *testing.T) {
 	s.IsRefused()
 	s.Sees("It's in a Plan or a Plan Proposal, so its unit can't change.")
 	s.Open("/plan/cycles/2/grocery-list")
-	s.Sees("olive oil (23 ml)")
+	s.Sees("olive oil 23 ml")
 }
 
 // The refusal holds for a Plan Proposal the User rejected, and for one a Delivery closing

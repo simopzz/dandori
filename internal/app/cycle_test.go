@@ -304,3 +304,17 @@ func TestBrowserOpensAndDropsACycle(t *testing.T) {
 	b.SeesNotice(t, "Cycle dropped.")
 	b.Sees(t, "No Cycle is upcoming.")
 }
+
+// Without htmx, Drop the Cycle asks on a page of its own, the Cycle's dates beside its
+// title, whose Back goes back to the Cycle.
+func TestDropAsksOnAPageOfItsOwnWithoutHtmx(t *testing.T) {
+	s := plannerWithKitchen(t, "ada@example.com")
+	s.OpensCycle(tenDays)
+	s.Open("/plan/cycles/1")
+	s.Follows("Drop the Cycle")
+	s.IsAt("/plan/cycles/1/drop")
+	s.Sees("Drop the Cycle · Thu, Nov 5 – Sat, Nov 14")
+	s.Sees("Drop the Cycle whose Delivery comes on Thursday, November 5? Back Drop")
+	s.Follows("Back")
+	s.IsAt("/plan/cycles/1")
+}

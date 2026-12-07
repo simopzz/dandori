@@ -2422,3 +2422,42 @@ html:has(dialog:modal) { overflow: hidden; }
 
   .ingredient-line > .stock-line-when { grid-column: 3; grid-row: 1; }
 }
+
+/* The Grocery List: fourteen cells wide from 900px, as a list to shop from is narrow, its
+   lines board lines of fixed columns: a checkbox while the Delivery is tentative, the
+   name at 600, then the quantity at 700, end-aligned; a Staple has where it is usually
+   kept in its place. A ticked line is done: soft ink at 400, its name struck through. */
+@media (min-width: 900px) {
+  .grocery { max-width: calc(14 * var(--grid)); }
+}
+
+.grocery-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7rem;
+  column-gap: var(--space-4);
+  align-items: center;
+  min-height: var(--tap);
+  padding: var(--space-3) 0;
+}
+
+.grocery-line > .stock-line-name { grid-column: 1; }
+
+.grocery-line > :is(.stock-line-quantity, .stock-line-where) { grid-column: 2; }
+
+.grocery-line-tick { grid-template-columns: 1.25rem minmax(0, 1fr) 7rem; cursor: pointer; }
+
+.grocery-line-tick > input { grid-column: 1; width: 1.25rem; height: 1.25rem; min-height: 0; margin: 0; }
+
+.grocery-line-tick > .stock-line-name { grid-column: 2; }
+
+.grocery-line-tick > .stock-line-quantity { grid-column: 3; }
+
+.grocery-line-tick:has(> input:checked) > :is(.stock-line-name, .stock-line-quantity) { color: var(--color-text-soft); font-weight: 400; }
+
+.grocery-line-tick:has(> input:checked) > .stock-line-name { text-decoration: line-through; text-decoration-thickness: 1.5px; }
+
+@media (hover: hover) {
+  .grocery-line-tick:hover > .stock-line-name { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 0.2em; }
+
+  .grocery-line-tick:hover:has(> input:checked) > .stock-line-name { text-decoration: line-through; }
+}
