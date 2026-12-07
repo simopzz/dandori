@@ -20,11 +20,11 @@ func TestBrowserPagesShowTheClocksDay(t *testing.T) {
 
 	b.SetClock(t, tuesday)
 	b.Open(t, "/")
-	b.Sees(t, "Tuesday, November 3")
+	b.Sees(t, "Tue, Nov 3")
 
 	b.SetClock(t, tuesday.AddDate(0, 0, 1))
 	b.Open(t, "/")
-	b.Sees(t, "Wednesday, November 4")
+	b.Sees(t, "Wed, Nov 4")
 }
 
 // Signing in and out through a real browser, with htmx boosting the forms.
@@ -70,7 +70,7 @@ func TestBrowserChoosesALanguage(t *testing.T) {
 
 	b.ChooseLanguage(t, "Italiano", "Continua")
 	b.IsAt(t, "/")
-	b.Sees(t, "lunedì 2 novembre")
+	b.Sees(t, "Lun 2 Nov")
 
 	b.Open(t, "/profile")
 	b.ChooseLanguage(t, "English", "Salva la Lingua")

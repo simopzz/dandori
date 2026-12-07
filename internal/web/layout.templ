@@ -25,14 +25,14 @@ const (
 )
 
 // Layout is the page shell every page renders inside, on the grid's ground: the head, a
-// slim top bar with the wordmark on a phone (where the page's eyebrow joins it), the
-// navigation (bottom tabs on a phone, a rail under the wordmark on desktop) with the
-// page's tab reversed in ink, and the page's content. Every link and form is boosted,
-// with a form's buttons disabled while its request is in flight; ADR 0009 says why a
-// rejection keeps its address and why settling is off. A request slower than 300 ms shows
-// the busy bar along the top, and its pressed button busy. With a Faro url, the page
-// loads Faro first (static/faro.js), and its shell carries the signed-in User's id
-// for it.
+// slim top bar with the wordmark on a phone (where the page's dateline joins it), the
+// navigation (bottom tabs on a phone, a rail under the wordmark and the dateline on
+// desktop) with the page's tab reversed in ink, and the page's content. Every link and
+// form is boosted, with a form's buttons disabled while its request is in flight; ADR
+// 0009 says why a rejection keeps its address and why settling is off. A request slower
+// than 300 ms shows the busy bar along the top, and its pressed button busy. With a Faro
+// url, the page loads Faro first (static/faro.js), and its shell carries the signed-in
+// User's id for it.
 templ Layout(title string, current Tab) {
 	<!DOCTYPE html>
 	<html lang={ string(LanguageOf(ctx)) } translate="no">
@@ -43,11 +43,12 @@ templ Layout(title string, current Tab) {
 			<meta name="theme-color" content={ themeColour }/>
 			<title>{ title }</title>
 			<link rel="manifest" href="/manifest.webmanifest"/>
-			<link rel="icon" href="/static/icon-192.png"/>
+			<link rel="icon" href="/static/favicon-16.png" sizes="16x16" type="image/png"/>
+			<link rel="icon" href="/static/favicon-32.png" sizes="32x32" type="image/png"/>
 			<link rel="apple-touch-icon" href="/static/icon-192.png"/>
 			<link rel="stylesheet" href="/static/app.css"/>
 			// The fonts come early: the grotesque shows from the first paint or not at
-			// all (app.css), and the wordmark's and the eyebrows' kanji swap in sooner.
+			// all (app.css), and the wordmark's and the dateline's kanji swap in sooner.
 			<link rel="preload" href="/static/fonts/hanken-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin/>
 			<link rel="preload" href="/static/fonts/zen-kaku-gothic-new-ja-700.woff2" as="font" type="font/woff2" crossorigin/>
 			<meta name="htmx-config" content="defaultSettleDelay:0"/>

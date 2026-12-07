@@ -26,13 +26,13 @@ func TestTheFirstSignInAsksForTheLanguage(t *testing.T) {
 
 	s.ChoosesLanguage("Italiano")
 	s.IsAt("/")
-	s.Sees("lunedì 2 novembre")
+	s.Sees("Lun 2 Nov")
 
 	s.Open("/profile")
 	s.SignsOut()
 	s.SignsIn("ada@example.com")
 	s.IsAt("/")
-	s.Sees("lunedì 2 novembre")
+	s.Sees("Lun 2 Nov")
 }
 
 // The Language can be changed on the Profile, while the User has written no Food Term,
@@ -50,7 +50,7 @@ func TestTheLanguageCanBeChangedOnTheProfile(t *testing.T) {
 	s.Sees("Profilo")
 	s.SeesNotice("Profilo salvato.")
 	s.Open("/")
-	s.Sees("lunedì 2 novembre")
+	s.Sees("Lun 2 Nov")
 
 	s.Open("/profile")
 	s.SeesNoNotice()
@@ -71,7 +71,7 @@ func TestEachUserHasTheirOwnLanguage(t *testing.T) {
 	s.SignsIn("bea@example.com")
 	s.IsAt("/language")
 	s.ChoosesLanguage("English")
-	s.Sees("Monday, November 2")
+	s.Sees("Mon, Nov 2")
 }
 
 // Pages before signing in are in English, with a switch to Italian that the following
@@ -146,7 +146,7 @@ func TestTheLanguageIsChosenOnce(t *testing.T) {
 		t.Errorf("choosing again landed on %s, want /", page.Path)
 	}
 	s.Open("/")
-	s.Sees("Monday, November 2")
+	s.Sees("Mon, Nov 2")
 }
 
 // Once the User has added an Ingredient, their Language stays: the Profile refuses a
@@ -166,7 +166,7 @@ func TestTheLanguageStaysOnceTheUserHasAnIngredient(t *testing.T) {
 	s.IsRefused()
 	s.Sees(msgLanguageStays)
 	s.Open("/")
-	s.Sees("Monday, November 2")
+	s.Sees("Mon, Nov 2")
 }
 
 // The Language can't change while a parse Run is going, so its Recipe Draft can't arrive

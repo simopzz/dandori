@@ -22,11 +22,11 @@ import (
 // in production only (ADR 0020).
 //
 // static/fonts holds Hanken Grotesk (variable, latin and latin-ext) and a subset of Zen
-// Kaku Gothic New 700 holding only the kana and kanji the pages show (段取り, the page
-// eyebrows and the error pages'), both SIL OFL 1.1 (static/fonts/OFL.txt), both from
-// Google Fonts: the first fetched by `impeccable font-fetch "Hanken Grotesk"`, the second
-// from css2's text= parameter, which subsets on the server. A page eyebrow in new kanji
-// needs it fetched again with them:
+// Kaku Gothic New 700 holding only the kana and kanji the pages show (段取り and the pages'
+// datelines), both SIL OFL 1.1 (static/fonts/OFL.txt), both from Google Fonts: the first
+// fetched by `impeccable font-fetch "Hanken Grotesk"`, the second from css2's text=
+// parameter, which subsets on the server. A dateline in new kanji needs it fetched again
+// with them:
 //
 //	https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@700&text=段取り今日…
 //
@@ -36,6 +36,11 @@ import (
 // woff2_decompress has made it a .ttf in a font directory; render it again with
 // `rsvg-convert -w 512 -h 512 icon.svg -o static/icon-512.png`, and -w 192 -h 192
 // for icon-192.png.
+//
+// static/favicon-16.png and favicon-32.png, the browser tab's at 1x and 2x, are drawn the
+// same way from favicon.svg, at -w 16 -h 16 and -w 32 -h 32: the same 段 on ink, but
+// nearly filling the square and centred by its ink, as a tab masks nothing and at 16px
+// its strokes need every pixel.
 //
 //go:embed static
 var static embed.FS

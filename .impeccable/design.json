@@ -361,9 +361,9 @@
         "displayName": "Mono",
         "purpose": "Code and verbatim data."
       },
-      "eyebrow": {
-        "displayName": "Eyebrow",
-        "purpose": "The page's Japanese name and the date over its title on desktop; on a phone, the dateline in the top bar. The one eyebrow; on desktop it leaves the title in #500."
+      "dateline": {
+        "displayName": "Dateline",
+        "purpose": "The page's Japanese name and today's short date, in the shell: under the rail's wordmark on desktop, in the top bar on a phone."
       }
     },
     "shadows": [],
@@ -613,7 +613,7 @@
       },
       {
         "name": "The Floor Rule",
-        "body": "Nothing a User reads to act on is set under 0.875rem. Only 0.75rem capitals go below it: a Stamp and the eyebrow.",
+        "body": "Nothing a User reads to act on is set under 0.875rem. Only 0.75rem capitals go below it: a Stamp and the dateline.",
         "section": "typography"
       },
       {
@@ -645,7 +645,7 @@
       "**Don't** build cards: rows and sections on the grid replace them.",
       "**Don't** nest a heading under a Group (the ladder is `h1`, `h2`, `h3`).",
       "**Don't** carry state by hue alone.",
-      "**Don't** put an eyebrow or kicker over a Section, a sheet or a row; the page eyebrow is the one."
+      "**Don't** put an eyebrow or kicker over a title, a Section, a sheet or a row."
     ]
   }
 }

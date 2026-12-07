@@ -19,7 +19,7 @@ STATE: printed words, not hue. Stamps: ASSUMED (dashed), CHANGED, TENTATIVE (das
 
 STORY: open Dandori, see what's next and when without reading; the day and the Cycle are one glance away; correct only what went otherwise.
 
-FIRST VIEWPORT (Today): the next time huge in orange, what it is and its two actions; the day's 24-hour strip of Slot colours with the now line; then the day's Slots as board rows (time, Slot colour, what, stamp). Shell: from 900px a left rail (段取り, tabs, Runs at its foot, current tab reversed in ink); on a phone a slim top bar (段取り + eyebrow) and a bottom tab bar, current reversed.
+FIRST VIEWPORT (Today): the next time huge in orange, what it is and its two actions; the day's 24-hour strip of Slot colours with the now line; then the day's Slots as board rows (time, Slot colour, what, stamp). Shell: from 900px a left rail (段取り, dateline, tabs, Runs at its foot, current tab reversed in ink); on a phone a slim top bar (段取り + dateline) and a bottom tab bar, current reversed.
 
 FORM: catalog world crouwel-grid-specimen, dealt in the second bolder re-roll; board rows from Split-Flap Concourse, stamped states from The Pass. seed:17072593674cbc66
 
