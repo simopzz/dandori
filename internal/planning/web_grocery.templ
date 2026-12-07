@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/simopzz/dandori/internal/domain"
+	"github.com/simopzz/dandori/internal/ingredients"
 	"github.com/simopzz/dandori/internal/web"
 )
 
@@ -24,71 +25,113 @@ func tentativeURL(cycleID int64) templ.SafeURL {
 }
 
 // groceryPage is the Grocery List of the upcoming or current Cycle `c`, the Cycle's dates
-// beside the title, its Delivery, tentative, ordered or delivered, until it arrives the
-// hint to fill the cart, and a link back to the Cycle under it; why marking it ordered
-// was refused, if it was: 01 each line to buy, its name and quantity, until the Delivery
-// arrives after a checkbox kept only in the page, 02 the Staples to check the kitchen
-// still holds, then, until the Delivery arrives, marking it ordered or, once it is,
-// undoing that. While `c` has no Plan, `list` nil, it says to plan it first.
+// beside the title, its Delivery's Stamp, tentative, ordered or delivered, with a link
+// back to the Cycle on its line, and while it is tentative the hint to fill the cart
+// under it; why marking it ordered was refused, if it was: each line to buy, its name and
+// quantity, while the Delivery is tentative after a checkbox kept only in the page, after
+// it the list as it came in the Delivery; the Staples to check the kitchen still holds,
+// with where each is usually kept; then, until the Delivery arrives, marking it ordered
+// or, once it is, undoing that. While `c` has no Plan, `list` nil, it says to plan
+// it first.
 templ groceryPage(now time.Time, c domain.Cycle, list *domain.GroceryList, refusal error) {
 	{{ arrived := c.Delivery.ArrivedBy(now) }}
+	{{ tentative := !arrived && c.Delivery.State == domain.Tentative }}
 	@web.Layout(web.T(ctx, msgGroceryListTitle), web.PlanTab) {
 		@web.PageHeaderBeside("献立", web.T(ctx, msgGroceryList), dates(ctx, c), now) {
-			@deliveryLine(now, c, nil)
-			if !arrived {
-				<p class="lede">{ web.T(ctx, msgGroceryHint) }</p>
-			}
-			<p class="lede">
+			<div class="cycle-head">
+				@deliveryLine(now, c, nil)
 				@web.TextLink(templ.Attributes{"href": string(cycleURL(c.ID))}) {
 					{ web.T(ctx, msgBackToTheCycle) }
 				}
-			</p>
+			</div>
+			if tentative && list != nil {
+				<p class="lede">{ web.T(ctx, msgGroceryHint) }</p>
+			}
 		}
 		@decisionAlert(refusal)
-		if list == nil {
-			<div class="section">
-				@web.Empty() {
-					{ web.T(ctx, msgPlanFirst) }
-				}
-			</div>
-		} else {
-			@web.Section(web.T(ctx, msgToBuy)) {
-				if len(list.Lines) == 0 {
+		<div class="grocery">
+			if list == nil {
+				<div class="section">
 					@web.Empty() {
-						{ web.T(ctx, msgNothingToBuy) }
+						{ web.T(ctx, msgPlanFirst) }
 					}
-				} else {
-					@web.Rows() {
-						for _, line := range list.Lines {
-							@web.Row() {
-								if arrived {
-									@web.IngredientLine(line.Ingredient, line.Quantity, false)
-								} else {
-									@web.Check(line.Ingredient.Name, web.Quantity(ctx, line.Quantity, line.Ingredient.Unit)) {
-										<input type="checkbox"/>
-									}
+				</div>
+			} else {
+				@web.Section(web.T(ctx, toBuyHeading(arrived))) {
+					if len(list.Lines) == 0 {
+						@web.Empty() {
+							{ web.T(ctx, noLines(arrived)) }
+						}
+					} else {
+						@web.LineRows("grocery-lines") {
+							for _, line := range list.Lines {
+								@web.LineRow() {
+									@groceryLine(line, tentative)
 								}
 							}
 						}
 					}
 				}
-			}
-			if len(list.Staples) > 0 {
-				@web.Section(web.T(ctx, msgCheckYouHave)) {
-					@web.Rows() {
-						for _, ing := range list.Staples {
-							@web.Row() {
-								@web.RowTitle(ing.Name, false, "", false)
+				if len(list.Staples) > 0 {
+					@web.Section(web.T(ctx, msgCheckYouHave)) {
+						@web.LineRows("grocery-lines") {
+							for _, ing := range list.Staples {
+								@web.LineRow() {
+									<div class="grocery-line">
+										<span class="stock-line-name">{ ing.Name }</span>
+										<span class="stock-line-where">{ " " + web.T(ctx, ingredients.StorageLocationNames[ing.UsualLocation]) }</span>
+									</div>
+								}
 							}
 						}
 					}
 				}
+				if !arrived {
+					@orderForm(c)
+				}
 			}
-			if !arrived {
-				@orderForm(c)
-			}
-		}
+		</div>
 	}
+}
+
+// toBuyHeading heads a Grocery List's lines: what is left to buy until its Delivery has
+// `arrived`, then what came in it.
+func toBuyHeading(arrived bool) web.Message {
+	if arrived {
+		return msgInTheDelivery
+	}
+	return msgToBuy
+}
+
+// noLines says a Grocery List has no lines: the kitchen will hold all its Plan needs
+// until its Delivery has `arrived`, then that it brought nothing.
+func noLines(arrived bool) web.Message {
+	if arrived {
+		return msgBroughtNothing
+	}
+	return msgNothingToBuy
+}
+
+// groceryLine is a line of a Grocery List, `line`'s Ingredient's name and quantity in
+// fixed columns: when `tickable`, after a checkbox kept only in the page, the whole line
+// its label, a ticked line read as done.
+templ groceryLine(line domain.GroceryLine, tickable bool) {
+	if tickable {
+		<label class="grocery-line grocery-line-tick">
+			<input type="checkbox" autocomplete="off"/>
+			@groceryLineText(line)
+		</label>
+	} else {
+		<div class="grocery-line">
+			@groceryLineText(line)
+		</div>
+	}
+}
+
+// groceryLineText is `line`'s Ingredient's name and its quantity in its unit.
+templ groceryLineText(line domain.GroceryLine) {
+	<span class="stock-line-name">{ line.Ingredient.Name }</span>
+	<span class="stock-line-quantity">{ " " + web.Quantity(ctx, line.Quantity, line.Ingredient.Unit) }</span>
 }
 
 // orderForm marks `c`'s Delivery ordered while it is tentative, and undoes that once it

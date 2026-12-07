@@ -360,13 +360,13 @@ Each form has one ink block. Every other action is underlined words.
 - **Error:** the box turns red with a 1px inset line; the error line below is red, 600, 0.875rem, led by a bold "!".
 - **Search:** the same box with the square magnifier inside on the left.
 - **Segmented:** square toggles in one 2px ink box, split by 2px rules, the box's own ink in a rule-wide gap, so a set that wraps keeps its rules and each option grows to fill its line. An option not chosen underlines under the pointer. As links (the Cycle switcher), each keeps its dates and planning state visible and the set stacks into one column under 40rem.
-- **Check:** a 1.25rem checkbox before its label, the whole line its target. Checks fill as many 10rem columns as the width allows.
+- **Check:** a 1.25rem checkbox, a square in 2px ink reversed with a white check when ticked (soft ink while disabled), before its label, the whole line its target. Checks fill as many 10rem columns as the width allows.
 - **Field row:** Fields side by side (at least 5.5rem each) share their label, control and error rows, so the controls line up when a label wraps.
 
 ### Navigation
 - **Desktop rail:** a 2px ink right edge. Tabs are words at 1rem 600, 44px tall. The current tab is a full-width ink block; under the pointer a tab is underlined.
 - **Phone:** the top bar has a 2px ink bottom rule and holds the wordmark and the dateline (the page's Japanese name and today's date). The bottom bar has five tabs, each an icon over a 0.875rem 600 name. Before a Language is chosen it is hidden.
-- **Page header:** the eyebrow, then the `h1`. What a page is of may sit beside the title at 400 1rem in soft ink, under it on a narrow screen.
+- **Page header:** the eyebrow, then the `h1`. What a page is of may sit beside the title at 400 1rem in soft ink after a dot, under it without the dot on a narrow screen.
 - **Language switch:** on the pages before signing in, each Language named in itself at 0.875rem in soft ink, the current one ink at 700.
 
 ### Sheets, Alerts, Notices
@@ -393,6 +393,7 @@ A bar before what fills the Slot, with the Slot's name for a screen reader. A Sl
 - **Legend:** under the grid in soft ink at 0.875rem, each hatch as a small ruled swatch before its meaning.
 - **Proposal band:** a pending Plan Proposal reversed into an ink band above the grid: its title at 1.25rem with a WAITING FOR YOU Stamp on ink, "Read the planner's note" as a white text button, the note clamped to two lines until read whole, then Approve, the band's one primary button reversed again to a white block with ink text (grid-hairline grey under the pointer), and Reject as a white text button. The focus ring on the band is white.
 - **Day panel:** the chosen day as a PanelSheet: its date as a Title on a 2px rule, then its Slots as rows led by Slot keys, its Prep Sessions, thaws and Target values; a value off its Target is hatched as in the grid.
+- **Grocery List:** the Cycle's header (the Delivery's Stamp and line, Back to the Cycle beside it), then its Sections fourteen cells wide from 900px. Each line to buy is a board line: while the Delivery is tentative, a 1.25rem checkbox kept only in the page, the whole line its label, the name at 600, the quantity at 700 in tabular numerals end-aligned; a name that wraps keeps both on its first line. A ticked line is done: soft ink at 400, its name struck through. Once it is ordered the checkboxes and the hint go; once it arrives the Section is "In the Delivery". A Staple's line has where it is usually kept in soft 0.875rem at the end.
 
 ### Kitchen
 - **Kitchen search:** the search field over what the kitchen holds, twelve cells wide from 900px. It filters as the User types and works as a GET form without JS. A list listed again after a write keeps what was typed.
