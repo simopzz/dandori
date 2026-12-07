@@ -568,19 +568,37 @@ func InvalidAttrs(err string) templ.Attributes {
 // the browser's locale, not the User's Language.
 templ TimeField(label, name, value, err string) {
 	@Field(label, "", err) {
-		<input
-			type="text"
-			inputmode="numeric"
-			autocomplete="off"
-			required
-			name={ name }
-			value={ value }
-			placeholder={ TimeOfDay(ctx, 13*60) }
-			if err != "" {
-				aria-invalid="true"
-			}
-		/>
+		@timeInput(name, value, err)
 	}
+}
+
+// SlotTimeField is a TimeField for the time of day of a `kind` of Slot, named after it,
+// its name led by its colour, as the Slot is known on every page.
+templ SlotTimeField(kind domain.SlotKind, value, err string) {
+	<label class="field">
+		<span class="field-label field-label-keyed">
+			@SlotBar(kind)
+			{ Capitalised(T(ctx, SlotKindNames[kind])) }
+		</span>
+		@timeInput(string(kind), value, err)
+		@FieldError(err)
+	</label>
+}
+
+// timeInput is a TimeField's control, named `name`, holding `value`, refused with `err`.
+templ timeInput(name, value, err string) {
+	<input
+		type="text"
+		inputmode="numeric"
+		autocomplete="off"
+		required
+		name={ name }
+		value={ value }
+		placeholder={ TimeOfDay(ctx, 13*60) }
+		if err != "" {
+			aria-invalid="true"
+		}
+	/>
 }
 
 // DateField is a Field for a day, holding `value` as the Language writes it

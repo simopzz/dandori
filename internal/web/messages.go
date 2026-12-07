@@ -28,6 +28,38 @@ var (
 	msgChanged        = Message{En: "changed", It: "modificato"}
 )
 
+// The error pages' Messages.
+var (
+	msgNotFoundTitle     = Message{En: "Nothing here", It: "Qui non c'è niente"}
+	msgNotFoundPageTitle = Message{En: "Nothing here · Dandori", It: "Qui non c'è niente · Dandori"}
+	msgNotFoundStamp     = Message{En: "Not found", It: "Non trovato"}
+	msgNotFoundLede      = Message{
+		En: "Nothing in your Dandori is at this address. What it led to may have been deleted, or the link may be mistyped.",
+		It: "Nel tuo Dandori non c'è niente a questo indirizzo. Quello a cui portava potrebbe essere stato eliminato, o il link potrebbe essere sbagliato.",
+	}
+	msgRefusedTitle     = Message{En: "Refused", It: "Rifiutato"}
+	msgRefusedPageTitle = Message{En: "Refused · Dandori", It: "Rifiutato · Dandori"}
+	msgRefusedStamp     = Message{En: "Sent back", It: "Rimandato"}
+	msgRefusedLede      = Message{
+		En: "Dandori can't take this request as it was sent, so nothing was saved. Go back, reload the page and try again.",
+		It: "Dandori non può accettare questa richiesta così com'è stata inviata, quindi non è stato salvato niente. Torna indietro, ricarica la pagina e riprova.",
+	}
+	msgFailedTitle     = Message{En: "Something went wrong", It: "Qualcosa è andato storto"}
+	msgFailedPageTitle = Message{En: "Something went wrong · Dandori", It: "Qualcosa è andato storto · Dandori"}
+	msgFailedStamp     = Message{En: "Failed", It: "Fallito"}
+	msgFailedLede      = Message{
+		En: "Dandori failed to answer this request. Try again in a moment.",
+		It: "Dandori non è riuscito a rispondere a questa richiesta. Riprova tra poco.",
+	}
+	msgFailedTrace     = Message{En: "If it keeps failing", It: "Se continua a fallire"}
+	msgFailedTraceHint = Message{
+		En: "Quote this trace when you report it: it finds what went wrong in the server's log.",
+		It: "Cita questa traccia quando lo segnali: serve a trovare cosa è andato storto nel log del server.",
+	}
+	msgGoToday  = Message{En: "Go to Today", It: "Vai a Oggi"}
+	msgGoSignIn = Message{En: "Sign in", It: "Accedi"}
+)
+
 // problems say why a typed value is refused, the same for every field.
 var problems = map[domain.Problem]Message{
 	domain.Required:   {En: "Required.", It: "Obbligatorio."},

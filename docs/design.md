@@ -116,9 +116,9 @@ instead. A new kind of line gets its own icon here before it lands on a page.
   and hairlines; only what is boxed is white on it: fields, segments, sheets,
   stamps. No cards, no shadows, no rounded corners.
 - **The shell** (`Layout`): from 900px a left rail, white with a 2px ink edge,
-  with 段取り at its head linking Today, the tabs as words under it and Runs at
+  with the wordmark at its head linking Today, the tabs as words under it and Runs at
   its foot; the current tab is reversed, white on an ink block. On a phone, a
-  slim top bar (`--topbar-height`) with 段取り on the left and the page's
+  slim top bar (`--topbar-height`) with the wordmark on the left and the page's
   eyebrow on the right (`PageHeader`'s eyebrow moves there in CSS), and a bottom
   tab bar, each tab an icon over its name, the current one reversed the same
   way. Before the Language is chosen there are no tabs: a phone shows no bar,
@@ -126,6 +126,10 @@ instead. A new kind of line gets its own icon here before it lands on a page.
   Profile. Runs is secondary: at the rail's foot on desktop, and on a phone not
   a tab but a link on the Profile. A page passes its `Tab` to `Layout`, which
   marks it `aria-current="page"`.
+- **The wordmark** (`wordmark`), the same on every page: 段取り at 700 over "dandori",
+  lowercase in soft ink (`wordmark-latin`), as wide as the kanji. Each letter is an
+  element that flex spreads over the kanji's width, so it fits at any size without
+  letter-spacing. The letters are `aria-hidden`: an `sr-only` "Dandori" names the link.
 - **One column** (`--measure`, 50rem, twenty desktop cells) on the grid, left-aligned one cell after
   the rail on desktop; a page that needs the width widens: with `SideColumn` (a
   decision beside a long list), or as the Plan's `plan-board` does, its grid beside
@@ -334,11 +338,13 @@ dense grids' cells included; tables ruled like rows, `dl` as a two-column list
 of facts.
 
 Five feature-shaped components, and Today's and the Plan's, live in `app.css` because nothing else needs
-them yet: the Profile's `appliance-grid`, each kind's `Check` with the note on
-its model beside it under column heads (`appliance-grid-head`), or under it
-on a phone, where the heads are hidden and the note's placeholder, "Model
-(optional)", says on screen what it is, as a `SearchField`'s does, a hidden
-label naming it for a screen reader at every width; the Recipe form (`ingredient-grid`, `ingredient-heads`, `ingredient-row`, `quantity-input`, `ingredient-details`, `draft-steps`), and `cycle-switcher`, which keeps the current and upcoming
+them yet: the Profile's `appliance-grid`, an `appliance-line` per kind on a
+hairline: its `Check`, then the note on its model (`appliance-model`) beside it
+under column heads (`appliance-grid-head`), or under it on a phone, where the
+heads are hidden and the note's placeholder, "Model (optional)", says on screen
+what it is, as a `SearchField`'s does, a hidden label naming it for a screen
+reader at every width. The note shows only while its kind is ticked; hidden, it
+still posts; the Recipe form (`ingredient-grid`, `ingredient-heads`, `ingredient-row`, `quantity-input`, `ingredient-details`, `draft-steps`), and `cycle-switcher`, which keeps the current and upcoming
 Cycle links compact on a page and stacks them into full-width touch targets on
 a phone. Today adds four, its own: the `no-plan` heading, what is missing
 while the User has no Plan, large over its next step; the `hero`, the next time monumental in
@@ -372,6 +378,21 @@ or up arrow icon when more than 25% off (the average when off at all). The
 title with WAITING FOR YOU and "Read the planner's note" in one row, the note
 clamped to two lines until read whole, which days it changes and its Recipe
 Drafts, then Approve, a white block on the ink, and Reject with a note.
+
+The Profile adds its own. Each kind of Slot's time field is a `field-label-keyed`, its
+label led by its `SlotKey` 1rem tall, two by two on a phone; `sign-out` sets Sign out on a
+line of its own under who is signed in. From 1200px `page-contents` is the `SideColumn`
+beside the sections, six cells wide (`.profile .side-columns`), a `RowsHead` over a link
+to each section, 600 on hairlines; narrower, the `SideColumn` is hidden
+(`.profile .side-column`), and each section's anchor stops a cell below the top
+(`.profile [id]`). On a phone `runs-link` closes the page, the way to the Runs the
+tabs show from 900px.
+
+Before signing in, the rail from 900px holds the `LanguageSwitch` as tabs.
+
+The error pages add two. `error-stamp` spaces the page's Stamp between its title and its
+lede, and `error-trace` sets a failure's trace in its `Verbatim` box, mono 600, selected
+whole on a click.
 
 The Kitchen adds its own. `kitchen-search` holds the search over what the kitchen
 holds, twelve cells wide from 900px, filtering the list as the User types and keeping

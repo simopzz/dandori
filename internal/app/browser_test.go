@@ -407,6 +407,10 @@ func TestBrowserSavesAnApplianceWithItsNoteInPlace(t *testing.T) {
 	section := b.Locator("#profile-appliances")
 	airFryer := section.GetByRole("checkbox", playwright.LocatorGetByRoleOptions{Name: "Air fryer"})
 	note := section.GetByRole("textbox", playwright.LocatorGetByRoleOptions{Name: "Model of the air fryer"})
+	// An appliance's model is asked only once it is ticked.
+	if err := playwright.NewPlaywrightAssertions().Locator(note).ToBeHidden(); err != nil {
+		t.Errorf("the unticked air fryer's model shows: %v", err)
+	}
 	if err := airFryer.Check(); err != nil {
 		t.Fatalf("tick the air fryer: %v", err)
 	}

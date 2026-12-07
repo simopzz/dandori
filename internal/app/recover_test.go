@@ -7,11 +7,15 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 	"go.opentelemetry.io/otel/codes"
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
+
+	"github.com/simopzz/dandori/internal/clock"
+	"github.com/simopzz/dandori/internal/web"
 )
 
 // A panicking handler is answered as a server error, as the bar holds for any failure:
@@ -52,5 +56,42 @@ func TestAPanickingHandlerIsAServerError(t *testing.T) {
 		if !strings.Contains(logged.String(), want) {
 			t.Errorf("the logged line %q doesn't hold %q", logged.String(), want)
 		}
+	}
+}
+
+// A failure a page request meets is answered with the failed page, VOID, quoting its
+// trace for a report.
+func TestAFailedPageQuotesItsTrace(t *testing.T) {
+	spans := tracetest.NewInMemoryExporter()
+	tp := sdktrace.NewTracerProvider(sdktrace.WithSyncer(spans))
+	t.Cleanup(func() { _ = tp.Shutdown(t.Context()) })
+	log := slog.New(slog.NewTextHandler(&bytes.Buffer{}, nil))
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /boom", func(w http.ResponseWriter, _ *http.Request) {
+		panic("unknown Target zucchini")
+	})
+	// No one is signed in: finding out who asks answers nothing.
+	signedOut := func(http.Handler) http.Handler { return http.NotFoundHandler() }
+	clk := clock.NewManual(time.Date(2026, 11, 2, 9, 0, 0, 0, time.UTC))
+	handler := otelhttp.NewHandler(web.Languages(errorPages(clk, log, signedOut, recovered(log, mux))),
+		"request", otelhttp.WithTracerProvider(tp))
+
+	res := httptest.NewRecorder()
+	handler.ServeHTTP(res, httptest.NewRequest(http.MethodGet, "/boom", nil))
+
+	if res.Code != http.StatusInternalServerError {
+		t.Errorf("the failure answered %d, want 500", res.Code)
+	}
+	if ct := res.Header().Get("Content-Type"); !strings.HasPrefix(ct, "text/html") {
+		t.Errorf("the failure answered %q, want the failed page", ct)
+	}
+	body := res.Body.String()
+	for _, want := range []string{"Something went wrong", `class="stamp stamp-void"`, spans.GetSpans()[0].SpanContext.TraceID().String()} {
+		if !strings.Contains(body, want) {
+			t.Errorf("the failed page doesn't hold %q:\n%s", want, body)
+		}
+	}
+	if strings.Contains(body, "zucchini") {
+		t.Errorf("the failed page shows what went wrong to the User:\n%s", body)
 	}
 }

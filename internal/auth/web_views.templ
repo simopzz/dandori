@@ -72,7 +72,9 @@ templ linkSentPage(today time.Time) {
 		@web.Hint() {
 			{ web.T(ctx, msgOpenItHere) }
 		}
-		<p><a href="/sign-in">{ web.T(ctx, msgAnotherEmail) }</a></p>
+		@web.Actions() {
+			<a href="/sign-in">{ web.T(ctx, msgAnotherEmail) }</a>
+		}
 	}
 }
 

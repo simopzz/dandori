@@ -22,18 +22,20 @@ import (
 // in production only (ADR 0020).
 //
 // static/fonts holds Hanken Grotesk (variable, latin and latin-ext) and a subset of Zen
-// Kaku Gothic New 700 holding only the kana and kanji the pages show (段取り and the page
-// eyebrows), both SIL OFL 1.1 (static/fonts/OFL.txt), both from Google Fonts: the first
-// fetched by `impeccable font-fetch "Hanken Grotesk"`, the second from css2's text=
-// parameter, which subsets on the server. A page eyebrow in new kanji needs it fetched
-// again with them:
+// Kaku Gothic New 700 holding only the kana and kanji the pages show (段取り, the page
+// eyebrows and the error pages'), both SIL OFL 1.1 (static/fonts/OFL.txt), both from
+// Google Fonts: the first fetched by `impeccable font-fetch "Hanken Grotesk"`, the second
+// from css2's text= parameter, which subsets on the server. A page eyebrow in new kanji
+// needs it fetched again with them:
 //
 //	https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@700&text=段取り今日…
 //
-// static/icon-192.png and icon-512.png are drawn from icon.svg: 段 in sumi ink on the
-// paper with a vermilion seal, inside the maskable safe zone. Its 段 is set in Noto Serif
-// CJK JP Bold (SIL OFL); render it again with `rsvg-convert -w 512 -h 512 icon.svg -o
-// static/icon-512.png`, and -w 192 -h 192 for icon-192.png.
+// static/icon-192.png and icon-512.png are drawn from icon.svg: 段 reversed, white on an
+// ink block as the current tab is, inside the maskable safe zone. Its 段 is set in the
+// same Zen Kaku Gothic New 700 subset, which rsvg-convert finds through fontconfig once
+// woff2_decompress has made it a .ttf in a font directory; render it again with
+// `rsvg-convert -w 512 -h 512 icon.svg -o static/icon-512.png`, and -w 192 -h 192
+// for icon-192.png.
 //
 //go:embed static
 var static embed.FS

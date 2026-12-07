@@ -301,16 +301,16 @@ Hanken Grotesk (variable 100–900, self-hosted, `font-display: optional`, prelo
 - **Label**: field labels, tab names, table heads (at 700).
 - **Eyebrow**: the capitals over a page's title, with the page's Japanese name at 0.875rem, untracked.
 - **Stamp**: a Stamp's word, uppercase.
-- **Wordmark**: 段取り at 1.25rem 700 in the phone's top bar, 1.5rem at the rail's head.
+- **Wordmark**: 段取り at 700 over "dandori", lowercase at 400 in soft ink, its letters spread to the kanji's width: 1.25rem over 0.875rem in the phone's top bar, 1.5rem over 1rem at the rail's head.
 
 ### Named Rules
 **The Floor Rule.** Nothing a User reads to act on is set under 0.875rem. Only 0.75rem capitals go below it: a Stamp and the eyebrow.
 
-**The Tracking Rule.** Letter-spacing opens only the small capitals (+0.08em) and tightens only the titles (the display -0.04em, `h1` -0.03em, `h2` and a Section's heading -0.015em).
+**The Tracking Rule.** Letter-spacing opens only the small capitals (+0.08em) and tightens only the titles (the display -0.04em, `h1` -0.03em, `h2` and a Section's heading -0.015em). The wordmark's "dandori" is spread to fit the kanji, not tracked.
 
 ## Layout
 
-`body` draws the grid across the whole screen. From 900px a fixed left rail five cells wide holds 段取り at its head (three cells tall), the tabs as words, and Runs at its foot. The page starts one cell after the rail and one cell down, in a single left-aligned column twenty cells wide. On a phone the page has 1.5rem of top padding and 1rem at the sides, under a 3rem top bar (段取り left, the page's eyebrow right as the dateline) and over a fixed 4rem bottom tab bar. Runs is not a phone tab: the Profile links it. A page header is at least three cells tall, so the first Section's rule lands on a line of the grid. From 1200px a page with a decision beside a long list adds a sticky side column (20–26rem), one cell to the right of the main one.
+`body` draws the grid across the whole screen. From 900px a fixed left rail five cells wide holds the wordmark at its head (three cells tall), the tabs as words, and Runs at its foot. The page starts one cell after the rail and one cell down, in a single left-aligned column twenty cells wide. On a phone the page has 1.5rem of top padding and 1rem at the sides, under a 3rem top bar (the wordmark left, the page's eyebrow right as the dateline) and over a fixed 4rem bottom tab bar. Runs is not a phone tab: the Profile links it. A page header is at least three cells tall, so the first Section's rule lands on a line of the grid. From 1200px a page with a decision beside a long list adds a sticky side column (20–26rem), one cell to the right of the main one.
 
 Sections are 2.5rem apart, and the page header ends 2.5rem above the first. Rows have 0.75rem vertical padding. A form's fields stack 1rem apart, with its actions 1.5rem below. Every target is at least 44px. On a phone a table's column gaps narrow to 8px so four figures fit in 360px.
 
@@ -420,6 +420,23 @@ A bar before what fills the Slot, with the Slot's name for a screen reader. A Sl
 - **Run line:** a line of the Run's own (a retry, why it failed, its end stamped with its status) runs across both columns on a hairline, in soft 0.875rem.
 - **Live line:** a going Run ends in the model at work in Burnt Signal 700 0.875rem, after a mark one cell wide and 0.375rem tall of Signal Orange blocks marching right (0.6s loop), standing still under reduced motion. It is the Run's now, the one orange on the page.
 - **In this Run:** what the Run made, boxed in a 2px ink rule on white, its heading at 1.25rem over a hairline, each kind of thing split by hairlines. From 1200px it stands beside the conversation (16–22rem, one cell to the right), sticky one cell from the top; below, it follows the conversation.
+
+### Profile
+- **Sections:** each a Section with its own Save, in the order Language, Times of day, Targets, Meal Out estimate, Exclusions and allergies, Appliances, Planning Brief, then Signing in. Sign out is a text button on its own line under who is signed in.
+- **Times of day:** each kind of Slot's field label is led by its Slot key (1rem tall), two by two on a phone.
+- **Appliances:** a line per kind on a hairline under 700 column heads on a 1px ink line (Appliance, Model): the Check, then its Model field only while it is ticked. Unticked, the field is hidden but still posts. On a phone the heads go and the field sits under its Check.
+- **Contents:** from 1200px a column six cells wide to the right, sticky, a rows head ("On this page") over the sections as 600 links on hairlines. Narrower it is hidden.
+- **Runs link:** on a phone only, a line at the page's foot between a 2px rule and a hairline, the activity icon before "See your Runs".
+
+### Before signing in
+- **Rail:** from 900px the empty rail holds the Language switch in place of the tabs, each Language a tab and the current one reversed in ink. On a phone the switch stays at the page's top right.
+
+### Error pages
+- **Kinds:** a page request answered with a plain-text error gets a page in the shell, keeping its status: 404 不在 "Nothing here" stamped NOT FOUND (plain); any other 4xx 不可 "Refused" stamped SENT BACK; a 5xx 故障 "Something went wrong" stamped FAILED (VOID). A request swapping part of a page keeps the bare text.
+- **Layout:** the header with the status beside the title, the Stamp, the lede saying what to do, then one ink button: Go to Today signed in (the tabs shown, none current), Sign in signed out. A failure adds a Section with its trace in a Verbatim box, mono 600 1rem, selected whole on a click.
+
+### App icon
+- 段 in Zen Kaku Gothic New 700, white on an ink square, inside the maskable safe zone: reversed as the current tab is. The manifest and `theme-color` stay the ground's white.
 
 ## Do's and Don'ts
 
