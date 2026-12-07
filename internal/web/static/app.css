@@ -273,7 +273,8 @@ code { font-family: var(--font-mono); font-size: var(--text-sm); }
 }
 
 @media (width < 640px) {
-  .cell-label { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+  .cell-label,
+  .recipe-line-per { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
 }
 
 .icon { width: var(--icon); height: var(--icon); flex: none; }
@@ -1106,6 +1107,11 @@ body:has(.htmx-request) .busy-bar::before { animation: busy-march 0.6s linear in
    line, leaving no hole in the box. */
 .seg { display: flex; flex-wrap: wrap; gap: var(--rule); justify-self: start; border: var(--rule) solid var(--color-rule); background: var(--color-rule); }
 
+/* Forced colours would turn that ink to the ground's colour, but keep a system colour. */
+@media (forced-colors: active) {
+  .seg { background: CanvasText; }
+}
+
 .seg > :is(label, a) { flex: 1 0 auto; background: var(--color-surface); }
 
 .seg label { position: relative; }
@@ -1567,10 +1573,15 @@ html:has(dialog:modal) { overflow: hidden; }
   margin-bottom: var(--space-4);
 }
 
+/* A link wider than the page, as with a large default font, shrinks to it. */
+.cycle-switcher .seg-links a { flex-shrink: 1; }
+
+/* A Stamp that doesn't fit after the dates goes under them, not between them. */
 .cycle-switcher .seg-links a > span {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-1) var(--space-2);
   min-height: var(--tap);
   padding: var(--space-1) var(--space-3);
   line-height: 1.35;
@@ -1578,9 +1589,6 @@ html:has(dialog:modal) { overflow: hidden; }
 
 @media (width < 640px) {
   .cycle-switcher .seg-links { width: 100%; flex-direction: column; }
-
-  /* A Stamp that doesn't fit after the dates goes under them, not between them. */
-  .cycle-switcher .seg-links a > span { flex-wrap: wrap; row-gap: var(--space-1); }
 }
 
 /* The Cycle's header: its Delivery's line, then on the same line while it fits its
@@ -2116,10 +2124,6 @@ html:has(dialog:modal) { overflow: hidden; }
 .recipe-line-kcal { grid-column: 3; justify-self: end; color: var(--color-text); font-weight: 700; }
 
 .recipe-line-per { font-weight: 400; color: var(--color-text-soft); }
-
-@media (width < 640px) {
-  .recipe-line-per { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
-}
 
 .recipe-line-when { grid-column: 1 / 3; }
 

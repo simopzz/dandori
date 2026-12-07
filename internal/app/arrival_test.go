@@ -1,7 +1,9 @@
 package app_test
 
 import (
+	"bytes"
 	"fmt"
+	"image/png"
 	"strings"
 	"testing"
 
@@ -190,7 +192,7 @@ func TestACycleWhoseDeliveryArrivesWithNoPlanBecomesCurrentAndCanBePlanned(t *te
 // Through a browser: with a current and an upcoming Cycle, the Cycle page opens on the
 // current one, its pending Plan Proposal first, the two Cycles linked above its title,
 // and the upcoming one's link opens it. On a phone the links stack, the rule between them
-// as heavy as their box's.
+// as heavy as their box's, in forced colours too.
 func TestBrowserShowsTheCyclePageWithACurrentAndAnUpcomingCycle(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	plansFriday(t, s, "Rice bowls for Friday.")
@@ -232,10 +234,45 @@ func TestBrowserShowsTheCyclePageWithACurrentAndAnUpcomingCycle(t *testing.T) {
 		t.Errorf("on a phone the rule between the Cycle links is %vpx, want 2 (%v)", rule, err)
 	}
 	b.Shot(t, "cycle-links-phone")
+
+	if err := b.EmulateMedia(playwright.PageEmulateMediaOptions{ForcedColors: playwright.ForcedColorsActive}); err != nil {
+		t.Fatalf("force colours: %v", err)
+	}
+	if rule := inkBetweenCycleLinks(t, b); rule != 2 {
+		t.Errorf("on a phone in forced colours the rule between the Cycle links is %dpx, want 2", rule)
+	}
+	b.Shot(t, "cycle-links-phone-forced-colours")
 }
 
-// Where the Cycle links first stand side by side, at 640px, a Stamp too long for that
-// wraps them onto two lines, and the page doesn't scroll sideways.
+// inkBetweenCycleLinks is how many pixels of ink a line down from the first of the
+// stacked Cycle links to the second crosses, clear of their words. It reads the screen,
+// as forced colours can hide a rule whose box is still there.
+func inkBetweenCycleLinks(t *testing.T, b *apptest.Browser) int {
+	t.Helper()
+	box, err := b.Locator("nav.seg-links a").First().BoundingBox()
+	if err != nil || box == nil {
+		t.Fatalf("find the first Cycle link: %v", err)
+	}
+	shot, err := b.Screenshot(playwright.PageScreenshotOptions{Clip: &playwright.Rect{X: box.X + 4, Y: box.Y + box.Height - 6, Width: 1, Height: 14}})
+	if err != nil {
+		t.Fatalf("take a picture of the Cycle links: %v", err)
+	}
+	picture, err := png.Decode(bytes.NewReader(shot))
+	if err != nil {
+		t.Fatalf("read the picture of the Cycle links: %v", err)
+	}
+	ink := 0
+	for y := picture.Bounds().Min.Y; y < picture.Bounds().Max.Y; y++ {
+		if r, _, _, _ := picture.At(picture.Bounds().Min.X, y).RGBA(); r < 0x8000 {
+			ink++
+		}
+	}
+	return ink
+}
+
+// From 640px, where the Cycle links first stand side by side, a Stamp too long for that
+// wraps them onto two lines, and the page doesn't scroll sideways, with the browser's
+// default font size at 24px too.
 func TestBrowserTheCycleLinksWrapWhereTheirStampDoesNotFit(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	s.OpensCycle(twoDays)
@@ -244,12 +281,29 @@ func TestBrowserTheCycleLinksWrapWhereTheirStampDoesNotFit(t *testing.T) {
 
 	b := s.Browser(t)
 	b.SignIn(t, "ada@example.com")
-	if err := b.SetViewportSize(640, 844); err != nil {
-		t.Fatalf("size the page to 640px: %v", err)
-	}
 	b.Open(t, "/plan")
 	b.SeesInTurn(t, "Upcoming · Thu, Nov 5 – Fri, Nov 6 PLAN PROPOSAL WAITING")
-	if wide, err := b.Evaluate(`document.documentElement.scrollWidth > innerWidth`); err != nil || wide != false {
-		t.Errorf("at 640px the Cycle links are wider than the page (%v)", err)
+	for _, fontSize := range []string{"16px", "24px"} {
+		// Every size is in rem, so the root's font size stands in for the
+		// browser's default.
+		if _, err := b.Evaluate(`size => { document.documentElement.style.fontSize = size }`, fontSize); err != nil {
+			t.Fatalf("set the font size to %s: %v", fontSize, err)
+		}
+		for _, width := range []int{640, 700} {
+			if err := b.SetViewportSize(width, 844); err != nil {
+				t.Fatalf("size the page to %dpx: %v", width, err)
+			}
+			wrapped, err := b.Evaluate(`() => {
+				const [first, second] = document.querySelectorAll("nav.seg-links a");
+				return second.getBoundingClientRect().top >= first.getBoundingClientRect().bottom;
+			}`)
+			if err != nil || wrapped != true {
+				t.Errorf("at %dpx with a %s font the Cycle links are on two lines: %v, want true (%v)", width, fontSize, wrapped, err)
+			}
+			if over, err := b.Evaluate(`document.documentElement.scrollWidth - innerWidth`); err != nil || fmt.Sprint(over) != "0" {
+				t.Errorf("at %dpx with a %s font the page is %vpx wider than the window, want 0 (%v)", width, fontSize, over, err)
+			}
+			b.Shot(t, fmt.Sprintf("cycle-links-%d-%s", width, fontSize))
+		}
 	}
 }
