@@ -297,9 +297,9 @@ Hanken Grotesk (variable 100–900, self-hosted, `font-display: optional`, prelo
 - **Headline**: a page's only `h1`, balanced.
 - **Title**: a Section's heading over its 2px rule, and a sheet's title.
 - **Subtitle**: a Group's `h3`, the last heading step.
-- **Body**: everything else. A row's title is set at 600.
+- **Body**: everything else. A row's title is set at 600. A hint is soft ink at 0.875rem, the floor.
 - **Label**: field labels, tab names, table heads (at 700).
-- **Eyebrow**: the capitals over a page's title, with the page's Japanese name at 0.875rem, untracked.
+- **Eyebrow**: the page's Japanese name (at 0.875rem, untracked) and the date in capitals over a page's title on desktop, and the dateline in the phone's top bar. It is the one eyebrow, kept by the User's decision; no other heading gets one.
 - **Stamp**: a Stamp's word, uppercase.
 - **Wordmark**: 段取り at 700 over "dandori", lowercase at 400 in soft ink, its letters spread to the kanji's width: 1.25rem over 0.875rem in the phone's top bar, 1.5rem over 1rem at the rail's head.
 
@@ -310,11 +310,11 @@ Hanken Grotesk (variable 100–900, self-hosted, `font-display: optional`, prelo
 
 ## Layout
 
-`body` draws the grid across the whole screen. From 900px a fixed left rail five cells wide holds the wordmark at its head (three cells tall), the tabs as words, and Runs at its foot. The page starts one cell after the rail and one cell down, in a single left-aligned column twenty cells wide. On a phone the page has 1.5rem of top padding and 1rem at the sides, under a 3rem top bar (the wordmark left, the page's eyebrow right as the dateline) and over a fixed 4rem bottom tab bar. Runs is not a phone tab: the Profile links it. A page header is at least three cells tall, so the first Section's rule lands on a line of the grid. From 1200px a page with a decision beside a long list adds a sticky side column (20–26rem), one cell to the right of the main one.
+`body` draws the grid across the whole screen. From 900px a fixed left rail five cells wide holds the wordmark at its head (three cells tall), the tabs as words, and Runs at its foot. The page starts one cell after the rail and one cell down, in a single left-aligned column twenty cells wide. On a phone the page has 1.5rem of top padding and 1rem at the sides, under a 3rem top bar (the wordmark left, the page's eyebrow right as the dateline) and over a fixed 4rem bottom tab bar. A page with a floating add button ends far enough below it for its last row to scroll clear of the button. Runs is not a phone tab: the Profile links it. A page header is at least three cells tall, so the first Section's rule lands on a line of the grid. Only that one: a later Section's rule falls where the content above it ends, which is a known limit of the build, not a licence to break the grid elsewhere. From 1200px a page with a decision beside a long list adds a sticky side column (20–26rem), one cell to the right of the main one.
 
 Sections are 2.5rem apart, and the page header ends 2.5rem above the first. Rows have 0.75rem vertical padding. A form's fields stack 1rem apart, with its actions 1.5rem below. Every target is at least 44px. On a phone a table's column gaps narrow to 8px so four figures fit in 360px.
 
-A wide table sits in a 2px ink box of its own that scrolls sideways, never the page: the Plan grid's box holds a sticky Slot column (6.25rem) at its start, days at 5.5rem, and from 900px a sticky Average column at its end, and it opens scrolled to today. From 1200px the Plan widens past the measure into a board: the grid on the left and a standing day panel (18–22rem) one cell to its right.
+A wide table sits in a 2px ink box of its own that scrolls sideways, never the page: the Plan grid's box holds a sticky Slot column (6.25rem) at its start, days at 5.5rem, and from 900px a sticky Average column at its end, and it opens scrolled to today. It scrolls in its own box at every width, so on a long Cycle the last days sit under the Average column until scrolled: a known limit the User chose to keep. From 1200px the Plan widens past the measure into a board: the grid on the left and a standing day panel (18–22rem) one cell to its right.
 
 Breakpoints: 600px (a row's action joins its first line), 640px (tables and cell labels), 900px (rail and desktop grid, sticky Average column), 1200px (side column, standing PanelSheet).
 
@@ -338,15 +338,15 @@ Each form has one ink block. Every other action is underlined words.
 - **Add (FAB):** fixed at the bottom right, a white + on ink. An optional chevron segment, split off by a 1px white line, opens a flat menu boxed in a 2px ink rule, its options split by hairlines, the chosen one reversed in ink.
 
 ### Stamps
-- **Style:** bold capitals in a 2px ink square on white.
+- **Style:** bold capitals in a 2px ink square on white. Every printed state is a Stamp: a short label on a row (NEW, STAPLE) is a plain one.
 - **States:** PLAIN in ink, a fact neither unsure nor a verdict (ORDERED, WAITING FOR YOU); ASSUMED and TENTATIVE dashed in soft ink; CHANGED in ink; SENT BACK with a 4px double ink line; SUCCEEDED reversed in ink; VOID reversed in red.
 - **On ink:** inside an ink band a Stamp keeps its 2px square, drawn white on the ink with no ground of its own.
 - **Seal:** a 0.75rem square of VOID red before an urgent row's title, always with text that says why.
-- **Legacy:** `Tag` and `ToneTag` are drawn as stamps; pages move to `Stamp` in their own issues.
 
 ### Rows and Sections
 - **Section:** a Title heading on a 2px ink rule, content straight under it, unnumbered.
 - **Row:** a hairline-separated line at least 44px tall: the title at 600, the figure in soft ink, details as a soft 0.875rem second line. From 600px an action ends the first line.
+- **Meta line:** details joined by a middle dot keep the dot with the words before it (a no-break space before "·"), so a wrapped line never starts with the dot.
 - **Edit row:** opens in place, boxed in a 2px ink rule while open, its summary on a dashed hairline. Its chevron turns over 0.15s.
 - **Group:** an `h3` that folds, over a 1px ink rule.
 - **Figures:** equal-width tabular columns under a soft head line naming the value and unit over its Target.
@@ -370,7 +370,7 @@ Each form has one ink block. Every other action is underlined words.
 - **Language switch:** on the pages before signing in, each Language named in itself at 0.875rem in soft ink, the current one ink at 700.
 
 ### Sheets, Alerts, Notices
-- **Sheet:** a modal `<dialog>` over the veil. On a phone it rises from the bottom (max 90dvh, 2px ink top edge); on desktop it slides from the right (full height, 2px ink left edge). It moves 0.22s on cubic-bezier(0.2, 0.8, 0.2, 1). Its head is the title on a 2px rule with Close at the end. A removal step is the one centred dialog.
+- **Sheet:** a modal `<dialog>` over the veil. On a phone it rises from the bottom (max 90dvh, 2px ink top edge); on desktop it slides from the right (full height, 2px ink left edge). Its scrollbar is ink on white, as the page's is. It moves 0.22s on cubic-bezier(0.2, 0.8, 0.2, 1). Its head is the title on a 2px rule with Close at the end. A removal step is the one centred dialog.
 - **Panel sheet:** the same sheet, standing open from 1200px as a sticky panel beside the page's main content, boxed in a 2px ink rule, its Close hidden; its heading is a Title on a 2px rule. Below 1200px it is a closed sheet that a link swaps and opens; without JS its content shows in place under the page.
 - **Alert:** a 2px VOID red border; the first line bold.
 - **Verbatim:** a paste or a Trace Event's data, kept as written, in a 1px hairline box.
@@ -382,14 +382,14 @@ Each form has one ink block. Every other action is underlined words.
 A bar before what fills the Slot, with the Slot's name for a screen reader. A Slot nothing fills keeps its place as an empty bar outlined in Row Hairline.
 
 ### Today
-- **Next time:** the display at 800, line-height 0.8, -0.04em, proportional figures, with "am"/"pm" at 2.25rem. Under it, "NEXT · PREP SESSION · IN 40 MIN" or "NOW · LUNCH" in 1rem 800 capitals (1.25rem from 900px) at +0.08em in Burnt Signal; then its title (an `h2`, 1.5rem, 3rem from 900px), its details in soft ink, and its actions: "Open the steps" (the ink button, when it has a Recipe) and "It went otherwise…" (a text button, disabled until Exceptions are logged). The `h1` is for screen readers only.
+- **Next time:** the time comes first: the display at 800, line-height 0.8, -0.04em, proportional figures, with "am"/"pm" at 2.25rem. Under it, "NEXT · PREP SESSION · IN 40 MIN" or "NOW · LUNCH" in 1rem 800 capitals (1.25rem from 900px) at +0.08em in Burnt Signal; then its title (an `h2`, 1.5rem, 3rem from 900px), its details in soft ink, and its actions: "Open the steps" (the ink button, when it has a Recipe) and "It went otherwise…" (a text button, disabled until Exceptions are logged). The `h1` is for screen readers only. The markup puts what and when before the time, so a screen reader says "Now · lunch @ 1:00 pm"; the visual order is set in CSS (the time's flex `order`).
 - **Day strip:** the day's 24 hours, two cells tall in a 2px ink box. Each Slot a Portion fills is an hour-wide block in its colour; a Prep Session is ink from its start to its Slot; tonight's thaws sit on a half-cell lane underneath, at dinner, in Thaw Ice. A 3px orange now line crosses both, with the hours 0, 6, 12, 18, 24 under it in soft ink. It is hidden from screen readers, as the board lists the same.
 - **Board row:** fixed columns: the time (4.5rem, 700) and the Slot key down both lines, the Slot's name with its Stamp at the line's end, and under them what fills it and where it comes from. What has passed is soft ink at 400, stamped ASSUMED unless nothing filled it or the kitchen didn't hold its Portion.
 - **Before a Plan:** "No Plan yet" at headline size, the next step as the one ink button, then what planning needs as rows of links.
 
 ### Plan
 - **Cycle head:** the Delivery's Stamp and line, then the Cycle's actions as text buttons on the same line while they fit, the last (Drop the Cycle, double-underlined) apart at the end.
-- **Plan grid:** the Cycle as one table, every cell ruled in 1px ink inside the 2px box. A column per day, its head the weekday at 700 over the date at 400, the whole head a link to the day's panel. Today's head is reversed in ink and its column runs between 2px rules; days past are soft ink; the chosen day's cells are outlined in a 2px ink rule. A row per kind of Slot, its head the Slot's colour as a bar over its name at 700, then each cell the Portion's name in at most two lines at 0.875rem, a grid mark under it (a 0.625rem square of the Slot colour before "prep" or "thawed" in soft ink), and CHANGED where a Plan Proposal changes it. Under a 2px rule, a row per Target: its name at 700 over its bounds in soft ink, each day's figure at 700 in tabular numerals, the average closing the row.
+- **Plan grid:** the Cycle as one table, every cell ruled in 1px ink inside the 2px box. A column per day, its head the weekday at 700 over the date at 400, the whole head a link to the day's panel. Today's head is reversed in ink and its column runs between 2px rules; days past are soft ink; the chosen day's cells are outlined in a 2px ink rule. A row per kind of Slot, its head the Slot's colour as a bar over its name at 700, then each cell the Portion's name in at most two lines at 0.875rem, a grid mark under it (a 0.625rem square of the Slot colour before "prep" or "thawed" in soft ink, white in today's reversed column head), and CHANGED where a Plan Proposal changes it. Under a 2px rule, a row per Target: its name at 700 over its bounds in soft ink, each day's figure at 700 in tabular numerals, the average closing the row.
 - **Legend:** under the grid in soft ink at 0.875rem, each hatch as a small ruled swatch before its meaning.
 - **Proposal band:** a pending Plan Proposal reversed into an ink band above the grid: its title at 1.25rem with a WAITING FOR YOU Stamp on ink, "Read the planner's note" as a white text button, the note clamped to two lines until read whole, then Approve, the band's one primary button reversed again to a white block with ink text (grid-hairline grey under the pointer), and Reject as a white text button. The focus ring on the band is white.
 - **Day panel:** the chosen day as a PanelSheet: its date as a Title on a 2px rule, then its Slots as rows led by Slot keys, its Prep Sessions, thaws and Target values; a value off its Target is hatched as in the grid.
@@ -459,3 +459,4 @@ A bar before what fills the Slot, with the Slot's name for a screen reader. A Sl
 - **Don't** build cards: rows and sections on the grid replace them.
 - **Don't** nest a heading under a Group (the ladder is `h1`, `h2`, `h3`).
 - **Don't** carry state by hue alone.
+- **Don't** put an eyebrow or kicker over a Section, a sheet or a row; the page eyebrow is the one.
