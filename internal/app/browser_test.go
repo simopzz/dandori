@@ -481,10 +481,7 @@ func TestBrowserTargetsAreAtLeast44pxTall(t *testing.T) {
 	if err := row.Click(); err != nil {
 		t.Fatalf("open rice: %v", err)
 	}
-	// The sheet slides in: measure it where it comes to rest.
-	if _, err := b.Locator("#movements").Evaluate("s => Promise.all(s.getAnimations().map(a => a.finished))", nil); err != nil {
-		t.Fatalf("wait for rice's sheet: %v", err)
-	}
+	waitsForSheet(t, "rice's sheet", b.Locator("#movements"))
 	count := b.GetByRole("link", playwright.PageGetByRoleOptions{Name: "Count rice in the pantry", Exact: playwright.Bool(true)})
 	move := b.GetByRole("link", playwright.PageGetByRoleOptions{Name: "Move rice in the pantry", Exact: playwright.Bool(true)})
 	tall("Count", count)
