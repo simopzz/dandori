@@ -361,7 +361,7 @@ templ RowTitle(name string, tagged bool, tag string, changed bool) {
 		{ name }
 		if tagged {
 			{ " " }
-			@Tag(false, "") {
+			@Stamp(StampPlain) {
 				{ tag }
 			}
 		}
@@ -965,36 +965,6 @@ templ noticePartial(text string) {
 	<hx-partial hx-target="#notices" hx-swap="afterbegin">
 		@notice(text)
 	</hx-partial>
-}
-
-// Tag is a short label on a row or field, printed as a Stamp is. `accent` marks one that
-// needs attention, in the VOID red; its text must say why. Pages move to Stamp.
-templ Tag(accent bool, title string) {
-	<span
-		class={ "tag", templ.KV("tag-accent", accent) }
-		if title != "" {
-			title={ title }
-		}
-	>
-		{ children... }
-	</span>
-}
-
-// Tone is the colour of a ToneTag.
-type Tone string
-
-// The tones of a ToneTag: Going is ink outlined, for what is happening now, and Done is
-// reversed in ink, for what has succeeded.
-const (
-	Going Tone = "going"
-	Done  Tone = "done"
-)
-
-// ToneTag is a Tag with a `tone` of its own. Pages move to Stamp.
-templ ToneTag(tone Tone) {
-	<span class={ "tag", "tag-" + string(tone) }>
-		{ children... }
-	</span>
 }
 
 // AddChoice is one thing a page's floating button adds, in the sheet Sheet, titled Title

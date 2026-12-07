@@ -268,11 +268,9 @@ code { font-family: var(--font-mono); font-size: var(--text-sm); }
 .row-static > .icon, a.btn-text > .icon { translate: 0 calc(var(--icon) / 2 - 0.5ex); }
 
 /* stamps: a state printed in capitals in a square, its word the state. Dashed for what
-   is not yet sure; reversed in ink for what succeeded; red for VOID alone. A Tag is
-   printed the same way until its page moves to Stamp. */
+   is not yet sure; reversed in ink for what succeeded; red for VOID alone. */
 
-.stamp,
-.tag {
+.stamp {
   display: inline-block;
   padding: 0.125rem 0.375rem;
   border: var(--rule) solid var(--color-text);
@@ -286,21 +284,16 @@ code { font-family: var(--font-mono); font-size: var(--text-sm); }
 }
 
 /* Words for a screen reader alone keep their case: capitals may be spelled out. */
-:is(.stamp, .tag) .sr-only { text-transform: none; }
+.stamp .sr-only { text-transform: none; }
 
 .stamp-assumed,
 .stamp-tentative { border-style: dashed; border-color: var(--color-text-soft); color: var(--color-text-soft); }
 
 .stamp-sent-back { border-style: double; border-width: 4px; padding-block: 0; }
 
-.stamp-succeeded,
-.tag-done { background: var(--color-fill); border-color: var(--color-fill); color: var(--color-on-fill); }
+.stamp-succeeded { background: var(--color-fill); border-color: var(--color-fill); color: var(--color-on-fill); }
 
-.stamp-void,
-.tag-accent { background: var(--color-void); border-color: var(--color-void); color: var(--color-on-fill); }
-
-/* An icon in a tag, such as worth weighing's ▼ or ▲, at half size. */
-.tag .icon { width: 0.625rem; height: 0.625rem; margin-left: 2px; vertical-align: 0; }
+.stamp-void { background: var(--color-void); border-color: var(--color-void); color: var(--color-on-fill); }
 
 /* The seal: a square of red before an urgent row's title, its text saying why. */
 .seal { display: inline-block; width: 0.75rem; height: 0.75rem; flex: none; align-self: center; background: var(--color-void); }
@@ -576,7 +569,7 @@ legend.section-heading + * { clear: both; }
 .section-heading + .recipe-ingredients,
 .section-heading + table { margin-top: 0; }
 
-.hint { color: var(--color-text-soft); font-size: 0.9375rem; }
+.hint { color: var(--color-text-soft); font-size: var(--text-sm); }
 
 .empty { color: var(--color-text-soft); margin: var(--space-4) 0; }
 
@@ -1499,7 +1492,7 @@ html:has(dialog:modal) { overflow: hidden; }
 /* Hidden inputs alone leave it nothing to show, nor a row gap to open. */
 .ingredient-details:not(:has(> :not(input[type="hidden"]))) { display: none; }
 
-.ingredient-details .stamp, .ingredient-details .tag { justify-self: start; }
+.ingredient-details .stamp { justify-self: start; }
 
 /* A Recipe Draft's new Ingredient, folded to an EditRow: its own list, one row long. */
 .ingredient-grid > .rows { margin: 0; }
