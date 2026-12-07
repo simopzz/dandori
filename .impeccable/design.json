@@ -363,7 +363,7 @@
       },
       "eyebrow": {
         "displayName": "Eyebrow",
-        "purpose": "The page's Japanese name and the date over its title on desktop; on a phone, the dateline in the top bar. The one eyebrow, kept by the User's decision."
+        "purpose": "The page's Japanese name and the date over its title on desktop; on a phone, the dateline in the top bar. The one eyebrow; on desktop it leaves the title in #500."
       }
     },
     "shadows": [],

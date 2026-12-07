@@ -299,7 +299,7 @@ Hanken Grotesk (variable 100–900, self-hosted, `font-display: optional`, prelo
 - **Subtitle**: a Group's `h3`, the last heading step.
 - **Body**: everything else. A row's title is set at 600. A hint is soft ink at 0.875rem, the floor.
 - **Label**: field labels, tab names, table heads (at 700).
-- **Eyebrow**: the page's Japanese name (at 0.875rem, untracked) and the date in capitals over a page's title on desktop, and the dateline in the phone's top bar. It is the one eyebrow, kept by the User's decision; no other heading gets one.
+- **Eyebrow**: the page's Japanese name (at 0.875rem, untracked) and the date in capitals over a page's title on desktop, and the dateline in the phone's top bar. It is the one eyebrow, and on desktop it leaves the title in #500; no other heading gets one.
 - **Stamp**: a Stamp's word, uppercase.
 - **Wordmark**: 段取り at 700 over "dandori", lowercase at 400 in soft ink, its letters spread to the kanji's width: 1.25rem over 0.875rem in the phone's top bar, 1.5rem over 1rem at the rail's head.
 
@@ -459,4 +459,4 @@ A bar before what fills the Slot, with the Slot's name for a screen reader. A Sl
 - **Don't** build cards: rows and sections on the grid replace them.
 - **Don't** nest a heading under a Group (the ladder is `h1`, `h2`, `h3`).
 - **Don't** carry state by hue alone.
-- **Don't** put an eyebrow or kicker over a Section, a sheet or a row; the page eyebrow is the one.
+- **Don't** put an eyebrow or kicker over a Section, a sheet or a row; the page eyebrow is the one, and #500 moves it off the title on desktop.
