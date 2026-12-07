@@ -1026,6 +1026,28 @@ func TestBrowserTheFirstRecipeShowsOnAPhoneWithoutScrolling(t *testing.T) {
 	}
 }
 
+// The Recipe Library and the Recipe form leave their phone layout at the same width,
+// 640px, from where the column heads of both show.
+func TestBrowserTheRecipeLibraryAndFormLeaveThePhoneLayoutTogether(t *testing.T) {
+	s := kitchenWith(t, rice)
+	s.WritesRecipe(riceBowl())
+	b := s.Browser(t)
+	b.SignIn(t, "ada@example.com")
+	b.IsAt(t, "/")
+	for path, heads := range map[string]string{"/recipes": ".recipe-lines-head", "/recipes/new": ".ingredient-heads"} {
+		b.Open(t, path)
+		for width, shown := range map[int]bool{639: false, 640: true} {
+			if err := b.SetViewportSize(width, 844); err != nil {
+				t.Fatalf("size the page to %dpx: %v", width, err)
+			}
+			visible, err := b.Locator(heads).IsVisible()
+			if err != nil || visible != shown {
+				t.Errorf("at %dpx %s shows its column heads: %t, want %t (%v)", width, path, visible, shown, err)
+			}
+		}
+	}
+}
+
 // Without JS, the Recipe Library's + reaches the paste form, and the Ingredients page's
 // the add form, each on a page of its own.
 func TestBrowserTheAddButtonsReachTheirFormsWithoutJS(t *testing.T) {

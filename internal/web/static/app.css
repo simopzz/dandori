@@ -185,7 +185,7 @@ td { border-bottom: 1px solid var(--color-hairline); padding: var(--space-3) var
 th:last-child,
 td:last-child { padding-right: 0; }
 
-@media (max-width: 40rem) {
+@media (width < 640px) {
   th:not(:last-child),
   td:not(:last-child) { padding-right: var(--space-2); }
 }
@@ -272,7 +272,7 @@ code { font-family: var(--font-mono); font-size: var(--text-sm); }
   white-space: nowrap;
 }
 
-@media (max-width: 40rem) {
+@media (width < 640px) {
   .cell-label { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
 }
 
@@ -420,7 +420,7 @@ code { font-family: var(--font-mono); font-size: var(--text-sm); }
 
 /* On a phone a page with a floating add button ends far enough below it for its last row
    to scroll clear of the button. */
-@media (max-width: 899.98px) {
+@media (width < 900px) {
   body:has(.fab-group) .page { padding-bottom: calc(var(--tabs-height) + var(--fab-size) + var(--space-4) + var(--space-6) + env(safe-area-inset-bottom)); }
 }
 
@@ -438,7 +438,7 @@ code { font-family: var(--font-mono); font-size: var(--text-sm); }
 
 .dateline [lang="ja"] { font-size: var(--text-sm); letter-spacing: normal; }
 
-@media (max-width: 899.98px) {
+@media (width < 900px) {
   .dateline {
     position: absolute;
     top: 0;
@@ -746,7 +746,7 @@ a.row-title { display: flex; align-items: center; min-height: var(--tap); }
 .rows-head { margin: var(--space-4) 0 0; padding-bottom: var(--space-1); font-size: var(--text-sm); font-weight: 700; border-bottom: 1px solid var(--color-rule); }
 
 /* line: a board line's parts in fixed columns: a key, the name, how much, and details,
-   under the name on a phone and after the quantity from 600px. A feature's own class sets
+   under the name on a phone and after the quantity from 640px. A feature's own class sets
    the columns, and in --line-name which is the name's, 2 when something leads the line;
    the parts after the name follow it. */
 .line-rows { margin: 0; }
@@ -783,7 +783,7 @@ a.row-title { display: flex; align-items: center; min-height: var(--tap); }
   .line:is(a, label):hover > .line-name { text-decoration: underline; text-decoration-thickness: var(--underline); text-underline-offset: 0.2em; }
 }
 
-@media (min-width: 600px) {
+@media (width >= 640px) {
   .line { align-items: center; }
 
   .line > :is(.slot-key, .line-key),
@@ -828,7 +828,7 @@ a.row-title { display: flex; align-items: center; min-height: var(--tap); }
 
 .row-action { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); flex-basis: 100%; }
 
-@media (min-width: 600px) {
+@media (width >= 640px) {
   .row-static .row-action { flex-basis: auto; margin-left: auto; }
 
   /* With an action, the figure follows the name and the action ends their line; the
@@ -1563,9 +1563,9 @@ html:has(dialog:modal) { overflow: hidden; }
 
 /* ── Cycle and Plan ───────────────────────────────────────────────────── */
 
-/* Cycle links keep their dates and planning state visible in a compact switcher. */
+/* Cycle links keep their dates and planning state visible in a compact switcher. From
+   640px they stand side by side, or wrap onto two lines where a Stamp doesn't fit. */
 .cycle-switcher .seg-links {
-  flex-wrap: nowrap;
   max-width: 100%;
   margin-bottom: var(--space-4);
 }
@@ -1579,16 +1579,11 @@ html:has(dialog:modal) { overflow: hidden; }
   line-height: 1.35;
 }
 
-@media (max-width: 40rem) {
+@media (width < 640px) {
   .cycle-switcher .seg-links { width: 100%; flex-direction: column; }
 
   /* A Stamp that doesn't fit after the dates goes under them, not between them. */
   .cycle-switcher .seg-links a > span { flex-wrap: wrap; row-gap: var(--space-1); }
-
-  .cycle-switcher .seg-links a + a > span {
-    border-left: 0;
-    border-top: var(--rule) solid var(--color-rule);
-  }
 }
 
 /* The Cycle's header: its Delivery's line, then on the same line while it fits its
@@ -1893,7 +1888,7 @@ html:has(dialog:modal) { overflow: hidden; }
 
 .run-line > .stamp { grid-column: 2; grid-row: 1; justify-self: end; }
 
-@media (min-width: 600px) {
+@media (width >= 640px) {
   .run-line { grid-template-columns: 10rem minmax(0, 1fr) auto; }
 
   .run-line-when { grid-row: 1; }
@@ -2079,7 +2074,7 @@ html:has(dialog:modal) { overflow: hidden; }
 /* An Ingredient the Count sheet found has no details: where it is kept takes their column too. */
 .stock-line > .line-where { grid-column-end: -1; }
 
-@media (min-width: 600px) {
+@media (width >= 640px) {
   .stock-line { grid-template-columns: var(--slot-key) minmax(0, 1fr) 7rem 14rem; }
 }
 
@@ -2125,7 +2120,7 @@ html:has(dialog:modal) { overflow: hidden; }
 
 .recipe-line-per { font-weight: 400; color: var(--color-text-soft); }
 
-@media (width < 600px) {
+@media (width < 640px) {
   .recipe-line-per { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
 }
 
@@ -2158,7 +2153,7 @@ html:has(dialog:modal) { overflow: hidden; }
   .recipe-line:hover .recipe-line-name { text-decoration: underline; text-decoration-thickness: var(--underline); text-underline-offset: 0.2em; }
 }
 
-@media (min-width: 600px) {
+@media (width >= 640px) {
   .recipe-lines-head {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 5rem 9rem;
@@ -2244,7 +2239,7 @@ html:has(dialog:modal) { overflow: hidden; }
 
 .nutrition-figures dd { font-size: var(--text-2xl); font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
 
-@media (min-width: 600px) {
+@media (width >= 640px) {
   .nutrition-figures { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
 
@@ -2305,7 +2300,7 @@ html:has(dialog:modal) { overflow: hidden; }
 
 .row-body > .ingredient-row { padding: 0; border-bottom: 0; }
 
-@media (max-width: 40rem) {
+@media (width < 640px) {
   .ingredient-heads { display: none; }
 
   /* On a phone the name takes the line; the quantity and Remove share the next. */
@@ -2316,7 +2311,7 @@ html:has(dialog:modal) { overflow: hidden; }
   .ingredient-row > .btn-text { align-self: end; }
 }
 
-@media (min-width: 40.0625rem) {
+@media (width >= 640px) {
   /* Remove lines up with the fields, not with their labels. */
   .ingredient-row > .btn-text { min-height: var(--tap); }
 }
@@ -2355,7 +2350,7 @@ html:has(dialog:modal) { overflow: hidden; }
 
 .ingredient-per { font-size: var(--text-sm); font-weight: 400; color: var(--color-text-soft); }
 
-@media (min-width: 600px) {
+@media (width >= 640px) {
   .ingredient-line { grid-template-columns: minmax(0, 1fr) 11rem 7rem; }
 }
 
@@ -2407,7 +2402,7 @@ html:has(dialog:modal) { overflow: hidden; }
 
 .appliance-grid-head { display: none; }
 
-@media (width > 40rem) {
+@media (width >= 640px) {
   .appliance-grid { grid-template-columns: 14rem minmax(0, 1fr); column-gap: var(--space-4); border-top: 0; }
 
   .appliance-line { min-height: calc(var(--tap) + var(--space-3)); }
@@ -2425,7 +2420,7 @@ html:has(dialog:modal) { overflow: hidden; }
 .field-label-keyed .slot-key { height: 1rem; }
 
 /* The times of the four kinds of Slot: two by two on a phone, not three and one. */
-@media (width <= 40rem) {
+@media (width < 640px) {
   .field-row:has(.field-label-keyed) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 

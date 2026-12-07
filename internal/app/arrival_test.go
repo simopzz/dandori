@@ -1,6 +1,7 @@
 package app_test
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -188,7 +189,8 @@ func TestACycleWhoseDeliveryArrivesWithNoPlanBecomesCurrentAndCanBePlanned(t *te
 
 // Through a browser: with a current and an upcoming Cycle, the Cycle page opens on the
 // current one, its pending Plan Proposal first, the two Cycles linked above its title,
-// and the upcoming one's link opens it.
+// and the upcoming one's link opens it. On a phone the links stack, the rule between them
+// as heavy as their box's.
 func TestBrowserShowsTheCyclePageWithACurrentAndAnUpcomingCycle(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	plansFriday(t, s, "Rice bowls for Friday.")
@@ -217,4 +219,37 @@ func TestBrowserShowsTheCyclePageWithACurrentAndAnUpcomingCycle(t *testing.T) {
 	b.IsAt(t, "/plan/cycles/2")
 	b.SeesInTurn(t, "Cycle · Fri, Nov 6 – Sat, Nov 7", "TENTATIVE Delivery Fri, Nov 6, 10:00 am to 12:00 pm", "Plan the Cycle")
 	b.Shot(t, "cycle-upcoming-linked")
+
+	if err := b.SetViewportSize(390, 844); err != nil {
+		t.Fatalf("size the page as a phone: %v", err)
+	}
+	rule, err := b.Evaluate(`() => {
+		const [first, second] = document.querySelectorAll("nav.seg-links a");
+		const below = second.querySelector("span");
+		return below.getBoundingClientRect().top + below.clientTop - first.getBoundingClientRect().bottom;
+	}`)
+	if err != nil || fmt.Sprint(rule) != "2" {
+		t.Errorf("on a phone the rule between the Cycle links is %vpx, want 2 (%v)", rule, err)
+	}
+	b.Shot(t, "cycle-links-phone")
+}
+
+// Where the Cycle links first stand side by side, at 640px, a Stamp too long for that
+// wraps them onto two lines, and the page doesn't scroll sideways.
+func TestBrowserTheCycleLinksWrapWhereTheirStampDoesNotFit(t *testing.T) {
+	s := plannerWithKitchen(t, "ada@example.com")
+	s.OpensCycle(twoDays)
+	s.At("Mon 20:00")
+	plansFriday(t, s, "Rice bowls for Friday.")
+
+	b := s.Browser(t)
+	b.SignIn(t, "ada@example.com")
+	if err := b.SetViewportSize(640, 844); err != nil {
+		t.Fatalf("size the page to 640px: %v", err)
+	}
+	b.Open(t, "/plan")
+	b.SeesInTurn(t, "Upcoming · Thu, Nov 5 – Fri, Nov 6 PLAN PROPOSAL WAITING")
+	if wide, err := b.Evaluate(`document.documentElement.scrollWidth > innerWidth`); err != nil || wide != false {
+		t.Errorf("at 640px the Cycle links are wider than the page (%v)", err)
+	}
 }

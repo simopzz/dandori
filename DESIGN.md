@@ -316,7 +316,7 @@ Sections are 2.5rem apart, and the page header ends 2.5rem above the first. Rows
 
 A wide table sits in a 2px ink box of its own that scrolls sideways, never the page: the Plan grid's box holds a sticky Slot column (6.25rem) at its start, days at 5.5rem, and from 900px a sticky Average column at its end, and it opens scrolled to today. It scrolls in its own box at every width, so on a long Cycle the last days sit under the Average column until scrolled: a known limit the User chose to keep. From 1200px the Plan widens past the measure into a board: the grid on the left and a standing day panel (18–22rem) one cell to its right.
 
-Breakpoints: 600px (a row's action joins its first line), 640px (tables and cell labels), 900px (rail and desktop grid, sticky Average column), 1200px (side column, standing PanelSheet).
+Breakpoints: 640px (a component leaves its phone layout: board lines, a row's action, tables, cell labels, the Cycle links), 900px (rail and desktop grid, sticky Average column), 1200px (side column, standing PanelSheet).
 
 ## Elevation & Depth
 
@@ -345,7 +345,7 @@ Each form has one ink block. Every other action is underlined words.
 
 ### Rows and Sections
 - **Section:** a Title heading on a 2px ink rule, content straight under it, unnumbered.
-- **Row:** a hairline-separated line at least 44px tall: the title at 600, the figure in soft ink, details as a soft 0.875rem second line. From 600px an action ends the first line.
+- **Row:** a hairline-separated line at least 44px tall: the title at 600, the figure in soft ink, details as a soft 0.875rem second line. From 640px an action ends the first line.
 - **Meta line:** details joined by a middle dot keep the dot with the words before it (a no-break space before "·"), so a wrapped line never starts with the dot.
 - **Edit row:** opens in place, boxed in a 2px ink rule while open, its summary on a dashed hairline. Its chevron turns over 0.15s.
 - **Group:** an `h3` that folds, over a 1px ink rule.
