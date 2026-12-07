@@ -47,6 +47,19 @@ func opensTheCountSheet(t *testing.T, b *apptest.Browser) {
 	}
 }
 
+// waitsForSheet waits for `sheet`, the sheet of `what`, to open and then to finish
+// sliding in, so what is measured in it stands where it comes to rest. One not open yet
+// has no slide to wait for.
+func waitsForSheet(t *testing.T, what string, sheet playwright.Locator) {
+	t.Helper()
+	if err := playwright.NewPlaywrightAssertions().Locator(sheet).ToBeVisible(); err != nil {
+		t.Fatalf("%s doesn't open: %v", what, err)
+	}
+	if err := sheet.WaitForFunction(`s => s.getAnimations().every((a) => a.playState === "finished")`, nil); err != nil {
+		t.Fatalf("%s doesn't come to rest: %v", what, err)
+	}
+}
+
 // tapsBehind presses the screen where `l` stands, whatever is over it, as a finger does,
 // and fails the test if the tap clicks anything outside a sheet: a press on the page.
 func tapsBehind(t *testing.T, b *apptest.Browser, what string, l playwright.Locator) {
@@ -222,6 +235,7 @@ func TestBrowserScrollingAnOpenSheetLeavesThePageStill(t *testing.T) {
 		t.Fatalf("the Ingredients sheet isn't taller than the phone (%v, %v)", tall, err)
 	}
 
+	waitsForSheet(t, "the Ingredients sheet", sheet)
 	r := box(t, "the sheet", sheet)
 	if err := b.Mouse().Move(r.X+r.Width/2, r.Y+r.Height/2); err != nil {
 		t.Fatalf("point at the sheet: %v", err)
@@ -231,7 +245,7 @@ func TestBrowserScrollingAnOpenSheetLeavesThePageStill(t *testing.T) {
 			t.Fatalf("scroll: %v", err)
 		}
 	}
-	if _, err := sheet.Evaluate(`s => new Promise((done) => { const end = () => s.scrollTop + s.clientHeight >= s.scrollHeight - 1 ? done() : requestAnimationFrame(end); end() })`, nil); err != nil {
+	if err := sheet.WaitForFunction(`s => s.scrollTop + s.clientHeight >= s.scrollHeight - 1`, nil); err != nil {
 		t.Errorf("the sheet doesn't scroll to its end: %v", err)
 	}
 	if _, err := b.Evaluate(`new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))`); err != nil {
