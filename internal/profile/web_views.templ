@@ -189,7 +189,7 @@ templ profileSections(email string, forms profileForms) {
 			@web.Hint() {
 				{ web.Tf(ctx, msgSignedInAs, email) }
 			}
-			<div class="actions sign-out">
+			<div class="actions">
 				@web.TextButton(templ.Attributes{"type": "submit"}) {
 					{ web.T(ctx, msgSignOut) }
 				}
