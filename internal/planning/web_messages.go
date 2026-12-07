@@ -170,6 +170,10 @@ var (
 	msgDates         = web.Message{En: "%s – %s", It: "%s – %s"}
 	msgPlannedFrom   = web.Message{En: "planned from %[2]s on %[1]s", It: "pianificato da %[2]s di %[1]s"}
 	msgDays          = web.Message{En: "Days", It: "Giorni"}
+	msgEarlierDay    = web.Message{En: "%d earlier day", It: "%d giorno precedente"}
+	msgEarlierDays   = web.Message{En: "%d earlier days", It: "%d giorni precedenti"}
+	msgMoreDay       = web.Message{En: "%d more day", It: "%d altro giorno"}
+	msgMoreDays      = web.Message{En: "%d more days", It: "altri %d giorni"}
 	msgEarlierNotes  = web.Message{En: "Earlier Planning Notes", It: "Note di pianificazione precedenti"}
 	msgRejectHint    = web.Message{En: "With a note, Dandori plans again. Without one, it only rejects.", It: "Con una nota, Dandori pianifica di nuovo. Senza, rifiuta soltanto."}
 	msgFromSlot      = web.Message{En: "%s, from %s", It: "%s, da %s in poi"}
