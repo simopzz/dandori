@@ -39,6 +39,9 @@ var icons = map[string]string{
 	// Today: a day's page, one cell marked.
 	"calendar-day": "M3 5h14v12H3z M3 9h14 M7 3v2 M13 3v2 M7 12h2v2H7z",
 	"chevron-down": "M5 8l5 5 5-5",
+	// The way to the days out of view in the Plan's grid.
+	"arrow-left":  "M17 10H4 M9 5l-5 5 5 5",
+	"arrow-right": "M3 10h13 M11 5l5 5-5 5",
 	// Kitchen: a crate, its lid and its label.
 	"package": "M3 7h14v10H3z M2 4h16v3H2z M8 11h4",
 	// Catalog: a shopping basket.

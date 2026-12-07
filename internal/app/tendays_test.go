@@ -398,3 +398,70 @@ func TestBrowserAnApprovedTenDayPlanFitsAPhone(t *testing.T) {
 		})
 	}
 }
+
+// Through a browser: in either Language, a ten-day Plan's grid counts the days out of
+// view over it, a day cut at its edge among them. Pressing a count slides the grid to
+// those days, until none are left that way; a window that fits them all shows no count.
+func TestBrowserCountsTheDaysOutOfViewInAPlansGrid(t *testing.T) {
+	for _, tt := range []struct {
+		language string
+		typed    apptest.CycleFormValues
+		// What the bar says as it opens, then after each press.
+		desktop, phone, end string
+	}{
+		{"English", tenDays, "4 more days", "2 earlier days 6 more days", "4 earlier days"},
+		{"Italiano", apptest.CycleFormValues{DeliveryOn: "05/11/2026", DeliveryFrom: "10:00", DeliveryTo: "12:00", Ends: "14/11/2026"},
+			"altri 4 giorni", "2 giorni precedenti altri 6 giorni", "4 giorni precedenti"},
+	} {
+		t.Run(tt.language, func(t *testing.T) {
+			s := tenDayKitchen(t, "ada@example.com", tt.language)
+			plansTenDays(t, s, tt.typed)
+			s.Settle()
+
+			b := s.Browser(t)
+			b.SignIn(t, "ada@example.com")
+			says := func(want string) {
+				t.Helper()
+				if _, err := b.WaitForFunction(`want => document.querySelector(".grid-more").innerText.replace(/\s+/g, " ").trim() === want`, want); err != nil {
+					got, _ := b.Locator(".grid-more").InnerText()
+					t.Fatalf("the grid counts %q out of view, want %q (%v)", got, want, err)
+				}
+			}
+			press := func(n int) {
+				t.Helper()
+				if err := b.Locator(".grid-more button").Nth(n).Click(); err != nil {
+					t.Fatalf("press a count: %v", err)
+				}
+			}
+			resize := func(width int) {
+				t.Helper()
+				if err := b.SetViewportSize(width, 900); err != nil {
+					t.Fatalf("resize to %d: %v", width, err)
+				}
+			}
+
+			resize(1440)
+			b.Open(t, "/plan")
+			says(tt.desktop)
+			b.Shot(t, "more-days-"+tt.language+"-1440")
+			press(1)
+			says(tt.end)
+			b.Shot(t, "more-days-"+tt.language+"-1440-end")
+			press(0)
+			says(tt.desktop)
+			resize(1920)
+			if err := playwright.NewPlaywrightAssertions().Locator(b.Locator(".grid-more")).ToBeHidden(); err != nil {
+				t.Errorf("at 1920px, where every day fits, the grid still counts days out of view: %v", err)
+			}
+
+			s.Open("/plan")
+			s.Submits("approve")
+			s.At("Sat 10:00")
+			resize(390)
+			b.SignIn(t, "ada@example.com")
+			b.Open(t, "/plan")
+			says(tt.phone)
+			b.Shot(t, "more-days-"+tt.language+"-390")
+		})
+	}
+}

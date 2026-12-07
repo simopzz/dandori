@@ -265,7 +265,7 @@ code { font-family: var(--font-mono); font-size: var(--text-sm); }
 /* An icon before words sits on the middle of their lowercase letters. Its line aligns on
    baselines, which puts the icon's bottom on theirs; it then moves down half its height
    less half an x-height. */
-.row-static > .icon, a.btn-text > .icon { translate: 0 calc(var(--icon) / 2 - 0.5ex); }
+.row-static > .icon, a.btn-text > .icon, .grid-more .icon { translate: 0 calc(var(--icon) / 2 - 0.5ex); }
 
 /* stamps: a state printed in capitals in a square, its word the state. Dashed for what
    is not yet sure; reversed in ink for what succeeded; red for VOID alone. */
@@ -1767,10 +1767,23 @@ html:has(dialog:modal) { overflow: hidden; }
   position: relative; /* holds the sr-only words of its cells, which would widen the page */
   overflow-x: auto;
   overscroll-behavior-x: contain;
+  scroll-behavior: smooth;
   border: var(--rule) solid var(--color-rule);
   background: var(--color-surface);
   scroll-padding-inline-start: var(--slot-column);
 }
+
+/* The bar joined to the box's top while its days don't all fit: the days out of view
+   before those shown at its start, those after them at its end, each a button. */
+.grid-more:not([hidden]) {
+  display: flex;
+  justify-content: space-between;
+  border: var(--rule) solid var(--color-rule);
+  border-bottom: 0;
+  background: var(--color-surface);
+}
+
+.grid-more .btn-text { display: inline-flex; flex-wrap: wrap; align-content: center; align-items: baseline; gap: var(--space-2); margin: 0; font-size: var(--text-sm); white-space: nowrap; }
 
 .plan-grid-box:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
 
@@ -1883,6 +1896,8 @@ html:has(dialog:modal) { overflow: hidden; }
 .plan-grid .grid-average { border-left: var(--rule) solid var(--color-rule); }
 
 @media (min-width: 900px) {
+  .plan-grid-box { scroll-padding-inline-end: var(--day-column); }
+
   .plan-grid .grid-average {
     position: sticky;
     right: 0;

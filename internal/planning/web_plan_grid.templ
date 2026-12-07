@@ -202,12 +202,29 @@ templ gridLegend() {
 	</p>
 }
 
+// moreDays is the bar joined to the top of the grid's box, shown while its days don't all
+// fit: how many are out of view before those shown and after them, each count a button
+// that slides the grid to them. countsHiddenDays fills it in and works it.
+templ moreDays() {
+	<div class="grid-more" hidden>
+		@web.TextButton(templ.Attributes{"type": "button", "data-one": web.T(ctx, msgEarlierDay), "data-many": web.T(ctx, msgEarlierDays)}) {
+			@web.Icon("arrow-left")
+			<span></span>
+		}
+		@web.TextButton(templ.Attributes{"type": "button", "data-one": web.T(ctx, msgMoreDay), "data-many": web.T(ctx, msgMoreDays)}) {
+			<span></span>
+			@web.Icon("arrow-right")
+		}
+	</div>
+}
+
 // planGrid is the Cycle's grid `g` in its own box, which scrolls sideways when it is
-// wider than the page: a column per day, today's reversed and the chosen one outlined,
-// each its weekday and date linking its day panel; a row per kind of Slot, its colour and
-// name first; then a row per Target, each day's value hatched when more than 25% off, and
-// the average after them.
+// wider than the page, under the count of the days out of view: a column per day, today's
+// reversed and the chosen one outlined, each its weekday and date linking its day panel;
+// a row per kind of Slot, its colour and name first; then a row per Target, each day's
+// value hatched when more than 25% off, and the average after them.
 templ planGrid(c domain.Cycle, g cycleGrid) {
+	@moreDays()
 	<div class="plan-grid-box" role="region" aria-label={ web.T(ctx, msgDays) } tabindex="0">
 		<table
 			id={ gridID }
@@ -277,12 +294,12 @@ templ planGrid(c domain.Cycle, g cycleGrid) {
 			</tbody>
 		</table>
 		@scrollsToToday()
+		@countsHiddenDays()
 	</div>
 }
 
 // scrollsToToday scrolls the grid's box, wider than the page, to today's column, as it
-// loads, so the days ahead are in view: the one script the grid needs for presentation,
-// as CSS can't set where a box starts scrolled.
+// loads, so the days ahead are in view: CSS can't set where a box starts scrolled.
 templ scrollsToToday() {
 	<script>
 		(() => {
@@ -290,10 +307,61 @@ templ scrollsToToday() {
 			const today = box.querySelector("thead .grid-today");
 			const toToday = () => {
 				const sticky = box.querySelector(".grid-corner").getBoundingClientRect().right;
-				if (today && box.scrollWidth > box.clientWidth) box.scrollLeft += today.getBoundingClientRect().left - sticky;
+				if (today && box.scrollWidth > box.clientWidth) box.scrollBy({ left: today.getBoundingClientRect().left - sticky, behavior: "instant" });
 			};
 			toToday();
 			addEventListener("load", toToday, { once: true });
+		})();
+	</script>
+}
+
+// countsHiddenDays keeps moreDays' counts as the grid's box scrolls or changes width, a
+// day cut at an edge counted as out of view, and slides the box to the days a count is
+// pressed for, the first of them whole after the Slot column. The days are read each
+// time, as choosing one morphs them.
+templ countsHiddenDays() {
+	<script>
+		(() => {
+			const box = document.currentScript.parentElement;
+			const bar = box.previousElementSibling;
+			const [earlier, more] = bar.children;
+			const read = () => {
+				const days = [...box.querySelectorAll("thead .grid-day")].map((th) => th.getBoundingClientRect());
+				const average = box.querySelector("thead .grid-average");
+				const start = box.querySelector(".grid-corner").getBoundingClientRect().right;
+				const end = average && getComputedStyle(average).position === "sticky"
+					? average.getBoundingClientRect().left
+					: box.getBoundingClientRect().left + box.clientLeft + box.clientWidth;
+				return {
+					days, start, room: end - start,
+					before: days.filter((d) => d.left < start - 1),
+					after: days.filter((d) => d.right > end + 1),
+				};
+			};
+			const say = (button, n) => {
+				if (!n && button === document.activeElement) box.focus({ preventScroll: true });
+				button.style.visibility = n ? "" : "hidden";
+				button.querySelector("span").textContent = (n === 1 ? button.dataset.one : button.dataset.many).replace("%d", n);
+			};
+			const count = () => {
+				const { days, room, before, after } = read();
+				bar.hidden = !days.length || days.at(-1).right - days[0].left <= room + 1;
+				say(earlier, before.length);
+				say(more, after.length);
+			};
+			const slideTo = (day, start) => day && box.scrollBy({ left: day.left - start });
+			earlier.addEventListener("click", () => {
+				const { days, start, room, before } = read();
+				const last = before.at(-1);
+				slideTo(last && (days.find((d) => last.right - d.left <= room + 1) ?? last), start);
+			});
+			more.addEventListener("click", () => {
+				const { start, after } = read();
+				slideTo(after[0], start);
+			});
+			box.addEventListener("scroll", count, { passive: true });
+			new ResizeObserver(count).observe(box);
+			count();
 		})();
 	</script>
 }

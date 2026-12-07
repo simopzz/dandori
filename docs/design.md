@@ -360,7 +360,11 @@ The Plan adds four of its own. The `plan-board` holds the Cycle's grid, its
 legend and what follows them beside the day panel, a `PanelSheet`, from 1200px,
 the page widened to hold both. The `plan-grid` is the Cycle as one table in a
 box of its own (`plan-grid-box`) that scrolls sideways when the days don't fit,
-starting at today, the Slot column sticky: a column per day, its head the
+starting at today, the Slot column sticky, and the average too from 900px. While
+they don't, `grid-more` is a bar joined to the box's top, at every width: "2
+earlier days" at its start and "4 more days" at its end, a day cut at an edge
+counted, each a `TextButton` with an arrow that slides the grid to them, and gone
+at zero. The table is a column per day, its head the
 weekday over the date linking the day's panel, today's reversed in ink between
 heavier rules, the days past soft, the chosen day's cells outlined by one heavy
 rule on their edge, the Delivery's day naming it and counting its freezer
@@ -497,8 +501,9 @@ link away, its target reaching 44px without growing the line. A Run going ends i
 - **Don't** add rounded corners, shadows, gradients that blend, a second
   grotesque, or an icon font.
 - **Don't** add runtime JS for presentation (the busy button's and the floating
-  Notices' scripts are the exceptions, with the Plan grid's, which starts its box
-  scrolled to today: CSS can't set where a box starts scrolled, and the
+  Notices' scripts are the exceptions, with the Plan grid's two, which start its box
+  scrolled to today and count the days out of view: CSS can't set where a box
+  starts scrolled, nor count what it hides, and the
   `PanelSheet`'s, which opens it as a modal below 1200px, on load for a page
   asked for what it shows and after a link swaps its body: a dialog opens modal
   only from script).
