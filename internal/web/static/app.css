@@ -302,17 +302,35 @@ code { font-family: var(--font-mono); font-size: var(--text-sm); }
 .hatch-miss { background-image: var(--hatch-miss); }
 .hatch-repeat { background-image: var(--hatch-repeat); }
 
-/* the wordmark: 段取り, linking Today */
+/* the wordmark: 段取り over "dandori", linking Today. The kanji set its width, and the
+   word's letters spread over it, whatever the size, with no letter-spacing to tune. */
 
 .wordmark {
-  display: inline-flex;
-  align-items: center;
+  display: inline-grid;
+  justify-content: start;
+  align-content: center;
+  row-gap: 0.125rem;
   min-height: var(--tap);
   color: var(--color-text);
   text-decoration: none;
   font-size: var(--text-lg);
   font-weight: 700;
   line-height: 1;
+  white-space: nowrap;
+}
+
+/* り ends 0.25em short of its box and the i a hair short of its own: without the
+   difference, the two lines' ink ends together. */
+.wordmark > [lang="ja"] { margin-right: -0.21em; }
+
+.wordmark-latin {
+  display: flex;
+  justify-content: space-between;
+  width: 0;
+  min-width: 100%;
+  font-size: var(--text-sm);
+  font-weight: 400;
+  color: var(--color-text-soft);
 }
 
 /* shell: on a phone a slim top bar and the tabs along the bottom; from 900px a rail on
@@ -405,11 +423,13 @@ code { font-family: var(--font-mono); font-size: var(--text-sm); }
   }
 
   .shell > .wordmark {
-    display: flex;
+    display: grid;
     height: calc(3 * var(--grid));
     padding: 0 var(--space-5);
     font-size: var(--text-xl);
   }
+
+  .shell .wordmark-latin { font-size: var(--text-base); }
 
   .tabs { display: flex; flex-direction: column; flex: 1; }
 
@@ -467,10 +487,7 @@ code { font-family: var(--font-mono); font-size: var(--text-sm); }
 .lang-switch a[aria-current] { color: var(--color-text); font-weight: 700; text-decoration: none; }
 
 /* Before signing in there are no tabs, so from 900px the rail holds the Language switch
-   in their place, each Language a tab and the current one reversed, and at its foot
-   what 段取り means. */
-.rail-gloss { display: none; }
-
+   in their place, each Language a tab and the current one reversed. */
 @media (min-width: 900px) {
   .lang-switch {
     position: fixed;
@@ -490,10 +507,6 @@ code { font-family: var(--font-mono); font-size: var(--text-sm); }
   .lang-switch a { padding: 0 var(--space-5); font-weight: 600; text-decoration: none; }
 
   .lang-switch a[aria-current] { background: var(--color-fill); color: var(--color-on-fill); font-weight: 600; }
-
-  .rail-gloss { display: block; margin: auto var(--space-5) 0; font-size: var(--text-sm); color: var(--color-text-soft); }
-
-  .rail-gloss [lang="ja"] { display: block; margin-bottom: var(--space-1); font-size: var(--text-base); font-weight: 700; color: var(--color-text); }
 }
 
 @media (min-width: 900px) and (hover: hover) {

@@ -94,8 +94,6 @@ templ Layout(title string, current Tab) {
 						@tabLink(ProfileTab, current, "user", T(ctx, msgProfile), false)
 						@tabLink(RunsTab, current, "activity", T(ctx, msgRuns), true)
 					</div>
-				} else {
-					<p class="rail-gloss"><span lang="ja">段取り</span>{ T(ctx, msgDandoriMeans) }</p>
 				}
 			</nav>
 			<main class="page">
@@ -184,10 +182,20 @@ templ showNotices() {
 	</script>
 }
 
-// wordmark is 段取り, linking Today: in the top bar on a phone and at the head of the rail
-// on desktop, each hidden where the other shows.
+// wordmark is 段取り over "dandori", linking Today: in the top bar on a phone and at the
+// head of the rail on desktop, each hidden where the other shows. Each letter of the word
+// is an element of its own, which CSS spreads to the kanji's width, so a screen reader
+// gets the whole word instead, and a browser's translation leaves the letters alone.
 templ wordmark() {
-	<a class="wordmark" href="/"><span lang="ja">段取り</span><span class="sr-only">Dandori</span></a>
+	<a class="wordmark" href="/">
+		<span lang="ja">段取り</span>
+		<span class="wordmark-latin" aria-hidden="true" translate="no">
+			for _, letter := range "dandori" {
+				<span>{ string(letter) }</span>
+			}
+		</span>
+		<span class="sr-only">Dandori</span>
+	</a>
 }
 
 // tabLink is the link of the shell to `tab`; `aux` ones sit apart, at the rail's foot,

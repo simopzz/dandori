@@ -301,16 +301,16 @@ Hanken Grotesk (variable 100–900, self-hosted, `font-display: optional`, prelo
 - **Label**: field labels, tab names, table heads (at 700).
 - **Eyebrow**: the capitals over a page's title, with the page's Japanese name at 0.875rem, untracked.
 - **Stamp**: a Stamp's word, uppercase.
-- **Wordmark**: 段取り at 1.25rem 700 in the phone's top bar, 1.5rem at the rail's head.
+- **Wordmark**: 段取り at 700 over "dandori", lowercase at 400 in soft ink, its letters spread to the kanji's width: 1.25rem over 0.875rem in the phone's top bar, 1.5rem over 1rem at the rail's head.
 
 ### Named Rules
 **The Floor Rule.** Nothing a User reads to act on is set under 0.875rem. Only 0.75rem capitals go below it: a Stamp and the eyebrow.
 
-**The Tracking Rule.** Letter-spacing opens only the small capitals (+0.08em) and tightens only the titles (the display -0.04em, `h1` -0.03em, `h2` and a Section's heading -0.015em).
+**The Tracking Rule.** Letter-spacing opens only the small capitals (+0.08em) and tightens only the titles (the display -0.04em, `h1` -0.03em, `h2` and a Section's heading -0.015em). The wordmark's "dandori" is spread to fit the kanji, not tracked.
 
 ## Layout
 
-`body` draws the grid across the whole screen. From 900px a fixed left rail five cells wide holds 段取り at its head (three cells tall), the tabs as words, and Runs at its foot. The page starts one cell after the rail and one cell down, in a single left-aligned column twenty cells wide. On a phone the page has 1.5rem of top padding and 1rem at the sides, under a 3rem top bar (段取り left, the page's eyebrow right as the dateline) and over a fixed 4rem bottom tab bar. Runs is not a phone tab: the Profile links it. A page header is at least three cells tall, so the first Section's rule lands on a line of the grid. From 1200px a page with a decision beside a long list adds a sticky side column (20–26rem), one cell to the right of the main one.
+`body` draws the grid across the whole screen. From 900px a fixed left rail five cells wide holds the wordmark at its head (three cells tall), the tabs as words, and Runs at its foot. The page starts one cell after the rail and one cell down, in a single left-aligned column twenty cells wide. On a phone the page has 1.5rem of top padding and 1rem at the sides, under a 3rem top bar (the wordmark left, the page's eyebrow right as the dateline) and over a fixed 4rem bottom tab bar. Runs is not a phone tab: the Profile links it. A page header is at least three cells tall, so the first Section's rule lands on a line of the grid. From 1200px a page with a decision beside a long list adds a sticky side column (20–26rem), one cell to the right of the main one.
 
 Sections are 2.5rem apart, and the page header ends 2.5rem above the first. Rows have 0.75rem vertical padding. A form's fields stack 1rem apart, with its actions 1.5rem below. Every target is at least 44px. On a phone a table's column gaps narrow to 8px so four figures fit in 360px.
 
@@ -429,7 +429,7 @@ A bar before what fills the Slot, with the Slot's name for a screen reader. A Sl
 - **Runs link:** on a phone only, a line at the page's foot between a 2px rule and a hairline, the activity icon before "See your Runs".
 
 ### Before signing in
-- **Rail:** from 900px the empty rail holds the Language switch in place of the tabs, each Language a tab and the current one reversed in ink, and at its foot 段取り at 700 over "dandori: arranging the work so it runs smoothly." in soft 0.875rem. On a phone the switch stays at the page's top right.
+- **Rail:** from 900px the empty rail holds the Language switch in place of the tabs, each Language a tab and the current one reversed in ink. On a phone the switch stays at the page's top right.
 
 ### Error pages
 - **Kinds:** a page request answered with a plain-text error gets a page in the shell, keeping its status: 404 不在 "Nothing here" stamped NOT FOUND (plain); any other 4xx 不可 "Refused" stamped SENT BACK; a 5xx 故障 "Something went wrong" stamped FAILED (VOID). A request swapping part of a page keeps the bare text.

@@ -116,9 +116,9 @@ instead. A new kind of line gets its own icon here before it lands on a page.
   and hairlines; only what is boxed is white on it: fields, segments, sheets,
   stamps. No cards, no shadows, no rounded corners.
 - **The shell** (`Layout`): from 900px a left rail, white with a 2px ink edge,
-  with 段取り at its head linking Today, the tabs as words under it and Runs at
+  with the wordmark at its head linking Today, the tabs as words under it and Runs at
   its foot; the current tab is reversed, white on an ink block. On a phone, a
-  slim top bar (`--topbar-height`) with 段取り on the left and the page's
+  slim top bar (`--topbar-height`) with the wordmark on the left and the page's
   eyebrow on the right (`PageHeader`'s eyebrow moves there in CSS), and a bottom
   tab bar, each tab an icon over its name, the current one reversed the same
   way. Before the Language is chosen there are no tabs: a phone shows no bar,
@@ -126,6 +126,10 @@ instead. A new kind of line gets its own icon here before it lands on a page.
   Profile. Runs is secondary: at the rail's foot on desktop, and on a phone not
   a tab but a link on the Profile. A page passes its `Tab` to `Layout`, which
   marks it `aria-current="page"`.
+- **The wordmark** (`wordmark`), the same on every page: 段取り at 700 over "dandori",
+  lowercase in soft ink (`wordmark-latin`), as wide as the kanji. Each letter is an
+  element that flex spreads over the kanji's width, so it fits at any size without
+  letter-spacing. The letters are `aria-hidden`: an `sr-only` "Dandori" names the link.
 - **One column** (`--measure`, 50rem, twenty desktop cells) on the grid, left-aligned one cell after
   the rail on desktop; a page that needs the width widens: with `SideColumn` (a
   decision beside a long list), or as the Plan's `plan-board` does, its grid beside
@@ -384,8 +388,7 @@ to each section, 600 on hairlines; narrower, the `SideColumn` is hidden
 (`.profile [id]`). On a phone `runs-link` closes the page, the way to the Runs the
 tabs show from 900px.
 
-Before signing in, the rail from 900px holds the `LanguageSwitch` as tabs, and under them
-the `rail-gloss`: 段取り over what it means, soft.
+Before signing in, the rail from 900px holds the `LanguageSwitch` as tabs.
 
 The error pages add two. `error-stamp` spaces the page's Stamp between its title and its
 lede, and `error-trace` sets a failure's trace in its `Verbatim` box, mono 600, selected

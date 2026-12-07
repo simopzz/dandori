@@ -16,7 +16,6 @@ var (
 	msgRuns           = Message{En: "Runs", It: "Run"}
 	msgMainNav        = Message{En: "Main", It: "Principale"}
 	msgLanguageSwitch = Message{En: "Language", It: "Lingua"}
-	msgDandoriMeans   = Message{En: "dandori: arranging the work so it runs smoothly.", It: "dandori: organizzare un lavoro perché fili liscio."}
 	msgChange         = Message{En: "Change", It: "Modifica"}
 	msgChooseAdd      = Message{En: "Choose what to add", It: "Scegli cosa aggiungere"}
 	msgClose          = Message{En: "Close", It: "Chiudi"}
