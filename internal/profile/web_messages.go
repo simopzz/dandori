@@ -18,6 +18,7 @@ var (
 		It: "Puoi cambiarla nel tuo Profilo finché non ci scrivi il tuo primo alimento: un Ingrediente, una Ricetta, una Bozza di Ricetta o una Porzione, oppure un'esclusione o un'allergia.",
 	}
 	msgOpenRuns      = web.Message{En: "See your Runs", It: "Vedi le tue Run"}
+	msgOnThisPage    = web.Message{En: "On this page", It: "In questa pagina"}
 	msgLanguage      = web.Message{En: "Language", It: "Lingua"}
 	msgContinue      = web.Message{En: "Continue", It: "Continua"}
 	msgChooseOne     = web.Message{En: "Choose English or Italiano.", It: "Scegli English o Italiano."}
