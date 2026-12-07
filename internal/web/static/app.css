@@ -949,8 +949,6 @@ legend.field-label { margin-bottom: var(--space-1); }
   .field-row:has(.field-label-keyed) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-.sign-out { margin-top: var(--space-2); }
-
 /* The Profile: from 1200px its contents stand in a narrow column to the right, six cells
    wide, its links on hairlines; narrower they are hidden, and a phone links Runs at the
    page's foot instead of a tab. */

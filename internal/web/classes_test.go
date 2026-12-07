@@ -52,7 +52,7 @@ func TestEveryStyledClassIsUsed(t *testing.T) {
 		case unwrittenClasses[class.text] != "":
 			unwritten[class.text] = true
 		default:
-			t.Errorf("app.css line %d styles .%s, which no template or Go code uses: delete its rules, or list it in unwrittenClasses if its name is built at runtime", class.line, class.text)
+			t.Errorf("app.css line %d styles .%s, which no template or Go code uses: delete its rules, or list it in unwrittenClasses if its name is built at runtime. A class passed through Go is read only from a parameter or variable named class or cls", class.line, class.text)
 		}
 	}
 	checkAllowedUsed(t, unwrittenClasses, unwritten)

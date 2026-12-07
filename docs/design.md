@@ -10,8 +10,10 @@ default of a week of rounded cards.
 Every page is built from the templ components in `internal/web`
 (`components.templ`, `layout.templ`) and styled by one plain stylesheet,
 `internal/web/static/app.css`, organised as tokens → base → components. There
-is no CSS build step (ADR-0002). A class no page uses any more goes with its
-markup: `internal/web/classes_test.go` fails CI on one left in `app.css`.
+is no CSS build step (ADR-0002). A class goes with the last
+markup that names it: `internal/web/classes_test.go` fails CI on one in `app.css` that
+no template or Go code gives an element. A component's template counts even when
+nothing calls the component, so delete an unused component with its rules.
 
 ## Tokens
 
@@ -398,8 +400,7 @@ arrives the Section is "In the Delivery". A Staple's line has where it is usuall
 its `line-where`.
 
 The Profile adds its own. Each kind of Slot's time field is a `field-label-keyed`, its
-label led by its `SlotKey` 1rem tall, two by two on a phone; `sign-out` sets Sign out on a
-line of its own under who is signed in. From 1200px `page-contents` is the `SideColumn`
+label led by its `SlotKey` 1rem tall, two by two on a phone. From 1200px `page-contents` is the `SideColumn`
 beside the sections, six cells wide (`.profile .side-columns`), a `RowsHead` over a link
 to each section, 600 on hairlines; narrower, the `SideColumn` is hidden
 (`.profile .side-column`), and each section's anchor stops a cell below the top
