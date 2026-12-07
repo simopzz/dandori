@@ -103,7 +103,7 @@ func TestAnApprovedReplanChangesTheGroceryList(t *testing.T) {
 	s.SeesNotice("Plan approved.")
 	s.Follows("Grocery List")
 	s.Sees("To buy yogurt 250 g Check you still have")
-	s.DoesNotSee("rice (")
+	s.DoesNotSee("rice")
 }
 
 // The Grocery List of a Cycle without a Plan says to plan it first, linking back to the

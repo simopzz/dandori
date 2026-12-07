@@ -60,7 +60,7 @@ templ groceryPage(now time.Time, c domain.Cycle, list *domain.GroceryList, refus
 				@web.Section(web.T(ctx, toBuyHeading(arrived))) {
 					if len(list.Lines) == 0 {
 						@web.Empty() {
-							{ web.T(ctx, msgNothingToBuy) }
+							{ web.T(ctx, noLines(arrived)) }
 						}
 					} else {
 						@web.LineRows("grocery-lines") {
@@ -101,6 +101,15 @@ func toBuyHeading(arrived bool) web.Message {
 		return msgInTheDelivery
 	}
 	return msgToBuy
+}
+
+// noLines says a Grocery List has no lines: the kitchen will hold all its Plan needs
+// until its Delivery has `arrived`, then that it brought nothing.
+func noLines(arrived bool) web.Message {
+	if arrived {
+		return msgBroughtNothing
+	}
+	return msgNothingToBuy
 }
 
 // groceryLine is a line of a Grocery List, `line`'s Ingredient's name and quantity in

@@ -226,6 +226,7 @@ var (
 	msgToBuy           = web.Message{En: "To buy", It: "Da comprare"}
 	msgInTheDelivery   = web.Message{En: "In the Delivery", It: "Nella Consegna"}
 	msgNothingToBuy    = web.Message{En: "The kitchen will hold all the Plan needs.", It: "La cucina avrà tutto ciò che serve al Piano."}
+	msgBroughtNothing  = web.Message{En: "The Delivery brought nothing.", It: "La Consegna non ha portato nulla."}
 	msgCheckYouHave    = web.Message{En: "Check you still have", It: "Controlla di avere ancora"}
 	msgBackToTheCycle  = web.Message{En: "Back to the Cycle", It: "Torna al Ciclo"}
 	msgPlanFirst       = web.Message{En: "Plan the Cycle first: its Grocery List follows its Plan.", It: "Prima pianifica il Ciclo: la sua Lista della spesa segue il suo Piano."}

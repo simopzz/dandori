@@ -115,7 +115,7 @@ func TestUndoingOrderedMakesTheDeliveryTentativeAgain(t *testing.T) {
 	s.IsAt("/plan/cycles/2/grocery-list")
 	s.Sees("Tentative Delivery Sat, Nov 7, 6:00 pm to 8:00 pm")
 	s.Sees("To buy yogurt 250 g Check you still have")
-	s.DoesNotSee("rice (")
+	s.DoesNotSee("rice")
 	s.DropsCycle()
 	s.SeesNotice("Cycle dropped.")
 }

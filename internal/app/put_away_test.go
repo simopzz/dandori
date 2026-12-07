@@ -149,6 +149,22 @@ func TestADeliveryNeverMarkedOrderedIsPutAwayAllTheSame(t *testing.T) {
 	s.Sees("In the Delivery yogurt 150 g")
 }
 
+// A Delivery the kitchen already held everything for brings nothing, and once it arrives
+// its Grocery List says so, no longer what the kitchen will hold.
+func TestTheGroceryListOfADeliveryThatBroughtNothing(t *testing.T) {
+	s := plannerWithKitchen(t, "ada@example.com")
+	s.Counts("yogurt", "", "150", "")
+	plansFriday(t, s, "Rice bowls for Friday.")
+	s.Open("/plan")
+	s.Submits("approve")
+	s.Follows("Grocery List")
+	s.Sees("To buy The kitchen will hold all the Plan needs.")
+	s.At("Thu 20:00")
+	s.Open("/plan/cycles/1/grocery-list")
+	s.Sees("In the Delivery The Delivery brought nothing.")
+	s.DoesNotSee("The kitchen will hold")
+}
+
 // A Cycle whose Delivery arrives without a Plan delivers nothing.
 func TestACycleWhoseDeliveryArrivesWithoutAPlanDeliversNothing(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
