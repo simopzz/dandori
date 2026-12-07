@@ -209,8 +209,8 @@ var (
 	msgReadTheNote      = web.Message{En: "Read the planner's note", It: "Leggi la nota del pianificatore"}
 	msgRejectWithNote   = web.Message{En: "Reject with a note", It: "Rifiuta con una nota"}
 	msgLegendMiss       = web.Message{
-		En: "more than 25%% off a Target, or the average off at all",
-		It: "oltre il 25%% da un Obiettivo, o la media che lo manca",
+		En: "more than 25%% off a Target, or an average that misses it",
+		It: "oltre il 25%% fuori da un Obiettivo, o una media che lo manca",
 	}
 	msgLegendFloor = web.Message{En: "29+: some Ingredients have no value", It: "29+: alcuni Ingredienti non hanno valori"}
 )

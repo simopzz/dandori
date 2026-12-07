@@ -1,7 +1,11 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-05T18:00:00+00:00",
+  "generatedAt": "2026-12-07T12:00:00+00:00",
   "title": "Design System: Dandori",
+  "seededFrom": {
+    "world": "crouwel-grid-specimen",
+    "seed": "17072593674cbc66"
+  },
   "extensions": {
     "colorMeta": {
       "ground": {
@@ -343,7 +347,7 @@
       },
       "body": {
         "displayName": "Body",
-        "purpose": "Everything else; row titles at 600; tabular numerals."
+        "purpose": "Everything else; row titles at 600; a hint in soft ink at 0.875rem; tabular numerals."
       },
       "label": {
         "displayName": "Label",
@@ -359,7 +363,7 @@
       },
       "eyebrow": {
         "displayName": "Eyebrow",
-        "purpose": "The capitals over a page's title; on a phone, the dateline in the top bar."
+        "purpose": "The page's Japanese name and the date over its title on desktop; on a phone, the dateline in the top bar. The one eyebrow; on desktop it leaves the title in #500."
       }
     },
     "shadows": [],
@@ -640,7 +644,8 @@
       "**Don't** add rounded corners, drop shadows, blending gradients, a second grotesque, or an icon font.",
       "**Don't** build cards: rows and sections on the grid replace them.",
       "**Don't** nest a heading under a Group (the ladder is `h1`, `h2`, `h3`).",
-      "**Don't** carry state by hue alone."
+      "**Don't** carry state by hue alone.",
+      "**Don't** put an eyebrow or kicker over a Section, a sheet or a row; the page eyebrow is the one."
     ]
   }
 }
