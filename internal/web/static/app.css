@@ -33,11 +33,11 @@
   --hatch-miss: repeating-linear-gradient(135deg, var(--color-hatch) 0 1px, transparent 1px 6px);
   --hatch-repeat: repeating-linear-gradient(45deg, var(--color-hatch) 0 1px, transparent 1px 4px);
 
-  /* type: one grotesque at a real scale; 段取り and the eyebrows' kanji fall through to
+  /* type: one grotesque at a real scale; 段取り and the dateline's kanji fall through to
      the Japanese gothic */
   --font-body: "Hanken Grotesk", "Zen Kaku Gothic New", "Hiragino Kaku Gothic ProN", "Noto Sans JP", system-ui, sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, monospace;
-  --text-xs: 0.75rem;               /* the eyebrow and a stamp, in capitals */
+  --text-xs: 0.75rem;               /* the dateline and a stamp, in capitals */
   --text-sm: 0.875rem;              /* the floor for what a User reads to act */
   --text-base: 1rem;
   --text-lg: 1.25rem;
@@ -409,9 +409,22 @@ code { font-family: var(--font-mono); font-size: var(--text-sm); }
   body:has(.fab-group) .page { padding-bottom: calc(var(--tabs-height) + var(--fab-size) + var(--space-4) + var(--space-6) + env(safe-area-inset-bottom)); }
 }
 
-/* On a phone the eyebrow joins the top bar, right of the wordmark. */
+/* The dateline: the page's Japanese name and today's date, in the shell though the page's
+   header holds it. On a phone it is in the top bar, right of the wordmark; from 900px in
+   the rail's head, under the wordmark and a hairline. */
+.dateline {
+  margin: 0;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.dateline [lang="ja"] { font-size: var(--text-sm); letter-spacing: normal; }
+
 @media (max-width: 899.98px) {
-  .page-header .eyebrow {
+  .dateline {
     position: absolute;
     top: 0;
     right: var(--space-4);
@@ -421,7 +434,6 @@ code { font-family: var(--font-mono); font-size: var(--text-sm); }
     align-items: center;
     gap: 0.4em;
     overflow: hidden;
-    white-space: nowrap;
   }
 }
 
@@ -442,8 +454,19 @@ code { font-family: var(--font-mono); font-size: var(--text-sm); }
   .shell > .wordmark {
     display: grid;
     height: calc(3 * var(--grid));
-    padding: 0 var(--space-5);
+    padding: 0 var(--space-5) 2.25rem; /* the hairline and the dateline, centred with it */
     font-size: var(--text-xl);
+  }
+
+  .dateline {
+    position: fixed;
+    z-index: 11;
+    top: calc(3 * var(--grid) - 3rem);
+    left: var(--space-5);
+    width: calc(var(--rail-width) - 2 * var(--space-5));
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--color-hairline);
+    line-height: 1;
   }
 
   .shell .wordmark-latin { font-size: var(--text-base); }
@@ -465,23 +488,16 @@ code { font-family: var(--font-mono); font-size: var(--text-sm); }
 
 /* page header */
 
-/* Three cells tall, so the first Section's rule lands on a line of the grid. */
+/* Whole cells tall, three on a phone and two on desktop, so the first Section's rule lands
+   on a line of the grid. */
 .page-header { display: flow-root; min-height: calc(3 * var(--grid)); }
-
-.eyebrow {
-  margin: 0;
-  font-size: var(--text-xs);
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.eyebrow [lang="ja"] { font-size: var(--text-sm); letter-spacing: normal; }
 
 .lede { margin: 0; color: var(--color-text-soft); }
 
 @media (min-width: 900px) {
-  h1 { font-size: var(--text-3xl); }
+  .page-header { min-height: calc(2 * var(--grid)); }
+
+  h1 { margin-top: var(--space-1); font-size: var(--text-3xl); }
 }
 
 /* What a page is of, beside its title: smaller, on the title's baseline or under it on a
@@ -541,7 +557,7 @@ h1:has(> .title-beside) { display: flex; flex-wrap: wrap; align-items: baseline;
 
 /* After what a page says before its first Section, in its header or out of it, a heading
    keeps its air above it. */
-.page-header:has(> :not(.eyebrow, h1)) { padding-bottom: round(up, var(--space-6), var(--grid)); }
+.page-header:has(> :not(.dateline, h1)) { padding-bottom: round(up, var(--space-6), var(--grid)); }
 
 :not(.page-header, .section) + .section { margin-top: round(up, var(--space-6), var(--grid)); }
 
@@ -1580,13 +1596,9 @@ html:has(dialog:modal) { overflow: hidden; }
 
 /* ── Today ────────────────────────────────────────────────────────────── */
 
-/* A page whose title a screen reader alone reads: on a phone its eyebrow is in the top
-   bar, so it takes no room; on desktop the eyebrow is a cell of its own. */
+/* A page whose title a screen reader alone reads: its dateline is in the shell, so its
+   header takes no room. */
 .page-header-unseen { min-height: 0; }
-
-@media (min-width: 900px) {
-  .page-header-unseen { min-height: var(--grid); }
-}
 
 /* The next time, monumental in orange after an "@", the one display use, with what it is
    and when in orange capitals under it; then what it is, its details and its actions.
@@ -1597,16 +1609,18 @@ html:has(dialog:modal) { overflow: hidden; }
 
 .hero-time {
   margin: 0;
-  /* Its widest, "@ 12:55 pm", is 3.54em: in a column narrower than that it shrinks to fit. */
-  font: 800 min(var(--text-display), 100cqi / 3.6)/0.8 var(--font-body);
+  /* Its widest, "@ 10:00 pm", is 3.09em and the "pm", whose 3.2rem doesn't scale: in a
+     column narrower than that it shrinks to fit. */
+  font: 800 min(var(--text-display), (100cqi - 3.25rem) / 3.1)/0.8 var(--font-body);
   letter-spacing: -0.04em;
   font-variant-numeric: proportional-nums; /* a tabular 1 leaves a gap this large */
   color: var(--color-next);
   white-space: nowrap;
 }
 
-/* "@" before the time, as tall as it and in its face, lifted onto the digits' baseline */
-.hero-at { display: inline-block; translate: 0 -0.1em; margin-right: 0.02em; }
+/* "@" before the time, in its face at 0.7 of its size, four fifths of the digits' height,
+   and lifted onto their baseline */
+.hero-at { display: inline-block; font-size: 0.7em; translate: 0 -0.1em; margin-right: 0.07em; }
 
 /* "pm" after the hour, small: the hour is the time */
 

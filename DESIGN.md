@@ -65,7 +65,7 @@ typography:
     fontFamily: "Hanken Grotesk, Zen Kaku Gothic New, Hiragino Kaku Gothic ProN, Noto Sans JP, system-ui, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 600
-  eyebrow:
+  dateline:
     fontFamily: "Hanken Grotesk, Zen Kaku Gothic New, Hiragino Kaku Gothic ProN, Noto Sans JP, system-ui, sans-serif"
     fontSize: "0.75rem"
     fontWeight: 600
@@ -293,24 +293,24 @@ Breakfast Yellow, Lunch Green, Snack Pink, Dinner Blue, Thaw Ice (a thaw and the
 Hanken Grotesk (variable 100–900, self-hosted, `font-display: optional`, preloaded) does all the work. Zen Kaku Gothic New 700 sets the Japanese, subset to the kana and kanji the pages show. Weight and size make the hierarchy, and numerals are tabular so times and quantities line up.
 
 ### Hierarchy
-- **Display**: the monumental next time on Today, after an "@", in Signal Orange, 14rem from 900px. Its figures are proportional, as a tabular 1 leaves a gap this large. In a column narrower than its widest ("@ 12:55 pm") it shrinks to fit. It has no other use.
+- **Display**: the monumental next time on Today, after an "@" at 0.7 of its size on the digits' baseline, in Signal Orange, 14rem from 900px. Its figures are proportional, as a tabular 1 leaves a gap this large. In a column narrower than its widest ("@ 10:00 pm") it shrinks to fit. It has no other use.
 - **Headline**: a page's only `h1`, balanced.
 - **Title**: a Section's heading over its 2px rule, and a sheet's title.
 - **Subtitle**: a Group's `h3`, the last heading step.
 - **Body**: everything else. A row's title is set at 600. A hint is soft ink at 0.875rem, the floor.
 - **Label**: field labels, tab names, table heads (at 700).
-- **Eyebrow**: the page's Japanese name (at 0.875rem, untracked) and the date in capitals over a page's title on desktop, and the dateline in the phone's top bar. It is the one eyebrow, and on desktop it leaves the title in #500; no other heading gets one.
+- **Dateline**: the page's Japanese name (at 0.875rem, untracked) and today's short date, in capitals on one line (`台所 · MON, DEC 7`). It sits in the shell, never over a title: under the wordmark in the rail, and in the phone's top bar.
 - **Stamp**: a Stamp's word, uppercase.
 - **Wordmark**: 段取り at 700 over "dandori", lowercase at 400 in soft ink, its letters spread to the kanji's width: 1.25rem over 0.875rem in the phone's top bar, 1.5rem over 1rem at the rail's head.
 
 ### Named Rules
-**The Floor Rule.** Nothing a User reads to act on is set under 0.875rem. Only 0.75rem capitals go below it: a Stamp and the eyebrow.
+**The Floor Rule.** Nothing a User reads to act on is set under 0.875rem. Only 0.75rem capitals go below it: a Stamp and the dateline.
 
 **The Tracking Rule.** Letter-spacing opens only the small capitals (+0.08em) and tightens only the titles (the display -0.04em, `h1` -0.03em, `h2` and a Section's heading -0.015em). The wordmark's "dandori" is spread to fit the kanji, not tracked.
 
 ## Layout
 
-`body` draws the grid across the whole screen. From 900px a fixed left rail five cells wide holds the wordmark at its head (three cells tall), the tabs as words, and Runs at its foot. The page starts one cell after the rail and one cell down, in a single left-aligned column twenty cells wide. On a phone the page has 1.5rem of top padding and 1rem at the sides, under a 3rem top bar (the wordmark left, the page's eyebrow right as the dateline) and over a fixed 4rem bottom tab bar. A page with a floating add button ends far enough below it for its last row to scroll clear of the button. Runs is not a phone tab: the Profile links it. A page header is at least three cells tall, so the first Section's rule lands on a line of the grid. Only that one: a later Section's rule falls where the content above it ends, which is a known limit of the build, not a licence to break the grid elsewhere. From 1200px a page with a decision beside a long list adds a sticky side column (20–26rem), one cell to the right of the main one.
+`body` draws the grid across the whole screen. From 900px a fixed left rail five cells wide holds the wordmark and the dateline at its head (three cells tall), the tabs as words, and Runs at its foot. The page starts one cell after the rail and one cell down, in a single left-aligned column twenty cells wide. On a phone the page has 1.5rem of top padding and 1rem at the sides, under a 3rem top bar (the wordmark left, the dateline right) and over a fixed 4rem bottom tab bar. A page with a floating add button ends far enough below it for its last row to scroll clear of the button. Runs is not a phone tab: the Profile links it. A page header is at least three cells tall on a phone and two on desktop (Today's, whose title is unseen, takes no room), so the first Section's rule lands on a line of the grid. Only that one: a later Section's rule falls where the content above it ends, which is a known limit of the build, not a licence to break the grid elsewhere. From 1200px a page with a decision beside a long list adds a sticky side column (20–26rem), one cell to the right of the main one.
 
 Sections are 2.5rem apart, and the page header ends 2.5rem above the first. Rows have 0.75rem vertical padding. A form's fields stack 1rem apart, with its actions 1.5rem below. Every target is at least 44px. On a phone a table's column gaps narrow to 8px so four figures fit in 360px.
 
@@ -366,7 +366,8 @@ Each form has one ink block. Every other action is underlined words.
 ### Navigation
 - **Desktop rail:** a 2px ink right edge. Tabs are words at 1rem 600, 44px tall. The current tab is a full-width ink block; under the pointer a tab is underlined.
 - **Phone:** the top bar has a 2px ink bottom rule and holds the wordmark and the dateline (the page's Japanese name and today's date). The bottom bar has five tabs, each an icon over a 0.875rem 600 name. Before a Language is chosen it is hidden.
-- **Page header:** the eyebrow, then the `h1`. What a page is of may sit beside the title at 400 1rem in soft ink after a dot, under it without the dot on a narrow screen.
+- **Rail's head:** the wordmark, a 1px hairline and the dateline, centred in it together and left-aligned. The hairline runs from the wordmark's left edge to 1.5rem before the rail's edge, whatever the date's length. The dateline is never boxed: a thin box with small capitals is a Stamp.
+- **Page header:** the `h1`, with nothing above it. What a page is of may sit beside the title at 400 1rem in soft ink after a dot, under it without the dot on a narrow screen.
 - **Language switch:** on the pages before signing in, each Language named in itself at 0.875rem in soft ink, the current one ink at 700.
 
 ### Sheets, Alerts, Notices
@@ -438,6 +439,7 @@ A bar before what fills the Slot, with the Slot's name for a screen reader. A Sl
 
 ### App icon
 - 段 in Zen Kaku Gothic New 700, white on an ink square, inside the maskable safe zone: reversed as the current tab is. The manifest and `theme-color` stay the ground's white.
+- **Favicon:** the browser tab has its own, the same 段 on ink nearly filling the square (0.95 of it, centred by its ink), as a tab masks nothing. It is drawn at 16px and 32px, so its strokes can be made out at 1x and 2x.
 
 ## Do's and Don'ts
 
@@ -459,4 +461,4 @@ A bar before what fills the Slot, with the Slot's name for a screen reader. A Sl
 - **Don't** build cards: rows and sections on the grid replace them.
 - **Don't** nest a heading under a Group (the ladder is `h1`, `h2`, `h3`).
 - **Don't** carry state by hue alone.
-- **Don't** put an eyebrow or kicker over a Section, a sheet or a row; the page eyebrow is the one, and #500 moves it off the title on desktop.
+- **Don't** put an eyebrow or kicker over a title, a Section, a sheet or a row.

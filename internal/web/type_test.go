@@ -9,7 +9,7 @@ import (
 )
 
 // The type floor: nothing a User reads to act is under 0.875rem, a size token's value
-// included, but the eyebrow and a stamp, both in capitals; and letter-spacing opens only
+// included, but the dateline and a stamp, both in capitals; and letter-spacing opens only
 // those capitals and Today's next and now line, and tightens only the titles and Today's
 // monumental time. See docs/design.md.
 func TestTypeHasAFloorAndNoTrackingOnWords(t *testing.T) {
@@ -17,8 +17,9 @@ func TestTypeHasAFloorAndNoTrackingOnWords(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	small := regexp.MustCompile(`\.eyebrow|\.stamp`)
-	tracked := regexp.MustCompile(`^(h1|h2|\.section-heading|\.eyebrow|\.stamp|\.hero-time|\.hero-when)$`)
+	// The "@" is sized by Today's monumental time, so its 0.7em is far over the floor.
+	small := regexp.MustCompile(`\.dateline|\.stamp|^\.hero-at$`)
+	tracked := regexp.MustCompile(`^(h1|h2|\.section-heading|\.dateline|\.stamp|\.hero-time|\.hero-when)$`)
 	size := regexp.MustCompile(`(\d*\.?\d+)(rem|em|px)\b`)
 	token := regexp.MustCompile(`var\((--[\w-]+)\)`)
 	rules := cssRules(string(css))
@@ -53,7 +54,7 @@ func TestTypeHasAFloorAndNoTrackingOnWords(t *testing.T) {
 				}
 				for _, sel := range strings.Split(r.selector, ",") {
 					if !tracked.MatchString(strings.TrimSpace(sel)) {
-						t.Errorf("app.css line %d: %s has letter-spacing: %s; only the eyebrow and stamps are tracked, and titles tightened", d.line, sel, d.value)
+						t.Errorf("app.css line %d: %s has letter-spacing: %s; only the dateline and stamps are tracked, and titles tightened", d.line, sel, d.value)
 					}
 				}
 			}

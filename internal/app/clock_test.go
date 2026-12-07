@@ -17,9 +17,9 @@ func TestPagesShowTheClocksDay(t *testing.T) {
 	s.At("Tue 10:00")
 	s.Open("/")
 	s.IsAt("/")
-	s.Sees("Tuesday, November 3")
+	s.Sees("Tue, Nov 3")
 
 	s.NextDay()
 	s.Open("/")
-	s.Sees("Wednesday, November 4")
+	s.Sees("Wed, Nov 4")
 }

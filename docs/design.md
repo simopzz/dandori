@@ -57,16 +57,16 @@ a Plan's row key. Never decoration. The `slot-breakfast` … `slot-prep` classes
 set `--slot-colour` for any element that draws one.
 
 Type: one grotesque, **Hanken Grotesk** (variable, SIL OFL), self-hosted in
-`static/fonts`, at a real scale: `--text-xs` 0.75rem (the eyebrow and stamps,
+`static/fonts`, at a real scale: `--text-xs` 0.75rem (the dateline and stamps,
 in capitals) through `--text-3xl` 3rem (a page's title on desktop), and
 `--text-display` for the monumental (7.5rem on a phone, 14rem on desktop).
-Numerals are tabular everywhere. 段取り and the eyebrows' kanji fall through to
+Numerals are tabular everywhere. 段取り and the dateline's kanji fall through to
 **Zen Kaku Gothic New** 700, subset to the kana and kanji the pages show
 (`web.go` says how to fetch it again with new ones). The grotesque is
 `font-display: optional` and preloaded, so text never rewraps as it swaps in.
 
 Nothing a User reads to act is under `--text-sm` (0.875rem): labels, errors,
-tab names, a row's details, table heads. Only the eyebrow and a stamp are
+tab names, a row's details, table heads. Only the dateline and a stamp are
 smaller, both bold capitals. Letter-spacing opens only those capitals and
 tightens only the titles (`h1`, `h2`, a section's heading);
 `internal/web/type_test.go` checks both, a size token's value included.
@@ -116,13 +116,13 @@ instead. A new kind of line gets its own icon here before it lands on a page.
   and hairlines; only what is boxed is white on it: fields, segments, sheets,
   stamps. No cards, no shadows, no rounded corners.
 - **The shell** (`Layout`): from 900px a left rail, white with a 2px ink edge,
-  with the wordmark at its head linking Today, the tabs as words under it and Runs at
-  its foot; the current tab is reversed, white on an ink block. On a phone, a
-  slim top bar (`--topbar-height`) with the wordmark on the left and the page's
-  eyebrow on the right (`PageHeader`'s eyebrow moves there in CSS), and a bottom
+  with the wordmark at its head linking Today and the dateline under it, the tabs as
+  words and Runs at its foot; the current tab is reversed, white on an ink block. On a phone, a
+  slim top bar (`--topbar-height`) with the wordmark on the left and the
+  dateline on the right, and a bottom
   tab bar, each tab an icon over its name, the current one reversed the same
   way. Before the Language is chosen there are no tabs: a phone shows no bar,
-  desktop the rail's wordmark alone. Tabs are Today, Plan, Recipes, Kitchen and
+  desktop the rail's head, over the Language switch before signing in. Tabs are Today, Plan, Recipes, Kitchen and
   Profile. Runs is secondary: at the rail's foot on desktop, and on a phone not
   a tab but a link on the Profile. A page passes its `Tab` to `Layout`, which
   marks it `aria-current="page"`.
@@ -134,11 +134,15 @@ instead. A new kind of line gets its own icon here before it lands on a page.
   the rail on desktop; a page that needs the width widens: with `SideColumn` (a
   decision beside a long list), or as the Plan's `plan-board` does, its grid beside
   its day panel.
-- **Every page opens with a `PageHeader`**: an eyebrow in capitals with the
-  page's Japanese name and today's date (`台所 · WEDNESDAY, NOVEMBER 25`), in
-  the top bar on a phone, and the title, the page's only `h1`, in the grotesque
-  at 800. It is three cells tall and a Section's heading whole cells, so a
-  page's first rules land on lines of the grid.
+- **The dateline** (`dateline`) is the page's Japanese name and today's short date, in
+  capitals on one line (`台所 · WED, NOV 25`, `台所 · MER 25 NOV`). `PageHeader` holds it
+  and CSS places it in the shell: in the top bar on a phone, and from 900px in the
+  rail's head, three cells tall, left-aligned under the wordmark and a 1px hairline that
+  ends `--space-5` before the rail's edge. It is never boxed: a box makes it a Stamp.
+- **Every page opens with a `PageHeader`**: the title, the page's only `h1`, in the
+  grotesque at 800, with nothing above it. It is three cells tall on a phone and two on
+  desktop, and a Section's heading whole cells, so a page's first rules land on lines of
+  the grid; a lede or a title of two lines makes it taller.
 - **Content is grouped into `Section`s**: a heading on a 2px ink rule with the
   content straight under it, as a board. They aren't numbered: their order
   carries nothing. In a form, use `FieldGroup`, its fieldset twin.
@@ -158,7 +162,7 @@ instead. A new kind of line gets its own icon here before it lands on a page.
   than the column scrolls in a box of its own, its first column sticky, never
   the page.
 - **Dates**: the long form in headings (`web.Date`, "Friday, November 6"), the
-  short form in rows and tables (`web.ShortDate`, "Fri, Nov 6"), and the year
+  short form in rows, tables and the dateline (`web.ShortDate`, "Fri, Nov 6"), and the year
   only when it isn't this one (`web.ShortDateInYear`).
 - **How a row says it opens**, the same everywhere: a name that goes
   somewhere is underlined, as a link, whether to a page or a sheet (a sheet
@@ -244,7 +248,7 @@ elements themselves.
 | Component | Use it for |
 | --- | --- |
 | `Layout(title, tab)` | Every full page. Renders the head and the shell, whose tabs a page before signing in and choosing a Language (`SignedOut`) leaves out. |
-| `PageHeader(ja, title, today)` | The top of every page; `today` is the app's clock's time, which the eyebrow shows as the date. Children, if any, are a `<p class="lede">` under the title. |
+| `PageHeader(ja, title, today)` | The top of every page; `today` is the app's clock's time, which the dateline shows as the date. Children, if any, are a `<p class="lede">` under the title. |
 | `PageHeaderUnseen(ja, title, today)` | A `PageHeader` whose title only a screen reader reads, for a page whose first content says what it is: Today, led by its next time. |
 | `PageHeaderBeside(ja, title, beside, today)` | A `PageHeader` whose title has `beside` after it, in the body face and smaller, what the page is of ("Cycle · Thu, Nov 5 – Sat, Nov 14"); where it doesn't fit it goes under the title, without its dot. |
 | `SideColumn(side)` | A page with a decision beside a long list (a Plan Proposal beside its days): the children are the main column, and `side` comes first on a phone; from 1200px `side` is a column of its own on the right, sticky, so its actions stay in view while the main column scrolls, and the page widens to hold both. |
@@ -346,7 +350,7 @@ still posts; the Recipe form (`ingredient-grid`, `ingredient-heads`, `ingredient
 Cycle links compact on a page and stacks them into full-width touch targets on
 a phone. Today adds four, its own: the `no-plan` heading, what is missing
 while the User has no Plan, large over its next step; the `hero`, the next time monumental in
-orange (`hero-time`, the one display use, an "@" before it as tall as it, so it doesn't
+orange (`hero-time`, the one display use, an "@" before it at 0.7 of its size, so it doesn't
 read as the time now; the line shrinks to fit a column narrower than it, its "am" or "pm" small after it), with what it is and when in
 orange capitals (`hero-when`) under it, first in the markup so a screen reader
 says it first; then its title, details and actions; the `strip`, the day's 24 hours as a ruled bar holding a block per

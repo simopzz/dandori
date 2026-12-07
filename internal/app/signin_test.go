@@ -222,7 +222,7 @@ func TestSigningInPastAKeyTheAppCantRead(t *testing.T) {
 	s.SignsIn("ada@example.com")
 	s.ChoosesLanguage("English")
 	s.IsAt("/")
-	s.Sees("Monday, November 2")
+	s.Sees("Mon, Nov 2")
 }
 
 // A JWKS with no key the app can read is Supabase failing, not the User's session ending:

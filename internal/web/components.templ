@@ -14,8 +14,8 @@ import (
 // The shared components every page is built from. docs/design.md says when to use each;
 // app.css styles them.
 
-// PageHeader opens a page: an eyebrow with the page's Japanese name and `today`'s date,
-// then the `title`. Children, if any, are a lede below it.
+// PageHeader opens a page: the dateline, the page's Japanese name and `today`'s date,
+// which CSS places in the shell, then the `title`. Children, if any, are a lede below it.
 templ PageHeader(ja, title string, today time.Time) {
 	@PageHeaderBeside(ja, title, "", today) {
 		{ children... }
@@ -26,7 +26,7 @@ templ PageHeader(ja, title string, today time.Time) {
 // smaller: what the page is of, such as a Cycle's dates.
 templ PageHeaderBeside(ja, title, beside string, today time.Time) {
 	<header class="page-header">
-		<p class="eyebrow"><span lang="ja">{ ja }</span> · { Date(ctx, today) }</p>
+		@dateline(ja, today)
 		<h1>
 			{ title }
 			if beside != "" {
@@ -38,11 +38,17 @@ templ PageHeaderBeside(ja, title, beside string, today time.Time) {
 	</header>
 }
 
+// dateline is the page's Japanese name, `ja`, and `today`'s date: under the rail's
+// wordmark on desktop, in the top bar on a phone.
+templ dateline(ja string, today time.Time) {
+	<p class="dateline"><span lang="ja">{ ja }</span> · { ShortDate(ctx, today) }</p>
+}
+
 // PageHeaderUnseen is a PageHeader whose `title` only a screen reader reads: a page whose
 // first content says what it is, as Today's next time does.
 templ PageHeaderUnseen(ja, title string, today time.Time) {
 	<header class="page-header page-header-unseen">
-		<p class="eyebrow"><span lang="ja">{ ja }</span> · { Date(ctx, today) }</p>
+		@dateline(ja, today)
 		<h1 class="sr-only">{ title }</h1>
 	</header>
 }
