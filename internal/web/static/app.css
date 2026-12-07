@@ -952,9 +952,6 @@ legend.field-label { margin-bottom: var(--space-1); }
 .field-info-check > input[type="checkbox"] { grid-column: 1; grid-row: 2; justify-self: start; align-self: center; }
 .field-info-check > .field-error { grid-column: 1 / -1; grid-row: 3; }
 
-/* The Profile's, but here: .actions, on the same element, sets its margin after it. */
-.sign-out { margin-top: var(--space-2); }
-
 .actions { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-4); align-items: center; margin: var(--space-5) 0 0; }
 
 .actions-apart { justify-content: space-between; }
