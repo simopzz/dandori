@@ -246,7 +246,7 @@ elements themselves.
 | `Layout(title, tab)` | Every full page. Renders the head and the shell, whose tabs a page before signing in and choosing a Language (`SignedOut`) leaves out. |
 | `PageHeader(ja, title, today)` | The top of every page; `today` is the app's clock's time, which the eyebrow shows as the date. Children, if any, are a `<p class="lede">` under the title. |
 | `PageHeaderUnseen(ja, title, today)` | A `PageHeader` whose title only a screen reader reads, for a page whose first content says what it is: Today, led by its next time. |
-| `PageHeaderBeside(ja, title, beside, today)` | A `PageHeader` whose title has `beside` after it, in the body face and smaller, what the page is of ("Cycle · Thu, Nov 5 – Sat, Nov 14"); on a phone it wraps under the title. |
+| `PageHeaderBeside(ja, title, beside, today)` | A `PageHeader` whose title has `beside` after it, in the body face and smaller, what the page is of ("Cycle · Thu, Nov 5 – Sat, Nov 14"); where it doesn't fit it goes under the title, without its dot. |
 | `SideColumn(side)` | A page with a decision beside a long list (a Plan Proposal beside its days): the children are the main column, and `side` comes first on a phone; from 1200px `side` is a column of its own on the right, sticky, so its actions stay in view while the main column scrolls, and the page widens to hold both. |
 | `Section(title)` | A group of a page's content: its heading on a 2px ink rule, the content under it. |
 | `KeyedSection(title, key)` | A `Section` whose heading is led by a colour that keys all it holds: the Kitchen's Freezer, led by `FreezerKey()`, the freezer's Thaw Ice as a bar, decorative beside its name. |
@@ -259,14 +259,14 @@ elements themselves.
 | `Group(title, meta, open)` | A part of a `Section` that folds: a `<details>` whose summary is an `h3`, `title`, with `meta`, a component or nil, under it (a soft line, or a day's `Figures` and what it cooks) and a chevron at the end, over a 1px ink rule, weaker than a Section's and stronger than a row's hairline (a day of a Plan). Closed unless it holds what the User is at, such as a refused form. It holds `Rows`, never a deeper heading. |
 | `RowsHead(label)` | A small soft caption over a `Rows`, on a 1px ink line (a day's Slots, then its Prep Sessions). |
 | `Rows()` | A list of `Row`s, `EditRow`s or `FoldRow`s. |
-| `LineRows(class)` | A board's lines, laid out by `class` (the Kitchen's `stock-lines`, the Library's `recipe-lines`): a list of `LineRow`s. |
-| `LineRow()` | One line of a `LineRows`, the children a `row-link` that is the whole line, such as a `SheetRowLink`. |
+| `LineRows(class)` | A board's lines, laid out by `class` (the Kitchen's `stock-lines`, the Library's `recipe-lines`, the Grocery List's `grocery-lines`): a list of `LineRow`s. |
+| `LineRow()` | One line of a `LineRows`, the children laying out the whole line: a `row-link`, such as a `SheetRowLink`, or a Grocery List's `grocery-line`, a checkbox's label or plain text. |
 | `Row()` | A read-only line. Lay it out with spans of class `row-title` (the name, or a link), `row-figure` (a quantity), `row-meta` (a second line of details) and a `row-action` form. With an action, from 600px the title, the figure right after it and the action at the end share the first line, and the details are the line under them. A kind of line (a soft miss) leads with its `Icon`, and its `row-meta` lines up under the title. |
 | `Figures()` | A line of figures in equal columns, the children each a cell, lined up down a `Section` under a `Figures` of their heads (class `figures figures-head` on the head line): a day's four values against the Targets, without a table, so a day's row can fold as a `Group`. A head names its value and unit over its Target ("Protein, g" over "≥ 130"); a cell holds `Amount`, its name `sr-only`. |
 | `RowTitle(name, tagged, tag, changed)` | A `Row`'s `row-title`: the name, and when `tagged`, `tag` after it as a plain `Tag` (a `New` Ingredient, a "new Recipe"), then `Changed` when a Plan Proposal `changed` it. |
 | `SlotRow(kind, slotTime, portionName, changed, size, figures, sources...)` | A Slot and the Portion filling it, as a `Row`: the Portion as its `RowTitle`, marked when `changed`; its `size` and `figures` (calories and protein through `Amount`) as the `row-figure`; the Slot's kind, its time, `slotTime`, where shown (Today), and `sources`, words for where the Portion comes from ("cooked", "from Thu, in the fridge", "already in the kitchen", "new Recipe", "start at 12:35 pm"), as its `row-meta`. Leave out what isn't shown with `""` or a nil `figures`. `SlotLine` is the same line, the summary of a `FoldRow` that opens to the Slot's Prep Session. |
 | `QuantityFigure(q, unit)` | A `Row`'s `row-figure` holding a quantity in its Ingredient's unit, after whatever title the row has (an Ingredient's name, a Stock Item's Movements link). |
-| `IngredientLine(ing, q, changed)` | An amount of an Ingredient laid out as a `Row`'s: its name as the `RowTitle`, with a `New` Tag when not yet saved and marked when a Plan Proposal `changed` it, then `q` as its `QuantityFigure`. Inside a `Row` that may add its own `row-meta` and actions: a Plan's freezer splits, a put-away line, a thaw, an arrived Grocery List line. |
+| `IngredientLine(ing, q, changed)` | An amount of an Ingredient laid out as a `Row`'s: its name as the `RowTitle`, with a `New` Tag when not yet saved and marked when a Plan Proposal `changed` it, then `q` as its `QuantityFigure`. Inside a `Row` that may add its own `row-meta` and actions: a Plan's freezer splits, a put-away line. |
 | `IngredientRows(ingredients)` | A list of a Recipe's or a Prep Session's Ingredients, each its name and quantity in its unit, an Ingredient not yet saved with a `New` Tag. |
 | `IngredientRowsWith(ingredients, meta)` | `IngredientRows` with what `meta` gives of an Ingredient, unless nil, as its row's `row-meta`: a planner's Recipe Draft's new Ingredients with their proposed values, through `Amount`. |
 | `Amount(a, atLeast, unit)` | Every nutritional value a page shows: the number, then `unit` unless it is `""`; a dash with `sr-only` "unknown" when it isn't known; "29+" when only a floor is known, which a screen reader says "at least 29". `AmountText` is the same as plain text, for a sentence. Never write "unknown" or "at least" for a value by hand. |
@@ -282,7 +282,7 @@ elements themselves.
 | `TimeField(label, name, value, err)` | A `Field` for a time of day (a Slot time, a Delivery window), typed in either 24- or 12-hour form and shown in the Language's (`web.TimeOfDay`); never a native `type="time"`, which follows the browser's locale. |
 | `DateField(label, hint, name, value, err)` | A `Field` for a day, shown in the Language's order (`domain.FormatDate`); never a native `type="date"`. `hint` follows the label: a day that may be left blank says `optional`, and isn't `required`. |
 | `CellField(label, err)` | A `Field` in a grid whose column heads name it; the label shows only on a phone. |
-| `Check(label, hint)` | A checkbox, the child, before its label (marking an Ingredient a Staple); the whole line is its target. |
+| `Check(label, hint)` | A checkbox, the child, before its label (marking an Ingredient a Staple); the whole line is its target. Every checkbox is a square in 2px ink, reversed with a white check when ticked. |
 | `Checks(legend, hint, name, choices, ticked, err)` | Ticking any of a fixed list of kinds (the kinds of Slot or of appliance a Recipe takes): one `Check` per `Choice`, in as many columns as the width allows, each with its icon when the `Choice` names one, as every kind does. `web.SlotKindChoices` and `web.ApplianceKindChoices` give the lists. |
 | `FieldError(err)` | An error outside a `Field`, e.g. for a whole list. |
 | `FieldRow()` | A few short `Field`s side by side, wrapping on a phone. Their controls line up even when one label wraps onto two lines. |
@@ -378,6 +378,18 @@ or up arrow icon when more than 25% off (the average when off at all). The
 title with WAITING FOR YOU and "Read the planner's note" in one row, the note
 clamped to two lines until read whole, which days it changes and its Recipe
 Drafts, then Approve, a white block on the ink, and Reject with a note.
+
+The Grocery List adds its own. Its header is the Cycle's: the Delivery's Stamp
+and line, Back to the Cycle on the same line. `grocery` holds its Sections,
+fourteen cells wide from 900px. Its `grocery-lines` are board lines in fixed
+columns, each a `grocery-line`: the name at 600, then the quantity at 700 in
+tabular numerals, end-aligned and as wide as it is, both the checkbox and it on the
+first line of a name that wraps. While the Delivery is tentative a
+`grocery-line-tick` leads with a checkbox kept only in the page, the
+whole line its label, and a ticked line reads as done, soft ink at 400 with its
+name struck through. Once it is ordered the checkboxes and the hint go; once it
+arrives the Section is "In the Delivery". A Staple's line has where it is usually kept, in soft
+ink, in the quantity's place.
 
 The Profile adds its own. Each kind of Slot's time field is a `field-label-keyed`, its
 label led by its `SlotKey` 1rem tall, two by two on a phone; `sign-out` sets Sign out on a

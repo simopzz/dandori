@@ -62,7 +62,9 @@ func (v cycleView) upcoming() bool { return v.Cycle != nil && !v.Cycle.Delivery.
 
 // droppable reports whether the Cycle of `v` can be dropped: only an upcoming one whose
 // Delivery is tentative can.
-func (v cycleView) droppable() bool { return v.upcoming() && v.Cycle.Delivery.State == domain.Tentative }
+func (v cycleView) droppable() bool {
+	return v.upcoming() && v.Cycle.Delivery.State == domain.Tentative
+}
 
 // cycleLinks are the User's current and upcoming Cycles, which the Cycle page links while
 // they have both, with how planning the upcoming one stands.
@@ -305,13 +307,19 @@ func kitchenCheckURL(cycleID int64) templ.SafeURL {
 	return templ.SafeURL(fmt.Sprintf("/plan/cycles/%d/check", cycleID))
 }
 
-// kitchenCheckPage is the Kitchen Check before planning `c`: why planning is refused, if
-// it is, what the kitchen holds today with a Count for each, and one button that confirms
-// it and starts planning.
+// kitchenCheckPage is the Kitchen Check before planning `c`, the Cycle's dates beside its
+// title and a link back to the Cycle under what the check is for: why planning is
+// refused, if it is, what the kitchen holds today with a Count for each, and one button
+// that confirms it and starts planning.
 templ kitchenCheckPage(now time.Time, c domain.Cycle, contents kitchen.Contents, refusal error) {
 	@web.Layout(web.T(ctx, msgCheckTitle), web.PlanTab) {
-		@web.PageHeader("献立", web.T(ctx, msgKitchenCheck), now) {
-			<p class="lede">{ web.Tf(ctx, msgCheckHint, web.Date(ctx, c.Delivery.On)) }</p>
+		@web.PageHeaderBeside("献立", web.T(ctx, msgKitchenCheck), dates(ctx, c), now) {
+			<div class="cycle-head">
+				<p class="lede">{ web.Tf(ctx, msgCheckHint, web.Date(ctx, c.Delivery.On)) }</p>
+				@web.TextLink(templ.Attributes{"href": string(cycleURL(c.ID))}) {
+					{ web.T(ctx, msgBackToTheCycle) }
+				}
+			</div>
 		}
 		if errors.Is(refusal, ErrBusy) {
 			@web.Alert() {
@@ -421,13 +429,13 @@ type filledSlot struct {
 // changed or not by the Plan Proposal, and whether it changes anything of the day.
 type filledDay struct {
 	on                  time.Time
-	filledSlots              []filledSlot
+	filledSlots         []filledSlot
 	prepSessions        []domain.PrepSession
 	changedPrepSessions []bool
 	changed             bool
 	// freezerSplits are the Plan's freezer splits, on its Delivery's day only, with the
 	// indexes of those a Plan Proposal changes, and whether it changes them at all.
-	freezerSplits                     []domain.FreezerSplit
+	freezerSplits              []domain.FreezerSplit
 	changedFreezerSplitIndexes []int
 	changesFreezerSplits       bool
 }
@@ -510,11 +518,11 @@ templ refusalAlert(err error, upcoming *domain.Cycle) {
 }
 
 // dropPage is the step asking before dropping `c` as a page of its own, for a browser
-// without htmx.
+// without htmx, the Cycle's dates beside its title; Back goes back to the Cycle.
 templ dropPage(now time.Time, c domain.Cycle) {
 	@web.Layout(web.T(ctx, msgCycleTitle), web.PlanTab) {
-		@web.PageHeader("献立", web.T(ctx, msgDropCycle), now)
-		@dropStep(c, "/plan")
+		@web.PageHeaderBeside("献立", web.T(ctx, msgDropCycle), dates(ctx, c), now)
+		@dropStep(c, cycleURL(c.ID))
 	}
 }
 

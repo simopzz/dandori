@@ -212,6 +212,24 @@ textarea:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
 /* A refused field: a red box a step heavier than the rest, without moving its text. */
 [aria-invalid="true"] { border-color: var(--color-void); box-shadow: inset 0 0 0 1px var(--color-void); }
 
+/* A checkbox: a square in a field's 2px ink, reversed with a white check when ticked, soft
+   ink while disabled. Forced colours keep the browser's own. */
+@media (forced-colors: none) {
+  input[type="checkbox"] { appearance: none; display: inline-grid; flex: none; width: 1.25rem; height: 1.25rem; min-height: 0; margin: 0; padding: 0; cursor: inherit; }
+
+  input[type="checkbox"]:checked { background: var(--color-fill); }
+
+  input[type="checkbox"]:checked::before {
+    content: "";
+    background: var(--color-on-fill);
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8l4 4 6-8' fill='none' stroke='black' stroke-width='2'/%3E%3C/svg%3E") center / 100% no-repeat;
+  }
+
+  input[type="checkbox"]:disabled { border-color: var(--color-text-soft); }
+
+  input[type="checkbox"]:disabled:checked { background: var(--color-text-soft); }
+}
+
 button { font: inherit; color: inherit; }
 
 form { margin: 0; }
@@ -468,8 +486,13 @@ code { font-family: var(--font-mono); font-size: var(--text-sm); }
 }
 
 /* What a page is of, beside its title: smaller, on the title's baseline or under it on a
-   narrow screen. */
-.title-beside { display: inline-block; font: 400 var(--text-base)/1.4 var(--font-body); letter-spacing: normal; color: var(--color-text-soft); white-space: nowrap; }
+   narrow screen. Its dot hangs in the gap before it, so under the title the dot falls
+   outside the h1, which clips it. */
+h1:has(> .title-beside) { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-5); overflow-x: clip; }
+
+.title-dot { position: absolute; right: 100%; width: var(--space-5); text-align: center; }
+
+.title-beside { position: relative; font: 400 var(--text-base)/1.4 var(--font-body); letter-spacing: normal; color: var(--color-text-soft); white-space: nowrap; }
 
 /* language switch: the pages before signing in, each Language named in itself */
 
@@ -1423,7 +1446,7 @@ html:has(dialog:modal) { overflow: hidden; }
 
 /* Its decision closes the dialog, at the far end; as a page of its own it starts the
    line, as a form's actions do. The double rule stays clear of what is around it. */
-.remove-step-actions { margin-top: var(--space-4); padding: calc(2 * var(--rule)); }
+.remove-step-actions { column-gap: var(--space-5); margin-top: var(--space-4); padding: calc(2 * var(--rule)); padding-inline-start: 0; }
 
 .sheet .remove-step-actions { justify-content: flex-end; }
 
@@ -2422,3 +2445,47 @@ html:has(dialog:modal) { overflow: hidden; }
 
   .ingredient-line > .stock-line-when { grid-column: 3; grid-row: 1; }
 }
+
+/* The Grocery List: fourteen cells wide from 900px, as a list to shop from is narrow, its
+   lines board lines of fixed columns: a checkbox while the Delivery is tentative, the
+   name at 600, then the quantity at 700, end-aligned, as wide as it is so the name has
+   the rest; a Staple has where it is usually kept in its place. A name that wraps keeps
+   both on its first line. A ticked line is done: soft ink at 400, its name struck through. */
+@media (min-width: 900px) {
+  .grocery { max-width: calc(14 * var(--grid)); }
+}
+
+.grocery-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-4);
+  align-items: baseline;
+  min-height: var(--tap);
+  padding: var(--space-3) 0;
+}
+
+.grocery-line > .stock-line-name { grid-column: 1; }
+
+.grocery-line > :is(.stock-line-quantity, .stock-line-where) { grid-column: 2; }
+
+.grocery-line-tick { grid-template-columns: 1.25rem minmax(0, 1fr) auto; cursor: pointer; }
+
+/* Centred on the name's first line, 1.5rem tall. */
+.grocery-line-tick > input { grid-column: 1; align-self: start; width: 1.25rem; height: 1.25rem; min-height: 0; margin: 0.125rem 0 0; }
+
+.grocery-line-tick > .stock-line-name { grid-column: 2; }
+
+.grocery-line-tick > .stock-line-quantity { grid-column: 3; }
+
+.grocery-line-tick:has(> input:checked) > :is(.stock-line-name, .stock-line-quantity) { color: var(--color-text-soft); font-weight: 400; }
+
+.grocery-line-tick:has(> input:checked) > .stock-line-name { text-decoration: line-through; text-decoration-thickness: 1.5px; }
+
+@media (hover: hover) {
+  .grocery-line-tick:hover > .stock-line-name { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 0.2em; }
+
+  .grocery-line-tick:hover:has(> input:checked) > .stock-line-name { text-decoration: line-through; }
+}
+
+/* Marking the Delivery ordered, or undoing it, stays by the hint that says what it does. */
+.grocery form > .actions { margin-top: 0; }

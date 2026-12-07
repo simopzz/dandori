@@ -31,7 +31,7 @@ templ PageHeaderBeside(ja, title, beside string, today time.Time) {
 			{ title }
 			if beside != "" {
 				{ " " }
-				<span class="title-beside">{ "· " + beside }</span>
+				<span class="title-beside"><span class="title-dot">· </span>{ beside }</span>
 			}
 		</h1>
 		{ children... }
@@ -176,15 +176,16 @@ templ Rows() {
 }
 
 // LineRows is a list of LineRows, a board's lines, laid out as `class` says: the
-// Kitchen's stock-lines, the Library's recipe-lines.
+// Kitchen's stock-lines, the Library's recipe-lines, the Grocery List's grocery-lines.
 templ LineRows(class string) {
 	<ul class={ "rows", class }>
 		{ children... }
 	</ul>
 }
 
-// LineRow is one line of a LineRows, the children a row-link that is the whole line, such
-// as a SheetRowLink.
+// LineRow is one line of a LineRows, the children laying out the whole line: a row-link,
+// such as a SheetRowLink, or a Grocery List's grocery-line, a checkbox's label or
+// plain text.
 templ LineRow() {
 	<li class="row">
 		{ children... }
@@ -820,7 +821,7 @@ templ RemoveStep(question, removeLabel string, action, back templ.SafeURL, attrs
 		{ children... }
 		<div class="actions remove-step-actions">
 			if back != "" {
-				@TextLink(templ.Attributes{"href": back}) {
+				@TextLink(templ.Attributes{"href": string(back)}) {
 					{ T(ctx, msgBack) }
 				}
 			} else {
