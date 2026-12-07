@@ -17,8 +17,8 @@ func TestTypeHasAFloorAndNoTrackingOnWords(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	small := regexp.MustCompile(`\.eyebrow|\.stamp|\.tag`)
-	tracked := regexp.MustCompile(`^(h1|h2|\.section-heading|\.eyebrow|\.stamp|\.tag|\.hero-time|\.hero-when)$`)
+	small := regexp.MustCompile(`\.eyebrow|\.stamp`)
+	tracked := regexp.MustCompile(`^(h1|h2|\.section-heading|\.eyebrow|\.stamp|\.hero-time|\.hero-when)$`)
 	size := regexp.MustCompile(`(\d*\.?\d+)(rem|em|px)\b`)
 	token := regexp.MustCompile(`var\((--[\w-]+)\)`)
 	rules := cssRules(string(css))

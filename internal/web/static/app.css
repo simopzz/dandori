@@ -268,11 +268,9 @@ code { font-family: var(--font-mono); font-size: var(--text-sm); }
 .row-static > .icon, a.btn-text > .icon { translate: 0 calc(var(--icon) / 2 - 0.5ex); }
 
 /* stamps: a state printed in capitals in a square, its word the state. Dashed for what
-   is not yet sure; reversed in ink for what succeeded; red for VOID alone. A Tag is
-   printed the same way until its page moves to Stamp. */
+   is not yet sure; reversed in ink for what succeeded; red for VOID alone. */
 
-.stamp,
-.tag {
+.stamp {
   display: inline-block;
   padding: 0.125rem 0.375rem;
   border: var(--rule) solid var(--color-text);
@@ -286,21 +284,16 @@ code { font-family: var(--font-mono); font-size: var(--text-sm); }
 }
 
 /* Words for a screen reader alone keep their case: capitals may be spelled out. */
-:is(.stamp, .tag) .sr-only { text-transform: none; }
+.stamp .sr-only { text-transform: none; }
 
 .stamp-assumed,
 .stamp-tentative { border-style: dashed; border-color: var(--color-text-soft); color: var(--color-text-soft); }
 
 .stamp-sent-back { border-style: double; border-width: 4px; padding-block: 0; }
 
-.stamp-succeeded,
-.tag-done { background: var(--color-fill); border-color: var(--color-fill); color: var(--color-on-fill); }
+.stamp-succeeded { background: var(--color-fill); border-color: var(--color-fill); color: var(--color-on-fill); }
 
-.stamp-void,
-.tag-accent { background: var(--color-void); border-color: var(--color-void); color: var(--color-on-fill); }
-
-/* An icon in a tag, such as worth weighing's ▼ or ▲, at half size. */
-.tag .icon { width: 0.625rem; height: 0.625rem; margin-left: 2px; vertical-align: 0; }
+.stamp-void { background: var(--color-void); border-color: var(--color-void); color: var(--color-on-fill); }
 
 /* The seal: a square of red before an urgent row's title, its text saying why. */
 .seal { display: inline-block; width: 0.75rem; height: 0.75rem; flex: none; align-self: center; background: var(--color-void); }
@@ -408,6 +401,12 @@ code { font-family: var(--font-mono); font-size: var(--text-sm); }
   max-width: calc(var(--measure) + 2 * var(--space-4));
   margin: 0 auto;
   padding: var(--space-5) var(--space-4) calc(var(--tabs-height) + var(--space-7) + env(safe-area-inset-bottom));
+}
+
+/* On a phone a page with a floating add button ends far enough below it for its last row
+   to scroll clear of the button. */
+@media (max-width: 899.98px) {
+  body:has(.fab-group) .page { padding-bottom: calc(var(--tabs-height) + var(--fab-size) + var(--space-4) + var(--space-6) + env(safe-area-inset-bottom)); }
 }
 
 /* On a phone the eyebrow joins the top bar, right of the wordmark. */
@@ -576,7 +575,7 @@ legend.section-heading + * { clear: both; }
 .section-heading + .recipe-ingredients,
 .section-heading + table { margin-top: 0; }
 
-.hint { color: var(--color-text-soft); font-size: 0.9375rem; }
+.hint { color: var(--color-text-soft); font-size: var(--text-sm); }
 
 .empty { color: var(--color-text-soft); margin: var(--space-4) 0; }
 
@@ -1393,6 +1392,7 @@ body:has(.htmx-request) .busy-bar::before { animation: busy-march 0.6s linear in
   max-height: 90dvh;
   overflow-y: auto;
   overscroll-behavior: contain;
+  scrollbar-color: var(--color-text) var(--color-surface);
   border: 0;
   border-top: var(--rule) solid var(--color-rule);
   background: var(--color-surface);
@@ -1499,7 +1499,7 @@ html:has(dialog:modal) { overflow: hidden; }
 /* Hidden inputs alone leave it nothing to show, nor a row gap to open. */
 .ingredient-details:not(:has(> :not(input[type="hidden"]))) { display: none; }
 
-.ingredient-details .stamp, .ingredient-details .tag { justify-self: start; }
+.ingredient-details .stamp { justify-self: start; }
 
 /* A Recipe Draft's new Ingredient, folded to an EditRow: its own list, one row long. */
 .ingredient-grid > .rows { margin: 0; }
@@ -1588,9 +1588,12 @@ html:has(dialog:modal) { overflow: hidden; }
   .page-header-unseen { min-height: var(--grid); }
 }
 
-/* The next time, monumental in orange after an "@", the one display use, under what it is
-   and when in orange capitals; then what it is, its details and its actions. */
-.hero { margin: 0 0 var(--grid); container-type: inline-size; }
+/* The next time, monumental in orange after an "@", the one display use, with what it is
+   and when in orange capitals under it; then what it is, its details and its actions.
+   The words come first in the markup, so a screen reader says "Now · lunch @ 1:00 pm". */
+.hero { display: flex; flex-direction: column; align-items: flex-start; margin: 0 0 var(--grid); container-type: inline-size; }
+
+.hero > .hero-time { order: -1; align-self: stretch; }
 
 .hero-time {
   margin: 0;
@@ -1610,7 +1613,7 @@ html:has(dialog:modal) { overflow: hidden; }
 .hero-suffix { font-size: var(--text-2xl); letter-spacing: normal; margin-left: calc(-0.05 * var(--text-display)); }
 
 .hero-when {
-  margin: 0 0 var(--space-3);
+  margin: 0;
   font-size: var(--text-base);
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -1618,12 +1621,12 @@ html:has(dialog:modal) { overflow: hidden; }
   color: var(--color-next-text);
 }
 
-.hero-title { margin: var(--space-4) 0 0; font: 800 var(--text-xl)/1.15 var(--font-body); text-wrap: balance; }
+.hero-title { margin: var(--space-5) 0 0; font: 800 var(--text-xl)/1.15 var(--font-body); text-wrap: balance; }
 
 .hero-details { margin: var(--space-1) 0 0; color: var(--color-text-soft); }
 
 @media (min-width: 900px) {
-  .hero-title { font-size: var(--text-3xl); line-height: 1.05; }
+  .hero-title { margin-top: var(--space-6); font-size: var(--text-3xl); line-height: 1.05; }
 
   .hero-when { font-size: var(--text-lg); }
 }
@@ -1824,6 +1827,8 @@ html:has(dialog:modal) { overflow: hidden; }
 
 .grid-today.grid-day { background: var(--color-fill); color: var(--color-on-fill); }
 
+.grid-today.grid-day > .grid-mark { color: var(--color-on-fill); }
+
 .grid-today { border-inline: var(--rule) solid var(--color-rule); }
 
 .grid-soft { color: var(--color-text-soft); }
@@ -1855,7 +1860,7 @@ html:has(dialog:modal) { overflow: hidden; }
 
 :is(.hatch-repeat, .hatch-miss) :is(.grid-name, .grid-mark, .grid-value) { background: var(--color-surface); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 
-.grid-mark { display: flex; align-items: center; gap: var(--space-1); width: fit-content; margin-top: var(--space-1); color: var(--color-text-soft); }
+.grid-mark { display: flex; align-items: center; gap: var(--space-1); width: fit-content; max-width: 100%; hyphens: auto; overflow-wrap: anywhere; margin-top: var(--space-1); color: var(--color-text-soft); }
 
 .grid-mark::before { content: ""; width: 0.625rem; height: 0.625rem; flex: none; background: var(--slot-colour); }
 
