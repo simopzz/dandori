@@ -31,7 +31,7 @@ templ PageHeaderBeside(ja, title, beside string, today time.Time) {
 			{ title }
 			if beside != "" {
 				{ " " }
-				<span class="title-beside">{ "· " + beside }</span>
+				<span class="title-beside"><span class="title-dot">· </span>{ beside }</span>
 			}
 		</h1>
 		{ children... }

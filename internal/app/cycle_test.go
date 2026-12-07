@@ -24,8 +24,9 @@ func plannerOf(t *testing.T, email string, opts ...apptest.Option) *apptest.Scen
 	return s
 }
 
-// Opening a Cycle lands on the Cycle page, which shows it upcoming with its Delivery
-// tentative, ending ten days after the Delivery's date when no end date is typed.
+// Opening a Cycle lands on its Kitchen Check, which links back to the Cycle; the Cycle
+// page shows it upcoming with its Delivery tentative, ending ten days after the
+// Delivery's date when no end date is typed.
 func TestOpeningACycleShowsItUpcoming(t *testing.T) {
 	s := plannerOf(t, "ada@example.com")
 	s.Open("/plan")
@@ -33,6 +34,8 @@ func TestOpeningACycleShowsItUpcoming(t *testing.T) {
 	s.OpensCycle(thursday)
 	s.SeesNotice("Cycle opened.")
 	s.Sees("Kitchen Check")
+	s.Follows("Back to the Cycle")
+	s.IsAt("/plan/cycles/1")
 	s.Open("/plan")
 	s.Sees("Cycle · Thu, Nov 5 – Sun, Nov 15")
 	s.Sees("Tentative Delivery Thu, Nov 5, 6:00 pm to 8:00 pm")

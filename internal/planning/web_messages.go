@@ -237,8 +237,8 @@ var (
 	}
 	msgUndoOrdered     = web.Message{En: "Undo ordered", It: "Annulla ordinata"}
 	msgUndoOrderedHint = web.Message{
-		En: "Until the Delivery arrives: the list follows the Plan again.",
-		It: "Fino all'arrivo della Consegna: la lista torna a seguire il Piano.",
+		En: "You can undo this until the Delivery arrives. The list then follows the Plan again.",
+		It: "Puoi annullare fino all'arrivo della Consegna. La lista torna allora a seguire il Piano.",
 	}
 	msgMarkedOrdered  = web.Message{En: "Delivery marked ordered.", It: "Consegna segnata come ordinata."}
 	msgTentativeAgain = web.Message{En: "Delivery tentative again.", It: "Consegna di nuovo provvisoria."}

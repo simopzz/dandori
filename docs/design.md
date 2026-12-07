@@ -246,7 +246,7 @@ elements themselves.
 | `Layout(title, tab)` | Every full page. Renders the head and the shell, whose tabs a page before signing in and choosing a Language (`SignedOut`) leaves out. |
 | `PageHeader(ja, title, today)` | The top of every page; `today` is the app's clock's time, which the eyebrow shows as the date. Children, if any, are a `<p class="lede">` under the title. |
 | `PageHeaderUnseen(ja, title, today)` | A `PageHeader` whose title only a screen reader reads, for a page whose first content says what it is: Today, led by its next time. |
-| `PageHeaderBeside(ja, title, beside, today)` | A `PageHeader` whose title has `beside` after it, in the body face and smaller, what the page is of ("Cycle · Thu, Nov 5 – Sat, Nov 14"); on a phone it wraps under the title. |
+| `PageHeaderBeside(ja, title, beside, today)` | A `PageHeader` whose title has `beside` after it, in the body face and smaller, what the page is of ("Cycle · Thu, Nov 5 – Sat, Nov 14"); where it doesn't fit it goes under the title, without its dot. |
 | `SideColumn(side)` | A page with a decision beside a long list (a Plan Proposal beside its days): the children are the main column, and `side` comes first on a phone; from 1200px `side` is a column of its own on the right, sticky, so its actions stay in view while the main column scrolls, and the page widens to hold both. |
 | `Section(title)` | A group of a page's content: its heading on a 2px ink rule, the content under it. |
 | `KeyedSection(title, key)` | A `Section` whose heading is led by a colour that keys all it holds: the Kitchen's Freezer, led by `FreezerKey()`, the freezer's Thaw Ice as a bar, decorative beside its name. |
@@ -282,7 +282,7 @@ elements themselves.
 | `TimeField(label, name, value, err)` | A `Field` for a time of day (a Slot time, a Delivery window), typed in either 24- or 12-hour form and shown in the Language's (`web.TimeOfDay`); never a native `type="time"`, which follows the browser's locale. |
 | `DateField(label, hint, name, value, err)` | A `Field` for a day, shown in the Language's order (`domain.FormatDate`); never a native `type="date"`. `hint` follows the label: a day that may be left blank says `optional`, and isn't `required`. |
 | `CellField(label, err)` | A `Field` in a grid whose column heads name it; the label shows only on a phone. |
-| `Check(label, hint)` | A checkbox, the child, before its label (marking an Ingredient a Staple); the whole line is its target. |
+| `Check(label, hint)` | A checkbox, the child, before its label (marking an Ingredient a Staple); the whole line is its target. Every checkbox is a square in 2px ink, reversed with a white check when ticked. |
 | `Checks(legend, hint, name, choices, ticked, err)` | Ticking any of a fixed list of kinds (the kinds of Slot or of appliance a Recipe takes): one `Check` per `Choice`, in as many columns as the width allows, each with its icon when the `Choice` names one, as every kind does. `web.SlotKindChoices` and `web.ApplianceKindChoices` give the lists. |
 | `FieldError(err)` | An error outside a `Field`, e.g. for a whole list. |
 | `FieldRow()` | A few short `Field`s side by side, wrapping on a phone. Their controls line up even when one label wraps onto two lines. |
@@ -383,7 +383,8 @@ The Grocery List adds its own. Its header is the Cycle's: the Delivery's Stamp
 and line, Back to the Cycle on the same line. `grocery` holds its Sections,
 fourteen cells wide from 900px. Its `grocery-lines` are board lines in fixed
 columns, each a `grocery-line`: the name at 600, then the quantity at 700 in
-tabular numerals, end-aligned in 7rem. While the Delivery is tentative a
+tabular numerals, end-aligned and as wide as it is, both the checkbox and it on the
+first line of a name that wraps. While the Delivery is tentative a
 `grocery-line-tick` leads with a checkbox kept only in the page, the
 whole line its label, and a ticked line reads as done, soft ink at 400 with its
 name struck through. Once it is ordered the checkboxes and the hint go; once it

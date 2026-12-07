@@ -308,12 +308,18 @@ func kitchenCheckURL(cycleID int64) templ.SafeURL {
 }
 
 // kitchenCheckPage is the Kitchen Check before planning `c`, the Cycle's dates beside its
-// title: why planning is refused, if it is, what the kitchen holds today with a Count for
-// each, and one button that confirms it and starts planning.
+// title and a link back to the Cycle under what the check is for: why planning is
+// refused, if it is, what the kitchen holds today with a Count for each, and one button
+// that confirms it and starts planning.
 templ kitchenCheckPage(now time.Time, c domain.Cycle, contents kitchen.Contents, refusal error) {
 	@web.Layout(web.T(ctx, msgCheckTitle), web.PlanTab) {
 		@web.PageHeaderBeside("献立", web.T(ctx, msgKitchenCheck), dates(ctx, c), now) {
-			<p class="lede">{ web.Tf(ctx, msgCheckHint, web.Date(ctx, c.Delivery.On)) }</p>
+			<div class="cycle-head">
+				<p class="lede">{ web.Tf(ctx, msgCheckHint, web.Date(ctx, c.Delivery.On)) }</p>
+				@web.TextLink(templ.Attributes{"href": string(cycleURL(c.ID))}) {
+					{ web.T(ctx, msgBackToTheCycle) }
+				}
+			</div>
 		}
 		if errors.Is(refusal, ErrBusy) {
 			@web.Alert() {
