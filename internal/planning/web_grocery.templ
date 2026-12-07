@@ -63,7 +63,7 @@ templ groceryPage(now time.Time, c domain.Cycle, list *domain.GroceryList, refus
 							{ web.T(ctx, noLines(arrived)) }
 						}
 					} else {
-						@web.LineRows("grocery-lines") {
+						@web.LineRows() {
 							for _, line := range list.Lines {
 								@web.LineRow() {
 									@groceryLine(line, tentative)
@@ -74,12 +74,12 @@ templ groceryPage(now time.Time, c domain.Cycle, list *domain.GroceryList, refus
 				}
 				if len(list.Staples) > 0 {
 					@web.Section(web.T(ctx, msgCheckYouHave)) {
-						@web.LineRows("grocery-lines") {
+						@web.LineRows() {
 							for _, ing := range list.Staples {
 								@web.LineRow() {
-									<div class="grocery-line">
-										<span class="stock-line-name">{ ing.Name }</span>
-										<span class="stock-line-where">{ " " + web.T(ctx, ingredients.StorageLocationNames[ing.UsualLocation]) }</span>
+									<div class="line grocery-line">
+										<span class="line-name">{ ing.Name }</span>
+										<span class="line-where">{ " " + web.T(ctx, ingredients.StorageLocationNames[ing.UsualLocation]) }</span>
 									</div>
 								}
 							}
@@ -117,12 +117,12 @@ func noLines(arrived bool) web.Message {
 // its label, a ticked line read as done.
 templ groceryLine(line domain.GroceryLine, tickable bool) {
 	if tickable {
-		<label class="grocery-line grocery-line-tick">
+		<label class="line grocery-line grocery-line-tick">
 			<input type="checkbox" autocomplete="off"/>
 			@groceryLineText(line)
 		</label>
 	} else {
-		<div class="grocery-line">
+		<div class="line grocery-line">
 			@groceryLineText(line)
 		</div>
 	}
@@ -130,8 +130,8 @@ templ groceryLine(line domain.GroceryLine, tickable bool) {
 
 // groceryLineText is `line`'s Ingredient's name and its quantity in its unit.
 templ groceryLineText(line domain.GroceryLine) {
-	<span class="stock-line-name">{ line.Ingredient.Name }</span>
-	<span class="stock-line-quantity">{ " " + web.Quantity(ctx, line.Quantity, line.Ingredient.Unit) }</span>
+	<span class="line-name">{ line.Ingredient.Name }</span>
+	<span class="line-quantity">{ " " + web.Quantity(ctx, line.Quantity, line.Ingredient.Unit) }</span>
 }
 
 // orderForm marks `c`'s Delivery ordered while it is tentative, and undoes that once it

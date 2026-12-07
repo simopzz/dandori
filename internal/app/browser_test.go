@@ -255,11 +255,11 @@ func TestBrowserSuggestsAndSearchesInTheSideSheet(t *testing.T) {
 	fills("egg")
 	pressesAdd()
 	b.SeesNotice(t, "Added egg.")
-	title, err := sheet.Locator(".ingredient-line .stock-line-name").BoundingBox()
+	title, err := sheet.Locator(".ingredient-line .line-name").BoundingBox()
 	if err != nil {
 		t.Fatalf("find the line's name: %v", err)
 	}
-	where, err := sheet.Locator(".ingredient-line .stock-line-when").BoundingBox()
+	where, err := sheet.Locator(".ingredient-line .line-details").BoundingBox()
 	if err != nil {
 		t.Fatalf("find where the line says it is kept: %v", err)
 	}

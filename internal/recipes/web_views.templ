@@ -24,7 +24,7 @@ templ library(now time.Time, drafts []PastedRecipeDraft, recipes []domain.Recipe
 		@web.PageHeader("レシピ", web.T(ctx, msgRecipes), now)
 		if len(drafts) > 0 {
 			@web.Section(web.T(ctx, msgRecipeDraftsToCheck)) {
-				@web.LineRows("recipe-lines") {
+				@web.LineRows() {
 					for _, d := range drafts {
 						@web.LineRow() {
 							<a class="row-link recipe-line" href={ templ.SafeURL(recipeDraftURL(d.ID)) }>
@@ -90,7 +90,7 @@ templ recipeList(recipes []domain.Recipe, q string) {
 			}
 		}
 	} else {
-		@web.LineRows("recipe-lines") {
+		@web.LineRows() {
 			<li class="recipe-lines-head" aria-hidden="true">
 				<span>{ web.T(ctx, msgTotalShort) }</span>
 				<span>{ web.T(ctx, msgPerPortion) }</span>

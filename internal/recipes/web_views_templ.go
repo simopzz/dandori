@@ -194,7 +194,7 @@ func library(now time.Time, drafts []PastedRecipeDraft, recipes []domain.Recipe,
 						}
 						return nil
 					})
-					templ_7745c5c3_Err = web.LineRows("recipe-lines").Render(templ.WithChildren(ctx, templ_7745c5c3_Var4), templ_7745c5c3_Buffer)
+					templ_7745c5c3_Err = web.LineRows().Render(templ.WithChildren(ctx, templ_7745c5c3_Var4), templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -632,7 +632,7 @@ func recipeList(recipes []domain.Recipe, q string) templ.Component {
 				}
 				return nil
 			})
-			templ_7745c5c3_Err = web.LineRows("recipe-lines").Render(templ.WithChildren(ctx, templ_7745c5c3_Var25), templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = web.LineRows().Render(templ.WithChildren(ctx, templ_7745c5c3_Var25), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
