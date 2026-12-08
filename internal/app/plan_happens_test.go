@@ -97,8 +97,8 @@ func TestAPrepSessionAfterACountThatRacedTheBeat(t *testing.T) {
 	approvesFriday(t, s)
 	s.At("Fri 12:59")
 	s.Exec(t, `
-		INSERT INTO movement (user_id, happened_at, ingredient_id, storage_location, change, cause_kind, believed, stated)
-		SELECT user_id, '2026-11-06 13:00:30+01', ingredient_id, storage_location, -300, 'counted', 800, 500
+		INSERT INTO movement (user_id, happened_at, ingredient_id, storage_location, change, cause_kind, believed, stated, assumed)
+		SELECT user_id, '2026-11-06 13:00:30+01', ingredient_id, storage_location, -300, 'counted', 800, 500, false
 		FROM movement WHERE cause_kind = 'counted' AND stated = 800`)
 
 	s.At("Fri 13:05")

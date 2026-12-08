@@ -79,7 +79,18 @@ const (
 	// Thawed is the Cause of the evening's move, freezer to fridge, of frozen food the
 	// next day's Plan needs.
 	Thawed Cause = "thawed"
+	// NotEaten is the Cause of a Portion assumed eaten at a Slot held again, once a
+	// Deviation says it wasn't.
+	NotEaten Cause = "not_eaten"
+	// Undone is the Cause of the inverse of a Deviation's Movement, once it is removed.
+	Undone Cause = "undone"
 )
+
+// assumed says whether Dandori takes a Movement of cause `c` to have happened as planned,
+// unless a Deviation reports it.
+func (c Cause) assumed() bool {
+	return c == Delivered || c == UsedUp || c == Prepared || c == PortionEaten || c == Thawed
+}
 
 // moves says whether a Movement of cause `c` is a move: from StockKey to To.
 func (c Cause) moves() bool { return c == Moved || c == Thawed }
@@ -120,11 +131,16 @@ type Movement struct {
 	// Note is the User's, if any.
 	Note string
 	// PrepSessionID is the id of the Prep Session an assumed Movement comes from, 0 for
-	// none, and Slot the Slot it is assumed at, zero for none: its time may be
-	// later (WriteAt).
-	PrepSessionID int64
-	Slot          Slot
+	// none, and DeviationID that of the Deviation a reported one comes from, 0 for none.
+	// Slot is the Slot it is assumed at, or its Deviation's, zero for none: its time may
+	// be later (WriteAt).
+	PrepSessionID, DeviationID int64
+	Slot                       Slot
 }
+
+// Assumed is whether Dandori took `m` to have happened as planned: otherwise the User
+// reported it.
+func (m Movement) Assumed() bool { return m.Cause.assumed() && m.DeviationID == 0 }
 
 // LocationAfter is the Storage Location `m` left what it touched in: its To for a move.
 func (m Movement) LocationAfter() StorageLocation {
@@ -270,27 +286,40 @@ func (l KitchenLedger) PortionLocationsAt(at time.Time) map[int64]StorageLocatio
 	return where
 }
 
-// EatenPortionIDs are the ids of the Portions the Kitchen Ledger records eaten.
+// EatenPortionIDs are the ids of the Portions the Kitchen Ledger records eaten, but for
+// those a Deviation standing says weren't.
 func (l KitchenLedger) EatenPortionIDs() map[int64]bool {
-	eaten := map[int64]bool{}
+	times, eaten := map[int64]int{}, map[int64]bool{}
 	for _, m := range l.movements {
-		if m.Cause == PortionEaten {
-			for _, id := range m.PortionIDs {
-				eaten[id] = true
+		for _, id := range m.PortionIDs {
+			switch m.Cause {
+			case PortionEaten, Undone:
+				times[id]++
+			case NotEaten:
+				times[id]--
 			}
+		}
+	}
+	for id, n := range times {
+		if n > 0 {
+			eaten[id] = true
 		}
 	}
 	return eaten
 }
 
 // placePortions updates `where` with what `m` does to the Portions it lists: a move takes
-// them to To, a Count down or eating removes them, and anything else puts them in
-// StockKey's place.
+// to To those still held, a Count down or eating removes them, a Deviation's Movement
+// changing nothing leaves them be, and anything else puts them in StockKey's place.
 func (m Movement) placePortions(where map[int64]StorageLocation) {
 	for _, id := range m.PortionIDs {
+		_, held := where[id]
 		switch {
 		case m.Cause.moves():
-			where[id] = m.To
+			if held { // one a Deviation's removal took since was never there to move
+				where[id] = m.To
+			}
+		case m.DeviationID != 0 && m.Change == 0:
 		case m.Change < 0:
 			delete(where, id)
 		default:

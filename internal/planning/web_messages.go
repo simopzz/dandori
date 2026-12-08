@@ -356,7 +356,7 @@ var (
 	msgNotStored               = web.Message{En: "Not stored.", It: "Non salvata."}
 )
 
-// Logging a Deviation ahead.
+// Logging a Deviation.
 var (
 	msgMealOutKcal      = web.Message{En: "Meal Out · %s kcal", It: "Pasto Fuori · %s kcal"}
 	msgNothingPlanned   = web.Message{En: "Nothing planned", It: "Niente di pianificato"}
@@ -365,6 +365,7 @@ var (
 	msgOpenToLog        = web.Message{En: "Report a change", It: "Segnala una modifica"}
 	msgOpenDeviation    = web.Message{En: "Change what you reported", It: "Modifica ciò che hai segnalato"}
 	msgLogAheadHint     = web.Message{En: "The Plan prepares nothing for this Slot, so what it would have made for later Slots goes too.", It: "Il Piano non prepara nulla per questo Pasto, quindi salta anche ciò che avrebbe preparato per i Pasti dopo."}
+	msgLogAfterHint     = web.Message{En: "If Dandori took a Portion as eaten at this Slot, it goes back in the kitchen, without a Slot.", It: "Se Dandori ha dato per mangiata una Porzione a questo Pasto, torna in cucina, senza un Pasto."}
 	msgLogMealOut       = web.Message{En: "Log a Meal Out", It: "Registra un Pasto Fuori"}
 	msgSaveMealOut      = web.Message{En: "Save the Meal Out", It: "Salva il Pasto Fuori"}
 	msgSkipSlot         = web.Message{En: "Skip this Slot", It: "Salta questo Pasto"}
@@ -374,7 +375,8 @@ var (
 	msgSlotSkipped      = web.Message{En: "%s on %s skipped.", It: "Pasto saltato: %s di %s."}
 	msgDeviationRemoved = web.Message{En: "Reported change removed from %s on %s.", It: "Modifica segnalata tolta da %s di %s."}
 	msgBackToToday      = web.Message{En: "Back to Today", It: "Torna a Oggi"}
-	msgSlotPassed       = web.Message{En: "This Slot's time has passed: what you reported for it can no longer be logged, changed or removed.", It: "L'ora di questo Pasto è passata: non puoi più registrare, modificare o togliere ciò che hai segnalato."}
+	msgSlotTooOld       = web.Message{En: "This Slot is more than seven days old: what happened at it can no longer be changed.", It: "Questo Pasto è di più di sette giorni fa: ciò che è successo non si può più modificare."}
+	msgLoggedAhead      = web.Message{En: "You reported this before the Slot, so the Plan never happened there: you can change it, not remove it.", It: "L'hai segnalato prima del Pasto, quindi lì il Piano non è avvenuto: puoi modificarlo, non toglierlo."}
 	msgOutsideOpenCycle = web.Message{En: "This Slot is outside your open Cycles: open a Cycle that holds it first.", It: "Questo Pasto è fuori dai tuoi Cicli aperti: prima apri un Ciclo che lo comprenda."}
 )
 

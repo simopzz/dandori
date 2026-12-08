@@ -97,7 +97,8 @@ func loadMovements(ctx context.Context, q db.Querier, zone *time.Location, where
 	rows, err := q.Query(ctx, `
 		SELECT happened_at, coalesce(ingredient_id, 0), storage_location, coalesce(moved_to, ''), change,
 			cause_kind, coalesce(believed, 0), coalesce(stated, 0), coalesce(note, ''),
-			coalesce(cause_ref, 0), slot_on, coalesce(slot_kind, ''),
+			CASE WHEN assumed THEN coalesce(cause_ref, 0) ELSE 0 END, CASE WHEN assumed THEN 0 ELSE coalesce(cause_ref, 0) END,
+			slot_on, coalesce(slot_kind, ''),
 			ARRAY(SELECT portion_id FROM movement_portion WHERE movement_id = movement.id ORDER BY portion_id)
 		FROM movement WHERE `+where+` ORDER BY happened_at, id`, args...)
 	if err != nil {
@@ -111,7 +112,7 @@ func loadMovements(ctx context.Context, q db.Querier, zone *time.Location, where
 			stated                    float64
 			on                        *time.Time
 		)
-		err := row.Scan(&m.At, &m.StockKey.IngredientID, &location, &to, &change, &cause, &believed, &stated, &m.Note, &m.PrepSessionID, &on, &kind, &m.PortionIDs)
+		err := row.Scan(&m.At, &m.StockKey.IngredientID, &location, &to, &change, &cause, &believed, &stated, &m.Note, &m.PrepSessionID, &m.DeviationID, &on, &kind, &m.PortionIDs)
 		m.StockKey.Location, m.To = domain.StorageLocation(location), domain.StorageLocation(to)
 		m.Change, m.Cause = domain.QuantityOf(change), domain.Cause(cause)
 		m.Believed, m.Stated = domain.QuantityOf(believed), domain.QuantityOf(stated)
@@ -124,7 +125,7 @@ func loadMovements(ctx context.Context, q db.Querier, zone *time.Location, where
 
 // saveMovement appends `m` to the signed-in User's Kitchen Ledger, with the Portions it
 // touches. Only a Count keeps what was believed and stated, and a blank Storage Location
-// to or note, no Ingredient or Prep Session, or a zero Slot, is none.
+// to or note, no Ingredient, Prep Session or Deviation, or a zero Slot, is none.
 func saveMovement(ctx context.Context, q db.Querier, m domain.Movement) error {
 	var believed, stated *float64
 	if m.Cause.StatesHeld() {
@@ -139,11 +140,11 @@ func saveMovement(ctx context.Context, q db.Querier, m domain.Movement) error {
 	var id int64
 	err := q.QueryRow(ctx, `
 		INSERT INTO movement (happened_at, ingredient_id, storage_location, moved_to, change, cause_kind, believed, stated, note,
-			cause_ref, slot_on, slot_kind)
-		VALUES ($1, NULLIF($2::bigint, 0), $3, NULLIF($4, ''), $5, $6, $7, $8, NULLIF($9, ''), NULLIF($10::bigint, 0), $11, $12)
+			cause_ref, slot_on, slot_kind, assumed)
+		VALUES ($1, NULLIF($2::bigint, 0), $3, NULLIF($4, ''), $5, $6, $7, $8, NULLIF($9, ''), NULLIF($10::bigint, 0), $11, $12, $13)
 		RETURNING id`,
 		m.At, m.StockKey.IngredientID, string(m.StockKey.Location), string(m.To), m.Change.Number(), string(m.Cause),
-		believed, stated, m.Note, m.PrepSessionID, slotOn, slotKind).Scan(&id)
+		believed, stated, m.Note, max(m.PrepSessionID, m.DeviationID), slotOn, slotKind, m.Assumed()).Scan(&id)
 	if err != nil || len(m.PortionIDs) == 0 {
 		return err
 	}
@@ -271,7 +272,7 @@ func ReadHasMovements(ctx context.Context, q db.Querier, ingredientID int64) (bo
 // and up to `now`, in the order they happened, each with its Slot, its day in
 // `now`'s zone.
 func LoadAssumedMovements(ctx context.Context, q db.Querier, since, now time.Time) ([]domain.Movement, error) {
-	return loadAssumedMovements(ctx, q, now.Location(), `slot_on IS NOT NULL AND happened_at > $1 AND happened_at <= $2`, since, now)
+	return loadAssumedMovements(ctx, q, now.Location(), `assumed AND slot_on IS NOT NULL AND happened_at > $1 AND happened_at <= $2`, since, now)
 }
 
 // loadAssumedMovements is the signed-in User's Movements that `where` keeps, with `args`,

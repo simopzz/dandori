@@ -179,14 +179,15 @@ func TestHTMXLogsChangesAndRemovesADeviation(t *testing.T) {
 	s.Sees("Dinner cooked")
 }
 
-// Logging ahead is refused on a Slot whose time has passed and on one outside an open
-// Cycle, and a Deviation on a Slot passed since is shown, neither changed nor removed.
-func TestLoggingAheadIsRefusedOnAPastSlotAndOutsideAnOpenCycle(t *testing.T) {
+// Logging ahead is refused outside an open Cycle. A Deviation logged ahead stands once
+// its Slot has passed: it can be changed, which corrects nothing, but not removed, even
+// once changed.
+func TestADeviationLoggedAheadStandsOnceItsSlotHasPassed(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesWeekend(t, s)
 	s.Open(fridaysDinner)
 	form := apptest.Form(t, s.Page().Body, "log-skipped")
-	s.Submits("log-skipped")
+	s.Submits("log-meal-out")
 	s.Open(fridaysDinner)
 	remove := apptest.Form(t, s.Page().Body, "remove-deviation")
 
@@ -196,22 +197,26 @@ func TestLoggingAheadIsRefusedOnAPastSlotAndOutsideAnOpenCycle(t *testing.T) {
 	}
 
 	s.At("Fri 20:00")
-	for _, f := range []apptest.FormData{form, remove} {
-		for _, post := range []apptest.Response{s.PostForm(t, f.Action, f.Values), s.HTMXPostForm(t, f.Action, f.Values)} {
-			if post.StatusCode != http.StatusUnprocessableEntity || !strings.Contains(post.Body, "has passed") {
-				t.Errorf("posting %s once the Slot has passed answers %d %s", f.Action, post.StatusCode, apptest.Text(post.Body))
+	removalIsRefused := func() {
+		t.Helper()
+		for _, post := range []apptest.Response{s.PostForm(t, remove.Action, remove.Values), s.HTMXPostForm(t, remove.Action, remove.Values)} {
+			if post.StatusCode != http.StatusUnprocessableEntity || !strings.Contains(post.Body, "you can change it, not remove it") {
+				t.Errorf("removing it once the Slot has passed answers %d %s", post.StatusCode, apptest.Text(post.Body))
 			}
 		}
 	}
-	s.Open(cyclePath("2026-11-06"))
-	s.Sees("Skipped Dinner")
-	if apptest.HasLink(t, s.Page().Body, "Change what you reported") {
-		t.Error("a Deviation on a passed Slot still opens")
-	}
+	removalIsRefused()
+	s.Open(fridaysDinner)
+	s.DoesNotSee("Remove")
+	s.Submits("log-skipped")
 	s.Open("/")
 	s.Sees("8:00 pm Dinner Skipped")
+	removalIsRefused()
 	if n := countMovements(t, s, domain.Prepared); n != 3 {
 		t.Errorf("%d Movements of Portions prepared, want Friday's three yogurts", n)
+	}
+	if n := countMovements(t, s, domain.NotEaten); n != 0 {
+		t.Errorf("%d Movements of Portions not eaten, want none: nothing was", n)
 	}
 
 	for _, unknown := range []string{"/plan/slots/2026-11-07/brunch/deviation", "/plan/slots/someday/lunch/deviation"} {

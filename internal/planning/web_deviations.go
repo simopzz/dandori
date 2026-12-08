@@ -26,13 +26,13 @@ func (h Handlers) pathSlot(w http.ResponseWriter, r *http.Request) (s domain.Slo
 	return s, true
 }
 
-// originOf is the DeviationOrigin `r`'s URL names: FromToday, or FromPlan whatever else
+// originOf is the DeviationOrigin `r`'s URL names: Today, or FromPlan whatever else
 // it says.
 func originOf(r *http.Request) DeviationOrigin {
-	if DeviationOrigin(r.URL.Query().Get("from")) == FromToday {
-		return FromToday
+	if r.URL.Query().Get("from") != "today" {
+		return FromPlan
 	}
-	return FromPlan
+	return FromToday(AssumedSinceOf(r))
 }
 
 // deviationFormOf is the sheet of `slot`, opened from `from`: its Meal Out form holds the
@@ -155,8 +155,10 @@ func (h Handlers) deviationRefused(w http.ResponseWriter, r *http.Request, slot 
 	refusal := refusedMealOut
 	switch {
 	case err == nil:
-	case errors.Is(err, ErrSlotPassed):
-		refusal = refusedPassed
+	case errors.Is(err, ErrSlotTooOld):
+		refusal = refusedTooOld
+	case errors.Is(err, ErrLoggedAhead):
+		refusal = refusedAhead
 	case errors.Is(err, ErrOutsideOpenCycle):
 		refusal = refusedOutside
 	default:

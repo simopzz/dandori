@@ -34,7 +34,10 @@ templ page(now time.Time, d DayView) {
 			@deliveryPutAway(d.DeliveryPutAway)
 		}
 		if len(d.AssumedMovements.Days) > 0 {
-			@assumedList(d)
+			@assumedList(now, d)
+		}
+		if d.HasPlan || len(d.AssumedMovements.Days) > 0 {
+			@planning.DeviationSheet()
 		}
 		if d.DeliveryPutAway != nil || len(d.AssumedMovements.Days) > 0 {
 			@kitchen.StockItemSheets()
@@ -56,23 +59,23 @@ const remindersID = "today-reminders"
 // todayPlan is what Today shows of the Plan at `now`: what is next set large, the strip
 // and the board, loaded again with the reminders once a Deviation is logged or removed,
 // morphed so that focus stays on the row whose sheet it was logged in. The sheet a Slot
-// opens is outside it, so a swap leaves an open one be.
+// opens is outside it, so a swap leaves an open one be. What it loads is Today as it was
+// opened, so what Dandori assumed stays listed (planning.TodayURL).
 templ todayPlan(now time.Time, d DayView) {
 	<div
 		id={ todayPlanID }
-		hx-get="/"
+		hx-get={ planning.TodayURL(d.AssumedMovements.Since) }
 		hx-trigger={ planning.DeviationSaved + " from:body" }
 		hx-select={ "#" + todayPlanID + "-content" }
 		hx-select-oob={ "#" + remindersID }
 		hx-swap="innerMorph"
 	>
 		<div id={ todayPlanID + "-content" }>
-			@hero(now, heroItemOf(now, d))
+			@hero(now, heroItemOf(now, d), planning.FromToday(d.AssumedMovements.Since))
 			@strip(now, d)
 			@board(now, d)
 		</div>
 	</div>
-	@planning.DeviationSheet()
 }
 
 // noPlan leads Today while the User has no Plan: what is missing, large, then the next
@@ -154,9 +157,9 @@ func heroItemOf(now time.Time, d DayView) heroItem {
 
 // hero is `n` set large: what it is and how soon, then its time in orange after an "@",
 // so it doesn't read as the time now, its title and details, and its actions: the way to
-// its Recipe's steps, when it has one, and saying its Slot will go otherwise, unavailable
-// while no Deviation can be logged on it: for thaws, and once the Slot's time has passed.
-templ hero(now time.Time, n heroItem) {
+// its Recipe's steps, when it has one, and saying its Slot goes otherwise, in its sheet
+// opened from `from`, unavailable while no Deviation can be logged on it, as for thaws.
+templ hero(now time.Time, n heroItem, from planning.DeviationOrigin) {
 	{{ clock, suffix, _ := strings.Cut(web.Time(ctx, n.at), " ") }}
 	<section class="hero">
 		<p class="hero-when">{ heroWhen(ctx, now, n) }</p>
@@ -175,7 +178,7 @@ templ hero(now time.Time, n heroItem) {
 				}
 			}
 			if n.thaws == nil && n.slot.Opens() {
-				@planning.DeviationLink(n.slot.Slot) {
+				@planning.DeviationLink(n.slot.Slot, from) {
 					{ web.T(ctx, msgWentOtherwise) }
 				}
 			} else {
@@ -471,13 +474,14 @@ func hoursInto(now, at time.Time) float64 {
 // board is the day's Slots, a row each, and tonight's thaws: those passed stamped
 // assumed, then the Slot now or next and the later ones, while they are the day's.
 templ board(now time.Time, d DayView) {
+	{{ from := planning.FromToday(d.AssumedMovements.Since) }}
 	@web.Rows() {
 		for _, f := range d.PassedSlots {
-			@slotRow(f, d.SlotTimes, true)
+			@slotRow(f, d.SlotTimes, true, from)
 		}
 		for _, f := range d.FilledSlots {
 			if sameDay(f.Slot.On, now) {
-				@slotRow(f, d.SlotTimes, false)
+				@slotRow(f, d.SlotTimes, false, from)
 			}
 		}
 		for _, t := range d.Thaws {
@@ -522,21 +526,24 @@ templ boardLine(at time.Time, class, title, meta string, passed, assumed bool) {
 // slotRow is the Slot of `f` at its time by `times` on the board: its kind, the Portion
 // filling it and where it comes from, and when to start its Prep Sessions of a Recipe, if
 // it has one, opening to their Ingredients, each with where it is taken from, and a link
-// to each Recipe. A Slot still to come opens to log a Deviation on it: from its row, or
-// from what it opens to. One no Portion fills says its Deviation, or nothing planned. A
-// Slot with such a Prep Session and no Portion takes the Prep Session's name. A `passed`
-// one is stamped assumed once the scheduler has recorded its Portion eaten.
-templ slotRow(f planning.FilledSlot, times domain.SlotTimesByDay, passed bool) {
+// to each Recipe. It opens, from `from`, to log a Deviation on it: from its row, or from
+// what it opens to. One no Portion fills says its Deviation, or nothing planned. A Slot
+// with such a Prep Session and no Portion takes the Prep Session's name, after its
+// Deviation, if it has one. A `passed` one is stamped assumed once the scheduler has
+// recorded its Portion eaten.
+templ slotRow(f planning.FilledSlot, times domain.SlotTimesByDay, passed bool, from planning.DeviationOrigin) {
 	{{ at, kind := f.Slot.At(times), web.Capitalised(web.T(ctx, web.SlotKindNames[f.Slot.Kind])) }}
 	{{ assumed := passed && f.PortionEaten }}
 	{{ cooked := recipePrepSessions(f.PrepSessions) }}
 	if len(cooked) > 0 {
-		{{ what, from := f.PortionName, portionSourceText(ctx, f) }}
-		if what == "" {
-			{{ what, from = cooked[0].Name(), "" }}
+		{{ what, source := f.PortionName, portionSourceText(ctx, f) }}
+		if f.Deviation != nil {
+			{{ what, source = planning.DeviationText(ctx, *f.Deviation), cooked[0].Name() }}
+		} else if what == "" {
+			{{ what, source = cooked[0].Name(), "" }}
 		}
 		{{ start, _ := cooked[0].Start(times) }}
-		@web.FoldRow(boardLine(at, "slot-"+string(f.Slot.Kind), kind, metaLine(what, from, web.Tf(ctx, msgStartAt, web.Time(ctx, start))), passed, assumed)) {
+		@web.FoldRow(boardLine(at, "slot-"+string(f.Slot.Kind), kind, metaLine(what, source, web.Tf(ctx, msgStartAt, web.Time(ctx, start))), passed, assumed)) {
 			for _, ps := range cooked {
 				@web.RowsHead(ps.Name())
 				@web.IngredientRowsWith(ps.Ingredients(), takenFromLocations(ps.TakesFrom))
@@ -545,7 +552,7 @@ templ slotRow(f planning.FilledSlot, times domain.SlotTimesByDay, passed bool) {
 				}
 			}
 			if f.Opens() {
-				@planning.DeviationLink(f.Slot) {
+				@planning.DeviationLink(f.Slot, from) {
 					{ web.T(ctx, msgWentOtherwise) }
 				}
 			}
@@ -557,7 +564,7 @@ templ slotRow(f planning.FilledSlot, times domain.SlotTimesByDay, passed bool) {
 		}
 		if f.Opens() {
 			@web.LineRow() {
-				@planning.DeviationRowLink("board-link", f.Slot, planning.FromToday, f.Deviation != nil) {
+				@planning.DeviationRowLink("board-link", f.Slot, from, f.Deviation != nil) {
 					@boardLine(at, class, kind, meta, passed, assumed)
 				}
 			}
@@ -647,26 +654,49 @@ func portionSourceText(ctx context.Context, f planning.FilledSlot) string {
 	return web.Tf(ctx, msgFromEarlier, web.ShortDate(ctx, f.PortionPrepSession.Slot.On), web.T(ctx, web.InLocations[f.StorageLocation]))
 }
 
+// assumedListID is the id of what Dandori assumed, which a Deviation logged or
+// removed refreshes.
+const assumedListID = "today-assumed"
+
 // assumedList is what Dandori assumed since the User last looked, by day, oldest first: a
 // row per Slot summing up its Movements, and the evening's thaws in a row of their own,
-// each opening to its Movements, each a link to the Stock Item or Portion Lot it touched.
-templ assumedList(d DayView) {
-	@web.Section(web.T(ctx, msgSinceYouLooked)) {
-		for _, day := range d.AssumedMovements.Days {
-			@web.RowsHead(web.Date(ctx, day.On))
-			@web.Rows() {
-				for _, r := range day.Rows {
-					@web.FoldRow(web.SlotLine(r.Slot.Kind, web.Time(ctx, r.Slot.At(d.SlotTimes)), assumedTitle(ctx, d.AssumedMovements, r), false, "", nil, forTomorrow(ctx, r))) {
-						@web.Rows() {
-							for _, m := range r.Movements {
-								@assumedMovement(d.AssumedMovements, m)
+// each opening to its Movements, each a link to the Stock Item or Portion Lot it touched,
+// and to log a Deviation on the Slot, unless it is too old at `now`. It is loaded again
+// once one is logged or removed, as todayPlan is, but on its own: there may be no Plan.
+templ assumedList(now time.Time, d DayView) {
+	<div
+		id={ assumedListID }
+		hx-get={ planning.TodayURL(d.AssumedMovements.Since) }
+		hx-trigger={ planning.DeviationSaved + " from:body" }
+		hx-select={ "#" + assumedListID + "-content" }
+		hx-swap="innerMorph"
+	>
+		<div id={ assumedListID + "-content" }>
+			@web.Section(web.T(ctx, msgSinceYouLooked)) {
+				for _, day := range d.AssumedMovements.Days {
+					@web.RowsHead(web.Date(ctx, day.On))
+					@web.Rows() {
+						for _, r := range day.Rows {
+							@web.FoldRow(web.SlotLine(r.Slot.Kind, web.Time(ctx, r.Slot.At(d.SlotTimes)), assumedTitle(ctx, d.AssumedMovements, r), false, "", nil, forTomorrow(ctx, r))) {
+								if len(r.Movements) > 0 {
+									@web.Rows() {
+										for _, m := range r.Movements {
+											@assumedMovement(d.AssumedMovements, m)
+										}
+									}
+								}
+								if !r.AreThaws && !r.Slot.TooOldForDeviation(now) {
+									@planning.DeviationLink(r.Slot, planning.FromToday(d.AssumedMovements.Since)) {
+										{ web.T(ctx, msgWentOtherwise) }
+									}
+								}
 							}
 						}
 					}
 				}
 			}
-		}
-	}
+		</div>
+	</div>
 }
 
 // forTomorrow says a row of thaws is for the next day's Slots, and nothing of a Slot's.
@@ -706,10 +736,10 @@ func touchedName(a AssumedMovements, m domain.Movement) string {
 	return a.Ingredients[m.StockKey.IngredientID].Name
 }
 
-// assumedTitle sums up `r`: for a Slot, each Prep Session it prepared, how many of its
-// Portions the Slot ate and how many it kept, then each Portion from earlier it ate, or
-// its kind when it only used up stock; for the evening's thaws, what each took out of
-// the freezer.
+// assumedTitle sums up `r`: for a Slot, its Deviation, if it has one, each Prep Session
+// it prepared, how many of its Portions the Slot ate and how many it kept, then each
+// Portion from earlier it ate, or its kind when it only used up stock; for the evening's
+// thaws, what each took out of the freezer.
 func assumedTitle(ctx context.Context, a AssumedMovements, r domain.AssumedMovementsAtSlot) string {
 	var parts []string
 	if r.AreThaws {
@@ -719,6 +749,9 @@ func assumedTitle(ctx context.Context, a AssumedMovements, r domain.AssumedMovem
 			}
 		}
 		return web.Tf(ctx, msgOutOfTheFreezer, strings.Join(parts, ", "))
+	}
+	if r.Deviation != nil {
+		parts = append(parts, planning.DeviationText(ctx, *r.Deviation))
 	}
 	for _, p := range r.Portions() {
 		name := a.PortionNames[p.PortionID]

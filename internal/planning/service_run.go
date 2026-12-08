@@ -199,7 +199,7 @@ func (s *Service) start(ctx context.Context, c domain.Cycle, from domain.Slot, n
 			return ErrBusy
 		}
 		// So did a Deviation logged, changed or removed since the kitchen was read.
-		if latest, err := loadDeviations(ctx, tx, now.Location()); err != nil {
+		if latest, err := LoadDeviations(ctx, tx, now.Location()); err != nil {
 			return err
 		} else if !slices.EqualFunc(latest, k.deviations, func(a, b domain.Deviation) bool { return a.ID == b.ID }) {
 			return ErrBusy

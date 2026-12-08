@@ -38,7 +38,8 @@ const (
 	refusedOrdered  httpx.Refusal = "the Delivery is marked ordered"
 	refusedArrived  httpx.Refusal = "the Delivery has arrived"
 	refusedMealOut  httpx.Refusal = "Meal Out refused"
-	refusedPassed   httpx.Refusal = "the Slot's time has passed"
+	refusedTooOld   httpx.Refusal = "the Slot is too old"
+	refusedAhead    httpx.Refusal = "the Deviation was logged ahead, and its Slot has passed"
 	refusedOutside  httpx.Refusal = "the Slot is in no open Cycle"
 )
 

@@ -47,7 +47,7 @@ func (s *Service) kitchenAt(ctx context.Context, c domain.Cycle, first domain.Sl
 		return k, err
 	}
 	k.resolver, k.portions, k.deviations = t.resolver, t.kitchen.Portions, t.kitchen.Deviations
-	k.approved = domain.WithDeviations(t.kitchen.Deviations, domain.ApprovedPlan(approved))[0]
+	k.approved = domain.WithDeviations(t.kitchen.Deviations, t.kitchen.PortionIDByPlannedID, domain.ApprovedPlan(approved))[0]
 	f := t.forecast()
 	fc := f.CycleForecast(c.ID)
 	k.cyclePlan = fc.Plan
@@ -150,6 +150,7 @@ func (s *Service) PlanningOf(ctx context.Context, c domain.Cycle, now time.Time)
 	var own, earlier []domain.PlanProposal
 	var last lastRun
 	var portions []domain.Portion
+	var portionIDByPlannedID map[int64]int64
 	l, _, err := s.profile.Language(ctx)
 	if err != nil {
 		return p, err
@@ -157,7 +158,7 @@ func (s *Service) PlanningOf(ctx context.Context, c domain.Cycle, now time.Time)
 	var deviations []domain.Deviation
 	var cycles []domain.Cycle
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
-		if deviations, err = loadDeviations(ctx, tx, zone); err != nil {
+		if deviations, err = LoadDeviations(ctx, tx, zone); err != nil {
 			return err
 		}
 		if cycles, err = loadCycles(ctx, tx, zone); err != nil {
@@ -192,6 +193,9 @@ func (s *Service) PlanningOf(ctx context.Context, c domain.Cycle, now time.Time)
 		if p.Notes, err = loadNotes(ctx, tx, cycleID); err != nil {
 			return err
 		}
+		if portionIDByPlannedID, err = ledger.LoadPortionIDByPlannedID(ctx, tx); err != nil {
+			return err
+		}
 		portions, err = ledger.LoadPortions(ctx, tx)
 		return err
 	})
@@ -224,14 +228,14 @@ func (s *Service) PlanningOf(ctx context.Context, c domain.Cycle, now time.Time)
 	// Every approved Plan's Planned Portions too: the forecast carry-over a Plan puts
 	// in Slots.
 	named := slices.Concat(portions, approved.PlannedPortions(), before.PlannedPortions())
-	laidOver := domain.WithDeviations(deviations, before, approved)
+	laidOver := domain.WithDeviations(deviations, portionIDByPlannedID, before, approved)
 	plan := laidOver[1]
 	if c.Delivery.State == domain.Tentative { // ordered, it brings what is Unneeded too
 		plan.FreezerSplits = plan.NeededSplits()
 	}
 	if pending != nil {
 		shown := *pending
-		shown.Plan = domain.WithDeviations(deviations, before, pending.Plan)[1]
+		shown.Plan = domain.WithDeviations(deviations, portionIDByPlannedID, before, pending.Plan)[1]
 		if c.Delivery.State == domain.Tentative {
 			shown.Plan.FreezerSplits = shown.Plan.NeededSplits()
 		}

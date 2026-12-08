@@ -160,7 +160,7 @@ func daySlots(d gridDay, slots []CycleSlot, first domain.Slot, earlier bool) []d
 		if i := slices.IndexFunc(d.filledSlots, func(f filledSlot) bool { return f.kind == s.Kind }); i >= 0 {
 			ds.filled = &d.filledSlots[i]
 		}
-		if ds.filled == nil && s.Deviation == nil && s.Before(first) && (earlier || !s.ToCome) {
+		if ds.filled == nil && s.Deviation == nil && s.Before(first) && (earlier || s.Passed) {
 			continue
 		}
 		out = append(out, ds)

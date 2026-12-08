@@ -6,6 +6,7 @@ import (
 
 	"github.com/simopzz/dandori/internal/clock"
 	"github.com/simopzz/dandori/internal/httpx"
+	"github.com/simopzz/dandori/internal/planning"
 )
 
 // Handlers serve Today.
@@ -15,10 +16,11 @@ type Handlers struct {
 	Log     *slog.Logger
 }
 
-// Show is Today at the clock's now.
+// Show is Today at the clock's now, listing what Dandori assumed since the moment its URL
+// names, if any (planning.TodayURL).
 func (h Handlers) Show(w http.ResponseWriter, r *http.Request) {
 	now := h.Clock.Now()
-	day, err := h.Service.DayViewAt(r.Context(), now)
+	day, err := h.Service.DayViewAt(r.Context(), planning.AssumedSinceOf(r), now)
 	if err != nil {
 		httpx.ServerError(w, r, h.Log, "load Today", err)
 		return
