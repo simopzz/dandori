@@ -22,7 +22,7 @@ var (
 	ErrNoProposal = errors.New("no such pending Plan Proposal")
 	// ErrStartsInThePast is approving a Plan Proposal whose first Slot to fill
 	// has passed.
-	ErrStartsInThePast = errors.New("the Plan Proposal's first Slot has passed")
+	ErrStartsInThePast = errors.New("the Plan Proposal's first Slot to fill has passed")
 )
 
 // Approve makes the signed-in User's pending Plan Proposal `proposalID` their Cycle's

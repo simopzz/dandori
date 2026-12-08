@@ -248,7 +248,7 @@ func (s *Service) PlanningOf(ctx context.Context, c domain.Cycle, now time.Time)
 		first := own[0].FirstSlot
 		proposal := &PlanProposalView{PlanProposal: own[len(own)-1], UnslottedPortionByID: unslottedPortionByID(plan.UnslottedPortions, named)}
 		proposal.Plan, proposal.FirstSlot = plan, first
-		_, proposal.Verdict.Days = domain.PlanDays(laidOver[0].SlotNutrition(named), plan.SlotNutrition(named), deviations, first, lastPlanned(own, slots))
+		_, proposal.Verdict.Days = domain.PlanDays(laidOver[0].SlotNutrition(named), plan.SlotNutrition(named), deviations, first, lastPlannedSlot(own, slots))
 		p.Plan = proposal
 	}
 	t, err := s.timeline(ctx, now)
@@ -333,9 +333,13 @@ func (s *Service) RecipeDraft(ctx context.Context, id int64) (rec domain.Recipe,
 	return d.Recipe, cycleID, err
 }
 
-// lastPlanned is the last Slot `own`, a Cycle's approved Plan Proposals, plan of `slots`,
-// the Cycle's, in order: whether they fill it or leave it empty for a Deviation.
-func lastPlanned(own []domain.PlanProposal, slots []domain.Slot) domain.Slot {
+// lastPlannedSlot is the last Slot `own`, a Cycle's approved Plan Proposals, plan of
+// `slots`, the Cycle's, in order, whether they fill it or leave it empty for a Deviation:
+// their first when the next Cycle's Delivery leaves the Cycle none.
+func lastPlannedSlot(own []domain.PlanProposal, slots []domain.Slot) domain.Slot {
+	if len(slots) == 0 {
+		return own[0].FirstSlot
+	}
 	last := own[0].LastSlot
 	for _, p := range own[1:] {
 		if last.Before(p.LastSlot) {

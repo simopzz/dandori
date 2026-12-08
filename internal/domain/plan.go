@@ -282,7 +282,7 @@ func Codes[K ~string](kinds []K) []string {
 	return out
 }
 
-// The hard rules a Plan breaks by when it is: starting at a Slot already passed, and
+// The hard rules a Plan breaks by when it is: its first Slot to fill already passed, and
 // filling a Slot with a Deviation, or preparing a Prep Session at one.
 const (
 	RuleStartsInThePast   Rule = "starts-in-the-past"
@@ -291,7 +291,8 @@ const (
 
 // BlocksApproval reports whether breaking `r` stops the User approving a Plan: only the
 // rules about time passing or a Deviation do. Every hard rule stops the planner
-// submitting one.
+// submitting one. A pending Plan Proposal never fills a Slot with a Deviation: logging
+// one replaces it.
 func (r Rule) BlocksApproval() bool {
 	return r == RuleStartsInThePast || r == RuleSlotWithDeviation
 }
@@ -310,7 +311,7 @@ func StartsInThePast(first, last Slot, deviations []Deviation, times SlotTimesBy
 	if first.At(times).After(now) {
 		return nil
 	}
-	return []Violation{{Rule: RuleStartsInThePast, Message: fmt.Sprintf("its first Slot, %s, has passed", first)}}
+	return []Violation{{Rule: RuleStartsInThePast, Message: fmt.Sprintf("its first Slot to fill, %s, has passed", first)}}
 }
 
 // Violation is a rule a Plan breaks, and where, said for the planner.

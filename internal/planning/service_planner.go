@@ -121,13 +121,13 @@ func stablePrompt(p domain.Profile, library []domain.Recipe, ingredients []domai
 
 // planPrompt is what a planning Run of `c`'s Slots `planned`, from the first on, is told
 // after its stable block: the Cycle and its Slots, today, the User's Language, the
-// Deviations on those Slots and, at the end, on the days before it is shown, the Planning
-// Brief or its low-care default, the Planning Notes newest first, the Kitchen Forecast at
-// the first, `k`, its Portion Lots being those it may put in Slots, what an ordered
-// Delivery brings, that a current Cycle gets no more, what `k`'s Plan, the Cycle's, eats
-// from then on, which it replaces, `k`'s Portions naming the Portions without a Slot it
-// puts in Slots, and what the `trailing` seven days before the first eat as approved
-// Plans and Meal Outs fill them.
+// Deviations on those Slots, the Planning Brief or its low-care default, the Planning
+// Notes newest first, the Kitchen Forecast at the first, `k`, its Portion Lots being
+// those it may put in Slots, what an ordered Delivery brings, that a current Cycle gets
+// no more, what `k`'s Plan, the Cycle's, eats from then on, which it replaces, `k`'s
+// Portions naming the Portions without a Slot it puts in Slots, and what the `trailing`
+// seven days before the first eat as approved Plans and Meal Outs fill them, with the
+// Deviations before the first.
 func planPrompt(c domain.Cycle, p domain.Profile, planned []domain.Slot, brief string, notes []string, now time.Time, k cycleKitchen, trailing []domain.PlanDay) string {
 	cyclePlan, portions := k.cyclePlan, k.portions
 	slots, from := c.Slots(p.SlotTimes), planned[0]

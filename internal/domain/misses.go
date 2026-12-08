@@ -37,9 +37,9 @@ func (p Plan) SlotNutrition(unslotted []Portion) []SlotNutrition {
 }
 
 // PlanDay is what one day's Slots eat, as far as Plans and Meal Outs fill them:
-// FilledSlots is how many they fill, none on a day no Plan covers, and all of them on a
-// day skipped whole, which eats 0. PartlyPlanned is a Plan's first day it fills only from
-// a later Slot on: shown, never judged against the Targets.
+// FilledSlots is how many they fill, none on a day neither does, and all of them on a day
+// skipped whole, which eats 0. PartlyPlanned is a Plan's first day it fills only from a
+// later Slot on: shown, never judged against the Targets.
 type PlanDay struct {
 	On            time.Time
 	Nutrition     NutritionWithFloors

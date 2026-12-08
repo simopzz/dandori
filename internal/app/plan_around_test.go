@@ -112,8 +112,11 @@ func TestThePlanReplacedDoesntComeBackAtTheLastSlot(t *testing.T) {
 // Slot to fill: planned around tonight's dinner out, until tomorrow's breakfast.
 func TestAPlanProposalStartingAtADeviationIsApprovedUntilItsFirstSlotToFill(t *testing.T) {
 	friday := []string{"2026-11-06 breakfast", "2026-11-06 lunch", "2026-11-06 snack", "2026-11-06 dinner"}
-	for at, notice := range map[string]string{"Fri 21:00": "Plan approved.", "Sat 08:00": ""} {
-		t.Run(at, func(t *testing.T) {
+	for _, tt := range []struct {
+		at       string
+		approved bool
+	}{{"Fri 21:00", true}, {"Sat 08:00", false}} {
+		t.Run(tt.at, func(t *testing.T) {
 			s := plannerWithKitchen(t, "ada@example.com")
 			s.Counts("yogurt", "", "5000", "")
 			approvesWeekend(t, s)
@@ -121,14 +124,14 @@ func TestAPlanProposalStartingAtADeviationIsApprovedUntilItsFirstSlotToFill(t *t
 			s.Open(fridaysDinner)
 			s.Submits("log-meal-out")
 			plansAround(t, s, weekendYogurt(friday...))
-			s.At(at)
+			s.At(tt.at)
 			s.Open("/plan")
 			s.Submits("approve")
-			if notice == "" {
+			if !tt.approved {
 				s.Sees("This Plan Proposal starts at a Slot that has passed")
 				return
 			}
-			s.SeesNotice(notice)
+			s.SeesNotice("Plan approved.")
 			s.DoesNotSee("awaits a Plan Proposal")
 		})
 	}
@@ -379,4 +382,14 @@ func TestADeviationChangingWhatCarriesOverLeavesTheUpcomingPlanOutOfDate(t *test
 	s.Sees("1 reported change awaits a Plan Proposal.")
 	s.Sees("Plan around it")
 	s.DoesNotSee("Plan again")
+}
+
+// A planned Cycle the next one's Delivery leaves no Slot of still shows its page.
+func TestAPlannedCycleLeftNoSlotShowsItsPage(t *testing.T) {
+	s := plannerWithKitchen(t, "ada@example.com")
+	approvesWeekend(t, s)
+	s.At("Thu 20:30")
+	s.OpensCycle(apptest.CycleFormValues{DeliveryOn: "11/06/2026", DeliveryFrom: "6am", DeliveryTo: "7am", Ends: "11/09/2026"})
+	s.Open("/plan/cycles/1")
+	s.Sees("Cycle · Thu, Nov 5 – ")
 }

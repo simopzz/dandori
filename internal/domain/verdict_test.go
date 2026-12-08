@@ -188,7 +188,7 @@ func TestJudgeGivesTheHardRulesADraftBreaks(t *testing.T) {
 		{"a first Slot already passed", func(j *judging) {
 			j.now = at(6, "08:00")
 			j.plan.UnslottedPortions[0].PortionID = 4
-		}, []string{"starts-in-the-past: its first Slot, breakfast on Fri 6 Nov, has passed"}},
+		}, []string{"starts-in-the-past: its first Slot to fill, breakfast on Fri 6 Nov, has passed"}},
 		{"a Portion and a Prep Session on a Slot with a Deviation", func(j *judging) {
 			j.deviations = []domain.Deviation{mealOut(slot(6, domain.Lunch)), {Slot: slot(6, domain.Snack), Kind: domain.Skipped}}
 		}, []string{
