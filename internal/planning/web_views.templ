@@ -116,7 +116,8 @@ templ switchCycles(shown int64, l cycleLinks) {
 }
 
 // planningTag is how planning stands as a Stamp after a Cycle's dates: a Plan Proposal
-// waiting, being planned, or its last planning Run failed; nothing otherwise.
+// waiting, being planned, its last planning Run failed, or its Plan out of date, needing
+// a new Plan Proposal; nothing otherwise.
 templ planningTag(p CyclePlanning) {
 	switch p.PlanningStatus() {
 		case ProposalWaiting:
@@ -134,7 +135,26 @@ templ planningTag(p CyclePlanning) {
 			@web.Stamp(web.StampVoid) {
 				{ web.T(ctx, msgFailedTag) }
 			}
+		case PlanNeedsProposal:
+			{ " " }
+			@outOfDateStamp()
 	}
+}
+
+// outOfDateStamp says a Plan needs a new Plan Proposal.
+templ outOfDateStamp() {
+	@web.Stamp(web.StampPlain) {
+		{ web.T(ctx, msgOutOfDateTag) }
+	}
+}
+
+// outOfDateLine says, as `says`, that a Plan needs a new Plan Proposal, or what follows
+// it, after its Stamp.
+templ outOfDateLine(says web.Message) {
+	<p>
+		@outOfDateStamp()
+		{ " " + web.T(ctx, says) }
+	</p>
 }
 
 // dates are `c`'s Delivery's date and its end date, as the Cycle's title shows them.
@@ -146,7 +166,7 @@ func dates(ctx context.Context, c domain.Cycle) string {
 // as the title and its Delivery under it, why planning failed, if it did, and its one
 // step forward, a filled button: plan it, see it being planned, or plan it again;
 // dropping it, while it can be, sits apart at the end. Its grid is under them, each Slot
-// to come opening to log an Exception on it. With no Cycle, a button to open one.
+// to come opening to log a Deviation on it. With no Cycle, a button to open one.
 templ cycleBody(now time.Time, v cycleView) {
 	if v.Cycle == nil {
 		@web.PageHeader("献立", web.T(ctx, msgCycle), now)
@@ -242,9 +262,10 @@ templ cancelledBy(why endCause) {
 	}
 }
 
-// planAgain is the step forward after a failed planning Run of the Cycle `cycleID`: Plan
-// again, a ButtonFold, which opens in place to the line saying what a Planning Note does,
-// the `note` as typed and its own button, as Reject does; open when the User is at it.
+// planAgain is the step forward after a failed planning Run of the Cycle `cycleID`, or
+// when its Plan needs a new Plan Proposal: Plan again, a ButtonFold, which opens in place
+// to the line saying what a Planning Note does, the `note` as typed and its own button,
+// as Reject does; open when the User is at it.
 templ planAgain(cycleID int64, note string, open bool) {
 	@web.ButtonFold(web.T(ctx, msgPlanAgain), open) {
 		@noteForm("plan-again", fmt.Sprintf("/plan/cycles/%d/again", cycleID), msgPlanAgainHint, msgPlanAgain, note, false, "")

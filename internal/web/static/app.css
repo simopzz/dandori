@@ -821,7 +821,7 @@ a.row-title { display: flex; align-items: center; min-height: var(--tap); }
 /* A kind of line led by its icon: what it says under it lines up with its title. The
    icon rides the row's baseline, so it sits on the title's first line whether that is
    text or a link centred in its tap target, wrapped or not. */
-.row-static > :is(.icon, .seal) ~ .row-meta { padding-left: calc(var(--icon) + var(--space-4)); }
+.row-static > :is(.icon, .seal) ~ :is(.row-meta, .row-action) { padding-left: calc(var(--icon) + var(--space-4)); }
 
 .row-static > .slot-key ~ .row-meta { padding-left: calc(var(--slot-key) + var(--space-4)); }
 
@@ -835,8 +835,9 @@ a.row-title { display: flex; align-items: center; min-height: var(--tap); }
 
   /* With an action, the figure follows the name and the action ends their line; the
      details are a second line under both, so the action keeps its place however long
-     they are. */
-  .row-static:has(> .row-action) { display: grid; grid-template-columns: auto 1fr auto; }
+     they are. A row led by its icon has only a title before the action, so it stays
+     a line. */
+  .row-static:has(> .row-action):not(:has(> .icon)) { display: grid; grid-template-columns: auto 1fr auto; }
 
   .row-static:has(> .row-action) .row-title { grid-column: 1; grid-row: 1; }
 
@@ -1792,12 +1793,12 @@ html:has(dialog:modal) { overflow: hidden; }
 
 .day-panel .row-static > .slot-key ~ .row-meta { padding-left: 0; }
 
-/* A Slot's row that opens to log an Exception: its pencil in a column at the end. */
+/* A Slot's row that opens to log a Deviation: its pencil in a column at the end. */
 .day-panel .slot-link.row-static:has(> .slot-key) { grid-template-columns: auto minmax(0, 1fr) auto; }
 
 .day-panel .slot-link.row-static:has(> .slot-key) > .row-edit { grid-column: 3; }
 
-/* A Slot with nothing planned reads quieter than a Portion or an Exception. */
+/* A Slot with nothing planned reads quieter than a Portion or a Deviation. */
 .slot-unplanned { font-weight: 400; color: var(--color-text-soft); }
 
 .fit-row .row-figure { font-weight: 700; color: var(--color-text); font-variant-numeric: tabular-nums; }
@@ -2093,7 +2094,7 @@ html:has(dialog:modal) { overflow: hidden; }
 }
 
 /* A Stock Item's or a Portion Lot's sheet: how much it holds, set large, its facts,
-   then its Count and move. A Slot's sheet opens on its Exception the same way. */
+   then its Count and move. A Slot's sheet opens on its Deviation the same way. */
 .item-held { margin: 0; font: 800 var(--text-2xl)/1.05 var(--font-body); font-variant-numeric: tabular-nums; }
 
 .item-facts { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); margin: var(--space-2) 0 0; font-size: var(--text-sm); color: var(--color-text-soft); }

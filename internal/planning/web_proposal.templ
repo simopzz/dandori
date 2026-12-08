@@ -372,7 +372,7 @@ func eatenLater(ps domain.PrepSession) []domain.PlannedPortion {
 }
 
 // laterSlot is the Slot `pp` is eaten at, after the Cycle for none, or that it has none
-// once an Exception Freed it.
+// once a Deviation Freed it.
 func laterSlot(ctx context.Context, pp domain.PlannedPortion) string {
 	switch {
 	case pp.Freed:

@@ -276,7 +276,7 @@ elements themselves.
 | `Rows()` | A list of `Row`s, `EditRow`s or `FoldRow`s. |
 | `LineRows()` | A board's lines: a list of `LineRow`s. |
 | `LineRow()` | One line of a `LineRows`, its one child laying out the whole line: a `row-link`, such as a `SheetRowLink`, a checkbox's label or plain text. Class the child `line`, the shared board line, and lay it out with spans of class `line-key` (an empty key, where a line without a `SlotBar` stands among lines with one), `line-name` at 600, `line-quantity` at 700 in tabular numerals, end-aligned, or in its place `line-where` (where an Ingredient is usually kept, in soft ink), and `line-details` in soft ink, under the name on a phone and after the quantity from 640px. A link's or a label's name is underlined on hover. A class of the feature's beside `line` (`stock-line`, `ingredient-line`, `grocery-line`) sets only its `grid-template-columns`, `--line-name: 2` when a key or a checkbox leads the line, and what is its own. The Library's `recipe-line`, Today's `board-link` and the day panel's `slot-link` lay out their own parts instead. |
-| `Row()` | A read-only line. Lay it out with spans of class `row-title` (the name, or a link), `row-figure` (a quantity), `row-meta` (a second line of details) and a `row-action` form. With an action, from 640px the title, the figure right after it and the action at the end share the first line, and the details are the line under them. A kind of line (a soft miss) leads with its `Icon`, and its `row-meta` lines up under the title. |
+| `Row()` | A read-only line. Lay it out with spans of class `row-title` (the name, or a link), `row-figure` (a quantity), `row-meta` (a second line of details) and a `row-action` form. With an action, from 640px the title, the figure right after it and the action at the end share the first line, and the details are the line under them. A kind of line (a soft miss) leads with its `Icon`, and its `row-meta` lines up under the title, as its `row-action` does on a phone; from 640px that ends the title's line. |
 | `RowTitle(name, tagged, tag, changed)` | A `Row`'s `row-title`: the name, and when `tagged`, `tag` after it as a plain `Stamp` (a `New` Ingredient, a "new Recipe"), then `Changed` when a Plan Proposal `changed` it. |
 | `SlotLine(kind, slotTime, portionName, changed, size, figures, sources...)` | A Slot and the Portion filling it, as a `Row`'s line: the Portion as its `RowTitle`, marked when `changed`; its `size` and `figures` (calories and protein through `Amount`) as the `row-figure`; the Slot's kind, its time, `slotTime`, where shown (Today), and `sources`, words for where the Portion comes from ("cooked", "from Thu, in the fridge", "already in the kitchen", "new Recipe", "start at 12:35 pm"), as its `row-meta`. Leave out what isn't shown with `""` or a nil `figures`. It is also the summary of a `FoldRow` that opens to the Slot's Prep Session. |
 | `QuantityFigure(q, unit)` | A `Row`'s `row-figure` holding a quantity in its Ingredient's unit, after whatever title the row has (an Ingredient's name, a Stock Item's Movements link). |
@@ -307,7 +307,7 @@ elements themselves.
 | `TextButtonFold(label, open)` | A secondary action that needs something first, opening in place with a chevron (Reject, opening to the earlier Planning Notes, a hint and the note, and its own button). In `Actions` beside a `Button`, it opens onto a line of its own. Closed unless it holds what the User is at, such as a refused form. |
 | `ButtonFold(label, open)` | A `TextButtonFold` that is the page's step forward, so a filled `Button` with its chevron (Plan again after a failed planning Run, opening to the hint, the Planning Note and its own button). |
 | `TextLink(attrs)` | A secondary action that writes nothing, looking like a `TextButton`. Unlike one in a form, it isn't what Enter presses. It may lead with an `Icon` when it is a page's way to a page of its own (the Cycle page's Grocery List), the icon on the middle of its words' lowercase letters. |
-| `DestructiveButton(attrs)` | Remove, delete, discard, cancel: ink text with a double underline (red is VOID's alone). Deleting or discarding what the User wrote asks once, naming what will go; nothing is removed by a single tap. Its Delete or Discard is a `RemoveLink` to a `RemoveStep`, whose own `DestructiveButton` does it. Cancelling a Run stays one tap: the User didn't write it. So does Remove in an Exception's sheet, itself a tap away: it gives the Slot back to the Plan, and logging it again is as quick. |
+| `DestructiveButton(attrs)` | Remove, delete, discard, cancel: ink text with a double underline (red is VOID's alone). Deleting or discarding what the User wrote asks once, naming what will go; nothing is removed by a single tap. Its Delete or Discard is a `RemoveLink` to a `RemoveStep`, whose own `DestructiveButton` does it. Cancelling a Run stays one tap: the User didn't write it. So does Remove in a Deviation's sheet, itself a tap away: it gives the Slot back to the Plan, and logging it again is as quick. |
 | `RemoveLink(id, href, src)` | A `DestructiveButton`'s look on a `SideSheetLink`: opens the `SideSheet` `id` on the `RemoveStep` at `src`, or without htmx goes to `href`, the step as a page of its own. |
 | `RemoveStep(question, removeLabel, action, back, attrs)` | The step that asks once: `question` names what will go ("Delete the Recipe Rice bowl?"), and its form posts to `action` with a `DestructiveBlockButton` saying `removeLabel`, after Back; children are its hidden fields, `attrs` the htmx swap of a sheet's body if any. In its dialog the two sit at the far end and Back closes it; as a page, `back` gives Back as a `TextLink` and they start the line. Back, not Cancel: cancelling is the glossary's word for a Run, a Delivery and a Cycle. |
 | `DestructiveBlockButton(attrs)` | A `RemoveStep`'s decision, its one block: a `Button` edged with a double rule, the double line that marks destructive. Only there: elsewhere a destructive action is a `DestructiveButton`. |
@@ -371,10 +371,11 @@ and the hours under it, hidden from a screen reader as the board under it lists
 the same; and the board's `board-line`, a row's time, Slot colour, what fills
 it and its Stamp in fixed columns, what has passed soft and stamped ASSUMED. A
 Slot still to come is a `board-link`, the same line as a `SheetRowLink` with a
-pencil where a `FoldRow` has its chevron, opening the Slot's sheet to log an
-Exception; one that folds open has "It went otherwise…" in its body instead. An
-Exception reads in the Portion's place, "Meal Out · 1000 kcal" or "Skipped", and
-a Slot without either "nothing planned".
+pencil where a `FoldRow` has its chevron, opening the Slot's sheet to log a
+Deviation; one that folds open has "It went otherwise…" in its body instead. A
+Deviation reads in the Portion's place, "Meal Out · 1000 kcal" or "Skipped", and
+a Slot without either "nothing planned". The reminder that a Plan needs a new Plan
+Proposal ends with Plan again, a `TextButton` that starts planning at once.
 
 The Plan adds four of its own. The `plan-board` holds the Cycle's grid, its
 legend and what follows them beside the day panel, a `PanelSheet`, from 1200px,
@@ -395,19 +396,23 @@ for what a Plan Proposal changes, the cell hatched at 45° when it is eaten back
 to back; then a row per Target, its head the unit over the bounds, each day's
 value through `Amount` and the average after them, hatched at 135° with a down
 or up arrow icon when more than 25% off (the average when off at all). The
-`grid-legend` under it says what each hatching and a "+" mean. A Slot with an
-Exception names its kind in the cell, and an unplanned Cycle has the grid without
+`grid-legend` under it says what each hatching and a "+" mean. A Slot with a
+Deviation names its kind in the cell, and an unplanned Cycle has the grid without
 its Targets and legend. In the day panel a Slot still to come is a `slot-link`,
 its line as a `SheetRowLink` with a pencil at its end, opening the same sheet as
 Today's. A Slot no Portion fills has an empty key there, as on Today's board, its
-Exception in the Portion's place, or "Nothing planned" in soft ink, `slot-unplanned`.
-The sheet of a Slot with an Exception opens on it as an `item-held`, then Remove
+Deviation in the Portion's place, or "Nothing planned" in soft ink, `slot-unplanned`.
+The sheet of a Slot with a Deviation opens on it as an `item-held`, then Remove
 and Change; logging one has Log a Meal Out as its ink button and Skip this Slot
 beside it. The
 `proposal-band` is a pending Plan Proposal in an ink band above the grid: its
 title with WAITING FOR YOU and "Read the planner's note" in one row, the note
 clamped to two lines until read whole, which days it changes and its Recipe
 Drafts, then Approve, a white block on the ink, and Reject with a note.
+
+A Plan that needs a new Plan Proposal is OUT OF DATE, a plain `Stamp`, since nothing
+failed: on the link to its Cycle, then leading a line that says why above its grid, and
+one above Mark ordered on its Grocery List. Plan again takes Ask for changes' place.
 
 The Grocery List adds its own. Its header is the Cycle's: the Delivery's Stamp
 and line, Back to the Cycle on the same line. `grocery` holds its Sections,

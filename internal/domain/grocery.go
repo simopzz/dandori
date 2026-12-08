@@ -54,7 +54,7 @@ func (p Plan) GroceryList(stock map[StockKey]Quantity) GroceryList {
 
 // FreezerSplit is how much of an Ingredient a Delivery brings that the Plan sends to the
 // freezer when it is put away, instead of the Ingredient's usual Storage Location.
-// Unneeded is how much of it was for Prep Sessions an Exception emptied (WithExceptions).
+// Unneeded is how much of it was for Prep Sessions a Deviation emptied (WithDeviations).
 type FreezerSplit struct {
 	Ingredient Ingredient
 	Quantity   Quantity
@@ -90,7 +90,7 @@ func (p Plan) NeededSplits() []FreezerSplit {
 // line in its Ingredient's usual Storage Location, but for what a split sends to the
 // freezer, never more than the line brings. What is Unneeded of a split goes there only
 // as far as the line brings more than `p`'s Prep Sessions need, as one ordered before the
-// Exception does. A split of an Ingredient no line buys puts nothing away: stock already
+// Deviation does. A split of an Ingredient no line buys puts nothing away: stock already
 // in the kitchen stays where it is.
 func (p Plan) PutAway(lines []GroceryLine) []PutAwayLine {
 	var put []PutAwayLine

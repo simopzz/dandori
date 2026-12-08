@@ -185,7 +185,7 @@ func TestSlotsAreEqualByDayAndKind(t *testing.T) {
 	}
 }
 
-// Only starting in the past and filling a Slot with an Exception stop the User approving
+// Only starting in the past and filling a Slot with a Deviation stop the User approving
 // a Plan.
 func TestWhichRulesBlockApproval(t *testing.T) {
 	tests := []struct {
@@ -198,7 +198,7 @@ func TestWhichRulesBlockApproval(t *testing.T) {
 		{domain.RuleUnknownPortion, false},
 		{domain.RuleOutsideCycle, false},
 		{domain.RuleStartsInThePast, true},
-		{domain.RuleSlotWithException, true},
+		{domain.RuleSlotWithDeviation, true},
 	}
 	for _, tt := range tests {
 		t.Run(string(tt.rule), func(t *testing.T) {

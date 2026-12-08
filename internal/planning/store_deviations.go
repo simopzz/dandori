@@ -11,14 +11,14 @@ import (
 	"github.com/simopzz/dandori/internal/domain"
 )
 
-// loadExceptions reads the signed-in User's Exceptions standing, in the order of their
+// loadDeviations reads the signed-in User's Deviations standing, in the order of their
 // days, each a day in `zone`. It names no User on purpose: run in db.AsUser, row-level
 // security leaves only their rows.
-func loadExceptions(ctx context.Context, q db.Querier, zone *time.Location) ([]domain.Exception, error) {
+func loadDeviations(ctx context.Context, q db.Querier, zone *time.Location) ([]domain.Deviation, error) {
 	rows, _ := q.Query(ctx, `
 		SELECT id, slot_on, slot_kind, kind, kcal, protein, carbs, fat, fibre, sugar
-		FROM exception WHERE removed_at IS NULL ORDER BY slot_on, id`)
-	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (e domain.Exception, err error) {
+		FROM deviation WHERE removed_at IS NULL ORDER BY slot_on, id`)
+	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (e domain.Deviation, err error) {
 		var kcal, protein, carbs, fat, fibre, sugar pgtype.Int4
 		err = row.Scan(&e.ID, &e.Slot.On, &e.Slot.Kind, &e.Kind, &kcal, &protein, &carbs, &fat, &fibre, &sugar)
 		amount := func(v pgtype.Int4) domain.Amount {
@@ -36,24 +36,24 @@ func loadExceptions(ctx context.Context, q db.Querier, zone *time.Location) ([]d
 	})
 }
 
-// saveException saves `e`, logged at `now`, on a Slot with none standing; an Unknown
+// saveDeviation saves `e`, logged at `now`, on a Slot with none standing; an Unknown
 // value is saved as null.
-func saveException(ctx context.Context, q db.Querier, e domain.Exception, now time.Time) error {
+func saveDeviation(ctx context.Context, q db.Querier, e domain.Deviation, now time.Time) error {
 	value := func(a domain.Amount) pgtype.Int4 { return pgtype.Int4{Int32: int32(a.Value), Valid: a.Known} }
 	n := e.Nutrition
 	_, err := q.Exec(ctx, `
-		INSERT INTO exception (slot_on, slot_kind, kind, kcal, protein, carbs, fat, fibre, sugar, logged_at)
+		INSERT INTO deviation (slot_on, slot_kind, kind, kcal, protein, carbs, fat, fibre, sugar, logged_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
 		e.Slot.On.Format(time.DateOnly), e.Slot.Kind, e.Kind,
 		value(n.Kcal), value(n.Protein), value(n.Carbs), value(n.Fat), value(n.Fibre), value(n.Sugar), now)
 	return err
 }
 
-// removeException marks the signed-in User's Exception standing on the Slot `s`, if any,
+// removeDeviation marks the signed-in User's Deviation standing on the Slot `s`, if any,
 // removed at `now`.
-func removeException(ctx context.Context, q db.Querier, s domain.Slot, now time.Time) error {
+func removeDeviation(ctx context.Context, q db.Querier, s domain.Slot, now time.Time) error {
 	_, err := q.Exec(ctx, `
-		UPDATE exception SET removed_at = $1 WHERE slot_on = $2 AND slot_kind = $3 AND removed_at IS NULL`,
+		UPDATE deviation SET removed_at = $1 WHERE slot_on = $2 AND slot_kind = $3 AND removed_at IS NULL`,
 		now, s.On.Format(time.DateOnly), s.Kind)
 	return err
 }

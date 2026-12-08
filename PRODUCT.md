@@ -31,7 +31,7 @@ Success is a User who eats to their Targets across a Cycle and only corrects wha
 ## Operating Context
 
 - The Cycle loop: Today prompts planning three days before the next Delivery. The planner proposes a Plan (Prep Sessions, which Portion fills each Slot, the freezer split), which the User approves or rejects with a Planning Note. The User orders from the Grocery List, puts the Delivery away as Today directs, then follows Today's Slots each day: what to eat, when to start preparing, what to thaw tonight, and what was assumed.
-- Exceptions (a Meal Out, a skipped Slot, a swap, a Prep Session not prepared, a Portion thrown away) lead to a Plan Proposal that repairs the rest.
+- Deviations (a Meal Out, a skipped Slot, a swap, a Prep Session not prepared, a Portion thrown away) lead to a Plan Proposal that repairs the rest.
 - Recipes are pasted and parsed by the agent into Recipe Drafts that the User checks. They lean toward low-care cooking: the oven or the Instant Pot does the work.
 - The Profile holds Targets, Dietary Restrictions, appliances, Slot times, the Meal Out estimate and the Planning Brief.
 - Sign-in is by magic link only.
@@ -39,7 +39,7 @@ Success is a User who eats to their Targets across a Cycle and only corrects wha
 ## Capabilities and Constraints
 
 - Stack: Go, templ and htmx 4, one plain stylesheet with no CSS build step (templ components already do the reuse, tokens and guardrails keep it consistent, and there is nothing to install or run), PostgreSQL with pgvector on Supabase, and Claude. Pages are boosted, and fragments are used only to keep the User's place (ADR-0009).
-- Roadmap: M1 is one real Cycle on v2 (Ingredients, the Kitchen Ledger, Recipes, the Profile, planning, the Grocery List, the Plan over time, Exceptions). M2 adds Cart Fill through a browser extension and the Kitchen Check. Weight Check-ins, Cooking Mode and searching Recipes by meaning come later (`vision.md`).
+- Roadmap: M1 is one real Cycle on v2 (Ingredients, the Kitchen Ledger, Recipes, the Profile, planning, the Grocery List, the Plan over time, Deviations). M2 adds Cart Fill through a browser extension and the Kitchen Check. Weight Check-ins, Cooking Mode and searching Recipes by meaning come later (`vision.md`).
 - Each installation has one content Language per User. A User's Language is fixed once their kitchen holds a food term (ADR-0015). Every page is translated into English and Italian.
 - Targets are aimed at, not enforced: only hard rules (exclusions, allergies, appliances) stop a Plan (ADR-0018).
 - Terminology is defined in `GLOSSARY.md` and appears in the UI as written there (Cycle, Slot, Portion, Plan Proposal, Prep Session, Run, Trace…).

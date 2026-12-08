@@ -86,3 +86,161 @@ func TestPlanningTheUpcomingCycleWaitsForTheCurrentPlanProposal(t *testing.T) {
 	s.StartsPlanning()
 	s.Sees("Status Going")
 }
+
+// afterWeekend is a Cycle whose Delivery comes on Sunday 8 November between 9 and 10 pm,
+// after weekend's last dinner, ending on Tuesday 10.
+var afterWeekend = apptest.CycleFormValues{DeliveryOn: "11/08/2026", DeliveryFrom: "9pm", DeliveryTo: "10pm", Ends: "11/10/2026"}
+
+// afterWeekendDraftPlan is a draft Plan of afterWeekend, read from the prompt of `req`:
+// the first lasagne it lists at Tuesday's dinner, and yogurt at every other Slot
+// it plans.
+func afterWeekendDraftPlan(t *testing.T, req agent.Request) map[string]any {
+	t.Helper()
+	return map[string]any{
+		"prep_sessions": yogurtSetOut(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-09", "2026-11-10"}, "2026-11-10 dinner"),
+		"kept":          []map[string]any{{"portion_id": idIn(t, req, `Portion (\d+): lasagne`), "on": "2026-11-10", "kind": "dinner"}},
+	}
+}
+
+// sundayReplan is a draft Plan of weekend from Sunday's breakfast, read from the prompt
+// of `req`: its Rice bowl at lunch again, the first lasagne at dinner when
+// `takesLasagne`, and yogurt at every other Slot.
+func sundayReplan(takesLasagne bool) func(*testing.T, agent.Request) map[string]any {
+	return func(t *testing.T, req agent.Request) map[string]any {
+		t.Helper()
+		kept := []map[string]any{{"portion_id": idIn(t, req, `Portion (-?\d+): Rice bowl, fridge`), "on": "2026-11-08", "kind": "lunch"}}
+		except := []string{"2026-11-08 lunch"}
+		if takesLasagne {
+			kept = append(kept, map[string]any{"portion_id": idIn(t, req, `Portion (\d+): lasagne`), "on": "2026-11-08", "kind": "dinner"})
+			except = append(except, "2026-11-08 dinner")
+		}
+		return map[string]any{"prep_sessions": yogurtSetOut(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-08"}, except...), "kept": kept}
+	}
+}
+
+// replansSunday plans weekend and then afterWeekend, and on Saturday night, before
+// Sunday's Slots and after Saturday's, replans weekend as sundayReplan(`takesLasagne`).
+func replansSunday(t *testing.T, takesLasagne bool) *apptest.Scenario {
+	t.Helper()
+	s := plannerWithKitchen(t, "ada@example.com")
+	s.Counts("yogurt", "", "5000", "")
+	approvesWeekend(t, s)
+	s.At("Sat 19:00")
+	approvesPlanProposal(t, s, afterWeekendDraftPlan, func() { s.OpensCycle(afterWeekend); s.PlansCycle() })
+	s.Open("/")
+	s.Sees("Order the next Delivery")
+	s.DoesNotSee("Plan again")
+
+	s.At("Sat 20:30")
+	scriptsPlanProposal(t, s, sundayReplan(takesLasagne), "Sunday again.")
+	s.Open("/plan/cycles/1")
+	s.AsksForChanges("Something else on Sunday.")
+	s.Settle()
+	s.Open("/plan/cycles/1")
+	s.Submits("approve")
+	s.SeesNotice("Plan approved.")
+	return s
+}
+
+// A replan of the current Cycle that takes the lasagne the upcoming Plan puts in a Slot
+// leaves that Plan out of date: Today and its page say to plan it again, and its Grocery
+// List warns beside Mark ordered, which still works. A rejected Plan Proposal leaves it
+// so; planning it again, with no Kitchen Check nor Planning Note, and approving
+// clears it.
+func TestACurrentReplanTakingWhatCarriesOverLeavesTheUpcomingPlanOutOfDate(t *testing.T) {
+	s := replansSunday(t, true)
+	s.Sees("Out of date") // on the link to the upcoming Cycle
+
+	s.Open("/")
+	s.Sees("What carries over changed: plan the next Cycle again")
+	s.DoesNotSee("Order the next Delivery")
+	s.Open("/plan/cycles/2")
+	s.Sees("What carries over into this Cycle has changed since it was planned. Plan it again.")
+	s.Open("/plan/cycles/2/grocery-list")
+	s.Sees("This list follows a Plan that is out of date")
+	s.Submits("mark-ordered")
+	s.SeesNotice("Delivery marked ordered.")
+	s.DoesNotSee("out of date")
+	s.Submits("undo-ordered")
+
+	scriptsPlanProposal(t, s, afterWeekendDraftPlan, "Another lasagne.")
+	s.Open("/plan/cycles/2")
+	s.SubmitsWith("plan-again", map[string]string{"note": "Keep the lasagne."})
+	s.IsAt("/runs/4")
+	s.Settle()
+	lastPromptHolds(t, s, []string{"Plan every Slot from breakfast on Mon 9 Nov on.", "because what carries over into the Cycle changed", "<note>\nKeep the lasagne.\n</note>"})
+	s.Open("/")
+	s.DoesNotSee("plan the next Cycle again") // a Plan Proposal is waiting
+	s.Open("/plan/cycles/2")
+	s.RejectsPlanProposal("")
+	s.Sees("Plan it again.")
+
+	scriptsPlanProposal(t, s, afterWeekendDraftPlan, "Another lasagne.")
+	s.Open("/")
+	s.Submits("plan-again-2")
+	s.IsAt("/runs/5")
+	s.Settle()
+	s.Open("/plan/cycles/2")
+	s.Submits("approve")
+	s.SeesNotice("Plan approved.")
+	s.DoesNotSee("Out of date")
+	s.Open("/")
+	s.Sees("Order the next Delivery")
+	s.DoesNotSee("Plan again")
+	s.Open("/plan/cycles/2/grocery-list")
+	s.DoesNotSee("out of date")
+	if got := s.PostForm(t, "/plan/cycles/2/again", nil); got.StatusCode != http.StatusNotFound {
+		t.Errorf("planning again a Plan that needs no new Plan Proposal = %d, want %d", got.StatusCode, http.StatusNotFound)
+	}
+}
+
+// A replan of the current Cycle that changes nothing that carries over leaves the
+// upcoming Plan as it is.
+func TestACurrentReplanLeavingWhatCarriesOverMarksNothing(t *testing.T) {
+	s := replansSunday(t, false)
+	s.DoesNotSee("Out of date")
+	s.Open("/")
+	s.Sees("Order the next Delivery")
+	s.DoesNotSee("Plan again")
+	s.Open("/plan/cycles/2")
+	s.DoesNotSee("Plan it again.")
+	s.Open("/plan/cycles/2/grocery-list")
+	s.DoesNotSee("out of date")
+}
+
+// Out of date when its Delivery arrives, the Plan stays so as the current Cycle's, until
+// planned again from the first Slot still to come.
+func TestAPlanOutOfDateStaysSoOnceItsDeliveryArrives(t *testing.T) {
+	s := replansSunday(t, true)
+	s.At("Mon 21:00")
+	s.Open("/")
+	s.Sees("What carried over changed: plan the current Cycle again")
+
+	scriptsPlanProposal(t, s, func(t *testing.T, req agent.Request) map[string]any {
+		d := afterWeekendDraftPlan(t, req)
+		d["prep_sessions"] = yogurtSetOut(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-10"})
+		delete(d, "kept")
+		return d
+	}, "Yogurt on Tuesday.")
+	s.Submits("plan-again-2")
+	s.Settle()
+	lastPromptHolds(t, s, []string{"Plan every Slot from breakfast on Tue 10 Nov on."})
+	s.Open("/plan/cycles/2")
+	s.Submits("approve")
+	s.SeesNotice("Plan approved.")
+	s.DoesNotSee("Plan it again.")
+	s.Open("/")
+	s.DoesNotSee("plan the current Cycle again")
+}
+
+// Once every Slot of a Cycle has passed there is nothing left to plan again, so its Plan
+// out of date is no longer said to be.
+func TestAPlanOutOfDateIsntToPlanAgainOnceItsSlotsHavePassed(t *testing.T) {
+	s := replansSunday(t, true)
+	s.At("2026-11-10 21:00")
+	s.Open("/")
+	s.DoesNotSee("plan the current Cycle again")
+	s.DoesNotSee("Plan again")
+	s.Open("/plan/cycles/2")
+	s.DoesNotSee("Plan it again.")
+}

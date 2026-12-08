@@ -1,16 +1,5 @@
 {
   "mcpServers": {
-    "chrome-devtools": {
-      "type": "stdio",
-      "command": "npx",
-      "args": [
-        "-y",
-        "chrome-devtools-mcp@1.12.0",
-        "--executable-path=/usr/bin/chromium",
-        "--no-performance-crux",
-        "--no-usage-statistics"
-      ]
-    },
     "grafana": {
       "type": "http",
       "url": "https://mcp.grafana.com/mcp"

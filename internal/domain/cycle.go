@@ -1,6 +1,9 @@
 package domain
 
-import "time"
+import (
+	"slices"
+	"time"
+)
 
 // The lengths of a Cycle in days after its Delivery's date: its end date unless the User
 // types one, and the longest a planning Run plans in one go.
@@ -92,6 +95,18 @@ type Cycle struct {
 	// Until is when the next Cycle's Delivery arrives, zero while none is opened: the
 	// Slots after it are the next Cycle's.
 	Until time.Time
+	// NeedsProposalSince is when what its Plan counts on carrying over last changed,
+	// leaving it needing a new Plan Proposal; zero while it doesn't.
+	NeedsProposalSince time.Time
+}
+
+// NeedsProposal reports whether `c`'s Plan needs a new Plan Proposal.
+func (c Cycle) NeedsProposal() bool { return !c.NeedsProposalSince.IsZero() }
+
+// NeedsProposalAt reports whether `c`'s Plan needs a new Plan Proposal at `now`, with a
+// Slot by `times` still to come for one to plan.
+func (c Cycle) NeedsProposalAt(now time.Time, times SlotTimesByDay) bool {
+	return c.NeedsProposal() && slices.ContainsFunc(c.Slots(times), func(s Slot) bool { return s.At(times).After(now) })
 }
 
 // CycleStatus is where a Cycle is in its life.

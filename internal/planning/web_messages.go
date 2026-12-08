@@ -103,6 +103,11 @@ var (
 		En: "Dandori plans again, with or without a note. A note tells it what to change.",
 		It: "Dandori pianifica di nuovo, con o senza una nota. Una nota gli dice cosa cambiare.",
 	}
+	msgOutOfDateTag  = web.Message{En: "Out of date", It: "Non aggiornato"}
+	msgPlanOutOfDate = web.Message{
+		En: "What carries over into this Cycle has changed since it was planned. Plan it again.",
+		It: "Ciò che resta per questo Ciclo è cambiato da quando è stato pianificato. Pianificalo di nuovo.",
+	}
 	msgCheckKitchenFirst = web.Message{En: "Check the kitchen first", It: "Controlla prima la cucina"}
 	msgBeingPlannedTag   = web.Message{En: "Being planned", It: "In pianificazione"}
 	msgSeeProgress       = web.Message{En: "See progress", It: "Vedi l'avanzamento"}
@@ -239,6 +244,10 @@ var (
 		En: "Once you've checked out on the supermarket's site: this fixes the list, which no longer follows the Plan.",
 		It: "Dopo aver concluso l'acquisto sul sito del supermercato: la lista resta così e non segue più il Piano.",
 	}
+	msgListOutOfDate = web.Message{
+		En: "This list follows a Plan that is out of date: plan the Cycle again before you order, if you can.",
+		It: "Questa lista segue un Piano non aggiornato: se puoi, pianifica di nuovo il Ciclo prima di ordinare.",
+	}
 	msgUndoOrdered     = web.Message{En: "Undo ordered", It: "Annulla ordinata"}
 	msgUndoOrderedHint = web.Message{
 		En: "You can undo this until the Delivery arrives. The list then follows the Plan again.",
@@ -318,30 +327,30 @@ var (
 	msgNotStored               = web.Message{En: "Not stored.", It: "Non salvata."}
 )
 
-// Logging an Exception ahead.
+// Logging a Deviation ahead.
 var (
 	msgMealOutKcal      = web.Message{En: "Meal Out · %s kcal", It: "Pasto Fuori · %s kcal"}
 	msgNothingPlanned   = web.Message{En: "Nothing planned", It: "Niente di pianificato"}
-	msgExceptionTitle   = web.Message{En: "Exception · Dandori", It: "Eccezione · Dandori"}
-	msgException        = web.Message{En: "Exception", It: "Eccezione"}
-	msgOpenToLog        = web.Message{En: "Log an Exception", It: "Registra un'Eccezione"}
-	msgOpenException    = web.Message{En: "Change the Exception", It: "Modifica l'Eccezione"}
+	msgDeviationTitle   = web.Message{En: "Report a change · Dandori", It: "Segnala una modifica · Dandori"}
+	msgDeviation        = web.Message{En: "Report a change", It: "Segnala una modifica"}
+	msgOpenToLog        = web.Message{En: "Report a change", It: "Segnala una modifica"}
+	msgOpenDeviation    = web.Message{En: "Change what you reported", It: "Modifica ciò che hai segnalato"}
 	msgLogAheadHint     = web.Message{En: "The Plan prepares nothing for this Slot, so what it would have made for later Slots goes too.", It: "Il Piano non prepara nulla per questo Pasto, quindi salta anche ciò che avrebbe preparato per i Pasti dopo."}
 	msgLogMealOut       = web.Message{En: "Log a Meal Out", It: "Registra un Pasto Fuori"}
 	msgSaveMealOut      = web.Message{En: "Save the Meal Out", It: "Salva il Pasto Fuori"}
 	msgSkipSlot         = web.Message{En: "Skip this Slot", It: "Salta questo Pasto"}
-	msgChangeException  = web.Message{En: "Change", It: "Modifica"}
-	msgRemoveException  = web.Message{En: "Remove", It: "Togli"}
+	msgChangeDeviation  = web.Message{En: "Change", It: "Modifica"}
+	msgRemoveDeviation  = web.Message{En: "Remove", It: "Togli"}
 	msgMealOutLogged    = web.Message{En: "Meal Out logged for %s on %s.", It: "Pasto Fuori registrato per %s di %s."}
 	msgSlotSkipped      = web.Message{En: "%s on %s skipped.", It: "Pasto saltato: %s di %s."}
-	msgExceptionRemoved = web.Message{En: "Exception removed from %s on %s.", It: "Eccezione tolta da %s di %s."}
+	msgDeviationRemoved = web.Message{En: "Reported change removed from %s on %s.", It: "Modifica segnalata tolta da %s di %s."}
 	msgBackToToday      = web.Message{En: "Back to Today", It: "Torna a Oggi"}
-	msgSlotPassed       = web.Message{En: "This Slot's time has passed: its Exception can no longer be logged, changed or removed.", It: "L'ora di questo Pasto è passata: non puoi più registrare, modificare o togliere la sua Eccezione."}
+	msgSlotPassed       = web.Message{En: "This Slot's time has passed: what you reported for it can no longer be logged, changed or removed.", It: "L'ora di questo Pasto è passata: non puoi più registrare, modificare o togliere ciò che hai segnalato."}
 	msgOutsideOpenCycle = web.Message{En: "This Slot is outside your open Cycles: open a Cycle that holds it first.", It: "Questo Pasto è fuori dai tuoi Cicli aperti: prima apri un Ciclo che lo comprenda."}
 )
 
-// exceptionNames name each kind of Exception.
-var exceptionNames = map[domain.ExceptionKind]web.Message{
+// deviationNames name each kind of Deviation.
+var deviationNames = map[domain.DeviationKind]web.Message{
 	domain.MealOut: {En: "Meal Out", It: "Pasto Fuori"},
 	domain.Skipped: {En: "Skipped", It: "Saltato"},
 }

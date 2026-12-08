@@ -19,8 +19,9 @@ import (
 
 // planPage is the Cycle page with a Plan approved: the Cycle's dates as its title, its
 // Delivery under it, and its actions; why a decision was refused, if one was, and why
-// planning it again failed, if it did; then the Plan's grid beside the day open in its
-// panel, and its soft misses the grid doesn't show.
+// planning it again failed, if it did; that its Plan needs a new Plan Proposal, if it
+// does and isn't being planned; then the Plan's grid beside the day open in its panel,
+// and its soft misses the grid doesn't show.
 func planPage(now time.Time, v cycleView) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -53,6 +54,20 @@ func planPage(now time.Time, v cycleView) templ.Component {
 		}
 		if v.Planning.FailedRun != nil && v.Planning.GoingRunID == 0 {
 			templ_7745c5c3_Err = failedAlert(v.Planning.FailedRun.ID, v.Failure).Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+		}
+		if v.Planning.PlanningStatus() == PlanNeedsProposal {
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"section\">")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = outOfDateLine(msgPlanOutOfDate).Render(ctx, templ_7745c5c3_Buffer)
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "</div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -91,8 +106,9 @@ func planPage(now time.Time, v cycleView) templ.Component {
 
 // cycleActions are the Cycle's actions in a row under its header: its Grocery List, when
 // it has one; then, while the Cycle is planned again, saying so with a link to the Run;
-// once that Run failed, Plan again; otherwise asking for changes, while no planning Run
-// is going nor Plan Proposal pending for any Cycle; and dropping the Cycle at the far
+// once that Run failed, or while its Plan needs a new Plan Proposal and nothing is going
+// nor pending for any Cycle, Plan again; otherwise asking for changes, while no planning
+// Run is going nor Plan Proposal pending for any Cycle; and dropping the Cycle at the far
 // end, while it can be dropped. Nothing when it has none of them.
 func cycleActions(v cycleView) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
@@ -116,10 +132,11 @@ func cycleActions(v cycleView) templ.Component {
 		}
 		ctx = templ.ClearChildren(ctx)
 		c, p := *v.Cycle, v.Planning
+		needed := p.PlanningStatus() == PlanNeedsProposal && !p.AnyCycleBusy
 		ask := p.Plan != nil && !p.AnyCycleBusy && p.FailedRun == nil
-		again := p.Plan != nil && p.PendingProposal == nil && p.FailedRun != nil && p.GoingRunID == 0
+		again := needed || p.Plan != nil && p.PendingProposal == nil && p.FailedRun != nil && p.GoingRunID == 0
 		if v.hasGroceryList() || p.GoingRunID != 0 || again || ask || v.droppable() {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div class=\"cycle-actions\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, "<div class=\"cycle-actions\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -135,7 +152,7 @@ func cycleActions(v cycleView) templ.Component {
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<div class=\"actions\">")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "<div class=\"actions\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -156,14 +173,14 @@ func cycleActions(v cycleView) templ.Component {
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}
-						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 3, " ")
+						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, " ")
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}
 						var templ_7745c5c3_Var6 string
 						templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, msgGroceryList))
 						if templ_7745c5c3_Err != nil {
-							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_plan.templ`, Line: 47, Col: 35}
+							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_plan.templ`, Line: 55, Col: 35}
 						}
 						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var6))
 						if templ_7745c5c3_Err != nil {
@@ -192,7 +209,7 @@ func cycleActions(v cycleView) templ.Component {
 						return templ_7745c5c3_Err
 					}
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 4, "</div>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "</div>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -212,7 +229,7 @@ func cycleActions(v cycleView) templ.Component {
 						var templ_7745c5c3_Var8 string
 						templ_7745c5c3_Var8, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, msgDropCycle))
 						if templ_7745c5c3_Err != nil {
-							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_plan.templ`, Line: 60, Col: 32}
+							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_plan.templ`, Line: 68, Col: 32}
 						}
 						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var8))
 						if templ_7745c5c3_Err != nil {
@@ -231,7 +248,7 @@ func cycleActions(v cycleView) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "</div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "</div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

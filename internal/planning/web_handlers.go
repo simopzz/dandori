@@ -254,7 +254,7 @@ func (h Handlers) AskForChanges(w http.ResponseWriter, r *http.Request) {
 func (h Handlers) refused(w http.ResponseWriter, r *http.Request, id int64, what string, err error) {
 	var refusal httpx.Refusal
 	switch {
-	case errors.Is(err, ErrNoProposal), errors.Is(err, ErrNoCycle), errors.Is(err, ErrNoFailure), errors.Is(err, ErrNoPlan):
+	case errors.Is(err, ErrNoProposal), errors.Is(err, ErrNoCycle), errors.Is(err, ErrNotToPlanAgain), errors.Is(err, ErrNoPlan):
 		http.NotFound(w, r)
 		return
 	case errors.Is(err, ErrStartsInThePast):

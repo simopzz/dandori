@@ -52,12 +52,12 @@ type DayView struct {
 	LastBeat   time.Time
 	EverBeaten bool
 	// PlanningReminders are the User's current and upcoming Cycles still to plan, in that
-	// order, each as Today reminds them of it; a Cycle with a Plan, and nothing pending
-	// or going, has none.
+	// order, each as Today reminds them of it; a Cycle with a Plan needing no new Plan
+	// Proposal, and nothing pending or going, has none.
 	PlanningReminders []PlanningReminder
 	// CycleToOrderID is the id of the upcoming Cycle while its Delivery waits to be
-	// ordered: it is planned, with nothing pending or going, and its Delivery tentative
-	// and not due; 0 when none is.
+	// ordered: it is planned, its Plan needing no new Plan Proposal, with nothing pending
+	// or going, and its Delivery tentative and not due; 0 when none is.
 	CycleToOrderID int64
 	// OpenCycleOffer is what Today offers about opening a Cycle.
 	OpenCycleOffer OpenCycleOffer
@@ -167,6 +167,14 @@ type PlanningReminder struct {
 	PlanningStatus planning.PlanningStatus
 }
 
+// canPlanAgain reports whether Today offers to plan `r`'s Cycle again: its Plan needs a
+// new Plan Proposal, and no other Cycle of `d` is being planned or has one pending.
+func (d DayView) canPlanAgain(r PlanningReminder) bool {
+	return r.PlanningStatus == planning.PlanNeedsProposal && !slices.ContainsFunc(d.PlanningReminders, func(o PlanningReminder) bool {
+		return o.PlanningStatus == planning.BeingPlanned || o.PlanningStatus == planning.ProposalWaiting
+	})
+}
+
 // OpenCycleOffer is what Today offers about opening a Cycle.
 type OpenCycleOffer int
 
@@ -247,11 +255,11 @@ func (s *Service) DayViewAt(ctx context.Context, now time.Time) (DayView, error)
 		if c == nil {
 			continue
 		}
-		st, err := s.planning.PlanningStatusOf(ctx, c.ID)
+		st, err := s.planning.PlanningStatusOf(ctx, *c, now)
 		if err != nil {
 			return DayView{}, err
 		}
-		d.HasPlan = d.HasPlan || st == planning.Planned
+		d.HasPlan = d.HasPlan || st == planning.Planned || st == planning.PlanNeedsProposal
 		switch {
 		case st != planning.Planned:
 			d.PlanningReminders = append(d.PlanningReminders, PlanningReminder{CycleID: c.ID, Upcoming: c == upcoming, PlanningStatus: st})

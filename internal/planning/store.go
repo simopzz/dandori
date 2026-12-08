@@ -50,22 +50,25 @@ func loadOpenCycles(ctx context.Context, q db.Querier, now time.Time) (current, 
 func loadCycles(ctx context.Context, q db.Querier, zone *time.Location) ([]domain.Cycle, error) {
 	rows, err := q.Query(ctx, `
 		SELECT id, delivery_on, extract(epoch FROM window_from)::int / 60, extract(epoch FROM window_to)::int / 60, ends_on, ordered_at,
-			put_away_at IS NOT NULL
+			put_away_at IS NOT NULL, needs_proposal_since
 		FROM cycle ORDER BY delivery_on, window_to`)
 	if err != nil {
 		return nil, err
 	}
 	cycles, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (domain.Cycle, error) {
 		var c domain.Cycle
-		var ordered *time.Time
+		var ordered, needsProposalSince *time.Time
 		var away bool
-		err := row.Scan(&c.ID, &c.Delivery.On, &c.Delivery.From, &c.Delivery.To, &c.Ends, &ordered, &away)
+		err := row.Scan(&c.ID, &c.Delivery.On, &c.Delivery.From, &c.Delivery.To, &c.Ends, &ordered, &away, &needsProposalSince)
 		c.Delivery.On, c.Ends, c.Delivery.State = inZone(c.Delivery.On, zone), inZone(c.Ends, zone), domain.Tentative
 		if ordered != nil {
 			c.Delivery.OrderedAt, c.Delivery.State = *ordered, domain.Ordered
 		}
 		if away {
 			c.Delivery.State = domain.Arrived
+		}
+		if needsProposalSince != nil {
+			c.NeedsProposalSince = *needsProposalSince
 		}
 		return c, err
 	})
@@ -85,6 +88,24 @@ func saveCycle(ctx context.Context, q db.Querier, c domain.Cycle) (id int64, err
 // deleteCycle deletes the signed-in User's Cycle `id`.
 func deleteCycle(ctx context.Context, q db.Querier, id int64) error {
 	_, err := q.Exec(ctx, `DELETE FROM cycle WHERE id = $1`, id)
+	return err
+}
+
+// markNeedsProposal records that the Plan of the signed-in User's Cycle `cycleID` needs a
+// new Plan Proposal since `at`.
+func markNeedsProposal(ctx context.Context, q db.Querier, cycleID int64, at time.Time) error {
+	_, err := q.Exec(ctx, `UPDATE cycle SET needs_proposal_since = $2 WHERE id = $1`, cycleID, at)
+	return err
+}
+
+// clearNeedsProposal records that the Plan of the Cycle the signed-in User's Plan
+// Proposal `proposalID` plans needs no new one, unless it has since after that one's Run
+// started. At the same time is before it: start refuses a Run told the kitchen before.
+func clearNeedsProposal(ctx context.Context, q db.Querier, proposalID int64) error {
+	_, err := q.Exec(ctx, `
+		UPDATE cycle c SET needs_proposal_since = NULL
+		FROM plan_proposal pp JOIN cycle_run cr ON cr.run_id = pp.run_id JOIN run r ON r.id = cr.run_id
+		WHERE pp.id = $1 AND c.id = cr.cycle_id AND c.needs_proposal_since <= r.started_at`, proposalID)
 	return err
 }
 

@@ -11,11 +11,11 @@ import (
 	"github.com/simopzz/dandori/internal/domain"
 )
 
-// The Exception pages of the Slots of weekend the tests log one on: Friday's dinner, at
+// The Deviation pages of the Slots of weekend the tests log one on: Friday's dinner, at
 // which its Plan cooks, and Sunday's lunch, which eats what that cooked.
 const (
-	fridaysDinner = "/plan/slots/2026-11-06/dinner/exception"
-	sundaysLunch  = "/plan/slots/2026-11-08/lunch/exception"
+	fridaysDinner = "/plan/slots/2026-11-06/dinner/deviation"
+	sundaysLunch  = "/plan/slots/2026-11-08/lunch/deviation"
 )
 
 // approvesWeekend plans weekend as weekendDraftPlan does and approves it.
@@ -112,9 +112,9 @@ func TestAMealOutKeepsTheValuesItWasLoggedWith(t *testing.T) {
 	}
 }
 
-// Opened from its row, an Exception can be changed to the other kind, and removed, which
+// Opened from its row, a Deviation can be changed to the other kind, and removed, which
 // gives the Slot back to the Plan, Prep Session and later Slot included.
-func TestAnExceptionIsChangedAndRemovedFromItsRow(t *testing.T) {
+func TestADeviationIsChangedAndRemovedFromItsRow(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesWeekend(t, s)
 	s.Open(fridaysDinner)
@@ -129,8 +129,8 @@ func TestAnExceptionIsChangedAndRemovedFromItsRow(t *testing.T) {
 	s.At("Fri 12:00")
 	s.Open("/")
 	s.Follows("Skipped")
-	s.Submits("remove-exception")
-	s.SeesNotice("Exception removed from dinner on Fri, Nov 6.")
+	s.Submits("remove-deviation")
+	s.SeesNotice("Reported change removed from dinner on Fri, Nov 6.")
 	s.IsAt("/")
 	s.Sees("8:00 pm Dinner Rice bowl · cooked then")
 	s.Open(cyclePath("2026-11-08"))
@@ -138,8 +138,8 @@ func TestAnExceptionIsChangedAndRemovedFromItsRow(t *testing.T) {
 }
 
 // Each form posted by htmx answers with a Notice, closing the sheet and telling the page
-// to refresh what the Exception changes; a refused one swaps the sheet's body.
-func TestHTMXLogsChangesAndRemovesAnException(t *testing.T) {
+// to refresh what the Deviation changes; a refused one swaps the sheet's body.
+func TestHTMXLogsChangesAndRemovesADeviation(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesWeekend(t, s)
 	s.Open(cyclePath("2026-11-06"))
@@ -165,22 +165,22 @@ func TestHTMXLogsChangesAndRemovesAnException(t *testing.T) {
 		{skipped, "Dinner on Fri, Nov 6 skipped.", "Skipped Dinner"},
 	} {
 		got := s.HTMXPostForm(t, step.form.Action, step.form.Values)
-		if trigger := got.Header.Get("HX-Trigger"); got.StatusCode != http.StatusOK || trigger != "exception-saved, close-sheet" || !strings.Contains(got.Body, step.notice) {
+		if trigger := got.Header.Get("HX-Trigger"); got.StatusCode != http.StatusOK || trigger != "deviation-saved, close-sheet" || !strings.Contains(got.Body, step.notice) {
 			t.Errorf("htmx posting %v answers %d, trigger %q: %s", step.form.Values, got.StatusCode, trigger, got.Body)
 		}
 		s.Open(cyclePath("2026-11-06"))
 		s.Sees(step.then)
 	}
-	form := apptest.Form(t, s.HTMXGet(t, fridaysDinner+"/sheet").Body, "remove-exception")
-	if got := s.HTMXPostForm(t, form.Action, form.Values); got.Header.Get("HX-Trigger") != "exception-saved, close-sheet" || !strings.Contains(got.Body, "Exception removed from dinner on Fri, Nov 6.") {
-		t.Errorf("htmx removing the Exception answers %d %s", got.StatusCode, got.Body)
+	form := apptest.Form(t, s.HTMXGet(t, fridaysDinner+"/sheet").Body, "remove-deviation")
+	if got := s.HTMXPostForm(t, form.Action, form.Values); got.Header.Get("HX-Trigger") != "deviation-saved, close-sheet" || !strings.Contains(got.Body, "Reported change removed from dinner on Fri, Nov 6.") {
+		t.Errorf("htmx removing the Deviation answers %d %s", got.StatusCode, got.Body)
 	}
 	s.Open(cyclePath("2026-11-06"))
 	s.Sees("Dinner cooked")
 }
 
 // Logging ahead is refused on a Slot whose time has passed and on one outside an open
-// Cycle, and an Exception on a Slot passed since is shown, neither changed nor removed.
+// Cycle, and a Deviation on a Slot passed since is shown, neither changed nor removed.
 func TestLoggingAheadIsRefusedOnAPastSlotAndOutsideAnOpenCycle(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesWeekend(t, s)
@@ -188,9 +188,9 @@ func TestLoggingAheadIsRefusedOnAPastSlotAndOutsideAnOpenCycle(t *testing.T) {
 	form := apptest.Form(t, s.Page().Body, "log-skipped")
 	s.Submits("log-skipped")
 	s.Open(fridaysDinner)
-	remove := apptest.Form(t, s.Page().Body, "remove-exception")
+	remove := apptest.Form(t, s.Page().Body, "remove-deviation")
 
-	outside := s.PostForm(t, "/plan/slots/2026-11-09/lunch/exception", form.Values)
+	outside := s.PostForm(t, "/plan/slots/2026-11-09/lunch/deviation", form.Values)
 	if text := apptest.Text(outside.Body); outside.StatusCode != http.StatusUnprocessableEntity || !strings.Contains(text, "outside your open Cycles") {
 		t.Errorf("a Slot outside the Cycle answers %d %s", outside.StatusCode, text)
 	}
@@ -205,8 +205,8 @@ func TestLoggingAheadIsRefusedOnAPastSlotAndOutsideAnOpenCycle(t *testing.T) {
 	}
 	s.Open(cyclePath("2026-11-06"))
 	s.Sees("Skipped Dinner")
-	if apptest.HasLink(t, s.Page().Body, "Change the Exception") {
-		t.Error("an Exception on a passed Slot still opens")
+	if apptest.HasLink(t, s.Page().Body, "Change what you reported") {
+		t.Error("a Deviation on a passed Slot still opens")
 	}
 	s.Open("/")
 	s.Sees("8:00 pm Dinner Skipped")
@@ -214,17 +214,17 @@ func TestLoggingAheadIsRefusedOnAPastSlotAndOutsideAnOpenCycle(t *testing.T) {
 		t.Errorf("%d Movements of Portions prepared, want Friday's three yogurts", n)
 	}
 
-	for _, unknown := range []string{"/plan/slots/2026-11-07/brunch/exception", "/plan/slots/someday/lunch/exception"} {
+	for _, unknown := range []string{"/plan/slots/2026-11-07/brunch/deviation", "/plan/slots/someday/lunch/deviation"} {
 		if got := s.Get(t, unknown); got.StatusCode != http.StatusNotFound {
 			t.Errorf("GET %s = %d, want 404", unknown, got.StatusCode)
 		}
 	}
 }
 
-// A Cycle not planned yet shows its Slots, nothing planned, each opening to log an
-// Exception, which its Plan Proposal, once planned, reads over what it proposes, and
+// A Cycle not planned yet shows its Slots, nothing planned, each opening to log a
+// Deviation, which its Plan Proposal, once planned, reads over what it proposes, and
 // which still empties the Slot once approved. It outlives the Cycle it was logged in.
-func TestAnExceptionLoggedBeforeTheCycleIsPlanned(t *testing.T) {
+func TestADeviationLoggedBeforeTheCycleIsPlanned(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	s.OpensCycle(weekend)
 	s.Open(cyclePath("2026-11-06"))
@@ -253,14 +253,14 @@ func TestAnExceptionLoggedBeforeTheCycleIsPlanned(t *testing.T) {
 
 // In a browser, logging a Meal Out from the Plan page's day panel and from Today closes
 // the sheet and shows it in place, and removing it gives the Slot back.
-func TestBrowserLogsAnExceptionFromThePlanPageAndToday(t *testing.T) {
+func TestBrowserLogsADeviationFromThePlanPageAndToday(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesWeekend(t, s)
 	s.At("Fri 12:00")
 	b := s.Browser(t)
 	b.SignIn(t, "ada@example.com")
 	expect := playwright.NewPlaywrightAssertions()
-	sheet := b.Locator("#slot-exception")
+	sheet := b.Locator("#slot-deviation")
 	press := func(what string, l playwright.Locator) {
 		t.Helper()
 		if err := l.Click(); err != nil {
@@ -291,7 +291,7 @@ func TestBrowserLogsAnExceptionFromThePlanPageAndToday(t *testing.T) {
 	if err := expect.Locator(sheet.Locator("[name=kcal]")).ToBeFocused(); err != nil {
 		t.Errorf("the sheet doesn't open on its first field: %v", err)
 	}
-	b.Shot(t, "exception-sheet")
+	b.Shot(t, "deviation-sheet")
 	press("Log a Meal Out", button("Log a Meal Out"))
 	shows("#plan-day", "Meal Out · 1000 kcal")
 	shows("#plan-grid", "Meal Out")
@@ -305,13 +305,13 @@ func TestBrowserLogsAnExceptionFromThePlanPageAndToday(t *testing.T) {
 	press("Skip this Slot", button("Skip this Slot"))
 	shows("#today-plan", "Skipped")
 	keepsFocus(".board-link", "Skipped")
-	b.Shot(t, "exception-today")
+	b.Shot(t, "deviation-today")
 }
 
 // On a phone the Slot's sheet opens over its day's: logging closes it alone, and the
-// day's shows the Exception. Each Exception saved refreshes the day once, however
+// day's shows the Deviation. Each Deviation saved refreshes the day once, however
 // many before.
-func TestBrowserLogsAnExceptionOverTheDaysSheetOnAPhone(t *testing.T) {
+func TestBrowserLogsADeviationOverTheDaysSheetOnAPhone(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesWeekend(t, s)
 	b := s.Browser(t)
@@ -321,7 +321,7 @@ func TestBrowserLogsAnExceptionOverTheDaysSheetOnAPhone(t *testing.T) {
 	b.SignIn(t, "ada@example.com")
 	expect := playwright.NewPlaywrightAssertions()
 	b.Open(t, cyclePath("2026-11-06"))
-	day, sheet := b.Locator("#plan-day"), b.Locator("#slot-exception")
+	day, sheet := b.Locator("#plan-day"), b.Locator("#slot-deviation")
 	refreshes := 0
 	b.OnRequest(func(r playwright.Request) {
 		if r.Method() == http.MethodGet && strings.Contains(r.URL(), "/plan/cycles/1?day=") {
@@ -339,7 +339,7 @@ func TestBrowserLogsAnExceptionOverTheDaysSheetOnAPhone(t *testing.T) {
 		if err := expect.Locator(sheet).ToBeVisible(); err != nil {
 			t.Fatalf("the Slot's sheet doesn't open: %v", err)
 		}
-		b.Shot(t, "exception-phone-"+strings.ToLower(strings.Fields(step.button)[0]))
+		b.Shot(t, "deviation-phone-"+strings.ToLower(strings.Fields(step.button)[0]))
 		if err := sheet.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: step.button}).Click(); err != nil {
 			t.Fatalf("press %s: %v", step.button, err)
 		}
@@ -353,8 +353,8 @@ func TestBrowserLogsAnExceptionOverTheDaysSheetOnAPhone(t *testing.T) {
 			t.Errorf("the day's sheet closes too: %v", err)
 		}
 	}
-	b.Shot(t, "exception-phone-day")
+	b.Shot(t, "deviation-phone-day")
 	if refreshes != 3 {
-		t.Errorf("three Exceptions saved refresh the day %d times, want 3", refreshes)
+		t.Errorf("three Deviations saved refresh the day %d times, want 3", refreshes)
 	}
 }

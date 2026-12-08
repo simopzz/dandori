@@ -5,10 +5,10 @@ Dandori used to record an optional expiry date on each Stock Item. Prep Sessions
 ## Considered Options
 
 - **Keep expiry dates and make every computation honour them on each Prep Session's day** (#103): one consistent model, but the user has to type a date for every Stock Item to get it.
-- **Log spoiled stock as a discarded Stock Item, an Exception that replans by itself**: once Dandori can forecast Shortfalls, it does the same thing as a correction, so it would be two actions for one event, and fixing a typo would replace a pending Plan Proposal.
+- **Log spoiled stock as a discarded Stock Item, a Deviation that replans by itself**: once Dandori can forecast Shortfalls, it does the same thing as a correction, so it would be two actions for one event, and fixing a typo would replace a pending Plan Proposal.
 
 ## Consequences
 
 - Stock Items are used up oldest first. The Grocery List subtracts stock as one total, which now agrees with use-up.
-- A discarded Portion is still an Exception: it empties a Slot, which no other stock can fill.
+- A discarded Portion is still a Deviation: it empties a Slot, which no other stock can fill.
 - The Kitchen Check before planning an upcoming Cycle is where drift, spoilage included, gets corrected, so later Shortfalls stay rare.

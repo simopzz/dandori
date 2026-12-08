@@ -72,7 +72,7 @@ func (s *Service) MarkOrdered(ctx context.Context, cycleID int64, now time.Time)
 	}
 	// Read before the list: a replan pending or going by the time it is fixed is one
 	// after ordering, which leaves the list as fixed.
-	switch st, err := s.PlanningStatusOf(ctx, cycleID); {
+	switch st, err := s.PlanningStatusOf(ctx, c, now); {
 	case err != nil:
 		return err
 	case st == ProposalWaiting:

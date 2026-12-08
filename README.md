@@ -16,7 +16,7 @@ What it's for and where it's going is in [vision.md](vision.md); the terminology
 
 ## Status
 
-This is v2, a new codebase (see [ADR-0014](docs/adr/0014-v2-is-a-new-codebase.md)); v1 is frozen on `main`. The walking skeleton is done: an invited User signs in at [dandori.simopzz.com](https://dandori.simopzz.com) by magic link, picks their Language and sees an empty Today, deployed on every merge to `v2`. Next is milestone M1, one real Cycle on v2: Ingredients and the Kitchen Ledger first, then Recipes, the Profile, planning, the Grocery List, the Plan over time and Exceptions.
+This is v2, a new codebase (see [ADR-0014](docs/adr/0014-v2-is-a-new-codebase.md)); v1 is frozen on `main`. The walking skeleton is done: an invited User signs in at [dandori.simopzz.com](https://dandori.simopzz.com) by magic link, picks their Language and sees an empty Today, deployed on every merge to `v2`. Next is milestone M1, one real Cycle on v2: Ingredients and the Kitchen Ledger first, then Recipes, the Profile, planning, the Grocery List, the Plan over time and Deviations.
 
 ## Stack
 

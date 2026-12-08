@@ -40,7 +40,7 @@ var owners = map[string]string{
 	"freezer_split":         "planning",
 	"proposal_recipe_draft": "planning",
 	"grocery_line":          "planning",
-	"exception":             "planning",
+	"deviation":             "planning",
 }
 
 // storeCrossing is a store's function, as feature.function, writing or locking a table
@@ -70,6 +70,7 @@ const table = `(?:ONLY\s+)?(?:"?\w+"?\.)?("?\w+"?)`
 var (
 	sqlComment = regexp.MustCompile(`--.*`)
 	tableDDL   = regexp.MustCompile(`(?is)^\s*(CREATE|ALTER)\s+(?:(?:UNLOGGED|TEMP|TEMPORARY)\s+)?TABLE\s+(?:IF\s+(?:NOT\s+)?EXISTS\s+)?` + table)
+	renamed    = regexp.MustCompile(`(?i)^\s*ALTER\s+TABLE\s+` + table + `\s+RENAME\s+TO\s+("?\w+"?)`)
 	// foreignKey's second group is what follows the referenced columns, up to the end of
 	// the constraint: where ON DELETE stands.
 	foreignKey = regexp.MustCompile(`(?i)REFERENCES\s+` + table + `\s*(?:\([^)]*\))?([^,;)]*)`)
@@ -89,7 +90,8 @@ type statement struct{ where, function, sql string }
 // tableName is `name` unquoted, as owners keys it.
 func tableName(name string) string { return strings.ToLower(strings.Trim(name, `"`)) }
 
-// upStatements are the statements of every migration's Up section, without comments.
+// upStatements are the statements of every migration's Up section, without comments, a
+// table renamed since under the name it has now.
 func upStatements(t *testing.T) []statement {
 	t.Helper()
 	paths, err := filepath.Glob("../db/migrations/*.sql")
@@ -104,6 +106,13 @@ func upStatements(t *testing.T) []statement {
 		}
 		up, _, _ := strings.Cut(string(b), "-- +goose Down")
 		for s := range strings.SplitSeq(sqlComment.ReplaceAllString(up, ""), ";") {
+			if m := renamed.FindStringSubmatch(s); m != nil {
+				was := regexp.MustCompile(`(?i)\b` + tableName(m[1]) + `\b`)
+				for i := range stmts {
+					stmts[i].sql = was.ReplaceAllString(stmts[i].sql, tableName(m[2]))
+				}
+				continue
+			}
 			stmts = append(stmts, statement{where: path, sql: s})
 		}
 	}

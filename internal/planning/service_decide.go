@@ -28,14 +28,20 @@ var (
 // Plan at `now`, accepting its Recipe Drafts into their Recipe Library, unless a rule
 // blocking approval refuses it: ErrStartsInThePast once its first Slot has passed, and a
 // *recipes.UnfitRecipeDraftError for a Recipe Draft that no longer fits the Recipe
-// Library. It is ErrNoProposal when it isn't pending.
+// Library. It is ErrNoProposal when it isn't pending. When it changes what carries over
+// into the upcoming Cycle, that one's Plan then needs a new Plan Proposal.
 func (s *Service) Approve(ctx context.Context, proposalID int64, now time.Time) error {
 	p, err := s.profile.Profile(ctx)
 	if err != nil {
 		return err
 	}
 	return db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		_, first, err := cycleOfPending(ctx, tx, proposalID, now.Location())
+		// No Cycle is opened or dropped, nor the kitchen brought up to now, between the
+		// two timelines approve compares.
+		if err := lockPlanning(ctx, tx); err != nil {
+			return err
+		}
+		cycleID, first, err := cycleOfPending(ctx, tx, proposalID, now.Location())
 		if err != nil {
 			return err
 		}
@@ -65,8 +71,36 @@ func (s *Service) Approve(ctx context.Context, proposalID int64, now time.Time) 
 				return err
 			}
 		}
-		return decide(ctx, tx, proposalID, domain.Approved, now)
+		return approve(ctx, tx, proposalID, cycleID, now)
 	})
+}
+
+// approve approves, in `tx` at `now`, the pending Plan Proposal `proposalID` of the Cycle
+// `cycleID`, whose Plan needs no new one then, and marks the upcoming Cycle, when that is
+// another, if what its Plan counts on carrying over changes.
+func approve(ctx context.Context, tx pgx.Tx, proposalID, cycleID int64, now time.Time) error {
+	if err := clearNeedsProposal(ctx, tx, proposalID); err != nil {
+		return err
+	}
+	_, upcoming, err := loadOpenCycles(ctx, tx, now)
+	if err != nil {
+		return err
+	}
+	if upcoming == nil || upcoming.ID == cycleID {
+		return decide(ctx, tx, proposalID, domain.Approved, now)
+	}
+	before, err := loadTimeline(ctx, tx, now)
+	if err != nil {
+		return err
+	}
+	if err := decide(ctx, tx, proposalID, domain.Approved, now); err != nil {
+		return err
+	}
+	after, err := loadTimeline(ctx, tx, now)
+	if err != nil || !domain.CarryOverChanges(before.kitchen, after.kitchen, upcoming.ID) {
+		return err
+	}
+	return markNeedsProposal(ctx, tx, upcoming.ID, now)
 }
 
 // Reject rejects the signed-in User's pending Plan Proposal `proposalID` at `now`. With a
