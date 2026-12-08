@@ -677,7 +677,8 @@ legend.section-heading + * { clear: both; }
   min-height: var(--tap);
 }
 
-.row summary {
+.row summary,
+.board-link {
   cursor: pointer;
   display: grid;
   grid-template-columns: 1fr auto auto;
@@ -688,7 +689,7 @@ legend.section-heading + * { clear: both; }
 }
 
 @media (hover: hover) {
-  .row summary:hover .row-title { text-decoration: underline; text-underline-offset: 0.2em; }
+  :is(.row summary, .board-link, .slot-link):hover .row-title { text-decoration: underline; text-underline-offset: 0.2em; }
 }
 
 .row details[open] summary { border-bottom: 1px dashed var(--color-hairline); }
@@ -1790,6 +1791,11 @@ html:has(dialog:modal) { overflow: hidden; }
 .day-panel .row-static:has(> .slot-key) > .slot-key { grid-row: 1; align-self: center; }
 
 .day-panel .row-static > .slot-key ~ .row-meta { padding-left: 0; }
+
+/* A Slot's row that opens to log an Exception: its pencil in a column at the end. */
+.day-panel .slot-link.row-static:has(> .slot-key) { grid-template-columns: auto minmax(0, 1fr) auto; }
+
+.day-panel .slot-link.row-static:has(> .slot-key) > .row-edit { grid-column: 3; }
 
 .fit-row .row-figure { font-weight: 700; color: var(--color-text); font-variant-numeric: tabular-nums; }
 

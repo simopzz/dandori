@@ -291,14 +291,21 @@ func (h Handlers) SaveMealOutEstimate(w http.ResponseWriter, r *http.Request) {
 		h.answerSaved(w, r, mealOutEstimateForm(MealOutEstimateForm{NutritionValues: ingredients.NutritionFormValues(n)}))
 		return
 	}
-	errs := map[string]string{}
-	for field, problem := range problems {
-		errs[field] = web.T(ctx, web.ProblemMessage(problem, numberProblems))
-	}
+	errs := MealOutErrs(ctx, problems)
 	h.answerRefused(w, r, refusedMealOut, errs, func(f *profileForms) templ.Component {
 		f.MealOutEstimate = MealOutEstimateForm{NutritionValues: typed, Errs: errs}
 		return mealOutEstimateForm(f.MealOutEstimate)
 	})
+}
+
+// MealOutErrs is why each value of a Meal Out is refused, by field, from `problems`, in
+// the User's Language.
+func MealOutErrs(ctx context.Context, problems map[string]domain.Problem) map[string]string {
+	errs := map[string]string{}
+	for field, problem := range problems {
+		errs[field] = web.T(ctx, web.ProblemMessage(problem, numberProblems))
+	}
+	return errs
 }
 
 // SaveDietaryRestrictions saves the Dietary Restrictions posted, answering with their

@@ -78,8 +78,9 @@ type SlotTimesForm struct {
 	ChangeWaits  bool
 }
 
-// MealOutEstimateForm is the Meal Out estimate as shown, by field: as saved or as typed,
-// with why each field was refused. An unknown fibre or sugar is blank, never 0.
+// MealOutEstimateForm is the Meal Out estimate, or a Meal Out's own values, as shown, by
+// field: as saved or as typed, with why each field was refused. An unknown fibre or sugar
+// is blank, never 0.
 type MealOutEstimateForm struct {
 	NutritionValues, Errs map[string]string
 }
@@ -299,16 +300,22 @@ templ mealOutEstimateForm(f MealOutEstimateForm) {
 		@web.Hint() {
 			{ web.T(ctx, msgMealOutHint) }
 		}
-		@web.FieldRow() {
-			@mealOutEstimateField(msgKcal, msgKcalUnit, domain.MealOutKcal, f)
-			@mealOutEstimateField(msgProtein, msgGrams, domain.MealOutProtein, f)
-			@mealOutEstimateField(msgCarbs, msgGrams, domain.MealOutCarbs, f)
-		}
-		@web.FieldRow() {
-			@mealOutEstimateField(msgFat, msgGrams, domain.MealOutFat, f)
-			@mealOutEstimateField(msgFibre, ingredients.FibreHint, domain.MealOutFibre, f)
-			@mealOutEstimateField(msgSugar, ingredients.SugarHint, domain.MealOutSugar, f)
-		}
+		@MealOutFields(f)
+	}
+}
+
+// MealOutFields are the six values of a Meal Out, `f`: the Profile's estimate's, and
+// those of a Meal Out being logged.
+templ MealOutFields(f MealOutEstimateForm) {
+	@web.FieldRow() {
+		@mealOutEstimateField(msgKcal, msgKcalUnit, domain.MealOutKcal, f)
+		@mealOutEstimateField(msgProtein, msgGrams, domain.MealOutProtein, f)
+		@mealOutEstimateField(msgCarbs, msgGrams, domain.MealOutCarbs, f)
+	}
+	@web.FieldRow() {
+		@mealOutEstimateField(msgFat, msgGrams, domain.MealOutFat, f)
+		@mealOutEstimateField(msgFibre, ingredients.FibreHint, domain.MealOutFibre, f)
+		@mealOutEstimateField(msgSugar, ingredients.SugarHint, domain.MealOutSugar, f)
 	}
 }
 

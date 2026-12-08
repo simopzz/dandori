@@ -12,6 +12,7 @@ var (
 	msgNoPlanYet         = web.Message{En: "No Plan yet", It: "Ancora nessun Piano"}
 	msgOpenSteps         = web.Message{En: "Open the steps", It: "Apri i passaggi"}
 	msgWentOtherwise     = web.Message{En: "It went otherwise…", It: "È andata diversamente…"}
+	msgNothingPlanned    = web.Message{En: "nothing planned", It: "niente di pianificato"}
 	msgNowPreparing      = web.Message{En: "Now · preparing for %s", It: "Ora · in preparazione per %s"}
 	msgNowSlot           = web.Message{En: "Now · %s", It: "Ora · %s"}
 	msgNextPrepIn        = web.Message{En: "Next · Prep Session · in %s", It: "A seguire · Sessione di preparazione · tra %s"}

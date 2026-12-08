@@ -78,7 +78,7 @@ func proposalPage(now time.Time, v cycleView) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = planBoard(c, gridOf(c, p, v.Planning.Plan, now, v.Day), v.DayAsked).Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = planBoard(c, gridOf(c, p, v.Planning.Plan, v.Planning.Slots, now, v.Day), v.DayAsked).Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -344,7 +344,7 @@ func deliveryLine(now time.Time, c domain.Cycle, ds []proposalDay) templ.Compone
 				return templ_7745c5c3_Err
 			}
 		}
-		first := firstFilled(ds)
+		first := partlyPlanned(ds)
 		if from, partly := first.plannedFrom(); partly {
 			var templ_7745c5c3_Var17 string
 			templ_7745c5c3_Var17, templ_7745c5c3_Err = templ.JoinStringErrs(" ")
@@ -935,10 +935,12 @@ func dayRange(ctx context.Context, r []domain.PlanDay) string {
 }
 
 // proposalDay is a day a Plan Proposal plans: its nutrition, whether partly, its Slots
-// filled and its Prep Sessions.
+// filled and its Prep Sessions, and the kind of the Plan Proposal's first Slot, from
+// which a day partly planned is.
 type proposalDay struct {
 	domain.PlanDay
 	filledDay
+	firstKind domain.SlotKind
 }
 
 // proposalDays are the days `p` plans of `c`, each with what fills its Slots and what is
@@ -951,7 +953,7 @@ func proposalDays(c domain.Cycle, p PlanProposalView) []proposalDay {
 	}
 	out := make([]proposalDay, len(p.Verdict.Days))
 	for i, d := range p.Verdict.Days {
-		out[i] = proposalDay{PlanDay: d, filledDay: byDay[d.On]}
+		out[i] = proposalDay{PlanDay: d, filledDay: byDay[d.On], firstKind: p.FirstSlot.Kind}
 	}
 	if len(p.Plan.FreezerSplits) == 0 && !p.ChangesFreezerSplits {
 		return out
@@ -964,25 +966,18 @@ func proposalDays(c domain.Cycle, p PlanProposalView) []proposalDay {
 	return out
 }
 
-// firstFilled is the first of `ds` that fills a Slot, past a Delivery's day holding only
-// freezer splits, or none.
-func firstFilled(ds []proposalDay) proposalDay {
+// partlyPlanned is the one of `ds` planned only partly, or none.
+func partlyPlanned(ds []proposalDay) proposalDay {
 	for _, d := range ds {
-		if len(d.filledSlots) > 0 {
+		if d.PartlyPlanned {
 			return d
 		}
 	}
 	return proposalDay{}
 }
 
-// plannedFrom is the Slot `d` is planned from, its first filled, and whether that is `d`
-// being planned only partly: a Plan fills every Slot from its first on.
-func (d proposalDay) plannedFrom() (domain.SlotKind, bool) {
-	if !d.PartlyPlanned || len(d.filledSlots) == 0 {
-		return "", false
-	}
-	return d.filledSlots[0].kind, true
-}
+// plannedFrom is the Slot `d` is planned from, and whether `d` is planned only partly.
+func (d proposalDay) plannedFrom() (domain.SlotKind, bool) { return d.firstKind, d.PartlyPlanned }
 
 // dayTitle is `d`'s date, and the Slot it is planned from when only partly.
 func dayTitle(ctx context.Context, d proposalDay) string {
@@ -993,10 +988,10 @@ func dayTitle(ctx context.Context, d proposalDay) string {
 }
 
 // dayBody is what a day `d` holds: its freezer splits, each marked when changed, or that
-// none is left when they all are; then its Slots, each with its Portion's size, calories
-// and protein, and where it comes from, then each Prep Session of a Recipe, which opens
-// to its Ingredients and the Portions it leaves for later.
-func dayBody(d proposalDay) templ.Component {
+// none is left when they all are; then its Slots, a daySlotRow each, then each Prep
+// Session of a Recipe, which opens to its Ingredients and the Portions it leaves
+// for later.
+func dayBody(d gridDay) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -1108,7 +1103,7 @@ func dayBody(d proposalDay) templ.Component {
 				}
 			}
 		}
-		if len(d.filledSlots) > 0 {
+		if len(d.slots) > 0 {
 			templ_7745c5c3_Err = web.RowsHead(web.T(ctx, msgSlots)).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -1125,8 +1120,8 @@ func dayBody(d proposalDay) templ.Component {
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				for _, f := range d.filledSlots {
-					templ_7745c5c3_Err = web.SlotRow(f.kind, "", f.portionName, f.changed, sizeOrBlank(ctx, f.size), kcalProtein(f.nutrition), source(ctx, f, d.On)).Render(ctx, templ_7745c5c3_Buffer)
+				for _, s := range d.slots {
+					templ_7745c5c3_Err = daySlotRow(s, d.On).Render(ctx, templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -1273,9 +1268,9 @@ func recipePrepSessionRow(ps domain.PrepSession, changed bool) templ.Component {
 								return templ_7745c5c3_Err
 							}
 							var templ_7745c5c3_Var55 string
-							templ_7745c5c3_Var55, templ_7745c5c3_Err = templ.JoinStringErrs(laterSlot(ctx, pp.Slot))
+							templ_7745c5c3_Var55, templ_7745c5c3_Err = templ.JoinStringErrs(laterSlot(ctx, pp))
 							if templ_7745c5c3_Err != nil {
-								return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_proposal.templ`, Line: 350, Col: 55}
+								return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_proposal.templ`, Line: 345, Col: 50}
 							}
 							_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var55))
 							if templ_7745c5c3_Err != nil {
@@ -1288,7 +1283,7 @@ func recipePrepSessionRow(ps domain.PrepSession, changed bool) templ.Component {
 							var templ_7745c5c3_Var56 string
 							templ_7745c5c3_Var56, templ_7745c5c3_Err = templ.JoinStringErrs(web.Capitalised(web.T(ctx, web.InLocations[pp.Location])))
 							if templ_7745c5c3_Err != nil {
-								return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_proposal.templ`, Line: 351, Col: 88}
+								return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_proposal.templ`, Line: 346, Col: 88}
 							}
 							_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var56))
 							if templ_7745c5c3_Err != nil {
@@ -1357,7 +1352,7 @@ func recipePrepSessionLine(ps domain.PrepSession, changed bool) templ.Component 
 		var templ_7745c5c3_Var58 string
 		templ_7745c5c3_Var58, templ_7745c5c3_Err = templ.JoinStringErrs(web.Tf(ctx, msgPortionsSized, len(ps.Portions), size(ctx, ps.Size)))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_proposal.templ`, Line: 364, Col: 95}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_proposal.templ`, Line: 359, Col: 95}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var58))
 		if templ_7745c5c3_Err != nil {
@@ -1370,7 +1365,7 @@ func recipePrepSessionLine(ps domain.PrepSession, changed bool) templ.Component 
 		var templ_7745c5c3_Var59 string
 		templ_7745c5c3_Var59, templ_7745c5c3_Err = templ.JoinStringErrs(web.Tf(ctx, msgTotalActive, ps.Recipe.TotalMinutes, ps.Recipe.ActiveMinutes))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_proposal.templ`, Line: 365, Col: 102}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_proposal.templ`, Line: 360, Col: 102}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var59))
 		if templ_7745c5c3_Err != nil {
@@ -1395,12 +1390,16 @@ func eatenLater(ps domain.PrepSession) []domain.PlannedPortion {
 	return later
 }
 
-// laterSlot is the Slot a Portion is eaten at, or after the Cycle for none.
-func laterSlot(ctx context.Context, s *domain.Slot) string {
-	if s == nil {
+// laterSlot is the Slot `pp` is eaten at, after the Cycle for none, or that it has none
+// once an Exception Freed it.
+func laterSlot(ctx context.Context, pp domain.PlannedPortion) string {
+	switch {
+	case pp.Freed:
+		return web.T(ctx, msgNoSlot)
+	case pp.Slot == nil:
 		return web.T(ctx, msgAfterTheCycle)
 	}
-	return web.Tf(ctx, msgSlotOn, web.Capitalised(web.T(ctx, web.SlotKindNames[s.Kind])), web.ShortDate(ctx, s.On))
+	return web.Tf(ctx, msgSlotOn, web.Capitalised(web.T(ctx, web.SlotKindNames[pp.Slot.Kind])), web.ShortDate(ctx, pp.Slot.On))
 }
 
 var _ = templruntime.GeneratedTemplate

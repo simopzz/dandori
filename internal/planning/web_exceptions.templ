@@ -1,0 +1,246 @@
+package planning
+
+import (
+	"context"
+	"errors"
+	"net/url"
+	"time"
+
+	"github.com/simopzz/dandori/internal/domain"
+	"github.com/simopzz/dandori/internal/profile"
+	"github.com/simopzz/dandori/internal/web"
+)
+
+// ExceptionSaved is the event an answer triggers once an Exception is logged, changed or
+// removed, for the page to refresh what it shows of the Plan.
+const ExceptionSaved = "exception-saved"
+
+// exceptionSheetID is the id of the sheet a Slot opens in, to log an Exception on it.
+const exceptionSheetID = "slot-exception"
+
+// Origin is the page a Slot's sheet was opened from, where logging an Exception lands a
+// browser without htmx.
+type Origin string
+
+const (
+	// FromPlan is the Slot's day on its Cycle's page.
+	FromPlan Origin = ""
+	// FromToday is Today.
+	FromToday Origin = "today"
+)
+
+// exceptionForm is the sheet of a Slot as shown: how the Slot stands, the Meal Out form's
+// values, why an Exception was refused, if one was, and where it was opened from.
+type exceptionForm struct {
+	Slot domain.Slot
+	SlotException
+	MealOut profile.MealOutEstimateForm
+	Refusal error
+	From    Origin
+}
+
+// backURL is the page `f` was opened from.
+func (f exceptionForm) backURL() string {
+	switch {
+	case f.From == FromToday:
+		return "/"
+	case f.OpenCycleID != 0:
+		return dayURL(f.OpenCycleID, f.Slot.On)
+	}
+	return "/plan"
+}
+
+// exceptionURL is the page of the Slot `s`'s Exception, with `then` after its path,
+// opened from `from`.
+func exceptionURL(s domain.Slot, then string, from Origin) templ.SafeURL {
+	u := "/plan/slots/" + dayKey(s.On) + "/" + string(s.Kind) + "/exception" + then
+	if from != FromPlan {
+		u += "?" + url.Values{"from": {string(from)}}.Encode()
+	}
+	return templ.SafeURL(u)
+}
+
+// ExceptionText is `e` as its Slot's row reads it: "Meal Out · 1000 kcal" or "Skipped".
+func ExceptionText(ctx context.Context, e domain.Exception) string {
+	if e.Kind == domain.MealOut {
+		return web.Tf(ctx, msgMealOutKcal, whole(ctx, e.Nutrition.Kcal.Value))
+	}
+	return web.T(ctx, exceptionNames[e.Kind])
+}
+
+// ExceptionSheet is the sheet a Slot's ExceptionLink or ExceptionRowLink opens, named
+// after the Slot.
+templ ExceptionSheet() {
+	@web.TitledSideSheet(exceptionSheetID)
+}
+
+// ExceptionLink opens the Slot `s`'s sheet from Today, to log an Exception on it.
+templ ExceptionLink(s domain.Slot) {
+	@web.SheetTextLink(exceptionSheetID, exceptionURL(s, "", FromToday), exceptionURL(s, "/sheet", FromToday)) {
+		{ children... }
+	}
+}
+
+// ExceptionRowLink is the Slot `s`'s whole row, laid out by `class`, opening its sheet
+// from the page `from`: the children, then a pencil and, for a screen reader, what
+// opening it does, `standing` being whether it holds an Exception.
+templ ExceptionRowLink(class string, s domain.Slot, from Origin, standing bool) {
+	@web.SheetRowLink(class, exceptionSheetID, exceptionURL(s, "", from), exceptionURL(s, "/sheet", from)) {
+		{ children... }
+		<span class="row-edit">
+			@web.Icon("pencil")
+			<span class="sr-only">
+				if standing {
+					{ web.T(ctx, msgOpenException) }
+				} else {
+					{ web.T(ctx, msgOpenToLog) }
+				}
+			</span>
+		</span>
+	}
+}
+
+// daySlotRow is the Slot `s` of the day `on` as the day panel lists it: its Portion's
+// size, calories and protein, and where it comes from; or its Exception; or nothing
+// planned. It opens the Slot's sheet while an Exception on it can be logged or removed.
+templ daySlotRow(s daySlot, on time.Time) {
+	if s.Opens() {
+		@web.LineRow() {
+			@ExceptionRowLink("row-static slot-link", s.Slot, FromPlan, s.Exception != nil) {
+				@daySlotLine(s, on)
+			}
+		}
+	} else {
+		@web.Row() {
+			@daySlotLine(s, on)
+		}
+	}
+}
+
+// daySlotLine is what daySlotRow shows of `s`.
+templ daySlotLine(s daySlot, on time.Time) {
+	if f := s.filled; f != nil {
+		@web.SlotLine(f.kind, "", f.portionName, f.changed, sizeOrBlank(ctx, f.size), kcalProtein(f.nutrition), source(ctx, *f, on))
+	} else if s.Exception != nil {
+		@web.SlotLine(s.Kind, "", ExceptionText(ctx, *s.Exception), false, "", nil)
+	} else {
+		@web.SlotLine(s.Kind, "", web.T(ctx, msgNothingPlanned), false, "", nil)
+	}
+}
+
+// exceptionPage is the Slot of `f`'s sheet as a page of its own, for a browser without
+// htmx, with a link back to where it was opened from.
+templ exceptionPage(now time.Time, f exceptionForm) {
+	@web.Layout(web.T(ctx, msgExceptionTitle), web.PlanTab) {
+		@web.PageHeaderBeside("献立", web.T(ctx, msgException), slotName(ctx, f.Slot), now) {
+			@web.TextLink(templ.Attributes{"href": f.backURL()}) {
+				if f.From == FromToday {
+					{ web.T(ctx, msgBackToToday) }
+				} else {
+					{ web.T(ctx, msgBackToTheCycle) }
+				}
+			}
+		}
+		<div id={ web.SheetBodyID(exceptionSheetID) }>
+			@exceptionBody(f)
+		</div>
+	}
+}
+
+// exceptionSheetBody is the body of the sheet of `f`'s Slot, under its head.
+templ exceptionSheetBody(f exceptionForm) {
+	@web.SheetHead(exceptionSheetID, slotName(ctx, f.Slot))
+	@exceptionBody(f)
+}
+
+// exceptionBody is why an Exception on `f`'s Slot is refused, if it is; the one standing,
+// if any, with Change, which opens in place to the forms logging another, and Remove; or
+// else those forms.
+templ exceptionBody(f exceptionForm) {
+	<div class="stack">
+		if msg, ok := exceptionRefusalOf(f.Refusal); ok {
+			@web.Alert() {
+				<p>{ web.T(ctx, msg) }</p>
+			}
+		}
+		if f.Exception != nil {
+			<p><strong>{ ExceptionText(ctx, *f.Exception) }</strong></p>
+			if f.Opens() {
+				@web.Actions() {
+					if f.RefusalToLog() == nil {
+						@web.TextButtonFold(web.T(ctx, msgChangeException), len(f.MealOut.Errs) > 0) {
+							@logForms(f)
+						}
+					}
+					@postException("remove-exception", f, "/remove", "") {
+						@web.DestructiveButton(templ.Attributes{"type": "submit"}) {
+							{ web.T(ctx, msgRemoveException) }
+						}
+					}
+				}
+			}
+		} else if f.RefusalToLog() == nil {
+			@web.Hint() {
+				{ web.T(ctx, msgLogAheadHint) }
+			}
+			@logForms(f)
+		}
+	</div>
+}
+
+// logForms log an Exception on `f`'s Slot: a Meal Out with its values, or skipping it,
+// left out when it is skipped already.
+templ logForms(f exceptionForm) {
+	<div class="stack">
+		@postException("log-meal-out", f, "", domain.MealOut) {
+			@profile.MealOutFields(f.MealOut)
+			@web.Actions() {
+				@web.Button(templ.Attributes{"type": "submit", "autofocus": true}) {
+					{ web.T(ctx, msgLogMealOut) }
+				}
+			}
+		}
+		if f.Exception == nil || f.Exception.Kind != domain.Skipped {
+			@postException("log-skipped", f, "", domain.Skipped) {
+				@web.TextButton(templ.Attributes{"type": "submit"}) {
+					{ web.T(ctx, msgSkipSlot) }
+				}
+			}
+		}
+	</div>
+}
+
+// postException is the form `id`, the children, posting to the Exception of `f`'s Slot,
+// with `then` after its path, the `kind` to log unless "", swapping the sheet's body when
+// htmx posts it.
+templ postException(id string, f exceptionForm, then string, kind domain.ExceptionKind) {
+	<form
+		novalidate
+		id={ id }
+		class="stack"
+		method="post"
+		action={ exceptionURL(f.Slot, then, f.From) }
+		hx-post={ string(exceptionURL(f.Slot, then, f.From)) }
+		hx-target={ "#" + web.SheetBodyID(exceptionSheetID) }
+		hx-swap="innerHTML"
+	>
+		if kind != "" {
+			<input type="hidden" name="kind" value={ string(kind) }/>
+		}
+		{ children... }
+	</form>
+}
+
+// slotName is `s` by its kind and day.
+func slotName(ctx context.Context, s domain.Slot) string { return eatenAt(ctx, &s) }
+
+// exceptionRefusalOf says why `err` refused an Exception, `ok` false when it didn't.
+func exceptionRefusalOf(err error) (msg web.Message, ok bool) {
+	switch {
+	case errors.Is(err, ErrSlotPassed):
+		return msgSlotPassed, true
+	case errors.Is(err, ErrOutsideOpenCycle):
+		return msgOutsideOpenCycle, true
+	}
+	return web.Message{}, false
+}

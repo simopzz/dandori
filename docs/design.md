@@ -333,6 +333,7 @@ elements themselves.
 | `SideSheetLink(id, href, src)` | Opens the sheet `id`, loading its `SheetBody` from `src`, a fragment, and focuses its field marked `autofocus`, or else its first. Without htmx it is a plain link to `href`, a page of the same content. Placed inside another sheet, it opens over that sheet, which stays open beneath it. |
 | `SideSheetLinkWith(id, href, src, attrs)` | A `SideSheetLink` with more attributes, such as an `hx-include` adding to `src` what the page around it says at that moment. |
 | `SheetButtonLink(id, href, src)` | A `SideSheetLink` drawn as a `Button`: a sheet's one step forward that opens another sheet, as a Stock Item's Count from its sheet. |
+| `SheetTextLink(id, href, src)` | A `SideSheetLink` drawn as a `TextButton`: a secondary action that opens a sheet, as Today's "It went otherwise…". |
 | `SheetRowLink(class, id, href, src)` | A `SideSheetLink` that is a whole row's line, laid out by `class`: a row that opens the sheet of what it lists (the Kitchen's `line stock-line`). A link to a sheet already open beneath the one it is in closes its own, going back to that sheet. |
 | `LanguageSwitch(u)` | The pages before a User has chosen their Language (sign-in, the Language choice): a link to each Language, named in itself, staying at `u`. The choice is remembered in this browser. |
 | `Markdown(text)` | Text an agent wrote in Markdown, such as a Run's notes. Raw HTML in it is left out. |
@@ -368,7 +369,12 @@ Slot a Portion fills in the Slot's colour, a Prep Session in ink from its
 start, tonight's thaws on a thin lane under it at dinner, the orange now line
 and the hours under it, hidden from a screen reader as the board under it lists
 the same; and the board's `board-line`, a row's time, Slot colour, what fills
-it and its Stamp in fixed columns, what has passed soft and stamped ASSUMED.
+it and its Stamp in fixed columns, what has passed soft and stamped ASSUMED. A
+Slot still to come is a `board-link`, the same line as a `SheetRowLink` with a
+pencil where a `FoldRow` has its chevron, opening the Slot's sheet to log an
+Exception; one that folds open has "It went otherwise…" in its body instead. An
+Exception reads in the Portion's place, "Meal Out · 1000 kcal" or "Skipped", and
+a Slot without either "nothing planned".
 
 The Plan adds four of its own. The `plan-board` holds the Cycle's grid, its
 legend and what follows them beside the day panel, a `PanelSheet`, from 1200px,
@@ -389,7 +395,11 @@ for what a Plan Proposal changes, the cell hatched at 45° when it is eaten back
 to back; then a row per Target, its head the unit over the bounds, each day's
 value through `Amount` and the average after them, hatched at 135° with a down
 or up arrow icon when more than 25% off (the average when off at all). The
-`grid-legend` under it says what each hatching and a "+" mean. The
+`grid-legend` under it says what each hatching and a "+" mean. A Slot with an
+Exception names its kind in the cell, and an unplanned Cycle has the grid without
+its Targets and legend. In the day panel a Slot still to come is a `slot-link`,
+its line as a `SheetRowLink` with a pencil at its end, opening the same sheet as
+Today's. The
 `proposal-band` is a pending Plan Proposal in an ink band above the grid: its
 title with WAITING FOR YOU and "Read the planner's note" in one row, the note
 clamped to two lines until read whole, which days it changes and its Recipe

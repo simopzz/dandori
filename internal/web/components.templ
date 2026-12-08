@@ -1190,6 +1190,14 @@ templ SheetButtonLink(id string, href, src templ.SafeURL) {
 	}
 }
 
+// SheetTextLink is a SideSheetLink drawn as a TextButton: a secondary action beside
+// a Button.
+templ SheetTextLink(id string, href, src templ.SafeURL) {
+	@sheetLink("btn-text", id, href, src, nil) {
+		{ children... }
+	}
+}
+
 // SheetRowLink is a SideSheetLink that is a whole Row's line, laid out as the children's
 // own classes say: the row opens the sheet of what it lists.
 templ SheetRowLink(class, id string, href, src templ.SafeURL) {

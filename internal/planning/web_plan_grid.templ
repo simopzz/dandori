@@ -19,33 +19,50 @@ const daySheetID = "plan-day"
 // gridID is the id of the Cycle's grid, which choosing a day morphs, to mark the day.
 const gridID = "plan-grid"
 
+// underGridID is the id of what stands under the Cycle's grid, its other soft misses,
+// which an Exception logged refreshes with the grid.
+const underGridID = "plan-under-grid"
+
 // gridDay is a column of the Cycle's grid: a day of the Plan Proposal or Plan shown, or a
 // day it doesn't fill, and what its Slots hold, by kind. `before` marks a day of the
 // approved Plan before a Plan Proposal's first, `past` one before today, both soft.
-// `thaws` are the Thaws for its Slots, the evening before, and `thawsTonight` those on
-// its own evening, for the next day's: an evening's Ingredients first, then its Portions.
+// `slots` are those the day panel lists, `thaws` the Thaws for its Slots, the evening
+// before, and `thawsTonight` those on its own evening, for the next day's: an evening's
+// Ingredients first, then its Portions.
 type gridDay struct {
 	proposalDay
-	cells        map[domain.SlotKind]gridCell
-	before, past bool
-	today        bool
-	delivery     bool
+	cells               map[domain.SlotKind]gridCell
+	before, past        bool
+	today               bool
+	delivery            bool
 	thaws, thawsTonight []domain.Thaw
+	slots               []daySlot
+}
+
+// daySlot is a Slot as the day panel lists it: the Portion filling it, nil for none, and
+// the Exception on it.
+type daySlot struct {
+	CycleSlot
+	filled *filledSlot
 }
 
 // gridCell is a Slot of a gridDay: the Portion filling it, if any; whether a Prep Session
 // of a Recipe is cooked at it, whether its Portion is thawed, whether it is eaten back to
-// back with the day before or after, and whether the Plan Proposal changes it.
+// back with the day before or after, whether the Plan Proposal changes it, and the
+// Exception on it, if any.
 type gridCell struct {
-	portionName                     string
-	filled, prep, thawed, repeated  bool
-	changed                         bool
+	portionName                    string
+	filled, prep, thawed, repeated bool
+	changed                        bool
+	exception                      *domain.Exception
 }
 
-// cycleGrid is what the Cycle's grid shows: its days, the Targets they are held to, the
-// average over the days judged, and the day chosen, open in the day panel.
+// cycleGrid is what the Cycle's grid shows: its days, whether the Cycle has a Plan
+// Proposal or a Plan, the Targets they are held to then, the average over the days
+// judged, and the day chosen, open in the day panel.
 type cycleGrid struct {
 	days    []gridDay
+	planned bool
 	targets domain.Targets
 	average *domain.NutritionWithFloors
 	chosen  time.Time
@@ -56,9 +73,10 @@ func dayKey(t time.Time) string { return t.Format(time.DateOnly) }
 
 // gridOf is the Cycle `c`'s grid at `now`: `shown`, the Plan Proposal or Plan the page
 // shows, fills its days, and `earlier`, the approved Plan beneath a Plan Proposal unless
-// nil, those before its first. `chosen` is the day asked for, or zero, as chooseDay
-// reads it.
-func gridOf(c domain.Cycle, shown PlanProposalView, earlier *PlanProposalView, now time.Time, chosen time.Time) cycleGrid {
+// nil, those before its first. An unplanned Cycle has neither: `shown` is empty. `slots`
+// are the Cycle's Slots, with the Exceptions on them. `chosen` is the day asked for, or
+// zero, as chooseDay reads it.
+func gridOf(c domain.Cycle, shown PlanProposalView, earlier *PlanProposalView, slots []CycleSlot, now time.Time, chosen time.Time) cycleGrid {
 	byDay := map[string]proposalDay{}
 	for _, d := range proposalDays(c, shown) {
 		byDay[dayKey(d.On)] = d
@@ -78,7 +96,7 @@ func gridOf(c domain.Cycle, shown PlanProposalView, earlier *PlanProposalView, n
 		}
 	}
 	today := dayKey(now)
-	g := cycleGrid{targets: shown.Targets}
+	g := cycleGrid{planned: shown.ID != 0, targets: shown.Targets}
 	for on := c.Delivery.On; dayKey(on) <= dayKey(c.Ends); on = on.AddDate(0, 0, 1) {
 		k := dayKey(on)
 		gd := gridDay{proposalDay: proposalDay{PlanDay: domain.PlanDay{On: on}, filledDay: filledDay{on: on}}}
@@ -97,6 +115,7 @@ func gridOf(c domain.Cycle, shown PlanProposalView, earlier *PlanProposalView, n
 				gd.thaws = append(gd.thaws, th)
 			}
 		}
+		gd.slots = daySlots(gd, slots, shown.FirstSlot, earlier != nil)
 		gd.cells = cellsOf(gd, func(name string) bool { return repeats[k+" "+name] })
 		g.days = append(g.days, gd)
 	}
@@ -120,8 +139,29 @@ func gridOf(c domain.Cycle, shown PlanProposalView, earlier *PlanProposalView, n
 	return g
 }
 
+// daySlots are those of the Cycle's `slots` the day `d` lists: each one filled, or with
+// an Exception, or left empty. An empty one before `first`, the first Slot of what the
+// page shows, is left out once its time has passed, or when an `earlier` Plan holds it.
+func daySlots(d gridDay, slots []CycleSlot, first domain.Slot, earlier bool) []daySlot {
+	var out []daySlot
+	for _, s := range slots {
+		if dayKey(s.On) != dayKey(d.On) {
+			continue
+		}
+		ds := daySlot{CycleSlot: s}
+		if i := slices.IndexFunc(d.filledSlots, func(f filledSlot) bool { return f.kind == s.Kind }); i >= 0 {
+			ds.filled = &d.filledSlots[i]
+		}
+		if ds.filled == nil && s.Exception == nil && s.Before(first) && (earlier || !s.ToCome) {
+			continue
+		}
+		out = append(out, ds)
+	}
+	return out
+}
+
 // chooseDay is the day of `days` the day panel opens on: `asked`, when it is one of them,
-// else the first from `today` on that fills a Slot, else the first that does, else
+// else the first from `today` on that lists a Slot, else the first that does, else
 // the first.
 func chooseDay(days []gridDay, asked time.Time, today string) time.Time {
 	if len(days) == 0 {
@@ -134,7 +174,7 @@ func chooseDay(days []gridDay, asked time.Time, today string) time.Time {
 	}
 	for _, from := range []string{today, ""} {
 		for _, d := range days {
-			if dayKey(d.On) >= from && len(d.filledSlots) > 0 {
+			if dayKey(d.On) >= from && len(d.slots) > 0 {
 				return d.On
 			}
 		}
@@ -149,6 +189,13 @@ func cellsOf(d gridDay, repeated func(name string) bool) map[domain.SlotKind]gri
 	for _, f := range d.filledSlots {
 		thawed := slices.ContainsFunc(d.thaws, func(th domain.Thaw) bool { _, ok := th.Portion(); return ok && th.Slot().Kind == f.kind })
 		cells[f.kind] = gridCell{portionName: f.portionName, filled: true, thawed: thawed, repeated: repeated(f.portionName), changed: f.changed}
+	}
+	for _, s := range d.slots {
+		if s.Exception != nil {
+			c := cells[s.Kind]
+			c.exception = s.Exception
+			cells[s.Kind] = c
+		}
 	}
 	for _, ps := range d.prepSessions {
 		if ofRecipe(ps) {
@@ -178,18 +225,23 @@ func dayURL(cycleID int64, on time.Time) string {
 // planBoard is the Cycle `c`'s grid `g`, its legend and the children under it, beside its
 // day panel: from 1200px the panel stands beside them, open on the chosen day; below,
 // choosing a day opens it as a sheet. `asked` says the page was asked for that day, so
-// the sheet opens with it.
+// the sheet opens with it. The sheet a Slot's row opens is the page's, over the panel.
 templ planBoard(c domain.Cycle, g cycleGrid, asked bool) {
 	<div class="plan-board">
 		<div class="plan-board-main">
 			@planGrid(c, g)
-			@gridLegend()
-			{ children... }
+			if g.planned {
+				@gridLegend()
+			}
+			<div id={ underGridID }>
+				{ children... }
+			</div>
 		</div>
 		@web.PanelSheet(daySheetID, asked) {
-			@dayPanel(g, g.chosenDay())
+			@dayPanel(c.ID, g, g.chosenDay())
 		}
 	</div>
+	@ExceptionSheet()
 }
 
 // gridLegend says what the grid's hatching and a value's "+" mean, each hatching after a
@@ -270,32 +322,39 @@ templ planGrid(c domain.Cycle, g cycleGrid) {
 					</tr>
 				}
 			</tbody>
-			<tbody class="grid-fit">
-				for _, target := range domain.TargetKinds {
-					<tr>
-						<th scope="row">
-							{ web.T(ctx, targetMessages[target].head) }
-							<span class="grid-bounds">
-								@bounds(g.targets, target)
-							</span>
-						</th>
-						for _, d := range g.days {
-							if d.FilledSlots > 0 {
-								@fitCell(d, target, dayMissed(g.targets, d.PlanDay), g.chosen, "grid-figure")
-							} else {
-								<td class={ dayClasses(d, g.chosen, "") }></td>
-							}
-						}
-						if g.average != nil {
-							@fitCell(gridDay{proposalDay: proposalDay{PlanDay: domain.PlanDay{Nutrition: *g.average}}}, target, averageMissed(g.targets, *g.average), time.Time{}, "grid-figure grid-average")
-						}
-					</tr>
-				}
-			</tbody>
+			if g.planned {
+				@gridFit(g)
+			}
 		</table>
 		@scrollsToToday()
 		@countsHiddenDays()
 	</div>
+}
+
+// gridFit is the grid `g`'s rows of its days' values, one per Target.
+templ gridFit(g cycleGrid) {
+	<tbody class="grid-fit">
+		for _, target := range domain.TargetKinds {
+			<tr>
+				<th scope="row">
+					{ web.T(ctx, targetMessages[target].head) }
+					<span class="grid-bounds">
+						@bounds(g.targets, target)
+					</span>
+				</th>
+				for _, d := range g.days {
+					if d.FilledSlots > 0 {
+						@fitCell(d, target, dayMissed(g.targets, d.PlanDay), g.chosen, "grid-figure")
+					} else {
+						<td class={ dayClasses(d, g.chosen, "") }></td>
+					}
+				}
+				if g.average != nil {
+					@fitCell(gridDay{proposalDay: proposalDay{PlanDay: domain.PlanDay{Nutrition: *g.average}}}, target, averageMissed(g.targets, *g.average), time.Time{}, "grid-figure grid-average")
+				}
+			</tr>
+		}
+	</tbody>
 }
 
 // scrollsToToday scrolls the grid's box, wider than the page, to today's column, as it
@@ -391,18 +450,21 @@ func dayClasses(d gridDay, chosen time.Time, class string) string {
 }
 
 // gridCellOf is the Slot `cell` of the day `d` in the Cycle `cycleID`'s grid: its
-// Portion's name, linking the day's panel, a Prep Session's and a thaw's mark under it,
-// hatched when eaten back to back, and marked when the Plan Proposal changes it.
+// Portion's name, or its Exception's kind, linking the day's panel, a Prep Session's and
+// a thaw's mark under it, hatched when eaten back to back, and marked when the Plan
+// Proposal changes it.
 templ gridCellOf(cycleID int64, d gridDay, cell gridCell, chosen time.Time) {
 	{{ cls := dayClasses(d, chosen, "grid-cell") }}
 	if cell.repeated {
 		{{ cls += " hatch-repeat" }}
 	}
 	<td class={ cls }>
-		if cell.filled || cell.prep {
+		if cell.filled || cell.prep || cell.exception != nil {
 			@dayLink(cycleID, d.On, true) {
 				if cell.filled {
 					<span class="grid-name">{ cell.portionName }</span>
+				} else if cell.exception != nil {
+					<span class="grid-name">{ web.T(ctx, exceptionNames[cell.exception.Kind]) }</span>
 				}
 			}
 			if cell.repeated {
@@ -509,9 +571,19 @@ func thawWhat(ctx context.Context, th domain.Thaw) string {
 // dayPanel is the day `d` of the grid `g`, as its panel shows it: its date, and marked
 // when the Plan Proposal changes it; what is thawed on its evening; its freezer splits,
 // Slots and Prep Sessions; then its values against each Target, those more than 25% off
-// hatched. A day that fills no Slot says so.
-templ dayPanel(g cycleGrid, d gridDay) {
+// hatched. A day with no Slot of the Cycle's says nothing is planned. Once an Exception
+// is logged or removed, it loads itself again, with the grid, for the Cycle `cycleID`.
+templ dayPanel(cycleID int64, g cycleGrid, d gridDay) {
 	<div id={ web.PanelSheetBodyID(daySheetID) } class="day-panel">
+		<div
+			hidden
+			hx-get={ dayURL(cycleID, d.On) }
+			hx-trigger={ ExceptionSaved + " from:body" }
+			hx-select={ "#" + web.PanelSheetBodyID(daySheetID) }
+			hx-target={ "#" + web.SheetBodyID(daySheetID) }
+			hx-swap="innerHTML"
+			hx-select-oob={ "#" + gridID + ":outerMorph,#" + underGridID }
+		></div>
 		<h2 id={ daySheetID + "-title" }>
 			{ dayTitle(ctx, d.proposalDay) }
 			if d.changed {
@@ -519,12 +591,12 @@ templ dayPanel(g cycleGrid, d gridDay) {
 				@web.Changed()
 			}
 		</h2>
-		if len(d.filledSlots) == 0 && len(d.prepSessions) == 0 && len(d.freezerSplits) == 0 && !d.changesFreezerSplits {
+		if len(d.slots) == 0 && len(d.prepSessions) == 0 && len(d.freezerSplits) == 0 && !d.changesFreezerSplits {
 			@web.Empty() {
 				{ web.T(ctx, msgNothingPlannedOn) }
 			}
 		} else {
-			@dayBody(d.proposalDay)
+			@dayBody(d)
 		}
 		if len(d.thawsTonight) > 0 {
 			@web.RowsHead(web.T(ctx, msgThawTonight))

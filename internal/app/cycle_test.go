@@ -96,8 +96,8 @@ func TestOpeningACycleIsRefusedWhileOneIsUpcoming(t *testing.T) {
 	s.IsRefused()
 	s.Sees("A Cycle is already upcoming. Drop it to open another.")
 	s.Follows("See the upcoming Cycle")
-	s.Sees("Thu, Nov 5")
-	s.DoesNotSee("Saturday, November 7")
+	s.Sees("Delivery Thu, Nov 5")
+	s.DoesNotSee("Delivery Sat, Nov 7")
 }
 
 // Opening a Cycle needs the Targets, and the form says so with a link to set them.
