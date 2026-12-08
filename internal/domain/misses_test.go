@@ -324,8 +324,8 @@ func TestAPlansDaysBesideTheSevenBefore(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			last := tt.first.On.AddDate(0, 0, len(tt.filled)-1)
-			trailing, days := domain.PlanDays(earlier, planned, tt.first, last)
+			last := domain.Slot{On: tt.first.On.AddDate(0, 0, len(tt.filled)-1), Kind: domain.Dinner}
+			trailing, days := domain.PlanDays(earlier, planned, nil, tt.first, last)
 			filled := func(days []domain.PlanDay) []int {
 				var out []int
 				for _, d := range days {

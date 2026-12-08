@@ -282,8 +282,8 @@ func Codes[K ~string](kinds []K) []string {
 	return out
 }
 
-// The hard rules a Plan breaks by when it is: starting at a Slot already passed, and
-// filling a Slot with a Deviation, which step 7's Deviations first reach.
+// The hard rules a Plan breaks by when it is: its first Slot to fill already passed, and
+// filling a Slot with a Deviation, or preparing a Prep Session at one.
 const (
 	RuleStartsInThePast   Rule = "starts-in-the-past"
 	RuleSlotWithDeviation Rule = "slot-with-deviation"
@@ -291,18 +291,27 @@ const (
 
 // BlocksApproval reports whether breaking `r` stops the User approving a Plan: only the
 // rules about time passing or a Deviation do. Every hard rule stops the planner
-// submitting one.
+// submitting one. A pending Plan Proposal never fills a Slot with a Deviation: logging
+// one replaces it.
 func (r Rule) BlocksApproval() bool {
 	return r == RuleStartsInThePast || r == RuleSlotWithDeviation
 }
 
-// StartsInThePast is the violation of a Plan whose `first` Slot has passed at `now`, its
-// time of day by `times` reached, or none.
-func StartsInThePast(first Slot, times SlotTimesByDay, now time.Time) []Violation {
+// StartsInThePast is the violation of a Plan of the Slots from `first` to `last` when the
+// first of them it fills has passed at `now`, its time of day by `times` reached, or
+// none. One of `deviations` leaves its Slot nothing to fill: a Plan with one on every
+// Slot never starts in the past.
+func StartsInThePast(first, last Slot, deviations []Deviation, times SlotTimesByDay, now time.Time) []Violation {
+	for DeviationAt(deviations, first) != nil {
+		if !first.Before(last) {
+			return nil
+		}
+		first = first.next()
+	}
 	if first.At(times).After(now) {
 		return nil
 	}
-	return []Violation{{Rule: RuleStartsInThePast, Message: fmt.Sprintf("its first Slot, %s, has passed", first)}}
+	return []Violation{{Rule: RuleStartsInThePast, Message: fmt.Sprintf("its first Slot to fill, %s, has passed", first)}}
 }
 
 // Violation is a rule a Plan breaks, and where, said for the planner.
@@ -314,9 +323,9 @@ type Violation struct {
 func (v Violation) String() string { return string(v.Rule) + ": " + v.Message }
 
 // SlotViolations are the hard rules `p` breaks, planning `slots`, in order, with
-// `unslotted` the Portions without a Slot it may put in them: none when it keeps
-// them all.
-func SlotViolations(p Plan, slots []Slot, unslotted []Portion) []Violation {
+// `unslotted` the Portions without a Slot it may put in them: none when it keeps them
+// all. A Slot with one of `deviations` is left empty, with no Prep Session at it.
+func SlotViolations(p Plan, slots []Slot, deviations []Deviation, unslotted []Portion) []Violation {
 	var vs []Violation
 	add := func(r Rule, format string, args ...any) {
 		vs = append(vs, Violation{Rule: r, Message: fmt.Sprintf(format, args...)})
@@ -331,6 +340,10 @@ func SlotViolations(p Plan, slots []Slot, unslotted []Portion) []Violation {
 			add(RuleOutsideCycle, "%s is eaten at %s, outside the Slots planned", name, s)
 			return
 		}
+		if d := DeviationAt(deviations, s); d != nil {
+			add(RuleSlotWithDeviation, "%s is eaten at %s, which has a Deviation (%s): leave it empty", name, s, d.Kind.Describe())
+			return
+		}
 		if earlier, ok := filled[s.key()]; ok {
 			add(RuleSlotFilledTwice, "%s is filled twice: by %s and by %s", s, earlier, name)
 			return
@@ -341,6 +354,8 @@ func SlotViolations(p Plan, slots []Slot, unslotted []Portion) []Violation {
 		name := ps.Name()
 		if !planned[ps.Slot.key()] {
 			add(RuleOutsideCycle, "%s is prepared at %s, outside the Slots planned", name, ps.Slot)
+		} else if d := DeviationAt(deviations, ps.Slot); d != nil {
+			add(RuleSlotWithDeviation, "%s is prepared at %s, which has a Deviation (%s): prepare nothing there", name, ps.Slot, d.Kind.Describe())
 		}
 		for _, pp := range ps.Portions {
 			if pp.Slot == nil {
@@ -365,7 +380,7 @@ func SlotViolations(p Plan, slots []Slot, unslotted []Portion) []Violation {
 		fill(k.Slot, fmt.Sprintf("Portion %d (%s)", k.PortionID, name))
 	}
 	for _, s := range slots {
-		if _, ok := filled[s.key()]; !ok {
+		if _, ok := filled[s.key()]; !ok && DeviationAt(deviations, s) == nil {
 			add(RuleEmptySlot, "%s is empty: no Portion fills it", s)
 		}
 	}

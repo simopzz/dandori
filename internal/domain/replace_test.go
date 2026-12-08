@@ -95,7 +95,7 @@ func TestApprovingAPlanProposalReplacesThePlanFromItsFirstSlot(t *testing.T) {
 		UnslottedPortions: []domain.UnslottedPortion{{PortionID: -2, Slot: slot(6, domain.Dinner)}, {PortionID: 7, Slot: slot(6, domain.Lunch)}},
 	}
 
-	got := plan.With(slot(5, domain.Dinner), proposal)
+	got := plan.With(slot(5, domain.Dinner), slot(6, domain.Dinner), proposal)
 	moved := bowl
 	moved.Portions = []domain.PlannedPortion{bowl.Portions[0], {ID: 2, Location: domain.Freezer, Slot: in(slot(6, domain.Dinner))}}
 	want := domain.Plan{

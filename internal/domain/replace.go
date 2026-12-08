@@ -50,12 +50,12 @@ func (p Plan) KeptAndFreed(first, last Slot, unslottedLots []PortionLot) (kept P
 	return kept, freeLots
 }
 
-// With is `p` once a Plan Proposal's Plan `q` from the Slot `first` is approved: what
-// KeptAndFreed keeps of `p` over the Slots `q` fills, a kept Prep Session's Portion `q`
-// puts in a Slot eaten there, then `q`'s Prep Sessions, the Portions without a Slot it
-// puts in Slots, and its freezer splits. `p` is left as it was.
-func (p Plan) With(first Slot, q Plan) Plan {
-	out, _ := p.KeptAndFreed(first, q.last(first), nil)
+// With is `p` once a Plan Proposal's Plan `q` of the Slots from `first` to `last` is
+// approved: what KeptAndFreed keeps of `p` over those Slots, a kept Prep Session's
+// Portion `q` puts in a Slot eaten there, then `q`'s Prep Sessions, the Portions without
+// a Slot it puts in Slots, and its freezer splits. `p` is left as it was.
+func (p Plan) With(first, last Slot, q Plan) Plan {
+	out, _ := p.KeptAndFreed(first, last, nil)
 	for _, k := range q.UnslottedPortions {
 		if !out.place(k) {
 			out.UnslottedPortions = append(out.UnslottedPortions, k)
@@ -79,17 +79,6 @@ func (p Plan) place(up UnslottedPortion) bool {
 		}
 	}
 	return false
-}
-
-// last is the last Slot `p` fills, `from` when it fills none later.
-func (p Plan) last(from Slot) Slot {
-	last := from
-	for _, slot := range p.PlannedSlots() {
-		if last.Before(slot.Slot) {
-			last = slot.Slot
-		}
-	}
-	return last
 }
 
 // UnslottedLots is the Portions `ps` prepares without a Slot, a Portion Lot for each

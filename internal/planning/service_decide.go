@@ -20,16 +20,18 @@ import (
 var (
 	// ErrNoProposal is deciding on a Plan Proposal the User has none pending of.
 	ErrNoProposal = errors.New("no such pending Plan Proposal")
-	// ErrStartsInThePast is approving a Plan Proposal whose first Slot has passed.
-	ErrStartsInThePast = errors.New("the Plan Proposal's first Slot has passed")
+	// ErrStartsInThePast is approving a Plan Proposal whose first Slot to fill
+	// has passed.
+	ErrStartsInThePast = errors.New("the Plan Proposal's first Slot to fill has passed")
 )
 
 // Approve makes the signed-in User's pending Plan Proposal `proposalID` their Cycle's
 // Plan at `now`, accepting its Recipe Drafts into their Recipe Library, unless a rule
-// blocking approval refuses it: ErrStartsInThePast once its first Slot has passed, and a
-// *recipes.UnfitRecipeDraftError for a Recipe Draft that no longer fits the Recipe
-// Library. It is ErrNoProposal when it isn't pending. When it changes what carries over
-// into the upcoming Cycle, that one's Plan then needs a new Plan Proposal.
+// blocking approval refuses it: ErrStartsInThePast once its first Slot without a
+// Deviation has passed, and a *recipes.UnfitRecipeDraftError for a Recipe Draft that no
+// longer fits the Recipe Library. It is ErrNoProposal when it isn't pending. When it
+// changes what carries over into the upcoming Cycle, that one's Plan then needs a new
+// Plan Proposal.
 func (s *Service) Approve(ctx context.Context, proposalID int64, now time.Time) error {
 	p, err := s.profile.Profile(ctx)
 	if err != nil {
@@ -41,11 +43,15 @@ func (s *Service) Approve(ctx context.Context, proposalID int64, now time.Time) 
 		if err := lockPlanning(ctx, tx); err != nil {
 			return err
 		}
-		cycleID, first, err := cycleOfPending(ctx, tx, proposalID, now.Location())
+		cycleID, first, last, err := cycleOfPending(ctx, tx, proposalID, now.Location())
 		if err != nil {
 			return err
 		}
-		for _, v := range domain.StartsInThePast(first, p.SlotTimes, now) {
+		deviations, err := loadDeviations(ctx, tx, now.Location())
+		if err != nil {
+			return err
+		}
+		for _, v := range domain.StartsInThePast(first, last, deviations, p.SlotTimes, now) {
 			if v.Rule.BlocksApproval() {
 				return ErrStartsInThePast
 			}
@@ -120,7 +126,7 @@ func (s *Service) Reject(ctx context.Context, proposalID int64, note string, now
 	var cycleID int64
 	var first domain.Slot
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
-		cycleID, first, err = cycleOfPending(ctx, tx, proposalID, now.Location())
+		cycleID, first, _, err = cycleOfPending(ctx, tx, proposalID, now.Location())
 		return err
 	})
 	if err != nil {

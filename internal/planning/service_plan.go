@@ -99,8 +99,7 @@ func NextSlotByPortionID(ctx context.Context, q db.Querier, now time.Time) (map[
 // day, in the order they happen, an evening's Ingredients first: for a pending one,
 // worked out on the kitchen the forecast holds as the evening before its first day comes;
 // for the Plan, those recorded already or walked. The Deviations standing are laid over
-// its Plan (domain.WithDeviations), and a Meal Out counts in the values of the approved
-// Plan's days; a pending one's stay as judged.
+// its Plan (domain.WithDeviations), and a Meal Out counts in the values of its day.
 type PlanProposalView struct {
 	domain.PlanProposal
 	UnslottedPortionByID       map[int64]domain.Portion
@@ -249,9 +248,7 @@ func (s *Service) PlanningOf(ctx context.Context, c domain.Cycle, now time.Time)
 		first := own[0].FirstSlot
 		proposal := &PlanProposalView{PlanProposal: own[len(own)-1], UnslottedPortionByID: unslottedPortionByID(plan.UnslottedPortions, named)}
 		proposal.Plan, proposal.FirstSlot = plan, first
-		eaten := slices.Concat(plan.SlotNutrition(named), domain.SlotNutritionOf(deviations, slots))
-		// The days the Plan fills are its own, whatever the Deviations empty.
-		_, proposal.Verdict.Days = domain.PlanDays(laidOver[0].SlotNutrition(named), eaten, first, lastDay(approved.SlotNutrition(named), first.On))
+		_, proposal.Verdict.Days = domain.PlanDays(laidOver[0].SlotNutrition(named), plan.SlotNutrition(named), deviations, first, lastPlannedSlot(own, slots))
 		p.Plan = proposal
 	}
 	t, err := s.timeline(ctx, now)
@@ -336,14 +333,21 @@ func (s *Service) RecipeDraft(ctx context.Context, id int64) (rec domain.Recipe,
 	return d.Recipe, cycleID, err
 }
 
-// lastDay is the last day `planned` puts a Portion in a Slot on, `first` when none
-// is later.
-func lastDay(planned []domain.SlotNutrition, first time.Time) time.Time {
-	last := first
-	for _, e := range planned {
-		if e.Slot.On.After(last) {
-			last = e.Slot.On
+// lastPlannedSlot is the last Slot `own`, a Cycle's approved Plan Proposals, plan of
+// `slots`, the Cycle's, in order, whether they fill it or leave it empty for a Deviation:
+// their first when the next Cycle's Delivery leaves the Cycle none.
+func lastPlannedSlot(own []domain.PlanProposal, slots []domain.Slot) domain.Slot {
+	if len(slots) == 0 {
+		return own[0].FirstSlot
+	}
+	last := own[0].LastSlot
+	for _, p := range own[1:] {
+		if last.Before(p.LastSlot) {
+			last = p.LastSlot
 		}
+	}
+	if end := slots[len(slots)-1]; end.Before(last) {
+		return end
 	}
 	return last
 }
