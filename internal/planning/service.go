@@ -72,8 +72,8 @@ const (
 	ProposalWaiting PlanningStatus = "proposal waiting"
 	// PlanningFailed is a Cycle without a Plan whose latest planning Run failed.
 	PlanningFailed PlanningStatus = "failed"
-	// PlanNeedsProposal is a Cycle whose Plan needs a new Plan Proposal, and nothing
-	// pending or going for it.
+	// PlanNeedsProposal is a Cycle whose Plan needs a new Plan Proposal, with a Slot
+	// still to come and nothing pending or going for it.
 	PlanNeedsProposal PlanningStatus = "needs proposal"
 	// Planned is a Cycle with any other Plan, and nothing pending or going for it.
 	Planned PlanningStatus = "planned"
@@ -104,11 +104,15 @@ func (p CyclePlanning) PlanningStatus() PlanningStatus {
 	return planningStatus(p.PendingProposal != nil, p.GoingRunID != 0, p.Plan != nil, p.FailedRun != nil, p.NeedsProposal)
 }
 
-// PlanningStatusOf is how planning the signed-in User's Cycle `cycleID` stands.
-func (s *Service) PlanningStatusOf(ctx context.Context, cycleID int64) (st PlanningStatus, err error) {
+// PlanningStatusOf is how planning the signed-in User's Cycle `c` stands at `now`.
+func (s *Service) PlanningStatusOf(ctx context.Context, c domain.Cycle, now time.Time) (st PlanningStatus, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		pending, going, planned, failed, needsProposal, err := loadPlanningStatus(ctx, tx, cycleID)
-		st = planningStatus(pending, going, planned, failed, needsProposal)
+		times, err := profile.LoadSlotTimesChange(ctx, tx)
+		if err != nil {
+			return err
+		}
+		pending, going, planned, failed, err := loadPlanningStatus(ctx, tx, c.ID)
+		st = planningStatus(pending, going, planned, failed, c.NeedsProposalAt(now, times))
 		return err
 	})
 	return st, err

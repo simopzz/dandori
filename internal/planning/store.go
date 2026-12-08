@@ -100,7 +100,7 @@ func markNeedsProposal(ctx context.Context, q db.Querier, cycleID int64, at time
 
 // clearNeedsProposal records that the Plan of the Cycle the signed-in User's Plan
 // Proposal `proposalID` plans needs no new one, unless it has since after that one's Run
-// started. At the same time is before it: no Run starts while what marks it is pending.
+// started. At the same time is before it: start refuses a Run told the kitchen before.
 func clearNeedsProposal(ctx context.Context, q db.Querier, proposalID int64) error {
 	_, err := q.Exec(ctx, `
 		UPDATE cycle c SET needs_proposal_since = NULL
@@ -531,16 +531,15 @@ func loadPlan(ctx context.Context, q db.Querier, proposalID int64, r resolver, z
 
 // loadPlanningStatus reads what the planning status of the signed-in User's Cycle
 // `cycleID` comes from, in its planning Runs and their Plan Proposals: whether one is
-// `pending`, one `going`, one approved so it is `planned`, whether the latest `failed`,
-// and whether its Plan `needsProposal`.
-func loadPlanningStatus(ctx context.Context, q db.Querier, cycleID int64) (pending, going, planned, failed, needsProposal bool, err error) {
+// `pending`, one `going`, one approved so it is `planned`, and whether the
+// latest `failed`.
+func loadPlanningStatus(ctx context.Context, q db.Querier, cycleID int64) (pending, going, planned, failed bool, err error) {
 	err = q.QueryRow(ctx, `
 		SELECT coalesce(bool_or(pp.status = $2), false), coalesce(bool_or(r.status = $3), false),
-			coalesce(bool_or(pp.status = $4), false), coalesce((array_agg(r.status ORDER BY r.id DESC))[1] = $5, false),
-			EXISTS (SELECT 1 FROM cycle WHERE id = $1 AND needs_proposal_since IS NOT NULL)
+			coalesce(bool_or(pp.status = $4), false), coalesce((array_agg(r.status ORDER BY r.id DESC))[1] = $5, false)
 		FROM cycle_run cr JOIN run r ON r.id = cr.run_id LEFT JOIN plan_proposal pp ON pp.run_id = r.id
-		WHERE cr.cycle_id = $1`, cycleID, domain.Pending, runs.Going, domain.Approved, runs.Failed).Scan(&pending, &going, &planned, &failed, &needsProposal)
-	return pending, going, planned, failed, needsProposal, err
+		WHERE cr.cycle_id = $1`, cycleID, domain.Pending, runs.Going, domain.Approved, runs.Failed).Scan(&pending, &going, &planned, &failed)
+	return pending, going, planned, failed, err
 }
 
 // hasPlan reports whether the signed-in User's Cycle `cycleID` has a Plan: a Plan

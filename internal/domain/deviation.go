@@ -11,8 +11,8 @@ const (
 	Skipped DeviationKind = "skipped"
 )
 
-// Deviation is a logged deviation from what Dandori takes to happen at a Slot. It belongs
-// to its day and kind of Slot, not to a Cycle.
+// Deviation is a reported difference from what Dandori takes to happen at a Slot. It
+// belongs to its day and kind of Slot, not to a Cycle.
 type Deviation struct {
 	ID   int64
 	Slot Slot

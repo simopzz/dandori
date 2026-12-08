@@ -186,7 +186,11 @@ func planPrompt(c domain.Cycle, p domain.Profile, planned []domain.Slot, brief s
 		b.WriteString("This Cycle is current: its Delivery has arrived and none comes before it ends, so no Prep Session may need more of an Ingredient than the kitchen will hold then, Staples aside, which it always holds. Its Delivery is put away too, so name no freezer split.\n")
 	}
 	if eats := eatenFrom(cyclePlan, planned, portions); len(eats) > 0 {
-		fmt.Fprintf(&b, "\nThe Cycle has a Plan, which this Plan Proposal replaces from %s on, to change what the user's Planning Notes ask. Before then the Plan stays, and so do its Prep Sessions: the Portions they prepared and don't eat by then are among the Portions without a Slot above, with negative ids, to put in Slots again. What the Plan eats from %s on:\n", from, from)
+		why := "to change what the user's Planning Notes ask"
+		if c.NeedsProposal() {
+			why = "because what carries over into the Cycle changed since it was planned, and to change what any Planning Notes ask"
+		}
+		fmt.Fprintf(&b, "\nThe Cycle has a Plan, which this Plan Proposal replaces from %s on, %s. Before then the Plan stays, and so do its Prep Sessions: the Portions they prepared and don't eat by then are among the Portions without a Slot above, with negative ids, to put in Slots again. What the Plan eats from %s on:\n", from, why, from)
 		for _, e := range eats {
 			fmt.Fprintf(&b, "- %s\n", e)
 		}

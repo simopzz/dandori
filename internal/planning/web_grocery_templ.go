@@ -697,7 +697,7 @@ func orderForm(c domain.Cycle) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			if c.NeedsProposal() {
-				templ_7745c5c3_Err = outOfDate(msgListOutOfDate).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = outOfDateLine(msgListOutOfDate).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

@@ -255,7 +255,7 @@ func (s *Service) DayViewAt(ctx context.Context, now time.Time) (DayView, error)
 		if c == nil {
 			continue
 		}
-		st, err := s.planning.PlanningStatusOf(ctx, c.ID)
+		st, err := s.planning.PlanningStatusOf(ctx, *c, now)
 		if err != nil {
 			return DayView{}, err
 		}

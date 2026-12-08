@@ -480,9 +480,9 @@ func outOfDateStamp() templ.Component {
 	})
 }
 
-// outOfDate says, as `says`, that a Plan needs a new Plan Proposal, or what follows it,
-// after its Stamp.
-func outOfDate(says web.Message) templ.Component {
+// outOfDateLine says, as `says`, that a Plan needs a new Plan Proposal, or what follows
+// it, after its Stamp.
+func outOfDateLine(says web.Message) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {

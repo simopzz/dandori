@@ -141,7 +141,7 @@ type CycleSlot struct {
 func (s *Service) PlanningOf(ctx context.Context, c domain.Cycle, now time.Time) (CyclePlanning, error) {
 	zone := now.Location()
 	cycleID := c.ID
-	p := CyclePlanning{NeedsProposal: c.NeedsProposal()}
+	var p CyclePlanning
 	var pending *domain.PlanProposal
 	var recipeDrafts []recipes.ProposalRecipeDraft
 	var own, earlier []domain.PlanProposal
@@ -206,6 +206,7 @@ func (s *Service) PlanningOf(ctx context.Context, c domain.Cycle, now time.Time)
 	if err != nil {
 		return p, err
 	}
+	p.NeedsProposal = c.NeedsProposalAt(now, times)
 	slots := c.Slots(times)
 	for _, slot := range slots {
 		p.Slots = append(p.Slots, CycleSlot{Slot: slot, DeviationStatus: deviationStatusOf(slot, deviations, cycles, times, now)})

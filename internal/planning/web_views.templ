@@ -148,9 +148,9 @@ templ outOfDateStamp() {
 	}
 }
 
-// outOfDate says, as `says`, that a Plan needs a new Plan Proposal, or what follows it,
-// after its Stamp.
-templ outOfDate(says web.Message) {
+// outOfDateLine says, as `says`, that a Plan needs a new Plan Proposal, or what follows
+// it, after its Stamp.
+templ outOfDateLine(says web.Message) {
 	<p>
 		@outOfDateStamp()
 		{ " " + web.T(ctx, says) }

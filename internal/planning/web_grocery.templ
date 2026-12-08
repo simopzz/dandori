@@ -156,7 +156,7 @@ templ orderForm(c domain.Cycle) {
 					{ web.T(ctx, msgMarkOrderedHint) }
 				}
 				if c.NeedsProposal() {
-					@outOfDate(msgListOutOfDate)
+					@outOfDateLine(msgListOutOfDate)
 				}
 				@web.Actions() {
 					@web.Button(templ.Attributes{"type": "submit"}) {

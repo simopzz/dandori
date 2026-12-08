@@ -1345,9 +1345,9 @@ func reminders(d DayView) templ.Component {
 
 // planningReminderRow says how planning `r`'s Cycle stands, linking to its Cycle page,
 // straight to the Plan Proposal when one is waiting. A failed one is urgent: the seal,
-// not the Plan page's icon, and a Void Stamp. With `again`, its button plans the Cycle
-// again at once, with no Planning Note: one is written on the Cycle page.
-func planningReminderRow(r PlanningReminder, again bool) templ.Component {
+// not the Plan page's icon, and a Void Stamp. With `canPlanAgain`, its button plans the
+// Cycle again at once, with no Planning Note: one is written on the Cycle page.
+func planningReminderRow(r PlanningReminder, canPlanAgain bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -1467,7 +1467,7 @@ func planningReminderRow(r PlanningReminder, again bool) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			if again {
+			if canPlanAgain {
 				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 62, "<form novalidate id=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err

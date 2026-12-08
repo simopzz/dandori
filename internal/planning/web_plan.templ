@@ -23,7 +23,7 @@ templ planPage(now time.Time, v cycleView) {
 	}
 	if v.Planning.PlanningStatus() == PlanNeedsProposal {
 		<div class="section">
-			@outOfDate(msgPlanOutOfDate)
+			@outOfDateLine(msgPlanOutOfDate)
 		</div>
 	}
 	@planBoard(c, gridOf(c, p, nil, v.Planning.Slots, now, v.Day), v.DayAsked) {

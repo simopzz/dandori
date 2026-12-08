@@ -180,6 +180,13 @@ func (s *Service) start(ctx context.Context, c domain.Cycle, from domain.Slot, n
 		if err := lockPlanning(ctx, tx); err != nil {
 			return err
 		}
+		// A Plan Proposal approved since `c` was read changed what carries over, so the
+		// kitchen the Run is told is the one before.
+		if latest, err := findOpen(ctx, tx, c.ID, now); err != nil {
+			return err
+		} else if !latest.NeedsProposalSince.Equal(c.NeedsProposalSince) {
+			return ErrBusy
+		}
 		if before != nil {
 			if err := before(tx); err != nil {
 				return err
