@@ -341,6 +341,18 @@ func (h *Harness) HTMXGet(t testing.TB, path string) Response {
 	return h.do(t, req)
 }
 
+// GetIfNoneMatch requests `path` from the app as a browser holding a copy of it with
+// `etag` does.
+func (h *Harness) GetIfNoneMatch(t testing.TB, path, etag string) Response {
+	t.Helper()
+	req, err := http.NewRequest(http.MethodGet, h.URL+path, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("If-None-Match", etag)
+	return h.do(t, req)
+}
+
 // PostForm submits `form` to `path`, as a browser does without HTMX, following
 // any redirect.
 func (h *Harness) PostForm(t testing.TB, path string, form url.Values) Response {

@@ -62,7 +62,11 @@ func Assets(mux *http.ServeMux) {
 	if err != nil {
 		panic(err)
 	}
-	mux.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(sub)))
+	files, err := staticFiles(sub)
+	if err != nil {
+		panic(err)
+	}
+	mux.HandleFunc("GET /static/{path...}", serveStatic(files))
 	mux.HandleFunc("GET /manifest.webmanifest", serveBytes("application/manifest+json", manifest))
 	mux.HandleFunc("GET /sw.js", serveBytes("text/javascript; charset=utf-8", serviceWorker))
 }
