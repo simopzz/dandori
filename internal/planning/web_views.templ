@@ -146,7 +146,7 @@ func dates(ctx context.Context, c domain.Cycle) string {
 // as the title and its Delivery under it, why planning failed, if it did, and its one
 // step forward, a filled button: plan it, see it being planned, or plan it again;
 // dropping it, while it can be, sits apart at the end. Its grid is under them, each Slot
-// to come opening to log an Exception on it. With no Cycle, a button to open one.
+// to come opening to log a Deviation on it. With no Cycle, a button to open one.
 templ cycleBody(now time.Time, v cycleView) {
 	if v.Cycle == nil {
 		@web.PageHeader("献立", web.T(ctx, msgCycle), now)

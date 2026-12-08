@@ -11,36 +11,36 @@ import (
 	"github.com/simopzz/dandori/internal/web"
 )
 
-// ExceptionSaved is the event an answer triggers once an Exception is logged, changed or
+// DeviationSaved is the event an answer triggers once a Deviation is logged, changed or
 // removed, for the page to refresh what it shows of the Plan.
-const ExceptionSaved = "exception-saved"
+const DeviationSaved = "deviation-saved"
 
-// exceptionSheetID is the id of the sheet a Slot opens in, to log an Exception on it.
-const exceptionSheetID = "slot-exception"
+// deviationSheetID is the id of the sheet a Slot opens in, to log a Deviation on it.
+const deviationSheetID = "slot-deviation"
 
-// ExceptionOrigin is the page a Slot's sheet was opened from, where logging an Exception
+// DeviationOrigin is the page a Slot's sheet was opened from, where logging a Deviation
 // lands a browser without htmx.
-type ExceptionOrigin string
+type DeviationOrigin string
 
 const (
 	// FromPlan is the Slot's day on its Cycle's page.
-	FromPlan ExceptionOrigin = ""
+	FromPlan DeviationOrigin = ""
 	// FromToday is Today.
-	FromToday ExceptionOrigin = "today"
+	FromToday DeviationOrigin = "today"
 )
 
-// exceptionForm is the sheet of a Slot as shown: how the Slot stands, the Meal Out form's
-// values, why an Exception was refused, if one was, and where it was opened from.
-type exceptionForm struct {
+// deviationForm is the sheet of a Slot as shown: how the Slot stands, the Meal Out form's
+// values, why a Deviation was refused, if one was, and where it was opened from.
+type deviationForm struct {
 	Slot domain.Slot
-	ExceptionStatus
+	DeviationStatus
 	MealOut profile.MealOutForm
 	Refusal error
-	From    ExceptionOrigin
+	From    DeviationOrigin
 }
 
 // backURL is the page `f` was opened from.
-func (f exceptionForm) backURL() string {
+func (f deviationForm) backURL() string {
 	switch {
 	case f.From == FromToday:
 		return "/"
@@ -50,48 +50,48 @@ func (f exceptionForm) backURL() string {
 	return "/plan"
 }
 
-// exceptionURL is the page of the Slot `s`'s Exception, with `then` after its path,
+// deviationURL is the page of the Slot `s`'s Deviation, with `then` after its path,
 // opened from `from`.
-func exceptionURL(s domain.Slot, then string, from ExceptionOrigin) templ.SafeURL {
-	u := "/plan/slots/" + dayKey(s.On) + "/" + string(s.Kind) + "/exception" + then
+func deviationURL(s domain.Slot, then string, from DeviationOrigin) templ.SafeURL {
+	u := "/plan/slots/" + dayKey(s.On) + "/" + string(s.Kind) + "/deviation" + then
 	if from != FromPlan {
 		u += "?" + url.Values{"from": {string(from)}}.Encode()
 	}
 	return templ.SafeURL(u)
 }
 
-// ExceptionText is `e` as its Slot's row reads it: "Meal Out · 1000 kcal" or "Skipped".
-func ExceptionText(ctx context.Context, e domain.Exception) string {
+// DeviationText is `e` as its Slot's row reads it: "Meal Out · 1000 kcal" or "Skipped".
+func DeviationText(ctx context.Context, e domain.Deviation) string {
 	if e.Kind == domain.MealOut {
 		return web.Tf(ctx, msgMealOutKcal, whole(ctx, e.Nutrition.Kcal.Value))
 	}
-	return web.T(ctx, exceptionNames[e.Kind])
+	return web.T(ctx, deviationNames[e.Kind])
 }
 
-// ExceptionSheet is the sheet a Slot's ExceptionLink or ExceptionRowLink opens, named
+// DeviationSheet is the sheet a Slot's DeviationLink or DeviationRowLink opens, named
 // after the Slot.
-templ ExceptionSheet() {
-	@web.TitledSideSheet(exceptionSheetID)
+templ DeviationSheet() {
+	@web.TitledSideSheet(deviationSheetID)
 }
 
-// ExceptionLink opens the Slot `s`'s sheet from Today, to log an Exception on it.
-templ ExceptionLink(s domain.Slot) {
-	@web.SheetTextLink(exceptionSheetID, exceptionURL(s, "", FromToday), exceptionURL(s, "/sheet", FromToday)) {
+// DeviationLink opens the Slot `s`'s sheet from Today, to log a Deviation on it.
+templ DeviationLink(s domain.Slot) {
+	@web.SheetTextLink(deviationSheetID, deviationURL(s, "", FromToday), deviationURL(s, "/sheet", FromToday)) {
 		{ children... }
 	}
 }
 
-// ExceptionRowLink is the Slot `s`'s whole row, laid out by `class`, opening its sheet
+// DeviationRowLink is the Slot `s`'s whole row, laid out by `class`, opening its sheet
 // from the page `from`: the children, then a pencil and, for a screen reader, what
-// opening it does, `standing` being whether it holds an Exception.
-templ ExceptionRowLink(class string, s domain.Slot, from ExceptionOrigin, standing bool) {
-	@web.SheetRowLink(class, exceptionSheetID, exceptionURL(s, "", from), exceptionURL(s, "/sheet", from)) {
+// opening it does, `standing` being whether it holds a Deviation.
+templ DeviationRowLink(class string, s domain.Slot, from DeviationOrigin, standing bool) {
+	@web.SheetRowLink(class, deviationSheetID, deviationURL(s, "", from), deviationURL(s, "/sheet", from)) {
 		{ children... }
 		<span class="row-edit">
 			@web.Icon("pencil")
 			<span class="sr-only">
 				if standing {
-					{ web.T(ctx, msgOpenException) }
+					{ web.T(ctx, msgOpenDeviation) }
 				} else {
 					{ web.T(ctx, msgOpenToLog) }
 				}
@@ -101,12 +101,12 @@ templ ExceptionRowLink(class string, s domain.Slot, from ExceptionOrigin, standi
 }
 
 // daySlotRow is the Slot `s` of the day `on` as the day panel lists it: its Portion's
-// size, calories and protein, and where it comes from; or its Exception; or nothing
-// planned. It opens the Slot's sheet while an Exception on it can be logged or removed.
+// size, calories and protein, and where it comes from; or its Deviation; or nothing
+// planned. It opens the Slot's sheet while a Deviation on it can be logged or removed.
 templ daySlotRow(s daySlot, on time.Time) {
 	if s.Opens() {
 		@web.LineRow() {
-			@ExceptionRowLink("row-static slot-link", s.Slot, FromPlan, s.Exception != nil) {
+			@DeviationRowLink("row-static slot-link", s.Slot, FromPlan, s.Deviation != nil) {
 				@daySlotLine(s, on)
 			}
 		}
@@ -121,8 +121,8 @@ templ daySlotRow(s daySlot, on time.Time) {
 templ daySlotLine(s daySlot, on time.Time) {
 	if f := s.filled; f != nil {
 		@web.SlotLine(f.kind, "", f.portionName, f.changed, sizeOrBlank(ctx, f.size), kcalProtein(f.nutrition), source(ctx, *f, on))
-	} else if s.Exception != nil {
-		@emptySlotLine(s.Kind, "row-title", ExceptionText(ctx, *s.Exception))
+	} else if s.Deviation != nil {
+		@emptySlotLine(s.Kind, "row-title", DeviationText(ctx, *s.Deviation))
 	} else {
 		@emptySlotLine(s.Kind, "row-title slot-unplanned", web.T(ctx, msgNothingPlanned))
 	}
@@ -136,11 +136,11 @@ templ emptySlotLine(kind domain.SlotKind, class, text string) {
 	<span class="row-meta"><span>{ web.Capitalised(web.T(ctx, web.SlotKindNames[kind])) }</span></span>
 }
 
-// exceptionPage is the Slot of `f`'s sheet as a page of its own, for a browser without
+// deviationPage is the Slot of `f`'s sheet as a page of its own, for a browser without
 // htmx, with a link back to where it was opened from.
-templ exceptionPage(now time.Time, f exceptionForm) {
-	@web.Layout(web.T(ctx, msgExceptionTitle), web.PlanTab) {
-		@web.PageHeaderBeside("献立", web.T(ctx, msgException), slotName(ctx, f.Slot), now) {
+templ deviationPage(now time.Time, f deviationForm) {
+	@web.Layout(web.T(ctx, msgDeviationTitle), web.PlanTab) {
+		@web.PageHeaderBeside("献立", web.T(ctx, msgDeviation), slotName(ctx, f.Slot), now) {
 			@web.TextLink(templ.Attributes{"href": f.backURL()}) {
 				if f.From == FromToday {
 					{ web.T(ctx, msgBackToToday) }
@@ -149,40 +149,40 @@ templ exceptionPage(now time.Time, f exceptionForm) {
 				}
 			}
 		}
-		<div id={ web.SheetBodyID(exceptionSheetID) }>
-			@exceptionBody(f)
+		<div id={ web.SheetBodyID(deviationSheetID) }>
+			@deviationBody(f)
 		</div>
 	}
 }
 
-// exceptionSheetBody is the body of the sheet of `f`'s Slot, under its head.
-templ exceptionSheetBody(f exceptionForm) {
-	@web.SheetHead(exceptionSheetID, slotName(ctx, f.Slot))
-	@exceptionBody(f)
+// deviationSheetBody is the body of the sheet of `f`'s Slot, under its head.
+templ deviationSheetBody(f deviationForm) {
+	@web.SheetHead(deviationSheetID, slotName(ctx, f.Slot))
+	@deviationBody(f)
 }
 
-// exceptionBody is why an Exception on `f`'s Slot is refused, if it is; the one standing,
+// deviationBody is why a Deviation on `f`'s Slot is refused, if it is; the one standing,
 // if any, set large, with Remove and then Change, which opens in place to the forms
 // logging another, so Remove never ends up under them; or else those forms.
-templ exceptionBody(f exceptionForm) {
+templ deviationBody(f deviationForm) {
 	<div class="stack">
-		if msg, ok := exceptionRefusalOf(f.Refusal); ok {
+		if msg, ok := deviationRefusalOf(f.Refusal); ok {
 			@web.Alert() {
 				<p>{ web.T(ctx, msg) }</p>
 			}
 		}
-		if f.Exception != nil {
+		if f.Deviation != nil {
 			<div>
-				<p class="item-held">{ ExceptionText(ctx, *f.Exception) }</p>
+				<p class="item-held">{ DeviationText(ctx, *f.Deviation) }</p>
 				if f.Opens() {
 					@web.Actions() {
-						@postException("remove-exception", f, "/remove", "") {
+						@postDeviation("remove-deviation", f, "/remove", "") {
 							@web.DestructiveButton(templ.Attributes{"type": "submit"}) {
-								{ web.T(ctx, msgRemoveException) }
+								{ web.T(ctx, msgRemoveDeviation) }
 							}
 						}
 						if f.RefusalToLog() == nil {
-							@web.TextButtonFold(web.T(ctx, msgChangeException), len(f.MealOut.Errs) > 0) {
+							@web.TextButtonFold(web.T(ctx, msgChangeDeviation), len(f.MealOut.Errs) > 0) {
 								@logForms(f)
 							}
 						}
@@ -198,17 +198,17 @@ templ exceptionBody(f exceptionForm) {
 	</div>
 }
 
-// logForms log an Exception on `f`'s Slot: a Meal Out with its values, or skipping it,
+// logForms log a Deviation on `f`'s Slot: a Meal Out with its values, or skipping it,
 // left out when it is skipped already. Skipping needs no field, so its button stands
 // beside the Meal Out's, and its form shows nothing of its own.
-templ logForms(f exceptionForm) {
-	{{ skips := f.Exception == nil || f.Exception.Kind != domain.Skipped }}
+templ logForms(f deviationForm) {
+	{{ skips := f.Deviation == nil || f.Deviation.Kind != domain.Skipped }}
 	<div>
-		@postException("log-meal-out", f, "", domain.MealOut) {
+		@postDeviation("log-meal-out", f, "", domain.MealOut) {
 			@profile.MealOutFields(f.MealOut)
 			@web.Actions() {
 				@web.Button(templ.Attributes{"type": "submit"}) {
-					if f.Exception != nil && f.Exception.Kind == domain.MealOut {
+					if f.Deviation != nil && f.Deviation.Kind == domain.MealOut {
 						{ web.T(ctx, msgSaveMealOut) }
 					} else {
 						{ web.T(ctx, msgLogMealOut) }
@@ -222,25 +222,25 @@ templ logForms(f exceptionForm) {
 			}
 		}
 		if skips {
-			@postException("log-skipped", f, "", domain.Skipped)
+			@postDeviation("log-skipped", f, "", domain.Skipped)
 		}
 	</div>
 }
 
-// postException is the form `id`, the children, posting to the Exception of `f`'s Slot,
+// postDeviation is the form `id`, the children, posting to the Deviation of `f`'s Slot,
 // with `then` after its path, the `kind` to log unless "", swapping the sheet's body when
 // htmx posts it. Meanwhile every button of the body is disabled, another form's too.
-templ postException(id string, f exceptionForm, then string, kind domain.ExceptionKind) {
+templ postDeviation(id string, f deviationForm, then string, kind domain.DeviationKind) {
 	<form
 		novalidate
 		id={ id }
 		class="stack"
 		method="post"
-		action={ exceptionURL(f.Slot, then, f.From) }
-		hx-post={ string(exceptionURL(f.Slot, then, f.From)) }
-		hx-target={ "#" + web.SheetBodyID(exceptionSheetID) }
+		action={ deviationURL(f.Slot, then, f.From) }
+		hx-post={ string(deviationURL(f.Slot, then, f.From)) }
+		hx-target={ "#" + web.SheetBodyID(deviationSheetID) }
 		hx-swap="innerHTML"
-		hx-disable={ "#" + web.SheetBodyID(exceptionSheetID) + " button" }
+		hx-disable={ "#" + web.SheetBodyID(deviationSheetID) + " button" }
 	>
 		if kind != "" {
 			<input type="hidden" name="kind" value={ string(kind) }/>
@@ -252,8 +252,8 @@ templ postException(id string, f exceptionForm, then string, kind domain.Excepti
 // slotName is `s` by its kind and day.
 func slotName(ctx context.Context, s domain.Slot) string { return eatenAt(ctx, &s) }
 
-// exceptionRefusalOf says why `err` refused an Exception, `ok` false when it didn't.
-func exceptionRefusalOf(err error) (msg web.Message, ok bool) {
+// deviationRefusalOf says why `err` refused a Deviation, `ok` false when it didn't.
+func deviationRefusalOf(err error) (msg web.Message, ok bool) {
 	switch {
 	case errors.Is(err, ErrSlotPassed):
 		return msgSlotPassed, true

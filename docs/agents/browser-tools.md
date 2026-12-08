@@ -5,7 +5,7 @@ Two MCP servers drive a browser. Pick by the question you're asking:
 | You want to | Use |
 |---|---|
 | Click through a page, take a screenshot, check a change looks right in the user's own Brave | `playwright-brave` (user scope, not in this repo): it asks the user which tab to take over |
-| Find out *why*: a token from `app.css` that doesn't apply, a slow page or swap, an accessibility failure, a leak | `chrome-devtools` (`.mcp.json`): DevTools in a Chromium of its own |
+| Find out *why*: a token from `app.css` that doesn't apply, a slow page or swap, an accessibility failure, a leak | `chrome-devtools` (the user's own config): DevTools in a Chromium of its own |
 
 Under `mise run dev` the demo model only parses Recipes: a planning Run needs `DANDORI_DEMO_LLM=false`, which asks Claude. Follow a Run on its Trace, `/runs/<id>`, and stock on `/kitchen`, not in the dev database: their tables don't say what the pages do.
 

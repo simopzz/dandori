@@ -46,19 +46,19 @@ templ page(now time.Time, d DayView) {
 	}
 }
 
-// todayPlanID is the id of what Today shows of the Plan, which an Exception logged or
+// todayPlanID is the id of what Today shows of the Plan, which a Deviation logged or
 // removed refreshes.
 const todayPlanID = "today-plan"
 
 // todayPlan is what Today shows of the Plan at `now`: what is next set large, the strip
-// and the board, loaded again once an Exception is logged or removed, morphed so that
+// and the board, loaded again once a Deviation is logged or removed, morphed so that
 // focus stays on the row whose sheet it was logged in. The sheet a Slot opens is outside
 // it, so a swap leaves an open one be.
 templ todayPlan(now time.Time, d DayView) {
 	<div
 		id={ todayPlanID }
 		hx-get="/"
-		hx-trigger={ planning.ExceptionSaved + " from:body" }
+		hx-trigger={ planning.DeviationSaved + " from:body" }
 		hx-select={ "#" + todayPlanID + "-content" }
 		hx-swap="innerMorph"
 	>
@@ -68,7 +68,7 @@ templ todayPlan(now time.Time, d DayView) {
 			@board(now, d)
 		</div>
 	</div>
-	@planning.ExceptionSheet()
+	@planning.DeviationSheet()
 }
 
 // noPlan leads Today while the User has no Plan: what is missing, large, then the next
@@ -151,7 +151,7 @@ func heroItemOf(now time.Time, d DayView) heroItem {
 // hero is `n` set large: what it is and how soon, then its time in orange after an "@",
 // so it doesn't read as the time now, its title and details, and its actions: the way to
 // its Recipe's steps, when it has one, and saying its Slot will go otherwise, unavailable
-// while no Exception can be logged on it: for thaws, and once the Slot's time has passed.
+// while no Deviation can be logged on it: for thaws, and once the Slot's time has passed.
 templ hero(now time.Time, n heroItem) {
 	{{ clock, suffix, _ := strings.Cut(web.Time(ctx, n.at), " ") }}
 	<section class="hero">
@@ -171,7 +171,7 @@ templ hero(now time.Time, n heroItem) {
 				}
 			}
 			if n.thaws == nil && n.slot.Opens() {
-				@planning.ExceptionLink(n.slot.Slot) {
+				@planning.DeviationLink(n.slot.Slot) {
 					{ web.T(ctx, msgWentOtherwise) }
 				}
 			} else {
@@ -288,11 +288,11 @@ templ deliveryDue(c *domain.Cycle) {
 const putAwayID = "put-away"
 
 // deliveryPutAway is Today's put-away list, listed again after each write to the Kitchen
-// Ledger and each Exception logged. The sheets its Counts and moves open are the page's,
+// Ledger and each Deviation logged. The sheets its Counts and moves open are the page's,
 // outside it so a swap leaves an open one be. It is a Section itself, so it keeps a
 // Section's air after the board.
 templ deliveryPutAway(p *DeliveryPutAway) {
-	<div id={ putAwayID } class="section" hx-get="/today/put-away" hx-trigger={ kitchen.MovementSaved + " from:body, " + planning.ExceptionSaved + " from:body" }>
+	<div id={ putAwayID } class="section" hx-get="/today/put-away" hx-trigger={ kitchen.MovementSaved + " from:body, " + planning.DeviationSaved + " from:body" }>
 		@deliveryPutAwayList(p)
 	</div>
 }
@@ -490,8 +490,8 @@ templ boardLine(at time.Time, class, title, meta string, passed, assumed bool) {
 // slotRow is the Slot of `f` at its time by `times` on the board: its kind, the Portion
 // filling it and where it comes from, and when to start its Prep Sessions of a Recipe, if
 // it has one, opening to their Ingredients, each with where it is taken from, and a link
-// to each Recipe. A Slot still to come opens to log an Exception on it: from its row, or
-// from what it opens to. One no Portion fills says its Exception, or nothing planned. A
+// to each Recipe. A Slot still to come opens to log a Deviation on it: from its row, or
+// from what it opens to. One no Portion fills says its Deviation, or nothing planned. A
 // Slot with such a Prep Session and no Portion takes the Prep Session's name. A `passed`
 // one is stamped assumed once the scheduler has recorded its Portion eaten.
 templ slotRow(f planning.FilledSlot, times domain.SlotTimesByDay, passed bool) {
@@ -513,7 +513,7 @@ templ slotRow(f planning.FilledSlot, times domain.SlotTimesByDay, passed bool) {
 				}
 			}
 			if f.Opens() {
-				@planning.ExceptionLink(f.Slot) {
+				@planning.DeviationLink(f.Slot) {
 					{ web.T(ctx, msgWentOtherwise) }
 				}
 			}
@@ -525,7 +525,7 @@ templ slotRow(f planning.FilledSlot, times domain.SlotTimesByDay, passed bool) {
 		}
 		if f.Opens() {
 			@web.LineRow() {
-				@planning.ExceptionRowLink("board-link", f.Slot, planning.FromToday, f.Exception != nil) {
+				@planning.DeviationRowLink("board-link", f.Slot, planning.FromToday, f.Deviation != nil) {
 					@boardLine(at, class, kind, meta, passed, assumed)
 				}
 			}
@@ -537,11 +537,11 @@ templ slotRow(f planning.FilledSlot, times domain.SlotTimesByDay, passed bool) {
 	}
 }
 
-// emptySlotText is what `f`, which no Portion fills, holds: its Exception, or
+// emptySlotText is what `f`, which no Portion fills, holds: its Deviation, or
 // nothing planned.
 func emptySlotText(ctx context.Context, f planning.FilledSlot) string {
-	if f.Exception != nil {
-		return planning.ExceptionText(ctx, *f.Exception)
+	if f.Deviation != nil {
+		return planning.DeviationText(ctx, *f.Deviation)
 	}
 	return web.T(ctx, msgNothingPlanned)
 }

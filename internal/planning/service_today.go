@@ -11,10 +11,10 @@ import (
 // FilledSlot is a Slot as the Plan fills it, for Today.
 type FilledSlot struct {
 	Slot domain.Slot
-	// ExceptionStatus is how the Slot stands for an Exception. One standing empties it.
-	ExceptionStatus
+	// DeviationStatus is how the Slot stands for a Deviation. One standing empties it.
+	DeviationStatus
 	// PortionName is the name of the Portion filling the Slot, "" when none does: no Plan
-	// holds the Slot, or an Exception emptied it.
+	// holds the Slot, or a Deviation emptied it.
 	PortionName string
 	// PortionPrepSession is the Prep Session the Portion comes from, nil for one already
 	// in the kitchen, and StorageLocation where it is kept: where the kitchen holds it,
@@ -66,7 +66,7 @@ func (s *Service) FilledSlotsAt(ctx context.Context, now time.Time, slots []doma
 	held, eaten := k.Ledger.PortionLocationsAt(now), k.Ledger.EatenPortionIDs()
 	for i := range filled {
 		f := &filled[i]
-		f.ExceptionStatus = exceptionStatusOf(f.Slot, k.Exceptions, t.cycles, k.Times, now)
+		f.DeviationStatus = deviationStatusOf(f.Slot, k.Deviations, t.cycles, k.Times, now)
 		fill(f, plan, k.Portions)
 		for _, ps := range plan.PrepSessions {
 			if !ps.Slot.Equal(f.Slot) {

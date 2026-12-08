@@ -8,7 +8,7 @@ import (
 // KitchenNow is what the Kitchen Forecast is carried forward from: the Kitchen Ledger as
 // recorded, how far it has been brought up to now (BroughtUpTo), the Portion each Planned
 // Portion was prepared as, the Portions and Ingredients its Movements name, the Slot
-// times, the open Cycles, in Delivery order, and the Exceptions standing, which the
+// times, the open Cycles, in Delivery order, and the Deviations standing, which the
 // forecast lays over their Plans.
 type KitchenNow struct {
 	Ledger               KitchenLedger
@@ -18,7 +18,7 @@ type KitchenNow struct {
 	Ingredients          []Ingredient
 	Times                SlotTimesByDay
 	Cycles               []PlannedCycle
-	Exceptions           []Exception
+	Deviations           []Deviation
 }
 
 // PlannedCycle is a Cycle with its Plan, its freezer splits those in force, as far as it
@@ -41,15 +41,15 @@ type KitchenForecast struct {
 	plan Plan
 }
 
-// Forecast is the Kitchen Forecast of `k`, every Plan in it `k`'s with its Exceptions
-// laid over them (WithExceptions).
+// Forecast is the Kitchen Forecast of `k`, every Plan in it `k`'s with its Deviations
+// laid over them (WithDeviations).
 func Forecast(k KitchenNow) KitchenForecast {
 	plans := make([]Plan, len(k.Cycles))
 	for i, c := range k.Cycles {
 		plans[i] = c.Plan
 	}
 	k.Cycles = slices.Clone(k.Cycles)
-	for i, p := range WithExceptions(k.Exceptions, plans...) {
+	for i, p := range WithDeviations(k.Deviations, plans...) {
 		k.Cycles[i].Plan = p
 	}
 	f := KitchenForecast{k: k}

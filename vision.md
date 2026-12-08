@@ -16,12 +16,12 @@ Dandori is a meal-planning co-pilot for one person cooking for themselves, who w
 
 ## A Cycle, week to week
 
-1. **Three days before the next Delivery**, Today reminds you to plan the next Cycle. The planner reads your Profile, Planning Brief, the Recipe Library, what the kitchen will hold when the Delivery arrives and the Exceptions you've logged ahead, and proposes a Plan: Prep Sessions, which Portion fills each Slot, and what goes in the freezer.
+1. **Three days before the next Delivery**, Today reminds you to plan the next Cycle. The planner reads your Profile, Planning Brief, the Recipe Library, what the kitchen will hold when the Delivery arrives and the Deviations you've logged ahead, and proposes a Plan: Prep Sessions, which Portion fills each Slot, and what goes in the freezer.
 2. **You approve it**, or reject it with a Planning Note saying what to change, and it plans again.
 3. **You order.** The Grocery List is what the Plan needs beyond what the kitchen will hold, with Staples to check. You fill the supermarket cart and mark the Delivery ordered.
 4. **The Delivery arrives.** Today tells you where everything goes: most of it in its usual place, some of a fresh Ingredient used late in the Cycle in the freezer.
 5. **Every day**, Today shows the day's Slots, the next one first: what to eat, when to start preparing and with what, and what to take out of the freezer tonight. It lists what it assumed since you last looked, so you can correct a snack you forgot or a dinner you skipped.
-6. **When the week changes**, you log an Exception: a Meal Out, a skipped Slot, a swap, a Prep Session not prepared, a Portion thrown away. If the Plan relied on it, a Plan Proposal repairs the rest.
+6. **When the week changes**, you log a Deviation: a Meal Out, a skipped Slot, a swap, a Prep Session not prepared, a Portion thrown away. If the Plan relied on it, a Plan Proposal repairs the rest.
 7. **What carries over** (Portions in the freezer, stock left) is what the next Cycle's Plan starts from.
 
 ## Features
@@ -34,7 +34,7 @@ Dandori is a meal-planning co-pilot for one person cooking for themselves, who w
 - Cycles, Deliveries, the planner and Plan Proposals, planning the next Cycle against what carries over.
 - The Grocery List, filled into the cart by hand.
 - The Plan over time on Today: preparing, thawing, putting away, and what was assumed.
-- Exceptions, and the Plan Proposals that repair around them.
+- Deviations, and the Plan Proposals that repair around them.
 
 **M2**
 

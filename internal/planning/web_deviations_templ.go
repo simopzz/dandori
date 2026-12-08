@@ -19,36 +19,36 @@ import (
 	"github.com/simopzz/dandori/internal/web"
 )
 
-// ExceptionSaved is the event an answer triggers once an Exception is logged, changed or
+// DeviationSaved is the event an answer triggers once a Deviation is logged, changed or
 // removed, for the page to refresh what it shows of the Plan.
-const ExceptionSaved = "exception-saved"
+const DeviationSaved = "deviation-saved"
 
-// exceptionSheetID is the id of the sheet a Slot opens in, to log an Exception on it.
-const exceptionSheetID = "slot-exception"
+// deviationSheetID is the id of the sheet a Slot opens in, to log a Deviation on it.
+const deviationSheetID = "slot-deviation"
 
-// ExceptionOrigin is the page a Slot's sheet was opened from, where logging an Exception
+// DeviationOrigin is the page a Slot's sheet was opened from, where logging a Deviation
 // lands a browser without htmx.
-type ExceptionOrigin string
+type DeviationOrigin string
 
 const (
 	// FromPlan is the Slot's day on its Cycle's page.
-	FromPlan ExceptionOrigin = ""
+	FromPlan DeviationOrigin = ""
 	// FromToday is Today.
-	FromToday ExceptionOrigin = "today"
+	FromToday DeviationOrigin = "today"
 )
 
-// exceptionForm is the sheet of a Slot as shown: how the Slot stands, the Meal Out form's
-// values, why an Exception was refused, if one was, and where it was opened from.
-type exceptionForm struct {
+// deviationForm is the sheet of a Slot as shown: how the Slot stands, the Meal Out form's
+// values, why a Deviation was refused, if one was, and where it was opened from.
+type deviationForm struct {
 	Slot domain.Slot
-	ExceptionStatus
+	DeviationStatus
 	MealOut profile.MealOutForm
 	Refusal error
-	From    ExceptionOrigin
+	From    DeviationOrigin
 }
 
 // backURL is the page `f` was opened from.
-func (f exceptionForm) backURL() string {
+func (f deviationForm) backURL() string {
 	switch {
 	case f.From == FromToday:
 		return "/"
@@ -58,27 +58,27 @@ func (f exceptionForm) backURL() string {
 	return "/plan"
 }
 
-// exceptionURL is the page of the Slot `s`'s Exception, with `then` after its path,
+// deviationURL is the page of the Slot `s`'s Deviation, with `then` after its path,
 // opened from `from`.
-func exceptionURL(s domain.Slot, then string, from ExceptionOrigin) templ.SafeURL {
-	u := "/plan/slots/" + dayKey(s.On) + "/" + string(s.Kind) + "/exception" + then
+func deviationURL(s domain.Slot, then string, from DeviationOrigin) templ.SafeURL {
+	u := "/plan/slots/" + dayKey(s.On) + "/" + string(s.Kind) + "/deviation" + then
 	if from != FromPlan {
 		u += "?" + url.Values{"from": {string(from)}}.Encode()
 	}
 	return templ.SafeURL(u)
 }
 
-// ExceptionText is `e` as its Slot's row reads it: "Meal Out · 1000 kcal" or "Skipped".
-func ExceptionText(ctx context.Context, e domain.Exception) string {
+// DeviationText is `e` as its Slot's row reads it: "Meal Out · 1000 kcal" or "Skipped".
+func DeviationText(ctx context.Context, e domain.Deviation) string {
 	if e.Kind == domain.MealOut {
 		return web.Tf(ctx, msgMealOutKcal, whole(ctx, e.Nutrition.Kcal.Value))
 	}
-	return web.T(ctx, exceptionNames[e.Kind])
+	return web.T(ctx, deviationNames[e.Kind])
 }
 
-// ExceptionSheet is the sheet a Slot's ExceptionLink or ExceptionRowLink opens, named
+// DeviationSheet is the sheet a Slot's DeviationLink or DeviationRowLink opens, named
 // after the Slot.
-func ExceptionSheet() templ.Component {
+func DeviationSheet() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -99,7 +99,7 @@ func ExceptionSheet() templ.Component {
 			templ_7745c5c3_Var1 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = web.TitledSideSheet(exceptionSheetID).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = web.TitledSideSheet(deviationSheetID).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -107,8 +107,8 @@ func ExceptionSheet() templ.Component {
 	})
 }
 
-// ExceptionLink opens the Slot `s`'s sheet from Today, to log an Exception on it.
-func ExceptionLink(s domain.Slot) templ.Component {
+// DeviationLink opens the Slot `s`'s sheet from Today, to log a Deviation on it.
+func DeviationLink(s domain.Slot) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -147,7 +147,7 @@ func ExceptionLink(s domain.Slot) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = web.SheetTextLink(exceptionSheetID, exceptionURL(s, "", FromToday), exceptionURL(s, "/sheet", FromToday)).Render(templ.WithChildren(ctx, templ_7745c5c3_Var3), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = web.SheetTextLink(deviationSheetID, deviationURL(s, "", FromToday), deviationURL(s, "/sheet", FromToday)).Render(templ.WithChildren(ctx, templ_7745c5c3_Var3), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -155,10 +155,10 @@ func ExceptionLink(s domain.Slot) templ.Component {
 	})
 }
 
-// ExceptionRowLink is the Slot `s`'s whole row, laid out by `class`, opening its sheet
+// DeviationRowLink is the Slot `s`'s whole row, laid out by `class`, opening its sheet
 // from the page `from`: the children, then a pencil and, for a screen reader, what
-// opening it does, `standing` being whether it holds an Exception.
-func ExceptionRowLink(class string, s domain.Slot, from ExceptionOrigin, standing bool) templ.Component {
+// opening it does, `standing` being whether it holds a Deviation.
+func DeviationRowLink(class string, s domain.Slot, from DeviationOrigin, standing bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -209,9 +209,9 @@ func ExceptionRowLink(class string, s domain.Slot, from ExceptionOrigin, standin
 			}
 			if standing {
 				var templ_7745c5c3_Var6 string
-				templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, msgOpenException))
+				templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, msgOpenDeviation))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_exceptions.templ`, Line: 94, Col: 35}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_deviations.templ`, Line: 94, Col: 35}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var6))
 				if templ_7745c5c3_Err != nil {
@@ -221,7 +221,7 @@ func ExceptionRowLink(class string, s domain.Slot, from ExceptionOrigin, standin
 				var templ_7745c5c3_Var7 string
 				templ_7745c5c3_Var7, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, msgOpenToLog))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_exceptions.templ`, Line: 96, Col: 31}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_deviations.templ`, Line: 96, Col: 31}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var7))
 				if templ_7745c5c3_Err != nil {
@@ -234,7 +234,7 @@ func ExceptionRowLink(class string, s domain.Slot, from ExceptionOrigin, standin
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = web.SheetRowLink(class, exceptionSheetID, exceptionURL(s, "", from), exceptionURL(s, "/sheet", from)).Render(templ.WithChildren(ctx, templ_7745c5c3_Var5), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = web.SheetRowLink(class, deviationSheetID, deviationURL(s, "", from), deviationURL(s, "/sheet", from)).Render(templ.WithChildren(ctx, templ_7745c5c3_Var5), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -243,8 +243,8 @@ func ExceptionRowLink(class string, s domain.Slot, from ExceptionOrigin, standin
 }
 
 // daySlotRow is the Slot `s` of the day `on` as the day panel lists it: its Portion's
-// size, calories and protein, and where it comes from; or its Exception; or nothing
-// planned. It opens the Slot's sheet while an Exception on it can be logged or removed.
+// size, calories and protein, and where it comes from; or its Deviation; or nothing
+// planned. It opens the Slot's sheet while a Deviation on it can be logged or removed.
 func daySlotRow(s daySlot, on time.Time) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -297,7 +297,7 @@ func daySlotRow(s daySlot, on time.Time) templ.Component {
 					}
 					return nil
 				})
-				templ_7745c5c3_Err = ExceptionRowLink("row-static slot-link", s.Slot, FromPlan, s.Exception != nil).Render(templ.WithChildren(ctx, templ_7745c5c3_Var10), templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = DeviationRowLink("row-static slot-link", s.Slot, FromPlan, s.Deviation != nil).Render(templ.WithChildren(ctx, templ_7745c5c3_Var10), templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -362,8 +362,8 @@ func daySlotLine(s daySlot, on time.Time) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-		} else if s.Exception != nil {
-			templ_7745c5c3_Err = emptySlotLine(s.Kind, "row-title", ExceptionText(ctx, *s.Exception)).Render(ctx, templ_7745c5c3_Buffer)
+		} else if s.Deviation != nil {
+			templ_7745c5c3_Err = emptySlotLine(s.Kind, "row-title", DeviationText(ctx, *s.Deviation)).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -416,7 +416,7 @@ func emptySlotLine(kind domain.SlotKind, class, text string) templ.Component {
 		var templ_7745c5c3_Var15 string
 		templ_7745c5c3_Var15, templ_7745c5c3_Err = templ.ResolveAttributeValue(templ.CSSClasses(templ_7745c5c3_Var14).String())
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_exceptions.templ`, Line: 1, Col: 0}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_deviations.templ`, Line: 1, Col: 0}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var15)
 		if templ_7745c5c3_Err != nil {
@@ -429,7 +429,7 @@ func emptySlotLine(kind domain.SlotKind, class, text string) templ.Component {
 		var templ_7745c5c3_Var16 string
 		templ_7745c5c3_Var16, templ_7745c5c3_Err = templ.JoinStringErrs(text)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_exceptions.templ`, Line: 135, Col: 29}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_deviations.templ`, Line: 135, Col: 29}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var16))
 		if templ_7745c5c3_Err != nil {
@@ -442,7 +442,7 @@ func emptySlotLine(kind domain.SlotKind, class, text string) templ.Component {
 		var templ_7745c5c3_Var17 string
 		templ_7745c5c3_Var17, templ_7745c5c3_Err = templ.JoinStringErrs(web.Capitalised(web.T(ctx, web.SlotKindNames[kind])))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_exceptions.templ`, Line: 136, Col: 84}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_deviations.templ`, Line: 136, Col: 84}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var17))
 		if templ_7745c5c3_Err != nil {
@@ -456,9 +456,9 @@ func emptySlotLine(kind domain.SlotKind, class, text string) templ.Component {
 	})
 }
 
-// exceptionPage is the Slot of `f`'s sheet as a page of its own, for a browser without
+// deviationPage is the Slot of `f`'s sheet as a page of its own, for a browser without
 // htmx, with a link back to where it was opened from.
-func exceptionPage(now time.Time, f exceptionForm) templ.Component {
+func deviationPage(now time.Time, f deviationForm) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -519,7 +519,7 @@ func exceptionPage(now time.Time, f exceptionForm) templ.Component {
 						var templ_7745c5c3_Var22 string
 						templ_7745c5c3_Var22, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, msgBackToToday))
 						if templ_7745c5c3_Err != nil {
-							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_exceptions.templ`, Line: 146, Col: 33}
+							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_deviations.templ`, Line: 146, Col: 33}
 						}
 						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var22))
 						if templ_7745c5c3_Err != nil {
@@ -529,7 +529,7 @@ func exceptionPage(now time.Time, f exceptionForm) templ.Component {
 						var templ_7745c5c3_Var23 string
 						templ_7745c5c3_Var23, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, msgBackToTheCycle))
 						if templ_7745c5c3_Err != nil {
-							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_exceptions.templ`, Line: 148, Col: 36}
+							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_deviations.templ`, Line: 148, Col: 36}
 						}
 						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var23))
 						if templ_7745c5c3_Err != nil {
@@ -544,7 +544,7 @@ func exceptionPage(now time.Time, f exceptionForm) templ.Component {
 				}
 				return nil
 			})
-			templ_7745c5c3_Err = web.PageHeaderBeside("献立", web.T(ctx, msgException), slotName(ctx, f.Slot), now).Render(templ.WithChildren(ctx, templ_7745c5c3_Var20), templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = web.PageHeaderBeside("献立", web.T(ctx, msgDeviation), slotName(ctx, f.Slot), now).Render(templ.WithChildren(ctx, templ_7745c5c3_Var20), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -553,9 +553,9 @@ func exceptionPage(now time.Time, f exceptionForm) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var24 string
-			templ_7745c5c3_Var24, templ_7745c5c3_Err = templ.ResolveAttributeValue(web.SheetBodyID(exceptionSheetID))
+			templ_7745c5c3_Var24, templ_7745c5c3_Err = templ.ResolveAttributeValue(web.SheetBodyID(deviationSheetID))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_exceptions.templ`, Line: 152, Col: 45}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_deviations.templ`, Line: 152, Col: 45}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var24)
 			if templ_7745c5c3_Err != nil {
@@ -565,7 +565,7 @@ func exceptionPage(now time.Time, f exceptionForm) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = exceptionBody(f).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = deviationBody(f).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -575,7 +575,7 @@ func exceptionPage(now time.Time, f exceptionForm) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = web.Layout(web.T(ctx, msgExceptionTitle), web.PlanTab).Render(templ.WithChildren(ctx, templ_7745c5c3_Var19), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = web.Layout(web.T(ctx, msgDeviationTitle), web.PlanTab).Render(templ.WithChildren(ctx, templ_7745c5c3_Var19), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -583,8 +583,8 @@ func exceptionPage(now time.Time, f exceptionForm) templ.Component {
 	})
 }
 
-// exceptionSheetBody is the body of the sheet of `f`'s Slot, under its head.
-func exceptionSheetBody(f exceptionForm) templ.Component {
+// deviationSheetBody is the body of the sheet of `f`'s Slot, under its head.
+func deviationSheetBody(f deviationForm) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -605,11 +605,11 @@ func exceptionSheetBody(f exceptionForm) templ.Component {
 			templ_7745c5c3_Var25 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = web.SheetHead(exceptionSheetID, slotName(ctx, f.Slot)).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = web.SheetHead(deviationSheetID, slotName(ctx, f.Slot)).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = exceptionBody(f).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = deviationBody(f).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -617,10 +617,10 @@ func exceptionSheetBody(f exceptionForm) templ.Component {
 	})
 }
 
-// exceptionBody is why an Exception on `f`'s Slot is refused, if it is; the one standing,
+// deviationBody is why a Deviation on `f`'s Slot is refused, if it is; the one standing,
 // if any, set large, with Remove and then Change, which opens in place to the forms
 // logging another, so Remove never ends up under them; or else those forms.
-func exceptionBody(f exceptionForm) templ.Component {
+func deviationBody(f deviationForm) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -645,7 +645,7 @@ func exceptionBody(f exceptionForm) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		if msg, ok := exceptionRefusalOf(f.Refusal); ok {
+		if msg, ok := deviationRefusalOf(f.Refusal); ok {
 			templ_7745c5c3_Var27 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 				templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 				templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
@@ -665,7 +665,7 @@ func exceptionBody(f exceptionForm) templ.Component {
 				var templ_7745c5c3_Var28 string
 				templ_7745c5c3_Var28, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, msg))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_exceptions.templ`, Line: 171, Col: 24}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_deviations.templ`, Line: 171, Col: 24}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var28))
 				if templ_7745c5c3_Err != nil {
@@ -682,15 +682,15 @@ func exceptionBody(f exceptionForm) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		if f.Exception != nil {
+		if f.Deviation != nil {
 			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "<div><p class=\"item-held\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var29 string
-			templ_7745c5c3_Var29, templ_7745c5c3_Err = templ.JoinStringErrs(ExceptionText(ctx, *f.Exception))
+			templ_7745c5c3_Var29, templ_7745c5c3_Err = templ.JoinStringErrs(DeviationText(ctx, *f.Deviation))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_exceptions.templ`, Line: 176, Col: 59}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_deviations.templ`, Line: 176, Col: 59}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var29))
 			if templ_7745c5c3_Err != nil {
@@ -738,9 +738,9 @@ func exceptionBody(f exceptionForm) templ.Component {
 							}
 							ctx = templ.InitializeContext(ctx)
 							var templ_7745c5c3_Var33 string
-							templ_7745c5c3_Var33, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, msgRemoveException))
+							templ_7745c5c3_Var33, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, msgRemoveDeviation))
 							if templ_7745c5c3_Err != nil {
-								return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_exceptions.templ`, Line: 181, Col: 40}
+								return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_deviations.templ`, Line: 181, Col: 40}
 							}
 							_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var33))
 							if templ_7745c5c3_Err != nil {
@@ -754,7 +754,7 @@ func exceptionBody(f exceptionForm) templ.Component {
 						}
 						return nil
 					})
-					templ_7745c5c3_Err = postException("remove-exception", f, "/remove", "").Render(templ.WithChildren(ctx, templ_7745c5c3_Var31), templ_7745c5c3_Buffer)
+					templ_7745c5c3_Err = postDeviation("remove-deviation", f, "/remove", "").Render(templ.WithChildren(ctx, templ_7745c5c3_Var31), templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -777,7 +777,7 @@ func exceptionBody(f exceptionForm) templ.Component {
 							}
 							return nil
 						})
-						templ_7745c5c3_Err = web.TextButtonFold(web.T(ctx, msgChangeException), len(f.MealOut.Errs) > 0).Render(templ.WithChildren(ctx, templ_7745c5c3_Var34), templ_7745c5c3_Buffer)
+						templ_7745c5c3_Err = web.TextButtonFold(web.T(ctx, msgChangeDeviation), len(f.MealOut.Errs) > 0).Render(templ.WithChildren(ctx, templ_7745c5c3_Var34), templ_7745c5c3_Buffer)
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}
@@ -809,7 +809,7 @@ func exceptionBody(f exceptionForm) templ.Component {
 				var templ_7745c5c3_Var36 string
 				templ_7745c5c3_Var36, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, msgLogAheadHint))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_exceptions.templ`, Line: 194, Col: 33}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_deviations.templ`, Line: 194, Col: 33}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var36))
 				if templ_7745c5c3_Err != nil {
@@ -834,10 +834,10 @@ func exceptionBody(f exceptionForm) templ.Component {
 	})
 }
 
-// logForms log an Exception on `f`'s Slot: a Meal Out with its values, or skipping it,
+// logForms log a Deviation on `f`'s Slot: a Meal Out with its values, or skipping it,
 // left out when it is skipped already. Skipping needs no field, so its button stands
 // beside the Meal Out's, and its form shows nothing of its own.
-func logForms(f exceptionForm) templ.Component {
+func logForms(f deviationForm) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -858,7 +858,7 @@ func logForms(f exceptionForm) templ.Component {
 			templ_7745c5c3_Var37 = templ.NopComponent
 		}
 		ctx = templ.ClearChildren(ctx)
-		skips := f.Exception == nil || f.Exception.Kind != domain.Skipped
+		skips := f.Deviation == nil || f.Deviation.Kind != domain.Skipped
 		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 19, "<div>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
@@ -903,11 +903,11 @@ func logForms(f exceptionForm) templ.Component {
 						}()
 					}
 					ctx = templ.InitializeContext(ctx)
-					if f.Exception != nil && f.Exception.Kind == domain.MealOut {
+					if f.Deviation != nil && f.Deviation.Kind == domain.MealOut {
 						var templ_7745c5c3_Var41 string
 						templ_7745c5c3_Var41, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, msgSaveMealOut))
 						if templ_7745c5c3_Err != nil {
-							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_exceptions.templ`, Line: 212, Col: 34}
+							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_deviations.templ`, Line: 212, Col: 34}
 						}
 						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var41))
 						if templ_7745c5c3_Err != nil {
@@ -917,7 +917,7 @@ func logForms(f exceptionForm) templ.Component {
 						var templ_7745c5c3_Var42 string
 						templ_7745c5c3_Var42, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, msgLogMealOut))
 						if templ_7745c5c3_Err != nil {
-							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_exceptions.templ`, Line: 214, Col: 33}
+							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_deviations.templ`, Line: 214, Col: 33}
 						}
 						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var42))
 						if templ_7745c5c3_Err != nil {
@@ -946,7 +946,7 @@ func logForms(f exceptionForm) templ.Component {
 						var templ_7745c5c3_Var44 string
 						templ_7745c5c3_Var44, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, msgSkipSlot))
 						if templ_7745c5c3_Err != nil {
-							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_exceptions.templ`, Line: 219, Col: 31}
+							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_deviations.templ`, Line: 219, Col: 31}
 						}
 						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var44))
 						if templ_7745c5c3_Err != nil {
@@ -967,12 +967,12 @@ func logForms(f exceptionForm) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = postException("log-meal-out", f, "", domain.MealOut).Render(templ.WithChildren(ctx, templ_7745c5c3_Var38), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = postDeviation("log-meal-out", f, "", domain.MealOut).Render(templ.WithChildren(ctx, templ_7745c5c3_Var38), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
 		if skips {
-			templ_7745c5c3_Err = postException("log-skipped", f, "", domain.Skipped).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = postDeviation("log-skipped", f, "", domain.Skipped).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -985,10 +985,10 @@ func logForms(f exceptionForm) templ.Component {
 	})
 }
 
-// postException is the form `id`, the children, posting to the Exception of `f`'s Slot,
+// postDeviation is the form `id`, the children, posting to the Deviation of `f`'s Slot,
 // with `then` after its path, the `kind` to log unless "", swapping the sheet's body when
 // htmx posts it. Meanwhile every button of the body is disabled, another form's too.
-func postException(id string, f exceptionForm, then string, kind domain.ExceptionKind) templ.Component {
+func postDeviation(id string, f deviationForm, then string, kind domain.DeviationKind) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -1016,7 +1016,7 @@ func postException(id string, f exceptionForm, then string, kind domain.Exceptio
 		var templ_7745c5c3_Var46 string
 		templ_7745c5c3_Var46, templ_7745c5c3_Err = templ.ResolveAttributeValue(id)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_exceptions.templ`, Line: 236, Col: 9}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_deviations.templ`, Line: 236, Col: 9}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var46)
 		if templ_7745c5c3_Err != nil {
@@ -1027,9 +1027,9 @@ func postException(id string, f exceptionForm, then string, kind domain.Exceptio
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var47 templ.SafeURL
-		templ_7745c5c3_Var47, templ_7745c5c3_Err = templ.JoinURLErrs(exceptionURL(f.Slot, then, f.From))
+		templ_7745c5c3_Var47, templ_7745c5c3_Err = templ.JoinURLErrs(deviationURL(f.Slot, then, f.From))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_exceptions.templ`, Line: 239, Col: 45}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_deviations.templ`, Line: 239, Col: 45}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var47))
 		if templ_7745c5c3_Err != nil {
@@ -1040,9 +1040,9 @@ func postException(id string, f exceptionForm, then string, kind domain.Exceptio
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var48 string
-		templ_7745c5c3_Var48, templ_7745c5c3_Err = templ.ResolveAttributeValue(string(exceptionURL(f.Slot, then, f.From)))
+		templ_7745c5c3_Var48, templ_7745c5c3_Err = templ.ResolveAttributeValue(string(deviationURL(f.Slot, then, f.From)))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_exceptions.templ`, Line: 240, Col: 54}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_deviations.templ`, Line: 240, Col: 54}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var48)
 		if templ_7745c5c3_Err != nil {
@@ -1053,9 +1053,9 @@ func postException(id string, f exceptionForm, then string, kind domain.Exceptio
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var49 string
-		templ_7745c5c3_Var49, templ_7745c5c3_Err = templ.ResolveAttributeValue("#" + web.SheetBodyID(exceptionSheetID))
+		templ_7745c5c3_Var49, templ_7745c5c3_Err = templ.ResolveAttributeValue("#" + web.SheetBodyID(deviationSheetID))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_exceptions.templ`, Line: 241, Col: 53}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_deviations.templ`, Line: 241, Col: 53}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var49)
 		if templ_7745c5c3_Err != nil {
@@ -1066,9 +1066,9 @@ func postException(id string, f exceptionForm, then string, kind domain.Exceptio
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var50 string
-		templ_7745c5c3_Var50, templ_7745c5c3_Err = templ.ResolveAttributeValue("#" + web.SheetBodyID(exceptionSheetID) + " button")
+		templ_7745c5c3_Var50, templ_7745c5c3_Err = templ.ResolveAttributeValue("#" + web.SheetBodyID(deviationSheetID) + " button")
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_exceptions.templ`, Line: 243, Col: 66}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_deviations.templ`, Line: 243, Col: 66}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var50)
 		if templ_7745c5c3_Err != nil {
@@ -1086,7 +1086,7 @@ func postException(id string, f exceptionForm, then string, kind domain.Exceptio
 			var templ_7745c5c3_Var51 string
 			templ_7745c5c3_Var51, templ_7745c5c3_Err = templ.ResolveAttributeValue(string(kind))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_exceptions.templ`, Line: 246, Col: 56}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_deviations.templ`, Line: 246, Col: 56}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var51)
 			if templ_7745c5c3_Err != nil {
@@ -1112,8 +1112,8 @@ func postException(id string, f exceptionForm, then string, kind domain.Exceptio
 // slotName is `s` by its kind and day.
 func slotName(ctx context.Context, s domain.Slot) string { return eatenAt(ctx, &s) }
 
-// exceptionRefusalOf says why `err` refused an Exception, `ok` false when it didn't.
-func exceptionRefusalOf(err error) (msg web.Message, ok bool) {
+// deviationRefusalOf says why `err` refused a Deviation, `ok` false when it didn't.
+func deviationRefusalOf(err error) (msg web.Message, ok bool) {
 	switch {
 	case errors.Is(err, ErrSlotPassed):
 		return msgSlotPassed, true

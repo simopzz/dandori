@@ -143,12 +143,12 @@ func page(now time.Time, d DayView) templ.Component {
 	})
 }
 
-// todayPlanID is the id of what Today shows of the Plan, which an Exception logged or
+// todayPlanID is the id of what Today shows of the Plan, which a Deviation logged or
 // removed refreshes.
 const todayPlanID = "today-plan"
 
 // todayPlan is what Today shows of the Plan at `now`: what is next set large, the strip
-// and the board, loaded again once an Exception is logged or removed, morphed so that
+// and the board, loaded again once a Deviation is logged or removed, morphed so that
 // focus stays on the row whose sheet it was logged in. The sheet a Slot opens is outside
 // it, so a swap leaves an open one be.
 func todayPlan(now time.Time, d DayView) templ.Component {
@@ -190,7 +190,7 @@ func todayPlan(now time.Time, d DayView) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var5 string
-		templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.ResolveAttributeValue(planning.ExceptionSaved + " from:body")
+		templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.ResolveAttributeValue(planning.DeviationSaved + " from:body")
 		if templ_7745c5c3_Err != nil {
 			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/today/web_views.templ`, Line: 61, Col: 53}
 		}
@@ -244,7 +244,7 @@ func todayPlan(now time.Time, d DayView) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = planning.ExceptionSheet().Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = planning.DeviationSheet().Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -492,7 +492,7 @@ func heroItemOf(now time.Time, d DayView) heroItem {
 // hero is `n` set large: what it is and how soon, then its time in orange after an "@",
 // so it doesn't read as the time now, its title and details, and its actions: the way to
 // its Recipe's steps, when it has one, and saying its Slot will go otherwise, unavailable
-// while no Exception can be logged on it: for thaws, and once the Slot's time has passed.
+// while no Deviation can be logged on it: for thaws, and once the Slot's time has passed.
 func hero(now time.Time, n heroItem) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -695,7 +695,7 @@ func hero(now time.Time, n heroItem) templ.Component {
 					}
 					return nil
 				})
-				templ_7745c5c3_Err = planning.ExceptionLink(n.slot.Slot).Render(templ.WithChildren(ctx, templ_7745c5c3_Var29), templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = planning.DeviationLink(n.slot.Slot).Render(templ.WithChildren(ctx, templ_7745c5c3_Var29), templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -953,7 +953,7 @@ func deliveryDue(c *domain.Cycle) templ.Component {
 const putAwayID = "put-away"
 
 // deliveryPutAway is Today's put-away list, listed again after each write to the Kitchen
-// Ledger and each Exception logged. The sheets its Counts and moves open are the page's,
+// Ledger and each Deviation logged. The sheets its Counts and moves open are the page's,
 // outside it so a swap leaves an open one be. It is a Section itself, so it keeps a
 // Section's air after the board.
 func deliveryPutAway(p *DeliveryPutAway) templ.Component {
@@ -995,7 +995,7 @@ func deliveryPutAway(p *DeliveryPutAway) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var41 string
-		templ_7745c5c3_Var41, templ_7745c5c3_Err = templ.ResolveAttributeValue(kitchen.MovementSaved + " from:body, " + planning.ExceptionSaved + " from:body")
+		templ_7745c5c3_Var41, templ_7745c5c3_Err = templ.ResolveAttributeValue(kitchen.MovementSaved + " from:body, " + planning.DeviationSaved + " from:body")
 		if templ_7745c5c3_Err != nil {
 			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/today/web_views.templ`, Line: 295, Col: 156}
 		}
@@ -1930,8 +1930,8 @@ func boardLine(at time.Time, class, title, meta string, passed, assumed bool) te
 // slotRow is the Slot of `f` at its time by `times` on the board: its kind, the Portion
 // filling it and where it comes from, and when to start its Prep Sessions of a Recipe, if
 // it has one, opening to their Ingredients, each with where it is taken from, and a link
-// to each Recipe. A Slot still to come opens to log an Exception on it: from its row, or
-// from what it opens to. One no Portion fills says its Exception, or nothing planned. A
+// to each Recipe. A Slot still to come opens to log a Deviation on it: from its row, or
+// from what it opens to. One no Portion fills says its Deviation, or nothing planned. A
 // Slot with such a Prep Session and no Portion takes the Prep Session's name. A `passed`
 // one is stamped assumed once the scheduler has recorded its Portion eaten.
 func slotRow(f planning.FilledSlot, times domain.SlotTimesByDay, passed bool) templ.Component {
@@ -2045,7 +2045,7 @@ func slotRow(f planning.FilledSlot, times domain.SlotTimesByDay, passed bool) te
 						}
 						return nil
 					})
-					templ_7745c5c3_Err = planning.ExceptionLink(f.Slot).Render(templ.WithChildren(ctx, templ_7745c5c3_Var89), templ_7745c5c3_Buffer)
+					templ_7745c5c3_Err = planning.DeviationLink(f.Slot).Render(templ.WithChildren(ctx, templ_7745c5c3_Var89), templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -2096,7 +2096,7 @@ func slotRow(f planning.FilledSlot, times domain.SlotTimesByDay, passed bool) te
 						}
 						return nil
 					})
-					templ_7745c5c3_Err = planning.ExceptionRowLink("board-link", f.Slot, planning.FromToday, f.Exception != nil).Render(templ.WithChildren(ctx, templ_7745c5c3_Var92), templ_7745c5c3_Buffer)
+					templ_7745c5c3_Err = planning.DeviationRowLink("board-link", f.Slot, planning.FromToday, f.Deviation != nil).Render(templ.WithChildren(ctx, templ_7745c5c3_Var92), templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -2135,11 +2135,11 @@ func slotRow(f planning.FilledSlot, times domain.SlotTimesByDay, passed bool) te
 	})
 }
 
-// emptySlotText is what `f`, which no Portion fills, holds: its Exception, or
+// emptySlotText is what `f`, which no Portion fills, holds: its Deviation, or
 // nothing planned.
 func emptySlotText(ctx context.Context, f planning.FilledSlot) string {
-	if f.Exception != nil {
-		return planning.ExceptionText(ctx, *f.Exception)
+	if f.Deviation != nil {
+		return planning.DeviationText(ctx, *f.Deviation)
 	}
 	return web.T(ctx, msgNothingPlanned)
 }

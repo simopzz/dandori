@@ -66,8 +66,8 @@ type PrepSession struct {
 
 // PlannedPortion is a Portion a Prep Session yields: its id once its Plan Proposal is
 // stored, 0 in a draft, where it is kept, and the Slot it is eaten at, nil when it has
-// none and carries over. Freed is whether it has none because an Exception emptied the
-// Slot it filled (WithExceptions).
+// none and carries over. Freed is whether it has none because a Deviation emptied the
+// Slot it filled (WithDeviations).
 type PlannedPortion struct {
 	ID       int64
 	Location StorageLocation
@@ -99,8 +99,8 @@ type PlannedSlot struct {
 // PlannedSlots is every Slot `p` puts a Portion in, and that Portion: first those its
 // Prep Sessions' Portions are eaten at, then those it puts Portions without a Slot in. A
 // Planned Portion put there by its PlannedID comes with its Prep Session, unless another
-// Cycle's Plan holds that, when only its id is known. A Slot left empty, or marked by an
-// Exception, is none of them.
+// Cycle's Plan holds that, when only its id is known. A Slot left empty, or marked by a
+// Deviation, is none of them.
 func (p Plan) PlannedSlots() []PlannedSlot {
 	var out []PlannedSlot
 	for i := range p.PrepSessions {
@@ -283,17 +283,17 @@ func Codes[K ~string](kinds []K) []string {
 }
 
 // The hard rules a Plan breaks by when it is: starting at a Slot already passed, and
-// filling a Slot with an Exception, which step 7's Exceptions first reach.
+// filling a Slot with a Deviation, which step 7's Deviations first reach.
 const (
 	RuleStartsInThePast   Rule = "starts-in-the-past"
-	RuleSlotWithException Rule = "slot-with-exception"
+	RuleSlotWithDeviation Rule = "slot-with-deviation"
 )
 
 // BlocksApproval reports whether breaking `r` stops the User approving a Plan: only the
-// rules about time passing or an Exception do. Every hard rule stops the planner
+// rules about time passing or a Deviation do. Every hard rule stops the planner
 // submitting one.
 func (r Rule) BlocksApproval() bool {
-	return r == RuleStartsInThePast || r == RuleSlotWithException
+	return r == RuleStartsInThePast || r == RuleSlotWithDeviation
 }
 
 // StartsInThePast is the violation of a Plan whose `first` Slot has passed at `now`, its

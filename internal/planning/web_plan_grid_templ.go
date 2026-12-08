@@ -28,7 +28,7 @@ const daySheetID = "plan-day"
 const gridID = "plan-grid"
 
 // underGridID is the id of what stands under the Cycle's grid, its other soft misses,
-// which an Exception logged refreshes with the grid.
+// which a Deviation logged refreshes with the grid.
 const underGridID = "plan-under-grid"
 
 // gridDay is a column of the Cycle's grid: a day of the Plan Proposal or Plan shown, or a
@@ -48,7 +48,7 @@ type gridDay struct {
 }
 
 // daySlot is a Slot as the day panel lists it: the Portion filling it, nil for none, and
-// the Exception on it.
+// the Deviation on it.
 type daySlot struct {
 	CycleSlot
 	filled *filledSlot
@@ -57,12 +57,12 @@ type daySlot struct {
 // gridCell is a Slot of a gridDay: the Portion filling it, if any; whether a Prep Session
 // of a Recipe is cooked at it, whether its Portion is thawed, whether it is eaten back to
 // back with the day before or after, whether the Plan Proposal changes it, and the
-// Exception on it, if any.
+// Deviation on it, if any.
 type gridCell struct {
 	portionName                    string
 	filled, prep, thawed, repeated bool
 	changed                        bool
-	exception                      *domain.Exception
+	deviation                      *domain.Deviation
 }
 
 // cycleGrid is what the Cycle's grid shows: its days, whether the Cycle has a Plan
@@ -82,7 +82,7 @@ func dayKey(t time.Time) string { return t.Format(time.DateOnly) }
 // gridOf is the Cycle `c`'s grid at `now`: `shown`, the Plan Proposal or Plan the page
 // shows, fills its days, and `earlier`, the approved Plan beneath a Plan Proposal unless
 // nil, those before its first. An unplanned Cycle has neither: `shown` is empty. `slots`
-// are the Cycle's Slots, with the Exceptions on them. `chosen` is the day asked for, or
+// are the Cycle's Slots, with the Deviations on them. `chosen` is the day asked for, or
 // zero, as chooseDay reads it.
 func gridOf(c domain.Cycle, shown PlanProposalView, earlier *PlanProposalView, slots []CycleSlot, now time.Time, chosen time.Time) cycleGrid {
 	byDay := map[string]proposalDay{}
@@ -147,9 +147,9 @@ func gridOf(c domain.Cycle, shown PlanProposalView, earlier *PlanProposalView, s
 	return g
 }
 
-// daySlots are those of the Cycle's `slots` the day `d` lists: each one filled, or with
-// an Exception, or left empty. An empty one before `first`, the first Slot of what the
-// page shows, is left out once its time has passed, or when an `earlier` Plan holds it.
+// daySlots are those of the Cycle's `slots` the day `d` lists: each one filled, or with a
+// Deviation, or left empty. An empty one before `first`, the first Slot of what the page
+// shows, is left out once its time has passed, or when an `earlier` Plan holds it.
 func daySlots(d gridDay, slots []CycleSlot, first domain.Slot, earlier bool) []daySlot {
 	var out []daySlot
 	for _, s := range slots {
@@ -160,7 +160,7 @@ func daySlots(d gridDay, slots []CycleSlot, first domain.Slot, earlier bool) []d
 		if i := slices.IndexFunc(d.filledSlots, func(f filledSlot) bool { return f.kind == s.Kind }); i >= 0 {
 			ds.filled = &d.filledSlots[i]
 		}
-		if ds.filled == nil && s.Exception == nil && s.Before(first) && (earlier || !s.ToCome) {
+		if ds.filled == nil && s.Deviation == nil && s.Before(first) && (earlier || !s.ToCome) {
 			continue
 		}
 		out = append(out, ds)
@@ -199,9 +199,9 @@ func cellsOf(d gridDay, repeated func(name string) bool) map[domain.SlotKind]gri
 		cells[f.kind] = gridCell{portionName: f.portionName, filled: true, thawed: thawed, repeated: repeated(f.portionName), changed: f.changed}
 	}
 	for _, s := range d.slots {
-		if s.Exception != nil {
+		if s.Deviation != nil {
 			c := cells[s.Kind]
-			c.exception = s.Exception
+			c.deviation = s.Deviation
 			cells[s.Kind] = c
 		}
 	}
@@ -320,7 +320,7 @@ func planBoard(c domain.Cycle, g cycleGrid, asked bool) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = ExceptionSheet().Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = DeviationSheet().Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -994,7 +994,7 @@ func dayClasses(d gridDay, chosen time.Time, class string) string {
 }
 
 // gridCellOf is the Slot `cell` of the day `d` in the Cycle `cycleID`'s grid: its
-// Portion's name, or its Exception's kind, linking the day's panel, a Prep Session's and
+// Portion's name, or its Deviation's kind, linking the day's panel, a Prep Session's and
 // a thaw's mark under it, hatched when eaten back to back, and marked when the Plan
 // Proposal changes it.
 func gridCellOf(cycleID int64, d gridDay, cell gridCell, chosen time.Time) templ.Component {
@@ -1044,7 +1044,7 @@ func gridCellOf(cycleID int64, d gridDay, cell gridCell, chosen time.Time) templ
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		if cell.filled || cell.prep || cell.exception != nil {
+		if cell.filled || cell.prep || cell.deviation != nil {
 			templ_7745c5c3_Var36 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 				templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 				templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
@@ -1075,13 +1075,13 @@ func gridCellOf(cycleID int64, d gridDay, cell gridCell, chosen time.Time) templ
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-				} else if cell.exception != nil {
+				} else if cell.deviation != nil {
 					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 56, "<span class=\"grid-name\">")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
 					var templ_7745c5c3_Var38 string
-					templ_7745c5c3_Var38, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, exceptionNames[cell.exception.Kind]))
+					templ_7745c5c3_Var38, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, deviationNames[cell.deviation.Kind]))
 					if templ_7745c5c3_Err != nil {
 						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_plan_grid.templ`, Line: 467, Col: 78}
 					}
@@ -1538,8 +1538,8 @@ func thawWhat(ctx context.Context, th domain.Thaw) string {
 // dayPanel is the day `d` of the grid `g`, as its panel shows it: its date, and marked
 // when the Plan Proposal changes it; what is thawed on its evening; its freezer splits,
 // Slots and Prep Sessions; then its values against each Target, those more than 25% off
-// hatched. A day with no Slot of the Cycle's says nothing is planned. Once an Exception
-// is logged or removed, it loads itself again, with the grid, for the Cycle `cycleID`,
+// hatched. A day with no Slot of the Cycle's says nothing is planned. Once a Deviation is
+// logged or removed, it loads itself again, with the grid, for the Cycle `cycleID`,
 // morphed so that focus stays on the row whose sheet it was logged in.
 func dayPanel(cycleID int64, g cycleGrid, d gridDay) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
@@ -1593,7 +1593,7 @@ func dayPanel(cycleID int64, g cycleGrid, d gridDay) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var61 string
-		templ_7745c5c3_Var61, templ_7745c5c3_Err = templ.ResolveAttributeValue(ExceptionSaved + " from:body")
+		templ_7745c5c3_Var61, templ_7745c5c3_Err = templ.ResolveAttributeValue(DeviationSaved + " from:body")
 		if templ_7745c5c3_Err != nil {
 			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_plan_grid.templ`, Line: 582, Col: 45}
 		}

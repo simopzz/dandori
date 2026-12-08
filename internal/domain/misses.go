@@ -367,7 +367,7 @@ func backToBack(name string, eats []eating) []Miss {
 }
 
 // LotsForAfterCycle are the Portions `p`'s Prep Sessions make with no Slot, to eat after
-// the Cycle, those an Exception Freed left out, as the Portion Lots the kitchen will hold
+// the Cycle, those a Deviation Freed left out, as the Portion Lots the kitchen will hold
 // them in: each Prep Session's UnslottedLots, alike Lots of different ones merged, in the
 // order `p` first makes each.
 func (p Plan) LotsForAfterCycle() []PortionLot {

@@ -7,26 +7,26 @@ import (
 	"github.com/simopzz/dandori/internal/domain"
 )
 
-// skips is the Exceptions skipping each of `slots`.
-func skips(slots ...domain.Slot) []domain.Exception {
-	var out []domain.Exception
+// skips is the Deviations skipping each of `slots`.
+func skips(slots ...domain.Slot) []domain.Deviation {
+	var out []domain.Deviation
 	for _, s := range slots {
-		out = append(out, domain.Exception{Slot: s, Kind: domain.Skipped})
+		out = append(out, domain.Deviation{Slot: s, Kind: domain.Skipped})
 	}
 	return out
 }
 
-// freed is the Planned Portion `id` in the fridge whose Slot an Exception emptied.
+// freed is the Planned Portion `id` in the fridge whose Slot a Deviation emptied.
 func freed(id int64) domain.PlannedPortion {
 	return domain.PlannedPortion{ID: id, Location: domain.Fridge, Freed: true}
 }
 
-// Laid over a Plan, an Exception empties its Slot, taking the Prep Session at it, so the
+// Laid over a Plan, a Deviation empties its Slot, taking the Prep Session at it, so the
 // Slots that one's other Portions filled hold nothing, in whichever Cycle's Plan they
 // are. A Portion that filled the Slot from elsewhere is left without one. Here rice is
 // set out at Friday's lunch for three Portions: that lunch's, its dinner's, and one the
 // next Cycle's Plan puts at Sunday's lunch; a lasagne fills Friday's snack.
-func TestThePlanWithExceptionsLaidOverIt(t *testing.T) {
+func TestThePlanWithDeviationsLaidOverIt(t *testing.T) {
 	lunch, snack, dinner, sunday := slot(6, domain.Lunch), slot(6, domain.Snack), slot(6, domain.Dinner), slot(8, domain.Lunch)
 	plans := func() []domain.Plan {
 		return []domain.Plan{
@@ -40,7 +40,7 @@ func TestThePlanWithExceptionsLaidOverIt(t *testing.T) {
 	lasagne := []domain.UnslottedPortion{{PortionID: 7, Slot: snack}}
 	tests := []struct {
 		name       string
-		exceptions []domain.Exception
+		deviations []domain.Deviation
 		want       []domain.Plan
 	}{
 		{"none, or one removed, leaves the Plans as they are", nil, plans()},
@@ -58,17 +58,17 @@ func TestThePlanWithExceptionsLaidOverIt(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			given := plans()
-			if got := domain.WithExceptions(tt.exceptions, given...); !reflect.DeepEqual(got, tt.want) {
-				t.Errorf("WithExceptions() = %+v, want %+v", got, tt.want)
+			if got := domain.WithDeviations(tt.deviations, given...); !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("WithDeviations() = %+v, want %+v", got, tt.want)
 			}
 			if !reflect.DeepEqual(given, plans()) {
-				t.Errorf("WithExceptions() changed the Plans it was given: %+v", given)
+				t.Errorf("WithDeviations() changed the Plans it was given: %+v", given)
 			}
 		})
 	}
 }
 
-// A Portion an Exception freed is not one made for after the Cycle.
+// A Portion a Deviation freed is not one made for after the Cycle.
 func TestAFreedPortionIsNotMadeForAfterTheCycle(t *testing.T) {
 	lunch := slot(6, domain.Lunch)
 	plan := domain.Plan{PrepSessions: []domain.PrepSession{session(1, lunch, plainRice, 100, freed(11), planned(12, domain.Fridge, nil))}}
@@ -77,8 +77,8 @@ func TestAFreedPortionIsNotMadeForAfterTheCycle(t *testing.T) {
 	}
 }
 
-// The walk writes nothing for an excepted Slot: Friday's lunch needs breast thawed on
-// Thursday evening, and with the lunch skipped nothing is thawed, used up, prepared
+// The walk writes nothing for a Slot with a Deviation: Friday's lunch needs breast thawed
+// on Thursday evening, and with the lunch skipped nothing is thawed, used up, prepared
 // or eaten.
 func TestTheWalkWritesNothingForAnExceptedSlot(t *testing.T) {
 	lunch := slot(6, domain.Lunch)
@@ -91,9 +91,9 @@ func TestTheWalkWritesNothingForAnExceptedSlot(t *testing.T) {
 		}},
 	}
 	if written := domain.Forecast(k).Through(at(6, "23:00")).Written; len(written) != 4 {
-		t.Fatalf("with no Exception the walk writes %+v, want thawed, used up, prepared and eaten", written)
+		t.Fatalf("with no Deviation the walk writes %+v, want thawed, used up, prepared and eaten", written)
 	}
-	k.Exceptions = skips(lunch)
+	k.Deviations = skips(lunch)
 	if written := domain.Forecast(k).Through(at(6, "23:00")).Written; len(written) != 0 {
 		t.Errorf("with the lunch skipped the walk writes %+v, want nothing", written)
 	}
@@ -104,7 +104,7 @@ func TestTheWalkWritesNothingForAnExceptedSlot(t *testing.T) {
 // g its Delivery then brings is the lunch's, so none is frozen; ordered before, the other
 // 300 g comes all the same and is frozen, not left to spoil. With Friday's skipped,
 // Sunday's is still frozen.
-func TestAnExceptionFreezesNothingForThePrepSessionItEmpties(t *testing.T) {
+func TestADeviationFreezesNothingForThePrepSessionItEmpties(t *testing.T) {
 	friday, sunday := slot(6, domain.Lunch), slot(8, domain.Lunch)
 	plan := domain.Plan{
 		PrepSessions: []domain.PrepSession{
@@ -119,15 +119,15 @@ func TestAnExceptionFreezesNothingForThePrepSessionItEmpties(t *testing.T) {
 		brings            float64
 		frozen, shownToGo domain.Quantity
 	}{
-		{"no Exception", nil, 600, grams(300), grams(300)},
-		{"no Exception, 200 g in the kitchen already", nil, 400, grams(300), grams(300)},
+		{"no Deviation", nil, 600, grams(300), grams(300)},
+		{"no Deviation, 200 g in the kitchen already", nil, 400, grams(300), grams(300)},
 		{"the frozen one's skipped", []domain.Slot{sunday}, 300, 0, 0},
 		{"the frozen one's skipped once ordered", []domain.Slot{sunday}, 600, grams(300), 0},
 		{"the fresh one's skipped", []domain.Slot{friday}, 300, grams(300), grams(300)},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			p := domain.WithExceptions(skips(tt.skipped...), plan)[0]
+			p := domain.WithDeviations(skips(tt.skipped...), plan)[0]
 			var frozen, shown domain.Quantity
 			for _, l := range p.PutAway([]domain.GroceryLine{{Ingredient: breast, Quantity: grams(tt.brings)}}) {
 				if l.Location == domain.Freezer {

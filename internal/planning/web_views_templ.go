@@ -421,7 +421,7 @@ func dates(ctx context.Context, c domain.Cycle) string {
 // as the title and its Delivery under it, why planning failed, if it did, and its one
 // step forward, a filled button: plan it, see it being planned, or plan it again;
 // dropping it, while it can be, sits apart at the end. Its grid is under them, each Slot
-// to come opening to log an Exception on it. With no Cycle, a button to open one.
+// to come opening to log a Deviation on it. With no Cycle, a button to open one.
 func cycleBody(now time.Time, v cycleView) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context

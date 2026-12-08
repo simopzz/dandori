@@ -17,7 +17,7 @@ import (
 
 // cycleKitchen is what planning a Cycle reads of the kitchen at a Slot: the resolver of
 // its Plans, the Portions, what every approved Plan Proposal plans together, the Cycle's
-// own Plan, the Exceptions standing laid over both, what its Delivery brings once
+// own Plan, the Deviations standing laid over both, what its Delivery brings once
 // ordered, put away, and the Kitchen Forecast at that Slot
 // (domain.KitchenForecast.AtSlot): its stock and its Portion Lots.
 type cycleKitchen struct {
@@ -45,7 +45,7 @@ func (s *Service) kitchenAt(ctx context.Context, c domain.Cycle, first domain.Sl
 		return k, err
 	}
 	k.resolver, k.portions = t.resolver, t.kitchen.Portions
-	k.approved = domain.WithExceptions(t.kitchen.Exceptions, domain.ApprovedPlan(approved))[0]
+	k.approved = domain.WithDeviations(t.kitchen.Deviations, domain.ApprovedPlan(approved))[0]
 	f := t.forecast()
 	fc := f.CycleForecast(c.ID)
 	k.cyclePlan = fc.Plan
@@ -96,8 +96,8 @@ func NextSlotByPortionID(ctx context.Context, q db.Querier, now time.Time) (map[
 // freezer splits at all. Thaws are what its evenings take out of the freezer for the next
 // day, in the order they happen, an evening's Ingredients first: for a pending one,
 // worked out on the kitchen the forecast holds as the evening before its first day comes;
-// for the Plan, those recorded already or walked. The Exceptions standing are laid over
-// its Plan (domain.WithExceptions), and a Meal Out counts in the values of the approved
+// for the Plan, those recorded already or walked. The Deviations standing are laid over
+// its Plan (domain.WithDeviations), and a Meal Out counts in the values of the approved
 // Plan's days; a pending one's stay as judged.
 type PlanProposalView struct {
 	domain.PlanProposal
@@ -116,7 +116,7 @@ type PlanProposalView struct {
 // is, whether one is going or a Plan Proposal is pending for any Cycle, its latest
 // planning Run when that failed, with its Trace, and with a Plan Proposal pending or a
 // Plan, the Cycle's Planning Notes, newest first, and Slots, the Cycle's Slots, in order,
-// with the Exceptions on them, planned or not. The Plan is a PlanProposalView, the last
+// with the Deviations on them, planned or not. The Plan is a PlanProposalView, the last
 // approved one's with the Plan in place of its own, because the Cycle page shows a Plan
 // with the same day table, summary, Targets and soft misses as a Plan Proposal.
 type CyclePlanning struct {
@@ -128,10 +128,10 @@ type CyclePlanning struct {
 	Slots                 []CycleSlot
 }
 
-// CycleSlot is a Slot of a Cycle and how it stands for an Exception.
+// CycleSlot is a Slot of a Cycle and how it stands for a Deviation.
 type CycleSlot struct {
 	domain.Slot
-	ExceptionStatus
+	DeviationStatus
 }
 
 // PlanningOf is how planning the signed-in User's Cycle `c` stands at `now`, its days in
@@ -149,10 +149,10 @@ func (s *Service) PlanningOf(ctx context.Context, c domain.Cycle, now time.Time)
 	if err != nil {
 		return p, err
 	}
-	var exceptions []domain.Exception
+	var deviations []domain.Deviation
 	var cycles []domain.Cycle
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
-		if exceptions, err = loadExceptions(ctx, tx, zone); err != nil {
+		if deviations, err = loadDeviations(ctx, tx, zone); err != nil {
 			return err
 		}
 		if cycles, err = loadCycles(ctx, tx, zone); err != nil {
@@ -206,7 +206,7 @@ func (s *Service) PlanningOf(ctx context.Context, c domain.Cycle, now time.Time)
 	}
 	slots := c.Slots(times)
 	for _, slot := range slots {
-		p.Slots = append(p.Slots, CycleSlot{Slot: slot, ExceptionStatus: exceptionStatusOf(slot, exceptions, cycles, times, now)})
+		p.Slots = append(p.Slots, CycleSlot{Slot: slot, DeviationStatus: deviationStatusOf(slot, deviations, cycles, times, now)})
 	}
 	if pending == nil && len(own) == 0 {
 		return p, nil
@@ -218,14 +218,14 @@ func (s *Service) PlanningOf(ctx context.Context, c domain.Cycle, now time.Time)
 	// Every approved Plan's Planned Portions too: the forecast carry-over a Plan puts
 	// in Slots.
 	named := slices.Concat(portions, approved.PlannedPortions(), before.PlannedPortions())
-	laidOver := domain.WithExceptions(exceptions, before, approved)
+	laidOver := domain.WithDeviations(deviations, before, approved)
 	plan := laidOver[1]
 	if c.Delivery.State == domain.Tentative { // ordered, it brings what is Unneeded too
 		plan.FreezerSplits = plan.NeededSplits()
 	}
 	if pending != nil {
 		shown := *pending
-		shown.Plan = domain.WithExceptions(exceptions, before, pending.Plan)[1]
+		shown.Plan = domain.WithDeviations(deviations, before, pending.Plan)[1]
 		if c.Delivery.State == domain.Tentative {
 			shown.Plan.FreezerSplits = shown.Plan.NeededSplits()
 		}
@@ -242,8 +242,8 @@ func (s *Service) PlanningOf(ctx context.Context, c domain.Cycle, now time.Time)
 		first := own[0].FirstSlot
 		proposal := &PlanProposalView{PlanProposal: own[len(own)-1], UnslottedPortionByID: unslottedPortionByID(plan.UnslottedPortions, named)}
 		proposal.Plan, proposal.FirstSlot = plan, first
-		eaten := slices.Concat(plan.SlotNutrition(named), domain.SlotNutritionOf(exceptions, slots))
-		// The days the Plan fills are its own, whatever the Exceptions empty.
+		eaten := slices.Concat(plan.SlotNutrition(named), domain.SlotNutritionOf(deviations, slots))
+		// The days the Plan fills are its own, whatever the Deviations empty.
 		_, proposal.Verdict.Days = domain.PlanDays(laidOver[0].SlotNutrition(named), eaten, first, lastDay(approved.SlotNutrition(named), first.On))
 		p.Plan = proposal
 	}
