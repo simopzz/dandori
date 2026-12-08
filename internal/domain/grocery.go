@@ -54,9 +54,11 @@ func (p Plan) GroceryList(stock map[StockKey]Quantity) GroceryList {
 
 // FreezerSplit is how much of an Ingredient a Delivery brings that the Plan sends to the
 // freezer when it is put away, instead of the Ingredient's usual Storage Location.
+// Unneeded is how much of it was for Prep Sessions an Exception emptied (WithExceptions).
 type FreezerSplit struct {
 	Ingredient Ingredient
 	Quantity   Quantity
+	Unneeded   Quantity
 }
 
 // PutAwayLine is how much of a Grocery List line goes in one Storage Location when its
@@ -72,18 +74,36 @@ func (l PutAwayLine) Key() StockKey {
 	return StockKey{IngredientID: l.Ingredient.ID, Location: l.Location}
 }
 
-// PutAway is where the Delivery bringing `lines` puts them, by the Plan's freezer
-// `splits`: each line in its Ingredient's usual Storage Location, but for what a split
-// sends to the freezer, never more than the line brings. A split of an Ingredient no line
-// buys puts nothing away: stock already in the kitchen stays where it is.
-func PutAway(lines []GroceryLine, splits []FreezerSplit) []PutAwayLine {
+// NeededSplits are `p`'s freezer splits without what is Unneeded, those left with nothing
+// left out.
+func (p Plan) NeededSplits() []FreezerSplit {
+	var needed []FreezerSplit
+	for _, s := range p.FreezerSplits {
+		if s.Quantity > s.Unneeded {
+			needed = append(needed, FreezerSplit{Ingredient: s.Ingredient, Quantity: s.Quantity - s.Unneeded})
+		}
+	}
+	return needed
+}
+
+// PutAway is where the Delivery bringing `lines` puts them, by `p`'s freezer splits: each
+// line in its Ingredient's usual Storage Location, but for what a split sends to the
+// freezer, never more than the line brings. What is Unneeded of a split goes there only
+// as far as the line brings more than `p`'s Prep Sessions need, as one ordered before the
+// Exception does. A split of an Ingredient no line buys puts nothing away: stock already
+// in the kitchen stays where it is.
+func (p Plan) PutAway(lines []GroceryLine) []PutAwayLine {
 	var put []PutAwayLine
 	for _, l := range lines {
-		var frozen Quantity
-		for _, s := range splits {
+		var frozen, unneeded Quantity
+		for _, s := range p.FreezerSplits {
 			if s.Ingredient.ID == l.Ingredient.ID {
-				frozen += s.Quantity
+				frozen, unneeded = frozen+s.Quantity, unneeded+s.Unneeded
 			}
+		}
+		if unneeded > 0 {
+			beyond := max(0, l.Quantity-neededBy(p.PrepSessions, l.Ingredient.ID))
+			frozen -= max(0, unneeded-beyond)
 		}
 		if l.Ingredient.UsualLocation == Freezer {
 			frozen = l.Quantity
@@ -97,4 +117,18 @@ func PutAway(lines []GroceryLine, splits []FreezerSplit) []PutAwayLine {
 		}
 	}
 	return put
+}
+
+// neededBy is how much of the Ingredient `ingredientID` the Prep Sessions
+// `sessions` need.
+func neededBy(sessions []PrepSession, ingredientID int64) Quantity {
+	var needed Quantity
+	for _, ps := range sessions {
+		for _, ri := range ps.Ingredients() {
+			if ri.Ingredient.ID == ingredientID {
+				needed += ri.Quantity
+			}
+		}
+	}
+	return needed
 }

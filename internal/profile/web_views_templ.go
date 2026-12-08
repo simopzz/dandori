@@ -211,7 +211,7 @@ type profileForms struct {
 	Language            LanguageForm
 	SlotTimes           SlotTimesForm
 	Targets             TargetsForm
-	MealOutEstimate     MealOutEstimateForm
+	MealOutEstimate     MealOutForm
 	DietaryRestrictions DietaryRestrictionsForm
 	Appliances          domain.Appliances
 	PlanningBrief       string
@@ -232,10 +232,10 @@ type SlotTimesForm struct {
 	ChangeWaits  bool
 }
 
-// MealOutEstimateForm is the Meal Out estimate, or a Meal Out's own values, as shown, by
-// field: as saved or as typed, with why each field was refused. An unknown fibre or sugar
-// is blank, never 0.
-type MealOutEstimateForm struct {
+// MealOutForm is the Meal Out estimate, or a Meal Out's own values, as shown, by field:
+// as saved or as typed, with why each field was refused. An unknown fibre or sugar is
+// blank, never 0.
+type MealOutForm struct {
 	NutritionValues, Errs map[string]string
 }
 
@@ -1293,7 +1293,7 @@ func slotTimesForm(f SlotTimesForm) templ.Component {
 }
 
 // mealOutEstimateForm is the Meal Out estimate's section.
-func mealOutEstimateForm(f MealOutEstimateForm) templ.Component {
+func mealOutEstimateForm(f MealOutForm) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -1369,7 +1369,7 @@ func mealOutEstimateForm(f MealOutEstimateForm) templ.Component {
 
 // MealOutFields are the six values of a Meal Out, `f`: the Profile's estimate's, and
 // those of a Meal Out being logged.
-func MealOutFields(f MealOutEstimateForm) templ.Component {
+func MealOutFields(f MealOutForm) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -1457,7 +1457,7 @@ func MealOutFields(f MealOutEstimateForm) templ.Component {
 // mealOutEstimateField is the Meal Out estimate's value named `field`, a whole number
 // from 0, labelled `label` with its unit in `hint`, which says so when it may be
 // left blank.
-func mealOutEstimateField(label, hint web.Message, field string, f MealOutEstimateForm) templ.Component {
+func mealOutEstimateField(label, hint web.Message, field string, f MealOutForm) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {

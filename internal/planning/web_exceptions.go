@@ -26,9 +26,10 @@ func (h Handlers) pathSlot(w http.ResponseWriter, r *http.Request) (s domain.Slo
 	return s, true
 }
 
-// originOf is the Origin `r`'s URL names: FromToday, or FromPlan whatever else it says.
-func originOf(r *http.Request) Origin {
-	if Origin(r.URL.Query().Get("from")) == FromToday {
+// originOf is the ExceptionOrigin `r`'s URL names: FromToday, or FromPlan whatever else
+// it says.
+func originOf(r *http.Request) ExceptionOrigin {
+	if ExceptionOrigin(r.URL.Query().Get("from")) == FromToday {
 		return FromToday
 	}
 	return FromPlan
@@ -37,10 +38,10 @@ func originOf(r *http.Request) Origin {
 // exceptionFormOf is the sheet of `slot`, opened from `from`: its Meal Out form holds the
 // values of the Meal Out standing on it, or else the Profile's estimate, and it says why
 // no Exception can be logged on it, if none can.
-func (h Handlers) exceptionFormOf(ctx context.Context, slot domain.Slot, from Origin) (exceptionForm, error) {
+func (h Handlers) exceptionFormOf(ctx context.Context, slot domain.Slot, from ExceptionOrigin) (exceptionForm, error) {
 	f := exceptionForm{Slot: slot, From: from}
 	var err error
-	if f.SlotException, err = h.Service.SlotExceptionAt(ctx, slot, h.Clock.Now()); err != nil {
+	if f.ExceptionStatus, err = h.Service.ExceptionStatusAt(ctx, slot, h.Clock.Now()); err != nil {
 		return f, err
 	}
 	if f.Refusal = f.RefusalToLog(); f.Refusal != nil {
@@ -96,7 +97,7 @@ func (h Handlers) LogException(w http.ResponseWriter, r *http.Request) {
 	problems, err := h.Service.LogException(r.Context(), slot, kind, typed)
 	if err != nil || len(problems) > 0 {
 		h.exceptionRefused(w, r, slot, "log an Exception", err, func(f *exceptionForm) {
-			f.MealOut = profile.MealOutEstimateForm{NutritionValues: typed, Errs: profile.MealOutErrs(r.Context(), problems)}
+			f.MealOut = profile.MealOutForm{NutritionValues: typed, Errs: profile.MealOutErrs(r.Context(), problems)}
 		})
 		return
 	}
@@ -133,7 +134,7 @@ func (h Handlers) exceptionSaved(w http.ResponseWriter, r *http.Request, slot do
 	if a.Redirects(r) {
 		f := exceptionForm{Slot: slot, From: originOf(r)}
 		var err error
-		if f.SlotException, err = h.Service.SlotExceptionAt(ctx, slot, h.Clock.Now()); err != nil {
+		if f.ExceptionStatus, err = h.Service.ExceptionStatusAt(ctx, slot, h.Clock.Now()); err != nil {
 			httpx.ServerError(w, r, h.Log, "load the Cycle of a Slot", err)
 			return
 		}

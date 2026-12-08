@@ -21,8 +21,8 @@ var (
 	ErrOutsideOpenCycle = errors.New("the Slot is in no open Cycle")
 )
 
-// SlotException is how a Slot stands for logging an Exception on it ahead.
-type SlotException struct {
+// ExceptionStatus is how a Slot stands for logging an Exception on it ahead.
+type ExceptionStatus struct {
 	// Exception is the one standing on the Slot, nil when none is.
 	Exception *domain.Exception
 	// ToCome is whether the Slot's time hasn't passed.
@@ -34,7 +34,7 @@ type SlotException struct {
 
 // RefusalToLog is why no Exception can be logged on the Slot, or the one standing
 // changed: ErrOutsideOpenCycle or ErrSlotPassed, or nil when one can.
-func (s SlotException) RefusalToLog() error {
+func (s ExceptionStatus) RefusalToLog() error {
 	switch {
 	case s.OpenCycleID == 0:
 		return ErrOutsideOpenCycle
@@ -46,14 +46,14 @@ func (s SlotException) RefusalToLog() error {
 
 // Opens is whether the Slot's row opens its sheet: an Exception can be logged on it, or
 // the one standing removed.
-func (s SlotException) Opens() bool {
+func (s ExceptionStatus) Opens() bool {
 	return s.RefusalToLog() == nil || s.Exception != nil && s.ToCome
 }
 
-// slotExceptionOf is how `slot` stands at `now` with the User's `cycles`, by `times`, and
-// their `exceptions` standing.
-func slotExceptionOf(slot domain.Slot, exceptions []domain.Exception, cycles []domain.Cycle, times domain.SlotTimesByDay, now time.Time) SlotException {
-	s := SlotException{Exception: domain.ExceptionAt(exceptions, slot), ToCome: slot.At(times).After(now)}
+// exceptionStatusOf is how `slot` stands at `now` with the User's `cycles`, by `times`,
+// and their `exceptions` standing.
+func exceptionStatusOf(slot domain.Slot, exceptions []domain.Exception, cycles []domain.Cycle, times domain.SlotTimesByDay, now time.Time) ExceptionStatus {
+	s := ExceptionStatus{Exception: domain.ExceptionAt(exceptions, slot), ToCome: slot.At(times).After(now)}
 	for i, status := range domain.CycleStatuses(cycles, now) {
 		if status != domain.Closed && slices.ContainsFunc(cycles[i].Slots(times), slot.Equal) {
 			s.OpenCycleID = cycles[i].ID
@@ -62,31 +62,31 @@ func slotExceptionOf(slot domain.Slot, exceptions []domain.Exception, cycles []d
 	return s
 }
 
-// SlotExceptionAt is how `slot` stands at `now` for the signed-in User.
-func (s *Service) SlotExceptionAt(ctx context.Context, slot domain.Slot, now time.Time) (se SlotException, err error) {
+// ExceptionStatusAt is how `slot` stands at `now` for the signed-in User.
+func (s *Service) ExceptionStatusAt(ctx context.Context, slot domain.Slot, now time.Time) (se ExceptionStatus, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
-		se, err = loadSlotException(ctx, tx, slot, now)
+		se, err = loadExceptionStatus(ctx, tx, slot, now)
 		return err
 	})
 	return se, err
 }
 
-// loadSlotException is how `slot` stands at `now` for the signed-in User, read in `q`.
+// loadExceptionStatus is how `slot` stands at `now` for the signed-in User, read in `q`.
 // One without a Cycle or an Exception may have no Profile: their Slot is in no Cycle.
-func loadSlotException(ctx context.Context, q db.Querier, slot domain.Slot, now time.Time) (SlotException, error) {
+func loadExceptionStatus(ctx context.Context, q db.Querier, slot domain.Slot, now time.Time) (ExceptionStatus, error) {
 	cycles, err := loadCycles(ctx, q, now.Location())
 	if err != nil {
-		return SlotException{}, err
+		return ExceptionStatus{}, err
 	}
 	exceptions, err := loadExceptions(ctx, q, now.Location())
 	if err != nil || len(cycles)+len(exceptions) == 0 {
-		return SlotException{}, err
+		return ExceptionStatus{}, err
 	}
 	times, err := profile.LoadSlotTimesChange(ctx, q)
 	if err != nil {
-		return SlotException{}, err
+		return ExceptionStatus{}, err
 	}
-	return slotExceptionOf(slot, exceptions, cycles, times, now), nil
+	return exceptionStatusOf(slot, exceptions, cycles, times, now), nil
 }
 
 // LogException logs an Exception of `kind` ahead on the signed-in User's Slot `slot`, in
@@ -104,7 +104,7 @@ func (s *Service) LogException(ctx context.Context, slot domain.Slot, kind domai
 		}
 		// Read under the lock: the kitchen may have been brought past the Slot meanwhile.
 		now := s.clock.Now()
-		se, err := loadSlotException(ctx, tx, slot, now)
+		se, err := loadExceptionStatus(ctx, tx, slot, now)
 		if err != nil {
 			return err
 		}
@@ -126,7 +126,7 @@ func (s *Service) RemoveException(ctx context.Context, slot domain.Slot) error {
 			return err
 		}
 		now := s.clock.Now() // under the lock, as LogException reads it
-		se, err := loadSlotException(ctx, tx, slot, now)
+		se, err := loadExceptionStatus(ctx, tx, slot, now)
 		if err != nil || se.Exception == nil {
 			return err
 		}

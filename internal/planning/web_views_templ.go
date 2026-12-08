@@ -1683,7 +1683,7 @@ func prepSessionLine(ps domain.PrepSession) templ.Component {
 	})
 }
 
-// sizeOrBlank is a Portion size as SlotRow shows it: none for 0, a Portion not made by a
+// sizeOrBlank is a Portion size as SlotLine shows it: none for 0, a Portion not made by a
 // Prep Session of a Recipe.
 func sizeOrBlank(ctx context.Context, s float64) string {
 	if s == 0 {

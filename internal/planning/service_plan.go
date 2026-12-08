@@ -131,7 +131,7 @@ type CyclePlanning struct {
 // CycleSlot is a Slot of a Cycle and how it stands for an Exception.
 type CycleSlot struct {
 	domain.Slot
-	SlotException
+	ExceptionStatus
 }
 
 // PlanningOf is how planning the signed-in User's Cycle `c` stands at `now`, its days in
@@ -206,7 +206,7 @@ func (s *Service) PlanningOf(ctx context.Context, c domain.Cycle, now time.Time)
 	}
 	slots := c.Slots(times)
 	for _, slot := range slots {
-		p.Slots = append(p.Slots, CycleSlot{Slot: slot, SlotException: slotExceptionOf(slot, exceptions, cycles, times, now)})
+		p.Slots = append(p.Slots, CycleSlot{Slot: slot, ExceptionStatus: exceptionStatusOf(slot, exceptions, cycles, times, now)})
 	}
 	if pending == nil && len(own) == 0 {
 		return p, nil
@@ -220,9 +220,15 @@ func (s *Service) PlanningOf(ctx context.Context, c domain.Cycle, now time.Time)
 	named := slices.Concat(portions, approved.PlannedPortions(), before.PlannedPortions())
 	laidOver := domain.WithExceptions(exceptions, before, approved)
 	plan := laidOver[1]
+	if c.Delivery.State == domain.Tentative { // ordered, it brings what is Unneeded too
+		plan.FreezerSplits = plan.NeededSplits()
+	}
 	if pending != nil {
 		shown := *pending
 		shown.Plan = domain.WithExceptions(exceptions, before, pending.Plan)[1]
+		if c.Delivery.State == domain.Tentative {
+			shown.Plan.FreezerSplits = shown.Plan.NeededSplits()
+		}
 		p.PendingProposal = &PlanProposalView{PlanProposal: shown, UnslottedPortionByID: unslottedPortionByID(shown.Plan.UnslottedPortions, named), RecipeDrafts: recipeDrafts}
 		if len(own) > 0 {
 			p.PendingProposal.ChangedSlots, p.PendingProposal.ChangedPrepSessionIndexes = shown.Plan.Changes(plan, pending.FirstSlot, named)

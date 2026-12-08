@@ -32,7 +32,8 @@ func ExceptionAt(exceptions []Exception, s Slot) *Exception {
 // WithExceptions is each of `plans`, in their order, with `exceptions` laid over them
 // all: an excepted Slot is empty and the Prep Sessions at it are gone, so every Slot
 // their other Portions filled, in whichever of `plans`, holds nothing. A Portion of
-// another Prep Session an excepted Slot held is Freed. `plans` are left as they were.
+// another Prep Session an excepted Slot held is Freed, and what a freezer split held for
+// a Prep Session gone is Unneeded. `plans` are left as they were.
 func WithExceptions(exceptions []Exception, plans ...Plan) []Plan {
 	excepted := func(s Slot) bool { return ExceptionAt(exceptions, s) != nil }
 	gone := map[int64]bool{} // the Portions never prepared, by PlannedID
@@ -47,7 +48,7 @@ func WithExceptions(exceptions []Exception, plans ...Plan) []Plan {
 	}
 	out := make([]Plan, len(plans))
 	for i, p := range plans {
-		out[i].FreezerSplits = p.FreezerSplits
+		out[i].FreezerSplits = splitsWithExceptions(p, excepted)
 		for _, ps := range p.PrepSessions {
 			if excepted(ps.Slot) {
 				continue
@@ -67,6 +68,37 @@ func WithExceptions(exceptions []Exception, plans ...Plan) []Plan {
 		}
 	}
 	return out
+}
+
+// splitsWithExceptions are `p`'s freezer splits, with how much of each is Unneeded once
+// the Prep Sessions at the Slots `excepted` are gone. A split is taken to hold the
+// Ingredient for the latest Prep Sessions needing it, the earlier ones using it fresh.
+func splitsWithExceptions(p Plan, excepted func(Slot) bool) []FreezerSplit {
+	if !slices.ContainsFunc(p.PrepSessions, func(ps PrepSession) bool { return excepted(ps.Slot) }) {
+		return p.FreezerSplits
+	}
+	latest := slices.Clone(p.PrepSessions)
+	slices.SortStableFunc(latest, func(a, b PrepSession) int {
+		switch {
+		case b.Slot.Before(a.Slot):
+			return -1
+		case a.Slot.Before(b.Slot):
+			return 1
+		}
+		return 0
+	})
+	splits := slices.Clone(p.FreezerSplits)
+	for i := range splits {
+		left := splits[i].Quantity
+		for _, ps := range latest {
+			held := min(left, neededBy([]PrepSession{ps}, splits[i].Ingredient.ID))
+			left -= held
+			if excepted(ps.Slot) {
+				splits[i].Unneeded += held
+			}
+		}
+	}
+	return splits
 }
 
 // SlotNutritionOf is what each Meal Out of `exceptions` on one of `slots` counts toward

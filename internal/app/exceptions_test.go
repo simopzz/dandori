@@ -282,8 +282,8 @@ func TestBrowserLogsAnExceptionFromThePlanPageAndToday(t *testing.T) {
 
 	b.Open(t, cyclePath("2026-11-06"))
 	press("the dinner's row", b.Locator("#plan-day .slot-link", playwright.PageLocatorOptions{HasText: "Rice bowl"}))
-	if err := expect.Locator(button("Log a Meal Out")).ToBeFocused(); err != nil {
-		t.Errorf("the sheet doesn't open on its button: %v", err)
+	if err := expect.Locator(sheet.Locator("[name=kcal]")).ToBeFocused(); err != nil {
+		t.Errorf("the sheet doesn't open on its first field: %v", err)
 	}
 	b.Shot(t, "exception-sheet")
 	press("Log a Meal Out", button("Log a Meal Out"))
@@ -298,4 +298,55 @@ func TestBrowserLogsAnExceptionFromThePlanPageAndToday(t *testing.T) {
 	press("Skip this Slot", button("Skip this Slot"))
 	shows("#today-plan", "Skipped")
 	b.Shot(t, "exception-today")
+}
+
+// On a phone the Slot's sheet opens over its day's: logging closes it alone, and the
+// day's shows the Exception. Each Exception saved refreshes the day once, however
+// many before.
+func TestBrowserLogsAnExceptionOverTheDaysSheetOnAPhone(t *testing.T) {
+	s := plannerWithKitchen(t, "ada@example.com")
+	approvesWeekend(t, s)
+	b := s.Browser(t)
+	if err := b.SetViewportSize(390, 844); err != nil {
+		t.Fatal(err)
+	}
+	b.SignIn(t, "ada@example.com")
+	expect := playwright.NewPlaywrightAssertions()
+	b.Open(t, cyclePath("2026-11-06"))
+	day, sheet := b.Locator("#plan-day"), b.Locator("#slot-exception")
+	refreshes := 0
+	b.OnRequest(func(r playwright.Request) {
+		if r.Method() == http.MethodGet && strings.Contains(r.URL(), "/plan/cycles/1?day=") {
+			refreshes++
+		}
+	})
+	for _, step := range []struct{ row, button, then string }{
+		{"Rice bowl", "Skip this Slot", "Skipped"},
+		{"Skipped", "Remove", "Rice bowl"},
+		{"Rice bowl", "Log a Meal Out", "Meal Out · 1000 kcal"},
+	} {
+		if err := day.Locator(".slot-link", playwright.LocatorLocatorOptions{HasText: step.row}).Click(); err != nil {
+			t.Fatalf("press the row of %s: %v", step.row, err)
+		}
+		if err := expect.Locator(sheet).ToBeVisible(); err != nil {
+			t.Fatalf("the Slot's sheet doesn't open: %v", err)
+		}
+		b.Shot(t, "exception-phone-"+strings.ToLower(strings.Fields(step.button)[0]))
+		if err := sheet.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: step.button}).Click(); err != nil {
+			t.Fatalf("press %s: %v", step.button, err)
+		}
+		if err := expect.Locator(day).ToContainText(step.then); err != nil {
+			t.Errorf("the day's sheet doesn't show %q: %v", step.then, err)
+		}
+		if err := expect.Locator(sheet).ToBeHidden(); err != nil {
+			t.Errorf("the Slot's sheet stays open: %v", err)
+		}
+		if err := expect.Locator(day).ToBeVisible(); err != nil {
+			t.Errorf("the day's sheet closes too: %v", err)
+		}
+	}
+	b.Shot(t, "exception-phone-day")
+	if refreshes != 3 {
+		t.Errorf("three Exceptions saved refresh the day %d times, want 3", refreshes)
+	}
 }

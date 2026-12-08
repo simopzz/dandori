@@ -160,7 +160,7 @@ func (h Handlers) savedForms(ctx context.Context) (f profileForms, err error) {
 	}
 	f.SlotTimes = shownSlotTimes(ctx, p.SlotTimes.After, changeWaits)
 	f.Targets = shownTargets(p.Targets)
-	f.MealOutEstimate = MealOutEstimateForm{NutritionValues: ingredients.NutritionFormValues(p.MealOutEstimate)}
+	f.MealOutEstimate = MealOutForm{NutritionValues: ingredients.NutritionFormValues(p.MealOutEstimate)}
 	f.DietaryRestrictions.Exclusions, f.DietaryRestrictions.Allergies = p.Exclusions, p.Allergies
 	f.Appliances = p.Appliances
 	f.PlanningBrief, err = h.Service.PlanningBrief(ctx)
@@ -288,12 +288,12 @@ func (h Handlers) SaveMealOutEstimate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if len(problems) == 0 {
-		h.answerSaved(w, r, mealOutEstimateForm(MealOutEstimateForm{NutritionValues: ingredients.NutritionFormValues(n)}))
+		h.answerSaved(w, r, mealOutEstimateForm(MealOutForm{NutritionValues: ingredients.NutritionFormValues(n)}))
 		return
 	}
 	errs := MealOutErrs(ctx, problems)
 	h.answerRefused(w, r, refusedMealOut, errs, func(f *profileForms) templ.Component {
-		f.MealOutEstimate = MealOutEstimateForm{NutritionValues: typed, Errs: errs}
+		f.MealOutEstimate = MealOutForm{NutritionValues: typed, Errs: errs}
 		return mealOutEstimateForm(f.MealOutEstimate)
 	})
 }

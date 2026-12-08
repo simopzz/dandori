@@ -88,7 +88,7 @@ func (f KitchenForecast) CycleForecast(cycleID int64) CycleForecast {
 	if c.Cycle.Delivery.State == Tentative {
 		out.List.Lines = f.walk(c.Cycle.Delivery.Arrives(), 0).lists[cycleID]
 	}
-	out.PutAwayLines = PutAway(out.List.Lines, c.Plan.FreezerSplits)
+	out.PutAwayLines = c.Plan.PutAway(out.List.Lines)
 	return out
 }
 
@@ -124,7 +124,7 @@ func (f KitchenForecast) walk(to time.Time, ownCycleID int64) Walk {
 		}
 		a := Arrival{At: d.Arrives(), Ordered: d.State == Ordered}
 		if a.Ordered {
-			a.PutAwayLines = PutAway(c.FixedLines, c.Plan.FreezerSplits)
+			a.PutAwayLines = c.Plan.PutAway(c.FixedLines)
 		}
 		a.arrive = func(stock map[StockKey]Quantity) []PutAwayLine {
 			lines := c.FixedLines
@@ -136,7 +136,7 @@ func (f KitchenForecast) walk(to time.Time, ownCycleID int64) Walk {
 			if !a.Ordered && c.Cycle.ID == ownCycleID {
 				return nil
 			}
-			return PutAway(lines, c.Plan.FreezerSplits)
+			return c.Plan.PutAway(lines)
 		}
 		arrivals = append(arrivals, a)
 	}

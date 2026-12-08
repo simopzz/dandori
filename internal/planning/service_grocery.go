@@ -142,7 +142,7 @@ func (s *Service) DeliveryPutAwayAt(ctx context.Context, now time.Time) (*Delive
 		case err != nil:
 			return nil, err
 		}
-		lines := domain.PutAway(list.Lines, plan.FreezerSplits)
+		lines := plan.PutAway(list.Lines)
 		if len(lines) == 0 {
 			return nil, nil
 		}

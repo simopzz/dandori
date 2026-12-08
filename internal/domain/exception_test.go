@@ -98,3 +98,48 @@ func TestTheWalkWritesNothingForAnExceptedSlot(t *testing.T) {
 		t.Errorf("with the lunch skipped the walk writes %+v, want nothing", written)
 	}
 }
+
+// A freezer split holds back what Prep Sessions need later: here 600 g of breast, 300 g
+// fresh for Friday's lunch and 300 g frozen for Sunday's. With Sunday's skipped, the 300
+// g its Delivery then brings is the lunch's, so none is frozen; ordered before, the other
+// 300 g comes all the same and is frozen, not left to spoil. With Friday's skipped,
+// Sunday's is still frozen.
+func TestAnExceptionFreezesNothingForThePrepSessionItEmpties(t *testing.T) {
+	friday, sunday := slot(6, domain.Lunch), slot(8, domain.Lunch)
+	plan := domain.Plan{
+		PrepSessions: []domain.PrepSession{
+			session(2, sunday, breast, 300, planned(12, domain.Fridge, in(sunday))),
+			session(1, friday, breast, 300, planned(11, domain.Fridge, in(friday))),
+		},
+		FreezerSplits: []domain.FreezerSplit{{Ingredient: breast, Quantity: grams(300)}},
+	}
+	tests := []struct {
+		name              string
+		skipped           []domain.Slot
+		brings            float64
+		frozen, shownToGo domain.Quantity
+	}{
+		{"no Exception", nil, 600, grams(300), grams(300)},
+		{"no Exception, 200 g in the kitchen already", nil, 400, grams(300), grams(300)},
+		{"the frozen one's skipped", []domain.Slot{sunday}, 300, 0, 0},
+		{"the frozen one's skipped once ordered", []domain.Slot{sunday}, 600, grams(300), 0},
+		{"the fresh one's skipped", []domain.Slot{friday}, 300, grams(300), grams(300)},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			p := domain.WithExceptions(skips(tt.skipped...), plan)[0]
+			var frozen, shown domain.Quantity
+			for _, l := range p.PutAway([]domain.GroceryLine{{Ingredient: breast, Quantity: grams(tt.brings)}}) {
+				if l.Location == domain.Freezer {
+					frozen += l.Quantity
+				}
+			}
+			for _, fs := range p.NeededSplits() {
+				shown += fs.Quantity
+			}
+			if frozen != tt.frozen || shown != tt.shownToGo {
+				t.Errorf("%v go to the freezer, %v needed there, want %v and %v", frozen, shown, tt.frozen, tt.shownToGo)
+			}
+		})
+	}
+}

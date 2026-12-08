@@ -75,7 +75,10 @@ func TestWhatTodayListsAsAssumedLinksToTheKitchen(t *testing.T) {
 	approvesFriday(t, s)
 	followsAssumed := func(name string) { // past the board, whose Slots are links too
 		t.Helper()
-		_, assumed, _ := strings.Cut(s.Page().Body, "Since you last looked")
+		_, assumed, ok := strings.Cut(s.Page().Body, "Since you last looked")
+		if !ok {
+			t.Fatal("Today doesn't list what it assumed since the User last looked")
+		}
 		s.Open(apptest.Link(t, assumed, name))
 	}
 

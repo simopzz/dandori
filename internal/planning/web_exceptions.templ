@@ -18,25 +18,25 @@ const ExceptionSaved = "exception-saved"
 // exceptionSheetID is the id of the sheet a Slot opens in, to log an Exception on it.
 const exceptionSheetID = "slot-exception"
 
-// Origin is the page a Slot's sheet was opened from, where logging an Exception lands a
-// browser without htmx.
-type Origin string
+// ExceptionOrigin is the page a Slot's sheet was opened from, where logging an Exception
+// lands a browser without htmx.
+type ExceptionOrigin string
 
 const (
 	// FromPlan is the Slot's day on its Cycle's page.
-	FromPlan Origin = ""
+	FromPlan ExceptionOrigin = ""
 	// FromToday is Today.
-	FromToday Origin = "today"
+	FromToday ExceptionOrigin = "today"
 )
 
 // exceptionForm is the sheet of a Slot as shown: how the Slot stands, the Meal Out form's
 // values, why an Exception was refused, if one was, and where it was opened from.
 type exceptionForm struct {
 	Slot domain.Slot
-	SlotException
-	MealOut profile.MealOutEstimateForm
+	ExceptionStatus
+	MealOut profile.MealOutForm
 	Refusal error
-	From    Origin
+	From    ExceptionOrigin
 }
 
 // backURL is the page `f` was opened from.
@@ -52,7 +52,7 @@ func (f exceptionForm) backURL() string {
 
 // exceptionURL is the page of the Slot `s`'s Exception, with `then` after its path,
 // opened from `from`.
-func exceptionURL(s domain.Slot, then string, from Origin) templ.SafeURL {
+func exceptionURL(s domain.Slot, then string, from ExceptionOrigin) templ.SafeURL {
 	u := "/plan/slots/" + dayKey(s.On) + "/" + string(s.Kind) + "/exception" + then
 	if from != FromPlan {
 		u += "?" + url.Values{"from": {string(from)}}.Encode()
@@ -84,7 +84,7 @@ templ ExceptionLink(s domain.Slot) {
 // ExceptionRowLink is the Slot `s`'s whole row, laid out by `class`, opening its sheet
 // from the page `from`: the children, then a pencil and, for a screen reader, what
 // opening it does, `standing` being whether it holds an Exception.
-templ ExceptionRowLink(class string, s domain.Slot, from Origin, standing bool) {
+templ ExceptionRowLink(class string, s domain.Slot, from ExceptionOrigin, standing bool) {
 	@web.SheetRowLink(class, exceptionSheetID, exceptionURL(s, "", from), exceptionURL(s, "/sheet", from)) {
 		{ children... }
 		<span class="row-edit">
@@ -195,15 +195,17 @@ templ logForms(f exceptionForm) {
 		@postException("log-meal-out", f, "", domain.MealOut) {
 			@profile.MealOutFields(f.MealOut)
 			@web.Actions() {
-				@web.Button(templ.Attributes{"type": "submit", "autofocus": true}) {
+				@web.Button(templ.Attributes{"type": "submit"}) {
 					{ web.T(ctx, msgLogMealOut) }
 				}
 			}
 		}
 		if f.Exception == nil || f.Exception.Kind != domain.Skipped {
 			@postException("log-skipped", f, "", domain.Skipped) {
-				@web.TextButton(templ.Attributes{"type": "submit"}) {
-					{ web.T(ctx, msgSkipSlot) }
+				@web.Actions() {
+					@web.TextButton(templ.Attributes{"type": "submit"}) {
+						{ web.T(ctx, msgSkipSlot) }
+					}
 				}
 			}
 		}
