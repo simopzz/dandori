@@ -223,13 +223,13 @@ func goingRunID(ctx context.Context, q db.Querier, cycleID int64) (runID int64, 
 }
 
 // saveProposal stores `plan`, summed up by `summary`, as the pending Plan Proposal of the
-// planning Run `runID`, with the Targets it aimed at, its Plan Verdict `v`'s days and
-// misses, and those of the Recipe Drafts `recipeDrafts` that it prepares, as the Run is
-// stored succeeded: a Run cancelled meanwhile, by the User, its Cycle dropped or a
-// Delivery taken as arrived, never stores it, and the unique index keeps a second one
-// from pending. One stored after its Cycle closed, before its Delivery was taken as
-// arrived, is rejected once it is.
-func saveProposal(ctx context.Context, q db.Querier, runID int64, plan domain.Plan, targets domain.Targets, v domain.PlanVerdict, summary string, recipeDrafts []*recipes.ProposalRecipeDraft) error {
+// planning Run `runID`, planning to the Slot `last`, with the Targets it aimed at, its
+// Plan Verdict `v`'s days and misses, and those of the Recipe Drafts `recipeDrafts` that
+// it prepares, as the Run is stored succeeded: a Run cancelled meanwhile, by the User,
+// its Cycle dropped or a Delivery taken as arrived, never stores it, and the unique index
+// keeps a second one from pending. One stored after its Cycle closed, before its Delivery
+// was taken as arrived, is rejected once it is.
+func saveProposal(ctx context.Context, q db.Querier, runID int64, last domain.Slot, plan domain.Plan, targets domain.Targets, v domain.PlanVerdict, summary string, recipeDrafts []*recipes.ProposalRecipeDraft) error {
 	var proposalID int64
 	misses := v.Misses
 	if misses == nil {
@@ -243,9 +243,9 @@ func saveProposal(ctx context.Context, q db.Querier, runID int64, plan domain.Pl
 		}
 	}
 	err := q.QueryRow(ctx, `
-		INSERT INTO plan_proposal (run_id, status, summary, targets, misses, days_before, days, recipe_draft_names)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
-		runID, domain.Pending, summary, targets, misses, v.TrailingDays, v.Days, names).Scan(&proposalID)
+		INSERT INTO plan_proposal (run_id, status, summary, targets, misses, days_before, days, recipe_draft_names, last_on, last_kind)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id`,
+		runID, domain.Pending, summary, targets, misses, v.TrailingDays, v.Days, names, last.On.Format(time.DateOnly), last.Kind).Scan(&proposalID)
 	if err != nil {
 		return err
 	}
@@ -346,19 +346,19 @@ type storedSession struct {
 }
 
 // proposalColumns are what scanProposal reads of a plan_proposal pp and its cycle_run cr.
-const proposalColumns = `pp.id, pp.status, pp.summary, cr.first_on, cr.first_kind, pp.targets, pp.misses, pp.days_before, pp.days, pp.decided_at`
+const proposalColumns = `pp.id, pp.status, pp.summary, cr.first_on, cr.first_kind, pp.last_on, pp.last_kind, pp.targets, pp.misses, pp.days_before, pp.days, pp.decided_at`
 
 // scanProposal reads proposalColumns of `row`, its days in `zone`, without its Plan.
 func scanProposal(row pgx.Row, zone *time.Location) (p domain.PlanProposal, err error) {
 	var decided *time.Time
-	err = row.Scan(&p.ID, &p.Status, &p.Summary, &p.FirstSlot.On, &p.FirstSlot.Kind, &p.Targets, &p.Verdict.Misses, &p.Verdict.TrailingDays, &p.Verdict.Days, &decided)
+	err = row.Scan(&p.ID, &p.Status, &p.Summary, &p.FirstSlot.On, &p.FirstSlot.Kind, &p.LastSlot.On, &p.LastSlot.Kind, &p.Targets, &p.Verdict.Misses, &p.Verdict.TrailingDays, &p.Verdict.Days, &decided)
 	if err != nil {
 		return p, err
 	}
 	if decided != nil {
 		p.DecidedAt = *decided
 	}
-	p.FirstSlot.On = inZone(p.FirstSlot.On, zone)
+	p.FirstSlot.On, p.LastSlot.On = inZone(p.FirstSlot.On, zone), inZone(p.LastSlot.On, zone)
 	for _, d := range [][]domain.PlanDay{p.Verdict.TrailingDays, p.Verdict.Days} {
 		for i := range d {
 			d[i].On = inZone(d[i].On, zone)
@@ -393,16 +393,11 @@ func loadPendingProposal(ctx context.Context, q db.Querier, cycleID int64, r res
 }
 
 // loadApprovedProposals reads the signed-in User's approved Plan Proposals, of any Cycle,
-// that put a Portion in a Slot on or after the day `from`, oldest first, their days in
+// that plan a Slot on or after the day `from`, filled or not, oldest first, their days in
 // `zone`, resolved by `r`.
 func loadApprovedProposals(ctx context.Context, q db.Querier, from time.Time, r resolver, zone *time.Location) ([]domain.PlanProposal, error) {
 	rows, err := q.Query(ctx, `
-		SELECT pp.id FROM plan_proposal pp
-		WHERE pp.status = $1 AND (
-			EXISTS (SELECT 1 FROM prep_session s JOIN planned_portion p ON p.prep_session_id = s.id
-				WHERE s.plan_proposal_id = pp.id AND p.eat_on >= $2)
-			OR EXISTS (SELECT 1 FROM kept_portion k WHERE k.plan_proposal_id = pp.id AND k.eat_on >= $2))
-		ORDER BY pp.id`, domain.Approved, from.Format(time.DateOnly))
+		SELECT pp.id FROM plan_proposal pp WHERE pp.status = $1 AND pp.last_on >= $2 ORDER BY pp.id`, domain.Approved, from.Format(time.DateOnly))
 	if err != nil {
 		return nil, err
 	}
@@ -553,17 +548,18 @@ func hasPlan(ctx context.Context, q db.Querier, cycleID int64) (planned bool, er
 	return planned, err
 }
 
-// cycleOfPending is the Cycle and the `first` Slot, its day in `zone`, of the signed-in
-// User's Plan Proposal `proposalID` while it is pending, and ErrNoProposal otherwise.
-func cycleOfPending(ctx context.Context, q db.Querier, proposalID int64, zone *time.Location) (cycleID int64, first domain.Slot, err error) {
+// cycleOfPending is the Cycle and the `first` and `last` Slots planned, their days in
+// `zone`, of the signed-in User's Plan Proposal `proposalID` while it is pending, and
+// ErrNoProposal otherwise.
+func cycleOfPending(ctx context.Context, q db.Querier, proposalID int64, zone *time.Location) (cycleID int64, first, last domain.Slot, err error) {
 	err = q.QueryRow(ctx, `
-		SELECT cr.cycle_id, cr.first_on, cr.first_kind FROM plan_proposal pp JOIN cycle_run cr ON cr.run_id = pp.run_id
-		WHERE pp.id = $1 AND pp.status = $2`, proposalID, domain.Pending).Scan(&cycleID, &first.On, &first.Kind)
+		SELECT cr.cycle_id, cr.first_on, cr.first_kind, pp.last_on, pp.last_kind FROM plan_proposal pp JOIN cycle_run cr ON cr.run_id = pp.run_id
+		WHERE pp.id = $1 AND pp.status = $2`, proposalID, domain.Pending).Scan(&cycleID, &first.On, &first.Kind, &last.On, &last.Kind)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return 0, first, ErrNoProposal
+		return 0, first, last, ErrNoProposal
 	}
-	first.On = inZone(first.On, zone)
-	return cycleID, first, err
+	first.On, last.On = inZone(first.On, zone), inZone(last.On, zone)
+	return cycleID, first, last, err
 }
 
 // PlanProposalPrepares reports whether a Plan Proposal of the signed-in User's, whatever

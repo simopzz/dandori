@@ -9,7 +9,10 @@ type PlanProposal struct {
 	// FirstSlot is the Slot it replaces the Cycle's Plan from: its Plan fills no Slot
 	// before it.
 	FirstSlot Slot
-	Plan      Plan
+	// LastSlot is the Slot it replaces the Cycle's Plan to, the Cycle's last as it was
+	// planned: its Plan leaves it empty when it has a Deviation.
+	LastSlot Slot
+	Plan     Plan
 	// Status is Pending until the User approves or rejects it, or something Replaces it.
 	Status PlanProposalStatus
 	// DecidedAt is when it stopped being Pending: zero exactly while it is. For an
@@ -37,11 +40,11 @@ const (
 )
 
 // ApprovedPlan is what `approved`, Plan Proposals of any Cycles oldest first, leave in
-// place: each replacing the Plan from its FirstSlot to its last (Plan.With).
+// place: each replacing the Plan from its FirstSlot to its LastSlot (Plan.With).
 func ApprovedPlan(approved []PlanProposal) Plan {
 	var plan Plan
 	for _, p := range approved {
-		plan = plan.With(p.FirstSlot, p.Plan)
+		plan = plan.With(p.FirstSlot, p.LastSlot, p.Plan)
 	}
 	return plan
 }
@@ -54,7 +57,7 @@ func (c Cycle) Plan(approved []PlanProposal, times SlotTimesByDay) Plan {
 	var plan Plan
 	for _, p := range approved {
 		splits := plan.FreezerSplits
-		plan = plan.With(p.FirstSlot, p.Plan)
+		plan = plan.With(p.FirstSlot, p.LastSlot, p.Plan)
 		if !c.Delivery.SetsSplits(p.DecidedAt) {
 			plan.FreezerSplits = splits
 		}

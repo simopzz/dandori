@@ -239,11 +239,12 @@ func TestADeviationLoggedBeforeTheCycleIsPlanned(t *testing.T) {
 	s.Open("/plan")
 	s.Sees("Meal Out · 1000 kcal Dinner")
 
-	scriptsPlanProposal(t, s, weekendDraftPlan, "Rice bowls over the weekend.")
+	scriptsPlanProposal(t, s, weekendYogurt("2026-11-06 dinner"), "Yogurt over the weekend.")
 	s.Follows("Plan the Cycle")
 	s.PlansCycle()
 	s.Open("/plan")
-	s.Sees("Rice bowls over the weekend.")
+	s.Sees("Yogurt over the weekend.")
+	s.Sees("Calories, kcal 2024–2376 calories 1270") // as judged: three yogurts of 90 kcal, and the Meal Out
 	s.Sees("Meal Out · 1000 kcal Dinner")
 	s.DoesNotSee("Dinner cooked")
 	s.Submits("approve")

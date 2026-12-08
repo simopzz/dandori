@@ -149,7 +149,7 @@ func TestTheStructuralHardRules(t *testing.T) {
 			p := full()
 			tt.change(&p)
 			var got []domain.Rule
-			for _, v := range domain.SlotViolations(p, slots, []domain.Portion{soup}) {
+			for _, v := range domain.SlotViolations(p, slots, nil, []domain.Portion{soup}) {
 				if v.Message == "" {
 					t.Errorf("%s has no message", v.Rule)
 				}
@@ -209,22 +209,27 @@ func TestWhichRulesBlockApproval(t *testing.T) {
 	}
 }
 
-// A Plan starts in the past once its first Slot's time of day is reached.
+// A Plan starts in the past once the time of day is reached of its first Slot without a
+// Deviation, and never when every one has one.
 func TestAPlanStartsInThePastOnceItsFirstSlotsTimeIsReached(t *testing.T) {
 	first := slot(6, domain.Breakfast) // at 8:00
 	tests := []struct {
-		name string
-		now  time.Time
-		want bool
+		name       string
+		deviations []domain.Deviation
+		now        time.Time
+		want       bool
 	}{
-		{"the evening before", time.Date(2026, time.November, 5, 21, 0, 0, 0, rome), false},
-		{"a minute before", time.Date(2026, time.November, 6, 7, 59, 0, 0, rome), false},
-		{"at its time", time.Date(2026, time.November, 6, 8, 0, 0, 0, rome), true},
-		{"later that day", time.Date(2026, time.November, 6, 13, 0, 0, 0, rome), true},
+		{"the evening before", nil, time.Date(2026, time.November, 5, 21, 0, 0, 0, rome), false},
+		{"a minute before", nil, time.Date(2026, time.November, 6, 7, 59, 0, 0, rome), false},
+		{"at its time", nil, time.Date(2026, time.November, 6, 8, 0, 0, 0, rome), true},
+		{"later that day", nil, time.Date(2026, time.November, 6, 13, 0, 0, 0, rome), true},
+		{"its first Slot skipped, before the next", skips(first), time.Date(2026, time.November, 6, 12, 59, 0, 0, rome), false},
+		{"its first Slot skipped, at the next", skips(first), time.Date(2026, time.November, 6, 13, 0, 0, 0, rome), true},
+		{"every Slot skipped", skips(fridaySlots...), time.Date(2026, time.November, 6, 21, 0, 0, 0, rome), false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			vs := domain.StartsInThePast(first, domain.DefaultSlotTimes, tt.now)
+			vs := domain.StartsInThePast(first, slot(6, domain.Dinner), tt.deviations, domain.DefaultSlotTimes, tt.now)
 			if got := len(vs) == 1 && vs[0].Rule == domain.RuleStartsInThePast; got != tt.want {
 				t.Errorf("StartsInThePast() = %v, want it broken %v", vs, tt.want)
 			}

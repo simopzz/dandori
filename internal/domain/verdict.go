@@ -20,12 +20,13 @@ type PlanVerdict struct {
 // times from the Slot `from` on, replacing `current`, the Cycle's Plan if it has one, at
 // `now`: `unslottedLots` are the Portion Lots the kitchen holds without a Slot, `stock`
 // what it holds of each Stock Item, and `earlierSlotNutrition` what approved Plans put in
-// Slots before. The Portions it may put in Slots are those `current.KeptAndFreed` frees,
-// and the Prep Sessions it keeps count towards back to back. On a current Cycle, no
-// Delivery brings what the kitchen doesn't hold, and its Delivery is put away, splitting
-// nothing more. On an upcoming Cycle whose Delivery is ordered, it brings only what
-// `stock` holds already, but its freezer splits may still change.
-func Judge(plan Plan, cycle Cycle, from Slot, profile Profile, current Plan, unslottedLots []PortionLot, stock map[StockKey]Quantity, earlierSlotNutrition []SlotNutrition, now time.Time) PlanVerdict {
+// Slots before. `deviations` leave their Slots empty, and count toward their days. The
+// Portions it may put in Slots are those `current.KeptAndFreed` frees, and the Prep
+// Sessions it keeps count towards back to back. On a current Cycle, no Delivery brings
+// what the kitchen doesn't hold, and its Delivery is put away, splitting nothing more. On
+// an upcoming Cycle whose Delivery is ordered, it brings only what `stock` holds already,
+// but its freezer splits may still change.
+func Judge(plan Plan, cycle Cycle, from Slot, profile Profile, current Plan, deviations []Deviation, unslottedLots []PortionLot, stock map[StockKey]Quantity, earlierSlotNutrition []SlotNutrition, now time.Time) PlanVerdict {
 	var slots []Slot
 	for _, s := range cycle.Slots(profile.SlotTimes) {
 		if !s.Before(from) {
@@ -46,7 +47,7 @@ func Judge(plan Plan, cycle Cycle, from Slot, profile Profile, current Plan, uns
 		}
 	}
 	var v PlanVerdict
-	v.Violations = append(SlotViolations(plan, slots, unslotted), RecipesUnfit(plan, profile.Appliances)...)
+	v.Violations = append(SlotViolations(plan, slots, deviations, unslotted), RecipesUnfit(plan, profile.Appliances)...)
 	v.Violations = append(v.Violations, NoEveningToThaw(plan, frozen, stock, now, cycle.Delivery.Arrives())...)
 	if cycle.Delivery.ArrivedBy(now) || cycle.Delivery.State == Ordered {
 		v.Violations = append(v.Violations, NeedsMoreThanHeld(plan, stock)...)
@@ -54,8 +55,8 @@ func Judge(plan Plan, cycle Cycle, from Slot, profile Profile, current Plan, uns
 	if !cycle.Delivery.SetsSplits(now) { // arrived: any split it names is ignored
 		v.Violations = append(v.Violations, SplitsAfterPutAway(plan)...)
 	}
-	v.Violations = append(v.Violations, StartsInThePast(from, profile.SlotTimes, now)...)
-	v.TrailingDays, v.Days = PlanDays(earlierSlotNutrition, plan.SlotNutrition(unslotted), from, last.On)
+	v.Violations = append(v.Violations, StartsInThePast(from, last, deviations, profile.SlotTimes, now)...)
+	v.TrailingDays, v.Days = PlanDays(earlierSlotNutrition, plan.SlotNutrition(unslotted), deviations, from, last)
 	v.Misses = append(profile.Targets.Misses(v.Days), plan.SoftMisses(free, kept)...)
 	v.LotsForAfterCycle = plan.LotsForAfterCycle()
 	return v

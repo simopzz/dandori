@@ -179,6 +179,14 @@ func (s Slot) Before(o Slot) bool {
 	return slices.Index(SlotKinds, s.Kind) < slices.Index(SlotKinds, o.Kind)
 }
 
+// next is the Slot after `s`: the next kind of its day, or the next day's first.
+func (s Slot) next() Slot {
+	if i := slices.Index(SlotKinds, s.Kind); i+1 < len(SlotKinds) {
+		return Slot{On: s.On, Kind: SlotKinds[i+1]}
+	}
+	return Slot{On: s.On.AddDate(0, 0, 1), Kind: SlotKinds[0]}
+}
+
 // String is `s` as the planner reads it: "dinner on Thu 5 Nov".
 func (s Slot) String() string { return string(s.Kind) + " on " + s.On.Format(PlannerDayLayout) }
 

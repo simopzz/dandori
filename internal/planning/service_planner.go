@@ -45,7 +45,8 @@ var languageNames = map[domain.Language]string{domain.English: "English", domain
 var plannerSystem = fmt.Sprintf(`You plan a Cycle of the user's meals: the stretch one supermarket Delivery has to last. You check drafts of its Plan, then submit one, which the user approves or rejects.
 
 A Plan is Prep Sessions, each preparing food at one Slot (an eating occasion: breakfast, lunch, snack or dinner on a day) and yielding Portions, each eaten at a Slot or kept for later.
-- Fill every Slot from the first one you plan to the Cycle's last with exactly one Portion.
+- Fill every Slot from the first one you plan to the Cycle's last with exactly one Portion, but for the Slots with a Deviation.
+- A Deviation is what the user reported of a Slot: a Meal Out, a meal not from their kitchen, or skipped, no meal at all. Put no Portion in a Slot the prompt lists with one, and prepare nothing at it. A Meal Out's values count toward its day's Targets, and a skipped Slot counts as nothing: balance both with the Slots you fill. When every Slot to plan has one, check and submit a Plan with no Prep Session.
 - A Prep Session prepares a Recipe (recipe_id) or one Ingredient set out as it is (ingredient_id, with its quantity for each Portion in the Ingredient's unit), never both.
 - A Prep Session of a Recipe chooses its Portion size, between %[2]g and %[3]g of the Recipe's Portion as written, the same for all its Portions; its Ingredients are scaled to the Portions it yields at that size. A "serves 4" Recipe at 1.25 makes bigger dinners.
 - A dinner Prep Session yields three Portions by default: one eaten then, one at lunch two days later, and a third two to three days after that, typically frozen. Other Prep Sessions yield what their planned eating needs, often one Portion eaten straight away.
@@ -120,12 +121,13 @@ func stablePrompt(p domain.Profile, library []domain.Recipe, ingredients []domai
 
 // planPrompt is what a planning Run of `c`'s Slots `planned`, from the first on, is told
 // after its stable block: the Cycle and its Slots, today, the User's Language, the
-// Planning Brief or its low-care default, the Planning Notes newest first, the Kitchen
-// Forecast at the first, `k`, its Portion Lots being those it may put in Slots, what an
-// ordered Delivery brings, that a current Cycle gets no more, what `k`'s Plan, the
-// Cycle's, eats from then on, which it replaces, `k`'s Portions naming the Portions
-// without a Slot it puts in Slots, and what the `trailing` seven days before from eat as
-// approved Plans fill them.
+// Deviations on those Slots and, at the end, on the days before it is shown, the Planning
+// Brief or its low-care default, the Planning Notes newest first, the Kitchen Forecast at
+// the first, `k`, its Portion Lots being those it may put in Slots, what an ordered
+// Delivery brings, that a current Cycle gets no more, what `k`'s Plan, the Cycle's, eats
+// from then on, which it replaces, `k`'s Portions naming the Portions without a Slot it
+// puts in Slots, and what the `trailing` seven days before the first eat as approved
+// Plans and Meal Outs fill them.
 func planPrompt(c domain.Cycle, p domain.Profile, planned []domain.Slot, brief string, notes []string, now time.Time, k cycleKitchen, trailing []domain.PlanDay) string {
 	cyclePlan, portions := k.cyclePlan, k.portions
 	slots, from := c.Slots(p.SlotTimes), planned[0]
@@ -134,6 +136,19 @@ func planPrompt(c domain.Cycle, p domain.Profile, planned []domain.Slot, brief s
 		c.Delivery.On.Format(longDate), c.Delivery.From, c.Delivery.To, c.Ends.Format(longDate))
 	fmt.Fprintf(&b, "Its Slots run from %s to %s. Plan every Slot from %s on.\n", slots[0], slots[len(slots)-1], from)
 	fmt.Fprintf(&b, "Today is %s. The user's Language is %s.\n", now.Format(longDate), languageNames[p.Language])
+
+	var toPlan, before []domain.Deviation
+	for _, d := range k.deviations {
+		switch {
+		case slices.ContainsFunc(planned, d.Slot.Equal):
+			toPlan = append(toPlan, d)
+		case d.Slot.Before(from) && !d.Slot.On.Before(from.On.AddDate(0, 0, -7)):
+			before = append(before, d)
+		}
+	}
+	if len(toPlan) > 0 {
+		fmt.Fprintf(&b, "\nDeviations on the Slots to plan: leave these Slots empty, and prepare nothing at them.\n%s", listDeviations(toPlan))
+	}
 
 	brief = cmp.Or(brief, lowCareBrief)
 	fmt.Fprintf(&b, "\nThe user's Planning Brief, their lasting wishes for how their meals are planned:\n<brief>\n%s\n</brief>\n", brief)
@@ -203,7 +218,7 @@ func planPrompt(c domain.Cycle, p domain.Profile, planned []domain.Slot, brief s
 		}
 	}
 
-	b.WriteString("\nWhat the seven days before the first Slot to plan eat, as approved Plans fill them. They are past: shown, never made up for.\n")
+	b.WriteString("\nWhat the seven days before the first Slot to plan eat, as approved Plans and Meal Outs fill them. They are past: shown, never made up for.\n")
 	for _, d := range trailing {
 		eats := "no Plan"
 		if d.FilledSlots > 0 {
@@ -211,7 +226,24 @@ func planPrompt(c domain.Cycle, p domain.Profile, planned []domain.Slot, brief s
 		}
 		fmt.Fprintf(&b, "- %s: %s\n", d.On.Format(domain.PlannerDayLayout), eats)
 	}
+	if len(before) > 0 {
+		fmt.Fprintf(&b, "Deviations before the first Slot to plan, counted in their days already:\n%s", listDeviations(before))
+	}
 	return strings.TrimSpace(b.String())
+}
+
+// listDeviations is `deviations` one a line, as the planner reads them, a Meal Out with
+// its values.
+func listDeviations(deviations []domain.Deviation) string {
+	var b strings.Builder
+	for _, d := range deviations {
+		fmt.Fprintf(&b, "- %s: %s", d.Slot, d.Kind.Describe())
+		if d.Kind == domain.MealOut {
+			fmt.Fprintf(&b, ", %s", describeNutrition(d.Nutrition, false, false))
+		}
+		b.WriteString("\n")
+	}
+	return b.String()
 }
 
 // eatenFrom is what `plan` puts in each of `slots`, in order, as the planner reads it,
@@ -345,16 +377,17 @@ func parenthesised(note string) string {
 
 // planningRun is what one planning Run judges draft Plans by, domain.Judge's inputs: the
 // Cycle, the first Slot it plans, the Profile, the Cycle's Plan it replaces, if any, the
-// Portion Lots without a Slot, what the kitchen holds of each Stock Item, what approved
-// Plans put in Slots before, and the clock. It has the Recipe Library and Ingredients the
-// draft Plans' ids name, the zone their days are in, how many check_plan calls it has,
-// and how it leaves its Plan Proposal, stored only as the Run is stored succeeded; then
-// the Run's state.
+// Deviations standing, the Portion Lots without a Slot, what the kitchen holds of each
+// Stock Item, what approved Plans put in Slots before, and the clock. It has the Recipe
+// Library and Ingredients the draft Plans' ids name, the zone their days are in, how many
+// check_plan calls it has, and how it leaves its Plan Proposal, stored only as the Run is
+// stored succeeded; then the Run's state.
 type planningRun struct {
 	cycle       domain.Cycle
 	from        domain.Slot
 	profile     domain.Profile
 	cyclePlan   domain.Plan
+	deviations  []domain.Deviation
 	lots        []domain.PortionLot
 	stock       map[domain.StockKey]domain.Quantity
 	earlier     []domain.SlotNutrition
@@ -434,7 +467,7 @@ func (pr *planningRun) check(_ context.Context, input json.RawMessage) (string, 
 
 // judge is the PlanVerdict on `plan` now.
 func (pr *planningRun) judge(plan domain.Plan) domain.PlanVerdict {
-	return domain.Judge(plan, pr.cycle, pr.from, pr.profile, pr.cyclePlan, pr.lots, pr.stock, pr.earlier, pr.now())
+	return domain.Judge(plan, pr.cycle, pr.from, pr.profile, pr.cyclePlan, pr.deviations, pr.lots, pr.stock, pr.earlier, pr.now())
 }
 
 // describeVerdict is the PlanVerdict `v` as the planner reads it: each day it plans, the

@@ -15,6 +15,145 @@ func skips(s *apptest.Scenario, path string) {
 	s.Submits("log-skipped")
 }
 
+// weekendYogurt drafts a Plan of weekend that sets out yogurt at every Slot but `except`,
+// each a day and a kind.
+func weekendYogurt(except ...string) func(*testing.T, agent.Request) map[string]any {
+	return func(t *testing.T, req agent.Request) map[string]any {
+		return map[string]any{"prep_sessions": yogurtSetOut(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-06", "2026-11-07", "2026-11-08"}, except...)}
+	}
+}
+
+// plansAround submits Plan around it on the Plan page, with the model scripted to propose
+// `draftPlan`, and waits for its planning Run.
+func plansAround(t *testing.T, s *apptest.Scenario, draftPlan func(*testing.T, agent.Request) map[string]any) {
+	t.Helper()
+	scriptsPlanProposal(t, s, draftPlan, "Around it.")
+	s.Open("/plan")
+	s.Submits("plan-around-it")
+	s.Settle()
+	s.Open("/plan")
+	s.Sees("Around it.")
+}
+
+// The planner is told the Deviations on the Slots it plans, a Meal Out with its values.
+// check_plan refuses a draft filling or preparing at one, and counts the Meal Out in the
+// day's values.
+func TestThePlannerIsToldTheDeviationsAndCantFillTheirSlots(t *testing.T) {
+	s := plannerWithKitchen(t, "ada@example.com")
+	s.OpensCycle(weekend)
+	s.Open(fridaysDinner)
+	s.Submits("log-meal-out")
+	skips(s, sundaysLunch)
+	around := weekendYogurt("2026-11-06 dinner", "2026-11-08 lunch")
+	s.Model.Script(
+		fakellm.Then(func(req agent.Request) fakellm.Step { return fakellm.CallTool("check_plan", weekendDraftPlan(t, req)) }),
+		fakellm.Then(func(req agent.Request) fakellm.Step { return fakellm.CallTool("check_plan", around(t, req)) }),
+		fakellm.CallTool("submit_plan", map[string]any{"draft_id": 2}),
+		fakellm.Reply("Yogurt, around your dinner out."),
+	)
+	s.Open("/plan")
+	s.Follows("Plan the Cycle")
+	s.PlansCycle()
+	s.Sees("Status Succeeded")
+	firstPromptHolds(t, s, "Deviations on the Slots to plan: leave these Slots empty, and prepare nothing at them.\n"+
+		"- dinner on Fri 6 Nov: Meal Out, 1000 kcal, ", "- lunch on Sun 8 Nov: skipped\n")
+	s.Sees("slot-with-deviation: Rice bowl is prepared at dinner on Fri 6 Nov, which has a Deviation (Meal Out): prepare nothing there")
+	s.Sees("slot-with-deviation: Rice bowl is eaten at dinner on Fri 6 Nov, which has a Deviation (Meal Out): leave it empty")
+	s.Sees("slot-with-deviation: Rice bowl is eaten at lunch on Sun 8 Nov, which has a Deviation (skipped): leave it empty")
+	s.Sees("Draft 2 keeps every hard rule.")
+	s.Sees("- Fri 6 Nov: 1270 kcal") // three yogurts of 90 kcal, and the Meal Out
+	s.Sees("- Sun 8 Nov: 270 kcal")
+}
+
+// A planning Run is told the Deviations before its first Slot too, a Meal Out counted in
+// its day, and the Portion a Deviation freed, to put in a Slot again.
+func TestThePlannerIsToldPastDeviationsAndTheFreedPortion(t *testing.T) {
+	s := plannerWithKitchen(t, "ada@example.com")
+	s.Counts("yogurt", "", "5000", "")
+	approvesWeekend(t, s)
+	s.Open("/plan/slots/2026-11-06/lunch/deviation")
+	s.Submits("log-meal-out")
+	skips(s, sundaysLunch)
+	s.At("Sat 09:00")
+	plansAround(t, s, func(t *testing.T, req agent.Request) map[string]any {
+		d := weekendYogurt("2026-11-06 breakfast", "2026-11-06 lunch", "2026-11-06 snack", "2026-11-06 dinner", "2026-11-07 breakfast", "2026-11-07 dinner", "2026-11-08 lunch")(t, req)
+		d["kept"] = []map[string]any{{"portion_id": idIn(t, req, `Portion (-?\d+): Rice bowl, fridge`), "on": "2026-11-07", "kind": "dinner"}}
+		return d
+	})
+	lastPromptHolds(t, s, []string{
+		"- Fri 6 Nov: 1530 kcal", // two yogurts of 90 kcal, the Rice bowl's 350 and the Meal Out
+		"Deviations before the first Slot to plan, counted in their days already:\n- lunch on Fri 6 Nov: Meal Out, 1000 kcal, ",
+	})
+	s.Submits("approve")
+	s.SeesNotice("Plan approved.")
+	s.At("Sat 20:05")
+	s.Open("/kitchen")
+	s.DoesNotSeeInSection("Fridge", "Rice bowl")
+}
+
+// Planned around, the Cycle's last Slot stays the Plan Proposal's to leave empty: once
+// its Deviation is removed, what the Plan replaced had there doesn't come back.
+func TestThePlanReplacedDoesntComeBackAtTheLastSlot(t *testing.T) {
+	const sundaysDinner = "/plan/slots/2026-11-08/dinner/deviation"
+	s := plannerWithKitchen(t, "ada@example.com")
+	approvesWeekend(t, s)
+	skips(s, sundaysDinner)
+	plansAround(t, s, weekendYogurt("2026-11-08 dinner"))
+	s.Submits("approve")
+	s.SeesNotice("Plan approved.")
+	s.Open(sundaysDinner)
+	s.Submits("remove-deviation")
+	s.Sees("1 reported change awaits a Plan Proposal.")
+	s.Open(cyclePath("2026-11-08"))
+	s.Sees("Nothing planned Dinner")
+}
+
+// A Plan Proposal starting at a Slot with a Deviation can be approved until its first
+// Slot to fill: planned around tonight's dinner out, until tomorrow's breakfast.
+func TestAPlanProposalStartingAtADeviationIsApprovedUntilItsFirstSlotToFill(t *testing.T) {
+	friday := []string{"2026-11-06 breakfast", "2026-11-06 lunch", "2026-11-06 snack", "2026-11-06 dinner"}
+	for at, notice := range map[string]string{"Fri 21:00": "Plan approved.", "Sat 08:00": ""} {
+		t.Run(at, func(t *testing.T) {
+			s := plannerWithKitchen(t, "ada@example.com")
+			s.Counts("yogurt", "", "5000", "")
+			approvesWeekend(t, s)
+			s.At("Fri 19:00")
+			s.Open(fridaysDinner)
+			s.Submits("log-meal-out")
+			plansAround(t, s, weekendYogurt(friday...))
+			s.At(at)
+			s.Open("/plan")
+			s.Submits("approve")
+			if notice == "" {
+				s.Sees("This Plan Proposal starts at a Slot that has passed")
+				return
+			}
+			s.SeesNotice(notice)
+			s.DoesNotSee("awaits a Plan Proposal")
+		})
+	}
+}
+
+// With a Deviation on every Slot of the Cycle, Plan around it proposes a Plan that fills
+// none of them; approved, nothing awaits any more, and a day skipped whole eats 0.
+func TestPlanningAroundADeviationOnEverySlot(t *testing.T) {
+	s := plannerWithKitchen(t, "ada@example.com")
+	approvesFriday(t, s)
+	for _, kind := range []string{"breakfast", "lunch", "snack", "dinner"} {
+		skips(s, "/plan/slots/2026-11-06/"+kind+"/deviation")
+	}
+	plansAround(t, s, func(*testing.T, agent.Request) map[string]any {
+		return map[string]any{"prep_sessions": []map[string]any{}}
+	})
+	s.Sees("Calories, kcal 2024–2376 calories 0")
+	s.Submits("approve")
+	s.SeesNotice("Plan approved.")
+	s.DoesNotSee("await a Plan Proposal")
+	s.Sees("Calories, kcal 2024–2376 calories 0")
+	s.Open("/")
+	s.DoesNotSee("await a Plan Proposal")
+}
+
 // A Deviation the Plan relied on awaits a Plan Proposal: the Cycle's page, Today and the
 // Grocery List say so. Plan around it starts a planning Run with no Planning Note; a
 // rejection without one leaves the Deviations awaiting, and approving clears them.
@@ -41,9 +180,7 @@ func TestReportedChangesAwaitAPlanProposal(t *testing.T) {
 	s.At("Fri 12:00")
 	s.Open("/")
 	s.Sees("2 reported changes await a Plan Proposal Plan around it")
-	fromLunch := func(t *testing.T, req agent.Request) map[string]any {
-		return map[string]any{"prep_sessions": yogurtSetOut(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-06", "2026-11-07", "2026-11-08"}, "2026-11-06 breakfast")}
-	}
+	fromLunch := weekendYogurt("2026-11-06 breakfast", "2026-11-06 dinner", "2026-11-08 lunch")
 	s.Open("/kitchen")
 	s.Counts("yogurt", "fridge", "5000", "")
 	scriptsPlanProposal(t, s, fromLunch, "Yogurt, around your dinner out.")
@@ -82,7 +219,7 @@ func TestADeviationThePlanDoesntRelyOnAwaitsNothing(t *testing.T) {
 	s.Open(fridaysDinner)
 	s.Submits("log-meal-out")
 	s.DoesNotSee("awaits a Plan Proposal")
-	scriptsPlanProposal(t, s, weekendDraftPlan, "Rice bowls.")
+	scriptsPlanProposal(t, s, weekendYogurt("2026-11-06 dinner"), "Yogurt.")
 	s.Follows("Plan the Cycle")
 	s.PlansCycle()
 	s.Open("/plan")
@@ -106,11 +243,10 @@ func TestChangingAndRemovingAReportedChange(t *testing.T) {
 	s.Submits("remove-deviation")
 	s.DoesNotSee("awaits a Plan Proposal")
 
-	// Standing in for a Plan Proposal that planned around the skipped lunch.
 	skips(s, sundaysLunch)
-	s.Exec(t, `UPDATE planned_portion SET eat_on = NULL, eat_kind = NULL WHERE eat_on = '2026-11-08' AND eat_kind = 'lunch'`)
-	s.Exec(t, `UPDATE deviation SET awaits_cycle_id = NULL`)
-	s.Open("/plan")
+	plansAround(t, s, weekendYogurt("2026-11-08 lunch"))
+	s.Submits("approve")
+	s.SeesNotice("Plan approved.")
 	s.DoesNotSee("awaits a Plan Proposal")
 	s.Open(sundaysLunch)
 	s.Submits("remove-deviation")
@@ -125,24 +261,28 @@ func TestADeviationReplacesThePendingPlanProposal(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	s.OpensCycle(weekend)
 	s.Open("/plan")
-	proposes := func() string {
+	proposes := func(except ...string) string {
 		t.Helper()
-		scriptsPlanProposal(t, s, weekendDraftPlan, "Rice bowls.")
+		scriptsPlanProposal(t, s, weekendYogurt(except...), "Only yogurt.")
 		s.Open("/plan")
 		s.Follows("Plan the Cycle")
 		s.PlansCycle()
 		return s.Page().Path
 	}
-	for _, step := range []struct{ form, notice, replacedBy string }{
-		{"log-meal-out", "Meal Out logged for dinner on Fri, Nov 6.", "by the Meal Out on Fri, Nov 6, dinner"},
-		{"log-skipped", "Dinner on Fri, Nov 6 skipped.", "by the skipped Slot on Fri, Nov 6, dinner"},
-		{"remove-deviation", "Reported change removed from dinner on Fri, Nov 6.", "by removing the skipped Slot on Fri, Nov 6, dinner"},
+	const dinner = "2026-11-06 dinner"
+	for _, step := range []struct {
+		except                   []string
+		form, notice, replacedBy string
+	}{
+		{nil, "log-meal-out", "Meal Out logged for dinner on Fri, Nov 6.", "by the Meal Out on Fri, Nov 6, dinner"},
+		{[]string{dinner}, "log-skipped", "Dinner on Fri, Nov 6 skipped.", "by the skipped Slot on Fri, Nov 6, dinner"},
+		{[]string{dinner}, "remove-deviation", "Reported change removed from dinner on Fri, Nov 6.", "by removing the skipped Slot on Fri, Nov 6, dinner"},
 	} {
-		run := proposes()
+		run := proposes(step.except...)
 		s.Open(fridaysDinner)
 		s.Submits(step.form)
 		s.SeesNotice(step.notice + " The Plan Proposal waiting for you was replaced.")
-		s.DoesNotSee("Rice bowls.")
+		s.DoesNotSee("Only yogurt.")
 		s.Sees("Plan the Cycle")
 		s.Open(run)
 		s.Sees("Replaced")
@@ -151,7 +291,7 @@ func TestADeviationReplacesThePendingPlanProposal(t *testing.T) {
 
 	s.Open(fridaysDinner)
 	s.Submits("log-meal-out")
-	proposes()
+	proposes(dinner)
 	s.Open(fridaysDinner)
 	s.Submits("log-meal-out")
 	s.Sees("Waiting for you")

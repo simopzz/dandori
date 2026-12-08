@@ -8,11 +8,11 @@ import (
 	"github.com/simopzz/dandori/internal/domain"
 )
 
-// cooked is an approved Plan Proposal from the Slot `first`, decided at `decided`, that
-// cooks chili there, its one Portion eaten at `first`, and splits `split` g of yogurt
-// into the freezer.
+// cooked is an approved Plan Proposal of the Slot `first` alone, decided at `decided`,
+// that cooks chili there, its one Portion eaten at `first`, and splits `split` g of
+// yogurt into the freezer.
 func cooked(first domain.Slot, decided time.Time, split float64) domain.PlanProposal {
-	return domain.PlanProposal{FirstSlot: first, Status: domain.Approved, DecidedAt: decided, Plan: domain.Plan{
+	return domain.PlanProposal{FirstSlot: first, LastSlot: first, Status: domain.Approved, DecidedAt: decided, Plan: domain.Plan{
 		PrepSessions:  []domain.PrepSession{{Slot: first, Recipe: &chili, Size: 1, Portions: []domain.PlannedPortion{eaten(new(first))}}},
 		FreezerSplits: []domain.FreezerSplit{{Ingredient: yogurt, Quantity: grams(split)}},
 	}}
@@ -37,6 +37,25 @@ func TestWhatApprovedPlanProposalsLeaveInPlace(t *testing.T) {
 	}
 	if !reflect.DeepEqual(domain.ApprovedPlan(nil), domain.Plan{}) {
 		t.Error("no approved Plan Proposal leaves a Plan in place")
+	}
+}
+
+// A Plan Proposal replaces the Plan to its last Slot, one it leaves empty for a Deviation
+// too: the Deviation removed, what the Plan put there doesn't come back.
+func TestAPlanProposalReplacesTheSlotsItLeavesEmpty(t *testing.T) {
+	earlier := cooked(slot(3, domain.Lunch), at(2, "10:00"), 100)
+	earlier.Plan.PrepSessions = append(earlier.Plan.PrepSessions, cooked(slot(3, domain.Dinner), time.Time{}, 0).Plan.PrepSessions...)
+	earlier.Plan.UnslottedPortions = []domain.UnslottedPortion{{PortionID: 1, Slot: slot(3, domain.Dinner)}, {PortionID: 2, Slot: slot(4, domain.Breakfast)}}
+	earlier.LastSlot = slot(4, domain.Breakfast)
+	for _, later := range []domain.PlanProposal{
+		{FirstSlot: slot(3, domain.Lunch), LastSlot: slot(3, domain.Dinner)},
+		{FirstSlot: slot(3, domain.Lunch), LastSlot: slot(3, domain.Dinner), Plan: domain.Plan{UnslottedPortions: []domain.UnslottedPortion{{PortionID: 1, Slot: slot(3, domain.Lunch)}}}},
+	} {
+		got := domain.ApprovedPlan([]domain.PlanProposal{earlier, later})
+		want := domain.Plan{UnslottedPortions: append([]domain.UnslottedPortion{{PortionID: 2, Slot: slot(4, domain.Breakfast)}}, later.Plan.UnslottedPortions...)}
+		if !reflect.DeepEqual(got, want) {
+			t.Errorf("got %+v, want %+v", got, want)
+		}
 	}
 }
 

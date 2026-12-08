@@ -14,6 +14,14 @@ const (
 	Skipped DeviationKind = "skipped"
 )
 
+// Describe is `k` as the planner reads it.
+func (k DeviationKind) Describe() string {
+	if k == MealOut {
+		return "Meal Out"
+	}
+	return string(k) // a plain English word
+}
+
 // Deviation is a reported difference from what Dandori takes to happen at a Slot. It
 // belongs to its day and kind of Slot, not to a Cycle.
 type Deviation struct {
@@ -141,14 +149,28 @@ func splitsWithDeviations(p Plan, marked func(Slot) bool) []FreezerSplit {
 	return splits
 }
 
-// SlotNutritionOf is what each Meal Out of `deviations` on one of `slots` counts toward
-// its day. A skipped Slot counts as nothing.
-func SlotNutritionOf(deviations []Deviation, slots []Slot) []SlotNutrition {
+// SlotNutritionOf is what `deviations` count toward their days: each Meal Out its values.
+// A skipped Slot counts as nothing, so a day skipped whole eats 0, known, at each Slot.
+func SlotNutritionOf(deviations []Deviation) []SlotNutrition {
 	var out []SlotNutrition
-	for _, s := range slots {
-		if e := DeviationAt(deviations, s); e != nil && e.Kind == MealOut {
-			out = append(out, SlotNutrition{Slot: s, Nutrition: NutritionWithFloors{Nutrition: e.Nutrition}})
+	for _, d := range deviations {
+		switch {
+		case d.Kind == MealOut:
+			out = append(out, SlotNutrition{Slot: d.Slot, Nutrition: NutritionWithFloors{Nutrition: d.Nutrition}})
+		case skippedWhole(deviations, d.Slot.On):
+			none := Known(0)
+			out = append(out, SlotNutrition{Slot: d.Slot, Nutrition: NutritionWithFloors{
+				Nutrition: Nutrition{Kcal: none, Protein: none, Carbs: none, Fat: none, Fibre: none, Sugar: none},
+			}})
 		}
 	}
 	return out
+}
+
+// skippedWhole reports whether `deviations` skip every Slot of the day `on`.
+func skippedWhole(deviations []Deviation, on time.Time) bool {
+	return !slices.ContainsFunc(SlotKinds, func(k SlotKind) bool {
+		d := DeviationAt(deviations, Slot{On: on, Kind: k})
+		return d == nil || d.Kind != Skipped
+	})
 }

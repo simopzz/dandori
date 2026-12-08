@@ -168,17 +168,17 @@ func (s *Service) start(ctx context.Context, c domain.Cycle, from domain.Slot, n
 	}
 	library, ingredients, portions, cyclePlan := k.library, k.ingredients, k.portions, k.cyclePlan
 	earlier := k.approved.SlotNutrition(portions)
-	trailing, _ := domain.PlanDays(earlier, nil, slots[0], slots[0].On)
+	trailing, _ := domain.PlanDays(earlier, nil, k.deviations, slots[0], slots[0])
 	if note != "" {
 		notes = append([]string{note}, notes...)
 	}
 	pr := planningRun{
-		cycle: c, from: slots[0], profile: p, cyclePlan: cyclePlan, lots: k.lots, stock: k.stock, earlier: earlier, now: s.clock.Now,
+		cycle: c, from: slots[0], profile: p, cyclePlan: cyclePlan, deviations: k.deviations, lots: k.lots, stock: k.stock, earlier: earlier, now: s.clock.Now,
 		library: library, ingredients: ingredients, checks: s.checks, zone: now.Location(),
 		leave: func(ctx context.Context, plan domain.Plan, v domain.PlanVerdict, summary string, recipeDrafts []*recipes.ProposalRecipeDraft) {
 			runID := runs.IDFrom(ctx)
 			s.runs.LeaveOnSuccess(ctx, func(ctx context.Context, tx pgx.Tx) error {
-				return saveProposal(ctx, tx, runID, plan, p.Targets, v, summary, recipeDrafts)
+				return saveProposal(ctx, tx, runID, slots[len(slots)-1], plan, p.Targets, v, summary, recipeDrafts)
 			})
 		},
 	}
