@@ -194,31 +194,31 @@ templ contentsList(now time.Time, contents Contents, q string) {
 // a Portion Lot the next Slot it fills, keyed in that Slot's colour, an empty key when it
 // fills none.
 templ groupLines(now time.Time, contents Contents, group locationGroup) {
-	@web.LineRows("stock-lines") {
+	@web.LineRows() {
 		for _, p := range group.portions {
 			@web.LineRow() {
-				@web.SheetRowLink("stock-line", movementsSheetID, lotURL("/kitchen/portions/movements", p), lotURL("/kitchen/portions/movements/sheet", p)) {
+				@web.SheetRowLink("line stock-line", movementsSheetID, lotURL("/kitchen/portions/movements", p), lotURL("/kitchen/portions/movements/sheet", p)) {
 					if next, ok := contents.NextSlot(p); ok {
 						@web.SlotBar(next.Kind)
-						<span class="stock-line-name">{ p.Name }</span>
-						<span class="stock-line-quantity">{ " " + web.Tf(ctx, web.TimesCount, p.Count()) }</span>
-						<span class="stock-line-when">{ " " + nextSlotText(ctx, next) }</span>
+						<span class="line-name">{ p.Name }</span>
+						<span class="line-quantity">{ " " + web.Tf(ctx, web.TimesCount, p.Count()) }</span>
+						<span class="line-details">{ " " + nextSlotText(ctx, next) }</span>
 					} else {
 						@web.SlotBar("")
-						<span class="stock-line-name">{ p.Name }</span>
-						<span class="stock-line-quantity">{ " " + web.Tf(ctx, web.TimesCount, p.Count()) }</span>
+						<span class="line-name">{ p.Name }</span>
+						<span class="line-quantity">{ " " + web.Tf(ctx, web.TimesCount, p.Count()) }</span>
 					}
 				}
 			}
 		}
 		for _, h := range group.stockItems {
 			@web.LineRow() {
-				@web.SheetRowLink("stock-line", movementsSheetID, stockItemURL("/kitchen/movements", h.Ingredient.ID, h.Location), stockItemURL("/kitchen/movements/sheet", h.Ingredient.ID, h.Location)) {
-					<span class="stock-line-key"></span>
-					<span class="stock-line-name">{ h.Ingredient.Name }</span>
-					<span class="stock-line-quantity">{ " " + web.Quantity(ctx, h.Item.Held, h.Ingredient.Unit) }</span>
+				@web.SheetRowLink("line stock-line", movementsSheetID, stockItemURL("/kitchen/movements", h.Ingredient.ID, h.Location), stockItemURL("/kitchen/movements/sheet", h.Ingredient.ID, h.Location)) {
+					<span class="line-key"></span>
+					<span class="line-name">{ h.Ingredient.Name }</span>
+					<span class="line-quantity">{ " " + web.Quantity(ctx, h.Item.Held, h.Ingredient.Unit) }</span>
 					if !h.Item.CountedAt.IsZero() {
-						<span class="stock-line-when">{ " " + countedText(ctx, now, h.Item.CountedAt.In(now.Location())) }</span>
+						<span class="line-details">{ " " + countedText(ctx, now, h.Item.CountedAt.In(now.Location())) }</span>
 					}
 				}
 			}
@@ -428,19 +428,19 @@ templ foundList(found []domain.Ingredient, staple, q string) {
 		}
 		@ingredients.AddLink(q)
 	} else {
-		@web.LineRows("stock-lines") {
+		@web.LineRows() {
 			for _, ing := range found {
 				@web.LineRow() {
 					<a
-						class="row-link stock-line"
+						class="row-link line stock-line"
 						href={ ingredientURL("/kitchen/count", ing) }
 						hx-get={ string(ingredientURL("/kitchen/count/sheet", ing)) }
 						hx-target={ "#" + web.SheetBodyID(countSheetID) }
 						hx-swap="innerHTML"
 					>
-						<span class="stock-line-key"></span>
-						<span class="stock-line-name">{ ing.Name }</span>
-						<span class="stock-line-where">{ " " + web.T(ctx, ingredients.StorageLocationNames[ing.UsualLocation]) }</span>
+						<span class="line-key"></span>
+						<span class="line-name">{ ing.Name }</span>
+						<span class="line-where">{ " " + web.T(ctx, ingredients.StorageLocationNames[ing.UsualLocation]) }</span>
 					</a>
 				}
 			}

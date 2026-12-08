@@ -230,10 +230,10 @@ templ list(ings []domain.Ingredient, q string) {
 			}
 		}
 	} else {
-		@web.LineRows("stock-lines") {
+		@web.LineRows() {
 			for _, ing := range ings {
 				@web.LineRow() {
-					@web.SheetRowLink("stock-line ingredient-line", ingredientSheetID, templ.SafeURL(withQ(ingredientURL(ing.ID, ""), q)), templ.SafeURL(withQ(ingredientURL(ing.ID, "/sheet"), q))) {
+					@web.SheetRowLink("line ingredient-line", ingredientSheetID, templ.SafeURL(withQ(ingredientURL(ing.ID, ""), q)), templ.SafeURL(withQ(ingredientURL(ing.ID, "/sheet"), q))) {
 						@ingredientLine(ing)
 					}
 				}
@@ -246,7 +246,7 @@ templ list(ings []domain.Ingredient, q string) {
 // what they are given for, and where it is usually kept. Its other values are in
 // its sheet.
 templ ingredientLine(ing domain.Ingredient) {
-	<span class="stock-line-name">
+	<span class="line-name">
 		{ ing.Name }
 		if ing.Staple {
 			{ " " }
@@ -255,12 +255,12 @@ templ ingredientLine(ing domain.Ingredient) {
 			}
 		}
 	</span>
-	<span class="stock-line-quantity">
+	<span class="line-quantity">
 		{ " " }
 		@web.Amount(ing.Nutrition.Kcal, false, web.T(ctx, msgKcalUnit))
 		<span class="ingredient-per">{ " " + web.T(ctx, perUnit[ing.Unit]) }</span>
 	</span>
-	<span class="stock-line-when">{ " " + web.T(ctx, StorageLocationNames[ing.UsualLocation]) }</span>
+	<span class="line-details">{ " " + web.T(ctx, StorageLocationNames[ing.UsualLocation]) }</span>
 }
 
 // withQ is `u` searched for `q`, unless it is blank.

@@ -265,7 +265,7 @@ func IngredientLinks(t testing.TB, page, name string) (href, src string) {
 			continue
 		}
 		for c := range n.Descendants() {
-			if c.Type == html.ElementNode && strings.Contains(" "+attr(c, "class")+" ", " stock-line-name ") && c.FirstChild != nil {
+			if c.Type == html.ElementNode && strings.Contains(" "+attr(c, "class")+" ", " line-name ") && c.FirstChild != nil {
 				got := strings.TrimSpace(c.FirstChild.Data)
 				if got == name {
 					return attr(n, "href"), attr(n, "hx-get")

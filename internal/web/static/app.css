@@ -733,6 +733,51 @@ a.row-title { display: flex; align-items: center; min-height: var(--tap); }
 /* RowsHead: a small caption over a list, on an ink line */
 .rows-head { margin: var(--space-4) 0 0; padding-bottom: var(--space-1); font-size: var(--text-sm); font-weight: 700; border-bottom: 1px solid var(--color-rule); }
 
+/* line: a board line's parts in fixed columns: a key, the name, how much, and details,
+   under the name on a phone and after the quantity from 600px. A feature's own class sets
+   the columns, and in --line-name which is the name's, 2 when something leads the line;
+   the parts after the name follow it. */
+.line-rows { margin: 0; }
+
+.line {
+  --line-name: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-4);
+  row-gap: var(--space-1);
+  align-items: baseline;
+  min-height: var(--tap);
+  padding: var(--space-3) 0;
+}
+
+.line > :is(.slot-key, .line-key) { align-self: stretch; height: auto; min-height: 1.5rem; }
+
+/* The key runs down both lines, when there are two. */
+.line:has(> .line-details) > :is(.slot-key, .line-key) { grid-row: 1 / span 2; }
+
+.line-name { grid-column: var(--line-name); font-weight: 600; overflow-wrap: anywhere; }
+
+.line-quantity { grid-column: calc(var(--line-name) + 1); grid-row: 1; justify-self: end; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.line-details { grid-column: var(--line-name) / -1; grid-row: 2; font-size: var(--text-sm); color: var(--color-text-soft); }
+
+/* Where an Ingredient is usually kept, in the quantity's place on a line without one. */
+.line-where { grid-column: calc(var(--line-name) + 1); grid-row: 1; justify-self: end; font-size: var(--text-sm); color: var(--color-text-soft); white-space: nowrap; }
+
+/* Only a line that can be pressed underlines its name. */
+@media (hover: hover) {
+  .line:is(a, label):hover > .line-name { text-decoration: underline; text-decoration-thickness: var(--underline); text-underline-offset: 0.2em; }
+}
+
+@media (min-width: 600px) {
+  .line { align-items: center; }
+
+  .line > :is(.slot-key, .line-key),
+  .line:has(> .line-details) > :is(.slot-key, .line-key) { grid-row: 1; height: 1.75rem; align-self: center; }
+
+  .line-details { grid-column: calc(var(--line-name) + 2); grid-row: 1; }
+}
+
 /* Group: an h3 a Section's content folds under, over a 1px ink rule: weaker than a
    Section's, stronger than a row's hairline */
 .group { border-bottom: 1px solid var(--color-rule); }
@@ -2188,44 +2233,13 @@ html:has(dialog:modal) { overflow: hidden; }
 
 .row-link { color: inherit; text-decoration: none; }
 
-.stock-lines { margin: 0; }
+.stock-line { --line-name: 2; grid-template-columns: var(--slot-key) minmax(0, 1fr) auto; }
 
-.stock-line {
-  display: grid;
-  grid-template-columns: var(--slot-key) minmax(0, 1fr) auto;
-  column-gap: var(--space-4);
-  row-gap: var(--space-1);
-  align-items: baseline;
-  min-height: var(--tap);
-  padding: var(--space-3) 0;
-}
-
-.stock-line > :is(.slot-key, .stock-line-key) { align-self: stretch; height: auto; min-height: 1.5rem; }
-
-/* The key runs down both lines, when there are two. */
-.stock-line:has(> .stock-line-when) > :is(.slot-key, .stock-line-key) { grid-row: 1 / span 2; }
-
-.stock-line-name { grid-column: 2; font-weight: 600; overflow-wrap: anywhere; }
-
-.stock-line-quantity { grid-column: 3; grid-row: 1; justify-self: end; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
-
-.stock-line-when { grid-column: 2 / -1; grid-row: 2; font-size: var(--text-sm); color: var(--color-text-soft); }
-
-/* An Ingredient the Count sheet found: where it is usually kept, set as the line's figure
-   in soft ink, at the end. */
-.stock-line-where { grid-column: 3 / -1; grid-row: 1; justify-self: end; font-size: var(--text-sm); color: var(--color-text-soft); white-space: nowrap; }
-
-@media (hover: hover) {
-  .stock-line:hover .stock-line-name { text-decoration: underline; text-decoration-thickness: var(--underline); text-underline-offset: 0.2em; }
-}
+/* An Ingredient the Count sheet found has no details: where it is kept takes their column too. */
+.stock-line > .line-where { grid-column-end: -1; }
 
 @media (min-width: 600px) {
-  .stock-line { grid-template-columns: var(--slot-key) minmax(0, 1fr) 7rem 14rem; align-items: center; }
-
-  .stock-line > :is(.slot-key, .stock-line-key),
-  .stock-line:has(> .stock-line-when) > :is(.slot-key, .stock-line-key) { grid-row: 1; height: 1.75rem; align-self: center; }
-
-  .stock-line-when { grid-column: 4; grid-row: 1; }
+  .stock-line { grid-template-columns: var(--slot-key) minmax(0, 1fr) 7rem 14rem; }
 }
 
 /* The freezer's key leads its Section's heading, keying all it holds. */
@@ -2248,8 +2262,6 @@ html:has(dialog:modal) { overflow: hidden; }
    each kind in its own lane, so the breakfasts line up down the list; then its name,
    total minutes and calories per Portion in tabular columns under their heads. A Recipe
    Draft to check is its name, when it was read and its Stamp. */
-.recipe-lines { margin: 0; }
-
 .recipe-lines-head { display: none; }
 
 .recipe-line {
@@ -2411,22 +2423,12 @@ html:has(dialog:modal) { overflow: hidden; }
 
 /* The Ingredients: a line each, opening its sheet. Its calories are the figure, what
    they are per and where it is usually kept in soft ink. */
-.ingredient-line { grid-template-columns: minmax(0, 1fr) auto; }
-
-.ingredient-line > .stock-line-name { grid-column: 1; }
-
-.ingredient-line > .stock-line-quantity { grid-column: 2; }
-
-.ingredient-line > .stock-line-when { grid-column: 1 / -1; }
-
 .ingredient-line .stamp { margin-left: var(--space-1); vertical-align: 0.15em; }
 
 .ingredient-per { font-size: var(--text-sm); font-weight: 400; color: var(--color-text-soft); }
 
 @media (min-width: 600px) {
   .ingredient-line { grid-template-columns: minmax(0, 1fr) 11rem 7rem; }
-
-  .ingredient-line > .stock-line-when { grid-column: 3; grid-row: 1; }
 }
 
 /* The Grocery List: fourteen cells wide from 900px, as a list to shop from is narrow, its
@@ -2438,36 +2440,22 @@ html:has(dialog:modal) { overflow: hidden; }
   .grocery { max-width: calc(14 * var(--grid)); }
 }
 
-.grocery-line {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  column-gap: var(--space-4);
-  align-items: baseline;
-  min-height: var(--tap);
-  padding: var(--space-3) 0;
-}
+.grocery .line-rows { margin-bottom: var(--space-4); }
 
-.grocery-line > .stock-line-name { grid-column: 1; }
+/* No part goes under the name, so there is no row gap. */
+.grocery-line { row-gap: normal; align-items: baseline; }
 
-.grocery-line > :is(.stock-line-quantity, .stock-line-where) { grid-column: 2; }
-
-.grocery-line-tick { grid-template-columns: 1.25rem minmax(0, 1fr) auto; cursor: pointer; }
+.grocery-line-tick { --line-name: 2; grid-template-columns: 1.25rem minmax(0, 1fr) auto; cursor: pointer; }
 
 /* Centred on the name's first line, 1.5rem tall. */
 .grocery-line-tick > input { grid-column: 1; align-self: start; margin-top: 0.125rem; }
 
-.grocery-line-tick > .stock-line-name { grid-column: 2; }
+.grocery-line-tick:has(> input:checked) > :is(.line-name, .line-quantity) { color: var(--color-text-soft); font-weight: 400; }
 
-.grocery-line-tick > .stock-line-quantity { grid-column: 3; }
-
-.grocery-line-tick:has(> input:checked) > :is(.stock-line-name, .stock-line-quantity) { color: var(--color-text-soft); font-weight: 400; }
-
-.grocery-line-tick:has(> input:checked) > .stock-line-name { text-decoration: line-through; text-decoration-thickness: var(--underline); }
+.grocery-line-tick:has(> input:checked) > .line-name { text-decoration: line-through; text-decoration-thickness: var(--underline); }
 
 @media (hover: hover) {
-  .grocery-line-tick:hover > .stock-line-name { text-decoration: underline; text-decoration-thickness: var(--underline); text-underline-offset: 0.2em; }
-
-  .grocery-line-tick:hover:has(> input:checked) > .stock-line-name { text-decoration: line-through; }
+  .grocery-line-tick:hover:has(> input:checked) > .line-name { text-decoration: line-through; }
 }
 
 /* Marking the Delivery ordered, or undoing it, stays by the hint that says what it does. */

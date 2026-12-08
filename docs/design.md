@@ -267,8 +267,8 @@ elements themselves.
 | `Group(title, meta, open)` | A part of a `Section` that folds: a `<details>` whose summary is an `h3`, `title`, with `meta`, a component or nil, under it (a soft line) and a chevron at the end, over a 1px ink rule, weaker than a Section's and stronger than a row's hairline (a day of a Plan). Closed unless it holds what the User is at, such as a refused form. It holds `Rows`, never a deeper heading. |
 | `RowsHead(label)` | A small soft caption over a `Rows`, on a 1px ink line (a day's Slots, then its Prep Sessions). |
 | `Rows()` | A list of `Row`s, `EditRow`s or `FoldRow`s. |
-| `LineRows(class)` | A board's lines, laid out by `class` (the Kitchen's `stock-lines`, the Library's `recipe-lines`, the Grocery List's `grocery-lines`): a list of `LineRow`s. |
-| `LineRow()` | One line of a `LineRows`, the children laying out the whole line: a `row-link`, such as a `SheetRowLink`, or a Grocery List's `grocery-line`, a checkbox's label or plain text. |
+| `LineRows()` | A board's lines: a list of `LineRow`s. |
+| `LineRow()` | One line of a `LineRows`, its one child laying out the whole line: a `row-link`, such as a `SheetRowLink`, a checkbox's label or plain text. Class the child `line`, the shared board line, and lay it out with spans of class `line-key` (an empty key, where a line without a `SlotBar` stands among lines with one), `line-name` at 600, `line-quantity` at 700 in tabular numerals, end-aligned, or in its place `line-where` (where an Ingredient is usually kept, in soft ink), and `line-details` in soft ink, under the name on a phone and after the quantity from 600px. A link's or a label's name is underlined on hover. A class of the feature's beside `line` (`stock-line`, `ingredient-line`, `grocery-line`) sets only its `grid-template-columns`, `--line-name: 2` when a key or a checkbox leads the line, and what is its own. The Library's `recipe-line` lays out its own parts instead. |
 | `Row()` | A read-only line. Lay it out with spans of class `row-title` (the name, or a link), `row-figure` (a quantity), `row-meta` (a second line of details) and a `row-action` form. With an action, from 600px the title, the figure right after it and the action at the end share the first line, and the details are the line under them. A kind of line (a soft miss) leads with its `Icon`, and its `row-meta` lines up under the title. |
 | `RowTitle(name, tagged, tag, changed)` | A `Row`'s `row-title`: the name, and when `tagged`, `tag` after it as a plain `Stamp` (a `New` Ingredient, a "new Recipe"), then `Changed` when a Plan Proposal `changed` it. |
 | `SlotRow(kind, slotTime, portionName, changed, size, figures, sources...)` | A Slot and the Portion filling it, as a `Row`: the Portion as its `RowTitle`, marked when `changed`; its `size` and `figures` (calories and protein through `Amount`) as the `row-figure`; the Slot's kind, its time, `slotTime`, where shown (Today), and `sources`, words for where the Portion comes from ("cooked", "from Thu, in the fridge", "already in the kitchen", "new Recipe", "start at 12:35 pm"), as its `row-meta`. Leave out what isn't shown with `""` or a nil `figures`. `SlotLine` is the same line, the summary of a `FoldRow` that opens to the Slot's Prep Session. |
@@ -326,7 +326,7 @@ elements themselves.
 | `SideSheetLink(id, href, src)` | Opens the sheet `id`, loading its `SheetBody` from `src`, a fragment, and focuses its field marked `autofocus`, or else its first. Without htmx it is a plain link to `href`, a page of the same content. Placed inside another sheet, it opens over that sheet, which stays open beneath it. |
 | `SideSheetLinkWith(id, href, src, attrs)` | A `SideSheetLink` with more attributes, such as an `hx-include` adding to `src` what the page around it says at that moment. |
 | `SheetButtonLink(id, href, src)` | A `SideSheetLink` drawn as a `Button`: a sheet's one step forward that opens another sheet, as a Stock Item's Count from its sheet. |
-| `SheetRowLink(class, id, href, src)` | A `SideSheetLink` that is a whole row's line, laid out by `class`: a row that opens the sheet of what it lists (the Kitchen's `stock-line`). A link to a sheet already open beneath the one it is in closes its own, going back to that sheet. |
+| `SheetRowLink(class, id, href, src)` | A `SideSheetLink` that is a whole row's line, laid out by `class`: a row that opens the sheet of what it lists (the Kitchen's `line stock-line`). A link to a sheet already open beneath the one it is in closes its own, going back to that sheet. |
 | `LanguageSwitch(u)` | The pages before a User has chosen their Language (sign-in, the Language choice): a link to each Language, named in itself, staying at `u`. The choice is remembered in this browser. |
 | `Markdown(text)` | Text an agent wrote in Markdown, such as a Run's notes. Raw HTML in it is left out. |
 | `Verbatim(text)` | Text shown exactly as it was, its lines kept, on the surface: what the User pasted (on a Run and its Recipe Draft), what a Run's model sent a tool and what the tool said. |
@@ -390,15 +390,14 @@ Drafts, then Approve, a white block on the ink, and Reject with a note.
 
 The Grocery List adds its own. Its header is the Cycle's: the Delivery's Stamp
 and line, Back to the Cycle on the same line. `grocery` holds its Sections,
-fourteen cells wide from 900px. Its `grocery-lines` are board lines in fixed
-columns, each a `grocery-line`: the name at 600, then the quantity at 700 in
-tabular numerals, end-aligned and as wide as it is, both the checkbox and it on the
-first line of a name that wraps. While the Delivery is tentative a
+fourteen cells wide from 900px. Its board lines are `line`s, each a
+`grocery-line`: the name, then the quantity, as wide as it is, both the checkbox and
+it on the first line of a name that wraps. While the Delivery is tentative a
 `grocery-line-tick` leads with a checkbox kept only in the page, the
 whole line its label, and a ticked line reads as done, soft ink at 400 with its
 name struck through. Once it is ordered the checkboxes and the hint go; once it
-arrives the Section is "In the Delivery". A Staple's line has where it is usually kept, in soft
-ink, in the quantity's place.
+arrives the Section is "In the Delivery". A Staple's line has where it is usually kept as
+its `line-where`.
 
 The Profile adds its own. Each kind of Slot's time field is a `field-label-keyed`, its
 label led by its `SlotKey` 1rem tall, two by two on a phone. From 1200px `page-contents` is the `SideColumn`
@@ -416,25 +415,26 @@ whole on a click.
 
 The Kitchen adds its own. `kitchen-search` holds the search over what the kitchen
 holds, twelve cells wide from 900px, filtering the list as the User types and keeping
-its words when the list is listed again after a write. `stock-lines` are a Storage
-Location's board lines, each a `stock-line` that opens the sheet of what it lists: a key
-(a Portion Lot's next Slot as a `SlotBar`, an empty one when it fills none, nothing for a
-Stock Item), the name at 600, how much at 700 in tabular numerals, then when it was
-counted or the next Slot it fills in soft ink, under the name on a phone. A Stock Item's
+its words when the list is listed again after a write. A Storage
+Location's board lines are `line`s, each a `stock-line` that opens the sheet of what it
+lists: a key (a Portion Lot's next Slot as a `SlotBar`, an empty one when it fills none,
+nothing for a Stock Item), the name, how much, then when it was counted or the next Slot
+it fills as its `line-details`. What the Count sheet's search finds are `stock-line`s
+too, each with a `line-where`. A Stock Item's
 or a Portion Lot's sheet opens on `item-held`, how much it holds at the phone's title
 size, then `item-facts` (a Lot's values per Portion), Count as its one ink button
 and Move, then its Movements under a `RowsHead`, a Stock Item's by Storage
 Location, chosen with `SegmentedLinks` under it; it is listed again after each write while open.
 
-The Recipes and Ingredients add their own. `recipe-lines` are the Library's board
-lines under `recipe-lines-head`, each a `recipe-line`: its Slot kinds as `SlotKey`s in
+The Recipes and Ingredients add their own. The Library's board lines
+stand under `recipe-lines-head`, each a `recipe-line`: its Slot kinds as `SlotKey`s in
 `slot-lanes`, a lane per kind so an empty one is a gap, the name, total minutes, then
 kcal per Portion. A Recipe's page opens on `recipe-facts`, ruled as `run-facts` is, then
 `nutrition-figures`, the values per Portion as equal columns of figures, then
 `recipe-method`, its Ingredients beside its `step-lines` from 1200px, the page widened.
 The Recipe form's `ingredient-heads` name its Ingredient rows' columns from 600px, and
 `quantity-input` puts the unit after a quantity's input. The Ingredients sheet lists
-each as an `ingredient-line`, a `stock-line` whose `SheetRowLink` opens a
+each as an `ingredient-line`, a `line` whose `SheetRowLink` opens a
 `TitledSideSheet` over the list holding its edit form; saving closes it and lists the
 Ingredients again.
 

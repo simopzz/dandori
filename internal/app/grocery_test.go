@@ -166,12 +166,12 @@ func TestBrowserTicksOffTheGroceryList(t *testing.T) {
 	if err := expect.Locator(yogurt).ToBeChecked(); err != nil {
 		t.Errorf("yogurt isn't ticked by its line: %v", err)
 	}
-	struck, err := b.Evaluate(`() => [...document.querySelectorAll(".grocery-line-tick .stock-line-name")]
+	struck, err := b.Evaluate(`() => [...document.querySelectorAll(".grocery-line-tick .line-name")]
 		.map(n => getComputedStyle(n).textDecorationLine)`)
 	if err != nil || fmt.Sprint(struck) != "[line-through line-through]" {
 		t.Errorf("the ticked lines' names are %v, want struck through (%v)", struck, err)
 	}
-	ends, err := b.Evaluate(`() => new Set([...document.querySelectorAll(".grocery-line .stock-line-quantity")]
+	ends, err := b.Evaluate(`() => new Set([...document.querySelectorAll(".grocery-line .line-quantity")]
 		.map(q => Math.round(q.getBoundingClientRect().right))).size`)
 	if err != nil || ends != 1 {
 		t.Errorf("the quantities end in %v columns, want 1 (%v)", ends, err)
