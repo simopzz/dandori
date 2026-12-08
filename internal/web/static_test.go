@@ -13,6 +13,8 @@ func TestCutCSSComments(t *testing.T) {
 		{"a string with an escaped quote", `"a\"/* b */"/* c */`, `"a\"/* b */"`},
 		{"the other quote in a string", `"'"/* a */"'"`, `"'""'"`},
 		{"an unquoted url", `url(//a/*/b.png)/* c */ url( a/*b*/ )`, `url(//a/*/b.png) url( a/*b*/ )`},
+		{"an unquoted url opening with an escape", `url(\)/*a*/)/* b */`, `url(\)/*a*/)`},
+		{"an escaped quote outside a string", `.a\"b/* c */ "d"`, `.a\"b "d"`},
 		{"a quoted url with a parenthesis", `url("a)/*b*/")/* c */`, `url("a)/*b*/")`},
 	} {
 		t.Run(c.name, func(t *testing.T) {

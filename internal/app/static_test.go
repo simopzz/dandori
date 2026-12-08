@@ -34,7 +34,7 @@ func TestStaticFilesAreDownloadedOnceWhileUnchanged(t *testing.T) {
 			return nil
 		}
 		if other, ok := fileOf[etag]; ok {
-			t.Errorf("%s and %s have different content and the same ETag %s", path, other, etag)
+			t.Errorf("%s and %s have the same ETag %s: two copies of one file, or an ETag that ignores the content", path, other, etag)
 		}
 		fileOf[etag] = path
 		if cc := first.Header.Get("Cache-Control"); cc != "no-cache" {

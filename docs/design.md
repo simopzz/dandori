@@ -13,10 +13,10 @@ Every page is built from the templ components in `internal/web`
 then a section per feature. There is no CSS build step: the templ components
 already do the reuse, the tokens and guardrails keep the styles consistent, and
 there is nothing to install or run. The app cuts the stylesheet's comments as it
-serves it, so they cost the browser nothing. A class goes with the last markup that names
-it: `internal/web/classes_test.go` fails CI on one in `app.css` that no template
-or Go code gives an element. A component's template counts even when nothing
-calls the component, so delete an unused component with its rules.
+serves it, so they cost the browser nothing. A class goes with the last markup
+that names it: `internal/web/classes_test.go` fails CI on one in `app.css` that no
+template or Go code gives an element. A component's template counts even when
+nothing calls the component, so delete an unused component with its rules.
 
 ## Tokens
 

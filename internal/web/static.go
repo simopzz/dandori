@@ -55,12 +55,14 @@ func serveStatic(files map[string]staticFile) http.HandlerFunc {
 	}
 }
 
-// cssCommentOrLiteral matches a comment, or a string or unquoted url(), in which /* is
-// not a comment. A quoted url() is matched by its string.
+// cssCommentOrLiteral matches a comment, or what can hold a /* or a quote that opens
+// nothing: an escape, a string or an unquoted url(). A quoted url() is matched by
+// its string.
 var cssCommentOrLiteral = regexp.MustCompile(`(?is)/\*.*?\*/` +
+	`|\\.` +
 	`|"(?:\\.|[^"\\])*"` +
 	`|'(?:\\.|[^'\\])*'` +
-	`|url\(\s*[^\s"')](?:\\.|[^)\\])*\)`)
+	`|url\(\s*(?:\\.|[^\s"')\\])(?:\\.|[^)\\])*\)`)
 
 // cutCSSComments is `css` with its comments cut and the rest as it was. A comment that
 // alone separates two words would join them: write a space beside it.
