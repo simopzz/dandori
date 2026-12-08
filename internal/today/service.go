@@ -85,9 +85,9 @@ type AssumedMovements struct {
 }
 
 // recordVisitAndAssumedMovements records the signed-in User's visit to Today at `now`,
-// and is what Dandori assumed since the visit before, or `asked` if that is earlier and
-// not zero, and at least since the start of `now`'s day.
-func (s *Service) recordVisitAndAssumedMovements(ctx context.Context, asked, now time.Time) (a AssumedMovements, err error) {
+// and is what Dandori assumed since the visit before, or `assumedSince` if that is
+// earlier and not zero, and at least since the start of `now`'s day.
+func (s *Service) recordVisitAndAssumedMovements(ctx context.Context, assumedSince, now time.Time) (a AssumedMovements, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
 		previousVisit, ok, err := recordVisit(ctx, tx, now)
 		if err != nil {
@@ -98,8 +98,8 @@ func (s *Service) recordVisitAndAssumedMovements(ctx context.Context, asked, now
 		if ok && previousVisit.Before(since) {
 			since, a.Since = previousVisit, previousVisit
 		}
-		if !asked.IsZero() && asked.Before(since) {
-			since, a.Since = asked, asked
+		if !assumedSince.IsZero() && assumedSince.Before(since) {
+			since, a.Since = assumedSince, assumedSince
 		}
 		movements, err := ledger.LoadAssumedMovements(ctx, tx, since, now)
 		if err != nil {

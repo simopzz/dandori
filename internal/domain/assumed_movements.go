@@ -26,11 +26,11 @@ type AssumedMovementsAtSlot struct {
 
 // AssumedMovementsByDay is the assumed Movements of `ms`, in the order they happened,
 // grouped by day, oldest first, each Slot's with the one of `deviations` on it. A
-// Movement with no Slot, a Delivery's or one reported, isn't listed.
+// Movement with no Slot, as a Delivery's, or one reported, isn't listed.
 func AssumedMovementsByDay(ms []Movement, deviations []Deviation) []AssumedMovementsDay {
 	var rows []AssumedMovementsAtSlot
 	for _, m := range ms {
-		if m.Slot.On.IsZero() {
+		if m.Slot.On.IsZero() || !m.Assumed() {
 			continue
 		}
 		key := AssumedMovementsAtSlot{Slot: m.Slot, AreThaws: m.Cause == Thawed}

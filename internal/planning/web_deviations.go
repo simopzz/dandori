@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"slices"
+	"strconv"
 	"time"
 
 	"github.com/simopzz/dandori/internal/domain"
@@ -33,6 +34,15 @@ func originOf(r *http.Request) DeviationOrigin {
 		return FromPlan
 	}
 	return FromToday(AssumedSinceOf(r))
+}
+
+// AssumedSinceOf is the moment TodayURL gave the URL of `r`, zero for none.
+func AssumedSinceOf(r *http.Request) time.Time {
+	seconds, err := strconv.ParseInt(r.URL.Query().Get(assumedSinceParam), 10, 64)
+	if err != nil {
+		return time.Time{}
+	}
+	return time.Unix(seconds, 0)
 }
 
 // deviationFormOf is the sheet of `slot`, opened from `from`: its Meal Out form holds the

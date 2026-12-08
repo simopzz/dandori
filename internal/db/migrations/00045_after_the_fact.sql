@@ -1,6 +1,6 @@
 -- +goose Up
--- A Movement says whether Dandori assumed it or the User reported it: its cause alone no
--- longer does, once a Deviation reports one eaten.
+-- A Movement says whether Dandori assumed it or the User reported it. Its cause still
+-- decides, until a swapped Slot reports one eaten (#485).
 ALTER TABLE movement ADD COLUMN assumed boolean;
 UPDATE movement SET assumed = cause_kind IN ('delivered', 'used_up', 'prepared', 'eaten', 'thawed');
 ALTER TABLE movement ALTER COLUMN assumed SET NOT NULL;

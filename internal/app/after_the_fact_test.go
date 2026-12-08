@@ -99,45 +99,63 @@ func nextYogurt(t *testing.T, req agent.Request) map[string]any {
 // The Cycle of Friday's dinner closed at Saturday noon, as the next one's Delivery came.
 // A Meal Out logged on that dinner after corrects the kitchen, and the new Cycle's Plan,
 // which didn't count on the Rice bowl, awaits nothing. Once that Plan puts the bowl in a
-// Slot, removing the Meal Out takes it away, and only then the Plan awaits a
-// Plan Proposal.
+// Slot, removing the Meal Out takes it away, and only then the Plan awaits a Plan
+// Proposal. Bowls counted since stay as counted, and the Plan awaits nothing.
 func TestADeviationOnAClosedCyclesSlot(t *testing.T) {
-	s := plannerWithKitchen(t, "ada@example.com")
-	s.Counts("yogurt", "", "5000", "")
-	approvesWeekend(t, s)
-	s.At("Fri 21:30")
-	s.OpensCycle(closesWeekend)
+	for _, tt := range []struct {
+		name    string
+		counted bool
+		bowls   string
+	}{
+		{"not counted since", false, "Fridge Rice bowl × 1"},
+		{"counted since", true, "Fridge Rice bowl × 2"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			s := plannerWithKitchen(t, "ada@example.com")
+			s.Counts("yogurt", "", "5000", "")
+			approvesWeekend(t, s)
+			s.At("Fri 21:30")
+			s.OpensCycle(closesWeekend)
 
-	s.At("Sat 14:00")
-	approvesPlanProposal(t, s, nextYogurt, func() { s.Open("/plan"); s.Follows("Plan the Cycle"); s.PlansCycle() })
+			s.At("Sat 14:00")
+			approvesPlanProposal(t, s, nextYogurt, func() { s.Open("/plan"); s.Follows("Plan the Cycle"); s.PlansCycle() })
 
-	s.Open(fridaysDinner)
-	s.Submits("log-meal-out")
-	s.SeesNotice("Meal Out logged for dinner on Fri, Nov 6.")
-	s.DoesNotSee("awaits a Plan Proposal")
-	s.Open("/kitchen")
-	s.Sees("Fridge Rice bowl × 2")
+			s.Open(fridaysDinner)
+			s.Submits("log-meal-out")
+			s.SeesNotice("Meal Out logged for dinner on Fri, Nov 6.")
+			s.DoesNotSee("awaits a Plan Proposal")
+			s.Open("/kitchen")
+			s.Sees("Fridge Rice bowl × 2")
 
-	scriptsPlanProposal(t, s, func(t *testing.T, req agent.Request) map[string]any {
-		bowls := idsIn(t, req, `Portion (\d+): Rice bowl, fridge`)
-		return map[string]any{
-			"prep_sessions": yogurtSetOut(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-07", "2026-11-08"}, "2026-11-07 breakfast", "2026-11-07 lunch", "2026-11-08 lunch", "2026-11-08 dinner"),
-			"kept":          []map[string]any{{"portion_id": bowls[0], "on": "2026-11-08", "kind": "lunch"}, {"portion_id": bowls[1], "on": "2026-11-08", "kind": "dinner"}},
-		}
-	}, "The bowls on Sunday.")
-	s.Open("/plan")
-	s.SubmitsWith("ask-for-changes", map[string]string{"note": "Use the Rice bowls."})
-	s.Settle()
-	s.Open("/plan")
-	s.Submits("approve")
-	s.SeesNotice("Plan approved.")
+			scriptsPlanProposal(t, s, func(t *testing.T, req agent.Request) map[string]any {
+				bowls := idsIn(t, req, `Portion (\d+): Rice bowl, fridge`)
+				return map[string]any{
+					"prep_sessions": yogurtSetOut(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-07", "2026-11-08"}, "2026-11-07 breakfast", "2026-11-07 lunch", "2026-11-08 lunch", "2026-11-08 dinner"),
+					"kept":          []map[string]any{{"portion_id": bowls[0], "on": "2026-11-08", "kind": "lunch"}, {"portion_id": bowls[1], "on": "2026-11-08", "kind": "dinner"}},
+				}
+			}, "The bowls on Sunday.")
+			s.Open("/plan")
+			s.SubmitsWith("ask-for-changes", map[string]string{"note": "Use the Rice bowls."})
+			s.Settle()
+			s.Open("/plan")
+			s.Submits("approve")
+			s.SeesNotice("Plan approved.")
 
-	s.Open(fridaysDinner)
-	s.Submits("remove-deviation")
-	s.Open("/plan")
-	s.Sees("1 reported change awaits a Plan Proposal.")
-	s.Open("/kitchen")
-	s.Sees("Fridge Rice bowl × 1")
+			if tt.counted {
+				s.CountsPortions("Count Rice bowl in the fridge", "2", "")
+			}
+			s.Open(fridaysDinner)
+			s.Submits("remove-deviation")
+			s.Open("/plan")
+			if tt.counted {
+				s.DoesNotSee("awaits a Plan Proposal")
+			} else {
+				s.Sees("1 reported change awaits a Plan Proposal.")
+			}
+			s.Open("/kitchen")
+			s.Sees(tt.bowls)
+		})
+	}
 }
 
 // On a closed Cycle's Slot, what is pending is replaced only when the correction changes

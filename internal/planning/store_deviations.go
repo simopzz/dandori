@@ -61,9 +61,9 @@ func removeDeviation(ctx context.Context, q db.Querier, s domain.Slot, now time.
 	return err
 }
 
-// markRemovalAwaits records that the removal of the signed-in User's Deviation
-// `deviationID` awaits a Plan Proposal of the Cycle `cycleID`.
-func markRemovalAwaits(ctx context.Context, q db.Querier, deviationID, cycleID int64) error {
+// markAwaits records that the signed-in User's Deviation `deviationID`, or its removal
+// once removed, awaits a Plan Proposal of the Cycle `cycleID`.
+func markAwaits(ctx context.Context, q db.Querier, deviationID, cycleID int64) error {
 	_, err := q.Exec(ctx, `UPDATE deviation SET awaits_cycle_id = $2 WHERE id = $1`, deviationID, cycleID)
 	return err
 }

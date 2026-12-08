@@ -1,6 +1,7 @@
 package planning
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"maps"
@@ -205,30 +206,23 @@ func (s *Service) saveDeviationChange(ctx context.Context, tx pgx.Tx, slot domai
 	if cycleID == 0 && se.Passed && current != nil {
 		cycleID = current.ID
 	}
-	var awaitsCycleID int64
-	if logged != nil && se.Deviation != nil {
-		awaitsCycleID = se.Deviation.AwaitsCycleID
-	} else if t.reliesOn(slot, logged == nil, cycleID, now) {
-		awaitsCycleID = cycleID
-	}
 	if err := removeDeviation(ctx, tx, slot, now); err != nil {
 		return ended, stop, err
 	}
 	why := deviationCause{Slot: slot, Removed: logged == nil}
 	if logged != nil {
-		why.Kind, logged.AwaitsCycleID = logged.Kind, awaitsCycleID
+		why.Kind = logged.Kind
 		// Even just after its time, a Slot the kitchen hasn't been brought up to
 		// is ahead.
 		logged.LoggedAhead = !se.Passed || len(t.cycles) > 0 && slot.At(t.kitchen.Times).After(t.kitchen.BroughtUpTo)
 		if se.Deviation != nil {
-			logged.LoggedAhead = se.Deviation.LoggedAhead
+			logged.LoggedAhead, logged.AwaitsCycleID = se.Deviation.LoggedAhead, se.Deviation.AwaitsCycleID
 		}
-		logged.ID, err = saveDeviation(ctx, tx, *logged, now)
-	} else if why.Kind = se.Deviation.Kind; awaitsCycleID != 0 {
-		err = markRemovalAwaits(ctx, tx, se.Deviation.ID, awaitsCycleID)
-	}
-	if err != nil {
-		return ended, stop, err
+		if logged.ID, err = saveDeviation(ctx, tx, *logged, now); err != nil {
+			return ended, stop, err
+		}
+	} else {
+		why.Kind = se.Deviation.Kind
 	}
 	after := t.kitchen
 	if se.Passed {
@@ -239,7 +233,22 @@ func (s *Service) saveDeviationChange(ctx context.Context, tx pgx.Tx, slot domai
 	if after.Deviations, err = LoadDeviations(ctx, tx, now.Location()); err != nil {
 		return ended, stop, err
 	}
-	if se.OpenCycleID == 0 && maps.Equal(t.kitchen.Ledger.PortionLocationsAt(now), after.Ledger.PortionLocationsAt(now)) {
+	before, held := t.kitchen.Ledger.PortionLocationsAt(now), after.Ledger.PortionLocationsAt(now)
+	if logged == nil || se.Deviation == nil {
+		change := domain.DeviationChange{Slot: slot, Removed: logged == nil}
+		if se.Passed {
+			change.PortionIDs = changedPortionIDs(before, held)
+		} else {
+			change.PortionIDs = t.fillingPortionIDs(slot, cycleID)
+		}
+		if t.reliesOn(change, cycleID, now) {
+			changed := cmp.Or(logged, se.Deviation)
+			if err := markAwaits(ctx, tx, changed.ID, cycleID); err != nil {
+				return ended, stop, err
+			}
+		}
+	}
+	if se.OpenCycleID == 0 && maps.Equal(before, held) {
 		return ended, stop, nil
 	}
 
@@ -291,7 +300,7 @@ func correctLedger(ctx context.Context, tx pgx.Tx, slot domain.Slot, standing, l
 	}
 	if logged != nil {
 		err := write(func(l domain.KitchenLedger, portions []domain.Portion) []domain.Movement {
-			return l.NotEaten(portions, slot, logged.ID)
+			return l.PutBackEaten(portions, slot, logged.ID)
 		})
 		if err != nil {
 			return domain.KitchenLedger{}, err
@@ -301,19 +310,47 @@ func correctLedger(ctx context.Context, tx pgx.Tx, slot domain.Slot, standing, l
 	return domain.NewLedger(movements), err
 }
 
-// reliesOn reports whether the Plan of the open Cycle `cycleID` on `t`, if it has one,
-// relies at `now` on a Deviation logged on `slot`, its own or a past one of no open
-// Cycle, or on the one there `removed`.
-func (t timeline) reliesOn(slot domain.Slot, removed bool, cycleID int64, now time.Time) bool {
+// changedPortionIDs are the ids of the Portions held in `before` or `after` alone, or not
+// in the same Storage Location.
+func changedPortionIDs(before, after map[int64]domain.StorageLocation) []int64 {
+	var ids []int64
+	for id, location := range before {
+		if after[id] != location {
+			ids = append(ids, id)
+		}
+	}
+	for id := range after {
+		if _, ok := before[id]; !ok {
+			ids = append(ids, id)
+		}
+	}
+	return ids
+}
+
+// planOf is the Plan of the open Cycle `cycleID` on `t`, `ok` false when it has none.
+func (t timeline) planOf(cycleID int64) (p domain.Plan, ok bool) {
 	i := slices.IndexFunc(t.kitchen.Cycles, func(c domain.PlannedCycle) bool { return c.Cycle.ID == cycleID })
 	if i < 0 || !t.kitchen.Cycles[i].HasPlan {
-		return false
+		return p, false
 	}
-	plan, change := t.kitchen.Cycles[i].Plan, domain.DeviationChange{Slot: slot, Removed: removed, PortionIDs: t.kitchen.Ledger.EatenAt(slot)}
+	return t.kitchen.Cycles[i].Plan, true
+}
+
+// fillingPortionIDs is the id of the Portion the Plan of the open Cycle `cycleID` on `t`
+// puts in `slot`, none when it puts none there or it isn't prepared yet.
+func (t timeline) fillingPortionIDs(slot domain.Slot, cycleID int64) []int64 {
+	plan, _ := t.planOf(cycleID)
 	if id, ok := plan.FillingPortionID(slot, t.kitchen.PortionIDByPlannedID); ok {
-		change.PortionIDs = append(change.PortionIDs, id)
+		return []int64{id}
 	}
-	return plan.ReliesOn(change, t.kitchen.PortionIDByPlannedID, t.kitchen.Times, now)
+	return nil
+}
+
+// reliesOn reports whether the Plan of the open Cycle `cycleID` on `t`, if it has one,
+// relies on `change` at `now`.
+func (t timeline) reliesOn(change domain.DeviationChange, cycleID int64, now time.Time) bool {
+	plan, ok := t.planOf(cycleID)
+	return ok && plan.ReliesOn(change, t.kitchen.PortionIDByPlannedID, t.kitchen.Times, now)
 }
 
 // endPlanning cancels the planning Run going for the Cycle `cycleID` and replaces its

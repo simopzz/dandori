@@ -4,6 +4,7 @@ import (
 	"reflect"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/simopzz/dandori/internal/domain"
 )
@@ -245,7 +246,7 @@ func TestADeviationAfterTheFactPutsThePortionBack(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			l := slices.Concat(past, tt.before)
-			logged := domain.NewLedger(l).NotEaten(portions, dinner, 5)
+			logged := domain.NewLedger(l).PutBackEaten(portions, dinner, 5)
 			if want := []domain.Movement{tt.logs}; !reflect.DeepEqual(logged, want) {
 				t.Fatalf("logging writes %+v, want %+v", logged, want)
 			}
@@ -253,10 +254,10 @@ func TestADeviationAfterTheFactPutsThePortionBack(t *testing.T) {
 			if got := domain.NewLedger(l).PortionLocationsAt(at(8, "09:00")); !reflect.DeepEqual(got, tt.held) {
 				t.Errorf("once logged the kitchen holds %v, want %v", got, tt.held)
 			}
-			if eaten := domain.NewLedger(l).EatenPortionIDs(); eaten[1] {
+			if eaten := domain.NewLedger(l).EatenPortionIDs(dinner); eaten[1] {
 				t.Error("once logged the Portion is still eaten")
 			}
-			if again := domain.NewLedger(l).NotEaten(portions, dinner, 6); len(again) != 0 {
+			if again := domain.NewLedger(l).PutBackEaten(portions, dinner, 6); len(again) != 0 {
 				t.Errorf("logged again, another is put back: %+v", again)
 			}
 			l = append(l, tt.after...)
@@ -268,12 +269,12 @@ func TestADeviationAfterTheFactPutsThePortionBack(t *testing.T) {
 			if got := domain.NewLedger(l).PortionLocationsAt(at(8, "09:00")); !reflect.DeepEqual(got, tt.heldOnceRemoved) {
 				t.Errorf("once removed the kitchen holds %v, want %v", got, tt.heldOnceRemoved)
 			}
-			if eaten := domain.NewLedger(l).EatenPortionIDs(); !eaten[1] {
+			if eaten := domain.NewLedger(l).EatenPortionIDs(dinner); !eaten[1] {
 				t.Error("once removed the Portion isn't eaten")
 			}
 		})
 	}
-	if got := domain.NewLedger(past).NotEaten(portions, slot(6, domain.Lunch), 5); len(got) != 0 {
+	if got := domain.NewLedger(past).PutBackEaten(portions, slot(6, domain.Lunch), 5); len(got) != 0 {
 		t.Errorf("on a Slot nothing was eaten at, it writes %+v", got)
 	}
 }
@@ -284,11 +285,68 @@ func TestADeviationAfterTheFactPutsThePortionBack(t *testing.T) {
 func TestADeviationAfterTheFactLeavesThePrepSession(t *testing.T) {
 	lunch, dinner := slot(6, domain.Lunch), slot(6, domain.Dinner)
 	plan := domain.Plan{PrepSessions: []domain.PrepSession{session(1, lunch, plainRice, 100, planned(11, domain.Fridge, in(lunch)), planned(12, domain.Fridge, in(dinner)))}}
-	want := []domain.Plan{{PrepSessions: []domain.PrepSession{session(1, lunch, plainRice, 100, freed(11), planned(12, domain.Fridge, in(dinner)))}}}
+	want := []domain.Plan{{PrepSessions: []domain.PrepSession{session(1, lunch, plainRice, 100,
+		domain.PlannedPortion{ID: 11, Location: domain.Fridge, Freed: true, PreparedAs: 1}, domain.PlannedPortion{ID: 12, Location: domain.Fridge, Slot: in(dinner), PreparedAs: 2})}}}
 	if got := domain.WithDeviations(skips(lunch), map[int64]int64{11: 1, 12: 2}, plan); !reflect.DeepEqual(got, want) {
 		t.Errorf("prepared, WithDeviations() = %+v, want %+v", got, want)
 	}
 	if got := domain.WithDeviations(skips(lunch), nil, plan); len(got[0].PrepSessions) != 0 {
 		t.Errorf("never prepared, WithDeviations() = %+v, want no Prep Session", got)
+	}
+}
+
+// The bowl Friday's dinner didn't eat after all was eaten at Sunday's lunch, and then not
+// there either. With Friday's Deviation removed it was eaten on Friday, so Sunday's,
+// which found nothing to eat, puts nothing back.
+func TestAPortionEatenEarlierIsntPutBackLater(t *testing.T) {
+	friday, sunday := slot(6, domain.Dinner), slot(8, domain.Lunch)
+	bowl := func(when time.Time, cause domain.Cause, change float64, deviationID int64, s domain.Slot) domain.Movement {
+		return domain.Movement{At: when, StockKey: domain.StockKey{Location: domain.Fridge}, PortionIDs: []int64{1}, Change: grams(change), Cause: cause, DeviationID: deviationID, Slot: s}
+	}
+	l := domain.NewLedger([]domain.Movement{
+		bowl(at(6, "10:00"), domain.Added, 1, 0, domain.Slot{}),
+		ate(at(6, "20:00"), domain.Fridge, 1, friday),
+		bowl(at(6, "20:00"), domain.NotEaten, 1, 5, friday),
+		bowl(at(6, "20:00"), domain.Undone, -1, 5, friday),
+		ate(at(8, "13:00"), domain.Fridge, 1, sunday),
+		bowl(at(8, "13:00"), domain.NotEaten, 1, 6, sunday),
+	})
+	if held := l.PortionLocationsAt(at(9, "09:00")); len(held) != 0 {
+		t.Errorf("the kitchen holds %v, want nothing", held)
+	}
+	if !l.EatenPortionIDs(friday)[1] || l.EatenPortionIDs(sunday)[1] {
+		t.Error("the bowl isn't eaten on Friday alone")
+	}
+}
+
+// A replan is offered each Portion already prepared once, where the kitchen holds it, and
+// not at all once counted away: the one a Deviation freed by its own id, so its Slot
+// keeps it should the Deviation be removed, and the other by its PlannedID.
+func TestAReplanIsOfferedAPreparedPortionOnce(t *testing.T) {
+	lunch, dinner := slot(6, domain.Lunch), slot(7, domain.Dinner)
+	plan := domain.Plan{PrepSessions: []domain.PrepSession{session(1, lunch, plainRice, 100, planned(11, domain.Fridge, in(lunch)), planned(12, domain.Fridge, in(dinner)))}}
+	laidOver := domain.WithDeviations(skips(lunch), map[int64]int64{11: 1, 12: 2}, plan)[0]
+	for _, tt := range []struct {
+		name       string
+		held, want []int64
+	}{
+		{"both held", []int64{1, 2}, []int64{1, -12}},
+		{"the freed one counted away", []int64{2}, []int64{-12}},
+		{"both counted away", nil, nil},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			var lots []domain.PortionLot
+			if tt.held != nil {
+				lots = []domain.PortionLot{{Name: plainRice.Name, Location: domain.Freezer, IDs: tt.held}}
+			}
+			_, free := laidOver.KeptAndFreed(slot(7, domain.Breakfast), dinner, lots)
+			var got []int64
+			for _, lot := range free {
+				got = append(got, lot.IDs...)
+			}
+			if !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("the replan is offered %v, want %v", got, tt.want)
+			}
+		})
 	}
 }

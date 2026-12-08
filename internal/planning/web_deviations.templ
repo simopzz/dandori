@@ -3,7 +3,6 @@ package planning
 import (
 	"context"
 	"errors"
-	"net/http"
 	"net/url"
 	"strconv"
 	"time"
@@ -47,15 +46,6 @@ func TodayURL(assumedSince time.Time) string {
 		return "/"
 	}
 	return "/?" + url.Values{assumedSinceParam: {strconv.FormatInt(assumedSince.Unix(), 10)}}.Encode()
-}
-
-// AssumedSinceOf is the moment TodayURL gave the URL of `r`, zero for none.
-func AssumedSinceOf(r *http.Request) time.Time {
-	seconds, err := strconv.ParseInt(r.URL.Query().Get(assumedSinceParam), 10, 64)
-	if err != nil {
-		return time.Time{}
-	}
-	return time.Unix(seconds, 0)
 }
 
 // deviationForm is the sheet of a Slot as shown: how the Slot stands, the Meal Out form's

@@ -85,9 +85,9 @@ func DeviationAt(deviations []Deviation, s Slot) *Deviation {
 // all: a Slot with a Deviation is empty and the Prep Sessions at it are gone, so every
 // Slot their other Portions filled, in whichever of `plans`, holds nothing. One already
 // prepared, as `portionIDByPlannedID` gives its Portions, stays: the Deviation was logged
-// after it. A Portion of a Prep Session that stays, which a Slot with a Deviation held,
-// is Freed, and what a freezer split held for one gone is Unneeded. `plans` are left as
-// they were.
+// after it, and its Portions say which they were PreparedAs. A Portion of a Prep Session
+// that stays, which a Slot with a Deviation held, is Freed, and what a freezer split held
+// for one gone is Unneeded. `plans` are left as they were.
 func WithDeviations(deviations []Deviation, portionIDByPlannedID map[int64]int64, plans ...Plan) []Plan {
 	marked := func(s Slot) bool { return DeviationAt(deviations, s) != nil }
 	goes := func(ps PrepSession) bool {
@@ -115,6 +115,7 @@ func WithDeviations(deviations []Deviation, portionIDByPlannedID map[int64]int64
 			}
 			ps.Portions = slices.Clone(ps.Portions)
 			for j, pp := range ps.Portions {
+				ps.Portions[j].PreparedAs = portionIDByPlannedID[pp.ID]
 				if pp.Slot != nil && marked(*pp.Slot) {
 					ps.Portions[j].Slot, ps.Portions[j].Freed = nil, true
 				}
@@ -170,39 +171,15 @@ func (s Slot) TooOldForDeviation(now time.Time) bool {
 	return DateOf(s.On).Before(DateOf(now).AddDate(0, 0, -DeviationDays))
 }
 
-// EatenAt are the ids of the Portions `l` records eaten at the Slot `s`, whatever a
-// Deviation says since.
-func (l KitchenLedger) EatenAt(s Slot) []int64 {
-	var ids []int64
-	for _, m := range l.movements {
-		if m.Cause == PortionEaten && m.Assumed() && m.Slot.Equal(s) {
-			ids = append(ids, m.PortionIDs...)
-		}
-	}
-	return ids
-}
-
-// NotEaten is the Movements of the Deviation `deviationID`, logged after the fact on the
-// Slot `s`: each Portion assumed eaten there held again where it was eaten from, dated as
-// it was eaten. A Count of its Portion Lot since stands, so there the Movement changes
-// nothing. `portions` tells which are alike.
-func (l KitchenLedger) NotEaten(portions []Portion, s Slot, deviationID int64) []Movement {
-	corrected := func(eaten Movement) bool { // by a Deviation standing
-		n := 0
-		for _, m := range l.movements {
-			switch {
-			case !m.Slot.Equal(s) || !slices.Equal(m.PortionIDs, eaten.PortionIDs):
-			case m.Cause == NotEaten:
-				n++
-			case m.Cause == Undone:
-				n--
-			}
-		}
-		return n > 0
-	}
+// PutBackEaten is the Movements of the Deviation `deviationID`, logged after the fact on
+// the Slot `s`: each Portion assumed eaten there held again where it was eaten from,
+// dated as it was eaten. A Count of its Portion Lot since stands, so there the Movement
+// changes nothing. `portions` tells which are alike.
+func (l KitchenLedger) PutBackEaten(portions []Portion, s Slot, deviationID int64) []Movement {
+	eaten := l.EatenPortionIDs(s)
 	var written []Movement
 	for i, m := range l.movements {
-		if m.Cause != PortionEaten || !m.Assumed() || !m.Slot.Equal(s) || corrected(m) {
+		if m.Cause != PortionEaten || !m.Assumed() || !m.Slot.Equal(s) || !eaten[m.PortionIDs[0]] {
 			continue
 		}
 		back := Movement{At: m.At, StockKey: m.StockKey, PortionIDs: m.PortionIDs, Change: -m.Change, Cause: NotEaten, DeviationID: deviationID, Slot: s}
