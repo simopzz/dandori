@@ -85,6 +85,10 @@ touch target; `--measure` the content column; `--rail-width`,
 sheet; `--icon` (20px) and `--icon-small` (12px) an icon; `--slot-key` the width of
 a Slot key and its column.
 
+Breakpoints: a component leaves its phone layout at 640px, the shell at 900px, and
+a side column or a `PanelSheet` stands beside the page from 1200px. Write a new one
+`@media (width < 640px)` or `@media (width >= 640px)`, in px, with no fourth width.
+
 `themeColour` in `internal/web/web.go` and the manifest's colours repeat
 `--color-bg` because the browser can't read a custom property there;
 `colours_test.go` checks they stay in step.
@@ -270,8 +274,8 @@ elements themselves.
 | `RowsHead(label)` | A small soft caption over a `Rows`, on a 1px ink line (a day's Slots, then its Prep Sessions). |
 | `Rows()` | A list of `Row`s, `EditRow`s or `FoldRow`s. |
 | `LineRows()` | A board's lines: a list of `LineRow`s. |
-| `LineRow()` | One line of a `LineRows`, its one child laying out the whole line: a `row-link`, such as a `SheetRowLink`, a checkbox's label or plain text. Class the child `line`, the shared board line, and lay it out with spans of class `line-key` (an empty key, where a line without a `SlotBar` stands among lines with one), `line-name` at 600, `line-quantity` at 700 in tabular numerals, end-aligned, or in its place `line-where` (where an Ingredient is usually kept, in soft ink), and `line-details` in soft ink, under the name on a phone and after the quantity from 600px. A link's or a label's name is underlined on hover. A class of the feature's beside `line` (`stock-line`, `ingredient-line`, `grocery-line`) sets only its `grid-template-columns`, `--line-name: 2` when a key or a checkbox leads the line, and what is its own. The Library's `recipe-line` lays out its own parts instead. |
-| `Row()` | A read-only line. Lay it out with spans of class `row-title` (the name, or a link), `row-figure` (a quantity), `row-meta` (a second line of details) and a `row-action` form. With an action, from 600px the title, the figure right after it and the action at the end share the first line, and the details are the line under them. A kind of line (a soft miss) leads with its `Icon`, and its `row-meta` lines up under the title. |
+| `LineRow()` | One line of a `LineRows`, its one child laying out the whole line: a `row-link`, such as a `SheetRowLink`, a checkbox's label or plain text. Class the child `line`, the shared board line, and lay it out with spans of class `line-key` (an empty key, where a line without a `SlotBar` stands among lines with one), `line-name` at 600, `line-quantity` at 700 in tabular numerals, end-aligned, or in its place `line-where` (where an Ingredient is usually kept, in soft ink), and `line-details` in soft ink, under the name on a phone and after the quantity from 640px. A link's or a label's name is underlined on hover. A class of the feature's beside `line` (`stock-line`, `ingredient-line`, `grocery-line`) sets only its `grid-template-columns`, `--line-name: 2` when a key or a checkbox leads the line, and what is its own. The Library's `recipe-line` lays out its own parts instead. |
+| `Row()` | A read-only line. Lay it out with spans of class `row-title` (the name, or a link), `row-figure` (a quantity), `row-meta` (a second line of details) and a `row-action` form. With an action, from 640px the title, the figure right after it and the action at the end share the first line, and the details are the line under them. A kind of line (a soft miss) leads with its `Icon`, and its `row-meta` lines up under the title. |
 | `RowTitle(name, tagged, tag, changed)` | A `Row`'s `row-title`: the name, and when `tagged`, `tag` after it as a plain `Stamp` (a `New` Ingredient, a "new Recipe"), then `Changed` when a Plan Proposal `changed` it. |
 | `SlotRow(kind, slotTime, portionName, changed, size, figures, sources...)` | A Slot and the Portion filling it, as a `Row`: the Portion as its `RowTitle`, marked when `changed`; its `size` and `figures` (calories and protein through `Amount`) as the `row-figure`; the Slot's kind, its time, `slotTime`, where shown (Today), and `sources`, words for where the Portion comes from ("cooked", "from Thu, in the fridge", "already in the kitchen", "new Recipe", "start at 12:35 pm"), as its `row-meta`. Leave out what isn't shown with `""` or a nil `figures`. `SlotLine` is the same line, the summary of a `FoldRow` that opens to the Slot's Prep Session. |
 | `QuantityFigure(q, unit)` | A `Row`'s `row-figure` holding a quantity in its Ingredient's unit, after whatever title the row has (an Ingredient's name, a Stock Item's Movements link). |
@@ -353,7 +357,7 @@ what it is, as a `SearchField`'s does, a hidden label naming it for a screen
 reader at every width. The note shows only while its kind is ticked; hidden, it
 still posts; the Recipe form (`ingredient-grid`, `ingredient-heads`, `ingredient-row`, `quantity-input`, `ingredient-details`, `draft-steps`), and `cycle-switcher`, which keeps the current and upcoming
 Cycle links compact on a page and stacks them into full-width touch targets on
-a phone. Today adds four, its own: the `no-plan` heading, what is missing
+a phone; from 640px they wrap onto two lines only where a Stamp doesn't fit. Today adds four, its own: the `no-plan` heading, what is missing
 while the User has no Plan, large over its next step; the `hero`, the next time monumental in
 orange (`hero-time`, the one display use, an "@" before it at 0.7 of its size, so it doesn't
 read as the time now; the line shrinks to fit a column narrower than it, its "am" or "pm" small after it), with what it is and when in
@@ -434,7 +438,7 @@ stand under `recipe-lines-head`, each a `recipe-line`: its Slot kinds as `SlotKe
 kcal per Portion. A Recipe's page opens on `recipe-facts`, ruled as `run-facts` is, then
 `nutrition-figures`, the values per Portion as equal columns of figures, then
 `recipe-method`, its Ingredients beside its `step-lines` from 1200px, the page widened.
-The Recipe form's `ingredient-heads` name its Ingredient rows' columns from 600px, and
+The Recipe form's `ingredient-heads` name its Ingredient rows' columns from 640px, and
 `quantity-input` puts the unit after a quantity's input. The Ingredients sheet lists
 each as an `ingredient-line`, a `line` whose `SheetRowLink` opens a
 `TitledSideSheet` over the list holding its edit form; saving closes it and lists the

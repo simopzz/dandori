@@ -421,12 +421,8 @@
     ],
     "breakpoints": [
       {
-        "name": "row-action",
-        "value": "600px"
-      },
-      {
-        "name": "narrow",
-        "value": "40rem"
+        "name": "phone",
+        "value": "640px"
       },
       {
         "name": "desktop",
