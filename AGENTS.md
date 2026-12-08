@@ -36,7 +36,7 @@ Any UI work follows the design system in `docs/design.md`: build pages from the 
 
 ### Browser
 
-Diagnosing a page in a browser, whether a style that won't apply, a slow load or swap, an accessibility failure or a leak, goes through the `chrome-devtools` MCP server in `.mcp.json`. Clicking through and screenshots go through `playwright-brave`. See `docs/agents/browser-tools.md` before opening either.
+Diagnosing a page in a browser, whether a style that won't apply, a slow load or swap, an accessibility failure or a leak, goes through the `chrome-devtools` MCP server in `.mcp.json`. Clicking through a built page and PR screenshots go to the `browser-check` agent, with the brief its description asks for: start the dev server first, and fix what it reports. Design work, where you judge the look as you change it, drives `playwright-brave` from your own session. See `docs/agents/browser-tools.md` before opening either.
 
 ### Dev mode
 

@@ -37,6 +37,9 @@ const (
 	refusedGoing    httpx.Refusal = "a planning Run of the Cycle is going"
 	refusedOrdered  httpx.Refusal = "the Delivery is marked ordered"
 	refusedArrived  httpx.Refusal = "the Delivery has arrived"
+	refusedMealOut  httpx.Refusal = "Meal Out refused"
+	refusedPassed   httpx.Refusal = "the Slot's time has passed"
+	refusedOutside  httpx.Refusal = "the Slot is in no open Cycle"
 )
 
 // cycleFields are the fields of opening a Cycle, in the form's order.

@@ -66,11 +66,13 @@ type PrepSession struct {
 
 // PlannedPortion is a Portion a Prep Session yields: its id once its Plan Proposal is
 // stored, 0 in a draft, where it is kept, and the Slot it is eaten at, nil when it has
-// none and carries over.
+// none and carries over. Freed is whether it has none because an Exception emptied the
+// Slot it filled (WithExceptions).
 type PlannedPortion struct {
 	ID       int64
 	Location StorageLocation
 	Slot     *Slot
+	Freed    bool
 }
 
 // PlannedID is how the Portions without a Slot name the Planned Portion `id`, prepared

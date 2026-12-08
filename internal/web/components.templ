@@ -288,19 +288,12 @@ templ FoldRow(summary templ.Component) {
 	</li>
 }
 
-// SlotRow is a Slot of `kind` at `slotTime`, unless "", and the Portion filling it, named
-// `portionName`, marked Changed when `changed`: its `size` unless "", `figures`, its
-// nutrition, unless nil, and `sources`, words for where the Portion comes from ("cooked",
-// "already in the kitchen").
-templ SlotRow(kind domain.SlotKind, slotTime, portionName string, changed bool, size string, figures templ.Component, sources ...string) {
-	@Row() {
-		@SlotLine(kind, slotTime, portionName, changed, size, figures, sources...)
-	}
-}
-
-// SlotLine is what a SlotRow holds, laid out as a Row's: the summary of a FoldRow opening
-// to the Slot's Prep Session. It leads with the Slot's colour, its name said in words
-// under it, so the key is decorative here.
+// SlotLine is a Slot of `kind` at `slotTime`, unless "", and the Portion filling it,
+// named `portionName`, marked Changed when `changed`: its `size` unless "", `figures`,
+// its nutrition, unless nil, and `sources`, words for where the Portion comes from
+// ("cooked", "already in the kitchen"). It is laid out as a Row's line, or the summary of
+// a FoldRow opening to the Slot's Prep Session, and leads with the Slot's colour, its
+// name said in words under it, so the key is decorative here.
 templ SlotLine(kind domain.SlotKind, slotTime, portionName string, changed bool, size string, figures templ.Component, sources ...string) {
 	<span class={ "slot-key", "slot-" + string(kind) } aria-hidden="true"></span>
 	@RowTitle(portionName, false, "", changed)
@@ -1186,6 +1179,14 @@ templ SideSheetLinkWith(id string, href, src templ.SafeURL, attrs templ.Attribut
 // or the page it is in.
 templ SheetButtonLink(id string, href, src templ.SafeURL) {
 	@sheetLink("btn", id, href, src, nil) {
+		{ children... }
+	}
+}
+
+// SheetTextLink is a SideSheetLink drawn as a TextButton: a secondary action beside
+// a Button.
+templ SheetTextLink(id string, href, src templ.SafeURL) {
+	@sheetLink("btn-text", id, href, src, nil) {
 		{ children... }
 	}
 }

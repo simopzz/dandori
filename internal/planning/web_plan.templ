@@ -20,7 +20,7 @@ templ planPage(now time.Time, v cycleView) {
 	if v.Planning.FailedRun != nil && v.Planning.GoingRunID == 0 {
 		@failedAlert(v.Planning.FailedRun.ID, v.Failure)
 	}
-	@planBoard(c, gridOf(c, p, nil, now, v.Day), v.DayAsked) {
+	@planBoard(c, gridOf(c, p, nil, v.Planning.Slots, now, v.Day), v.DayAsked) {
 		@otherMisses(p)
 	}
 	if v.droppable() {

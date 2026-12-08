@@ -18,9 +18,9 @@ import (
 // together (each Cycle's as its approved Plan Proposals leave it, Until the next Cycle's
 // Delivery arrives; days between Cycles are in none), the Kitchen those Cycles' forecast
 // is carried forward from (its Ledger, the Portion each Planned Portion was prepared as,
-// the Portions and the Slot times) and the resolver of its Plans. Its readers keep what
-// falls in the time they look at. A User without a Cycle has no more than that: they may
-// have no Profile.
+// the Portions, the Slot times and the Exceptions standing) and the resolver of its
+// Plans. Its readers keep what falls in the time they look at. A User without a Cycle has
+// no more than that: they may have no Profile.
 type timeline struct {
 	cycles  []domain.Cycle
 	kitchen domain.KitchenNow
@@ -74,6 +74,9 @@ func loadTimeline(ctx context.Context, q db.Querier, now time.Time) (t timeline,
 			pc.FixedLines = groceryLinesOf(t.ingredients, fixed)
 		}
 		t.kitchen.Cycles = append(t.kitchen.Cycles, pc)
+	}
+	if t.kitchen.Exceptions, err = loadExceptions(ctx, q, now.Location()); err != nil {
+		return t, err
 	}
 	movements, err := ledger.LoadMovements(ctx, q, now.Location())
 	if err != nil {

@@ -90,7 +90,7 @@ func TestPuttingADeliveryAway(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := domain.PutAway(tt.lines, tt.splits); !reflect.DeepEqual(got, tt.want) {
+			if got := (domain.Plan{FreezerSplits: tt.splits}).PutAway(tt.lines); !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("PutAway = %+v, want %+v", got, tt.want)
 			}
 		})

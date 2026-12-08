@@ -367,11 +367,13 @@ func backToBack(name string, eats []eating) []Miss {
 }
 
 // LotsForAfterCycle are the Portions `p`'s Prep Sessions make with no Slot, to eat after
-// the Cycle, as the Portion Lots the kitchen will hold them in: each Prep Session's
-// UnslottedLots, alike Lots of different ones merged, in the order `p` first makes each.
+// the Cycle, those an Exception Freed left out, as the Portion Lots the kitchen will hold
+// them in: each Prep Session's UnslottedLots, alike Lots of different ones merged, in the
+// order `p` first makes each.
 func (p Plan) LotsForAfterCycle() []PortionLot {
 	var made []PortionLot
 	for _, ps := range p.PrepSessions {
+		ps.Portions = slices.DeleteFunc(slices.Clone(ps.Portions), func(pp PlannedPortion) bool { return pp.Freed })
 		for _, lot := range ps.UnslottedLots() {
 			i := slices.IndexFunc(made, lot.alike)
 			if i < 0 {

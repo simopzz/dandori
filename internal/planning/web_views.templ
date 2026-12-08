@@ -145,7 +145,8 @@ func dates(ctx context.Context, c domain.Cycle) string {
 // cycleBody is the Cycle page without a Plan Proposal or a Plan: with a Cycle, its dates
 // as the title and its Delivery under it, why planning failed, if it did, and its one
 // step forward, a filled button: plan it, see it being planned, or plan it again;
-// dropping it, while it can be, sits apart at the end. With none, a button to open one.
+// dropping it, while it can be, sits apart at the end. Its grid is under them, each Slot
+// to come opening to log an Exception on it. With no Cycle, a button to open one.
 templ cycleBody(now time.Time, v cycleView) {
 	if v.Cycle == nil {
 		@web.PageHeader("献立", web.T(ctx, msgCycle), now)
@@ -191,6 +192,7 @@ templ cycleBody(now time.Time, v cycleView) {
 				}
 			}
 		</div>
+		@planBoard(c, gridOf(c, PlanProposalView{}, nil, p.Slots, now, v.Day), v.DayAsked)
 		if v.droppable() {
 			@web.SideSheet(dropSheetID, web.T(ctx, msgDropCycle))
 		}
@@ -376,7 +378,7 @@ templ prepSessionLine(ps domain.PrepSession) {
 	}
 }
 
-// sizeOrBlank is a Portion size as SlotRow shows it: none for 0, a Portion not made by a
+// sizeOrBlank is a Portion size as SlotLine shows it: none for 0, a Portion not made by a
 // Prep Session of a Recipe.
 func sizeOrBlank(ctx context.Context, s float64) string {
 	if s == 0 {

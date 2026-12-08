@@ -23,7 +23,7 @@ templ proposalPage(now time.Time, v cycleView) {
 	@cycleHeader(now, v, ds, cycleActions(v))
 	@decisionAlert(v.Refusal)
 	@proposalBand(p, ds, v.Planning.Notes, v.Note, v.Note != "" || errors.Is(v.Refusal, ErrStartsInThePast) || clashed(v.Refusal))
-	@planBoard(c, gridOf(c, p, v.Planning.Plan, now, v.Day), v.DayAsked) {
+	@planBoard(c, gridOf(c, p, v.Planning.Plan, v.Planning.Slots, now, v.Day), v.DayAsked) {
 		@otherMisses(p)
 	}
 	if v.droppable() {
@@ -75,7 +75,7 @@ templ deliveryLine(now time.Time, c domain.Cycle, ds []proposalDay) {
 				{ web.T(ctx, msgNeverOrderedTag) }
 			}
 		}
-		{{ first := firstFilled(ds) }}
+		{{ first := partlyPlanned(ds) }}
 		if from, partly := first.plannedFrom(); partly {
 			{ " " }
 			<span class="cycle-from">{ web.Tf(ctx, msgPlannedFrom, web.ShortDate(ctx, first.On), web.T(ctx, web.SlotKindNames[from])) }</span>
@@ -215,10 +215,12 @@ func dayRange(ctx context.Context, r []domain.PlanDay) string {
 }
 
 // proposalDay is a day a Plan Proposal plans: its nutrition, whether partly, its Slots
-// filled and its Prep Sessions.
+// filled and its Prep Sessions, and the kind of the Plan Proposal's first Slot, from
+// which a day partly planned is.
 type proposalDay struct {
 	domain.PlanDay
 	filledDay
+	firstKind domain.SlotKind
 }
 
 // proposalDays are the days `p` plans of `c`, each with what fills its Slots and what is
@@ -231,7 +233,7 @@ func proposalDays(c domain.Cycle, p PlanProposalView) []proposalDay {
 	}
 	out := make([]proposalDay, len(p.Verdict.Days))
 	for i, d := range p.Verdict.Days {
-		out[i] = proposalDay{PlanDay: d, filledDay: byDay[d.On]}
+		out[i] = proposalDay{PlanDay: d, filledDay: byDay[d.On], firstKind: p.FirstSlot.Kind}
 	}
 	if len(p.Plan.FreezerSplits) == 0 && !p.ChangesFreezerSplits {
 		return out
@@ -244,25 +246,18 @@ func proposalDays(c domain.Cycle, p PlanProposalView) []proposalDay {
 	return out
 }
 
-// firstFilled is the first of `ds` that fills a Slot, past a Delivery's day holding only
-// freezer splits, or none.
-func firstFilled(ds []proposalDay) proposalDay {
+// partlyPlanned is the one of `ds` planned only partly, or none.
+func partlyPlanned(ds []proposalDay) proposalDay {
 	for _, d := range ds {
-		if len(d.filledSlots) > 0 {
+		if d.PartlyPlanned {
 			return d
 		}
 	}
 	return proposalDay{}
 }
 
-// plannedFrom is the Slot `d` is planned from, its first filled, and whether that is `d`
-// being planned only partly: a Plan fills every Slot from its first on.
-func (d proposalDay) plannedFrom() (domain.SlotKind, bool) {
-	if !d.PartlyPlanned || len(d.filledSlots) == 0 {
-		return "", false
-	}
-	return d.filledSlots[0].kind, true
-}
+// plannedFrom is the Slot `d` is planned from, and whether `d` is planned only partly.
+func (d proposalDay) plannedFrom() (domain.SlotKind, bool) { return d.firstKind, d.PartlyPlanned }
 
 // dayTitle is `d`'s date, and the Slot it is planned from when only partly.
 func dayTitle(ctx context.Context, d proposalDay) string {
@@ -273,10 +268,10 @@ func dayTitle(ctx context.Context, d proposalDay) string {
 }
 
 // dayBody is what a day `d` holds: its freezer splits, each marked when changed, or that
-// none is left when they all are; then its Slots, each with its Portion's size, calories
-// and protein, and where it comes from, then each Prep Session of a Recipe, which opens
-// to its Ingredients and the Portions it leaves for later.
-templ dayBody(d proposalDay) {
+// none is left when they all are; then its Slots, a daySlotRow each, then each Prep
+// Session of a Recipe, which opens to its Ingredients and the Portions it leaves
+// for later.
+templ dayBody(d gridDay) {
 	if len(d.freezerSplits) > 0 || d.changesFreezerSplits {
 		@web.RowsHead(web.T(ctx, msgToFreezer))
 		if len(d.freezerSplits) > 0 {
@@ -295,11 +290,11 @@ templ dayBody(d proposalDay) {
 			}
 		}
 	}
-	if len(d.filledSlots) > 0 {
+	if len(d.slots) > 0 {
 		@web.RowsHead(web.T(ctx, msgSlots))
 		@web.Rows() {
-			for _, f := range d.filledSlots {
-				@web.SlotRow(f.kind, "", f.portionName, f.changed, sizeOrBlank(ctx, f.size), kcalProtein(f.nutrition), source(ctx, f, d.On))
+			for _, s := range d.slots {
+				@daySlotRow(s, d.On)
 			}
 		}
 	}
@@ -347,7 +342,7 @@ templ recipePrepSessionRow(ps domain.PrepSession, changed bool) {
 			@web.Rows() {
 				for _, pp := range later {
 					@web.Row() {
-						<span class="row-title">{ laterSlot(ctx, pp.Slot) }</span>
+						<span class="row-title">{ laterSlot(ctx, pp) }</span>
 						<span class="row-meta">{ web.Capitalised(web.T(ctx, web.InLocations[pp.Location])) }</span>
 					}
 				}
@@ -376,10 +371,14 @@ func eatenLater(ps domain.PrepSession) []domain.PlannedPortion {
 	return later
 }
 
-// laterSlot is the Slot a Portion is eaten at, or after the Cycle for none.
-func laterSlot(ctx context.Context, s *domain.Slot) string {
-	if s == nil {
+// laterSlot is the Slot `pp` is eaten at, after the Cycle for none, or that it has none
+// once an Exception Freed it.
+func laterSlot(ctx context.Context, pp domain.PlannedPortion) string {
+	switch {
+	case pp.Freed:
+		return web.T(ctx, msgNoSlot)
+	case pp.Slot == nil:
 		return web.T(ctx, msgAfterTheCycle)
 	}
-	return web.Tf(ctx, msgSlotOn, web.Capitalised(web.T(ctx, web.SlotKindNames[s.Kind])), web.ShortDate(ctx, s.On))
+	return web.Tf(ctx, msgSlotOn, web.Capitalised(web.T(ctx, web.SlotKindNames[pp.Slot.Kind])), web.ShortDate(ctx, pp.Slot.On))
 }
