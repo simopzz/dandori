@@ -57,7 +57,7 @@ templ cycleActions(v cycleView) {
 	{{ needed := p.PlanningStatus() == PlanNeedsProposal && !p.AnyCycleBusy }}
 	{{ around := p.PlanningStatus() == ChangesAwaiting && !p.AnyCycleBusy }}
 	{{ ask := p.Plan != nil && !p.AnyCycleBusy && p.FailedRun == nil }}
-	{{ again := needed || p.Plan != nil && p.PendingProposal == nil && p.FailedRun != nil && p.GoingRunID == 0 }}
+	{{ again := needed || p.PlanningStatus() != ChangesAwaiting && p.Plan != nil && p.PendingProposal == nil && p.FailedRun != nil && p.GoingRunID == 0 }}
 	if v.hasGroceryList() || p.GoingRunID != 0 || around || again || ask || v.droppable() {
 		<div class="cycle-actions">
 			@web.ActionsApart() {

@@ -26,8 +26,11 @@ type Deviation struct {
 	AwaitsCycleID int64
 }
 
-// Same reports whether `d` and `e` report the same of their Slot: their kind and values.
-func (d Deviation) Same(e Deviation) bool { return d.Kind == e.Kind && d.Nutrition == e.Nutrition }
+// ReportsSame reports whether `d` and `e` report the same of their Slot: their kind
+// and values.
+func (d Deviation) ReportsSame(e Deviation) bool {
+	return d.Kind == e.Kind && d.Nutrition == e.Nutrition
+}
 
 // DeviationChange is a Deviation logged on its Slot, or one Removed from it, with the
 // PortionIDs the kitchen knows the Portions by that it frees or takes: for one removed,

@@ -242,7 +242,7 @@ func (h Handlers) PlanAgain(w http.ResponseWriter, r *http.Request) {
 
 // AskForChanges starts a planning Run of the Cycle in the path, told the Planning Note
 // posted, landing on it, or answers with the Cycle page saying why it can't: a note left
-// empty on its field.
+// empty on its field, unless reported changes await a Plan Proposal.
 func (h Handlers) AskForChanges(w http.ResponseWriter, r *http.Request) {
 	id, ok := httpx.PathID(w, r)
 	if !ok {

@@ -188,7 +188,7 @@ func cycleActions(v cycleView) templ.Component {
 		needed := p.PlanningStatus() == PlanNeedsProposal && !p.AnyCycleBusy
 		around := p.PlanningStatus() == ChangesAwaiting && !p.AnyCycleBusy
 		ask := p.Plan != nil && !p.AnyCycleBusy && p.FailedRun == nil
-		again := needed || p.Plan != nil && p.PendingProposal == nil && p.FailedRun != nil && p.GoingRunID == 0
+		again := needed || p.PlanningStatus() != ChangesAwaiting && p.Plan != nil && p.PendingProposal == nil && p.FailedRun != nil && p.GoingRunID == 0
 		if v.hasGroceryList() || p.GoingRunID != 0 || around || again || ask || v.droppable() {
 			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<div class=\"cycle-actions\">")
 			if templ_7745c5c3_Err != nil {

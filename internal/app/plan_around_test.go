@@ -182,18 +182,25 @@ func TestADeviationEndsPlanningByItsCycle(t *testing.T) {
 			s := plannerWithKitchen(t, "ada@example.com")
 			s.OpensCycle(weekend)
 			s.At("Fri 12:00")
-			s.OpensCycle(later)
-			form, action := "log-skipped", tt.on
+			form := "log-skipped"
 			if tt.on == between {
 				// Logged in a Cycle dropped since, so it is there only to remove.
-				s.Exec(t, `INSERT INTO deviation (user_id, slot_on, slot_kind, kind, logged_at) SELECT user_id, '2026-11-10', 'lunch', 'skipped', now() FROM cycle LIMIT 1`)
+				s.OpensCycle(afterWeekend)
+				skips(s, between)
+				s.DropsCycle()
 				form = "remove-deviation"
 			}
+			s.OpensCycle(later)
+			upcomingCheck := s.Page().Path
 			s.Model.Script(fakellm.Hang())
-			s.Open("/plan/cycles/" + tt.planned + "/check")
+			if tt.planned == "2" {
+				s.Open(upcomingCheck)
+			} else {
+				s.Open("/plan/cycles/1/check")
+			}
 			s.StartsPlanning()
 			run := s.Page().Path
-			s.Open(action)
+			s.Open(tt.on)
 			s.Submits(form)
 			s.Open(run)
 			if !tt.wantCancelled {

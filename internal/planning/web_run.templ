@@ -97,7 +97,7 @@ var runTools = map[string]runs.ToolLines{
 // Plan has, and the days they span.
 templ asksCheckPlan(input string) {
 	{{ n, first, last := prepSessionsSent(input) }}
-	switch  {
+	switch {
 		case first.IsZero():
 			{ web.T(ctx, msgAsksCheckPlan) }
 		case n == 1:

@@ -378,10 +378,10 @@ var (
 	msgOutsideOpenCycle = web.Message{En: "This Slot is outside your open Cycles: open a Cycle that holds it first.", It: "Questo Pasto è fuori dai tuoi Cicli aperti: prima apri un Ciclo che lo comprenda."}
 )
 
-// interruptedMessages say what of planning a Deviation ended, after what was saved.
-var interruptedMessages = map[PlanningInterrupted]web.Message{
-	ProposalReplaced: {En: "The Plan Proposal waiting for you was replaced.", It: "La Proposta di Piano che ti aspettava è stata sostituita."},
-	RunCancelled:     {En: "The planning Run going was cancelled.", It: "Il Run di pianificazione in corso è stato annullato."},
+// endedPlanningMessages say what of planning a Deviation ended, after what was saved.
+var endedPlanningMessages = map[EndedPlanning]web.Message{
+	EndedProposal: {En: "The Plan Proposal waiting for you was replaced.", It: "La Proposta di Piano che ti aspettava è stata sostituita."},
+	EndedRun:      {En: "The planning Run going was cancelled.", It: "Il Run di pianificazione in corso è stato annullato."},
 }
 
 // deviationNames name each kind of Deviation.

@@ -89,42 +89,42 @@ func loadDeviationStatus(ctx context.Context, q db.Querier, slot domain.Slot, no
 	return deviationStatusOf(slot, deviations, cycles, times, now), nil
 }
 
-// PlanningInterrupted is what of planning a Deviation logged, changed or removed ended.
-type PlanningInterrupted string
+// EndedPlanning is what of planning a Deviation logged, changed or removed ended.
+type EndedPlanning string
 
 const (
-	// NoneInterrupted is a Deviation that ended nothing.
-	NoneInterrupted PlanningInterrupted = ""
-	// ProposalReplaced is the pending Plan Proposal replaced.
-	ProposalReplaced PlanningInterrupted = "proposal replaced"
-	// RunCancelled is the planning Run going cancelled.
-	RunCancelled PlanningInterrupted = "run cancelled"
+	// NothingEnded is a Deviation that ended nothing.
+	NothingEnded EndedPlanning = ""
+	// EndedProposal is the pending Plan Proposal replaced.
+	EndedProposal EndedPlanning = "proposal replaced"
+	// EndedRun is the planning Run going cancelled.
+	EndedRun EndedPlanning = "run cancelled"
 )
 
 // LogDeviation logs a Deviation of `kind` ahead on the signed-in User's Slot `slot`, in
 // place of the one standing on it, if any: a Meal Out with its values as `typed`, by
-// field. It is what that `interrupted` (changeDeviation); one the same as the one
-// standing changes nothing. With a value refused, it logs nothing and is the problem with
-// each. It is ErrSlotPassed or ErrOutsideOpenCycle when none can be logged on `slot`.
-func (s *Service) LogDeviation(ctx context.Context, slot domain.Slot, kind domain.DeviationKind, typed map[string]string) (interrupted PlanningInterrupted, problems map[string]domain.Problem, err error) {
+// field. It is what that `ended` (saveDeviationChange); one the same as the one standing
+// changes nothing. With a value refused, it logs nothing and is the problem with each. It
+// is ErrSlotPassed or ErrOutsideOpenCycle when none can be logged on `slot`.
+func (s *Service) LogDeviation(ctx context.Context, slot domain.Slot, kind domain.DeviationKind, typed map[string]string) (ended EndedPlanning, problems map[string]domain.Problem, err error) {
 	e := domain.Deviation{Slot: slot, Kind: kind}
 	if kind == domain.MealOut {
 		e.Nutrition, problems = domain.ParseMealOut(typed)
 	}
-	interrupted, err = s.changingDeviation(ctx, slot, func(se DeviationStatus) (*domain.Deviation, bool, error) {
+	ended, err = s.changeDeviation(ctx, slot, func(se DeviationStatus) (*domain.Deviation, bool, error) {
 		if err := se.RefusalToLog(); err != nil || len(problems) > 0 {
 			return nil, false, err
 		}
-		return &e, se.Deviation == nil || !se.Deviation.Same(e), nil
+		return &e, se.Deviation == nil || !se.Deviation.ReportsSame(e), nil
 	})
-	return interrupted, problems, err
+	return ended, problems, err
 }
 
 // RemoveDeviation removes the Deviation standing on the signed-in User's Slot `slot`, if
-// any, giving the Slot back to the Plan, and is what that interrupted (changeDeviation).
-// It is ErrSlotPassed once the Slot's time has.
-func (s *Service) RemoveDeviation(ctx context.Context, slot domain.Slot) (PlanningInterrupted, error) {
-	return s.changingDeviation(ctx, slot, func(se DeviationStatus) (*domain.Deviation, bool, error) {
+// any, giving the Slot back to the Plan, and is what that ended (saveDeviationChange). It
+// is ErrSlotPassed once the Slot's time has.
+func (s *Service) RemoveDeviation(ctx context.Context, slot domain.Slot) (EndedPlanning, error) {
+	return s.changeDeviation(ctx, slot, func(se DeviationStatus) (*domain.Deviation, bool, error) {
 		if se.Deviation != nil && !se.ToCome {
 			return nil, false, ErrSlotPassed
 		}
@@ -132,10 +132,10 @@ func (s *Service) RemoveDeviation(ctx context.Context, slot domain.Slot) (Planni
 	})
 }
 
-// changingDeviation changes the Deviation of the signed-in User's Slot `slot` as `change`
+// changeDeviation changes the Deviation of the signed-in User's Slot `slot` as `change`
 // says of how the Slot stands: to the one `logged`, or none when nil, unless it `changes`
-// nothing. It is what that `interrupted`, whose Run it stops.
-func (s *Service) changingDeviation(ctx context.Context, slot domain.Slot, change func(DeviationStatus) (logged *domain.Deviation, changes bool, err error)) (interrupted PlanningInterrupted, err error) {
+// nothing. It is what that `ended`, whose Run it stops.
+func (s *Service) changeDeviation(ctx context.Context, slot domain.Slot, change func(DeviationStatus) (logged *domain.Deviation, changes bool, err error)) (ended EndedPlanning, err error) {
 	stop := func(context.Context) {}
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
 		if err := lockPlanning(ctx, tx); err != nil {
@@ -151,29 +151,29 @@ func (s *Service) changingDeviation(ctx context.Context, slot domain.Slot, chang
 		if err != nil || !changes {
 			return err
 		}
-		interrupted, stop, err = s.changeDeviation(ctx, tx, slot, se, logged, now)
+		ended, stop, err = s.saveDeviationChange(ctx, tx, slot, se, logged, now)
 		return err
 	})
 	if err != nil {
-		return NoneInterrupted, err
+		return NothingEnded, err
 	}
 	stop(ctx)
-	return interrupted, nil
+	return ended, nil
 }
 
-// changeDeviation puts `logged`, or nothing when nil, in place of the Deviation standing
-// on `slot`, if any, in `tx` at `now`, with `se` how `slot` stood. The change awaits a
-// Plan Proposal of the Slot's Cycle when its Plan relied on it; one Deviation changed for
-// another awaits one if that did, as both empty the Slot. On the current Cycle it ends
-// what is pending or going for either Cycle, and leaves the upcoming Plan needing a new
-// Plan Proposal when it changes what carries over; on the upcoming one it ends only that
-// Cycle's, and between Cycles none. It is what it `interrupted`, and what stops the Run
-// it cancelled: call `stop` only once `tx` has committed.
-func (s *Service) changeDeviation(ctx context.Context, tx pgx.Tx, slot domain.Slot, se DeviationStatus, logged *domain.Deviation, now time.Time) (interrupted PlanningInterrupted, stop func(context.Context), err error) {
+// saveDeviationChange puts `logged`, or nothing when nil, in place of the Deviation
+// standing on `slot`, if any, in `tx` at `now`, with `se` how `slot` stood. The change
+// awaits a Plan Proposal of the Slot's Cycle when its Plan relied on it; one Deviation
+// changed for another awaits one if that did, as both empty the Slot. On the current
+// Cycle it ends what is pending or going for either Cycle, and leaves the upcoming Plan
+// needing a new Plan Proposal when it changes what carries over; on the upcoming one it
+// ends only that Cycle's, and between Cycles none. It is what it `ended`, and what stops
+// the Run it cancelled: call `stop` only once `tx` has committed.
+func (s *Service) saveDeviationChange(ctx context.Context, tx pgx.Tx, slot domain.Slot, se DeviationStatus, logged *domain.Deviation, now time.Time) (ended EndedPlanning, stop func(context.Context), err error) {
 	stop = func(context.Context) {}
 	t, err := loadTimeline(ctx, tx, now)
 	if err != nil {
-		return interrupted, stop, err
+		return ended, stop, err
 	}
 	var awaitsCycleID int64
 	if logged != nil && se.Deviation != nil {
@@ -182,7 +182,7 @@ func (s *Service) changeDeviation(ctx context.Context, tx pgx.Tx, slot domain.Sl
 		awaitsCycleID = se.OpenCycleID
 	}
 	if err := removeDeviation(ctx, tx, slot, now); err != nil {
-		return interrupted, stop, err
+		return ended, stop, err
 	}
 	why := deviationCause{Slot: slot, Removed: logged == nil}
 	if logged != nil {
@@ -192,36 +192,36 @@ func (s *Service) changeDeviation(ctx context.Context, tx pgx.Tx, slot domain.Sl
 		err = markRemovalAwaits(ctx, tx, se.Deviation.ID, awaitsCycleID)
 	}
 	if err != nil || se.OpenCycleID == 0 {
-		return interrupted, stop, err
+		return ended, stop, err
 	}
 
 	current, upcoming, err := loadOpenCycles(ctx, tx, now)
 	if err != nil {
-		return interrupted, stop, err
+		return ended, stop, err
 	}
 	cycleIDs := []int64{se.OpenCycleID}
 	if onCurrent := current != nil && current.ID == se.OpenCycleID; onCurrent && upcoming != nil {
 		cycleIDs = append(cycleIDs, upcoming.ID)
 		after := t.kitchen
 		if after.Deviations, err = loadDeviations(ctx, tx, now.Location()); err != nil {
-			return interrupted, stop, err
+			return ended, stop, err
 		}
 		if domain.CarryOverChanges(t.kitchen, after, upcoming.ID) {
 			if err := markNeedsProposal(ctx, tx, upcoming.ID, now); err != nil {
-				return interrupted, stop, err
+				return ended, stop, err
 			}
 		}
 	}
 	for _, cycleID := range cycleIDs {
-		ended, stopRun, err := s.interruptPlanning(ctx, tx, cycleID, endCause{Deviation: &why}, now)
+		endedHere, stopRun, err := s.endPlanning(ctx, tx, cycleID, endCause{Deviation: &why}, now)
 		if err != nil {
-			return interrupted, stop, err
+			return ended, stop, err
 		}
-		if ended != NoneInterrupted { // at most one is pending or going across all Cycles
-			interrupted, stop = ended, stopRun
+		if endedHere != NothingEnded { // at most one is pending or going across all Cycles
+			ended, stop = endedHere, stopRun
 		}
 	}
-	return interrupted, stop, nil
+	return ended, stop, nil
 }
 
 // reliesOn reports whether the Plan of the open Cycle `cycleID` on `t`, if it has one,
@@ -239,26 +239,26 @@ func (t timeline) reliesOn(slot domain.Slot, removed bool, cycleID int64, now ti
 	return plan.ReliesOn(change, t.kitchen.PortionIDByPlannedID, t.kitchen.Times, now)
 }
 
-// interruptPlanning cancels the planning Run going for the Cycle `cycleID` and replaces
-// its pending Plan Proposal, in `tx` at `now`, as `why` says, and is which it
-// `interrupted`. Call `stop` only once `tx` has committed. The Run goes first: one
-// succeeding meanwhile has then stored its Plan Proposal, to be replaced, or never will.
-func (s *Service) interruptPlanning(ctx context.Context, tx pgx.Tx, cycleID int64, why endCause, now time.Time) (interrupted PlanningInterrupted, stop func(context.Context), err error) {
+// endPlanning cancels the planning Run going for the Cycle `cycleID` and replaces its
+// pending Plan Proposal, in `tx` at `now`, as `why` says, and is which it `ended`. Call
+// `stop` only once `tx` has committed. The Run goes first: one succeeding meanwhile has
+// then stored its Plan Proposal, to be replaced, or never will.
+func (s *Service) endPlanning(ctx context.Context, tx pgx.Tx, cycleID int64, why endCause, now time.Time) (ended EndedPlanning, stop func(context.Context), err error) {
 	runID, err := goingRunID(ctx, tx, cycleID)
 	if err != nil {
-		return interrupted, nil, err
+		return ended, nil, err
 	}
 	if stop, err = s.cancelGoingRun(ctx, tx, cycleID, why); err != nil {
-		return interrupted, nil, err
+		return ended, nil, err
 	}
 	replaced, err := endPendingProposal(ctx, tx, cycleID, domain.Replaced, why, now)
 	switch {
 	case replaced:
-		interrupted = ProposalReplaced
+		ended = EndedProposal
 	case runID != 0:
-		interrupted = RunCancelled
+		ended = EndedRun
 	}
-	return interrupted, stop, err
+	return ended, stop, err
 }
 
 // mealOutStart is the values logging a Meal Out starts from, with `standing` the
