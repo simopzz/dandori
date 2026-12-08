@@ -230,10 +230,10 @@ templ planBoard(c domain.Cycle, g cycleGrid, asked bool) {
 	<div class="plan-board">
 		<div class="plan-board-main">
 			@planGrid(c, g)
-			if g.planned {
-				@gridLegend()
-			}
 			<div id={ underGridID }>
+				if g.planned {
+					@gridLegend()
+				}
 				{ children... }
 			</div>
 		</div>
@@ -572,8 +572,9 @@ func thawWhat(ctx context.Context, th domain.Thaw) string {
 // when the Plan Proposal changes it; what is thawed on its evening; its freezer splits,
 // Slots and Prep Sessions; then its values against each Target, those more than 25% off
 // hatched. A day with no Slot of the Cycle's says nothing is planned. Once a Deviation is
-// logged or removed, it loads itself again, with the grid, for the Cycle `cycleID`,
-// morphed so that focus stays on the row whose sheet it was logged in.
+// logged or removed, it loads itself again, with the grid and what stands above and under
+// it, for the Cycle `cycleID`, morphed so that focus stays on the row whose sheet it was
+// logged in.
 templ dayPanel(cycleID int64, g cycleGrid, d gridDay) {
 	<div id={ web.PanelSheetBodyID(daySheetID) } class="day-panel">
 		<div
@@ -583,7 +584,7 @@ templ dayPanel(cycleID int64, g cycleGrid, d gridDay) {
 			hx-select={ "#" + web.PanelSheetBodyID(daySheetID) }
 			hx-target={ "#" + web.SheetBodyID(daySheetID) }
 			hx-swap="innerMorph"
-			hx-select-oob={ "#" + gridID + ":outerMorph,#" + underGridID }
+			hx-select-oob={ "#" + gridID + ":outerMorph,#" + underGridID + ",#" + switcherID + ",#" + cycleTopID }
 		></div>
 		<h2 id={ daySheetID + "-title" }>
 			{ dayTitle(ctx, d.proposalDay) }

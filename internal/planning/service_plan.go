@@ -19,7 +19,8 @@ import (
 // its Plans, the Portions, what every approved Plan Proposal plans together, the Cycle's
 // own Plan, the Deviations standing laid over both, what its Delivery brings once
 // ordered, put away, and the Kitchen Forecast at that Slot
-// (domain.KitchenForecast.AtSlot): its stock and its Portion Lots.
+// (domain.KitchenForecast.AtSlot): its stock and its Portion Lots. `deviations` are
+// those standing.
 type cycleKitchen struct {
 	resolver
 	portions            []domain.Portion
@@ -27,6 +28,7 @@ type cycleKitchen struct {
 	arriving            []domain.PutAwayLine
 	stock               map[domain.StockKey]domain.Quantity
 	lots                []domain.PortionLot
+	deviations          []domain.Deviation
 }
 
 // kitchenAt is the cycleKitchen of the signed-in User's Cycle `c` at `now`, its forecast
@@ -44,7 +46,7 @@ func (s *Service) kitchenAt(ctx context.Context, c domain.Cycle, first domain.Sl
 	if err != nil {
 		return k, err
 	}
-	k.resolver, k.portions = t.resolver, t.kitchen.Portions
+	k.resolver, k.portions, k.deviations = t.resolver, t.kitchen.Portions, t.kitchen.Deviations
 	k.approved = domain.WithDeviations(t.kitchen.Deviations, domain.ApprovedPlan(approved))[0]
 	f := t.forecast()
 	fc := f.CycleForecast(c.ID)
@@ -117,14 +119,16 @@ type PlanProposalView struct {
 // planning Run when that failed, with its Trace, and with a Plan Proposal pending or a
 // Plan, the Cycle's Planning Notes, newest first, and Slots, the Cycle's Slots, in order,
 // with the Deviations on them, planned or not. NeedsProposal is whether the Plan needs a
-// new Plan Proposal. The Plan is a PlanProposalView, the last approved one's with the
-// Plan in place of its own, because the Cycle page shows a Plan with the same day table,
-// summary, Targets and soft misses as a Plan Proposal.
+// new Plan Proposal, and AwaitingChanges how many reported changes await one. The Plan is
+// a PlanProposalView, the last approved one's with the Plan in place of its own, because
+// the Cycle page shows a Plan with the same day table, summary, Targets and soft misses
+// as a Plan Proposal.
 type CyclePlanning struct {
 	PendingProposal, Plan *PlanProposalView
 	GoingRunID            int64
 	AnyCycleBusy          bool
 	NeedsProposal         bool
+	AwaitingChanges       int
 	FailedRun             *runs.Run
 	Notes                 []string
 	Slots                 []CycleSlot
@@ -206,7 +210,7 @@ func (s *Service) PlanningOf(ctx context.Context, c domain.Cycle, now time.Time)
 	if err != nil {
 		return p, err
 	}
-	p.NeedsProposal = c.NeedsProposalAt(now, times)
+	p.NeedsProposal, p.AwaitingChanges = c.NeedsProposalAt(now, times), c.AwaitingChangesAt(now, times)
 	slots := c.Slots(times)
 	for _, slot := range slots {
 		p.Slots = append(p.Slots, CycleSlot{Slot: slot, DeviationStatus: deviationStatusOf(slot, deviations, cycles, times, now)})

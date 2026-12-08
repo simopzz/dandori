@@ -305,7 +305,7 @@ elements themselves.
 | `Button(attrs)` | The primary action of a form, a block of ink, a step lighter under the pointer. One per form. On a page of forms each saved on its own, as the Profile's sections are, each shows Save and has an accessible name that says what it saves (`aria-label="Save Targets"`), so none reads as saving the page and a screen reader tells them apart. The name starts with what the button shows, so voice control's "click Save" still finds it. |
 | `TextButton(attrs)` | A secondary action, underlined text. Its target is wider than its text, which, alone, still lines up with the column; beside another, the two keep their targets apart. With `disabled` and `aria-disabled="true"` it is an action shown but unavailable for now (Today's put-away Count and Move before the Delivery arrives): soft ink, no underline, standing where its link will. |
 | `TextButtonFold(label, open)` | A secondary action that needs something first, opening in place with a chevron (Reject, opening to the earlier Planning Notes, a hint and the note, and its own button). In `Actions` beside a `Button`, it opens onto a line of its own. Closed unless it holds what the User is at, such as a refused form. |
-| `ButtonFold(label, open)` | A `TextButtonFold` that is the page's step forward, so a filled `Button` with its chevron (Plan again after a failed planning Run, opening to the hint, the Planning Note and its own button). |
+| `ButtonFold(label, open)` | A `TextButtonFold` that is the page's step forward, so a filled `Button` with its chevron (Plan around it, and Plan again after a failed planning Run, opening to the hint, the Planning Note and its own button). |
 | `TextLink(attrs)` | A secondary action that writes nothing, looking like a `TextButton`. Unlike one in a form, it isn't what Enter presses. It may lead with an `Icon` when it is a page's way to a page of its own (the Cycle page's Grocery List), the icon on the middle of its words' lowercase letters. |
 | `DestructiveButton(attrs)` | Remove, delete, discard, cancel: ink text with a double underline (red is VOID's alone). Deleting or discarding what the User wrote asks once, naming what will go; nothing is removed by a single tap. Its Delete or Discard is a `RemoveLink` to a `RemoveStep`, whose own `DestructiveButton` does it. Cancelling a Run stays one tap: the User didn't write it. So does Remove in a Deviation's sheet, itself a tap away: it gives the Slot back to the Plan, and logging it again is as quick. |
 | `RemoveLink(id, href, src)` | A `DestructiveButton`'s look on a `SideSheetLink`: opens the `SideSheet` `id` on the `RemoveStep` at `src`, or without htmx goes to `href`, the step as a page of its own. |
@@ -375,7 +375,8 @@ pencil where a `FoldRow` has its chevron, opening the Slot's sheet to log a
 Deviation; one that folds open has "It went otherwise…" in its body instead. A
 Deviation reads in the Portion's place, "Meal Out · 1000 kcal" or "Skipped", and
 a Slot without either "nothing planned". The reminder that a Plan needs a new Plan
-Proposal ends with Plan again, a `TextButton` that starts planning at once.
+Proposal ends with Plan again, a `TextButton` that starts planning at once, and the one
+that reported changes await one with Plan around it.
 
 The Plan adds four of its own. The `plan-board` holds the Cycle's grid, its
 legend and what follows them beside the day panel, a `PanelSheet`, from 1200px,
@@ -413,6 +414,10 @@ Drafts, then Approve, a white block on the ink, and Reject with a note.
 A Plan that needs a new Plan Proposal is OUT OF DATE, a plain `Stamp`, since nothing
 failed: on the link to its Cycle, then leading a line that says why above its grid, and
 one above Mark ordered on its Grocery List. Plan again takes Ask for changes' place.
+Reported changes awaiting a Plan Proposal are CHANGES REPORTED, a plain `Stamp` in the
+same places, leading how many there are above the grid; the Grocery List calls its Plan
+out of date. Plan around it, a `ButtonFold`, then takes Ask for changes' and Plan again's
+place.
 
 The Grocery List adds its own. Its header is the Cycle's: the Delivery's Stamp
 and line, Back to the Cycle on the same line. `grocery` holds its Sections,

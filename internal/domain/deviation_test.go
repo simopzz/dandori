@@ -143,3 +143,50 @@ func TestADeviationFreezesNothingForThePrepSessionItEmpties(t *testing.T) {
 		})
 	}
 }
+
+// The Plan relies on a Deviation that empties a Slot it fills or cooks at, or that frees
+// or takes a Portion another Slot still to come needs; and on a removal that leaves its
+// Slot empty, or gives it back a Portion another Slot needs since. Here rice is set out
+// at Friday's lunch for that lunch and Saturday's, prepared as Portion 9; Friday's dinner
+// eats the lasagne 7, and so does Saturday's dinner, planned since; Friday's snack sets
+// out rice for Saturday's only, and Saturday's breakfast is empty.
+func TestThePlanReliesOnADeviation(t *testing.T) {
+	lunch, snack, dinner := slot(6, domain.Lunch), slot(6, domain.Snack), slot(6, domain.Dinner)
+	nextBreakfast, nextLunch, nextSnack, nextDinner := slot(7, domain.Breakfast), slot(7, domain.Lunch), slot(7, domain.Snack), slot(7, domain.Dinner)
+	plan := domain.Plan{
+		PrepSessions: []domain.PrepSession{
+			session(1, lunch, plainRice, 100, planned(11, domain.Fridge, in(lunch)), planned(12, domain.Fridge, in(nextLunch))),
+			session(2, snack, plainRice, 100, planned(13, domain.Fridge, in(nextSnack))),
+		},
+		UnslottedPortions: []domain.UnslottedPortion{{PortionID: 7, Slot: dinner}, {PortionID: 7, Slot: nextDinner}},
+	}
+	portionIDByPlannedID := map[int64]int64{12: 9}
+	closed := slot(5, domain.Dinner) // of the Cycle before, whose Plan isn't asked
+	tests := []struct {
+		name   string
+		change domain.DeviationChange
+		want   bool
+	}{
+		{"it frees the Portion the Plan put in its Slot", domain.DeviationChange{Slot: nextLunch}, true},
+		{"it falls on a Slot where the Plan only prepares", domain.DeviationChange{Slot: snack}, true},
+		{"it takes a Portion a Slot still to come needs", domain.DeviationChange{Slot: closed, PortionIDs: []int64{7}}, true},
+		{"it takes a Planned Portion, prepared since, a Slot still to come needs", domain.DeviationChange{Slot: closed, PortionIDs: []int64{9}}, true},
+		{"it takes a Portion no Slot needs", domain.DeviationChange{Slot: closed, PortionIDs: []int64{8}}, false},
+		{"it falls on a Slot outside any Plan", domain.DeviationChange{Slot: slot(20, domain.Lunch)}, false},
+		{"it falls on a Slot the Plan leaves empty", domain.DeviationChange{Slot: nextBreakfast}, false},
+		{"removed, its Slot gets its Portion back", domain.DeviationChange{Slot: nextLunch, Removed: true, PortionIDs: []int64{9}}, false},
+		{"removed, its Slot gets back a Portion another needs since", domain.DeviationChange{Slot: dinner, Removed: true, PortionIDs: []int64{7}}, true},
+		{"removed, its Slot still to come is left empty", domain.DeviationChange{Slot: nextBreakfast, Removed: true}, true},
+		{"removed, its Slot is past, of a closed Cycle", domain.DeviationChange{Slot: closed, Removed: true}, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := plan.ReliesOn(tt.change, portionIDByPlannedID, domain.DefaultSlotTimes, at(6, "07:00")); got != tt.want {
+				t.Errorf("ReliesOn(%+v) = %v, want %v", tt.change, got, tt.want)
+			}
+		})
+	}
+	if late := at(7, "22:00"); plan.ReliesOn(domain.DeviationChange{Slot: closed, PortionIDs: []int64{7}}, portionIDByPlannedID, domain.DefaultSlotTimes, late) {
+		t.Error("the Plan relies on a Portion only Slots already past needed")
+	}
+}

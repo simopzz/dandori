@@ -296,15 +296,21 @@ func TestBrowserLogsADeviationFromThePlanPageAndToday(t *testing.T) {
 	shows("#plan-day", "Meal Out · 1000 kcal")
 	shows("#plan-grid", "Meal Out")
 	keepsFocus("#plan-day .slot-link", "Meal Out")
+	shows("#cycle-top", "1 reported change awaits a Plan Proposal.")
+	b.Shot(t, "plan-around-it")
 	press("the dinner's row again", b.Locator("#plan-day .slot-link", playwright.PageLocatorOptions{HasText: "Meal Out"}))
 	press("Remove", button("Remove"))
 	shows("#plan-day", "Rice bowl")
+	if err := expect.Locator(b.Locator("#cycle-top")).Not().ToContainText("awaits"); err != nil {
+		t.Errorf("the Deviation removed still awaits a Plan Proposal: %v", err)
+	}
 
 	b.Open(t, "/")
 	press("the snack's row", b.Locator(".board-link", playwright.PageLocatorOptions{HasText: "Snack"}))
 	press("Skip this Slot", button("Skip this Slot"))
 	shows("#today-plan", "Skipped")
 	keepsFocus(".board-link", "Skipped")
+	shows("#today-reminders", "1 reported change awaits a Plan Proposal")
 	b.Shot(t, "deviation-today")
 }
 

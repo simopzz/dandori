@@ -76,10 +76,14 @@ func (s *Service) Approve(ctx context.Context, proposalID int64, now time.Time) 
 }
 
 // approve approves, in `tx` at `now`, the pending Plan Proposal `proposalID` of the Cycle
-// `cycleID`, whose Plan needs no new one then, and marks the upcoming Cycle, when that is
-// another, if what its Plan counts on carrying over changes.
+// `cycleID`, whose Plan needs no new one then, nor any reported change awaits one, and
+// marks the upcoming Cycle, when that is another, if what its Plan counts on carrying
+// over changes.
 func approve(ctx context.Context, tx pgx.Tx, proposalID, cycleID int64, now time.Time) error {
 	if err := clearNeedsProposal(ctx, tx, proposalID); err != nil {
+		return err
+	}
+	if err := clearAwaiting(ctx, tx, proposalID); err != nil {
 		return err
 	}
 	_, upcoming, err := loadOpenCycles(ctx, tx, now)

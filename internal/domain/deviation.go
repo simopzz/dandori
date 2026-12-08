@@ -1,6 +1,9 @@
 package domain
 
-import "slices"
+import (
+	"slices"
+	"time"
+)
 
 // DeviationKind is what a Deviation says happened, or will, at its Slot.
 type DeviationKind string
@@ -19,6 +22,40 @@ type Deviation struct {
 	Kind DeviationKind
 	// Nutrition is a Meal Out's values, as logged: all Unknown for any other kind.
 	Nutrition Nutrition
+	// AwaitsCycleID is the id of the Cycle it awaits a Plan Proposal of, 0 for none.
+	AwaitsCycleID int64
+}
+
+// Same reports whether `d` and `e` report the same of their Slot: their kind and values.
+func (d Deviation) Same(e Deviation) bool { return d.Kind == e.Kind && d.Nutrition == e.Nutrition }
+
+// DeviationChange is a Deviation logged on its Slot, or one Removed from it, with the
+// PortionIDs the kitchen knows the Portions by that it frees or takes: for one removed,
+// the Portion its Slot gets back.
+type DeviationChange struct {
+	Slot       Slot
+	Removed    bool
+	PortionIDs []int64
+}
+
+// ReliesOn reports whether `p`, a Cycle's Plan without its Deviations laid over it,
+// relies on `ch` at `now`, by `times`, so that `ch` awaits a Plan Proposal. It relies on
+// one logged where it puts a Portion or prepares a Prep Session, on one removed whose
+// Slot, still to come, it leaves empty, and on either when another Slot still to come
+// needs one of its Portions, as FillingPortionID finds them with `portionIDByPlannedID`.
+// For a closed Cycle's Slot, `p` is the current Cycle's Plan: only its Portions count.
+func (p Plan) ReliesOn(ch DeviationChange, portionIDByPlannedID map[int64]int64, times SlotTimesByDay, now time.Time) bool {
+	toCome := func(s Slot) bool { return s.At(times).After(now) }
+	slots := p.PlannedSlots()
+	filled := slices.ContainsFunc(slots, func(ps PlannedSlot) bool { return ps.Slot.Equal(ch.Slot) })
+	prepares := slices.ContainsFunc(p.PrepSessions, func(ps PrepSession) bool { return ps.Slot.Equal(ch.Slot) })
+	if ch.Removed && !filled && toCome(ch.Slot) || !ch.Removed && (filled || prepares) {
+		return true
+	}
+	return slices.ContainsFunc(slots, func(ps PlannedSlot) bool {
+		id, ok := p.FillingPortionID(ps.Slot, portionIDByPlannedID)
+		return ok && !ps.Slot.Equal(ch.Slot) && toCome(ps.Slot) && slices.Contains(ch.PortionIDs, id)
+	})
 }
 
 // DeviationAt is the one of `deviations` on the Slot `s`, nil when there's none.

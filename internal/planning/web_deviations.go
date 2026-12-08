@@ -94,7 +94,7 @@ func (h Handlers) LogDeviation(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	typed := ingredients.PostedNutrition(r)
-	problems, err := h.Service.LogDeviation(r.Context(), slot, kind, typed)
+	interrupted, problems, err := h.Service.LogDeviation(r.Context(), slot, kind, typed)
 	if err != nil || len(problems) > 0 {
 		h.deviationRefused(w, r, slot, "log a Deviation", err, func(f *deviationForm) {
 			f.MealOut = profile.MealOutForm{NutritionValues: typed, Errs: profile.MealOutErrs(r.Context(), problems)}
@@ -105,7 +105,7 @@ func (h Handlers) LogDeviation(w http.ResponseWriter, r *http.Request) {
 	if kind == domain.MealOut {
 		said = msgMealOutLogged
 	}
-	h.deviationSaved(w, r, slot, said)
+	h.deviationSaved(w, r, slot, said, interrupted)
 }
 
 // RemoveDeviation removes the Deviation of the Slot in the path, or answers with the
@@ -115,21 +115,26 @@ func (h Handlers) RemoveDeviation(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if err := h.Service.RemoveDeviation(r.Context(), slot); err != nil {
+	interrupted, err := h.Service.RemoveDeviation(r.Context(), slot)
+	if err != nil {
 		h.deviationRefused(w, r, slot, "remove a Deviation", err, nil)
 		return
 	}
-	h.deviationSaved(w, r, slot, msgDeviationRemoved)
+	h.deviationSaved(w, r, slot, msgDeviationRemoved, interrupted)
 }
 
 // deviationSaved answers a write to `slot`'s Deviation with the Notice `said`, which
-// names the Slot: htmx closes the sheet and the page refreshes what it shows of the Plan,
-// and a plain browser lands where the sheet was opened from.
-func (h Handlers) deviationSaved(w http.ResponseWriter, r *http.Request, slot domain.Slot, said web.Message) {
+// names the Slot, and what of planning it `interrupted`: htmx closes the sheet and the
+// page refreshes what it shows of the Plan, and a plain browser lands where the sheet was
+// opened from.
+func (h Handlers) deviationSaved(w http.ResponseWriter, r *http.Request, slot domain.Slot, said web.Message, interrupted PlanningInterrupted) {
 	ctx := r.Context()
 	a := web.Answer{
 		Trigger: DeviationSaved + ", " + web.CloseSheet, RedirectTo: "/plan",
 		Notice: web.Capitalised(web.Tf(ctx, said, web.T(ctx, web.SlotKindNames[slot.Kind]), web.ShortDate(ctx, slot.On))),
+	}
+	if m, ok := interruptedMessages[interrupted]; ok {
+		a.Notice += " " + web.T(ctx, m)
 	}
 	if a.Redirects(r) {
 		f := deviationForm{Slot: slot, From: originOf(r)}

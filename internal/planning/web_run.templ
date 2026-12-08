@@ -60,6 +60,16 @@ func (h Handlers) describeRuns(ctx context.Context, list []runs.Run) (map[int64]
 	return about, nil
 }
 
+// deviationCauseText names `d` as what replaced a Plan Proposal or cancelled a planning
+// Run: "by the Meal Out on Fri, Nov 6, dinner".
+func deviationCauseText(ctx context.Context, d deviationCause) string {
+	says := deviationCauses[d.Kind].logged
+	if d.Removed {
+		says = deviationCauses[d.Kind].removed
+	}
+	return web.Tf(ctx, says, web.ShortDate(ctx, d.Slot.On), web.T(ctx, web.SlotKindNames[d.Slot.Kind]))
+}
+
 // proposalStamp is the Stamp a Run's page prints on its Plan Proposal: its kind and word.
 type proposalStamp struct {
 	kind web.StampKind
@@ -87,7 +97,7 @@ var runTools = map[string]runs.ToolLines{
 // Plan has, and the days they span.
 templ asksCheckPlan(input string) {
 	{{ n, first, last := prepSessionsSent(input) }}
-	switch {
+	switch  {
 		case first.IsZero():
 			{ web.T(ctx, msgAsksCheckPlan) }
 		case n == 1:
