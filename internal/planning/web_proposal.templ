@@ -20,9 +20,11 @@ import (
 templ proposalPage(now time.Time, v cycleView) {
 	{{ c, p := *v.Cycle, *v.Planning.PendingProposal }}
 	{{ ds := proposalDays(c, p) }}
-	@cycleHeader(now, v, ds, cycleActions(v))
-	@decisionAlert(v.Refusal)
-	@proposalBand(p, ds, v.Planning.Notes, v.Note, v.Note != "" || errors.Is(v.Refusal, ErrStartsInThePast) || clashed(v.Refusal))
+	@cycleTop() {
+		@cycleHeader(now, v, ds, cycleActions(v))
+		@decisionAlert(v.Refusal)
+		@proposalBand(p, ds, v.Planning.Notes, v.Note, v.Note != "" || errors.Is(v.Refusal, ErrStartsInThePast) || clashed(v.Refusal))
+	}
 	@planBoard(c, gridOf(c, p, v.Planning.Plan, v.Planning.Slots, now, v.Day), v.DayAsked) {
 		@otherMisses(p)
 	}

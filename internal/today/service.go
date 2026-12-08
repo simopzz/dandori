@@ -160,18 +160,26 @@ func (s *Service) DeliveryPutAwayAt(ctx context.Context, now time.Time) (*Delive
 }
 
 // PlanningReminder is a Cycle Today reminds the User of planning: its id, whether it is
-// the upcoming Cycle or the current one, and how planning it stands.
+// the upcoming Cycle or the current one, how planning it stands, and how many reported
+// changes await a Plan Proposal of it.
 type PlanningReminder struct {
 	CycleID        int64
 	Upcoming       bool
 	PlanningStatus planning.PlanningStatus
+	// AwaitingChanges is 0 unless PlanningStatus is ChangesAwaiting.
+	AwaitingChanges int
 }
 
-// canPlanAgain reports whether Today offers to plan `r`'s Cycle again: its Plan needs a
-// new Plan Proposal, and no other Cycle of `d` is being planned or has one pending.
-func (d DayView) canPlanAgain(r PlanningReminder) bool {
-	return r.PlanningStatus == planning.PlanNeedsProposal && !slices.ContainsFunc(d.PlanningReminders, func(o PlanningReminder) bool {
-		return o.PlanningStatus == planning.BeingPlanned || o.PlanningStatus == planning.ProposalWaiting
+// canPlan reports whether Today offers to plan `r`'s Cycle again, or around its reported
+// changes: its Plan needs a new Plan Proposal, or they await one, and no other Cycle of
+// `d` is being planned or has one pending. A Cycle with both is planned around them.
+func (d DayView) canPlan(r PlanningReminder) bool {
+	if r.PlanningStatus != planning.PlanNeedsProposal && r.PlanningStatus != planning.ChangesAwaiting {
+		return false
+	}
+	return !slices.ContainsFunc(d.PlanningReminders, func(o PlanningReminder) bool {
+		return o.PlanningStatus == planning.BeingPlanned || o.PlanningStatus == planning.ProposalWaiting ||
+			o.PlanningStatus == planning.ChangesAwaiting && r.PlanningStatus == planning.PlanNeedsProposal && o.CycleID == r.CycleID
 	})
 }
 
@@ -259,8 +267,13 @@ func (s *Service) DayViewAt(ctx context.Context, now time.Time) (DayView, error)
 		if err != nil {
 			return DayView{}, err
 		}
-		d.HasPlan = d.HasPlan || st == planning.Planned || st == planning.PlanNeedsProposal
+		d.HasPlan = d.HasPlan || st == planning.Planned || st == planning.PlanNeedsProposal || st == planning.ChangesAwaiting
 		switch {
+		case st == planning.ChangesAwaiting:
+			if c.NeedsProposal() {
+				d.PlanningReminders = append(d.PlanningReminders, PlanningReminder{CycleID: c.ID, Upcoming: c == upcoming, PlanningStatus: planning.PlanNeedsProposal})
+			}
+			d.PlanningReminders = append(d.PlanningReminders, PlanningReminder{CycleID: c.ID, Upcoming: c == upcoming, PlanningStatus: st, AwaitingChanges: c.AwaitingChanges})
 		case st != planning.Planned:
 			d.PlanningReminders = append(d.PlanningReminders, PlanningReminder{CycleID: c.ID, Upcoming: c == upcoming, PlanningStatus: st})
 		case c.Delivery.State == domain.Tentative && !c.Delivery.ArrivedBy(now) && d.DeliveryDueCycle == nil: // a Delivery due links its list itself

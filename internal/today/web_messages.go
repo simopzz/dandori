@@ -70,6 +70,7 @@ var (
 	msgUpcomingFailed    = web.Message{En: "Planning the next Cycle", It: "Pianificazione del prossimo Ciclo"}
 	msgCurrentOutOfDate  = web.Message{En: "What carried over changed: plan the current Cycle again", It: "Ciò che è rimasto è cambiato: pianifica di nuovo il Ciclo in corso"}
 	msgUpcomingOutOfDate = web.Message{En: "What carries over changed: plan the next Cycle again", It: "Ciò che resterà è cambiato: pianifica di nuovo il prossimo Ciclo"}
+	msgForTheNextCycle   = web.Message{En: "%s for the next Cycle", It: "%s per il prossimo Ciclo"}
 	msgPlanAgain         = web.Message{En: "Plan again", It: "Pianifica di nuovo"}
 )
 

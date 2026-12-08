@@ -80,14 +80,30 @@ const ProposalSectionID = "plan-proposal"
 // cycleURL is the Cycle page of the Cycle `id`.
 func cycleURL(id int64) templ.SafeURL { return templ.SafeURL(fmt.Sprintf("/plan/cycles/%d", id)) }
 
+// switcherID and cycleTopID are the ids of what stands above the Cycle's grid, which a
+// Deviation logged or removed refreshes: the links between the Cycles, and cycleTop.
+const (
+	switcherID = "cycle-links"
+	cycleTopID = "cycle-top"
+)
+
+// cycleTop is what the Cycle page shows between the links to the Cycles and the grid.
+templ cycleTop() {
+	<div id={ cycleTopID }>
+		{ children... }
+	</div>
+}
+
 // cyclePage is the Cycle page: the Cycles it links above the title, if any; then, with a
 // Plan Proposal pending, the Plan Proposal verdict first; with a Plan approved, the Plan
 // from today; otherwise the Cycle as it stands.
 templ cyclePage(now time.Time, v cycleView) {
 	@web.Layout(web.T(ctx, msgCycleTitle), web.PlanTab) {
-		if v.Links != nil {
-			@switchCycles(v.Cycle.ID, *v.Links)
-		}
+		<div id={ switcherID }>
+			if v.Links != nil {
+				@switchCycles(v.Cycle.ID, *v.Links)
+			}
+		</div>
 		if v.Cycle != nil && v.Planning.PendingProposal != nil {
 			@proposalPage(now, v)
 		} else if v.Cycle != nil && v.Planning.Plan != nil {
@@ -116,8 +132,8 @@ templ switchCycles(shown int64, l cycleLinks) {
 }
 
 // planningTag is how planning stands as a Stamp after a Cycle's dates: a Plan Proposal
-// waiting, being planned, its last planning Run failed, or its Plan out of date, needing
-// a new Plan Proposal; nothing otherwise.
+// waiting, being planned, its last planning Run failed, reported changes awaiting a Plan
+// Proposal, or its Plan out of date, needing a new one; nothing otherwise.
 templ planningTag(p CyclePlanning) {
 	switch p.PlanningStatus() {
 		case ProposalWaiting:
@@ -135,10 +151,36 @@ templ planningTag(p CyclePlanning) {
 			@web.Stamp(web.StampVoid) {
 				{ web.T(ctx, msgFailedTag) }
 			}
+		case ChangesAwaiting:
+			{ " " }
+			@changesStamp()
 		case PlanNeedsProposal:
 			{ " " }
 			@outOfDateStamp()
 	}
+}
+
+// changesStamp says changes the User reported await a Plan Proposal.
+templ changesStamp() {
+	@web.Stamp(web.StampPlain) {
+		{ web.T(ctx, msgChangesAwaitTag) }
+	}
+}
+
+// ChangesAwaitText is that `n` reported changes await a Plan Proposal.
+func ChangesAwaitText(ctx context.Context, n int) string {
+	if n == 1 {
+		return web.T(ctx, msgOneChangeAwaits)
+	}
+	return web.Tf(ctx, msgChangesAwait, n)
+}
+
+// PlanAroundItText names the action planning a Cycle around its reported changes.
+func PlanAroundItText(ctx context.Context) string { return web.T(ctx, msgPlanAroundIt) }
+
+// ChangesURL is where a Cycle `cycleID`'s Ask for changes and Plan around it post.
+func ChangesURL(cycleID int64) templ.SafeURL {
+	return templ.SafeURL(fmt.Sprintf("/plan/cycles/%d/changes", cycleID))
 }
 
 // outOfDateStamp says a Plan needs a new Plan Proposal.
@@ -182,36 +224,38 @@ templ cycleBody(now time.Time, v cycleView) {
 		</div>
 	} else {
 		{{ c, p := *v.Cycle, v.Planning }}
-		@cycleHeader(now, v, nil, nil)
-		@decisionAlert(v.Refusal)
-		<div class="section">
-			if p.FailedRun != nil && p.GoingRunID == 0 && p.PendingProposal == nil && p.Plan == nil {
-				@failedAlert(p.FailedRun.ID, v.Failure)
-			}
-			@web.ActionsApart() {
-				<div class="actions">
-					if p.GoingRunID != 0 {
-						@beingPlanned(p.GoingRunID)
-					} else if p.PendingProposal == nil && p.Plan == nil {
-						if p.FailedRun != nil {
-							@planAgain(c.ID, v.Note, v.Note != "" || v.Refusal != nil)
-							@web.TextLink(templ.Attributes{"href": string(kitchenCheckURL(c.ID))}) {
-								{ web.T(ctx, msgCheckKitchenFirst) }
-							}
-						} else {
-							@web.ButtonLink(templ.Attributes{"href": string(kitchenCheckURL(c.ID))}) {
-								{ web.T(ctx, msgPlanCycle) }
+		@cycleTop() {
+			@cycleHeader(now, v, nil, nil)
+			@decisionAlert(v.Refusal)
+			<div class="section">
+				if p.FailedRun != nil && p.GoingRunID == 0 && p.PendingProposal == nil && p.Plan == nil {
+					@failedAlert(p.FailedRun.ID, v.Failure)
+				}
+				@web.ActionsApart() {
+					<div class="actions">
+						if p.GoingRunID != 0 {
+							@beingPlanned(p.GoingRunID)
+						} else if p.PendingProposal == nil && p.Plan == nil {
+							if p.FailedRun != nil {
+								@planAgain(c.ID, v.Note, v.Note != "" || v.Refusal != nil)
+								@web.TextLink(templ.Attributes{"href": string(kitchenCheckURL(c.ID))}) {
+									{ web.T(ctx, msgCheckKitchenFirst) }
+								}
+							} else {
+								@web.ButtonLink(templ.Attributes{"href": string(kitchenCheckURL(c.ID))}) {
+									{ web.T(ctx, msgPlanCycle) }
+								}
 							}
 						}
-					}
-				</div>
-				if v.droppable() {
-					@web.RemoveLink(dropSheetID, dropURL(c.ID), dropURL(c.ID)+"/sheet") {
-						{ web.T(ctx, msgDropCycle) }
+					</div>
+					if v.droppable() {
+						@web.RemoveLink(dropSheetID, dropURL(c.ID), dropURL(c.ID)+"/sheet") {
+							{ web.T(ctx, msgDropCycle) }
+						}
 					}
 				}
-			}
-		</div>
+			</div>
+		}
 		@planBoard(c, gridOf(c, PlanProposalView{}, nil, p.Slots, now, v.Day), v.DayAsked)
 		if v.droppable() {
 			@web.SideSheet(dropSheetID, web.T(ctx, msgDropCycle))
@@ -240,8 +284,8 @@ templ beingPlanned(runID int64) {
 
 // runAbout is what a planning Run's page offers of its Cycle `c`, on the line of its
 // actions, its title naming the Cycle: a link to the Cycle page, and, after a failed Run,
-// Plan again.
-templ runAbout(c domain.Cycle, again bool) {
+// Plan again; then what `ended` the Run or its Plan Proposal.
+templ runAbout(c domain.Cycle, again bool, ended templ.Component) {
 	@web.TextLink(templ.Attributes{"href": string(cycleURL(c.ID))}) {
 		{ web.T(ctx, msgOpenTheCycle) }
 	}
@@ -250,15 +294,21 @@ templ runAbout(c domain.Cycle, again bool) {
 			@planAgain(c.ID, "", false)
 		}
 	}
+	@ended
 }
 
-// cancelledBy says what cancelled a planning Run when the User didn't, `why`: the
-// Delivery that closed its Cycle, or its Cycle dropped; nothing otherwise.
-templ cancelledBy(why endCause) {
+// runEnded says what cancelled a planning Run when the User didn't, `why`: the Delivery
+// that closed its Cycle, its Cycle dropped, or a Deviation; or the Deviation its Plan
+// Proposal was `replacedBy`, unless nil; nothing otherwise.
+templ runEnded(why endCause, replacedBy *deviationCause) {
 	if d := why.ClosedBy; d != nil {
 		<p class="lede">{ web.Tf(ctx, msgClosedBy, web.Tf(ctx, msgWindow, web.ShortDate(ctx, d.On), web.TimeOfDay(ctx, d.From), web.TimeOfDay(ctx, d.To))) }</p>
 	} else if why.Dropped {
 		<p class="lede">{ web.T(ctx, msgCycleDropped) }</p>
+	} else if why.Deviation != nil {
+		<p class="lede">{ web.Tf(ctx, msgRunCancelledBy, deviationCauseText(ctx, *why.Deviation)) }</p>
+	} else if replacedBy != nil {
+		<p class="lede">{ web.Tf(ctx, msgProposalReplacedBy, deviationCauseText(ctx, *replacedBy)) }</p>
 	}
 }
 

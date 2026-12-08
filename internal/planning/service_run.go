@@ -16,9 +16,9 @@ import (
 	"github.com/simopzz/dandori/internal/runs"
 )
 
-// The planning Run: checkTurn, saveProposal, decide and rejectPendingProposal (in the
-// store) and cancelGoingRun are the only ways a Plan Proposal's status changes or a
-// planning Run is cancelled.
+// The planning Run: checkTurn, saveProposal, decide and endPendingProposal (in the store)
+// and cancelGoingRun are the only ways a Plan Proposal's status changes or a planning Run
+// is cancelled.
 
 // ErrBusy is planning while another planning Run is going, or a Plan Proposal pending,
 // for any of the User's Cycles.
@@ -29,7 +29,8 @@ var (
 	ErrPlanned = errors.New("the Cycle already has a Plan")
 	// ErrNoPlan is asking for changes to a Cycle that has no Plan.
 	ErrNoPlan = errors.New("the Cycle has no Plan")
-	// ErrNoNote is asking for changes without a Planning Note.
+	// ErrNoNote is asking for changes without a Planning Note while no reported change
+	// awaits a Plan Proposal.
 	ErrNoNote = errors.New("asking for changes needs a Planning Note")
 	// ErrNothingLeft is planning a Cycle whose every Slot has passed.
 	ErrNothingLeft = errors.New("no Slot of the Cycle is left to plan")
@@ -80,10 +81,20 @@ func checkTurn(ctx context.Context, tx pgx.Tx, cycleID, runID int64, wants planA
 }
 
 // endCause is what ends a Plan Proposal or cancels a planning Run when the User doesn't,
-// as stored with it: the Delivery that closed its Cycle, or its Cycle dropped.
+// as stored with it: the Delivery that closed its Cycle, its Cycle dropped, or a
+// Deviation logged, changed or removed.
 type endCause struct {
-	ClosedBy *domain.Delivery `json:"closed_by,omitempty"`
-	Dropped  bool             `json:"dropped,omitempty"`
+	ClosedBy  *domain.Delivery `json:"closed_by,omitempty"`
+	Dropped   bool             `json:"dropped,omitempty"`
+	Deviation *deviationCause  `json:"deviation,omitempty"`
+}
+
+// deviationCause is a Deviation of Kind logged on Slot, or Removed from it, ending a Plan
+// Proposal or a planning Run.
+type deviationCause struct {
+	Kind    domain.DeviationKind `json:"kind"`
+	Slot    domain.Slot          `json:"slot"`
+	Removed bool                 `json:"removed,omitempty"`
 }
 
 // cancelGoingRun cancels, in `tx`, the planning Run going for the Cycle `cycleID`, as
@@ -187,6 +198,12 @@ func (s *Service) start(ctx context.Context, c domain.Cycle, from domain.Slot, n
 		} else if !latest.NeedsProposalSince.Equal(c.NeedsProposalSince) {
 			return ErrBusy
 		}
+		// So did a Deviation logged, changed or removed since the kitchen was read.
+		if latest, err := loadDeviations(ctx, tx, now.Location()); err != nil {
+			return err
+		} else if !slices.EqualFunc(latest, k.deviations, func(a, b domain.Deviation) bool { return a.ID == b.ID }) {
+			return ErrBusy
+		}
 		if before != nil {
 			if err := before(tx); err != nil {
 				return err
@@ -237,18 +254,22 @@ func (s *Service) PlanAgain(ctx context.Context, cycleID int64, note string, now
 // AskForChanges starts a planning Run of the signed-in User's Cycle `cycleID` at `now`,
 // with no Kitchen Check, from its first Slot still to come, told the Planning Note
 // `note`, which it keeps on the Cycle, and is the Run's id. The Plan stays as it is until
-// the Run's Plan Proposal is approved. It is ErrNoNote for a blank `note`, ErrNoCycle for
-// a Cycle neither upcoming nor current, ErrNoPlan for one with no Plan, ErrNothingLeft
-// when all its Slots have passed, and ErrBusy while another planning Run is going or a
-// Plan Proposal is pending.
+// the Run's Plan Proposal is approved. While a reported change awaits a Plan Proposal of
+// it, this plans around it, and a blank `note` is none. It is otherwise ErrNoNote for a
+// blank `note`, ErrNoCycle for a Cycle neither upcoming nor current, ErrNoPlan for one
+// with no Plan, ErrNothingLeft when all its Slots have passed, and ErrBusy while another
+// planning Run is going or a Plan Proposal is pending.
 func (s *Service) AskForChanges(ctx context.Context, cycleID int64, note string, now time.Time) (int64, error) {
 	note = strings.TrimSpace(note)
-	if note == "" {
-		return 0, ErrNoNote
-	}
 	c, err := s.FindOpen(ctx, cycleID, now)
 	if err != nil {
 		return 0, err
+	}
+	if note == "" {
+		if c.AwaitingChanges == 0 {
+			return 0, ErrNoNote
+		}
+		return s.start(ctx, c, planningFrom(c), now, "", planChanges, nil)
 	}
 	return s.start(ctx, c, planningFrom(c), now, note, planChanges, func(tx pgx.Tx) error {
 		return saveNote(ctx, tx, cycleID, note, now, nil)
@@ -281,6 +302,8 @@ type RunOutputs struct {
 	Cycle domain.Cycle
 	// ProposalStatus is its Plan Proposal's, "" when it stored none.
 	ProposalStatus domain.PlanProposalStatus
+	// replacedBy is the Deviation that replaced that Plan Proposal, nil when none did.
+	replacedBy *deviationCause
 	// RecipeDrafts are the Recipe Drafts its Plan Proposal prepares, in the order stored:
 	// each with its id while the Plan Proposal is pending, and with none once it is
 	// decided and they are gone.
@@ -312,6 +335,9 @@ func (s *Service) RunOutputsOf(ctx context.Context, runIDs []int64, zone *time.L
 				continue
 			}
 			rm := RunOutputs{RunID: m.runID, Cycle: cycles[i], ProposalStatus: m.proposalStatus}
+			if m.endedBy != nil {
+				rm.replacedBy = m.endedBy.Deviation
+			}
 			for j, name := range m.draftNames {
 				d := PreparedRecipeDraft{Name: name}
 				if j < len(m.pendingDraftIDs) {

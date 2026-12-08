@@ -3,7 +3,6 @@ package planning
 import (
 	"context"
 	"errors"
-	"fmt"
 	"time"
 
 	"github.com/simopzz/dandori/internal/web"
@@ -11,20 +10,31 @@ import (
 
 // planPage is the Cycle page with a Plan approved: the Cycle's dates as its title, its
 // Delivery under it, and its actions; why a decision was refused, if one was, and why
-// planning it again failed, if it did; that its Plan needs a new Plan Proposal, if it
-// does and isn't being planned; then the Plan's grid beside the day open in its panel,
-// and its soft misses the grid doesn't show.
+// planning it again failed, if it did; that its Plan needs a new Plan Proposal, and how
+// many reported changes await one, if so and it isn't being planned; then the Plan's grid
+// beside the day open in its panel, and its soft misses the grid doesn't show.
 templ planPage(now time.Time, v cycleView) {
 	{{ c, p := *v.Cycle, *v.Planning.Plan }}
-	@cycleHeader(now, v, proposalDays(c, p), cycleActions(v))
-	@decisionAlert(v.Refusal)
-	if v.Planning.FailedRun != nil && v.Planning.GoingRunID == 0 {
-		@failedAlert(v.Planning.FailedRun.ID, v.Failure)
-	}
-	if v.Planning.PlanningStatus() == PlanNeedsProposal {
-		<div class="section">
-			@outOfDateLine(msgPlanOutOfDate)
-		</div>
+	{{ status := v.Planning.PlanningStatus() }}
+	@cycleTop() {
+		@cycleHeader(now, v, proposalDays(c, p), cycleActions(v))
+		@decisionAlert(v.Refusal)
+		if v.Planning.FailedRun != nil && v.Planning.GoingRunID == 0 {
+			@failedAlert(v.Planning.FailedRun.ID, v.Failure)
+		}
+		if status == PlanNeedsProposal || status == ChangesAwaiting {
+			<div class="section">
+				if v.Planning.NeedsProposal {
+					@outOfDateLine(msgPlanOutOfDate)
+				}
+				if status == ChangesAwaiting {
+					<p>
+						@changesStamp()
+						{ " " + ChangesAwaitText(ctx, v.Planning.AwaitingChanges) + "." }
+					</p>
+				}
+			</div>
+		}
 	}
 	@planBoard(c, gridOf(c, p, nil, v.Planning.Slots, now, v.Day), v.DayAsked) {
 		@otherMisses(p)
@@ -36,16 +46,19 @@ templ planPage(now time.Time, v cycleView) {
 
 // cycleActions are the Cycle's actions in a row under its header: its Grocery List, when
 // it has one; then, while the Cycle is planned again, saying so with a link to the Run;
-// once that Run failed, or while its Plan needs a new Plan Proposal and nothing is going
-// nor pending for any Cycle, Plan again; otherwise asking for changes, while no planning
-// Run is going nor Plan Proposal pending for any Cycle; and dropping the Cycle at the far
-// end, while it can be dropped. Nothing when it has none of them.
+// while reported changes await a Plan Proposal, and nothing is going nor pending for any
+// Cycle, Plan around it; once that Run failed, or while its Plan needs a new Plan
+// Proposal and nothing is going nor pending for any Cycle, Plan again; otherwise asking
+// for changes, while no planning Run is going nor Plan Proposal pending for any Cycle;
+// and dropping the Cycle at the far end, while it can be dropped. Nothing when it has
+// none of them.
 templ cycleActions(v cycleView) {
 	{{ c, p := *v.Cycle, v.Planning }}
 	{{ needed := p.PlanningStatus() == PlanNeedsProposal && !p.AnyCycleBusy }}
+	{{ around := p.PlanningStatus() == ChangesAwaiting && !p.AnyCycleBusy }}
 	{{ ask := p.Plan != nil && !p.AnyCycleBusy && p.FailedRun == nil }}
-	{{ again := needed || p.Plan != nil && p.PendingProposal == nil && p.FailedRun != nil && p.GoingRunID == 0 }}
-	if v.hasGroceryList() || p.GoingRunID != 0 || again || ask || v.droppable() {
+	{{ again := needed || p.PlanningStatus() != ChangesAwaiting && p.Plan != nil && p.PendingProposal == nil && p.FailedRun != nil && p.GoingRunID == 0 }}
+	if v.hasGroceryList() || p.GoingRunID != 0 || around || again || ask || v.droppable() {
 		<div class="cycle-actions">
 			@web.ActionsApart() {
 				<div class="actions">
@@ -57,6 +70,8 @@ templ cycleActions(v cycleView) {
 					}
 					if p.GoingRunID != 0 {
 						@beingPlanned(p.GoingRunID)
+					} else if around {
+						@planAroundIt(c.ID, p.Notes, v.Note, v.Note != "" || v.Refusal != nil)
 					} else if again {
 						@planAgain(c.ID, v.Note, v.Note != "" || v.Refusal != nil)
 					} else if ask {
@@ -88,6 +103,15 @@ func noteError(ctx context.Context, err error) string {
 templ askForChanges(cycleID int64, notes []string, note, err string, open bool) {
 	@web.TextButtonFold(web.T(ctx, msgAskForChanges), open) {
 		@earlierNotes(notes)
-		@noteForm("ask-for-changes", fmt.Sprintf("/plan/cycles/%d/changes", cycleID), msgAskHint, msgAskForChanges, note, true, err)
+		@noteForm("ask-for-changes", string(ChangesURL(cycleID)), msgAskHint, msgAskForChanges, note, true, err)
+	}
+}
+
+// planAroundIt is Plan around it, the step forward while reported changes await a Plan
+// Proposal of the Cycle `cycleID`: askForChanges as a ButtonFold, its `note` optional.
+templ planAroundIt(cycleID int64, notes []string, note string, open bool) {
+	@web.ButtonFold(PlanAroundItText(ctx), open) {
+		@earlierNotes(notes)
+		@noteForm("plan-around-it", string(ChangesURL(cycleID)), msgPlanAroundItHint, msgPlanAroundIt, note, false, "")
 	}
 }

@@ -75,6 +75,10 @@ const (
 	// PlanNeedsProposal is a Cycle whose Plan needs a new Plan Proposal, with a Slot
 	// still to come and nothing pending or going for it.
 	PlanNeedsProposal PlanningStatus = "needs proposal"
+	// ChangesAwaiting is a Cycle with reported changes awaiting a Plan Proposal, whether
+	// or not its Plan needs one otherwise, with a Slot still to come and nothing pending
+	// or going for it.
+	ChangesAwaiting PlanningStatus = "changes awaiting"
 	// Planned is a Cycle with any other Plan, and nothing pending or going for it.
 	Planned PlanningStatus = "planned"
 )
@@ -82,13 +86,16 @@ const (
 // planningStatus is how planning a Cycle stands with a Plan Proposal `pending`, a
 // planning Run `going`, a Plan, or its latest planning Run `failed`, as each says: the
 // first of these that holds, in that order, or Unplanned when none does. `needsProposal`
-// is whether the Plan needs a new Plan Proposal.
-func planningStatus(pending, going, planned, failed, needsProposal bool) PlanningStatus {
+// is whether the Plan needs a new Plan Proposal, and `changesAwait` whether reported
+// changes await one.
+func planningStatus(pending, going, planned, failed, needsProposal, changesAwait bool) PlanningStatus {
 	switch {
 	case pending:
 		return ProposalWaiting
 	case going:
 		return BeingPlanned
+	case planned && changesAwait:
+		return ChangesAwaiting
 	case planned && needsProposal:
 		return PlanNeedsProposal
 	case planned:
@@ -101,7 +108,7 @@ func planningStatus(pending, going, planned, failed, needsProposal bool) Plannin
 
 // PlanningStatus is how planning stands, as the Cycle page tags it and Today names it.
 func (p CyclePlanning) PlanningStatus() PlanningStatus {
-	return planningStatus(p.PendingProposal != nil, p.GoingRunID != 0, p.Plan != nil, p.FailedRun != nil, p.NeedsProposal)
+	return planningStatus(p.PendingProposal != nil, p.GoingRunID != 0, p.Plan != nil, p.FailedRun != nil, p.NeedsProposal, p.AwaitingChanges > 0)
 }
 
 // PlanningStatusOf is how planning the signed-in User's Cycle `c` stands at `now`.
@@ -112,7 +119,7 @@ func (s *Service) PlanningStatusOf(ctx context.Context, c domain.Cycle, now time
 			return err
 		}
 		pending, going, planned, failed, err := loadPlanningStatus(ctx, tx, c.ID)
-		st = planningStatus(pending, going, planned, failed, c.NeedsProposalAt(now, times))
+		st = planningStatus(pending, going, planned, failed, c.NeedsProposalAt(now, times), c.AwaitingChangesAt(now, times) > 0)
 		return err
 	})
 	return st, err

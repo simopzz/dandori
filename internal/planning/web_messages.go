@@ -103,6 +103,15 @@ var (
 		En: "Dandori plans again, with or without a note. A note tells it what to change.",
 		It: "Dandori pianifica di nuovo, con o senza una nota. Una nota gli dice cosa cambiare.",
 	}
+	msgPlanAroundIt     = web.Message{En: "Plan around it", It: "Pianifica di conseguenza"}
+	msgPlanAroundItHint = web.Message{
+		En: "Dandori plans the Cycle again from the next Slot, with or without a note. The Plan stays as it is until you approve the new Plan Proposal.",
+		It: "Dandori pianifica di nuovo il Ciclo dal prossimo Pasto, con o senza una nota. Il Piano resta com'è finché non approvi la nuova Proposta di Piano.",
+	}
+	msgOneChangeAwaits = web.Message{En: "1 reported change awaits a Plan Proposal", It: "1 modifica segnalata attende una Proposta di Piano"}
+	msgChangesAwait    = web.Message{En: "%d reported changes await a Plan Proposal", It: "%d modifiche segnalate attendono una Proposta di Piano"}
+	msgChangesAwaitTag = web.Message{En: "Changes reported", It: "Modifiche segnalate"}
+
 	msgOutOfDateTag  = web.Message{En: "Out of date", It: "Non aggiornato"}
 	msgPlanOutOfDate = web.Message{
 		En: "What carries over into this Cycle has changed since it was planned. Plan it again.",
@@ -128,6 +137,26 @@ var (
 	msgClosedBy     = web.Message{En: "The Delivery of %s arrived and closed its Cycle.", It: "La Consegna di %s è arrivata e ha chiuso il suo Ciclo."}
 	msgCycleDropped = web.Message{En: "Its Cycle was dropped.", It: "Il suo Ciclo è stato eliminato."}
 )
+
+// What a Deviation did to a planning Run or its Plan Proposal, on the Run's page, %s
+// being its deviationCauses.
+var (
+	msgProposalReplacedBy = web.Message{En: "Its Plan Proposal was replaced %s.", It: "La sua Proposta di Piano è stata sostituita %s."}
+	msgRunCancelledBy     = web.Message{En: "It was cancelled %s.", It: "È stato annullato %s."}
+)
+
+// deviationCauses name each kind of Deviation as what replaced a Plan Proposal or
+// cancelled a planning Run, logged or removed, by its day and its Slot's name.
+var deviationCauses = map[domain.DeviationKind]struct{ logged, removed web.Message }{
+	domain.MealOut: {
+		web.Message{En: "by the Meal Out on %s, %s", It: "dal Pasto Fuori di %s, %s"},
+		web.Message{En: "by removing the Meal Out on %s, %s", It: "togliendo il Pasto Fuori di %s, %s"},
+	},
+	domain.Skipped: {
+		web.Message{En: "by the skipped Slot on %s, %s", It: "dal Pasto saltato di %s, %s"},
+		web.Message{En: "by removing the skipped Slot on %s, %s", It: "togliendo il Pasto saltato di %s, %s"},
+	},
+}
 
 // The Plan Proposal's soft misses' Messages, and the heads of its figures.
 var (
@@ -348,6 +377,12 @@ var (
 	msgSlotPassed       = web.Message{En: "This Slot's time has passed: what you reported for it can no longer be logged, changed or removed.", It: "L'ora di questo Pasto è passata: non puoi più registrare, modificare o togliere ciò che hai segnalato."}
 	msgOutsideOpenCycle = web.Message{En: "This Slot is outside your open Cycles: open a Cycle that holds it first.", It: "Questo Pasto è fuori dai tuoi Cicli aperti: prima apri un Ciclo che lo comprenda."}
 )
+
+// endedPlanningMessages say what of planning a Deviation ended, after what was saved.
+var endedPlanningMessages = map[EndedPlanning]web.Message{
+	EndedProposal: {En: "The Plan Proposal waiting for you was replaced.", It: "La Proposta di Piano che ti aspettava è stata sostituita."},
+	EndedRun:      {En: "The planning Run going was cancelled.", It: "Il Run di pianificazione in corso è stato annullato."},
+}
 
 // deviationNames name each kind of Deviation.
 var deviationNames = map[domain.DeviationKind]web.Message{

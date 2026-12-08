@@ -98,6 +98,9 @@ type Cycle struct {
 	// NeedsProposalSince is when what its Plan counts on carrying over last changed,
 	// leaving it needing a new Plan Proposal; zero while it doesn't.
 	NeedsProposalSince time.Time
+	// AwaitingChanges is how many reported changes, Deviations and removals of one its
+	// Plan relied on, await a Plan Proposal of it.
+	AwaitingChanges int
 }
 
 // NeedsProposal reports whether `c`'s Plan needs a new Plan Proposal.
@@ -106,7 +109,21 @@ func (c Cycle) NeedsProposal() bool { return !c.NeedsProposalSince.IsZero() }
 // NeedsProposalAt reports whether `c`'s Plan needs a new Plan Proposal at `now`, with a
 // Slot by `times` still to come for one to plan.
 func (c Cycle) NeedsProposalAt(now time.Time, times SlotTimesByDay) bool {
-	return c.NeedsProposal() && slices.ContainsFunc(c.Slots(times), func(s Slot) bool { return s.At(times).After(now) })
+	return c.NeedsProposal() && c.hasSlotToCome(now, times)
+}
+
+// AwaitingChangesAt is `c`'s AwaitingChanges at `now`, 0 with no Slot by `times` still to
+// come for a Plan Proposal to plan.
+func (c Cycle) AwaitingChangesAt(now time.Time, times SlotTimesByDay) int {
+	if !c.hasSlotToCome(now, times) {
+		return 0
+	}
+	return c.AwaitingChanges
+}
+
+// hasSlotToCome reports whether a Slot of `c` by `times` is still to come at `now`.
+func (c Cycle) hasSlotToCome(now time.Time, times SlotTimesByDay) bool {
+	return slices.ContainsFunc(c.Slots(times), func(s Slot) bool { return s.At(times).After(now) })
 }
 
 // CycleStatus is where a Cycle is in its life.

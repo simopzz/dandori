@@ -50,7 +50,8 @@ func loadOpenCycles(ctx context.Context, q db.Querier, now time.Time) (current, 
 func loadCycles(ctx context.Context, q db.Querier, zone *time.Location) ([]domain.Cycle, error) {
 	rows, err := q.Query(ctx, `
 		SELECT id, delivery_on, extract(epoch FROM window_from)::int / 60, extract(epoch FROM window_to)::int / 60, ends_on, ordered_at,
-			put_away_at IS NOT NULL, needs_proposal_since
+			put_away_at IS NOT NULL, needs_proposal_since,
+			(SELECT count(*) FROM deviation d WHERE d.awaits_cycle_id = cycle.id)
 		FROM cycle ORDER BY delivery_on, window_to`)
 	if err != nil {
 		return nil, err
@@ -59,7 +60,7 @@ func loadCycles(ctx context.Context, q db.Querier, zone *time.Location) ([]domai
 		var c domain.Cycle
 		var ordered, needsProposalSince *time.Time
 		var away bool
-		err := row.Scan(&c.ID, &c.Delivery.On, &c.Delivery.From, &c.Delivery.To, &c.Ends, &ordered, &away, &needsProposalSince)
+		err := row.Scan(&c.ID, &c.Delivery.On, &c.Delivery.From, &c.Delivery.To, &c.Ends, &ordered, &away, &needsProposalSince, &c.AwaitingChanges)
 		c.Delivery.On, c.Ends, c.Delivery.State = inZone(c.Delivery.On, zone), inZone(c.Ends, zone), domain.Tentative
 		if ordered != nil {
 			c.Delivery.OrderedAt, c.Delivery.State = *ordered, domain.Ordered
@@ -193,14 +194,15 @@ func busyCycles(ctx context.Context, q db.Querier) ([]int64, error) {
 	return pgx.CollectRows(rows, pgx.RowTo[int64])
 }
 
-// rejectPendingProposal rejects at `at` the signed-in User's pending Plan Proposal of the
-// Cycle `cycleID`, if any, as ended by `why`.
-func rejectPendingProposal(ctx context.Context, q db.Querier, cycleID int64, why endCause, at time.Time) error {
-	_, err := q.Exec(ctx, `
+// endPendingProposal sets to `status`, Rejected or Replaced, at `at` the signed-in User's
+// pending Plan Proposal of the Cycle `cycleID`, as ended by `why`, and is whether it
+// had one.
+func endPendingProposal(ctx context.Context, q db.Querier, cycleID int64, status domain.PlanProposalStatus, why endCause, at time.Time) (ended bool, err error) {
+	tag, err := q.Exec(ctx, `
 		UPDATE plan_proposal pp SET status = $2, decided_at = $3, ended_by = $4
 		FROM cycle_run cr WHERE cr.run_id = pp.run_id AND cr.cycle_id = $1 AND pp.status = $5`,
-		cycleID, domain.Rejected, at, why, domain.Pending)
-	return err
+		cycleID, status, at, why, domain.Pending)
+	return tag.RowsAffected() > 0, err
 }
 
 // saveCycleRun records that the Run `runID` plans the Cycle `cycleID` from the
@@ -732,6 +734,8 @@ type runOutputs struct {
 	runID, cycleID int64
 	// proposalStatus is its Plan Proposal's, "" when it stored none.
 	proposalStatus domain.PlanProposalStatus
+	// endedBy is what ended that Plan Proposal when the User didn't decide on it, or nil.
+	endedBy *endCause
 	// draftNames are the Recipe Drafts its Plan Proposal prepares, in the order stored;
 	// pendingDraftIDs their ids while it is pending, in the same order, and none after.
 	draftNames      []string
@@ -744,13 +748,13 @@ type runOutputs struct {
 // page shows them.
 func loadRunOutputs(ctx context.Context, q db.Querier, runIDs []int64) ([]runOutputs, error) {
 	rows, _ := q.Query(ctx, `
-		SELECT cr.run_id, cr.cycle_id, coalesce(pp.status, ''), coalesce(pp.recipe_draft_names, '{}'),
+		SELECT cr.run_id, cr.cycle_id, coalesce(pp.status, ''), pp.ended_by, coalesce(pp.recipe_draft_names, '{}'),
 			CASE WHEN pp.status = $2 THEN coalesce(
 				(SELECT array_agg(d.id ORDER BY d.id) FROM proposal_recipe_draft d WHERE d.plan_proposal_id = pp.id), '{}')
 			ELSE '{}' END
 		FROM cycle_run cr LEFT JOIN plan_proposal pp ON pp.run_id = cr.run_id
 		WHERE cr.run_id = ANY($1)`, runIDs, domain.Pending)
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (m runOutputs, err error) {
-		return m, row.Scan(&m.runID, &m.cycleID, &m.proposalStatus, &m.draftNames, &m.pendingDraftIDs)
+		return m, row.Scan(&m.runID, &m.cycleID, &m.proposalStatus, &m.endedBy, &m.draftNames, &m.pendingDraftIDs)
 	})
 }

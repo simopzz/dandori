@@ -187,8 +187,15 @@ func planPrompt(c domain.Cycle, p domain.Profile, planned []domain.Slot, brief s
 	}
 	if eats := eatenFrom(cyclePlan, planned, portions); len(eats) > 0 {
 		why := "to change what the user's Planning Notes ask"
+		var changed []string
+		if c.AwaitingChanges > 0 {
+			changed = append(changed, "the user reported changes to their meals since it was planned")
+		}
 		if c.NeedsProposal() {
-			why = "because what carries over into the Cycle changed since it was planned, and to change what any Planning Notes ask"
+			changed = append(changed, "what carries over into the Cycle changed since it was planned")
+		}
+		if len(changed) > 0 {
+			why = "because " + strings.Join(changed, " and ") + ", and to change what any Planning Notes ask"
 		}
 		fmt.Fprintf(&b, "\nThe Cycle has a Plan, which this Plan Proposal replaces from %s on, %s. Before then the Plan stays, and so do its Prep Sessions: the Portions they prepared and don't eat by then are among the Portions without a Slot above, with negative ids, to put in Slots again. What the Plan eats from %s on:\n", from, why, from)
 		for _, e := range eats {

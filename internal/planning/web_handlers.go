@@ -93,8 +93,9 @@ func (h Handlers) resultURL(ctx context.Context, runID int64) (string, error) {
 }
 
 // about is what a planning Run's page tells of its Cycle, while it is open: its name with
-// a link back, and after a failure, if the Run is the Cycle's latest, Plan again. Once it
-// has closed or been dropped, it is what cancelled the Run, if that did.
+// a link back, after a failure, if the Run is the Cycle's latest, Plan again, and the
+// Deviation that cancelled it or replaced its Plan Proposal, if one did. Once the Cycle
+// has closed or been dropped, it is only what ended either.
 func (h Handlers) about(ctx context.Context, run runs.Run) (templ.Component, error) {
 	var why endCause
 	if run.CancelledBy != nil {
@@ -102,11 +103,22 @@ func (h Handlers) about(ctx context.Context, run runs.Run) (templ.Component, err
 			return nil, err
 		}
 	}
+	var replacedBy *deviationCause
+	if run.Status == runs.Succeeded {
+		outputs, err := h.Service.RunOutputsOf(ctx, []int64{run.ID}, h.Clock.Now().Location())
+		if err != nil {
+			return nil, err
+		}
+		for _, o := range outputs {
+			replacedBy = o.replacedBy
+		}
+	}
+	ended := runEnded(why, replacedBy)
 	c, latest, err := h.Service.CycleOfRun(ctx, run.ID, h.Clock.Now())
 	if errors.Is(err, ErrNoCycle) {
-		return cancelledBy(why), nil
+		return ended, nil
 	}
-	return runAbout(c, run.Status == runs.Failed && latest), err
+	return runAbout(c, run.Status == runs.Failed && latest, ended), err
 }
 
 // Show is the Cycle page: the current Cycle, or the upcoming one when none is, with how
@@ -230,7 +242,7 @@ func (h Handlers) PlanAgain(w http.ResponseWriter, r *http.Request) {
 
 // AskForChanges starts a planning Run of the Cycle in the path, told the Planning Note
 // posted, landing on it, or answers with the Cycle page saying why it can't: a note left
-// empty on its field.
+// empty on its field, unless reported changes await a Plan Proposal.
 func (h Handlers) AskForChanges(w http.ResponseWriter, r *http.Request) {
 	id, ok := httpx.PathID(w, r)
 	if !ok {
