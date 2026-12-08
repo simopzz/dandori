@@ -331,7 +331,7 @@ templ reminders(d DayView) {
 		<div class="section">
 			@web.Rows() {
 				for _, r := range d.PlanningReminders {
-					@planningReminderRow(r)
+					@planningReminderRow(r, d.canPlanAgain(r))
 				}
 				if d.CycleToOrderID != 0 {
 					@web.Row() {
@@ -352,8 +352,9 @@ templ reminders(d DayView) {
 
 // planningReminderRow says how planning `r`'s Cycle stands, linking to its Cycle page,
 // straight to the Plan Proposal when one is waiting. A failed one is urgent: the seal,
-// not the Plan page's icon, and a Void Stamp.
-templ planningReminderRow(r PlanningReminder) {
+// not the Plan page's icon, and a Void Stamp. With `again`, its button plans the Cycle
+// again at once, with no Planning Note: one is written on the Cycle page.
+templ planningReminderRow(r PlanningReminder, again bool) {
 	{{ says, failed := planningStatusMessages[r.PlanningStatus], r.PlanningStatus == planning.PlanningFailed }}
 	@web.Row() {
 		if failed {
@@ -372,6 +373,13 @@ templ planningReminderRow(r PlanningReminder) {
 			@web.Stamp(web.StampVoid) {
 				{ web.T(ctx, msgFailed) }
 			}
+		}
+		if again {
+			<form novalidate id={ fmt.Sprintf("plan-again-%d", r.CycleID) } class="row-action" method="post" action={ templ.SafeURL(fmt.Sprintf("/plan/cycles/%d/again", r.CycleID)) }>
+				@web.TextButton(templ.Attributes{"type": "submit"}) {
+					{ web.T(ctx, msgPlanAgain) }
+				}
+			</form>
 		}
 	}
 }

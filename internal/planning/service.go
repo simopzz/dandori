@@ -72,19 +72,25 @@ const (
 	ProposalWaiting PlanningStatus = "proposal waiting"
 	// PlanningFailed is a Cycle without a Plan whose latest planning Run failed.
 	PlanningFailed PlanningStatus = "failed"
-	// Planned is a Cycle with a Plan, and nothing pending or going for it.
+	// PlanNeedsProposal is a Cycle whose Plan needs a new Plan Proposal, and nothing
+	// pending or going for it.
+	PlanNeedsProposal PlanningStatus = "needs proposal"
+	// Planned is a Cycle with any other Plan, and nothing pending or going for it.
 	Planned PlanningStatus = "planned"
 )
 
 // planningStatus is how planning a Cycle stands with a Plan Proposal `pending`, a
 // planning Run `going`, a Plan, or its latest planning Run `failed`, as each says: the
-// first of these that holds, in that order, or Unplanned when none does.
-func planningStatus(pending, going, planned, failed bool) PlanningStatus {
+// first of these that holds, in that order, or Unplanned when none does. `needsProposal`
+// is whether the Plan needs a new Plan Proposal.
+func planningStatus(pending, going, planned, failed, needsProposal bool) PlanningStatus {
 	switch {
 	case pending:
 		return ProposalWaiting
 	case going:
 		return BeingPlanned
+	case planned && needsProposal:
+		return PlanNeedsProposal
 	case planned:
 		return Planned
 	case failed:
@@ -95,14 +101,14 @@ func planningStatus(pending, going, planned, failed bool) PlanningStatus {
 
 // PlanningStatus is how planning stands, as the Cycle page tags it and Today names it.
 func (p CyclePlanning) PlanningStatus() PlanningStatus {
-	return planningStatus(p.PendingProposal != nil, p.GoingRunID != 0, p.Plan != nil, p.FailedRun != nil)
+	return planningStatus(p.PendingProposal != nil, p.GoingRunID != 0, p.Plan != nil, p.FailedRun != nil, p.NeedsProposal)
 }
 
 // PlanningStatusOf is how planning the signed-in User's Cycle `cycleID` stands.
 func (s *Service) PlanningStatusOf(ctx context.Context, cycleID int64) (st PlanningStatus, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		pending, going, planned, failed, err := loadPlanningStatus(ctx, tx, cycleID)
-		st = planningStatus(pending, going, planned, failed)
+		pending, going, planned, failed, needsProposal, err := loadPlanningStatus(ctx, tx, cycleID)
+		st = planningStatus(pending, going, planned, failed, needsProposal)
 		return err
 	})
 	return st, err

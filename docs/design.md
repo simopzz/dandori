@@ -374,7 +374,8 @@ Slot still to come is a `board-link`, the same line as a `SheetRowLink` with a
 pencil where a `FoldRow` has its chevron, opening the Slot's sheet to log a
 Deviation; one that folds open has "It went otherwise…" in its body instead. A
 Deviation reads in the Portion's place, "Meal Out · 1000 kcal" or "Skipped", and
-a Slot without either "nothing planned".
+a Slot without either "nothing planned". The reminder that a Plan needs a new Plan
+Proposal ends with Plan again, a `TextButton` that starts planning at once.
 
 The Plan adds four of its own. The `plan-board` holds the Cycle's grid, its
 legend and what follows them beside the day panel, a `PanelSheet`, from 1200px,
@@ -408,6 +409,10 @@ beside it. The
 title with WAITING FOR YOU and "Read the planner's note" in one row, the note
 clamped to two lines until read whole, which days it changes and its Recipe
 Drafts, then Approve, a white block on the ink, and Reject with a note.
+
+A Plan that needs a new Plan Proposal is OUT OF DATE, a plain `Stamp`, since nothing
+failed: on the link to its Cycle, then leading a line that says why above its grid, and
+one above Mark ordered on its Grocery List. Plan again takes Ask for changes' place.
 
 The Grocery List adds its own. Its header is the Cycle's: the Delivery's Stamp
 and line, Back to the Cycle on the same line. `grocery` holds its Sections,

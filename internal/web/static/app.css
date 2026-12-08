@@ -821,7 +821,7 @@ a.row-title { display: flex; align-items: center; min-height: var(--tap); }
 /* A kind of line led by its icon: what it says under it lines up with its title. The
    icon rides the row's baseline, so it sits on the title's first line whether that is
    text or a link centred in its tap target, wrapped or not. */
-.row-static > :is(.icon, .seal) ~ .row-meta { padding-left: calc(var(--icon) + var(--space-4)); }
+.row-static > :is(.icon, .seal) ~ :is(.row-meta, .row-action) { padding-left: calc(var(--icon) + var(--space-4)); }
 
 .row-static > .slot-key ~ .row-meta { padding-left: calc(var(--slot-key) + var(--space-4)); }
 
@@ -835,8 +835,9 @@ a.row-title { display: flex; align-items: center; min-height: var(--tap); }
 
   /* With an action, the figure follows the name and the action ends their line; the
      details are a second line under both, so the action keeps its place however long
-     they are. */
-  .row-static:has(> .row-action) { display: grid; grid-template-columns: auto 1fr auto; }
+     they are. A row led by its icon has only a title before the action, so it stays
+     a line. */
+  .row-static:has(> .row-action):not(:has(> .icon)) { display: grid; grid-template-columns: auto 1fr auto; }
 
   .row-static:has(> .row-action) .row-title { grid-column: 1; grid-row: 1; }
 

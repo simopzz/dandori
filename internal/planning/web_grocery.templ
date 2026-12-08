@@ -135,7 +135,8 @@ templ groceryLineText(line domain.GroceryLine) {
 }
 
 // orderForm marks `c`'s Delivery ordered while it is tentative, and undoes that once it
-// is ordered, each with a hint of what it does.
+// is ordered, each with a hint of what it does. While `c`'s Plan needs a new Plan
+// Proposal, marking it ordered warns that the list follows a Plan out of date.
 templ orderForm(c domain.Cycle) {
 	<div class="section">
 		if c.Delivery.State == domain.Ordered {
@@ -153,6 +154,9 @@ templ orderForm(c domain.Cycle) {
 			<form novalidate id="mark-ordered" class="stack" method="post" action={ orderedURL(c.ID) }>
 				@web.Hint() {
 					{ web.T(ctx, msgMarkOrderedHint) }
+				}
+				if c.NeedsProposal() {
+					@outOfDate(msgListOutOfDate)
 				}
 				@web.Actions() {
 					@web.Button(templ.Attributes{"type": "submit"}) {

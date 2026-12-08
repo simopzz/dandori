@@ -116,13 +116,15 @@ type PlanProposalView struct {
 // is, whether one is going or a Plan Proposal is pending for any Cycle, its latest
 // planning Run when that failed, with its Trace, and with a Plan Proposal pending or a
 // Plan, the Cycle's Planning Notes, newest first, and Slots, the Cycle's Slots, in order,
-// with the Deviations on them, planned or not. The Plan is a PlanProposalView, the last
-// approved one's with the Plan in place of its own, because the Cycle page shows a Plan
-// with the same day table, summary, Targets and soft misses as a Plan Proposal.
+// with the Deviations on them, planned or not. NeedsProposal is whether the Plan needs a
+// new Plan Proposal. The Plan is a PlanProposalView, the last approved one's with the
+// Plan in place of its own, because the Cycle page shows a Plan with the same day table,
+// summary, Targets and soft misses as a Plan Proposal.
 type CyclePlanning struct {
 	PendingProposal, Plan *PlanProposalView
 	GoingRunID            int64
 	AnyCycleBusy          bool
+	NeedsProposal         bool
 	FailedRun             *runs.Run
 	Notes                 []string
 	Slots                 []CycleSlot
@@ -139,7 +141,7 @@ type CycleSlot struct {
 func (s *Service) PlanningOf(ctx context.Context, c domain.Cycle, now time.Time) (CyclePlanning, error) {
 	zone := now.Location()
 	cycleID := c.ID
-	var p CyclePlanning
+	p := CyclePlanning{NeedsProposal: c.NeedsProposal()}
 	var pending *domain.PlanProposal
 	var recipeDrafts []recipes.ProposalRecipeDraft
 	var own, earlier []domain.PlanProposal

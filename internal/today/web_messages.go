@@ -68,6 +68,9 @@ var (
 	msgUpcomingProposal  = web.Message{En: "A Plan Proposal for the next Cycle is waiting", It: "Una Proposta di Piano per il prossimo Ciclo ti aspetta"}
 	msgCurrentFailed     = web.Message{En: "Planning the current Cycle", It: "Pianificazione del Ciclo in corso"}
 	msgUpcomingFailed    = web.Message{En: "Planning the next Cycle", It: "Pianificazione del prossimo Ciclo"}
+	msgCurrentOutOfDate  = web.Message{En: "What carried over changed: plan the current Cycle again", It: "Ciò che è rimasto è cambiato: pianifica di nuovo il Ciclo in corso"}
+	msgUpcomingOutOfDate = web.Message{En: "What carries over changed: plan the next Cycle again", It: "Ciò che resterà è cambiato: pianifica di nuovo il prossimo Ciclo"}
+	msgPlanAgain         = web.Message{En: "Plan again", It: "Pianifica di nuovo"}
 )
 
 // offers are what Today says of each OpenCycleOffer about opening a Cycle, where it links
@@ -84,10 +87,11 @@ var offers = map[OpenCycleOffer]struct {
 // planningStatusMessages are what Today says of how planning stands for a Cycle still to
 // plan, of the current Cycle and of the next.
 var planningStatusMessages = map[planning.PlanningStatus]struct{ current, upcoming web.Message }{
-	planning.Unplanned:       {msgCurrentUnplanned, msgUpcomingUnplanned},
-	planning.BeingPlanned:    {msgCurrentGoing, msgUpcomingGoing},
-	planning.ProposalWaiting: {msgCurrentProposal, msgUpcomingProposal},
-	planning.PlanningFailed:  {msgCurrentFailed, msgUpcomingFailed},
+	planning.Unplanned:         {msgCurrentUnplanned, msgUpcomingUnplanned},
+	planning.BeingPlanned:      {msgCurrentGoing, msgUpcomingGoing},
+	planning.ProposalWaiting:   {msgCurrentProposal, msgUpcomingProposal},
+	planning.PlanningFailed:    {msgCurrentFailed, msgUpcomingFailed},
+	planning.PlanNeedsProposal: {msgCurrentOutOfDate, msgUpcomingOutOfDate},
 }
 
 // setUp is what planning needs, each named for what the User does at its link.

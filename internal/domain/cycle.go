@@ -92,7 +92,13 @@ type Cycle struct {
 	// Until is when the next Cycle's Delivery arrives, zero while none is opened: the
 	// Slots after it are the next Cycle's.
 	Until time.Time
+	// NeedsProposalSince is when what its Plan counts on carrying over last changed,
+	// leaving it needing a new Plan Proposal; zero while it doesn't.
+	NeedsProposalSince time.Time
 }
+
+// NeedsProposal reports whether `c`'s Plan needs a new Plan Proposal.
+func (c Cycle) NeedsProposal() bool { return !c.NeedsProposalSince.IsZero() }
 
 // CycleStatus is where a Cycle is in its life.
 type CycleStatus string

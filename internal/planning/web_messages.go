@@ -103,6 +103,11 @@ var (
 		En: "Dandori plans again, with or without a note. A note tells it what to change.",
 		It: "Dandori pianifica di nuovo, con o senza una nota. Una nota gli dice cosa cambiare.",
 	}
+	msgOutOfDateTag  = web.Message{En: "Out of date", It: "Non aggiornato"}
+	msgPlanOutOfDate = web.Message{
+		En: "What carries over into this Cycle has changed since it was planned. Plan it again.",
+		It: "Ciò che resta per questo Ciclo è cambiato da quando è stato pianificato. Pianificalo di nuovo.",
+	}
 	msgCheckKitchenFirst = web.Message{En: "Check the kitchen first", It: "Controlla prima la cucina"}
 	msgBeingPlannedTag   = web.Message{En: "Being planned", It: "In pianificazione"}
 	msgSeeProgress       = web.Message{En: "See progress", It: "Vedi l'avanzamento"}
@@ -238,6 +243,10 @@ var (
 	msgMarkOrderedHint = web.Message{
 		En: "Once you've checked out on the supermarket's site: this fixes the list, which no longer follows the Plan.",
 		It: "Dopo aver concluso l'acquisto sul sito del supermercato: la lista resta così e non segue più il Piano.",
+	}
+	msgListOutOfDate = web.Message{
+		En: "This list follows a Plan that is out of date: plan the Cycle again before you order, if you can.",
+		It: "Questa lista segue un Piano non aggiornato: se puoi, pianifica di nuovo il Ciclo prima di ordinare.",
 	}
 	msgUndoOrdered     = web.Message{En: "Undo ordered", It: "Annulla ordinata"}
 	msgUndoOrderedHint = web.Message{

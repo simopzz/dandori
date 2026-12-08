@@ -33,8 +33,9 @@ var (
 	ErrNoNote = errors.New("asking for changes needs a Planning Note")
 	// ErrNothingLeft is planning a Cycle whose every Slot has passed.
 	ErrNothingLeft = errors.New("no Slot of the Cycle is left to plan")
-	// ErrNoFailure is planning a Cycle again when its last planning Run didn't fail.
-	ErrNoFailure = errors.New("the Cycle's last planning Run didn't fail")
+	// ErrNotToPlanAgain is planning a Cycle again when its last planning Run didn't fail
+	// and its Plan needs no new Plan Proposal.
+	ErrNotToPlanAgain = errors.New("the Cycle's last planning Run didn't fail, and its Plan needs no new Plan Proposal")
 )
 
 // planAsk is what a planning Run asks of its Cycle's Plan.
@@ -42,7 +43,7 @@ type planAsk int
 
 const (
 	// eitherWay plans whether or not the Cycle has a Plan: again after a rejection with a
-	// Planning Note or a failure.
+	// Planning Note or a failure, or when its Plan needs a new Plan Proposal.
 	eitherWay planAsk = iota
 	// firstPlan plans a Cycle with no Plan yet.
 	firstPlan
@@ -192,10 +193,11 @@ func (s *Service) start(ctx context.Context, c domain.Cycle, from domain.Slot, n
 }
 
 // PlanAgain starts a planning Run of the signed-in User's Cycle `cycleID` at `now`, with
-// no Kitchen Check, from the first Slot its last planning Run planned from, or the first
-// still to come once that has passed, and is the Run's id. A Planning Note is kept on the
-// Cycle and told to the Run; a blank one is none. It is ErrNoFailure unless that Run
-// failed: after any other, planning goes through the Kitchen Check.
+// no Kitchen Check, and is the Run's id: from its first Slot when its Plan needs a new
+// Plan Proposal, or else from the first its last planning Run, which failed, planned
+// from; or the first still to come once that has passed. A Planning Note is kept on the
+// Cycle and told to the Run; a blank one is none. It is ErrNotToPlanAgain when neither
+// holds: planning then goes through the Kitchen Check, or asking for changes.
 func (s *Service) PlanAgain(ctx context.Context, cycleID int64, note string, now time.Time) (int64, error) {
 	note = strings.TrimSpace(note)
 	c, err := s.FindOpen(ctx, cycleID, now)
@@ -210,13 +212,17 @@ func (s *Service) PlanAgain(ctx context.Context, cycleID int64, note string, now
 	if err != nil {
 		return 0, err
 	}
-	if last.status != runs.Failed {
-		return 0, ErrNoFailure
+	from := last.first
+	switch {
+	case c.NeedsProposal():
+		from = planningFrom(c)
+	case last.status != runs.Failed:
+		return 0, ErrNotToPlanAgain
 	}
 	if note == "" {
-		return s.start(ctx, c, last.first, now, "", eitherWay, nil)
+		return s.start(ctx, c, from, now, "", eitherWay, nil)
 	}
-	return s.start(ctx, c, last.first, now, note, eitherWay, func(tx pgx.Tx) error {
+	return s.start(ctx, c, from, now, note, eitherWay, func(tx pgx.Tx) error {
 		return saveNote(ctx, tx, cycleID, note, now, nil)
 	})
 }
