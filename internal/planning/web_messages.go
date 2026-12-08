@@ -328,6 +328,7 @@ var (
 	msgOpenException    = web.Message{En: "Change the Exception", It: "Modifica l'Eccezione"}
 	msgLogAheadHint     = web.Message{En: "The Plan prepares nothing for this Slot, so what it would have made for later Slots goes too.", It: "Il Piano non prepara nulla per questo Pasto, quindi salta anche ciò che avrebbe preparato per i Pasti dopo."}
 	msgLogMealOut       = web.Message{En: "Log a Meal Out", It: "Registra un Pasto Fuori"}
+	msgSaveMealOut      = web.Message{En: "Save the Meal Out", It: "Salva il Pasto Fuori"}
 	msgSkipSlot         = web.Message{En: "Skip this Slot", It: "Salta questo Pasto"}
 	msgChangeException  = web.Message{En: "Change", It: "Modifica"}
 	msgRemoveException  = web.Message{En: "Remove", It: "Togli"}

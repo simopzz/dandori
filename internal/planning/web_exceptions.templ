@@ -122,10 +122,18 @@ templ daySlotLine(s daySlot, on time.Time) {
 	if f := s.filled; f != nil {
 		@web.SlotLine(f.kind, "", f.portionName, f.changed, sizeOrBlank(ctx, f.size), kcalProtein(f.nutrition), source(ctx, *f, on))
 	} else if s.Exception != nil {
-		@web.SlotLine(s.Kind, "", ExceptionText(ctx, *s.Exception), false, "", nil)
+		@emptySlotLine(s.Kind, "row-title", ExceptionText(ctx, *s.Exception))
 	} else {
-		@web.SlotLine(s.Kind, "", web.T(ctx, msgNothingPlanned), false, "", nil)
+		@emptySlotLine(s.Kind, "row-title slot-unplanned", web.T(ctx, msgNothingPlanned))
 	}
+}
+
+// emptySlotLine is a SlotLine of `kind` no Portion fills, its key empty as on Today's
+// board: `text`, of `class`, says why, over the Slot's name.
+templ emptySlotLine(kind domain.SlotKind, class, text string) {
+	<span class="slot-key slot-none" aria-hidden="true"></span>
+	<span class={ class }>{ text }</span>
+	<span class="row-meta"><span>{ web.Capitalised(web.T(ctx, web.SlotKindNames[kind])) }</span></span>
 }
 
 // exceptionPage is the Slot of `f`'s sheet as a page of its own, for a browser without
@@ -154,8 +162,8 @@ templ exceptionSheetBody(f exceptionForm) {
 }
 
 // exceptionBody is why an Exception on `f`'s Slot is refused, if it is; the one standing,
-// if any, with Change, which opens in place to the forms logging another, and Remove; or
-// else those forms.
+// if any, set large, with Remove and then Change, which opens in place to the forms
+// logging another, so Remove never ends up under them; or else those forms.
 templ exceptionBody(f exceptionForm) {
 	<div class="stack">
 		if msg, ok := exceptionRefusalOf(f.Refusal); ok {
@@ -164,21 +172,23 @@ templ exceptionBody(f exceptionForm) {
 			}
 		}
 		if f.Exception != nil {
-			<p><strong>{ ExceptionText(ctx, *f.Exception) }</strong></p>
-			if f.Opens() {
-				@web.Actions() {
-					if f.RefusalToLog() == nil {
-						@web.TextButtonFold(web.T(ctx, msgChangeException), len(f.MealOut.Errs) > 0) {
-							@logForms(f)
+			<div>
+				<p class="item-held">{ ExceptionText(ctx, *f.Exception) }</p>
+				if f.Opens() {
+					@web.Actions() {
+						@postException("remove-exception", f, "/remove", "") {
+							@web.DestructiveButton(templ.Attributes{"type": "submit"}) {
+								{ web.T(ctx, msgRemoveException) }
+							}
 						}
-					}
-					@postException("remove-exception", f, "/remove", "") {
-						@web.DestructiveButton(templ.Attributes{"type": "submit"}) {
-							{ web.T(ctx, msgRemoveException) }
+						if f.RefusalToLog() == nil {
+							@web.TextButtonFold(web.T(ctx, msgChangeException), len(f.MealOut.Errs) > 0) {
+								@logForms(f)
+							}
 						}
 					}
 				}
-			}
+			</div>
 		} else if f.RefusalToLog() == nil {
 			@web.Hint() {
 				{ web.T(ctx, msgLogAheadHint) }
@@ -189,32 +199,37 @@ templ exceptionBody(f exceptionForm) {
 }
 
 // logForms log an Exception on `f`'s Slot: a Meal Out with its values, or skipping it,
-// left out when it is skipped already.
+// left out when it is skipped already. Skipping needs no field, so its button stands
+// beside the Meal Out's, and its form shows nothing of its own.
 templ logForms(f exceptionForm) {
-	<div class="stack">
+	{{ skips := f.Exception == nil || f.Exception.Kind != domain.Skipped }}
+	<div>
 		@postException("log-meal-out", f, "", domain.MealOut) {
 			@profile.MealOutFields(f.MealOut)
 			@web.Actions() {
 				@web.Button(templ.Attributes{"type": "submit"}) {
-					{ web.T(ctx, msgLogMealOut) }
+					if f.Exception != nil && f.Exception.Kind == domain.MealOut {
+						{ web.T(ctx, msgSaveMealOut) }
+					} else {
+						{ web.T(ctx, msgLogMealOut) }
+					}
 				}
-			}
-		}
-		if f.Exception == nil || f.Exception.Kind != domain.Skipped {
-			@postException("log-skipped", f, "", domain.Skipped) {
-				@web.Actions() {
-					@web.TextButton(templ.Attributes{"type": "submit"}) {
+				if skips {
+					@web.TextButton(templ.Attributes{"type": "submit", "form": "log-skipped"}) {
 						{ web.T(ctx, msgSkipSlot) }
 					}
 				}
 			}
+		}
+		if skips {
+			@postException("log-skipped", f, "", domain.Skipped)
 		}
 	</div>
 }
 
 // postException is the form `id`, the children, posting to the Exception of `f`'s Slot,
 // with `then` after its path, the `kind` to log unless "", swapping the sheet's body when
-// htmx posts it.
+// htmx posts it. Meanwhile every button of the body is disabled, another form's too.
 templ postException(id string, f exceptionForm, then string, kind domain.ExceptionKind) {
 	<form
 		novalidate
@@ -225,6 +240,7 @@ templ postException(id string, f exceptionForm, then string, kind domain.Excepti
 		hx-post={ string(exceptionURL(f.Slot, then, f.From)) }
 		hx-target={ "#" + web.SheetBodyID(exceptionSheetID) }
 		hx-swap="innerHTML"
+		hx-disable={ "#" + web.SheetBodyID(exceptionSheetID) + " button" }
 	>
 		if kind != "" {
 			<input type="hidden" name="kind" value={ string(kind) }/>

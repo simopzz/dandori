@@ -51,15 +51,16 @@ templ page(now time.Time, d DayView) {
 const todayPlanID = "today-plan"
 
 // todayPlan is what Today shows of the Plan at `now`: what is next set large, the strip
-// and the board, loaded again once an Exception is logged or removed. The sheet a Slot
-// opens is outside it, so a swap leaves an open one be.
+// and the board, loaded again once an Exception is logged or removed, morphed so that
+// focus stays on the row whose sheet it was logged in. The sheet a Slot opens is outside
+// it, so a swap leaves an open one be.
 templ todayPlan(now time.Time, d DayView) {
 	<div
 		id={ todayPlanID }
 		hx-get="/"
 		hx-trigger={ planning.ExceptionSaved + " from:body" }
 		hx-select={ "#" + todayPlanID + "-content" }
-		hx-swap="innerHTML"
+		hx-swap="innerMorph"
 	>
 		<div id={ todayPlanID + "-content" }>
 			@hero(now, heroItemOf(now, d))

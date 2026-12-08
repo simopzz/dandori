@@ -276,6 +276,12 @@ func TestBrowserLogsAnExceptionFromThePlanPageAndToday(t *testing.T) {
 			t.Errorf("%s doesn't show %q: %v", where, text, err)
 		}
 	}
+	keepsFocus := func(row, text string) {
+		t.Helper()
+		if err := expect.Locator(b.Locator(row, playwright.PageLocatorOptions{HasText: text})).ToBeFocused(); err != nil {
+			t.Errorf("focus doesn't go back to the row of %q: %v", text, err)
+		}
+	}
 	button := func(name string) playwright.Locator {
 		return sheet.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: name})
 	}
@@ -289,6 +295,7 @@ func TestBrowserLogsAnExceptionFromThePlanPageAndToday(t *testing.T) {
 	press("Log a Meal Out", button("Log a Meal Out"))
 	shows("#plan-day", "Meal Out · 1000 kcal")
 	shows("#plan-grid", "Meal Out")
+	keepsFocus("#plan-day .slot-link", "Meal Out")
 	press("the dinner's row again", b.Locator("#plan-day .slot-link", playwright.PageLocatorOptions{HasText: "Meal Out"}))
 	press("Remove", button("Remove"))
 	shows("#plan-day", "Rice bowl")
@@ -297,6 +304,7 @@ func TestBrowserLogsAnExceptionFromThePlanPageAndToday(t *testing.T) {
 	press("the snack's row", b.Locator(".board-link", playwright.PageLocatorOptions{HasText: "Snack"}))
 	press("Skip this Slot", button("Skip this Slot"))
 	shows("#today-plan", "Skipped")
+	keepsFocus(".board-link", "Skipped")
 	b.Shot(t, "exception-today")
 }
 

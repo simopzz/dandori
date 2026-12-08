@@ -399,7 +399,11 @@ or up arrow icon when more than 25% off (the average when off at all). The
 Exception names its kind in the cell, and an unplanned Cycle has the grid without
 its Targets and legend. In the day panel a Slot still to come is a `slot-link`,
 its line as a `SheetRowLink` with a pencil at its end, opening the same sheet as
-Today's. The
+Today's. A Slot no Portion fills has an empty key there, as on Today's board, its
+Exception in the Portion's place, or "Nothing planned" in soft ink, `slot-unplanned`.
+The sheet of a Slot with an Exception opens on it as an `item-held`, then Remove
+and Change; logging one has Log a Meal Out as its ink button and Skip this Slot
+beside it. The
 `proposal-band` is a pending Plan Proposal in an ink band above the grid: its
 title with WAITING FOR YOU and "Read the planner's note" in one row, the note
 clamped to two lines until read whole, which days it changes and its Recipe
