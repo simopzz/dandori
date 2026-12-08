@@ -1,6 +1,8 @@
-/* Dandori's design system, "Grid": tokens, then base styles, then components. See
-   docs/design.md. Colour values live only in the :root blocks below; everything else
-   uses their tokens. */
+/* Dandori's design system, "Grid": tokens, then base styles, then shared components, then
+   a section per feature. See docs/design.md. Colour values live only in the :root blocks
+   below; everything else uses their tokens. */
+
+/* ── tokens ───────────────────────────────────────────────────────────── */
 
 :root {
   /* colour: a white ground under faint grid lines, ink for type and rules, one orange
@@ -255,7 +257,7 @@ code { font-family: var(--font-mono); font-size: var(--text-sm); }
   *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
 
-/* ── components ───────────────────────────────────────────────────────── */
+/* ── shared components ────────────────────────────────────────────────── */
 
 /* Words for a screen reader alone. A CellField's label and a Recipe line's "per Portion"
    are so only where a column's head says them, and show on a phone. */
@@ -268,6 +270,10 @@ code { font-family: var(--font-mono); font-size: var(--text-sm); }
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+@media (max-width: 40rem) {
+  .cell-label { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
 }
 
 .icon { width: var(--icon); height: var(--icon); flex: none; }
@@ -319,9 +325,8 @@ code { font-family: var(--font-mono); font-size: var(--text-sm); }
 .slot-thaw { --slot-colour: var(--color-slot-thaw); }
 .slot-prep { --slot-colour: var(--color-slot-prep); }
 
-/* hatching: a cell that missed a Target softly, or a Portion eaten back to back */
-.hatch-miss { background-image: var(--hatch-miss); }
-.hatch-repeat { background-image: var(--hatch-repeat); }
+/* A Slot nothing fills: its place in the key column, empty. */
+.slot-none { --slot-colour: transparent; outline: 1px solid var(--color-hairline); outline-offset: -1px; }
 
 /* the wordmark: 段取り over "dandori", linking Today. The kanji set its width, and the
    word's letters spread over it, whatever the size, with no letter-spacing to tune. */
@@ -510,6 +515,10 @@ code { font-family: var(--font-mono); font-size: var(--text-sm); }
   h1 { margin-top: var(--space-1); font-size: var(--text-3xl); }
 }
 
+/* A page whose title a screen reader alone reads: its dateline is in the shell, so its
+   header takes no room. */
+.page-header-unseen { min-height: 0; }
+
 /* What a page is of, beside its title: smaller, on the title's baseline or under it on a
    narrow screen. Its dot hangs in the gap before it, so under the title the dot falls
    outside the h1, which clips it. */
@@ -590,6 +599,9 @@ h1:has(> .title-beside) { display: flex; flex-wrap: wrap; align-items: baseline;
 .section-heading .field-hint { font: 400 var(--text-sm) var(--font-body); letter-spacing: normal; color: var(--color-text-soft); }
 
 .heading-action { margin-left: auto; font: 400 var(--text-base) var(--font-body); letter-spacing: normal; }
+
+/* The freezer's key leads its Section's heading, keying all it holds. */
+.section-heading > .slot-key { align-self: center; height: 1.25rem; }
 
 legend.section-heading { float: left; margin-bottom: var(--space-3); }
 
@@ -738,6 +750,8 @@ a.row-title { display: flex; align-items: center; min-height: var(--tap); }
    the columns, and in --line-name which is the name's, 2 when something leads the line;
    the parts after the name follow it. */
 .line-rows { margin: 0; }
+
+.row-link { color: inherit; text-decoration: none; }
 
 .line {
   --line-name: 1;
@@ -912,89 +926,6 @@ legend.field-label { margin-bottom: var(--space-1); }
 .check { display: flex; align-items: center; gap: var(--space-3); min-height: var(--tap); cursor: pointer; }
 
 .check > :is(input, .icon) { flex: none; }
-
-/* The Profile's appliances: a line per kind on a hairline, its Check, then the note on
-   its model while it is ticked: beside it under the column heads, or under it on a
-   phone, where its placeholder names it instead. Unticked, the note is hidden, not
-   dropped: it still posts. */
-.appliance-grid { display: grid; grid-template-columns: minmax(0, 1fr); border-top: 1px solid var(--color-rule); }
-
-.appliance-line { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; border-bottom: 1px solid var(--color-hairline); }
-
-.appliance-line:not(:has(input[type="checkbox"]:checked)) .appliance-model { display: none; }
-
-.appliance-model { padding-bottom: var(--space-3); }
-
-.appliance-grid-head { display: none; }
-
-@media (width > 40rem) {
-  .appliance-grid { grid-template-columns: 14rem minmax(0, 1fr); column-gap: var(--space-4); border-top: 0; }
-
-  .appliance-line { min-height: calc(var(--tap) + var(--space-3)); }
-
-  .appliance-model { padding-bottom: 0; }
-
-  .appliance-grid-head { display: block; padding-bottom: var(--space-1); border-bottom: 1px solid var(--color-rule); font-size: var(--text-sm); font-weight: 700; }
-
-  .appliance-grid input::placeholder { color: transparent; }
-}
-
-/* A field named after a kind of Slot leads its name with the Slot's colour. */
-.field-label-keyed { display: flex; align-items: center; gap: var(--space-2); }
-
-.field-label-keyed .slot-key { height: 1rem; }
-
-/* The times of the four kinds of Slot: two by two on a phone, not three and one. */
-@media (width <= 40rem) {
-  .field-row:has(.field-label-keyed) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-
-/* The Profile: from 1200px its contents stand in a narrow column to the right, six cells
-   wide, its links on hairlines; narrower they are hidden, and a phone links Runs at the
-   page's foot instead of a tab. */
-.profile .side-column { display: none; }
-
-.profile [id] { scroll-margin-top: var(--grid); }
-
-/* The contents' head fills the cell beside the first section's heading, so its rule runs
-   on the heading's line. */
-.page-contents .rows-head { display: flex; align-items: flex-end; min-height: var(--grid); margin-top: 0; }
-
-.page-contents ul { margin: 0; padding: 0; list-style: none; }
-
-.page-contents a { display: flex; align-items: center; min-height: var(--tap); border-bottom: 1px solid var(--color-hairline); font-weight: 600; text-decoration: none; }
-
-@media (hover: hover) {
-  .page-contents a:hover { text-decoration: underline; }
-}
-
-@media (min-width: 1200px) {
-  .profile .side-columns { grid-template-columns: minmax(0, var(--measure)) calc(6 * var(--grid)); }
-
-  .profile .side-column { display: block; }
-}
-
-.runs-link {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: calc(var(--tap) + var(--space-3));
-  margin-top: round(up, var(--space-6), var(--grid));
-  border-top: var(--rule) solid var(--color-rule);
-  border-bottom: 1px solid var(--color-hairline);
-  font-weight: 600;
-  text-decoration: none;
-}
-
-@media (min-width: 900px) {
-  .runs-link { display: none; }
-}
-
-/* An error page: its Stamp over the lede, and a failure's trace to quote, whole on a
-   line however narrow. */
-.error-stamp { margin: var(--space-4) 0 var(--space-3); }
-
-.error-trace { font: 600 var(--text-base)/1.5 var(--font-mono); overflow-wrap: anywhere; user-select: all; }
 
 /* Checks: a group of checkboxes in as many columns as the width allows */
 .check-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); column-gap: var(--space-4); }
@@ -1205,34 +1136,6 @@ body:has(.htmx-request) .busy-bar::before { animation: busy-march 0.6s linear in
 .seg [aria-current] .stamp { background: transparent; border-color: var(--color-on-fill); color: var(--color-on-fill); }
 
 .seg [aria-current] .stamp-void { background: var(--color-void); border-color: var(--color-void); }
-
-/* Cycle links keep their dates and planning state visible in a compact switcher. */
-.cycle-switcher .seg-links {
-  flex-wrap: nowrap;
-  max-width: 100%;
-  margin-bottom: var(--space-4);
-}
-
-.cycle-switcher .seg-links a > span {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--tap);
-  padding: var(--space-1) var(--space-3);
-  line-height: 1.35;
-}
-
-@media (max-width: 40rem) {
-  .cycle-switcher .seg-links { width: 100%; flex-direction: column; }
-
-  /* A Stamp that doesn't fit after the dates goes under them, not between them. */
-  .cycle-switcher .seg-links a > span { flex-wrap: wrap; row-gap: var(--space-1); }
-
-  .cycle-switcher .seg-links a + a > span {
-    border-left: 0;
-    border-top: var(--rule) solid var(--color-rule);
-  }
-}
 
 /* alert: something went wrong, boxed in the VOID red */
 
@@ -1492,98 +1395,29 @@ html:has(dialog:modal) { overflow: hidden; }
   transition: none;
 }
 
-/* Recipe form: its Ingredient rows, one line each under column heads (each cell
-   labelled on a phone, where the heads are hidden), and its numbered steps. */
+/* PanelSheet: from 1200px a panel standing open beside the page's main content, boxed in
+   ink and in view while the page scrolls; below, a sheet like any other, closed until a
+   link swaps its body. Without JS, a page asked for what it shows shows it in place. */
+.panel-sheet[data-open]:not([open]) { display: block; position: static; margin: var(--space-5) 0 0; width: auto; border: var(--rule) solid var(--color-rule); }
 
-.ingredient-heads {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 9rem 6rem;
-  column-gap: var(--space-3);
-  margin-top: var(--space-2);
-  font-size: var(--text-sm);
-  font-weight: 700;
+.panel-sheet:not([open]) > .sheet-head { display: none; }
+
+@media (min-width: 1200px) {
+  .panel-sheet:not([open]) {
+    display: block;
+    position: sticky;
+    top: var(--grid);
+    margin: 0;
+    width: auto;
+    height: auto;
+    max-height: calc(100dvh - 2 * var(--grid));
+    border: var(--rule) solid var(--color-rule);
+    padding: var(--space-4) var(--space-4) var(--space-5);
+    translate: none;
+  }
 }
-
-/* It clears the legend's float itself, as the heads before it are hidden on a phone. */
-.ingredient-grid { clear: both; margin-bottom: var(--space-3); }
-
-.ingredient-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 9rem 6rem;
-  column-gap: var(--space-3);
-  row-gap: var(--space-3);
-  align-items: start;
-  padding: var(--space-3) 0;
-  border-bottom: 1px solid var(--color-hairline);
-}
-
-.ingredient-row > .btn-text { justify-self: start; margin-inline: 0; }
-
-.quantity-input { display: flex; align-items: center; gap: var(--space-2); }
-
-.quantity-input > input { min-width: 0; flex: 1; text-align: end; font-variant-numeric: tabular-nums; }
-
-.quantity-unit { flex: none; min-width: 1.5rem; font-size: var(--text-sm); color: var(--color-text-soft); }
-
-.ingredient-details { grid-column: 1 / -1; display: grid; gap: var(--space-3); justify-items: stretch; }
-
-/* Hidden inputs alone leave it nothing to show, nor a row gap to open. */
-.ingredient-details:not(:has(> :not(input[type="hidden"]))) { display: none; }
-
-.ingredient-details .stamp { justify-self: start; }
-
-/* A Recipe Draft's new Ingredient, folded to an EditRow: its own list, one row long. */
-.ingredient-grid > .rows { margin: 0; }
-
-.row-body > .ingredient-row { padding: 0; border-bottom: 0; }
-
-@media (max-width: 40rem) {
-  .cell-label { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
-
-  .ingredient-heads { display: none; }
-
-  /* On a phone the name takes the line; the quantity and Remove share the next. */
-  .ingredient-row { grid-template-columns: minmax(0, 1fr) auto; }
-
-  .ingredient-row > .field:first-child { grid-column: 1 / -1; }
-
-  .ingredient-row > .btn-text { align-self: end; }
-}
-
-@media (min-width: 40.0625rem) {
-  /* Remove lines up with the fields, not with their labels. */
-  .ingredient-row > .btn-text { min-height: var(--tap); }
-}
-
-/* Steps: each its number in a column of its own, at the weight of a board's time. */
-.step-lines, .draft-steps { list-style: none; margin: 0; padding: 0; counter-reset: step; }
-
-.step-lines > li, .draft-steps > li {
-  counter-increment: step;
-  display: grid;
-  grid-template-columns: 2rem minmax(0, 1fr);
-  column-gap: var(--space-3);
-}
-
-.step-lines > li::before, .draft-steps > li::before {
-  content: counter(step);
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  text-align: end;
-}
-
-.step-lines > li { max-width: 65ch; padding: var(--space-3) 0; border-bottom: 1px solid var(--color-hairline); }
-
-.draft-steps > li { margin-bottom: var(--space-2); }
-
-/* The number sits on the first line of what is typed. */
-.draft-steps > li::before { padding-top: calc(var(--space-2) + var(--rule)); }
-
-.draft-steps textarea { field-sizing: content; min-height: var(--tap); vertical-align: top; }
 
 /* Markdown an agent wrote */
-
-.say-block .prose > :last-child { margin-bottom: 0; }
 
 .prose ul, .prose ol { margin: 0 0 var(--space-3); padding-left: var(--space-5); }
 
@@ -1601,10 +1435,6 @@ html:has(dialog:modal) { overflow: hidden; }
 }
 
 /* ── Today ────────────────────────────────────────────────────────────── */
-
-/* A page whose title a screen reader alone reads: its dateline is in the shell, so its
-   header takes no room. */
-.page-header-unseen { min-height: 0; }
 
 /* The next time, monumental in orange after an "@", the one display use, with what it is
    and when in orange capitals under it; then what it is, its details and its actions.
@@ -1721,9 +1551,6 @@ html:has(dialog:modal) { overflow: hidden; }
 
 .board-passed :is(.board-time, .row-title) { font-weight: 400; color: var(--color-text-soft); }
 
-/* A Slot nothing fills: its place in the key column, empty. */
-.slot-none { --slot-colour: transparent; outline: 1px solid var(--color-hairline); outline-offset: -1px; }
-
 /* Before a Plan: what is missing, large, over the next step. */
 .no-plan { margin: 0 0 var(--space-3); font: 800 var(--text-2xl)/1.05 var(--font-body); }
 
@@ -1731,27 +1558,33 @@ html:has(dialog:modal) { overflow: hidden; }
   .no-plan { font-size: var(--text-3xl); }
 }
 
-/* ── Plan ─────────────────────────────────────────────────────────────── */
+/* ── Cycle and Plan ───────────────────────────────────────────────────── */
 
-/* PanelSheet: from 1200px a panel standing open beside the page's main content, boxed in
-   ink and in view while the page scrolls; below, a sheet like any other, closed until a
-   link swaps its body. Without JS, a page asked for what it shows shows it in place. */
-.panel-sheet[data-open]:not([open]) { display: block; position: static; margin: var(--space-5) 0 0; width: auto; border: var(--rule) solid var(--color-rule); }
+/* Cycle links keep their dates and planning state visible in a compact switcher. */
+.cycle-switcher .seg-links {
+  flex-wrap: nowrap;
+  max-width: 100%;
+  margin-bottom: var(--space-4);
+}
 
-.panel-sheet:not([open]) > .sheet-head { display: none; }
+.cycle-switcher .seg-links a > span {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap);
+  padding: var(--space-1) var(--space-3);
+  line-height: 1.35;
+}
 
-@media (min-width: 1200px) {
-  .panel-sheet:not([open]) {
-    display: block;
-    position: sticky;
-    top: var(--grid);
-    margin: 0;
-    width: auto;
-    height: auto;
-    max-height: calc(100dvh - 2 * var(--grid));
-    border: var(--rule) solid var(--color-rule);
-    padding: var(--space-4) var(--space-4) var(--space-5);
-    translate: none;
+@media (max-width: 40rem) {
+  .cycle-switcher .seg-links { width: 100%; flex-direction: column; }
+
+  /* A Stamp that doesn't fit after the dates goes under them, not between them. */
+  .cycle-switcher .seg-links a > span { flex-wrap: wrap; row-gap: var(--space-1); }
+
+  .cycle-switcher .seg-links a + a > span {
+    border-left: 0;
+    border-top: var(--rule) solid var(--color-rule);
   }
 }
 
@@ -1870,6 +1703,10 @@ html:has(dialog:modal) { overflow: hidden; }
 .grid-slot { font-weight: 700; }
 
 .grid-slot-key { display: block; height: var(--space-2); margin-bottom: var(--space-2); background: var(--slot-colour); }
+
+/* hatching: a cell that missed a Target softly, or a Portion eaten back to back */
+.hatch-miss { background-image: var(--hatch-miss); }
+.hatch-repeat { background-image: var(--hatch-repeat); }
 
 /* A Slot: its Portion's name, at most two lines, with a Prep Session's or a thaw's mark
    under it, each a square of its colour before its word. Over hatching the words keep a
@@ -2171,6 +2008,8 @@ html:has(dialog:modal) { overflow: hidden; }
 
 .say-block > .prose { flex-basis: 100%; }
 
+.say-block .prose > :last-child { margin-bottom: 0; }
+
 /* What a message tells verbatim, a small link away; open, on a line of its own. Its
    target is a touch's size, its margins taking back what it adds to the line. */
 .say-details { font-size: var(--text-sm); }
@@ -2216,9 +2055,10 @@ html:has(dialog:modal) { overflow: hidden; }
 
 .run-panel-items li + li { margin-top: var(--space-1); }
 
-
 /* Why a Run was cancelled, when Dandori did it, reads above its actions. */
 .run-actions > .lede { flex-basis: 100%; order: -1; margin: 0 0 var(--space-2); }
+
+/* ── Kitchen ──────────────────────────────────────────────────────────── */
 
 /* The Kitchen: a search over what each Storage Location holds, as board lines of fixed
    columns: the key, the name, how much, and when it was counted or the next Slot it
@@ -2231,8 +2071,6 @@ html:has(dialog:modal) { overflow: hidden; }
    above it, so the search reads as the whole list's. */
 .kitchen-search + * > :is(.section, .empty):first-child { margin-top: round(up, var(--space-6), var(--grid)); }
 
-.row-link { color: inherit; text-decoration: none; }
-
 .stock-line { --line-name: 2; grid-template-columns: var(--slot-key) minmax(0, 1fr) auto; }
 
 /* An Ingredient the Count sheet found has no details: where it is kept takes their column too. */
@@ -2241,9 +2079,6 @@ html:has(dialog:modal) { overflow: hidden; }
 @media (min-width: 600px) {
   .stock-line { grid-template-columns: var(--slot-key) minmax(0, 1fr) 7rem 14rem; }
 }
-
-/* The freezer's key leads its Section's heading, keying all it holds. */
-.section-heading > .slot-key { align-self: center; height: 1.25rem; }
 
 /* A Stock Item's or a Portion Lot's sheet: how much it holds, set large, its facts,
    then its Count and move. */
@@ -2257,6 +2092,7 @@ html:has(dialog:modal) { overflow: hidden; }
 
 .item-held ~ .rows-head + .seg { margin: var(--space-3) 0; }
 
+/* ── Recipes ──────────────────────────────────────────────────────────── */
 
 /* The Recipe Library: board lines of fixed columns. A Recipe's kinds of Slot are keys,
    each kind in its own lane, so the breakfasts line up down the list; then its name,
@@ -2421,6 +2257,95 @@ html:has(dialog:modal) { overflow: hidden; }
   .recipe-method:has(> :nth-child(2)) > :first-child { position: sticky; top: 0; }
 }
 
+/* Recipe form: its Ingredient rows, one line each under column heads (each cell
+   labelled on a phone, where the heads are hidden), and its numbered steps. */
+
+.ingredient-heads {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 9rem 6rem;
+  column-gap: var(--space-3);
+  margin-top: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+/* It clears the legend's float itself, as the heads before it are hidden on a phone. */
+.ingredient-grid { clear: both; margin-bottom: var(--space-3); }
+
+.ingredient-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 9rem 6rem;
+  column-gap: var(--space-3);
+  row-gap: var(--space-3);
+  align-items: start;
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-hairline);
+}
+
+.ingredient-row > .btn-text { justify-self: start; margin-inline: 0; }
+
+.quantity-input { display: flex; align-items: center; gap: var(--space-2); }
+
+.quantity-input > input { min-width: 0; flex: 1; text-align: end; font-variant-numeric: tabular-nums; }
+
+.quantity-unit { flex: none; min-width: 1.5rem; font-size: var(--text-sm); color: var(--color-text-soft); }
+
+.ingredient-details { grid-column: 1 / -1; display: grid; gap: var(--space-3); justify-items: stretch; }
+
+/* Hidden inputs alone leave it nothing to show, nor a row gap to open. */
+.ingredient-details:not(:has(> :not(input[type="hidden"]))) { display: none; }
+
+.ingredient-details .stamp { justify-self: start; }
+
+/* A Recipe Draft's new Ingredient, folded to an EditRow: its own list, one row long. */
+.ingredient-grid > .rows { margin: 0; }
+
+.row-body > .ingredient-row { padding: 0; border-bottom: 0; }
+
+@media (max-width: 40rem) {
+  .ingredient-heads { display: none; }
+
+  /* On a phone the name takes the line; the quantity and Remove share the next. */
+  .ingredient-row { grid-template-columns: minmax(0, 1fr) auto; }
+
+  .ingredient-row > .field:first-child { grid-column: 1 / -1; }
+
+  .ingredient-row > .btn-text { align-self: end; }
+}
+
+@media (min-width: 40.0625rem) {
+  /* Remove lines up with the fields, not with their labels. */
+  .ingredient-row > .btn-text { min-height: var(--tap); }
+}
+
+/* Steps: each its number in a column of its own, at the weight of a board's time. */
+.step-lines, .draft-steps { list-style: none; margin: 0; padding: 0; counter-reset: step; }
+
+.step-lines > li, .draft-steps > li {
+  counter-increment: step;
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  column-gap: var(--space-3);
+}
+
+.step-lines > li::before, .draft-steps > li::before {
+  content: counter(step);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.step-lines > li { max-width: 65ch; padding: var(--space-3) 0; border-bottom: 1px solid var(--color-hairline); }
+
+.draft-steps > li { margin-bottom: var(--space-2); }
+
+/* The number sits on the first line of what is typed. */
+.draft-steps > li::before { padding-top: calc(var(--space-2) + var(--rule)); }
+
+.draft-steps textarea { field-sizing: content; min-height: var(--tap); vertical-align: top; }
+
+/* ── Ingredients ──────────────────────────────────────────────────────── */
+
 /* The Ingredients: a line each, opening its sheet. Its calories are the figure, what
    they are per and where it is usually kept in soft ink. */
 .ingredient-line .stamp { margin-left: var(--space-1); vertical-align: 0.15em; }
@@ -2430,6 +2355,8 @@ html:has(dialog:modal) { overflow: hidden; }
 @media (min-width: 600px) {
   .ingredient-line { grid-template-columns: minmax(0, 1fr) 11rem 7rem; }
 }
+
+/* ── Grocery List ─────────────────────────────────────────────────────── */
 
 /* The Grocery List: fourteen cells wide from 900px, as a list to shop from is narrow, its
    lines board lines of fixed columns: a checkbox while the Delivery is tentative, the
@@ -2460,3 +2387,90 @@ html:has(dialog:modal) { overflow: hidden; }
 
 /* Marking the Delivery ordered, or undoing it, stays by the hint that says what it does. */
 .grocery form > .actions { margin-top: 0; }
+
+/* ── Profile ──────────────────────────────────────────────────────────── */
+
+/* The Profile's appliances: a line per kind on a hairline, its Check, then the note on
+   its model while it is ticked: beside it under the column heads, or under it on a
+   phone, where its placeholder names it instead. Unticked, the note is hidden, not
+   dropped: it still posts. */
+.appliance-grid { display: grid; grid-template-columns: minmax(0, 1fr); border-top: 1px solid var(--color-rule); }
+
+.appliance-line { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; border-bottom: 1px solid var(--color-hairline); }
+
+.appliance-line:not(:has(input[type="checkbox"]:checked)) .appliance-model { display: none; }
+
+.appliance-model { padding-bottom: var(--space-3); }
+
+.appliance-grid-head { display: none; }
+
+@media (width > 40rem) {
+  .appliance-grid { grid-template-columns: 14rem minmax(0, 1fr); column-gap: var(--space-4); border-top: 0; }
+
+  .appliance-line { min-height: calc(var(--tap) + var(--space-3)); }
+
+  .appliance-model { padding-bottom: 0; }
+
+  .appliance-grid-head { display: block; padding-bottom: var(--space-1); border-bottom: 1px solid var(--color-rule); font-size: var(--text-sm); font-weight: 700; }
+
+  .appliance-grid input::placeholder { color: transparent; }
+}
+
+/* A field named after a kind of Slot leads its name with the Slot's colour. */
+.field-label-keyed { display: flex; align-items: center; gap: var(--space-2); }
+
+.field-label-keyed .slot-key { height: 1rem; }
+
+/* The times of the four kinds of Slot: two by two on a phone, not three and one. */
+@media (width <= 40rem) {
+  .field-row:has(.field-label-keyed) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* The Profile: from 1200px its contents stand in a narrow column to the right, six cells
+   wide, its links on hairlines; narrower they are hidden, and a phone links Runs at the
+   page's foot instead of a tab. */
+.profile .side-column { display: none; }
+
+.profile [id] { scroll-margin-top: var(--grid); }
+
+/* The contents' head fills the cell beside the first section's heading, so its rule runs
+   on the heading's line. */
+.page-contents .rows-head { display: flex; align-items: flex-end; min-height: var(--grid); margin-top: 0; }
+
+.page-contents ul { margin: 0; padding: 0; list-style: none; }
+
+.page-contents a { display: flex; align-items: center; min-height: var(--tap); border-bottom: 1px solid var(--color-hairline); font-weight: 600; text-decoration: none; }
+
+@media (hover: hover) {
+  .page-contents a:hover { text-decoration: underline; }
+}
+
+@media (min-width: 1200px) {
+  .profile .side-columns { grid-template-columns: minmax(0, var(--measure)) calc(6 * var(--grid)); }
+
+  .profile .side-column { display: block; }
+}
+
+.runs-link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: calc(var(--tap) + var(--space-3));
+  margin-top: round(up, var(--space-6), var(--grid));
+  border-top: var(--rule) solid var(--color-rule);
+  border-bottom: 1px solid var(--color-hairline);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+@media (min-width: 900px) {
+  .runs-link { display: none; }
+}
+
+/* ── Error pages ──────────────────────────────────────────────────────── */
+
+/* An error page: its Stamp over the lede, and a failure's trace to quote, whole on a
+   line however narrow. */
+.error-stamp { margin: var(--space-4) 0 var(--space-3); }
+
+.error-trace { font: 600 var(--text-base)/1.5 var(--font-mono); overflow-wrap: anywhere; user-select: all; }

@@ -38,7 +38,7 @@ Success is a User who eats to their Targets across a Cycle and only corrects wha
 
 ## Capabilities and Constraints
 
-- Stack: Go, templ and htmx 4, one plain stylesheet with no CSS build step (ADR-0002), PostgreSQL with pgvector on Supabase, and Claude. Pages are boosted, and fragments are used only to keep the User's place (ADR-0009).
+- Stack: Go, templ and htmx 4, one plain stylesheet with no CSS build step (templ components already do the reuse, tokens and guardrails keep it consistent, and there is nothing to install or run), PostgreSQL with pgvector on Supabase, and Claude. Pages are boosted, and fragments are used only to keep the User's place (ADR-0009).
 - Roadmap: M1 is one real Cycle on v2 (Ingredients, the Kitchen Ledger, Recipes, the Profile, planning, the Grocery List, the Plan over time, Exceptions). M2 adds Cart Fill through a browser extension and the Kitchen Check. Weight Check-ins, Cooking Mode and searching Recipes by meaning come later (`vision.md`).
 - Each installation has one content Language per User. A User's Language is fixed once their kitchen holds a food term (ADR-0015). Every page is translated into English and Italian.
 - Targets are aimed at, not enforced: only hard rules (exclusions, allergies, appliances) stop a Plan (ADR-0018).
