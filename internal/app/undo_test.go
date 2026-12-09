@@ -56,6 +56,26 @@ func TestUndoFromTheNoticeOfADeviationAfterTheFact(t *testing.T) {
 	seesBowlMovements(s, "Undone 2 → 1 Fri, Nov 6 · 8:00 pm Dinner on Fri, Nov 6 Not eaten 1 → 2")
 }
 
+// Undo from the Notice of a swap for a Portion puts the kitchen back: the Rice bowl is in
+// the fridge again for Sunday, and the yogurt assumed eaten is eaten again.
+func TestUndoFromTheNoticeOfASwap(t *testing.T) {
+	s := plannerWithKitchen(t, "ada@example.com")
+	s.Counts("yogurt", "", "5000", "")
+	approvesWeekend(t, s)
+	s.At("Sat 14:00")
+	s.Open(saturdaysLunch)
+	s.SubmitsWith("log-swap-portion", map[string]string{"lot": optionFor(t, s.Page().Body, "lot", "Rice bowl × 1 in the fridge")})
+	s.SeesNotice("Lunch on Sat, Nov 7 swapped.")
+
+	s.UndoesFromNotice()
+	s.SeesNotice("Reported change removed from lunch on Sat, Nov 7.")
+	s.Open(cyclePath("2026-11-08"))
+	s.Sees("Rice bowl 1× · 350 kcal · 7 g protein Lunch")
+	s.Open("/kitchen")
+	s.Sees("Fridge Rice bowl × 1")
+	s.DoesNotSee("Fridge yogurt")
+}
+
 // Undo removes only the Deviation its Notice confirmed: once that one is changed, or
 // removed, Undo changes nothing and answers with the Slot's sheet saying so, showing how
 // the Slot stands.
@@ -90,7 +110,8 @@ func TestHTMXNoticeOfADeviationOffersUndo(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesWeekend(t, s)
 	sheet := s.HTMXGet(t, fridaysDinner+"/sheet")
-	logged := s.HTMXPostForm(t, apptest.Form(t, sheet.Body, "log-skipped").Action, apptest.Form(t, sheet.Body, "log-skipped").Values)
+	skip := apptest.Form(t, sheet.Body, "log-skipped")
+	logged := s.HTMXPostForm(t, skip.Action, skip.Values)
 	undo := apptest.NoticeForm(t, logged.Body)
 	if undo.Button != "Undo" || !strings.HasSuffix(undo.Action, "/deviation/remove") {
 		t.Errorf("htmx logging a skip offers %+v, want Undo removing it", undo)

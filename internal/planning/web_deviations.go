@@ -203,23 +203,28 @@ func (h Handlers) logSwap(w http.ResponseWriter, r *http.Request, slot domain.Sl
 	h.deviationSaved(w, r, slot, msgSlotSwapped, ended)
 }
 
-// RemoveDeviation removes the Deviation of the Slot in the path, only the one its posted
-// deviation names when it names one, as Undo on its Notice does, or answers with the
-// Slot's sheet saying why it can't.
+// RemoveDeviation removes the Deviation of the Slot in the path, only the one whose id it
+// posts as `deviation_id` when it posts one, as Undo on its Notice does, or answers with
+// the Slot's sheet saying why it can't.
 func (h Handlers) RemoveDeviation(w http.ResponseWriter, r *http.Request) {
 	slot, ok := h.pathSlot(w, r)
 	if !ok {
 		return
 	}
-	var id int64
+	var (
+		ended EndedPlanning
+		err   error
+	)
 	if v := r.PostFormValue(undoField); v != "" {
-		var err error
-		if id, err = strconv.ParseInt(v, 10, 64); err != nil || id <= 0 {
+		id, parseErr := strconv.ParseInt(v, 10, 64)
+		if parseErr != nil || id <= 0 {
 			http.NotFound(w, r)
 			return
 		}
+		ended, err = h.Service.UndoDeviation(r.Context(), slot, id)
+	} else {
+		ended, err = h.Service.RemoveDeviation(r.Context(), slot)
 	}
-	ended, err := h.Service.RemoveDeviation(r.Context(), slot, id)
 	if err != nil {
 		h.deviationRefused(w, r, slot, "remove a Deviation", err, refusedMealOut, nil)
 		return
@@ -228,7 +233,7 @@ func (h Handlers) RemoveDeviation(w http.ResponseWriter, r *http.Request) {
 }
 
 // undoField is the field Undo on a Deviation's Notice posts to remove it: its id.
-const undoField = "deviation"
+const undoField = "deviation_id"
 
 // deviationSaved answers a write to `slot`'s Deviation with the Notice `said`, which
 // names the Slot, and what of planning it `ended`: htmx closes the sheet and the page
@@ -251,7 +256,7 @@ func (h Handlers) deviationSaved(w http.ResponseWriter, r *http.Request, slot do
 		return
 	}
 	a.RedirectTo = f.backURL()
-	if f.Deviation != nil && f.RefusalToRemove() == nil {
+	if f.Removable() {
 		a.NoticeAction = &web.NoticeAction{
 			Label:  web.T(ctx, msgUndoDeviation),
 			URL:    string(deviationURL(slot, "/remove", f.From)),

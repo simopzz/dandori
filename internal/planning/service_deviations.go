@@ -77,10 +77,15 @@ func (s DeviationStatus) RefusalToRemove() error {
 	return nil
 }
 
+// Removable is whether a Deviation stands on the Slot and can be removed.
+func (s DeviationStatus) Removable() bool {
+	return s.Deviation != nil && s.RefusalToRemove() == nil
+}
+
 // Opens is whether the Slot's row opens its sheet: a Deviation can be logged on it, or
 // the one standing removed.
 func (s DeviationStatus) Opens() bool {
-	return s.RefusalToLog() == nil || s.Deviation != nil && s.RefusalToRemove() == nil
+	return s.RefusalToLog() == nil || s.Removable()
 }
 
 // deviationStatusOf is how `slot` stands at `now` with the User's `cycles`, by `times`,
@@ -253,13 +258,31 @@ func (s *Service) SwapChoices(ctx context.Context, slot domain.Slot) (lots []dom
 }
 
 // RemoveDeviation removes the Deviation standing on the signed-in User's Slot `slot`, if
-// any, or only the one with the id `id` unless 0, giving the Slot back to the Plan, and
-// is what that ended (saveDeviationChange). It is ErrSlotTooOld or ErrLoggedAhead when it
-// can't be, and ErrChangedSince when the one `id` names no longer stands.
-func (s *Service) RemoveDeviation(ctx context.Context, slot domain.Slot, id int64) (EndedPlanning, error) {
+// any, giving the Slot back to the Plan, and is what that ended (saveDeviationChange). It
+// is ErrSlotTooOld or ErrLoggedAhead when it can't be.
+func (s *Service) RemoveDeviation(ctx context.Context, slot domain.Slot) (EndedPlanning, error) {
+	return s.removeDeviation(ctx, slot, func(DeviationStatus) error { return nil })
+}
+
+// UndoDeviation is RemoveDeviation of the Deviation with the id `deviationID` only, as
+// Undo on the Notice that confirmed it: ErrChangedSince, removing nothing, once it no
+// longer stands on `slot`. It relies on every Deviation logged, changed or removed having
+// a row of its own, so a changed one has a new id (saveDeviationChange).
+func (s *Service) UndoDeviation(ctx context.Context, slot domain.Slot, deviationID int64) (EndedPlanning, error) {
+	return s.removeDeviation(ctx, slot, func(se DeviationStatus) error {
+		if se.Deviation == nil || se.Deviation.ID != deviationID {
+			return ErrChangedSince
+		}
+		return nil
+	})
+}
+
+// removeDeviation removes the Deviation standing on `slot`, if any, unless `refusal` of
+// how the Slot stands refuses it, and is what that ended.
+func (s *Service) removeDeviation(ctx context.Context, slot domain.Slot, refusal func(DeviationStatus) error) (EndedPlanning, error) {
 	return s.changeDeviation(ctx, slot, nil, func(se DeviationStatus) (*domain.Deviation, bool, error) {
-		if id != 0 && (se.Deviation == nil || se.Deviation.ID != id) {
-			return nil, false, ErrChangedSince
+		if err := refusal(se); err != nil {
+			return nil, false, err
 		}
 		return nil, se.Deviation != nil, se.RefusalToRemove()
 	})
@@ -296,7 +319,8 @@ func (s *Service) changeDeviation(ctx context.Context, slot domain.Slot, swapLot
 }
 
 // saveDeviationChange puts `logged`, or nothing when nil, in place of the Deviation
-// standing on `slot`, if any, in `tx` at `now`, with `se` how `slot` stood, and corrects
+// standing on `slot`, if any, `logged` in a row of its own, with a new id, which Undo
+// relies on (UndoDeviation), in `tx` at `now`, with `se` how `slot` stood, and corrects
 // the Kitchen Ledger (correctLedger), a swap eating a Portion of `swapLot` unless nil.
 // The change awaits a Plan Proposal of the Slot's Cycle, the current one for a past Slot
 // of no open Cycle, when its Plan relied on it; one Deviation changed for another awaits
