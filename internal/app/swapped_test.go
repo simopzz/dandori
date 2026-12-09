@@ -63,8 +63,8 @@ func TestASwapForAPortionTakesItFromItsSlot(t *testing.T) {
 }
 
 // Friday's lunch swapped for rice eaten as it is takes it from the pantry, as Eaten in
-// its Movements, and counts it toward the day. A swap for more than the kitchen holds
-// takes what there is, and never leaves it below nothing.
+// its Movements, and counts it toward the day; removed, the rice is back. A swap for more
+// than the kitchen holds takes what there is, and never leaves it below nothing.
 func TestASwapForStockItemsLeavesTheKitchenAndCounts(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	s.Counts("yogurt", "", "5000", "")
@@ -79,6 +79,12 @@ func TestASwapForStockItemsLeavesTheKitchenAndCounts(t *testing.T) {
 	s.Open("/kitchen")
 	s.Follows("rice")
 	s.Sees("Eaten 800 g → 700 g")
+
+	s.Open(fridaysLunch)
+	s.Submits("remove-deviation")
+	s.Open("/kitchen")
+	s.Follows("rice")
+	s.Sees("Undone 700 g → 800 g")
 
 	s.Open(fridaysLunch)
 	s.SubmitsWith("log-swap-stock", map[string]string{"ing_0": rice, "qty_0": "5000"})
@@ -98,12 +104,12 @@ func TestSwapFormsPostAsHTMXAndPlain(t *testing.T) {
 	portion, stock := apptest.Form(t, sheet, "log-swap-portion"), apptest.Form(t, sheet, "log-swap-stock")
 
 	stock.Values.Set("add", "line")
-	for _, post := range []apptest.Response{s.PostForm(t, stock.Action, stock.Values), s.HTMXPostForm(t, stock.Action, stock.Values)} {
+	plain := s.PostForm(t, stock.Action, stock.Values)
+	for _, post := range []apptest.Response{plain, s.HTMXPostForm(t, stock.Action, stock.Values)} {
 		if post.StatusCode != http.StatusOK || !strings.Contains(post.Body, `name="ing_1"`) {
 			t.Errorf("adding a line answers %d without a second line: %s", post.StatusCode, apptest.Text(post.Body))
 		}
 	}
-	plain := s.PostForm(t, stock.Action, stock.Values)
 	if !strings.Contains(plain.Body, "<main") {
 		t.Error("a plain browser adding a line isn't answered with a page")
 	}

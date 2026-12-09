@@ -34,8 +34,8 @@ type Deviation struct {
 	Slot Slot
 	Kind DeviationKind
 	// Nutrition is a Meal Out's values, as logged, or what a swap ate's, as it was
-	// logged: all Unknown for a skip.
-	Nutrition Nutrition
+	// logged, with its floors: all Unknown for a skip.
+	Nutrition NutritionWithFloors
 	// SwapPortion is the Portion a swap ate, nil for one of Stock Items, and SwapItems
 	// the Stock Items it ate as they are, in the order listed: each Ingredient's id, 0
 	// once it is deleted, its name and its Unit, and the quantity. A swap ate one or the
@@ -73,10 +73,17 @@ func (l SwapLine) Blank() bool {
 	return strings.TrimSpace(l.IngredientID) == "" && strings.TrimSpace(l.Quantity) == ""
 }
 
+// SwapLineFields are the names of the fields of the `i`th line of Stock Items a swap ate:
+// its Ingredient's and its quantity's.
+func SwapLineFields(i int) (ing, qty string) {
+	n := strconv.Itoa(i)
+	return "ing_" + n, "qty_" + n
+}
+
 // ParseSwapItems reads the Stock Items a swap ate as `lines` give them, each an
 // Ingredient of `known` and a quantity above nothing in its Unit, a blank line skipped,
-// and why each field is refused, if any is: `ing_i` and `qty_i` for the `i`th line,
-// `ing_0` for none at all.
+// and why each field is refused, if any is, by its name (SwapLineFields): the first
+// line's Ingredient for none at all.
 func ParseSwapItems(known []Ingredient, lines []SwapLine) ([]RecipeIngredient, map[string]Problem) {
 	problems := map[string]Problem{}
 	var items []RecipeIngredient
@@ -84,7 +91,7 @@ func ParseSwapItems(known []Ingredient, lines []SwapLine) ([]RecipeIngredient, m
 		if l.Blank() {
 			continue
 		}
-		ing, qty := "ing_"+strconv.Itoa(i), "qty_"+strconv.Itoa(i)
+		ing, qty := SwapLineFields(i)
 		id, _ := strconv.ParseInt(strings.TrimSpace(l.IngredientID), 10, 64)
 		k := slices.IndexFunc(known, func(in Ingredient) bool { return in.ID == id })
 		switch {
@@ -109,15 +116,16 @@ func ParseSwapItems(known []Ingredient, lines []SwapLine) ([]RecipeIngredient, m
 		}
 	}
 	if len(items) == 0 && len(problems) == 0 {
-		problems["ing_0"] = Required
+		ing, _ := SwapLineFields(0)
+		problems[ing] = Required
 	}
 	return items, problems
 }
 
 // SwapNutrition is what `items`, eaten as they are, count toward their day: each
-// Ingredient's values for its quantity, a Staple's too.
-func SwapNutrition(items []RecipeIngredient) Nutrition {
-	return perPortion(items, 1).Nutrition
+// Ingredient's values for its quantity, a Staple's too, a floor where some don't know it.
+func SwapNutrition(items []RecipeIngredient) NutritionWithFloors {
+	return perPortion(items, 1)
 }
 
 // DeviationChange is a Deviation logged on its Slot, or one Removed from it, or one
@@ -275,14 +283,26 @@ func (l KitchenLedger) PutBackEaten(portions []Portion, s Slot, deviationID int6
 	return written
 }
 
-// SwapLedger is `l` as a swap logged on the Slot `s` in place of the Deviation
+// LedgerBeforeSwap is `l` as a swap logged on the Slot `s` in place of the Deviation
 // `standingID`, 0 for none, finds the kitchen: `standingID`'s Movements undone and each
 // Portion assumed eaten at `s` held again. `portions` tells which are alike.
-func (l KitchenLedger) SwapLedger(portions []Portion, s Slot, standingID int64) KitchenLedger {
+func (l KitchenLedger) LedgerBeforeSwap(portions []Portion, s Slot, standingID int64) KitchenLedger {
 	if standingID != 0 {
 		l = l.withPast(l.Undo(portions, standingID))
 	}
 	return l.withPast(l.PutBackEaten(portions, s, 0))
+}
+
+// SwappableAt is where `l` holds each Portion a swap at `at` can eat, as of then: one
+// held then that `l` still holds at `now`. One eaten at a later Slot, or gone otherwise
+// since, was eaten once already.
+func (l KitchenLedger) SwappableAt(at, now time.Time) map[int64]StorageLocation {
+	held, still := l.PortionLocationsAt(at), l.PortionLocationsAt(now)
+	maps.DeleteFunc(held, func(id int64, _ StorageLocation) bool {
+		_, ok := still[id]
+		return !ok
+	})
+	return held
 }
 
 // EatSwapped is the Movement of the Deviation `deviationID`, a swap at the Slot `s`,
@@ -415,7 +435,7 @@ func SlotNutritionOf(deviations []Deviation) []SlotNutrition {
 	for _, d := range deviations {
 		switch {
 		case d.Kind == MealOut, d.Kind == Swapped:
-			out = append(out, SlotNutrition{Slot: d.Slot, Nutrition: NutritionWithFloors{Nutrition: d.Nutrition}})
+			out = append(out, SlotNutrition{Slot: d.Slot, Nutrition: d.Nutrition})
 		case skippedWhole(deviations, d.Slot.On):
 			none := Known(0)
 			out = append(out, SlotNutrition{Slot: d.Slot, Nutrition: NutritionWithFloors{

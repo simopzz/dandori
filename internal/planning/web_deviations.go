@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"slices"
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/simopzz/dandori/internal/domain"
@@ -88,29 +87,16 @@ func idValue(id int64) string {
 	return strconv.FormatInt(id, 10)
 }
 
-// lotValue is `lot` as the swap form's value: one of its Portions and its
-// Storage Location.
-func lotValue(lot domain.PortionLot) string {
-	return strconv.FormatInt(lot.IDs[0], 10) + ":" + string(lot.Location)
-}
-
-// lotOf is the Portion Lot `value`, as lotValue writes it, names: no Portion for none.
-func lotOf(value string) domain.LotKey {
-	id, location, _ := strings.Cut(value, ":")
-	portionID, _ := strconv.ParseInt(id, 10, 64)
-	return domain.LotKey{PortionID: portionID, Location: domain.StorageLocation(location)}
-}
-
-// postedSwapLines are the lines of Stock Items `r` posts, in order: `ing_i` and `qty_i`
-// for the `i`th, as many as it has Ingredients.
+// postedSwapLines are the lines of Stock Items `r` posts, in order, each by its fields
+// (domain.SwapLineFields), as many as it has Ingredients.
 func postedSwapLines(r *http.Request) []domain.SwapLine {
 	var lines []domain.SwapLine
 	for i := 0; ; i++ {
-		n := strconv.Itoa(i)
-		if _, ok := r.PostForm["ing_"+n]; !ok {
+		ing, qty := domain.SwapLineFields(i)
+		if _, ok := r.PostForm[ing]; !ok {
 			return lines
 		}
-		lines = append(lines, domain.SwapLine{IngredientID: r.PostFormValue("ing_" + n), Quantity: r.PostFormValue("qty_" + n)})
+		lines = append(lines, domain.SwapLine{IngredientID: r.PostFormValue(ing), Quantity: r.PostFormValue(qty)})
 	}
 }
 
@@ -199,7 +185,7 @@ func (h Handlers) logSwap(w http.ResponseWriter, r *http.Request, slot domain.Sl
 	}
 	var lot *domain.LotKey
 	if _, ok := r.PostForm["lot"]; ok {
-		k := lotOf(r.PostFormValue("lot"))
+		k := domain.ParseLotKey(r.PostFormValue("lot"))
 		lot = &k
 	}
 	ended, problems, err := h.Service.LogSwap(r.Context(), slot, lot, lines)

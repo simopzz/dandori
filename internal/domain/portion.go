@@ -3,6 +3,7 @@ package domain
 import (
 	"cmp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -135,6 +136,21 @@ func ParsePortionCount(location StorageLocation, stated string) (Quantity, map[s
 type LotKey struct {
 	PortionID int64
 	Location  StorageLocation
+}
+
+// Key is the LotKey of `g`, which holds one Portion at least.
+func (g PortionLot) Key() LotKey { return LotKey{PortionID: g.IDs[0], Location: g.Location} }
+
+// String is `k` as a form's value: its Portion's id and its Storage Location.
+func (k LotKey) String() string {
+	return strconv.FormatInt(k.PortionID, 10) + ":" + string(k.Location)
+}
+
+// ParseLotKey is the LotKey `value`, as String writes it, names: no Portion for none.
+func ParseLotKey(value string) LotKey {
+	id, location, _ := strings.Cut(value, ":")
+	portionID, _ := strconv.ParseInt(id, 10, 64)
+	return LotKey{PortionID: portionID, Location: StorageLocation(location)}
 }
 
 // LotOf is the Portion Lot `key` names, as `where` says the kitchen holds it: empty, and

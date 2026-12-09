@@ -249,7 +249,7 @@ func listDeviations(deviations []domain.Deviation) string {
 			fmt.Fprintf(&b, " for %s", strings.Join(ate, ", "))
 		}
 		if d.Kind == domain.MealOut || d.Kind == domain.Swapped {
-			fmt.Fprintf(&b, ", %s", describeNutrition(d.Nutrition, false, false))
+			fmt.Fprintf(&b, ", %s", describeNutrition(d.Nutrition.Nutrition, d.Nutrition.FibreFloor, d.Nutrition.SugarFloor))
 		}
 		b.WriteString("\n")
 	}

@@ -545,6 +545,18 @@ templ ListSearch(id, action, listURL, listID, label string) {
 	</form>
 }
 
+// Select is the control `name` picking one of `choices`, by their Value and Label,
+// `selected` the one picked: led by `none`, the option picking none, and marked invalid
+// when `err` says why its value was refused. `attrs` go on it too, such as its id.
+templ Select(name, none string, choices []Choice, selected, err string, attrs templ.Attributes) {
+	<select name={ name } { InvalidAttrs(err)... } { attrs... }>
+		<option value="">{ none }</option>
+		for _, c := range choices {
+			<option value={ c.Value } selected?={ c.Value == selected }>{ c.Label }</option>
+		}
+	</select>
+}
+
 // InvalidAttrs mark a control aria-invalid when `err` says why its value was refused.
 func InvalidAttrs(err string) templ.Attributes {
 	if err == "" {

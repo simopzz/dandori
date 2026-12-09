@@ -140,7 +140,7 @@ const (
 func (s *Service) LogDeviation(ctx context.Context, slot domain.Slot, kind domain.DeviationKind, typed map[string]string) (ended EndedPlanning, problems map[string]domain.Problem, err error) {
 	e := domain.Deviation{Slot: slot, Kind: kind}
 	if kind == domain.MealOut {
-		e.Nutrition, problems = domain.ParseMealOut(typed)
+		e.Nutrition.Nutrition, problems = domain.ParseMealOut(typed)
 	}
 	ended, err = s.changeDeviation(ctx, slot, nil, func(se DeviationStatus) (*domain.Deviation, bool, error) {
 		if err := se.RefusalToLog(); err != nil || len(problems) > 0 {
@@ -177,7 +177,7 @@ func (s *Service) LogSwap(ctx context.Context, slot domain.Slot, lot *domain.Lot
 		portions, err := ledger.LoadPortions(ctx, tx)
 		if i := slices.IndexFunc(portions, func(p domain.Portion) bool { return p.ID == lot.PortionID }); i >= 0 {
 			e.SwapPortion = &portions[i]
-			e.Nutrition = wholeNutrition(portions[i].Nutrition)
+			e.Nutrition.Nutrition = wholeNutrition(portions[i].Nutrition)
 		} else {
 			problems["lot"] = domain.Required
 		}
@@ -214,9 +214,9 @@ func wholeNutrition(n domain.Nutrition) domain.Nutrition {
 }
 
 // SwapChoices is what a swap on the signed-in User's Slot `slot` can pick from: the
-// Portion Lots the kitchen held at its time, once the Deviation standing on it is undone
-// and the Portion assumed eaten there held again, and the User's Ingredients, in
-// name order.
+// Portion Lots the kitchen held at its time and still holds, once the Deviation standing
+// on it is undone and the Portion assumed eaten there held again
+// (domain.KitchenLedger.SwappableAt), and the User's Ingredients, in name order.
 func (s *Service) SwapChoices(ctx context.Context, slot domain.Slot) (lots []domain.PortionLot, known []domain.Ingredient, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
 		if known, err = ingredients.LoadIngredients(ctx, tx); err != nil {
@@ -242,8 +242,8 @@ func (s *Service) SwapChoices(ctx context.Context, slot domain.Slot) (lots []dom
 		if err != nil {
 			return err
 		}
-		l := domain.NewLedger(movements).SwapLedger(portions, slot, standingID)
-		lots = domain.PortionLots(portions, l.PortionLocationsAt(slot.At(times)))
+		l := domain.NewLedger(movements).LedgerBeforeSwap(portions, slot, standingID)
+		lots = domain.PortionLots(portions, l.SwappableAt(slot.At(times), s.clock.Now()))
 		return nil
 	})
 	return lots, known, err
@@ -417,7 +417,7 @@ func correctLedger(ctx context.Context, tx pgx.Tx, t timeline, slot domain.Slot,
 		}
 	}
 	if logged != nil && logged.Kind == domain.Swapped {
-		if err := eatSwapped(ctx, tx, t, slot, *logged, swapLot, write); err != nil {
+		if err := eatSwapped(ctx, tx, t, slot, *logged, swapLot, now, write); err != nil {
 			return domain.KitchenLedger{}, err
 		}
 	}
@@ -427,9 +427,9 @@ func correctLedger(ctx context.Context, tx pgx.Tx, t timeline, slot domain.Slot,
 
 // eatSwapped writes, through `write`, what the swap `logged` on the Slot `slot` of `t`
 // ate at the Slot's time: its Stock Items, or one Portion of `swapLot` as the kitchen
-// held it then, which it records in `tx` as the one the swap ate. It is errSwapLotGone
-// when the kitchen held none of `swapLot`.
-func eatSwapped(ctx context.Context, tx pgx.Tx, t timeline, slot domain.Slot, logged domain.Deviation, swapLot *domain.LotKey, write func(func(domain.KitchenLedger, []domain.Portion) ([]domain.Movement, error)) error) error {
+// held it then and still does at `now`, which it records in `tx` as the one the swap ate.
+// It is errSwapLotGone when the kitchen held none of `swapLot`.
+func eatSwapped(ctx context.Context, tx pgx.Tx, t timeline, slot domain.Slot, logged domain.Deviation, swapLot *domain.LotKey, now time.Time, write func(func(domain.KitchenLedger, []domain.Portion) ([]domain.Movement, error)) error) error {
 	times, err := profile.LoadSlotTimesChange(ctx, tx)
 	if err != nil {
 		return err
@@ -440,7 +440,7 @@ func eatSwapped(ctx context.Context, tx pgx.Tx, t timeline, slot domain.Slot, lo
 		if swapLot == nil {
 			return l.EatStock(at, slot, logged.SwapItems, logged.ID), nil
 		}
-		lot, ok := domain.LotOf(portions, l.PortionLocationsAt(at), *swapLot)
+		lot, ok := domain.LotOf(portions, l.SwappableAt(at, now), *swapLot)
 		if !ok || lot.Count() == 0 {
 			return nil, errSwapLotGone
 		}
@@ -541,7 +541,7 @@ func (s *Service) endPlanning(ctx context.Context, tx pgx.Tx, cycleID int64, why
 // Profile's estimate.
 func (s *Service) mealOutStart(ctx context.Context, standing *domain.Deviation) (domain.Nutrition, error) {
 	if standing != nil && standing.Kind == domain.MealOut {
-		return standing.Nutrition, nil
+		return standing.Nutrition.Nutrition, nil
 	}
 	p, err := s.profile.Profile(ctx)
 	return p.MealOutEstimate, err

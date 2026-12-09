@@ -17,7 +17,7 @@ import (
 // in db.AsUser, row-level security leaves only their rows.
 func LoadDeviations(ctx context.Context, q db.Querier, zone *time.Location) ([]domain.Deviation, error) {
 	rows, _ := q.Query(ctx, `
-		SELECT d.id, d.slot_on, d.slot_kind, d.kind, d.kcal, d.protein, d.carbs, d.fat, d.fibre, d.sugar, d.logged_ahead,
+		SELECT d.id, d.slot_on, d.slot_kind, d.kind, d.kcal, d.protein, d.carbs, d.fat, d.fibre, d.sugar, d.fibre_floor, d.sugar_floor, d.logged_ahead,
 			coalesce(d.awaits_cycle_id, 0), coalesce(p.id, 0), coalesce(p.name, '')
 		FROM deviation d LEFT JOIN portion p ON p.id = d.swap_portion_id
 		WHERE d.removed_at IS NULL ORDER BY d.slot_on, d.id`)
@@ -25,7 +25,7 @@ func LoadDeviations(ctx context.Context, q db.Querier, zone *time.Location) ([]d
 		var kcal, protein, carbs, fat, fibre, sugar pgtype.Int4
 		var swapID int64
 		var swapName string
-		err = row.Scan(&e.ID, &e.Slot.On, &e.Slot.Kind, &e.Kind, &kcal, &protein, &carbs, &fat, &fibre, &sugar, &e.LoggedAhead, &e.AwaitsCycleID, &swapID, &swapName)
+		err = row.Scan(&e.ID, &e.Slot.On, &e.Slot.Kind, &e.Kind, &kcal, &protein, &carbs, &fat, &fibre, &sugar, &e.Nutrition.FibreFloor, &e.Nutrition.SugarFloor, &e.LoggedAhead, &e.AwaitsCycleID, &swapID, &swapName)
 		amount := func(v pgtype.Int4) domain.Amount {
 			if !v.Valid {
 				return domain.Unknown
@@ -33,12 +33,12 @@ func LoadDeviations(ctx context.Context, q db.Querier, zone *time.Location) ([]d
 			return domain.Known(float64(v.Int32))
 		}
 		e.Slot.On = inZone(e.Slot.On, zone)
-		e.Nutrition = domain.Nutrition{
+		e.Nutrition.Nutrition = domain.Nutrition{
 			Kcal: amount(kcal), Protein: amount(protein), Carbs: amount(carbs),
 			Fat: amount(fat), Fibre: amount(fibre), Sugar: amount(sugar),
 		}
 		if swapID != 0 {
-			e.SwapPortion = &domain.Portion{ID: swapID, Name: swapName, Nutrition: e.Nutrition}
+			e.SwapPortion = &domain.Portion{ID: swapID, Name: swapName, Nutrition: e.Nutrition.Nutrition}
 		}
 		return e, err
 	})
@@ -73,11 +73,11 @@ func saveDeviation(ctx context.Context, q db.Querier, e domain.Deviation, now ti
 	value := func(a domain.Amount) pgtype.Int4 { return pgtype.Int4{Int32: int32(a.Value), Valid: a.Known} }
 	n := e.Nutrition
 	err = q.QueryRow(ctx, `
-		INSERT INTO deviation (slot_on, slot_kind, kind, kcal, protein, carbs, fat, fibre, sugar, logged_at, awaits_cycle_id, logged_ahead)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, nullif($11::bigint, 0), $12)
+		INSERT INTO deviation (slot_on, slot_kind, kind, kcal, protein, carbs, fat, fibre, sugar, fibre_floor, sugar_floor, logged_at, awaits_cycle_id, logged_ahead)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, nullif($13::bigint, 0), $14)
 		RETURNING id`,
 		e.Slot.On.Format(time.DateOnly), e.Slot.Kind, e.Kind,
-		value(n.Kcal), value(n.Protein), value(n.Carbs), value(n.Fat), value(n.Fibre), value(n.Sugar), now, e.AwaitsCycleID, e.LoggedAhead).Scan(&id)
+		value(n.Kcal), value(n.Protein), value(n.Carbs), value(n.Fat), value(n.Fibre), value(n.Sugar), n.FibreFloor, n.SugarFloor, now, e.AwaitsCycleID, e.LoggedAhead).Scan(&id)
 	if err != nil {
 		return id, err
 	}

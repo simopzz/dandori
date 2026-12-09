@@ -300,14 +300,7 @@ templ swapForms(f deviationForm) {
 		if len(f.Swap.Lots) > 0 {
 			@postDeviation("log-swap-portion", f, "", domain.Swapped) {
 				@web.Field(web.T(ctx, msgSwapPortion), "", f.Swap.Errs["lot"]) {
-					<select name="lot" { web.InvalidAttrs(f.Swap.Errs["lot"])... }>
-						<option value="">{ web.T(ctx, msgPickPortion) }</option>
-						for _, lot := range f.Swap.Lots {
-							<option value={ lotValue(lot) } selected?={ lotValue(lot) == f.Swap.Lot }>
-								{ web.Tf(ctx, msgLotIn, lot.Name, lot.Count(), web.T(ctx, web.InLocations[lot.Location])) }
-							</option>
-						}
-					</select>
+					@web.Select("lot", web.T(ctx, msgPickPortion), lotChoices(ctx, f.Swap.Lots), f.Swap.Lot, f.Swap.Errs["lot"], nil)
 				}
 				@web.Actions() {
 					@web.Button(templ.Attributes{"type": "submit"}) {
@@ -338,20 +331,34 @@ templ swapForms(f deviationForm) {
 	</div>
 }
 
+// lotChoices are `lots` as a swap picks one, each by its Key: its name, how many it holds
+// and where.
+func lotChoices(ctx context.Context, lots []domain.PortionLot) []web.Choice {
+	choices := make([]web.Choice, len(lots))
+	for i, lot := range lots {
+		label := web.Tf(ctx, msgLotIn, lot.Name, lot.Count(), web.T(ctx, web.InLocations[lot.Location]))
+		choices[i] = web.Choice{Value: lot.Key().String(), Label: label}
+	}
+	return choices
+}
+
+// ingredientChoices are `known` as a swap's line picks one, each named with its unit.
+func ingredientChoices(ctx context.Context, known []domain.Ingredient) []web.Choice {
+	choices := make([]web.Choice, len(known))
+	for i, in := range known {
+		label := web.Tf(ctx, msgIngredientIn, in.Name, web.T(ctx, ingredients.QuantityUnitNames[in.Unit]))
+		choices[i] = web.Choice{Value: idValue(in.ID), Label: label}
+	}
+	return choices
+}
+
 // swapLine is the `i`th line of Stock Items of `s`, as typed in `line`: an Ingredient,
 // each named with its unit, and a quantity.
 templ swapLine(s swapForm, i int, line domain.SwapLine) {
-	{{ ing, qty := "ing_" + strconv.Itoa(i), "qty_" + strconv.Itoa(i) }}
+	{{ ing, qty := domain.SwapLineFields(i) }}
 	@web.FieldRow() {
 		@web.Field(web.T(ctx, msgSwapIngredient), "", s.Errs[ing]) {
-			<select name={ ing } { web.InvalidAttrs(s.Errs[ing])... }>
-				<option value="">{ web.T(ctx, msgPickIngredient) }</option>
-				for _, known := range s.Known {
-					<option value={ idValue(known.ID) } selected?={ idValue(known.ID) == line.IngredientID }>
-						{ web.Tf(ctx, msgIngredientIn, known.Name, web.T(ctx, ingredients.QuantityUnitNames[known.Unit])) }
-					</option>
-				}
-			</select>
+			@web.Select(ing, web.T(ctx, msgPickIngredient), ingredientChoices(ctx, s.Known), line.IngredientID, s.Errs[ing], nil)
 		}
 		@web.Field(web.T(ctx, msgSwapQuantity), "", s.Errs[qty]) {
 			<input name={ qty } value={ line.Quantity } inputmode="decimal" autocomplete="off" { web.InvalidAttrs(s.Errs[qty])... }/>
