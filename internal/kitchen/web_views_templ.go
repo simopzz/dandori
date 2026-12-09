@@ -1677,7 +1677,7 @@ func itemFrame(title string, inSheet bool, src templ.SafeURL) templ.Component {
 
 // movementRows are Movements in `location`, newest first, or that there are none, each
 // with its cause, what it held before and after, in `unit`, when it happened, a link to
-// its Deviation's Slot, if it has one, and its note.
+// its Deviation, if it has one, by its Slot, and its note.
 func movementRows(now time.Time, movements []domain.MovementAndHeld, location domain.StorageLocation, unit domain.Unit) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -1849,7 +1849,7 @@ func movementRows(now time.Time, movements []domain.MovementAndHeld, location do
 								}
 								return nil
 							})
-							templ_7745c5c3_Err = web.TextLink(templ.Attributes{"href": "/plan/slots/" + m.Slot.On.Format(time.DateOnly) + "/" + string(m.Slot.Kind) + "/deviation"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var89), templ_7745c5c3_Buffer)
+							templ_7745c5c3_Err = web.TextLink(templ.Attributes{"href": "/plan/deviations/" + strconv.FormatInt(m.DeviationID, 10)}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var89), templ_7745c5c3_Buffer)
 							if templ_7745c5c3_Err != nil {
 								return templ_7745c5c3_Err
 							}

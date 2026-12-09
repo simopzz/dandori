@@ -180,32 +180,11 @@ func (s *Service) RemoveDiscard(ctx context.Context, id int64) (d Discard, ended
 }
 
 // discardChanged is what the discard `d`, logged in `tx` at `now`, or `removed`, does to
-// planning, `t` the timeline before it. Logged, it awaits a Plan Proposal of the current
-// Cycle when its Plan relies on it, as it does when it takes a Portion a Slot still to
-// come needs. It is a change of now, as on the current Cycle (endPlanningAfter).
+// planning, `t` the timeline before it (noSlotDeviationChanged).
 func (s *Service) discardChanged(ctx context.Context, tx pgx.Tx, t timeline, d Discard, removed bool, now time.Time) (ended EndedPlanning, stop func(context.Context), err error) {
-	stop = func(context.Context) {}
-	current, upcoming, err := loadOpenCycles(ctx, tx, now)
-	if err != nil {
-		return ended, stop, err
-	}
-	after := t.kitchen
-	movements, err := ledger.LoadMovements(ctx, tx, now.Location())
-	if err != nil {
-		return ended, stop, err
-	}
-	after.Ledger = domain.NewLedger(movements)
-	if after.Deviations, err = LoadDeviations(ctx, tx, now.Location()); err != nil {
-		return ended, stop, err
-	}
 	change := domain.DeviationChange{Removed: removed, PortionIDs: d.Movement.PortionIDs}
-	if current != nil && t.reliesOn(change, current.ID, now) {
-		if err := markAwaits(ctx, tx, d.Deviation.ID, current.ID); err != nil {
-			return ended, stop, err
-		}
-	}
 	why := deviationCause{Kind: domain.Discarded, Removed: removed, LotName: d.LotName}
-	return s.endPlanningAfter(ctx, tx, t, after, current, upcoming, false, why, now)
+	return s.noSlotDeviationChanged(ctx, tx, t, d.Deviation.ID, change, why, now)
 }
 
 // slotTimes is when the next Slot after `now` each Portion of `t`'s Kitchen fills is, by

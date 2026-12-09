@@ -60,7 +60,7 @@ var (
 	msgPortionsAt   = web.Message{En: "%s: %d Portions at %s", It: "%s: %d Porzioni a %s"}
 	msgOnePortionAt = web.Message{En: "%s: 1 Portion at %s", It: "%s: 1 Porzione a %s"}
 	msgSize         = web.Message{En: "%s×", It: "%s×"}
-	msgSlotOn       = web.Message{En: "%s on %s", It: "%s di %s"}
+	msgNameOn       = web.Message{En: "%s on %s", It: "%s di %s"}
 	msgMinutes      = web.Message{En: "%d active of %d minutes", It: "%d attivi su %d minuti"}
 	msgNoSlot       = web.Message{En: "No Slot", It: "Nessun Pasto"}
 	msgSlots        = web.Message{En: "Slots", It: "Pasti"}
@@ -145,9 +145,21 @@ var (
 	msgRunCancelledBy     = web.Message{En: "It was cancelled %s.", It: "È stato annullato %s."}
 )
 
+// causeMessages name a Deviation as what replaced a Plan Proposal or cancelled a planning
+// Run: `logged`, or `removed`.
+type causeMessages struct{ logged, removed web.Message }
+
+// of is `c`'s message for a Deviation logged, or `removed`.
+func (c causeMessages) of(removed bool) web.Message {
+	if removed {
+		return c.removed
+	}
+	return c.logged
+}
+
 // deviationCauses name each kind of Deviation as what replaced a Plan Proposal or
 // cancelled a planning Run, logged or removed, by its day and its Slot's name.
-var deviationCauses = map[domain.DeviationKind]struct{ logged, removed web.Message }{
+var deviationCauses = map[domain.DeviationKind]causeMessages{
 	domain.MealOut: {
 		web.Message{En: "by the Meal Out on %s, %s", It: "dal Pasto Fuori di %s, %s"},
 		web.Message{En: "by removing the Meal Out on %s, %s", It: "togliendo il Pasto Fuori di %s, %s"},
@@ -164,7 +176,7 @@ var deviationCauses = map[domain.DeviationKind]struct{ logged, removed web.Messa
 
 // discardCauses name a discard from a Portion Lot, by its name, as what replaced a Plan
 // Proposal or cancelled a planning Run, logged or removed.
-var discardCauses = struct{ logged, removed web.Message }{
+var discardCauses = causeMessages{
 	web.Message{En: "by discarding %s", It: "buttando %s"},
 	web.Message{En: "by removing the discard of %s", It: "togliendo lo scarto di %s"},
 }
@@ -468,4 +480,48 @@ var deviationNames = map[domain.DeviationKind]web.Message{
 	domain.MealOut: {En: "Meal Out", It: "Pasto Fuori"},
 	domain.Skipped: {En: "Skipped", It: "Saltato"},
 	domain.Swapped: {En: "Swapped", It: "Sostituito"},
+}
+
+// Logging a Prep Session not prepared.
+var (
+	msgNameNotPrepared      = web.Message{En: "%s not prepared", It: "%s non preparato"}
+	msgNotPreparedPageTitle = web.Message{En: "Not prepared · Dandori", It: "Non preparato · Dandori"}
+	msgNotPrepared          = web.Message{En: "Not prepared", It: "Non preparato"}
+	msgNotPreparedOpen      = web.Message{En: "Not prepared…", It: "Non preparato…"}
+	msgBackToThePlan        = web.Message{En: "Back to the Plan", It: "Torna al Piano"}
+	msgNotPreparedFacts     = web.Message{
+		En: "What it used up is back in the kitchen, and its Portions are gone.",
+		It: "Ciò che ha usato è di nuovo in cucina, e le sue Porzioni non ci sono più.",
+	}
+	msgCookedInstead   = web.Message{En: "Cooked something else instead?", It: "Hai cucinato altro al suo posto?"}
+	msgAddPortions     = web.Message{En: "Add Portions", It: "Aggiungi Porzioni"}
+	msgOpenTheKitchen  = web.Message{En: "Open the Kitchen", It: "Apri la Cucina"}
+	msgNotPreparedHint = web.Message{
+		En: "It gives back what it used up and takes away its Portions. Say what happened instead at each Slot that ate one.",
+		It: "Restituisce ciò che ha usato e toglie le sue Porzioni. Di' cosa è successo invece a ogni Pasto che ne ha mangiata una.",
+	}
+	msgLogNotPrepared      = web.Message{En: "Log not prepared", It: "Registra come non preparato"}
+	msgWhatHappenedInstead = web.Message{En: "What happened instead", It: "Cosa è successo invece"}
+	msgSayWhatHappened     = web.Message{En: "Say what happened instead.", It: "Di' cosa è successo invece."}
+	msgNotPreparedLogged   = web.Message{En: "%s on %s not prepared.", It: "%s di %s: non preparato."}
+	msgNotPreparedRemoved  = web.Message{En: "Not prepared removed from %s on %s.", It: "Non preparato tolto da %s di %s."}
+	msgNotPreparedTooOld   = web.Message{
+		En: "This Prep Session is more than seven days old: whether it was prepared can no longer be changed.",
+		It: "Questa Sessione di preparazione è di più di sette giorni fa: non si può più cambiare se è stata preparata.",
+	}
+	msgNotPreparedSwapAte = web.Message{
+		En: "A swap you reported ate one of its Portions: change that Slot first.",
+		It: "Una sostituzione che hai segnalato ha mangiato una delle sue Porzioni: prima modifica quel Pasto.",
+	}
+	msgNotPreparedRemovedAlready = web.Message{
+		En: "It was removed since: this is how the Prep Session stands.",
+		It: "Nel frattempo è stato tolto: ecco com'è ora questa Sessione di preparazione.",
+	}
+)
+
+// notPreparedCauses name a Prep Session logged not prepared, by its name and day, as what
+// replaced a Plan Proposal or cancelled a planning Run, logged or removed.
+var notPreparedCauses = causeMessages{
+	web.Message{En: "by %s on %s not prepared", It: "da %s di %s non preparato"},
+	web.Message{En: "by removing not prepared from %s on %s", It: "togliendo non preparato da %s di %s"},
 }

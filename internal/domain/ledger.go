@@ -88,6 +88,9 @@ const (
 	Undone Cause = "undone"
 	// PortionDiscarded is the Cause of Portions a discard takes from the kitchen.
 	PortionDiscarded Cause = "discarded"
+	// PortionNotPrepared is the Cause of what a Prep Session logged not prepared gives
+	// back of the Stock Items it used up, and of each of its Portions taken away.
+	PortionNotPrepared Cause = "not_prepared"
 )
 
 // assumed says whether Dandori takes a Movement of cause `c` to have happened as planned,
@@ -322,22 +325,25 @@ func (l KitchenLedger) EatenPortionIDs(s Slot) map[int64]bool {
 }
 
 // heldPortions is the Portions held as a KitchenLedger's Movements add up: where each is,
-// by its id, and the Slot each was last taken as eaten at without being held, as once a
-// Deviation's removal says it was eaten before.
+// by its id, the Slot each was last taken as eaten at without being held, as once a
+// Deviation's removal says it was eaten before, and the Deviation whose Movement last
+// took each away.
 type heldPortions struct {
-	where  map[int64]StorageLocation
-	missed map[int64]Slot
+	where     map[int64]StorageLocation
+	missed    map[int64]Slot
+	takenAway map[int64]int64
 }
 
 // newHeldPortions is the heldPortions before any Movement.
 func newHeldPortions() heldPortions {
-	return heldPortions{where: map[int64]StorageLocation{}, missed: map[int64]Slot{}}
+	return heldPortions{where: map[int64]StorageLocation{}, missed: map[int64]Slot{}, takenAway: map[int64]int64{}}
 }
 
 // add updates `h` with what `m` does to the Portions it lists: a move takes to To those
 // held, a Count down or eating removes them, and anything else puts them in StockKey's
-// place, but for a Deviation's Movement changing nothing, or putting back one the Slot
-// didn't find.
+// place, but for a Deviation's Movement changing nothing, putting back one the Slot
+// didn't find, or undoing a Deviation that didn't take away the one it puts back, as a
+// discard's removal does once not prepared, dated before it, took that Portion first.
 func (h heldPortions) add(m Movement) {
 	for _, id := range m.PortionIDs {
 		_, held := h.where[id]
@@ -348,9 +354,13 @@ func (h heldPortions) add(m Movement) {
 				h.where[id] = m.To
 			}
 		case m.DeviationID != 0 && m.Change == 0, m.Cause == NotEaten && wasMissed && missed.Equal(m.Slot):
+		case m.Cause == Undone && m.Change > 0 && !held && h.takenAway[id] != m.DeviationID:
 		case m.Cause == PortionEaten && !held:
 			h.missed[id] = m.Slot
 		case m.Change < 0:
+			if held && m.DeviationID != 0 {
+				h.takenAway[id] = m.DeviationID
+			}
 			delete(h.where, id)
 		default:
 			h.where[id] = m.StockKey.Location

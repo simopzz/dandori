@@ -36,7 +36,7 @@ templ planPage(now time.Time, v cycleView) {
 			</div>
 		}
 	}
-	@planBoard(c, gridOf(c, p, nil, v.Planning.Slots, now, v.Day), v.DayAsked) {
+	@planBoard(c, withPrepSessionsStatus(gridOf(c, p, nil, v.Planning.Slots, now, v.Day), v.Planning), v.DayAsked) {
 		@otherMisses(p)
 	}
 	if v.droppable() {

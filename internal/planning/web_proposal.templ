@@ -271,8 +271,9 @@ func dayTitle(ctx context.Context, d proposalDay) string {
 
 // dayBody is what a day `d` holds: its freezer splits, each marked when changed, or that
 // none is left when they all are; then its Slots, a daySlotRow each, then each Prep
-// Session of a Recipe, which opens to its Ingredients and the Portions it leaves
-// for later.
+// Session of a Recipe, which opens to its Ingredients and the Portions it leaves for
+// later, each set-out that can be logged not prepared, and each logged so, which open its
+// not-prepared sheet.
 templ dayBody(d gridDay) {
 	if len(d.freezerSplits) > 0 || d.changesFreezerSplits {
 		@web.RowsHead(web.T(ctx, msgToFreezer))
@@ -300,14 +301,39 @@ templ dayBody(d gridDay) {
 			}
 		}
 	}
-	if slices.ContainsFunc(d.prepSessions, ofRecipe) {
+	if slices.ContainsFunc(d.prepSessions, d.listed) || len(d.notPrepared) > 0 {
 		@web.RowsHead(web.T(ctx, msgPrepSessions))
 		@web.Rows() {
 			for i, ps := range d.prepSessions {
 				if ofRecipe(ps) {
-					@recipePrepSessionRow(ps, d.changedPrepSessions[i])
+					@recipePrepSessionRow(ps, d.changedPrepSessions[i], d.canLogNotPrepared[ps.ID])
+				} else if d.canLogNotPrepared[ps.ID] {
+					@notPreparedRow(ps, web.T(ctx, msgNotPreparedOpen))
 				}
 			}
+			for _, ps := range d.notPrepared {
+				@notPreparedRow(ps, web.T(ctx, msgNotPrepared))
+			}
+		}
+	}
+}
+
+// listed is whether `d` lists `ps` among its Prep Sessions: one of a Recipe, or a set-out
+// that can be logged not prepared.
+func (d gridDay) listed(ps domain.PrepSession) bool {
+	return ofRecipe(ps) || d.canLogNotPrepared[ps.ID]
+}
+
+// notPreparedRow is `ps` as a row that opens its not-prepared sheet: its name, a
+// set-out's Slot, and `meta`.
+templ notPreparedRow(ps domain.PrepSession, meta string) {
+	@web.LineRow() {
+		@web.SheetRowLink("row-static", notPreparedSheetID, notPreparedURL(ps.ID, "", FromPlan), notPreparedURL(ps.ID, "/sheet", FromPlan)) {
+			<span class="row-title">{ ps.Name() }</span>
+			if !ofRecipe(ps) {
+				<span class="row-figure">{ web.Capitalised(web.T(ctx, web.SlotKindNames[ps.Slot.Kind])) }</span>
+			}
+			<span class="row-meta">{ meta }</span>
 		}
 	}
 }
@@ -334,8 +360,9 @@ func source(ctx context.Context, f filledSlot, on time.Time) string {
 
 // recipePrepSessionRow is `ps`, a Prep Session of a Recipe, as a row that opens, marked
 // Changed when `changed`: its Portions and their size, its minutes; opened, its
-// Ingredients scaled, and its Portions eaten on a later day or after the Cycle.
-templ recipePrepSessionRow(ps domain.PrepSession, changed bool) {
+// Ingredients scaled, its Portions eaten on a later day or after the Cycle, and, when
+// `canLogNotPrepared`, a link to log it not prepared.
+templ recipePrepSessionRow(ps domain.PrepSession, changed, canLogNotPrepared bool) {
 	@web.FoldRow(recipePrepSessionLine(ps, changed)) {
 		@web.RowsHead(web.T(ctx, msgIngredients))
 		@web.IngredientRows(ps.Ingredients())
@@ -348,6 +375,11 @@ templ recipePrepSessionRow(ps domain.PrepSession, changed bool) {
 						<span class="row-meta">{ web.Capitalised(web.T(ctx, web.InLocations[pp.Location])) }</span>
 					}
 				}
+			}
+		}
+		if canLogNotPrepared {
+			@NotPreparedLink(ps.ID, FromPlan) {
+				{ web.T(ctx, msgNotPreparedOpen) }
 			}
 		}
 	}
@@ -382,5 +414,5 @@ func laterSlot(ctx context.Context, pp domain.PlannedPortion) string {
 	case pp.Slot == nil:
 		return web.T(ctx, msgAfterTheCycle)
 	}
-	return web.Tf(ctx, msgSlotOn, web.Capitalised(web.T(ctx, web.SlotKindNames[pp.Slot.Kind])), web.ShortDate(ctx, pp.Slot.On))
+	return web.Tf(ctx, msgNameOn, web.Capitalised(web.T(ctx, web.SlotKindNames[pp.Slot.Kind])), web.ShortDate(ctx, pp.Slot.On))
 }

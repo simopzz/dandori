@@ -141,7 +141,7 @@ func planPage(now time.Time, v cycleView) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = planBoard(c, gridOf(c, p, nil, v.Planning.Slots, now, v.Day), v.DayAsked).Render(templ.WithChildren(ctx, templ_7745c5c3_Var4), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = planBoard(c, withPrepSessionsStatus(gridOf(c, p, nil, v.Planning.Slots, now, v.Day), v.Planning), v.DayAsked).Render(templ.WithChildren(ctx, templ_7745c5c3_Var4), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

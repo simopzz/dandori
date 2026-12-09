@@ -37,6 +37,42 @@ type FilledSlot struct {
 type TodayPrepSession struct {
 	domain.PrepSession
 	TakesFrom map[int64][]domain.StorageLocation
+	// LoggedNotPrepared is whether it was logged not prepared, and CanLogNotPrepared
+	// whether it can be (canLogNotPrepared).
+	LoggedNotPrepared, CanLogNotPrepared bool
+}
+
+// OpensNotPrepared is whether `ps` opens its not-prepared sheet: it can be logged not
+// prepared, or was.
+func (ps TodayPrepSession) OpensNotPrepared() bool {
+	return ps.LoggedNotPrepared || ps.CanLogNotPrepared
+}
+
+// prepSessionsAt are the Prep Sessions of `t` at `slot` at `now`, as Today shows them:
+// those of `plan`, `t`'s with its Deviations laid over, with where each would take its
+// Ingredients from by `w` while still to come, then those logged not prepared, which the
+// overlay took out.
+func (t timeline) prepSessionsAt(slot domain.Slot, plan domain.Plan, w domain.Walk, now time.Time) []TodayPrepSession {
+	k := t.kitchen
+	var sessions []TodayPrepSession
+	for _, ps := range plan.PrepSessions {
+		if !ps.Slot.Equal(slot) {
+			continue
+		}
+		session := TodayPrepSession{PrepSession: ps, CanLogNotPrepared: canLogNotPrepared(k.Ledger, ps, now)}
+		if slot.At(k.Times).After(now) {
+			session.TakesFrom = w.TakesFrom(ps)
+		}
+		sessions = append(sessions, session)
+	}
+	for _, c := range k.Cycles {
+		for _, ps := range c.Plan.PrepSessions {
+			if ps.Slot.Equal(slot) && domain.NotPreparedOf(k.Deviations, ps.ID) != nil {
+				sessions = append(sessions, TodayPrepSession{PrepSession: ps, LoggedNotPrepared: true, CanLogNotPrepared: canLogNotPrepared(k.Ledger, ps, now)})
+			}
+		}
+	}
+	return sessions
 }
 
 // FilledSlotsAt is each of `slots` as the signed-in User's Plans fill them at `now`, in
@@ -68,16 +104,7 @@ func (s *Service) FilledSlotsAt(ctx context.Context, now time.Time, slots []doma
 		f := &filled[i]
 		f.DeviationStatus = deviationStatusOf(f.Slot, k.Deviations, t.cycles, k.Times, now)
 		fill(f, plan, k.Portions)
-		for _, ps := range plan.PrepSessions {
-			if !ps.Slot.Equal(f.Slot) {
-				continue
-			}
-			session := TodayPrepSession{PrepSession: ps}
-			if f.Slot.At(k.Times).After(now) {
-				session.TakesFrom = w.TakesFrom(ps)
-			}
-			f.PrepSessions = append(f.PrepSessions, session)
-		}
+		f.PrepSessions = t.prepSessionsAt(f.Slot, plan, w, now)
 		id, ok := plan.FillingPortionID(f.Slot, k.PortionIDByPlannedID)
 		if !ok {
 			continue // nothing fills it, or not prepared yet

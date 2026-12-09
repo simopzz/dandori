@@ -343,7 +343,7 @@ templ itemFrame(title string, inSheet bool, src templ.SafeURL) {
 
 // movementRows are Movements in `location`, newest first, or that there are none, each
 // with its cause, what it held before and after, in `unit`, when it happened, a link to
-// its Deviation's Slot, if it has one, and its note.
+// its Deviation, if it has one, by its Slot, and its note.
 templ movementRows(now time.Time, movements []domain.MovementAndHeld, location domain.StorageLocation, unit domain.Unit) {
 	if len(movements) == 0 {
 		@web.Empty() {
@@ -363,7 +363,7 @@ templ movementRows(now time.Time, movements []domain.MovementAndHeld, location d
 								{ web.T(ctx, msgTheDiscard) }
 							}
 						} else if m.DeviationID != 0 {
-							@web.TextLink(templ.Attributes{"href": "/plan/slots/" + m.Slot.On.Format(time.DateOnly) + "/" + string(m.Slot.Kind) + "/deviation"}) {
+							@web.TextLink(templ.Attributes{"href": "/plan/deviations/" + strconv.FormatInt(m.DeviationID, 10)}) {
 								{ web.Capitalised(web.Tf(ctx, msgSlotOn, web.T(ctx, web.SlotKindNames[m.Slot.Kind]), web.ShortDate(ctx, m.Slot.On))) }
 							}
 						}

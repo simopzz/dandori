@@ -95,7 +95,8 @@ type deviationCause struct {
 	Kind    domain.DeviationKind `json:"kind"`
 	Slot    domain.Slot          `json:"slot"`
 	Removed bool                 `json:"removed,omitempty"`
-	// LotName is the name of the Portion Lot a discard took from, on no Slot.
+	// LotName is the name of the Portion Lot a discard took from, on no Slot, or of the
+	// Portions of the Prep Session logged not prepared, at Slot.
 	LotName string `json:"lot_name,omitempty"`
 }
 

@@ -38,6 +38,7 @@ templ page(now time.Time, d DayView) {
 		}
 		if d.HasPlan || len(d.AssumedMovements.Days) > 0 {
 			@planning.DeviationSheet()
+			@planning.NotPreparedSheet()
 		}
 		if d.DeliveryPutAway != nil || len(d.AssumedMovements.Days) > 0 {
 			@kitchen.StockItemSheets()
@@ -526,11 +527,11 @@ templ boardLine(at time.Time, class, title, meta string, passed, assumed bool) {
 // slotRow is the Slot of `f` at its time by `times` on the board: its kind, the Portion
 // filling it and where it comes from, and when to start its Prep Sessions of a Recipe, if
 // it has one, opening to their Ingredients, each with where it is taken from, and a link
-// to each Recipe. It opens, from `from`, to log a Deviation on it: from its row, or from
-// what it opens to. One no Portion fills says its Deviation, or nothing planned. A Slot
-// with such a Prep Session and no Portion takes the Prep Session's name, after its
-// Deviation, if it has one. A `passed` one is stamped assumed once the scheduler has
-// recorded its Portion eaten.
+// to each Recipe, and, once prepared, to log it not prepared. It opens, from `from`, to
+// log a Deviation on it: from its row, or from what it opens to. One no Portion fills
+// says its Deviation, or nothing planned. A Slot with such a Prep Session and no Portion
+// takes the Prep Session's name, after its Deviation, if it has one. A `passed` one is
+// stamped assumed once the scheduler has recorded its Portion eaten.
 templ slotRow(f planning.FilledSlot, times domain.SlotTimesByDay, passed bool, from planning.DeviationOrigin) {
 	{{ at, kind := f.Slot.At(times), web.Capitalised(web.T(ctx, web.SlotKindNames[f.Slot.Kind])) }}
 	{{ assumed := passed && f.PortionEaten }}
@@ -545,10 +546,19 @@ templ slotRow(f planning.FilledSlot, times domain.SlotTimesByDay, passed bool, f
 		{{ start, _ := cooked[0].Start(times) }}
 		@web.FoldRow(boardLine(at, "slot-"+string(f.Slot.Kind), kind, metaLine(what, source, web.Tf(ctx, msgStartAt, web.Time(ctx, start))), passed, assumed)) {
 			for _, ps := range cooked {
-				@web.RowsHead(ps.Name())
+				if ps.LoggedNotPrepared {
+					@web.RowsHead(planning.NotPreparedText(ctx, ps.Name()))
+				} else {
+					@web.RowsHead(ps.Name())
+				}
 				@web.IngredientRowsWith(ps.Ingredients(), takenFromLocations(ps.TakesFrom))
 				@web.TextLink(templ.Attributes{"href": fmt.Sprintf("/recipes/%d", ps.Recipe.ID)}) {
 					{ web.T(ctx, msgRecipeSteps) }
+				}
+				if ps.OpensNotPrepared() {
+					@planning.NotPreparedLink(ps.ID, from) {
+						{ notPreparedLinkText(ctx, ps.Name(), len(cooked) > 1) }
+					}
 				}
 			}
 			if f.Opens() {
@@ -661,8 +671,9 @@ const assumedListID = "today-assumed"
 // assumedList is what Dandori assumed since the User last looked, by day, oldest first: a
 // row per Slot summing up its Movements, and the evening's thaws in a row of their own,
 // each opening to its Movements, each a link to the Stock Item or Portion Lot it touched,
-// and to log a Deviation on the Slot, unless it is too old at `now`. It is loaded again
-// once one is logged or removed, as todayPlan is, but on its own: there may be no Plan.
+// and to log a Deviation on the Slot, and each Prep Session it prepared not prepared,
+// unless it is too old at `now`. It is loaded again once one is logged or removed, as
+// todayPlan is, but on its own: there may be no Plan.
 templ assumedList(now time.Time, d DayView) {
 	<div
 		id={ assumedListID }
@@ -688,6 +699,13 @@ templ assumedList(now time.Time, d DayView) {
 								if !r.AreThaws && !r.Slot.TooOldForDeviation(now) {
 									@planning.DeviationLink(r.Slot, planning.FromToday(d.AssumedMovements.Since)) {
 										{ web.T(ctx, msgWentOtherwise) }
+									}
+									for _, p := range r.Portions() {
+										if p.PrepSessionID != 0 {
+											@planning.NotPreparedLink(p.PrepSessionID, planning.FromToday(d.AssumedMovements.Since)) {
+												{ notPreparedLinkText(ctx, d.AssumedMovements.PortionNames[p.PortionID], len(r.Portions()) > 1) }
+											}
+										}
 									}
 								}
 							}
@@ -737,9 +755,9 @@ func touchedName(a AssumedMovements, m domain.Movement) string {
 }
 
 // assumedTitle sums up `r`: for a Slot, its Deviation, if it has one, each Prep Session
-// it prepared, how many of its Portions the Slot ate and how many it kept, then each
-// Portion from earlier it ate, or its kind when it only used up stock; for the evening's
-// thaws, what each took out of the freezer.
+// it prepared, or that it was logged not prepared, how many of its Portions the Slot ate
+// and how many it kept, then each Portion from earlier it ate, or its kind when it only
+// used up stock; for the evening's thaws, what each took out of the freezer.
 func assumedTitle(ctx context.Context, a AssumedMovements, r domain.AssumedMovementsAtSlot) string {
 	var parts []string
 	if r.AreThaws {
@@ -755,6 +773,10 @@ func assumedTitle(ctx context.Context, a AssumedMovements, r domain.AssumedMovem
 	}
 	for _, p := range r.Portions() {
 		name := a.PortionNames[p.PortionID]
+		if a.LoggedNotPrepared(p.PrepSessionID) {
+			parts = append(parts, planning.NotPreparedText(ctx, name))
+			continue
+		}
 		if p.PreparedCount == 0 {
 			parts = append(parts, web.Tf(ctx, msgEatenPortions, name))
 			continue
@@ -772,4 +794,13 @@ func assumedTitle(ctx context.Context, a AssumedMovements, r domain.AssumedMovem
 		return web.Capitalised(web.T(ctx, web.SlotKindNames[r.Slot.Kind]))
 	}
 	return strings.Join(parts, "; ")
+}
+
+// notPreparedLinkText is the link opening the not-prepared sheet of a Prep Session of
+// Portions named `name`: named only when `several` Prep Sessions are beside it.
+func notPreparedLinkText(ctx context.Context, name string, several bool) string {
+	if several {
+		return web.Tf(ctx, msgNameNotPreparedOpen, name)
+	}
+	return web.T(ctx, msgNotPreparedOpen)
 }

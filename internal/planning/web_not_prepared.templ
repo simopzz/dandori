@@ -1,0 +1,197 @@
+package planning
+
+import (
+	"cmp"
+	"context"
+	"errors"
+	"strconv"
+	"time"
+
+	"github.com/simopzz/dandori/internal/domain"
+	"github.com/simopzz/dandori/internal/profile"
+	"github.com/simopzz/dandori/internal/web"
+)
+
+// notPreparedSheetID is the id of the sheet a Prep Session opens in, to log it
+// not prepared.
+const notPreparedSheetID = "not-prepared"
+
+// notPreparedForm is a Prep Session's not-prepared sheet as shown: how it stands, what
+// was posted for each of its Slots, by Slot, why logging or removing it was refused, if
+// it was, and where it was opened from.
+type notPreparedForm struct {
+	PrepSessionStatus
+	SlotDeviations map[domain.Slot]slotDeviationForm
+	Refusal        error
+	From           DeviationOrigin
+}
+
+// slotDeviationForm is the Deviation of one of a not-prepared sheet's Slots as shown: its
+// kind and why it was refused, and its Meal Out's values.
+type slotDeviationForm struct {
+	Kind    domain.DeviationKind
+	KindErr string
+	MealOut profile.MealOutForm
+}
+
+// slotFieldPrefix goes before the names of the fields saying what happened at `s`.
+func slotFieldPrefix(s domain.Slot) string { return dayKey(s.On) + "_" + string(s.Kind) + "_" }
+
+// notPreparedURL is the not-prepared page of the Prep Session `id`, with `then` after its
+// path, opened from `from`.
+func notPreparedURL(id int64, then string, from DeviationOrigin) templ.SafeURL {
+	return from.url("/plan/prep-sessions/" + strconv.FormatInt(id, 10) + "/not-prepared" + then)
+}
+
+// backURL is the page `f` was opened from.
+func (f notPreparedForm) backURL() string {
+	if f.From.today {
+		return TodayURL(f.From.assumedSince)
+	}
+	return "/plan"
+}
+
+// NotPreparedSheet is the sheet a NotPreparedLink opens, named after its Prep Session.
+templ NotPreparedSheet() {
+	@web.TitledSideSheet(notPreparedSheetID)
+}
+
+// NotPreparedLink opens, from the page `from`, the not-prepared sheet of the Prep Session
+// `id`, which the kitchen records prepared.
+templ NotPreparedLink(id int64, from DeviationOrigin) {
+	@web.SheetTextLink(notPreparedSheetID, notPreparedURL(id, "", from), notPreparedURL(id, "/sheet", from)) {
+		{ children... }
+	}
+}
+
+// NotPreparedText is a Prep Session logged not prepared, named `name`, as its line reads.
+func NotPreparedText(ctx context.Context, name string) string {
+	return web.Tf(ctx, msgNameNotPrepared, name)
+}
+
+// notPreparedTitle is `sh`'s Prep Session by its name and day.
+func notPreparedTitle(ctx context.Context, sh PrepSessionStatus) string {
+	return web.Tf(ctx, msgNameOn, sh.Name, web.ShortDate(ctx, sh.Slot.On))
+}
+
+// notPreparedPage is the not-prepared sheet of `f` as a page of its own, for a browser
+// without htmx, with a link back to where it was opened from.
+templ notPreparedPage(now time.Time, f notPreparedForm) {
+	@web.Layout(web.T(ctx, msgNotPreparedPageTitle), web.PlanTab) {
+		@web.PageHeaderBeside("献立", web.T(ctx, msgNotPrepared), notPreparedTitle(ctx, f.PrepSessionStatus), now) {
+			@web.TextLink(templ.Attributes{"href": f.backURL()}) {
+				if f.From.today {
+					{ web.T(ctx, msgBackToToday) }
+				} else {
+					{ web.T(ctx, msgBackToThePlan) }
+				}
+			}
+		}
+		<div id={ web.SheetBodyID(notPreparedSheetID) }>
+			@notPreparedBody(f)
+		</div>
+	}
+}
+
+// notPreparedSheetBody is the body of the not-prepared sheet of `f`, under its head.
+templ notPreparedSheetBody(f notPreparedForm) {
+	@web.SheetHead(notPreparedSheetID, notPreparedTitle(ctx, f.PrepSessionStatus))
+	@notPreparedBody(f)
+}
+
+// notPreparedBody is why `f`'s Prep Session can't be logged not prepared, or its not
+// prepared removed, if so; its not prepared standing, with where to record what was
+// cooked instead, and Remove while it can be removed; or else the form logging it, with
+// what happened at each Slot that ate one of its Portions.
+templ notPreparedBody(f notPreparedForm) {
+	<div class="stack">
+		if msg, ok := notPreparedRefusalOf(cmp.Or(f.Refusal, f.RefusalToLog(), f.RefusalToRemove())); ok {
+			@web.Alert() {
+				<p>{ web.T(ctx, msg) }</p>
+			}
+		}
+		if f.Deviation != nil {
+			<div>
+				<p class="item-held">{ web.T(ctx, msgNotPrepared) }</p>
+				<p class="item-facts">{ web.T(ctx, msgNotPreparedFacts) }</p>
+			</div>
+			@web.Hint() {
+				{ web.T(ctx, msgCookedInstead) + " " }
+				@web.TextLink(templ.Attributes{"href": "/kitchen/portions"}) {
+					{ web.T(ctx, msgAddPortions) }
+				}
+				{ " · " }
+				@web.TextLink(templ.Attributes{"href": "/kitchen"}) {
+					{ web.T(ctx, msgOpenTheKitchen) }
+				}
+			}
+			if f.RefusalToRemove() == nil {
+				@postNotPrepared("remove-not-prepared", f, "/remove") {
+					@web.Actions() {
+						@web.DestructiveButton(templ.Attributes{"type": "submit"}) {
+							{ web.T(ctx, msgRemoveDeviation) }
+						}
+					}
+				}
+			}
+		} else if f.RefusalToLog() == nil {
+			@web.Hint() {
+				{ web.T(ctx, msgNotPreparedHint) }
+			}
+			@postNotPrepared("log-not-prepared", f, "") {
+				for _, s := range f.Slots {
+					@slotDeviationFields(s, f.SlotDeviations[s])
+				}
+				@web.Actions() {
+					@web.Button(templ.Attributes{"type": "submit"}) {
+						{ web.T(ctx, msgLogNotPrepared) }
+					}
+				}
+			}
+		}
+	</div>
+}
+
+// slotDeviationFields say what happened at `s` instead, as `sf` shows it: a Meal Out,
+// with its values, or skipped.
+templ slotDeviationFields(s domain.Slot, sf slotDeviationForm) {
+	@web.FieldGroup(web.Capitalised(slotName(ctx, s)), "") {
+		@web.Segmented(web.T(ctx, msgWhatHappenedInstead), sf.MealOut.Prefix+kindField, []web.Choice{
+			{Value: string(domain.MealOut), Label: web.T(ctx, deviationNames[domain.MealOut])},
+			{Value: string(domain.Skipped), Label: web.T(ctx, deviationNames[domain.Skipped])},
+		}, string(sf.Kind), sf.KindErr)
+		@profile.MealOutFields(sf.MealOut)
+	}
+}
+
+// postNotPrepared is the form `id`, the children, posting to the not-prepared page of
+// `f`'s Prep Session, with `then` after its path, swapping the sheet's body when htmx
+// posts it. Meanwhile every button of the body is disabled.
+templ postNotPrepared(id string, f notPreparedForm, then string) {
+	<form
+		novalidate
+		id={ id }
+		class="stack"
+		method="post"
+		action={ notPreparedURL(f.PrepSessionID, then, f.From) }
+		hx-post={ string(notPreparedURL(f.PrepSessionID, then, f.From)) }
+		hx-target={ "#" + web.SheetBodyID(notPreparedSheetID) }
+		hx-swap="innerHTML"
+		hx-disable={ "#" + web.SheetBodyID(notPreparedSheetID) + " button" }
+	>
+		{ children... }
+	</form>
+}
+
+// notPreparedRefusalOf says why `err` refused not prepared, `ok` false when it didn't.
+func notPreparedRefusalOf(err error) (msg web.Message, ok bool) {
+	switch {
+	case errors.Is(err, ErrSlotTooOld):
+		return msgNotPreparedTooOld, true
+	case errors.Is(err, ErrSwapAtePortion):
+		return msgNotPreparedSwapAte, true
+	case errors.Is(err, ErrChangedSince):
+		return msgNotPreparedRemovedAlready, true
+	}
+	return web.Message{}, false
+}

@@ -481,7 +481,7 @@ func eatenAt(ctx context.Context, s *domain.Slot) string {
 	if s == nil {
 		return web.T(ctx, msgNoSlot)
 	}
-	return web.Tf(ctx, msgSlotOn, web.Capitalised(web.T(ctx, web.SlotKindNames[s.Kind])), web.Date(ctx, s.On))
+	return web.Tf(ctx, msgNameOn, web.Capitalised(web.T(ctx, web.SlotKindNames[s.Kind])), web.Date(ctx, s.On))
 }
 
 // filledSlot is a Slot of a Plan Proposal with the Portion filling it: its name, its size

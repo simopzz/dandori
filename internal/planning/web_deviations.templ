@@ -88,15 +88,20 @@ func (f deviationForm) backURL() string {
 // deviationURL is the page of the Slot `s`'s Deviation, with `then` after its path,
 // opened from `from`.
 func deviationURL(s domain.Slot, then string, from DeviationOrigin) templ.SafeURL {
-	u := "/plan/slots/" + dayKey(s.On) + "/" + string(s.Kind) + "/deviation" + then
+	return from.url("/plan/slots/" + dayKey(s.On) + "/" + string(s.Kind) + "/deviation" + then)
+}
+
+// url is the page at `path`, opened from `from`: from Today, with what Dandori assumed
+// since when that is open.
+func (from DeviationOrigin) url(path string) templ.SafeURL {
 	if from.today {
 		q := url.Values{"from": {"today"}}
 		if !from.assumedSince.IsZero() {
 			q.Set(assumedSinceParam, strconv.FormatInt(from.assumedSince.Unix(), 10))
 		}
-		u += "?" + q.Encode()
+		path += "?" + q.Encode()
 	}
-	return templ.SafeURL(u)
+	return templ.SafeURL(path)
 }
 
 // DeviationText is `e` as its Slot's row reads it: "Meal Out · 1000 kcal", "Skipped", or
