@@ -39,10 +39,10 @@ const underGridID = "plan-under-grid"
 // Ingredients first, then its Portions.
 type gridDay struct {
 	proposalDay
-	// notPrepared are the day's Prep Sessions logged not prepared, and preparable whether
-	// each of its others, by id, can be: nil on a Plan Proposal.
+	// notPrepared are the day's Prep Sessions logged not prepared, and canLogNotPrepared
+	// whether each of its others, by id, can be: nil on a Plan Proposal.
 	notPrepared         []domain.PrepSession
-	preparable          map[int64]bool
+	canLogNotPrepared   map[int64]bool
 	cells               map[domain.SlotKind]gridCell
 	before, past        bool
 	today               bool
@@ -2296,7 +2296,7 @@ func cycleTitle(ctx context.Context, c domain.Cycle) string {
 // logging them not prepared.
 func withPrepSessionsStatus(g cycleGrid, p CyclePlanning) cycleGrid {
 	for i, d := range g.days {
-		g.days[i].preparable = p.Preparable
+		g.days[i].canLogNotPrepared = p.CanLogNotPrepared
 		for _, ps := range p.NotPrepared {
 			if ps.Slot.On.Equal(d.On) {
 				g.days[i].notPrepared = append(g.days[i].notPrepared, ps)

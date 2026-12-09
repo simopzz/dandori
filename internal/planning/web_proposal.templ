@@ -306,8 +306,8 @@ templ dayBody(d gridDay) {
 		@web.Rows() {
 			for i, ps := range d.prepSessions {
 				if ofRecipe(ps) {
-					@recipePrepSessionRow(ps, d.changedPrepSessions[i], d.preparable[ps.ID])
-				} else if d.preparable[ps.ID] {
+					@recipePrepSessionRow(ps, d.changedPrepSessions[i], d.canLogNotPrepared[ps.ID])
+				} else if d.canLogNotPrepared[ps.ID] {
 					@notPreparedRow(ps, web.T(ctx, msgNotPreparedOpen))
 				}
 			}
@@ -320,7 +320,9 @@ templ dayBody(d gridDay) {
 
 // listed is whether `d` lists `ps` among its Prep Sessions: one of a Recipe, or a set-out
 // that can be logged not prepared.
-func (d gridDay) listed(ps domain.PrepSession) bool { return ofRecipe(ps) || d.preparable[ps.ID] }
+func (d gridDay) listed(ps domain.PrepSession) bool {
+	return ofRecipe(ps) || d.canLogNotPrepared[ps.ID]
+}
 
 // notPreparedRow is `ps` as a row that opens its not-prepared sheet: its name, a
 // set-out's Slot, and `meta`.
@@ -359,8 +361,8 @@ func source(ctx context.Context, f filledSlot, on time.Time) string {
 // recipePrepSessionRow is `ps`, a Prep Session of a Recipe, as a row that opens, marked
 // Changed when `changed`: its Portions and their size, its minutes; opened, its
 // Ingredients scaled, its Portions eaten on a later day or after the Cycle, and, when
-// `preparable`, a link to log it not prepared.
-templ recipePrepSessionRow(ps domain.PrepSession, changed, preparable bool) {
+// `canLogNotPrepared`, a link to log it not prepared.
+templ recipePrepSessionRow(ps domain.PrepSession, changed, canLogNotPrepared bool) {
 	@web.FoldRow(recipePrepSessionLine(ps, changed)) {
 		@web.RowsHead(web.T(ctx, msgIngredients))
 		@web.IngredientRows(ps.Ingredients())
@@ -375,7 +377,7 @@ templ recipePrepSessionRow(ps domain.PrepSession, changed, preparable bool) {
 				}
 			}
 		}
-		if preparable {
+		if canLogNotPrepared {
 			@NotPreparedLink(ps.ID, FromPlan) {
 				{ web.T(ctx, msgNotPreparedOpen) }
 			}

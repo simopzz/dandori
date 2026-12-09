@@ -546,7 +546,7 @@ templ slotRow(f planning.FilledSlot, times domain.SlotTimesByDay, passed bool, f
 		{{ start, _ := cooked[0].Start(times) }}
 		@web.FoldRow(boardLine(at, "slot-"+string(f.Slot.Kind), kind, metaLine(what, source, web.Tf(ctx, msgStartAt, web.Time(ctx, start))), passed, assumed)) {
 			for _, ps := range cooked {
-				if ps.NotPrepared {
+				if ps.LoggedNotPrepared {
 					@web.RowsHead(planning.NotPreparedText(ctx, ps.Name()))
 				} else {
 					@web.RowsHead(ps.Name())

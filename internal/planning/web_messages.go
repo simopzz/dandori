@@ -145,9 +145,21 @@ var (
 	msgRunCancelledBy     = web.Message{En: "It was cancelled %s.", It: "È stato annullato %s."}
 )
 
+// causeMessages name a Deviation as what replaced a Plan Proposal or cancelled a planning
+// Run: `logged`, or `removed`.
+type causeMessages struct{ logged, removed web.Message }
+
+// of is `c`'s message for a Deviation logged, or `removed`.
+func (c causeMessages) of(removed bool) web.Message {
+	if removed {
+		return c.removed
+	}
+	return c.logged
+}
+
 // deviationCauses name each kind of Deviation as what replaced a Plan Proposal or
 // cancelled a planning Run, logged or removed, by its day and its Slot's name.
-var deviationCauses = map[domain.DeviationKind]struct{ logged, removed web.Message }{
+var deviationCauses = map[domain.DeviationKind]causeMessages{
 	domain.MealOut: {
 		web.Message{En: "by the Meal Out on %s, %s", It: "dal Pasto Fuori di %s, %s"},
 		web.Message{En: "by removing the Meal Out on %s, %s", It: "togliendo il Pasto Fuori di %s, %s"},
@@ -164,7 +176,7 @@ var deviationCauses = map[domain.DeviationKind]struct{ logged, removed web.Messa
 
 // discardCauses name a discard from a Portion Lot, by its name, as what replaced a Plan
 // Proposal or cancelled a planning Run, logged or removed.
-var discardCauses = struct{ logged, removed web.Message }{
+var discardCauses = causeMessages{
 	web.Message{En: "by discarding %s", It: "buttando %s"},
 	web.Message{En: "by removing the discard of %s", It: "togliendo lo scarto di %s"},
 }
@@ -509,7 +521,7 @@ var (
 
 // notPreparedCauses name a Prep Session logged not prepared, by its name and day, as what
 // replaced a Plan Proposal or cancelled a planning Run, logged or removed.
-var notPreparedCauses = struct{ logged, removed web.Message }{
+var notPreparedCauses = causeMessages{
 	web.Message{En: "by %s on %s not prepared", It: "da %s di %s non preparato"},
 	web.Message{En: "by removing not prepared from %s on %s", It: "togliendo non preparato da %s di %s"},
 }

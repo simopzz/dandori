@@ -139,9 +139,9 @@ const (
 	EndedRun EndedPlanning = "run cancelled"
 )
 
-// or is `e`, unless `then`, ended later in the same write, ended something: at most one
-// Plan Proposal is pending or planning Run going across all Cycles.
-func (e EndedPlanning) or(then EndedPlanning) EndedPlanning {
+// followedBy is `e`, unless `then`, ended later in the same write, ended something: at
+// most one Plan Proposal is pending or planning Run going across all Cycles.
+func (e EndedPlanning) followedBy(then EndedPlanning) EndedPlanning {
 	if then != NothingEnded {
 		return then
 	}
@@ -616,4 +616,32 @@ func (s *Service) DeviationOf(ctx context.Context, id int64) (d domain.Deviation
 		return err
 	})
 	return d, err
+}
+
+// noSlotDeviationChanged is what the Deviation `deviationID` on no Slot, a discard or not
+// prepared, logged in `tx` at `now`, or removed, as `change` says, does to planning, `t`
+// the timeline before it and `why` how it is named. Logged, it awaits a Plan Proposal of
+// the current Cycle when its Plan relies on it, as it does when it takes a Portion a Slot
+// still to come needs. It is a change of now, as on the current Cycle (endPlanningAfter).
+func (s *Service) noSlotDeviationChanged(ctx context.Context, tx pgx.Tx, t timeline, deviationID int64, change domain.DeviationChange, why deviationCause, now time.Time) (ended EndedPlanning, stop func(context.Context), err error) {
+	stop = func(context.Context) {}
+	current, upcoming, err := loadOpenCycles(ctx, tx, now)
+	if err != nil {
+		return ended, stop, err
+	}
+	after := t.kitchen
+	movements, err := ledger.LoadMovements(ctx, tx, now.Location())
+	if err != nil {
+		return ended, stop, err
+	}
+	after.Ledger = domain.NewLedger(movements)
+	if after.Deviations, err = LoadDeviations(ctx, tx, now.Location()); err != nil {
+		return ended, stop, err
+	}
+	if current != nil && t.reliesOn(change, current.ID, now) {
+		if err := markAwaits(ctx, tx, deviationID, current.ID); err != nil {
+			return ended, stop, err
+		}
+	}
+	return s.endPlanningAfter(ctx, tx, t, after, current, upcoming, false, why, now)
 }

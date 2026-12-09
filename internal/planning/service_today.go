@@ -37,14 +37,16 @@ type FilledSlot struct {
 type TodayPrepSession struct {
 	domain.PrepSession
 	TakesFrom map[int64][]domain.StorageLocation
-	// NotPrepared is whether it was logged not prepared, and Preparable whether it can
-	// be (canLogNotPrepared).
-	NotPrepared, Preparable bool
+	// LoggedNotPrepared is whether it was logged not prepared, and CanLogNotPrepared
+	// whether it can be (canLogNotPrepared).
+	LoggedNotPrepared, CanLogNotPrepared bool
 }
 
 // OpensNotPrepared is whether `ps` opens its not-prepared sheet: it can be logged not
 // prepared, or was.
-func (ps TodayPrepSession) OpensNotPrepared() bool { return ps.NotPrepared || ps.Preparable }
+func (ps TodayPrepSession) OpensNotPrepared() bool {
+	return ps.LoggedNotPrepared || ps.CanLogNotPrepared
+}
 
 // prepSessionsAt are the Prep Sessions of `t` at `slot` at `now`, as Today shows them:
 // those of `plan`, `t`'s with its Deviations laid over, with where each would take its
@@ -57,7 +59,7 @@ func (t timeline) prepSessionsAt(slot domain.Slot, plan domain.Plan, w domain.Wa
 		if !ps.Slot.Equal(slot) {
 			continue
 		}
-		session := TodayPrepSession{PrepSession: ps, Preparable: canLogNotPrepared(k.Ledger, ps, now)}
+		session := TodayPrepSession{PrepSession: ps, CanLogNotPrepared: canLogNotPrepared(k.Ledger, ps, now)}
 		if slot.At(k.Times).After(now) {
 			session.TakesFrom = w.TakesFrom(ps)
 		}
@@ -66,7 +68,7 @@ func (t timeline) prepSessionsAt(slot domain.Slot, plan domain.Plan, w domain.Wa
 	for _, c := range k.Cycles {
 		for _, ps := range c.Plan.PrepSessions {
 			if ps.Slot.Equal(slot) && domain.NotPreparedOf(k.Deviations, ps.ID) != nil {
-				sessions = append(sessions, TodayPrepSession{PrepSession: ps, NotPrepared: true, Preparable: canLogNotPrepared(k.Ledger, ps, now)})
+				sessions = append(sessions, TodayPrepSession{PrepSession: ps, LoggedNotPrepared: true, CanLogNotPrepared: canLogNotPrepared(k.Ledger, ps, now)})
 			}
 		}
 	}

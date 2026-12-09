@@ -132,10 +132,10 @@ type CyclePlanning struct {
 	Notes                 []string
 	Slots                 []CycleSlot
 	// NotPrepared are the Plan's Prep Sessions logged not prepared, which it shows apart,
-	// and Preparable whether each of its others, by id, can be: the kitchen records it
-	// prepared, no more than domain.DeviationDays ago.
-	NotPrepared []domain.PrepSession
-	Preparable  map[int64]bool
+	// and CanLogNotPrepared whether each of its others, by id, can be: the kitchen
+	// records it prepared, no more than domain.DeviationDays ago.
+	NotPrepared       []domain.PrepSession
+	CanLogNotPrepared map[int64]bool
 }
 
 // CycleSlot is a Slot of a Cycle and how it stands for a Deviation.
@@ -235,7 +235,7 @@ func (s *Service) PlanningOf(ctx context.Context, c domain.Cycle, now time.Time)
 	// Worked out again from today's Recipes, as the Plan Verdict's days were: editing a
 	// Recipe changes only what is yet to be recorded.
 	approved := c.Plan(own, times)
-	p.NotPrepared, p.Preparable = prepSessionsStatus(approved, deviations, kitchen, now)
+	p.NotPrepared, p.CanLogNotPrepared = prepSessionsStatus(approved, deviations, kitchen, now)
 	before := domain.ApprovedPlan(earlier)
 	// Every approved Plan's Planned Portions too: the forecast carry-over a Plan puts
 	// in Slots.
@@ -382,14 +382,14 @@ func unslottedPortionByID(unslotted []domain.UnslottedPortion, portions []domain
 
 // prepSessionsStatus are those of `p`'s Prep Sessions that `deviations` log not prepared,
 // and whether each of the others, by id, can be at `now` (canLogNotPrepared).
-func prepSessionsStatus(p domain.Plan, deviations []domain.Deviation, kitchen domain.KitchenLedger, now time.Time) (notPrepared []domain.PrepSession, preparable map[int64]bool) {
-	preparable = map[int64]bool{}
+func prepSessionsStatus(p domain.Plan, deviations []domain.Deviation, kitchen domain.KitchenLedger, now time.Time) (notPrepared []domain.PrepSession, canLog map[int64]bool) {
+	canLog = map[int64]bool{}
 	for _, ps := range p.PrepSessions {
 		if domain.NotPreparedOf(deviations, ps.ID) != nil {
 			notPrepared = append(notPrepared, ps)
 			continue
 		}
-		preparable[ps.ID] = canLogNotPrepared(kitchen, ps, now)
+		canLog[ps.ID] = canLogNotPrepared(kitchen, ps, now)
 	}
-	return notPrepared, preparable
+	return notPrepared, canLog
 }

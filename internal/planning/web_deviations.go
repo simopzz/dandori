@@ -31,7 +31,12 @@ func (h Handlers) pathSlot(w http.ResponseWriter, r *http.Request) (s domain.Slo
 // pathID is the id the path names, of a Prep Session, a Deviation or a discard; when it
 // names none it answers 404 and `ok` is false.
 func pathID(w http.ResponseWriter, r *http.Request) (id int64, ok bool) {
-	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	return idOr404(w, r, r.PathValue("id"))
+}
+
+// idOr404 is the id `v` says; when it isn't one it answers 404 and `ok` is false.
+func idOr404(w http.ResponseWriter, r *http.Request, v string) (id int64, ok bool) {
+	id, err := strconv.ParseInt(v, 10, 64)
 	if err != nil || id <= 0 {
 		http.NotFound(w, r)
 		return 0, false
@@ -252,12 +257,7 @@ func undoneDeviationID(w http.ResponseWriter, r *http.Request) (id int64, ok boo
 	if v == "" {
 		return 0, true
 	}
-	id, err := strconv.ParseInt(v, 10, 64)
-	if err != nil || id <= 0 {
-		http.NotFound(w, r)
-		return 0, false
-	}
-	return id, true
+	return idOr404(w, r, v)
 }
 
 // deviationSaved answers a write to `slot`'s Deviation with the Notice `said`, which

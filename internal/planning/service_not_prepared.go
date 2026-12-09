@@ -65,6 +65,10 @@ func (s PrepSessionStatus) RefusalToRemove() error {
 	return nil
 }
 
+// kindField is the field, after its Slot's prefix, saying which Deviation a not-prepared
+// sheet logs on that Slot, and the key of its problem when it says none.
+const kindField = "kind"
+
 // SlotDeviation is the Deviation posted for one of a not-prepared sheet's Slots: its
 // kind, a Meal Out or skipped, and a Meal Out's values as typed, by field.
 type SlotDeviation struct {
@@ -133,10 +137,10 @@ func canLogNotPrepared(kitchen domain.KitchenLedger, ps domain.PrepSession, now 
 // gives it by Slot, all in one: those first, each as LogDeviation logs it, then not
 // prepared, which gives back the Stock Items it used up and takes away its Portions
 // (domain.KitchenLedger.NotPreparedMovements), awaiting a Plan Proposal when a Slot still
-// to come needs one (nowChanged). It is what that `ended`; one standing already changes
-// nothing. With a Slot's Deviation missing or its values refused, it logs nothing and is
-// the problem with each, by Slot and field. It is ErrNotPreparedYet, ErrSlotTooOld or
-// ErrSwapAtePortion when the Prep Session can't be logged not prepared.
+// to come needs one (noSlotDeviationChanged). It is what that `ended`; one standing
+// already changes nothing. With a Slot's Deviation missing or its values refused, it logs
+// nothing and is the problem with each, by Slot and field. It is ErrNotPreparedYet,
+// ErrSlotTooOld or ErrSwapAtePortion when the Prep Session can't be logged not prepared.
 func (s *Service) LogNotPrepared(ctx context.Context, prepSessionID int64, posted map[domain.Slot]SlotDeviation) (ended EndedPlanning, problems map[domain.Slot]map[string]domain.Problem, err error) {
 	var stops []func(context.Context)
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
@@ -164,7 +168,7 @@ func (s *Service) LogNotPrepared(ctx context.Context, prepSessionID int64, poste
 			if err != nil {
 				return err
 			}
-			ended, stops = ended.or(endedHere), append(stops, stop)
+			ended, stops = ended.followedBy(endedHere), append(stops, stop)
 		}
 		t, err := loadTimeline(ctx, tx, now)
 		if err != nil {
@@ -183,7 +187,7 @@ func (s *Service) LogNotPrepared(ctx context.Context, prepSessionID int64, poste
 			return err
 		}
 		endedHere, stop, err := s.notPreparedChanged(ctx, tx, t, sh, d.ID, before, false, now)
-		ended, stops = ended.or(endedHere), append(stops, stop)
+		ended, stops = ended.followedBy(endedHere), append(stops, stop)
 		return err
 	})
 	if err != nil || len(problems) > 0 {
@@ -196,8 +200,8 @@ func (s *Service) LogNotPrepared(ctx context.Context, prepSessionID int64, poste
 }
 
 // slotDeviationsOf is the Deviation `posted` gives each of `slots`, in the same order, a
-// Meal Out with its values, and why each is refused, by Slot and field: "kind" for none
-// posted, or one neither a Meal Out nor skipped.
+// Meal Out with its values, and why each is refused, by Slot and field: kindField for
+// none posted, or one neither a Meal Out nor skipped.
 func slotDeviationsOf(slots []domain.Slot, posted map[domain.Slot]SlotDeviation) ([]domain.Deviation, map[domain.Slot]map[string]domain.Problem) {
 	problems := map[domain.Slot]map[string]domain.Problem{}
 	logged := make([]domain.Deviation, len(slots))
@@ -212,7 +216,7 @@ func slotDeviationsOf(slots []domain.Slot, posted map[domain.Slot]SlotDeviation)
 				problems[slot] = refused
 			}
 		default:
-			problems[slot] = map[string]domain.Problem{"kind": domain.Required}
+			problems[slot] = map[string]domain.Problem{kindField: domain.Required}
 		}
 	}
 	return logged, problems
@@ -222,9 +226,9 @@ func slotDeviationsOf(slots []domain.Slot, posted map[domain.Slot]SlotDeviation)
 // Session `prepSessionID`, only the Deviation `onlyID` unless 0, as Undo on the Notice
 // that confirmed it does: the Prep Session is prepared again, with the same Stock Items
 // and Portions, in Movements undoing its own, dated as they are, and the Deviations on
-// its Slots stay. It is what that ended (nowChanged). It is ErrNotPreparedYet,
-// ErrChangedSince once none stands, or `onlyID` no longer does, or ErrSlotTooOld,
-// removing nothing.
+// its Slots stay. It is what that `ended` (noSlotDeviationChanged). It is
+// ErrNotPreparedYet, ErrChangedSince once none stands, or `onlyID` no longer does, or
+// ErrSlotTooOld, removing nothing.
 func (s *Service) RemoveNotPrepared(ctx context.Context, prepSessionID, onlyID int64) (ended EndedPlanning, err error) {
 	stop := func(context.Context) {}
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
@@ -269,7 +273,7 @@ func (s *Service) RemoveNotPrepared(ctx context.Context, prepSessionID, onlyID i
 
 // notPreparedChanged is what `sh`'s not prepared, the Deviation `deviationID`, logged in
 // `tx` at `now`, or `removed`, does to planning, `t` the timeline before it and `before`
-// where the kitchen held each Portion then (nowChanged).
+// where the kitchen held each Portion then (noSlotDeviationChanged).
 func (s *Service) notPreparedChanged(ctx context.Context, tx pgx.Tx, t timeline, sh PrepSessionStatus, deviationID int64, before map[int64]domain.StorageLocation, removed bool, now time.Time) (EndedPlanning, func(context.Context), error) {
 	movements, err := ledger.LoadMovements(ctx, tx, now.Location())
 	if err != nil {
@@ -278,5 +282,5 @@ func (s *Service) notPreparedChanged(ctx context.Context, tx pgx.Tx, t timeline,
 	held := domain.NewLedger(movements).PortionLocationsAt(now)
 	change := domain.DeviationChange{Removed: removed, PortionIDs: changedPortionIDs(before, held)}
 	why := deviationCause{Kind: domain.NotPrepared, Slot: sh.Slot, Removed: removed, LotName: sh.Name}
-	return s.nowChanged(ctx, tx, t, deviationID, change, why, now)
+	return s.noSlotDeviationChanged(ctx, tx, t, deviationID, change, why, now)
 }

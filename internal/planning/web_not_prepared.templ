@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"context"
 	"errors"
-	"net/url"
 	"strconv"
 	"time"
 
@@ -22,9 +21,9 @@ const notPreparedSheetID = "not-prepared"
 // it was, and where it was opened from.
 type notPreparedForm struct {
 	PrepSessionStatus
-	Logs    map[domain.Slot]slotDeviationForm
-	Refusal error
-	From    DeviationOrigin
+	SlotDeviations map[domain.Slot]slotDeviationForm
+	Refusal        error
+	From           DeviationOrigin
 }
 
 // slotDeviationForm is the Deviation of one of a not-prepared sheet's Slots as shown: its
@@ -41,15 +40,7 @@ func slotFieldPrefix(s domain.Slot) string { return dayKey(s.On) + "_" + string(
 // notPreparedURL is the not-prepared page of the Prep Session `id`, with `then` after its
 // path, opened from `from`.
 func notPreparedURL(id int64, then string, from DeviationOrigin) templ.SafeURL {
-	u := "/plan/prep-sessions/" + strconv.FormatInt(id, 10) + "/not-prepared" + then
-	if from.today {
-		q := url.Values{"from": {"today"}}
-		if !from.assumedSince.IsZero() {
-			q.Set(assumedSinceParam, strconv.FormatInt(from.assumedSince.Unix(), 10))
-		}
-		u += "?" + q.Encode()
-	}
-	return templ.SafeURL(u)
+	return from.url("/plan/prep-sessions/" + strconv.FormatInt(id, 10) + "/not-prepared" + then)
 }
 
 // backURL is the page `f` was opened from.
@@ -149,7 +140,7 @@ templ notPreparedBody(f notPreparedForm) {
 			}
 			@postNotPrepared("log-not-prepared", f, "") {
 				for _, s := range f.Slots {
-					@slotDeviationFields(s, f.Logs[s])
+					@slotDeviationFields(s, f.SlotDeviations[s])
 				}
 				@web.Actions() {
 					@web.Button(templ.Attributes{"type": "submit"}) {
@@ -165,7 +156,7 @@ templ notPreparedBody(f notPreparedForm) {
 // with its values, or skipped.
 templ slotDeviationFields(s domain.Slot, sf slotDeviationForm) {
 	@web.FieldGroup(web.Capitalised(slotName(ctx, s)), "") {
-		@web.Segmented(web.T(ctx, msgWhatHappenedInstead), sf.MealOut.Prefix+"kind", []web.Choice{
+		@web.Segmented(web.T(ctx, msgWhatHappenedInstead), sf.MealOut.Prefix+kindField, []web.Choice{
 			{Value: string(domain.MealOut), Label: web.T(ctx, deviationNames[domain.MealOut])},
 			{Value: string(domain.Skipped), Label: web.T(ctx, deviationNames[domain.Skipped])},
 		}, string(sf.Kind), sf.KindErr)

@@ -43,9 +43,9 @@ func (h Handlers) notPreparedFormOf(w http.ResponseWriter, r *http.Request) (f n
 		httpx.ServerError(w, r, h.Log, "load a Prep Session", err)
 		return f, false
 	}
-	f = notPreparedForm{PrepSessionStatus: sh, From: originOf(r), Logs: map[domain.Slot]slotDeviationForm{}}
+	f = notPreparedForm{PrepSessionStatus: sh, From: originOf(r), SlotDeviations: map[domain.Slot]slotDeviationForm{}}
 	for _, s := range sh.Slots {
-		f.Logs[s] = slotDeviationForm{Kind: domain.MealOut, MealOut: profile.MealOutForm{
+		f.SlotDeviations[s] = slotDeviationForm{Kind: domain.MealOut, MealOut: profile.MealOutForm{
 			NutritionValues: ingredients.NutritionFormValues(sh.MealOut), Prefix: slotFieldPrefix(s),
 		}}
 	}
@@ -89,20 +89,20 @@ func (h Handlers) LogNotPrepared(w http.ResponseWriter, r *http.Request) {
 	posted := map[domain.Slot]SlotDeviation{}
 	for _, s := range f.Slots {
 		prefix := slotFieldPrefix(s)
-		p := SlotDeviation{Kind: domain.DeviationKind(r.PostFormValue(prefix + "kind")), Typed: ingredients.PostedNutritionWithPrefix(r, prefix)}
+		p := SlotDeviation{Kind: domain.DeviationKind(r.PostFormValue(prefix + kindField)), Typed: ingredients.PostedNutritionWithPrefix(r, prefix)}
 		posted[s] = p
-		f.Logs[s] = slotDeviationForm{Kind: p.Kind, MealOut: profile.MealOutForm{NutritionValues: p.Typed, Prefix: prefix}}
+		f.SlotDeviations[s] = slotDeviationForm{Kind: p.Kind, MealOut: profile.MealOutForm{NutritionValues: p.Typed, Prefix: prefix}}
 	}
 	ended, problems, err := h.Service.LogNotPrepared(ctx, f.PrepSessionID, posted)
 	if err != nil || len(problems) > 0 {
 		for s, refused := range problems {
-			sf := f.Logs[s]
-			if refused["kind"] != "" {
+			sf := f.SlotDeviations[s]
+			if refused[kindField] != "" {
 				sf.KindErr = web.T(ctx, msgSayWhatHappened)
 			} else {
 				sf.MealOut.Errs = profile.MealOutErrs(ctx, refused)
 			}
-			f.Logs[s] = sf
+			f.SlotDeviations[s] = sf
 		}
 		h.notPreparedRefused(w, r, f, err)
 		return
@@ -142,7 +142,7 @@ func (h Handlers) notPreparedSaved(w http.ResponseWriter, r *http.Request, f not
 		httpx.ServerError(w, r, h.Log, "load a Prep Session", err)
 		return
 	}
-	f.PrepSessionStatus, f.Logs = sh, nil
+	f.PrepSessionStatus, f.SlotDeviations = sh, nil
 	a := web.Answer{
 		Trigger:    notPreparedTriggers,
 		Notice:     web.Tf(ctx, said, f.Name, web.ShortDate(ctx, f.Slot.On)),
@@ -180,9 +180,9 @@ func (h Handlers) notPreparedRefused(w http.ResponseWriter, r *http.Request, f n
 	}
 	f.Refusal = err
 	errs := map[string]string{}
-	for s, sf := range f.Logs {
+	for s, sf := range f.SlotDeviations {
 		if sf.KindErr != "" {
-			errs[slotFieldPrefix(s)+"kind"] = sf.KindErr
+			errs[slotFieldPrefix(s)+kindField] = sf.KindErr
 		}
 		for field, msg := range sf.MealOut.Errs {
 			errs[slotFieldPrefix(s)+field] = msg

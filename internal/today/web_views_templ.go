@@ -2208,7 +2208,7 @@ func slotRow(f planning.FilledSlot, times domain.SlotTimesByDay, passed bool, fr
 				}
 				ctx = templ.InitializeContext(ctx)
 				for _, ps := range cooked {
-					if ps.NotPrepared {
+					if ps.LoggedNotPrepared {
 						templ_7745c5c3_Err = web.RowsHead(planning.NotPreparedText(ctx, ps.Name())).Render(ctx, templ_7745c5c3_Buffer)
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
