@@ -359,7 +359,7 @@ templ movementRows(now time.Time, movements []domain.MovementAndHeld, location d
 						<span>{ web.DateTime(ctx, now, m.At.In(now.Location())) }</span>
 						if m.OfDiscard() {
 							{{ discard := "/kitchen/discards/" + strconv.FormatInt(m.DeviationID, 10) }}
-							@web.SideSheetLink(DiscardSheetID, templ.SafeURL(discard), templ.SafeURL(discard+"/sheet")) {
+							@web.SheetTextLink(DiscardSheetID, templ.SafeURL(discard), templ.SafeURL(discard+"/sheet")) {
 								{ web.T(ctx, msgTheDiscard) }
 							}
 						} else if m.DeviationID != 0 {

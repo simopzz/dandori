@@ -1821,7 +1821,7 @@ func movementRows(now time.Time, movements []domain.MovementAndHeld, location do
 								}
 								return nil
 							})
-							templ_7745c5c3_Err = web.SideSheetLink(DiscardSheetID, templ.SafeURL(discard), templ.SafeURL(discard+"/sheet")).Render(templ.WithChildren(ctx, templ_7745c5c3_Var87), templ_7745c5c3_Buffer)
+							templ_7745c5c3_Err = web.SheetTextLink(DiscardSheetID, templ.SafeURL(discard), templ.SafeURL(discard+"/sheet")).Render(templ.WithChildren(ctx, templ_7745c5c3_Var87), templ_7745c5c3_Buffer)
 							if templ_7745c5c3_Err != nil {
 								return templ_7745c5c3_Err
 							}
