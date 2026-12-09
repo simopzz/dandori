@@ -365,6 +365,15 @@ func (s *Scenario) Submits(id string) {
 	s.record(fmt.Sprintf("submits %s: %d %s", id, s.page.StatusCode, s.page.Path))
 }
 
+// UndoesFromNotice submits the form of the first floating Notice on the page last opened
+// that offers one, Undo, as a browser without htmx.
+func (s *Scenario) UndoesFromNotice() {
+	s.t.Helper()
+	form := NoticeForm(s.t, s.page.Body)
+	s.page = s.PostForm(s.t, form.Action, form.Values)
+	s.record(fmt.Sprintf("presses %s on a Notice: %d %s", form.Button, s.page.StatusCode, s.page.Path))
+}
+
 // SubmitsWith submits the form `id` on the page last opened, as a browser without htmx,
 // with each of its fields in `set` set to its value.
 func (s *Scenario) SubmitsWith(id string, set map[string]string) {

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"net/url"
 	"slices"
 	"strconv"
 	"time"
@@ -202,14 +203,23 @@ func (h Handlers) logSwap(w http.ResponseWriter, r *http.Request, slot domain.Sl
 	h.deviationSaved(w, r, slot, msgSlotSwapped, ended)
 }
 
-// RemoveDeviation removes the Deviation of the Slot in the path, or answers with the
+// RemoveDeviation removes the Deviation of the Slot in the path, only the one its posted
+// deviation names when it names one, as Undo on its Notice does, or answers with the
 // Slot's sheet saying why it can't.
 func (h Handlers) RemoveDeviation(w http.ResponseWriter, r *http.Request) {
 	slot, ok := h.pathSlot(w, r)
 	if !ok {
 		return
 	}
-	ended, err := h.Service.RemoveDeviation(r.Context(), slot)
+	var id int64
+	if v := r.PostFormValue(undoField); v != "" {
+		var err error
+		if id, err = strconv.ParseInt(v, 10, 64); err != nil || id <= 0 {
+			http.NotFound(w, r)
+			return
+		}
+	}
+	ended, err := h.Service.RemoveDeviation(r.Context(), slot, id)
 	if err != nil {
 		h.deviationRefused(w, r, slot, "remove a Deviation", err, refusedMealOut, nil)
 		return
@@ -217,27 +227,36 @@ func (h Handlers) RemoveDeviation(w http.ResponseWriter, r *http.Request) {
 	h.deviationSaved(w, r, slot, msgDeviationRemoved, ended)
 }
 
+// undoField is the field Undo on a Deviation's Notice posts to remove it: its id.
+const undoField = "deviation"
+
 // deviationSaved answers a write to `slot`'s Deviation with the Notice `said`, which
 // names the Slot, and what of planning it `ended`: htmx closes the sheet and the page
 // refreshes what it shows of the Plan, and a plain browser lands where the sheet was
-// opened from.
+// opened from. The Notice of a Deviation logged offers Undo, which removes that one
+// Deviation, while it can be removed.
 func (h Handlers) deviationSaved(w http.ResponseWriter, r *http.Request, slot domain.Slot, said web.Message, ended EndedPlanning) {
 	ctx := r.Context()
 	a := web.Answer{
-		Trigger: DeviationSaved + ", " + web.CloseSheet, RedirectTo: "/plan",
-		Notice: web.Capitalised(web.Tf(ctx, said, web.T(ctx, web.SlotKindNames[slot.Kind]), web.ShortDate(ctx, slot.On))),
+		Trigger: DeviationSaved + ", " + web.CloseSheet,
+		Notice:  web.Capitalised(web.Tf(ctx, said, web.T(ctx, web.SlotKindNames[slot.Kind]), web.ShortDate(ctx, slot.On))),
 	}
 	if m, ok := endedPlanningMessages[ended]; ok {
 		a.Notice += " " + web.T(ctx, m)
 	}
-	if a.Redirects(r) {
-		f := deviationForm{Slot: slot, From: originOf(r)}
-		var err error
-		if f.DeviationStatus, err = h.Service.DeviationStatusAt(ctx, slot, h.Clock.Now()); err != nil {
-			httpx.ServerError(w, r, h.Log, "load the Cycle of a Slot", err)
-			return
+	f := deviationForm{Slot: slot, From: originOf(r)}
+	var err error
+	if f.DeviationStatus, err = h.Service.DeviationStatusAt(ctx, slot, h.Clock.Now()); err != nil {
+		httpx.ServerError(w, r, h.Log, "load the Cycle of a Slot", err)
+		return
+	}
+	a.RedirectTo = f.backURL()
+	if f.Deviation != nil && f.RefusalToRemove() == nil {
+		a.NoticeAction = &web.NoticeAction{
+			Label:  web.T(ctx, msgUndoDeviation),
+			URL:    string(deviationURL(slot, "/remove", f.From)),
+			Fields: url.Values{undoField: {strconv.FormatInt(f.Deviation.ID, 10)}},
 		}
-		a.RedirectTo = f.backURL()
 	}
 	a.Write(w, r, h.Log)
 }
@@ -254,6 +273,8 @@ func (h Handlers) deviationRefused(w http.ResponseWriter, r *http.Request, slot 
 		refusal = refusedTooOld
 	case errors.Is(err, ErrLoggedAhead):
 		refusal = refusedAhead
+	case errors.Is(err, ErrChangedSince):
+		refusal = refusedChanged
 	case errors.Is(err, ErrOutsideOpenCycle):
 		refusal = refusedOutside
 	default:

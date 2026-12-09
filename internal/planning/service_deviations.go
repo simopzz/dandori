@@ -25,6 +25,9 @@ var (
 	// ErrLoggedAhead is removing a Deviation logged ahead once its Slot has passed: it
 	// stands as what happened, and can only be changed.
 	ErrLoggedAhead = errors.New("the Deviation was logged ahead, and its Slot has passed")
+	// ErrChangedSince is removing a Deviation that no longer stands, as Undo on the
+	// Notice that confirmed it does once it is changed or removed: nothing is removed.
+	ErrChangedSince = errors.New("the Deviation was changed or removed since")
 	// ErrOutsideOpenCycle is logging a Deviation ahead on a Slot of no open Cycle.
 	ErrOutsideOpenCycle = errors.New("the Slot is in no open Cycle")
 	// ErrSwapAhead is logging a swap on a Slot still to come: what was eaten instead can
@@ -250,10 +253,14 @@ func (s *Service) SwapChoices(ctx context.Context, slot domain.Slot) (lots []dom
 }
 
 // RemoveDeviation removes the Deviation standing on the signed-in User's Slot `slot`, if
-// any, giving the Slot back to the Plan, and is what that ended (saveDeviationChange). It
-// is ErrSlotTooOld or ErrLoggedAhead when it can't be.
-func (s *Service) RemoveDeviation(ctx context.Context, slot domain.Slot) (EndedPlanning, error) {
+// any, or only the one with the id `id` unless 0, giving the Slot back to the Plan, and
+// is what that ended (saveDeviationChange). It is ErrSlotTooOld or ErrLoggedAhead when it
+// can't be, and ErrChangedSince when the one `id` names no longer stands.
+func (s *Service) RemoveDeviation(ctx context.Context, slot domain.Slot, id int64) (EndedPlanning, error) {
 	return s.changeDeviation(ctx, slot, nil, func(se DeviationStatus) (*domain.Deviation, bool, error) {
+		if id != 0 && (se.Deviation == nil || se.Deviation.ID != id) {
+			return nil, false, ErrChangedSince
+		}
 		return nil, se.Deviation != nil, se.RefusalToRemove()
 	})
 }

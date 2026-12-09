@@ -2,6 +2,7 @@ package apptest
 
 import (
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 
@@ -44,7 +45,50 @@ func Form(t testing.TB, page, id string) FormData {
 		}
 		t.Fatalf("page has no form with id %q; its forms have ids %q", id, ids)
 	}
+	return formData(form)
+}
 
+// noticeForm is the form of the first floating Notice of `page` offering one, nil when
+// none does.
+func noticeForm(t testing.TB, page string) *html.Node {
+	t.Helper()
+	doc, err := html.Parse(strings.NewReader(page))
+	if err != nil {
+		t.Fatalf("parse page: %v", err)
+	}
+	for n := range doc.Descendants() {
+		if n.Type != html.ElementNode || n.Data != "form" {
+			continue
+		}
+		for p := n.Parent; p != nil; p = p.Parent {
+			if p.Type == html.ElementNode && slices.Contains(strings.Fields(attr(p, "class")), "notice") {
+				return n
+			}
+		}
+	}
+	return nil
+}
+
+// NoticeForm reads the form of the first floating Notice of `page` that offers one, such
+// as Undo, as Form does.
+func NoticeForm(t testing.TB, page string) FormData {
+	t.Helper()
+	form := noticeForm(t, page)
+	if form == nil {
+		t.Fatalf("no Notice of the page offers a form; its Notices say %q", Notices(t, page))
+	}
+	return formData(form)
+}
+
+// HasNoticeAction reports whether a floating Notice of `page` offers a form, such
+// as Undo.
+func HasNoticeAction(t testing.TB, page string) bool {
+	t.Helper()
+	return noticeForm(t, page) != nil
+}
+
+// formData is what `form` submits, as a browser would.
+func formData(form *html.Node) FormData {
 	f := FormData{Action: attr(form, "action"), Values: url.Values{}}
 	for n := range form.Descendants() {
 		if n.Type == html.ElementNode && n.Data == "button" && attr(n, "type") != "button" && f.Button == "" {

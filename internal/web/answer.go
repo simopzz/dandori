@@ -19,6 +19,9 @@ type Answer struct {
 	Status                      int
 	Page, Fragment              templ.Component
 	Notice, Trigger, RedirectTo string
+	// NoticeAction, unless nil, is what the Notice offers, such as Undo, which keeps it
+	// until the User acts on it or closes it.
+	NoticeAction *NoticeAction
 }
 
 // Redirects reports whether `a` answers `r` with its redirect whatever its Page and
@@ -42,17 +45,22 @@ func (a Answer) Write(w http.ResponseWriter, r *http.Request, log *slog.Logger) 
 			body = templ.NopComponent
 		}
 		if a.Notice != "" {
-			body = FragmentWithNotice(a.Fragment, a.Notice)
+			body = fragmentWithNotice(a.Fragment, a.notice())
 		}
 		httpx.Render(w, r, log, status, body)
 		return
 	}
 	if a.RedirectTo != "" { // a plain browser, or htmx from a boosted form
-		redirectWithNotice(w, r, a.RedirectTo, a.Notice)
+		redirectWithNotice(w, r, a.RedirectTo, a.notice())
 		return
 	}
 	if a.Notice != "" {
-		r = r.WithContext(WithNotice(r.Context(), a.Notice))
+		r = r.WithContext(withNotice(r.Context(), a.notice()))
 	}
 	httpx.Render(w, r, log, status, a.Page)
+}
+
+// notice is the floating Notice `a` gives.
+func (a Answer) notice() floatingNotice {
+	return floatingNotice{Text: a.Notice, Action: a.NoticeAction}
 }
