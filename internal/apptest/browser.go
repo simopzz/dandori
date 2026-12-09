@@ -58,6 +58,9 @@ func (h *Harness) browser(t testing.TB, options playwright.BrowserNewPageOptions
 	if err != nil {
 		t.Fatalf("open a page: %v", err)
 	}
+	// An action whose element never shows fails as soon as an expect assertion does, not
+	// after Playwright's 30 seconds.
+	page.SetDefaultTimeout(10_000)
 	failOnPageErrors(t, page)
 	return &Browser{Page: page, url: h.URL, auth: h.Auth, settle: h.Settle}
 }
