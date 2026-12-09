@@ -58,8 +58,46 @@ func (h Handlers) deviationFormOf(ctx context.Context, slot domain.Slot, from De
 		return f, nil
 	}
 	n, err := h.Service.mealOutStart(ctx, f.Deviation)
+	if err != nil {
+		return f, err
+	}
 	f.MealOut.NutritionValues = ingredients.NutritionFormValues(n)
-	return f, err
+	if !f.Passed {
+		return f, nil
+	}
+	if f.Swap.Lots, f.Swap.Known, err = h.Service.SwapChoices(ctx, slot); err != nil {
+		return f, err
+	}
+	if d := f.Deviation; d != nil && d.Kind == domain.Swapped {
+		for _, ri := range d.SwapItems {
+			f.Swap.Lines = append(f.Swap.Lines, domain.SwapLine{IngredientID: idValue(ri.Ingredient.ID), Quantity: web.Number(ctx, ri.Quantity.Number())})
+		}
+	}
+	if len(f.Swap.Lines) == 0 {
+		f.Swap.Lines = []domain.SwapLine{{}}
+	}
+	return f, nil
+}
+
+// idValue is `id` as a form's value, "" for 0.
+func idValue(id int64) string {
+	if id == 0 {
+		return ""
+	}
+	return strconv.FormatInt(id, 10)
+}
+
+// postedSwapLines are the lines of Stock Items `r` posts, in order, each by its fields
+// (domain.SwapLineFields), as many as it has Ingredients.
+func postedSwapLines(r *http.Request) []domain.SwapLine {
+	var lines []domain.SwapLine
+	for i := 0; ; i++ {
+		ing, qty := domain.SwapLineFields(i)
+		if _, ok := r.PostForm[ing]; !ok {
+			return lines
+		}
+		lines = append(lines, domain.SwapLine{IngredientID: r.PostFormValue(ing), Quantity: r.PostFormValue(qty)})
+	}
 }
 
 // ShowDeviation is the Deviation of the Slot in the path, or the forms logging one, as a
@@ -103,10 +141,14 @@ func (h Handlers) LogDeviation(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
+	if kind == domain.Swapped {
+		h.logSwap(w, r, slot)
+		return
+	}
 	typed := ingredients.PostedNutrition(r)
 	ended, problems, err := h.Service.LogDeviation(r.Context(), slot, kind, typed)
 	if err != nil || len(problems) > 0 {
-		h.deviationRefused(w, r, slot, "log a Deviation", err, func(f *deviationForm) {
+		h.deviationRefused(w, r, slot, "log a Deviation", err, refusedMealOut, func(f *deviationForm) {
 			f.MealOut = profile.MealOutForm{NutritionValues: typed, Errs: profile.MealOutErrs(r.Context(), problems)}
 		})
 		return
@@ -118,6 +160,48 @@ func (h Handlers) LogDeviation(w http.ResponseWriter, r *http.Request) {
 	h.deviationSaved(w, r, slot, said, ended)
 }
 
+// logSwap logs the swap posted on `slot`, for the Portion Lot picked or the lines of
+// Stock Items, or answers with the Slot's sheet saying why it can't, a bad value on its
+// field. Asked to add a line, it answers with the sheet holding one more, logging
+// nothing, as a browser without htmx asks too.
+func (h Handlers) logSwap(w http.ResponseWriter, r *http.Request, slot domain.Slot) {
+	lines := postedSwapLines(r)
+	typed := func(f *deviationForm) {
+		f.Swap.Lot, f.Swap.Open = r.PostFormValue("lot"), true
+		if len(lines) > 0 {
+			f.Swap.Lines = lines
+		}
+	}
+	if r.PostFormValue("add") != "" {
+		f, err := h.deviationFormOf(r.Context(), slot, originOf(r))
+		if err != nil {
+			httpx.ServerError(w, r, h.Log, "load a Slot's Deviation", err)
+			return
+		}
+		typed(&f)
+		f.Swap.Lines = append(f.Swap.Lines, domain.SwapLine{})
+		web.Answer{Status: http.StatusOK, Page: deviationPage(h.Clock.Now(), f), Fragment: deviationSheetBody(f)}.Write(w, r, h.Log)
+		return
+	}
+	var lot *domain.LotKey
+	if _, ok := r.PostForm["lot"]; ok {
+		k := domain.ParseLotKey(r.PostFormValue("lot"))
+		lot = &k
+	}
+	ended, problems, err := h.Service.LogSwap(r.Context(), slot, lot, lines)
+	if err != nil || len(problems) > 0 {
+		h.deviationRefused(w, r, slot, "log a swap", err, refusedSwap, func(f *deviationForm) {
+			typed(f)
+			f.Swap.Errs = map[string]string{}
+			for field, problem := range problems {
+				f.Swap.Errs[field] = web.T(r.Context(), web.ProblemMessage(problem, swapProblems))
+			}
+		})
+		return
+	}
+	h.deviationSaved(w, r, slot, msgSlotSwapped, ended)
+}
+
 // RemoveDeviation removes the Deviation of the Slot in the path, or answers with the
 // Slot's sheet saying why it can't.
 func (h Handlers) RemoveDeviation(w http.ResponseWriter, r *http.Request) {
@@ -127,7 +211,7 @@ func (h Handlers) RemoveDeviation(w http.ResponseWriter, r *http.Request) {
 	}
 	ended, err := h.Service.RemoveDeviation(r.Context(), slot)
 	if err != nil {
-		h.deviationRefused(w, r, slot, "remove a Deviation", err, nil)
+		h.deviationRefused(w, r, slot, "remove a Deviation", err, refusedMealOut, nil)
 		return
 	}
 	h.deviationSaved(w, r, slot, msgDeviationRemoved, ended)
@@ -159,12 +243,13 @@ func (h Handlers) deviationSaved(w http.ResponseWriter, r *http.Request, slot do
 }
 
 // deviationRefused answers a write to `slot`'s Deviation, doing `what`, that `err`
-// refused, or a value did when nil: the Slot's sheet, or its page, saying why, with what
-// `typed`, unless nil, gives it back.
-func (h Handlers) deviationRefused(w http.ResponseWriter, r *http.Request, slot domain.Slot, what string, err error, typed func(*deviationForm)) {
-	refusal := refusedMealOut
+// refused, or a value did when nil, as `refusal` says: the Slot's sheet, or its page,
+// saying why, with what `typed`, unless nil, gives it back.
+func (h Handlers) deviationRefused(w http.ResponseWriter, r *http.Request, slot domain.Slot, what string, err error, refusal httpx.Refusal, typed func(*deviationForm)) {
 	switch {
 	case err == nil:
+	case errors.Is(err, ErrSwapAhead):
+		refusal = refusedSwapAhead
 	case errors.Is(err, ErrSlotTooOld):
 		refusal = refusedTooOld
 	case errors.Is(err, ErrLoggedAhead):
@@ -184,6 +269,10 @@ func (h Handlers) deviationRefused(w http.ResponseWriter, r *http.Request, slot 
 	if typed != nil {
 		typed(&f)
 	}
-	httpx.Refused(r, refusal, f.MealOut.Errs)
+	errs := f.MealOut.Errs
+	if len(f.Swap.Errs) > 0 {
+		errs = f.Swap.Errs
+	}
+	httpx.Refused(r, refusal, errs)
 	web.Answer{Status: http.StatusUnprocessableEntity, Page: deviationPage(h.Clock.Now(), f), Fragment: deviationSheetBody(f)}.Write(w, r, h.Log)
 }

@@ -33,7 +33,7 @@ var fridaySlots = []domain.Slot{slot(6, domain.Breakfast), slot(6, domain.Lunch)
 // mealOut is a Meal Out at `s` of 1000 kcal and 40 g protein, its fibre and
 // sugar unknown.
 func mealOut(s domain.Slot) domain.Deviation {
-	return domain.Deviation{Slot: s, Kind: domain.MealOut, Nutrition: nutrition(1000, 40, 100, 40, domain.Unknown, domain.Unknown)}
+	return domain.Deviation{Slot: s, Kind: domain.MealOut, Nutrition: domain.NutritionWithFloors{Nutrition: nutrition(1000, 40, 100, 40, domain.Unknown, domain.Unknown)}}
 }
 
 // judging is what Judge is given.

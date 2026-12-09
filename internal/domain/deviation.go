@@ -1,17 +1,22 @@
 package domain
 
 import (
+	"maps"
 	"slices"
+	"strconv"
+	"strings"
 	"time"
 )
 
 // DeviationKind is what a Deviation says happened, or will, at its Slot.
 type DeviationKind string
 
-// The kinds of Deviation that can be logged ahead.
+// The kinds of Deviation: a Meal Out and a skip can be logged ahead, a swap only once its
+// Slot has passed.
 const (
 	MealOut DeviationKind = "meal_out"
 	Skipped DeviationKind = "skipped"
+	Swapped DeviationKind = "swapped"
 )
 
 // Describe is `k` as the planner reads it.
@@ -28,8 +33,15 @@ type Deviation struct {
 	ID   int64
 	Slot Slot
 	Kind DeviationKind
-	// Nutrition is a Meal Out's values, as logged: all Unknown for any other kind.
-	Nutrition Nutrition
+	// Nutrition is a Meal Out's values, as logged, or what a swap ate's, as it was
+	// logged, with its floors: all Unknown for a skip.
+	Nutrition NutritionWithFloors
+	// SwapPortion is the Portion a swap ate, nil for one of Stock Items, and SwapItems
+	// the Stock Items it ate as they are, in the order listed: each Ingredient's id, 0
+	// once it is deleted, its name and its Unit, and the quantity. A swap ate one or the
+	// other, never both.
+	SwapPortion *Portion
+	SwapItems   []RecipeIngredient
 	// LoggedAhead is whether it was logged before its Slot passed, whatever it was
 	// changed to since: what the Plan had there never happened, so removing it once the
 	// Slot has passed would give nothing back.
@@ -38,19 +50,91 @@ type Deviation struct {
 	AwaitsCycleID int64
 }
 
-// ReportsSame reports whether `d` and `e` report the same of their Slot: their kind
-// and values.
+// ReportsSame reports whether `d` and `e` report the same of their Slot: their kind and
+// values. A swap is never taken to: which Portion it eats is picked as it is logged.
 func (d Deviation) ReportsSame(e Deviation) bool {
-	return d.Kind == e.Kind && d.Nutrition == e.Nutrition
+	return d.Kind == e.Kind && d.Kind != Swapped && d.Nutrition == e.Nutrition
 }
 
-// DeviationChange is a Deviation logged on its Slot, or one Removed from it, with the
-// PortionIDs the kitchen knows the Portions by that it frees or takes: for one removed,
-// the Portion its Slot gets back.
+// Why a swap is refused.
+const (
+	// SwapsBoth is a swap for a Portion and Stock Items at once.
+	SwapsBoth Problem = "swaps both"
+	// NotHeldThen is a Portion Lot the kitchen didn't hold at the Slot's time.
+	NotHeldThen Problem = "not held then"
+)
+
+// SwapLine is a line of Stock Items a swap ate, as typed: the id of an Ingredient, and
+// how much of it.
+type SwapLine struct{ IngredientID, Quantity string }
+
+// Blank is whether `l` was left empty.
+func (l SwapLine) Blank() bool {
+	return strings.TrimSpace(l.IngredientID) == "" && strings.TrimSpace(l.Quantity) == ""
+}
+
+// SwapLineFields are the names of the fields of the `i`th line of Stock Items a swap ate:
+// its Ingredient's and its quantity's.
+func SwapLineFields(i int) (ing, qty string) {
+	n := strconv.Itoa(i)
+	return "ing_" + n, "qty_" + n
+}
+
+// ParseSwapItems reads the Stock Items a swap ate as `lines` give them, each an
+// Ingredient of `known` and a quantity above nothing in its Unit, a blank line skipped,
+// and why each field is refused, if any is, by its name (SwapLineFields): the first
+// line's Ingredient for none at all.
+func ParseSwapItems(known []Ingredient, lines []SwapLine) ([]RecipeIngredient, map[string]Problem) {
+	problems := map[string]Problem{}
+	var items []RecipeIngredient
+	for i, l := range lines {
+		if l.Blank() {
+			continue
+		}
+		ing, qty := SwapLineFields(i)
+		id, _ := strconv.ParseInt(strings.TrimSpace(l.IngredientID), 10, 64)
+		k := slices.IndexFunc(known, func(in Ingredient) bool { return in.ID == id })
+		switch {
+		case k < 0:
+			problems[ing] = Required
+		case slices.ContainsFunc(items, func(ri RecipeIngredient) bool { return ri.Ingredient.ID == id }):
+			problems[ing] = ListedTwice
+		}
+		unit := Grams
+		if k >= 0 {
+			unit = known[k].Unit
+		}
+		q, problem := ParseQuantity(unit, l.Quantity)
+		if problem == "" && q == 0 {
+			problem = NotAboveZero
+		}
+		if problem != "" {
+			problems[qty] = problem
+		}
+		if k >= 0 {
+			items = append(items, RecipeIngredient{Ingredient: known[k], Quantity: q})
+		}
+	}
+	if len(items) == 0 && len(problems) == 0 {
+		ing, _ := SwapLineFields(0)
+		problems[ing] = Required
+	}
+	return items, problems
+}
+
+// SwapNutrition is what `items`, eaten as they are, count toward their day: each
+// Ingredient's values for its quantity, a Staple's too, a floor where some don't know it.
+func SwapNutrition(items []RecipeIngredient) NutritionWithFloors {
+	return perPortion(items, 1)
+}
+
+// DeviationChange is a Deviation logged on its Slot, or one Removed from it, or one
+// Changed for another, with the PortionIDs the kitchen knows the Portions by that it
+// frees or takes: for one removed, the Portion its Slot gets back.
 type DeviationChange struct {
-	Slot       Slot
-	Removed    bool
-	PortionIDs []int64
+	Slot             Slot
+	Removed, Changed bool
+	PortionIDs       []int64
 }
 
 // ReliesOn reports whether `p`, a Cycle's Plan without its Deviations laid over it,
@@ -58,13 +142,14 @@ type DeviationChange struct {
 // one logged where it puts a Portion or prepares a Prep Session, on one removed whose
 // Slot, still to come, it leaves empty, and on either when another Slot still to come
 // needs one of its Portions, as FillingPortionID finds them with `portionIDByPlannedID`.
-// For a closed Cycle's Slot, `p` is the current Cycle's Plan: only its Portions count.
+// One Changed for another empties the Slot as it did, so only its Portions count. For a
+// closed Cycle's Slot, `p` is the current Cycle's Plan: only its Portions count.
 func (p Plan) ReliesOn(ch DeviationChange, portionIDByPlannedID map[int64]int64, times SlotTimesByDay, now time.Time) bool {
 	toCome := func(s Slot) bool { return s.At(times).After(now) }
 	slots := p.PlannedSlots()
 	filled := slices.ContainsFunc(slots, func(ps PlannedSlot) bool { return ps.Slot.Equal(ch.Slot) })
 	prepares := slices.ContainsFunc(p.PrepSessions, func(ps PrepSession) bool { return ps.Slot.Equal(ch.Slot) })
-	if ch.Removed && !filled && toCome(ch.Slot) || !ch.Removed && (filled || prepares) {
+	if !ch.Changed && (ch.Removed && !filled && toCome(ch.Slot) || !ch.Removed && (filled || prepares)) {
 		return true
 	}
 	return slices.ContainsFunc(slots, func(ps PlannedSlot) bool {
@@ -87,9 +172,16 @@ func DeviationAt(deviations []Deviation, s Slot) *Deviation {
 // prepared, as `portionIDByPlannedID` gives its Portions, stays: the Deviation was logged
 // after it, and each of its Planned Portions has the PortionID it was prepared as. A
 // Portion of a Prep Session that stays, which a Slot with a Deviation held, is Freed, and
-// what a freezer split held for one gone is Unneeded. `plans` are left as they were.
+// what a freezer split held for one gone is Unneeded. A Portion a swap ate leaves the
+// Slot it had too, Freed. `plans` are left as they were.
 func WithDeviations(deviations []Deviation, portionIDByPlannedID map[int64]int64, plans ...Plan) []Plan {
 	marked := func(s Slot) bool { return DeviationAt(deviations, s) != nil }
+	swapped := map[int64]bool{} // the Portions swaps ate, by id
+	for _, d := range deviations {
+		if d.SwapPortion != nil {
+			swapped[d.SwapPortion.ID] = true
+		}
+	}
 	goes := func(ps PrepSession) bool {
 		return marked(ps.Slot) && !slices.ContainsFunc(ps.Portions, func(pp PlannedPortion) bool {
 			_, prepared := portionIDByPlannedID[pp.ID]
@@ -116,14 +208,14 @@ func WithDeviations(deviations []Deviation, portionIDByPlannedID map[int64]int64
 			ps.Portions = slices.Clone(ps.Portions)
 			for j, pp := range ps.Portions {
 				ps.Portions[j].PortionID = portionIDByPlannedID[pp.ID]
-				if pp.Slot != nil && marked(*pp.Slot) {
+				if pp.Slot != nil && (marked(*pp.Slot) || swapped[ps.Portions[j].PortionID]) {
 					ps.Portions[j].Slot, ps.Portions[j].Freed = nil, true
 				}
 			}
 			out[i].PrepSessions = append(out[i].PrepSessions, ps)
 		}
 		for _, up := range p.UnslottedPortions {
-			if !marked(up.Slot) && !gone[up.PortionID] {
+			if !marked(up.Slot) && !gone[up.PortionID] && !swapped[up.PortionID] {
 				out[i].UnslottedPortions = append(out[i].UnslottedPortions, up)
 			}
 		}
@@ -191,9 +283,114 @@ func (l KitchenLedger) PutBackEaten(portions []Portion, s Slot, deviationID int6
 	return written
 }
 
+// LedgerBeforeSwap is `l` as a swap logged on the Slot `s` in place of the Deviation
+// `standingID`, 0 for none, finds the kitchen: `standingID`'s Movements undone and each
+// Portion assumed eaten at `s` held again. `portions` tells which are alike.
+func (l KitchenLedger) LedgerBeforeSwap(portions []Portion, s Slot, standingID int64) KitchenLedger {
+	if standingID != 0 {
+		l = l.withPast(l.Undo(portions, standingID))
+	}
+	return l.withPast(l.PutBackEaten(portions, s, 0))
+}
+
+// SwappableAt is where `l` holds each Portion a swap at `at` can eat, as of then: one
+// held then that `l` still holds at `now`. One eaten at a later Slot, or gone otherwise
+// since, was eaten once already.
+func (l KitchenLedger) SwappableAt(at, now time.Time) map[int64]StorageLocation {
+	held, still := l.PortionLocationsAt(at), l.PortionLocationsAt(now)
+	maps.DeleteFunc(held, func(id int64, _ StorageLocation) bool {
+		_, ok := still[id]
+		return !ok
+	})
+	return held
+}
+
+// EatSwapped is the Movement of the Deviation `deviationID`, a swap at the Slot `s`,
+// eating one Portion of `lot` at `at`, the Slot's time, as a Count down takes it: one
+// without a Slot first, then the one with the latest, as `slotTimes` gives each one's
+// next Slot after `at`. `lot` holds one at least.
+func (l KitchenLedger) EatSwapped(at time.Time, s Slot, lot PortionLot, slotTimes map[int64]time.Time, deviationID int64) Movement {
+	return Movement{
+		At: at, StockKey: StockKey{Location: lot.Location}, PortionIDs: lot.takes(1, slotTimes),
+		Change: -portionCount(1), Cause: PortionEaten, DeviationID: deviationID, Slot: s,
+	}
+}
+
+// EatStock is the Movements of the Deviation `deviationID`, a swap at the Slot `s`,
+// eating `items` as they are at `at`, the Slot's time: each Stock Item taken in the order
+// a Prep Session uses them up, the freezer last, never more than the kitchen holds from
+// `at` until a Count of it since. A Staple, which the kitchen doesn't keep, is taken
+// from nowhere.
+func (l KitchenLedger) EatStock(at time.Time, s Slot, items []RecipeIngredient, deviationID int64) []Movement {
+	stock := l.lowestFrom(at)
+	var eaten []Movement
+	for _, ri := range items {
+		if ri.Ingredient.Staple {
+			continue
+		}
+		taken := usesFrom(stock, ri)
+		need := ri.Quantity
+		for _, t := range taken {
+			need -= t.Quantity
+		}
+		frozen := StockKey{IngredientID: ri.Ingredient.ID, Location: Freezer}
+		if q := take(stock, frozen, need); q > 0 {
+			taken = append(taken, stockTaken{frozen, q})
+		}
+		for _, t := range taken {
+			eaten = append(eaten, Movement{At: at, StockKey: t.Key, Change: -t.Quantity, Cause: PortionEaten, DeviationID: deviationID, Slot: s})
+		}
+	}
+	return eaten
+}
+
+// lowestFrom is the least each Stock Item of `l` holds from `at` on, until a Count of it
+// since, which stands whatever came before it: what can be taken from it at `at` without
+// leaving it below nothing.
+func (l KitchenLedger) lowestFrom(at time.Time) map[StockKey]Quantity {
+	held := l.stock(at)
+	lowest, counted := maps.Clone(held), map[StockKey]bool{}
+	for _, m := range l.movements {
+		if !m.At.After(at) || len(m.PortionIDs) > 0 {
+			continue
+		}
+		keys := []StockKey{m.StockKey}
+		if m.Cause.moves() {
+			keys = append(keys, StockKey{IngredientID: m.StockKey.IngredientID, Location: m.To})
+		}
+		for _, key := range keys {
+			if counted[key] {
+				continue
+			}
+			if m.StockKey == key && m.Cause.StatesHeld() {
+				counted[key] = true
+				continue
+			}
+			held[key], _ = m.after(key, held[key])
+			lowest[key] = min(lowest[key], held[key])
+		}
+	}
+	return lowest
+}
+
+// withPast is `l` with `ms`, which may be dated before its latest Movement, each among
+// those of its time after the ones there: as the Kitchen Ledger orders them once written.
+func (l KitchenLedger) withPast(ms []Movement) KitchenLedger {
+	out := slices.Clone(l.movements)
+	for _, m := range ms {
+		i := slices.IndexFunc(out, func(o Movement) bool { return o.At.After(m.At) })
+		if i < 0 {
+			i = len(out)
+		}
+		out = slices.Insert(out, i, m)
+	}
+	return NewLedger(out)
+}
+
 // Undo is the Movements removing the Deviation `deviationID`: the inverse of each of its
 // own, dated as that is. A Count of the Portion Lot since stands, so there the Movement
-// changes nothing. `portions` tells which are alike.
+// changes nothing, as one of a Stock Item since stands whatever came before it.
+// `portions` tells which are alike.
 func (l KitchenLedger) Undo(portions []Portion, deviationID int64) []Movement {
 	var written []Movement
 	for i, m := range l.movements {
@@ -202,7 +399,7 @@ func (l KitchenLedger) Undo(portions []Portion, deviationID int64) []Movement {
 		}
 		inverse := m
 		inverse.Change, inverse.Cause = -m.Change, Undone
-		if l.countedSince(portions, i) {
+		if len(m.PortionIDs) > 0 && l.countedSince(portions, i) {
 			inverse.Change = 0
 		}
 		written = append(written, inverse)
@@ -230,14 +427,15 @@ func (l KitchenLedger) countedSince(portions []Portion, i int) bool {
 	return false
 }
 
-// SlotNutritionOf is what `deviations` count toward their days: each Meal Out its values.
-// A skipped Slot counts as nothing, so a day skipped whole eats 0, known, at each Slot.
+// SlotNutritionOf is what `deviations` count toward their days: each Meal Out its values,
+// and each swap what it ate. A skipped Slot counts as nothing, so a day skipped whole
+// eats 0, known, at each Slot.
 func SlotNutritionOf(deviations []Deviation) []SlotNutrition {
 	var out []SlotNutrition
 	for _, d := range deviations {
 		switch {
-		case d.Kind == MealOut:
-			out = append(out, SlotNutrition{Slot: d.Slot, Nutrition: NutritionWithFloors{Nutrition: d.Nutrition}})
+		case d.Kind == MealOut, d.Kind == Swapped:
+			out = append(out, SlotNutrition{Slot: d.Slot, Nutrition: d.Nutrition})
 		case skippedWhole(deviations, d.Slot.On):
 			none := Known(0)
 			out = append(out, SlotNutrition{Slot: d.Slot, Nutrition: NutritionWithFloors{

@@ -5,9 +5,11 @@ import (
 	"errors"
 	"net/url"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/simopzz/dandori/internal/domain"
+	"github.com/simopzz/dandori/internal/ingredients"
 	"github.com/simopzz/dandori/internal/profile"
 	"github.com/simopzz/dandori/internal/web"
 )
@@ -49,13 +51,27 @@ func TodayURL(assumedSince time.Time) string {
 }
 
 // deviationForm is the sheet of a Slot as shown: how the Slot stands, the Meal Out form's
-// values, why a Deviation was refused, if one was, and where it was opened from.
+// values, the swap's forms, why a Deviation was refused, if one was, and where it was
+// opened from.
 type deviationForm struct {
 	Slot domain.Slot
 	DeviationStatus
 	MealOut profile.MealOutForm
+	Swap    swapForm
 	Refusal error
 	From    DeviationOrigin
+}
+
+// swapForm is a past Slot's swap forms as shown: the Portion Lots and the Ingredients
+// they pick from, the Lot picked and the lines of Stock Items typed, why each field was
+// refused, by field, and whether they show open.
+type swapForm struct {
+	Lots  []domain.PortionLot
+	Known []domain.Ingredient
+	Lot   string
+	Lines []domain.SwapLine
+	Errs  map[string]string
+	Open  bool
 }
 
 // backURL is the page `f` was opened from.
@@ -83,10 +99,20 @@ func deviationURL(s domain.Slot, then string, from DeviationOrigin) templ.SafeUR
 	return templ.SafeURL(u)
 }
 
-// DeviationText is `e` as its Slot's row reads it: "Meal Out · 1000 kcal" or "Skipped".
+// DeviationText is `e` as its Slot's row reads it: "Meal Out · 1000 kcal", "Skipped", or
+// "Swapped for Chili", a swap of Stock Items naming its Ingredients in turn.
 func DeviationText(ctx context.Context, e domain.Deviation) string {
-	if e.Kind == domain.MealOut {
+	switch {
+	case e.Kind == domain.MealOut:
 		return web.Tf(ctx, msgMealOutKcal, whole(ctx, e.Nutrition.Kcal.Value))
+	case e.Kind == domain.Swapped && e.SwapPortion != nil:
+		return web.Tf(ctx, msgSwappedFor, e.SwapPortion.Name)
+	case e.Kind == domain.Swapped:
+		names := make([]string, len(e.SwapItems))
+		for i, ri := range e.SwapItems {
+			names[i] = ri.Ingredient.Name
+		}
+		return web.Tf(ctx, msgSwappedFor, strings.Join(names, ", "))
 	}
 	return web.T(ctx, deviationNames[e.Kind])
 }
@@ -208,7 +234,7 @@ templ deviationBody(f deviationForm) {
 							}
 						}
 						if f.RefusalToLog() == nil {
-							@web.TextButtonFold(web.T(ctx, msgChangeDeviation), len(f.MealOut.Errs) > 0) {
+							@web.TextButtonFold(web.T(ctx, msgChangeDeviation), len(f.MealOut.Errs) > 0 || f.Swap.Open) {
 								@logForms(f)
 							}
 						}
@@ -255,6 +281,89 @@ templ logForms(f deviationForm) {
 			@postDeviation("log-skipped", f, "", domain.Skipped)
 		}
 	</div>
+	if f.Passed {
+		@web.TextButtonFold(web.T(ctx, msgAteSomethingElse), f.Swap.Open) {
+			@swapForms(f)
+		}
+	}
+}
+
+// swapForms log `f`'s past Slot swapped: for a Portion of one of the Portion Lots the
+// kitchen held then, or for lines of Ingredients with quantities, two forms, so a swap is
+// never both. Adding a line posts the second form back with one more.
+templ swapForms(f deviationForm) {
+	<div class="stack">
+		@web.Hint() {
+			{ web.T(ctx, msgSwapHint) }
+		}
+		@web.FieldError(f.Swap.Errs["swap"])
+		if len(f.Swap.Lots) > 0 {
+			@postDeviation("log-swap-portion", f, "", domain.Swapped) {
+				@web.Field(web.T(ctx, msgSwapPortion), "", f.Swap.Errs["lot"]) {
+					@web.Select("lot", web.T(ctx, msgPickPortion), lotChoices(ctx, f.Swap.Lots), f.Swap.Lot, f.Swap.Errs["lot"], nil)
+				}
+				@web.Actions() {
+					@web.Button(templ.Attributes{"type": "submit"}) {
+						{ web.T(ctx, msgSwapForPortion) }
+					}
+				}
+			}
+		} else {
+			@web.Hint() {
+				{ web.T(ctx, msgNoLotsThen) }
+			}
+		}
+		@postDeviation("log-swap-stock", f, "", domain.Swapped) {
+			@web.FieldGroup(web.T(ctx, msgSwapIngredients), "") {
+				for i, line := range f.Swap.Lines {
+					@swapLine(f.Swap, i, line)
+				}
+			}
+			@web.Actions() {
+				@web.Button(templ.Attributes{"type": "submit"}) {
+					{ web.T(ctx, msgSwapForStock) }
+				}
+				@web.TextButton(templ.Attributes{"type": "submit", "name": "add", "value": "line"}) {
+					{ web.T(ctx, msgAddLine) }
+				}
+			}
+		}
+	</div>
+}
+
+// lotChoices are `lots` as a swap picks one, each by its Key: its name, how many it holds
+// and where.
+func lotChoices(ctx context.Context, lots []domain.PortionLot) []web.Choice {
+	choices := make([]web.Choice, len(lots))
+	for i, lot := range lots {
+		label := web.Tf(ctx, msgLotIn, lot.Name, lot.Count(), web.T(ctx, web.InLocations[lot.Location]))
+		choices[i] = web.Choice{Value: lot.Key().String(), Label: label}
+	}
+	return choices
+}
+
+// ingredientChoices are `known` as a swap's line picks one, each named with its unit.
+func ingredientChoices(ctx context.Context, known []domain.Ingredient) []web.Choice {
+	choices := make([]web.Choice, len(known))
+	for i, in := range known {
+		label := web.Tf(ctx, msgIngredientIn, in.Name, web.T(ctx, ingredients.QuantityUnitNames[in.Unit]))
+		choices[i] = web.Choice{Value: idValue(in.ID), Label: label}
+	}
+	return choices
+}
+
+// swapLine is the `i`th line of Stock Items of `s`, as typed in `line`: an Ingredient,
+// each named with its unit, and a quantity.
+templ swapLine(s swapForm, i int, line domain.SwapLine) {
+	{{ ing, qty := domain.SwapLineFields(i) }}
+	@web.FieldRow() {
+		@web.Field(web.T(ctx, msgSwapIngredient), "", s.Errs[ing]) {
+			@web.Select(ing, web.T(ctx, msgPickIngredient), ingredientChoices(ctx, s.Known), line.IngredientID, s.Errs[ing], nil)
+		}
+		@web.Field(web.T(ctx, msgSwapQuantity), "", s.Errs[qty]) {
+			<input name={ qty } value={ line.Quantity } inputmode="decimal" autocomplete="off" { web.InvalidAttrs(s.Errs[qty])... }/>
+		}
+	}
 }
 
 // postDeviation is the form `id`, the children, posting to the Deviation of `f`'s Slot,
@@ -291,6 +400,8 @@ func deviationRefusalOf(err error) (msg web.Message, ok bool) {
 		return msgLoggedAhead, true
 	case errors.Is(err, ErrOutsideOpenCycle):
 		return msgOutsideOpenCycle, true
+	case errors.Is(err, ErrSwapAhead):
+		return msgSwapAhead, true
 	}
 	return web.Message{}, false
 }

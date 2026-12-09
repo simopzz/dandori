@@ -2,6 +2,8 @@ package ingredients
 
 import (
 	"cmp"
+	"context"
+	"maps"
 	"net/url"
 	"strconv"
 	"time"
@@ -435,20 +437,10 @@ templ addForm(f AddForm) {
 templ ingredientFields(f AddForm) {
 	@web.FieldRow() {
 		@web.Field(web.T(ctx, msgUnit), "", f.Errs["unit"]) {
-			<select name="unit" required { web.InvalidAttrs(f.Errs["unit"])... }>
-				<option value="">{ web.T(ctx, msgChoose) }</option>
-				for _, u := range domain.Units {
-					<option value={ string(u) } selected?={ f.Unit == string(u) }>{ web.T(ctx, UnitNames[u]) }</option>
-				}
-			</select>
+			@web.Select("unit", web.T(ctx, msgChoose), unitChoices(ctx), f.Unit, f.Errs["unit"], templ.Attributes{"required": true})
 		}
 		@web.FieldInfo(web.T(ctx, msgUsual), web.T(ctx, msgUsualInfo), "", f.Errs["usual"], "usual") {
-			<select id="usual" name="usual" required hx-on:change="const c = this.closest('form').querySelector('[name=use_from_frozen]'); c.disabled = this.value !== 'freezer'; if (c.disabled) c.checked = false" { web.InvalidAttrs(f.Errs["usual"])... }>
-				<option value="">{ web.T(ctx, msgChoose) }</option>
-				for _, l := range domain.StorageLocations {
-					<option value={ string(l) } selected?={ f.UsualLocation == string(l) }>{ web.T(ctx, StorageLocationNames[l]) }</option>
-				}
-			</select>
+			@web.Select("usual", web.T(ctx, msgChoose), locationChoices(ctx), f.UsualLocation, f.Errs["usual"], usualAttrs())
 		}
 		@web.FieldInfoCheck(web.T(ctx, msgUseFromFrozen), web.T(ctx, msgUseFromFrozenInfo), f.Errs["use_from_frozen"], "use_from_frozen") {
 			<input id="use_from_frozen" type="checkbox" name="use_from_frozen" value="on" checked?={ f.UseFromFrozen } disabled?={ f.UsualLocation != string(domain.Freezer) }/>
@@ -458,6 +450,41 @@ templ ingredientFields(f AddForm) {
 		{ web.T(ctx, msgNutritionHint) }
 	}
 	@NutritionFields(f.NutritionValues, f.Errs, false)
+}
+
+// unitChoices are the Units an Ingredient is told in, each named.
+func unitChoices(ctx context.Context) []web.Choice {
+	choices := make([]web.Choice, len(domain.Units))
+	for i, u := range domain.Units {
+		choices[i] = web.Choice{Value: string(u), Label: web.T(ctx, UnitNames[u])}
+	}
+	return choices
+}
+
+// locationChoices are the Storage Locations, each named.
+func locationChoices(ctx context.Context) []web.Choice {
+	choices := make([]web.Choice, len(domain.StorageLocations))
+	for i, l := range domain.StorageLocations {
+		choices[i] = web.Choice{Value: string(l), Label: web.T(ctx, StorageLocationNames[l])}
+	}
+	return choices
+}
+
+// usualAttrs are the add and edit forms' usual Storage Location's attributes: it is
+// required, and taking use-from-frozen away unless it is the freezer.
+func usualAttrs() templ.Attributes {
+	return templ.Attributes{
+		"id": "usual", "required": true,
+		"hx-on:change": "const c = this.closest('form').querySelector('[name=use_from_frozen]'); c.disabled = this.value !== 'freezer'; if (c.disabled) c.checked = false",
+	}
+}
+
+// withAttrs are the attributes of the control `id` of a new Ingredient's fields, which a
+// refused form hands the focus to when `confirm`, with `more`.
+func withAttrs(id string, confirm bool, more templ.Attributes) templ.Attributes {
+	a := templ.Attributes{"id": id, "data-confirm": confirm}
+	maps.Copy(a, more)
+	return a
 }
 
 // NutritionFields are the six nutritional value fields, with the `values` as typed and
@@ -486,20 +513,10 @@ type TypedIngredient struct {
 templ NewIngredientFields(named func(string) string, ing TypedIngredient) {
 	@web.FieldRow() {
 		@web.Field(web.T(ctx, msgUnit), "", ing.Errs["unit"]) {
-			<select id={ named("unit") } name={ named("unit") } data-confirm?={ ing.Focus } { web.InvalidAttrs(ing.Errs["unit"])... } { ing.UnitAttrs... }>
-				<option value="">{ web.T(ctx, msgChoose) }</option>
-				for _, u := range domain.Units {
-					<option value={ string(u) } selected?={ ing.Unit == string(u) }>{ web.T(ctx, UnitNames[u]) }</option>
-				}
-			</select>
+			@web.Select(named("unit"), web.T(ctx, msgChoose), unitChoices(ctx), ing.Unit, ing.Errs["unit"], withAttrs(named("unit"), ing.Focus, ing.UnitAttrs))
 		}
 		@web.FieldInfo(web.T(ctx, msgUsual), web.T(ctx, msgUsualInfo), "", ing.Errs["usual"], named("usual")) {
-			<select id={ named("usual") } name={ named("usual") } { ing.UsualLocationAttrs... } { web.InvalidAttrs(ing.Errs["usual"])... }>
-				<option value="">{ web.T(ctx, msgChoose) }</option>
-				for _, l := range domain.StorageLocations {
-					<option value={ string(l) } selected?={ ing.UsualLocation == string(l) }>{ web.T(ctx, StorageLocationNames[l]) }</option>
-				}
-			</select>
+			@web.Select(named("usual"), web.T(ctx, msgChoose), locationChoices(ctx), ing.UsualLocation, ing.Errs["usual"], withAttrs(named("usual"), false, ing.UsualLocationAttrs))
 		}
 		@web.FieldInfoCheck(web.T(ctx, msgUseFromFrozen), web.T(ctx, msgUseFromFrozenInfo), ing.Errs["use_from_frozen"], named("use_from_frozen")) {
 			<input id={ named("use_from_frozen") } name={ named("use_from_frozen") } type="checkbox" value="on" checked?={ ing.UseFromFrozen } disabled?={ ing.UsualLocation != string(domain.Freezer) }/>
