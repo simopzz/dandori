@@ -180,10 +180,10 @@ func clearAwaiting(ctx context.Context, q db.Querier, proposalID int64) error {
 }
 
 // removeNotPrepared marks the signed-in User's Deviation `id`, not prepared, removed at
-// `now`, if it stands, awaiting no Plan Proposal then, and reports whether it did.
-func removeNotPrepared(ctx context.Context, q db.Querier, id int64, now time.Time) (bool, error) {
-	tag, err := q.Exec(ctx, `
+// `now`, if it stands, awaiting no Plan Proposal then.
+func removeNotPrepared(ctx context.Context, q db.Querier, id int64, now time.Time) error {
+	_, err := q.Exec(ctx, `
 		UPDATE deviation SET removed_at = $2, awaits_cycle_id = NULL
 		WHERE id = $1 AND kind = $3 AND removed_at IS NULL`, id, now, domain.NotPrepared)
-	return tag.RowsAffected() == 1, err
+	return err
 }

@@ -139,6 +139,15 @@ const (
 	EndedRun EndedPlanning = "run cancelled"
 )
 
+// or is `e`, unless `then`, ended later in the same write, ended something: at most one
+// Plan Proposal is pending or planning Run going across all Cycles.
+func (e EndedPlanning) or(then EndedPlanning) EndedPlanning {
+	if then != NothingEnded {
+		return then
+	}
+	return e
+}
+
 // LogDeviation logs a Deviation of `kind` on the signed-in User's Slot `slot`, ahead or
 // after the fact, in place of the one standing on it, if any: a Meal Out with its values
 // as `typed`, by field. It is what that `ended` (saveDeviationChange); one the same as
@@ -589,4 +598,22 @@ func (s *Service) mealOutStart(ctx context.Context, standing *domain.Deviation) 
 	}
 	p, err := s.profile.Profile(ctx)
 	return p.MealOutEstimate, err
+}
+
+// ErrNoDeviation is a Deviation the signed-in User has none of.
+var ErrNoDeviation = errors.New("no such Deviation")
+
+// DeviationOf is the signed-in User's Deviation `id`, removed or not, or ErrNoDeviation.
+func (s *Service) DeviationOf(ctx context.Context, id int64) (d domain.Deviation, err error) {
+	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
+		found, err := loadDeviations(ctx, tx, s.clock.Now().Location(), `d.id = $1`, id)
+		if err == nil && len(found) == 0 {
+			return ErrNoDeviation
+		}
+		if err == nil {
+			d = found[0]
+		}
+		return err
+	})
+	return d, err
 }

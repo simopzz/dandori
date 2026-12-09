@@ -381,17 +381,15 @@ func unslottedPortionByID(unslotted []domain.UnslottedPortion, portions []domain
 }
 
 // prepSessionsStatus are those of `p`'s Prep Sessions that `deviations` log not prepared,
-// and whether each of the others, by id, can be at `now`: `kitchen` records it prepared,
-// no more than domain.DeviationDays ago.
+// and whether each of the others, by id, can be at `now` (canLogNotPrepared).
 func prepSessionsStatus(p domain.Plan, deviations []domain.Deviation, kitchen domain.KitchenLedger, now time.Time) (notPrepared []domain.PrepSession, preparable map[int64]bool) {
 	preparable = map[int64]bool{}
 	for _, ps := range p.PrepSessions {
-		if slices.ContainsFunc(deviations, func(d domain.Deviation) bool { return d.Kind == domain.NotPrepared && d.PrepSessionID == ps.ID }) {
+		if domain.NotPreparedOf(deviations, ps.ID) != nil {
 			notPrepared = append(notPrepared, ps)
 			continue
 		}
-		_, _, prepared := kitchen.Prepared(ps.ID)
-		preparable[ps.ID] = prepared && !ps.Slot.TooOldForDeviation(now)
+		preparable[ps.ID] = canLogNotPrepared(kitchen, ps, now)
 	}
 	return notPrepared, preparable
 }

@@ -60,7 +60,7 @@ var (
 	msgPortionsAt   = web.Message{En: "%s: %d Portions at %s", It: "%s: %d Porzioni a %s"}
 	msgOnePortionAt = web.Message{En: "%s: 1 Portion at %s", It: "%s: 1 Porzione a %s"}
 	msgSize         = web.Message{En: "%s×", It: "%s×"}
-	msgSlotOn       = web.Message{En: "%s on %s", It: "%s di %s"}
+	msgNameOn       = web.Message{En: "%s on %s", It: "%s di %s"}
 	msgMinutes      = web.Message{En: "%d active of %d minutes", It: "%d attivi su %d minuti"}
 	msgNoSlot       = web.Message{En: "No Slot", It: "Nessun Pasto"}
 	msgSlots        = web.Message{En: "Slots", It: "Pasti"}
@@ -473,10 +473,8 @@ var deviationNames = map[domain.DeviationKind]web.Message{
 // Logging a Prep Session not prepared.
 var (
 	msgNameNotPrepared      = web.Message{En: "%s not prepared", It: "%s non preparato"}
-	msgPrepSessionOn        = web.Message{En: "%s on %s", It: "%s di %s"}
 	msgNotPreparedPageTitle = web.Message{En: "Not prepared · Dandori", It: "Non preparato · Dandori"}
-	msgNotPreparedHead      = web.Message{En: "Not prepared", It: "Non preparato"}
-	msgNotPreparedWord      = web.Message{En: "Not prepared", It: "Non preparato"}
+	msgNotPrepared          = web.Message{En: "Not prepared", It: "Non preparato"}
 	msgNotPreparedOpen      = web.Message{En: "Not prepared…", It: "Non preparato…"}
 	msgBackToThePlan        = web.Message{En: "Back to the Plan", It: "Torna al Piano"}
 	msgNotPreparedFacts     = web.Message{

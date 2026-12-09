@@ -38,7 +38,7 @@ type TodayPrepSession struct {
 	domain.PrepSession
 	TakesFrom map[int64][]domain.StorageLocation
 	// NotPrepared is whether it was logged not prepared, and Preparable whether it can
-	// be: the kitchen records it prepared, no more than domain.DeviationDays ago.
+	// be (canLogNotPrepared).
 	NotPrepared, Preparable bool
 }
 
@@ -52,16 +52,12 @@ func (ps TodayPrepSession) OpensNotPrepared() bool { return ps.NotPrepared || ps
 // overlay took out.
 func (t timeline) prepSessionsAt(slot domain.Slot, plan domain.Plan, w domain.Walk, now time.Time) []TodayPrepSession {
 	k := t.kitchen
-	preparable := func(ps domain.PrepSession) bool {
-		_, _, prepared := k.Ledger.Prepared(ps.ID)
-		return prepared && !ps.Slot.TooOldForDeviation(now)
-	}
 	var sessions []TodayPrepSession
 	for _, ps := range plan.PrepSessions {
 		if !ps.Slot.Equal(slot) {
 			continue
 		}
-		session := TodayPrepSession{PrepSession: ps, Preparable: preparable(ps)}
+		session := TodayPrepSession{PrepSession: ps, Preparable: canLogNotPrepared(k.Ledger, ps, now)}
 		if slot.At(k.Times).After(now) {
 			session.TakesFrom = w.TakesFrom(ps)
 		}
@@ -69,11 +65,8 @@ func (t timeline) prepSessionsAt(slot domain.Slot, plan domain.Plan, w domain.Wa
 	}
 	for _, c := range k.Cycles {
 		for _, ps := range c.Plan.PrepSessions {
-			notPrepared := slices.ContainsFunc(k.Deviations, func(d domain.Deviation) bool {
-				return d.Kind == domain.NotPrepared && d.PrepSessionID == ps.ID
-			})
-			if ps.Slot.Equal(slot) && notPrepared {
-				sessions = append(sessions, TodayPrepSession{PrepSession: ps, NotPrepared: true, Preparable: preparable(ps)})
+			if ps.Slot.Equal(slot) && domain.NotPreparedOf(k.Deviations, ps.ID) != nil {
+				sessions = append(sessions, TodayPrepSession{PrepSession: ps, NotPrepared: true, Preparable: canLogNotPrepared(k.Ledger, ps, now)})
 			}
 		}
 	}

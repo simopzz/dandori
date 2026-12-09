@@ -72,9 +72,9 @@ type SlotDeviation struct {
 	Typed map[string]string
 }
 
-// NotPrepared is how stands, for logging it not prepared, the signed-in User's Prep
+// PrepSessionStatus is how stands, for logging it not prepared, the signed-in User's Prep
 // Session `prepSessionID`, or ErrNotPreparedYet.
-func (s *Service) NotPrepared(ctx context.Context, prepSessionID int64) (sh PrepSessionStatus, err error) {
+func (s *Service) PrepSessionStatus(ctx context.Context, prepSessionID int64) (sh PrepSessionStatus, err error) {
 	if sh.MealOut, err = s.mealOutStart(ctx, nil); err != nil {
 		return sh, err
 	}
@@ -96,7 +96,7 @@ func loadPrepSessionStatus(ctx context.Context, q db.Querier, prepSessionID int6
 		return sh, err
 	}
 	l := domain.NewLedger(movements)
-	on, ids, ok := l.Prepared(prepSessionID)
+	on, ids, ok := l.PreparedBy(prepSessionID)
 	if !ok {
 		return sh, ErrNotPreparedYet
 	}
@@ -109,25 +109,33 @@ func loadPrepSessionStatus(ctx context.Context, q db.Querier, prepSessionID int6
 		sh.Name = portions[i].Name
 	}
 	deviations, err := LoadDeviations(ctx, q, now.Location())
-	for i, d := range deviations {
-		switch {
-		case d.Kind == domain.NotPrepared && d.PrepSessionID == prepSessionID:
-			sh.Deviation = &deviations[i]
-		case d.SwapPortion != nil && slices.Contains(ids, d.SwapPortion.ID):
+	if err != nil {
+		return sh, err
+	}
+	sh.Deviation = domain.NotPreparedOf(deviations, prepSessionID)
+	for _, d := range deviations {
+		if d.SwapPortion != nil && slices.Contains(ids, d.SwapPortion.ID) {
 			sh.SwapSlot = d.Slot
 		}
 	}
-	return sh, err
+	return sh, nil
+}
+
+// canLogNotPrepared is whether `ps` can be logged not prepared at `now`: `kitchen`
+// records it prepared, no more than domain.DeviationDays ago.
+func canLogNotPrepared(kitchen domain.KitchenLedger, ps domain.PrepSession, now time.Time) bool {
+	_, _, prepared := kitchen.PreparedBy(ps.ID)
+	return prepared && !ps.Slot.TooOldForDeviation(now)
 }
 
 // LogNotPrepared logs the signed-in User's Prep Session `prepSessionID` not prepared,
 // with a Deviation of its own on each past Slot that ate one of its Portions, as `posted`
 // gives it by Slot, all in one: those first, each as LogDeviation logs it, then not
 // prepared, which gives back the Stock Items it used up and takes away its Portions
-// (domain.KitchenLedger.NotPrepared), awaiting a Plan Proposal when a Slot still to come
-// needs one (nowChanged). It is what that `ended`; one standing already changes nothing.
-// With a Slot's Deviation missing or its values refused, it logs nothing and is the
-// problem with each, by Slot and field. It is ErrNotPreparedYet, ErrSlotTooOld or
+// (domain.KitchenLedger.NotPreparedMovements), awaiting a Plan Proposal when a Slot still
+// to come needs one (nowChanged). It is what that `ended`; one standing already changes
+// nothing. With a Slot's Deviation missing or its values refused, it logs nothing and is
+// the problem with each, by Slot and field. It is ErrNotPreparedYet, ErrSlotTooOld or
 // ErrSwapAtePortion when the Prep Session can't be logged not prepared.
 func (s *Service) LogNotPrepared(ctx context.Context, prepSessionID int64, posted map[domain.Slot]SlotDeviation) (ended EndedPlanning, problems map[domain.Slot]map[string]domain.Problem, err error) {
 	var stops []func(context.Context)
@@ -169,7 +177,7 @@ func (s *Service) LogNotPrepared(ctx context.Context, prepSessionID int64, poste
 		}
 		err = ledger.Write(ctx, tx, now.Location(), func(l domain.KitchenLedger) ([]domain.Movement, error) {
 			portions, err := ledger.LoadPortions(ctx, tx)
-			return l.NotPrepared(portions, prepSessionID, d.ID), err
+			return l.NotPreparedMovements(portions, prepSessionID, d.ID), err
 		})
 		if err != nil {
 			return err
@@ -239,7 +247,7 @@ func (s *Service) RemoveNotPrepared(ctx context.Context, prepSessionID, onlyID i
 			return err
 		}
 		before := t.kitchen.Ledger.PortionLocationsAt(now)
-		if _, err := removeNotPrepared(ctx, tx, sh.Deviation.ID, now); err != nil {
+		if err := removeNotPrepared(ctx, tx, sh.Deviation.ID, now); err != nil {
 			return err
 		}
 		err = ledger.Write(ctx, tx, now.Location(), func(l domain.KitchenLedger) ([]domain.Movement, error) {
@@ -271,31 +279,4 @@ func (s *Service) notPreparedChanged(ctx context.Context, tx pgx.Tx, t timeline,
 	change := domain.DeviationChange{Removed: removed, PortionIDs: changedPortionIDs(before, held)}
 	why := deviationCause{Kind: domain.NotPrepared, Slot: sh.Slot, Removed: removed, LotName: sh.Name}
 	return s.nowChanged(ctx, tx, t, deviationID, change, why, now)
-}
-
-// or is `e`, unless `then`, ended later in the same write, ended something: at most one
-// Plan Proposal is pending or planning Run going across all Cycles.
-func (e EndedPlanning) or(then EndedPlanning) EndedPlanning {
-	if then != NothingEnded {
-		return then
-	}
-	return e
-}
-
-// ErrNoDeviation is a Deviation the signed-in User has none of.
-var ErrNoDeviation = errors.New("no such Deviation")
-
-// DeviationOf is the signed-in User's Deviation `id`, removed or not, or ErrNoDeviation.
-func (s *Service) DeviationOf(ctx context.Context, id int64) (d domain.Deviation, err error) {
-	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		found, err := loadDeviations(ctx, tx, s.clock.Now().Location(), `d.id = $1`, id)
-		if err == nil && len(found) == 0 {
-			return ErrNoDeviation
-		}
-		if err == nil {
-			d = found[0]
-		}
-		return err
-	})
-	return d, err
 }

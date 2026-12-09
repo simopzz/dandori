@@ -28,6 +28,17 @@ func (h Handlers) pathSlot(w http.ResponseWriter, r *http.Request) (s domain.Slo
 	return s, true
 }
 
+// pathID is the id the path names, of a Prep Session, a Deviation or a discard; when it
+// names none it answers 404 and `ok` is false.
+func pathID(w http.ResponseWriter, r *http.Request) (id int64, ok bool) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil || id <= 0 {
+		http.NotFound(w, r)
+		return 0, false
+	}
+	return id, true
+}
+
 // originOf is the DeviationOrigin `r`'s URL names: Today, or FromPlan whatever else
 // it says.
 func originOf(r *http.Request) DeviationOrigin {
@@ -215,13 +226,12 @@ func (h Handlers) RemoveDeviation(w http.ResponseWriter, r *http.Request) {
 		ended EndedPlanning
 		err   error
 	)
-	if v := r.PostFormValue(undoField); v != "" {
-		id, parseErr := strconv.ParseInt(v, 10, 64)
-		if parseErr != nil || id <= 0 {
-			http.NotFound(w, r)
-			return
-		}
-		ended, err = h.Service.UndoDeviation(r.Context(), slot, id)
+	onlyID, ok := undoneDeviationID(w, r)
+	if !ok {
+		return
+	}
+	if onlyID != 0 {
+		ended, err = h.Service.UndoDeviation(r.Context(), slot, onlyID)
 	} else {
 		ended, err = h.Service.RemoveDeviation(r.Context(), slot)
 	}
@@ -234,6 +244,21 @@ func (h Handlers) RemoveDeviation(w http.ResponseWriter, r *http.Request) {
 
 // undoField is the field Undo on a Deviation's Notice posts to remove it: its id.
 const undoField = "deviation_id"
+
+// undoneDeviationID is the id of the Deviation Undo on its Notice posts in `r`, 0 when
+// `r` posts none; when it posts one that isn't an id it answers 404 and `ok` is false.
+func undoneDeviationID(w http.ResponseWriter, r *http.Request) (id int64, ok bool) {
+	v := r.PostFormValue(undoField)
+	if v == "" {
+		return 0, true
+	}
+	id, err := strconv.ParseInt(v, 10, 64)
+	if err != nil || id <= 0 {
+		http.NotFound(w, r)
+		return 0, false
+	}
+	return id, true
+}
 
 // deviationSaved answers a write to `slot`'s Deviation with the Notice `said`, which
 // names the Slot, and what of planning it `ended`: htmx closes the sheet and the page
@@ -301,4 +326,30 @@ func (h Handlers) deviationRefused(w http.ResponseWriter, r *http.Request, slot 
 	}
 	httpx.Refused(r, refusal, errs)
 	web.Answer{Status: http.StatusUnprocessableEntity, Page: deviationPage(h.Clock.Now(), f), Fragment: deviationSheetBody(f)}.Write(w, r, h.Log)
+}
+
+// ShowDeviationOf lands on the sheet, as a page, of the Deviation in the path, removed or
+// not, as a Movement it caused links it: its Slot's, its Prep Session's or its discard's.
+func (h Handlers) ShowDeviationOf(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r)
+	if !ok {
+		return
+	}
+	d, err := h.Service.DeviationOf(r.Context(), id)
+	switch {
+	case errors.Is(err, ErrNoDeviation):
+		http.NotFound(w, r)
+		return
+	case err != nil:
+		httpx.ServerError(w, r, h.Log, "load a Deviation", err)
+		return
+	}
+	to := deviationURL(d.Slot, "", FromPlan)
+	switch d.Kind {
+	case domain.NotPrepared:
+		to = notPreparedURL(d.PrepSessionID, "", FromPlan)
+	case domain.Discarded:
+		to = discardURL(d.ID, "")
+	}
+	http.Redirect(w, r, string(to), http.StatusSeeOther)
 }

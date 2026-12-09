@@ -116,7 +116,7 @@ func TestNotPreparedOnAPrepSessionTheUpcomingPlanCountsOnMarksIt(t *testing.T) {
 	s.DoesNotSee("What carries over changed")
 
 	s.Open(cyclePath("2026-11-06"))
-	s.Follows("Not prepared…")
+	opensNotPreparedAfter(t, s, "10 active") // the Rice bowl's row, past the yogurts'
 	s.Submits("log-not-prepared")
 	s.SeesNotice("Rice bowl on Fri, Nov 6 not prepared.")
 	s.Open("/")
@@ -160,4 +160,20 @@ func TestNotPreparedIsRefusedWhileASwapAteOneOfItsPortions(t *testing.T) {
 	s.Open(strings.TrimSuffix(fridaysBowlSheet, "/sheet"))
 	s.DoesNotSee("A swap you reported")
 	s.Sees("Log not prepared")
+}
+
+// Friday breakfast's yogurt, set out, wasn't: its row on the Plan page logs it not
+// prepared, as a Prep Session of a Recipe's does.
+func TestASetOutNotPreparedFromThePlanPage(t *testing.T) {
+	s := plannerWithKitchen(t, "ada@example.com")
+	s.Counts("yogurt", "", "5000", "")
+	approvesWeekend(t, s)
+	s.At("Fri 21:30")
+	s.Open(cyclePath("2026-11-06"))
+	s.Follows("yogurt Breakfast Not prepared…")
+	s.Sees("yogurt on Fri, Nov 6")
+	s.Submits("log-not-prepared")
+	s.SeesNotice("yogurt on Fri, Nov 6 not prepared.")
+	s.Open(cyclePath("2026-11-06"))
+	s.Sees("yogurt Breakfast Not prepared")
 }

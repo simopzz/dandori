@@ -80,14 +80,14 @@ func NotPreparedText(ctx context.Context, name string) string {
 
 // notPreparedTitle is `sh`'s Prep Session by its name and day.
 func notPreparedTitle(ctx context.Context, sh PrepSessionStatus) string {
-	return web.Tf(ctx, msgPrepSessionOn, sh.Name, web.ShortDate(ctx, sh.Slot.On))
+	return web.Tf(ctx, msgNameOn, sh.Name, web.ShortDate(ctx, sh.Slot.On))
 }
 
 // notPreparedPage is the not-prepared sheet of `f` as a page of its own, for a browser
 // without htmx, with a link back to where it was opened from.
 templ notPreparedPage(now time.Time, f notPreparedForm) {
 	@web.Layout(web.T(ctx, msgNotPreparedPageTitle), web.PlanTab) {
-		@web.PageHeaderBeside("献立", web.T(ctx, msgNotPreparedHead), notPreparedTitle(ctx, f.PrepSessionStatus), now) {
+		@web.PageHeaderBeside("献立", web.T(ctx, msgNotPrepared), notPreparedTitle(ctx, f.PrepSessionStatus), now) {
 			@web.TextLink(templ.Attributes{"href": f.backURL()}) {
 				if f.From.today {
 					{ web.T(ctx, msgBackToToday) }
@@ -121,7 +121,7 @@ templ notPreparedBody(f notPreparedForm) {
 		}
 		if f.Deviation != nil {
 			<div>
-				<p class="item-held">{ web.T(ctx, msgNotPreparedWord) }</p>
+				<p class="item-held">{ web.T(ctx, msgNotPrepared) }</p>
 				<p class="item-facts">{ web.T(ctx, msgNotPreparedFacts) }</p>
 			</div>
 			@web.Hint() {

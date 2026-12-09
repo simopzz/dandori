@@ -22,20 +22,9 @@ const (
 	refusedNotPreparedGone   httpx.Refusal = "not prepared was removed since"
 )
 
-// notPreparedSaved is what an answer to not prepared logged or removed triggers: the page
-// lists the Plan and the kitchen again.
-const notPreparedSaved = DeviationSaved + ", " + kitchen.MovementSaved
-
-// pathID is the id the path names, of a Prep Session or a Deviation; when it names none
-// it answers 404 and `ok` is false.
-func pathID(w http.ResponseWriter, r *http.Request) (id int64, ok bool) {
-	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
-	if err != nil || id <= 0 {
-		http.NotFound(w, r)
-		return 0, false
-	}
-	return id, true
-}
+// notPreparedTriggers is what an answer to not prepared logged or removed triggers: the
+// page lists the Plan and the kitchen again.
+const notPreparedTriggers = DeviationSaved + ", " + kitchen.MovementSaved
 
 // notPreparedFormOf is the not-prepared sheet of the Prep Session in the path of `r`,
 // opened from where `r` says. With none prepared, or on a failure, it answers `r` itself
@@ -45,7 +34,7 @@ func (h Handlers) notPreparedFormOf(w http.ResponseWriter, r *http.Request) (f n
 	if !ok {
 		return f, false
 	}
-	sh, err := h.Service.NotPrepared(r.Context(), id)
+	sh, err := h.Service.PrepSessionStatus(r.Context(), id)
 	switch {
 	case errors.Is(err, ErrNotPreparedYet):
 		http.NotFound(w, r)
@@ -100,7 +89,7 @@ func (h Handlers) LogNotPrepared(w http.ResponseWriter, r *http.Request) {
 	posted := map[domain.Slot]SlotDeviation{}
 	for _, s := range f.Slots {
 		prefix := slotFieldPrefix(s)
-		p := SlotDeviation{Kind: domain.DeviationKind(r.PostFormValue(prefix + "kind")), Typed: ingredients.PostedNutritionAs(r, prefix)}
+		p := SlotDeviation{Kind: domain.DeviationKind(r.PostFormValue(prefix + "kind")), Typed: ingredients.PostedNutritionWithPrefix(r, prefix)}
 		posted[s] = p
 		f.Logs[s] = slotDeviationForm{Kind: p.Kind, MealOut: profile.MealOutForm{NutritionValues: p.Typed, Prefix: prefix}}
 	}
@@ -129,14 +118,9 @@ func (h Handlers) RemoveNotPrepared(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	var onlyID int64
-	if v := r.PostFormValue(undoField); v != "" {
-		id, err := strconv.ParseInt(v, 10, 64)
-		if err != nil || id <= 0 {
-			http.NotFound(w, r)
-			return
-		}
-		onlyID = id
+	onlyID, ok := undoneDeviationID(w, r)
+	if !ok {
+		return
 	}
 	ended, err := h.Service.RemoveNotPrepared(r.Context(), f.PrepSessionID, onlyID)
 	if err != nil {
@@ -153,14 +137,14 @@ func (h Handlers) RemoveNotPrepared(w http.ResponseWriter, r *http.Request) {
 // offers Undo.
 func (h Handlers) notPreparedSaved(w http.ResponseWriter, r *http.Request, f notPreparedForm, said web.Message, ended EndedPlanning, logged bool) {
 	ctx := r.Context()
-	now, err := h.Service.NotPrepared(ctx, f.PrepSessionID)
+	sh, err := h.Service.PrepSessionStatus(ctx, f.PrepSessionID)
 	if err != nil {
 		httpx.ServerError(w, r, h.Log, "load a Prep Session", err)
 		return
 	}
-	f.PrepSessionStatus, f.Logs = now, nil
+	f.PrepSessionStatus, f.Logs = sh, nil
 	a := web.Answer{
-		Trigger:    notPreparedSaved,
+		Trigger:    notPreparedTriggers,
 		Notice:     web.Tf(ctx, said, f.Name, web.ShortDate(ctx, f.Slot.On)),
 		RedirectTo: string(notPreparedURL(f.PrepSessionID, "", f.From)),
 		Fragment:   notPreparedSheetBody(f),
@@ -207,30 +191,4 @@ func (h Handlers) notPreparedRefused(w http.ResponseWriter, r *http.Request, f n
 	httpx.Refused(r, refusal, errs)
 	now := h.Clock.Now()
 	web.Answer{Status: http.StatusUnprocessableEntity, Page: notPreparedPage(now, f), Fragment: notPreparedSheetBody(f)}.Write(w, r, h.Log)
-}
-
-// ShowDeviationOf lands on the sheet, as a page, of the Deviation in the path, removed or
-// not, as a Movement it caused links it: its Slot's, its Prep Session's or its discard's.
-func (h Handlers) ShowDeviationOf(w http.ResponseWriter, r *http.Request) {
-	id, ok := pathID(w, r)
-	if !ok {
-		return
-	}
-	d, err := h.Service.DeviationOf(r.Context(), id)
-	switch {
-	case errors.Is(err, ErrNoDeviation):
-		http.NotFound(w, r)
-		return
-	case err != nil:
-		httpx.ServerError(w, r, h.Log, "load a Deviation", err)
-		return
-	}
-	to := deviationURL(d.Slot, "", FromPlan)
-	switch d.Kind {
-	case domain.NotPrepared:
-		to = notPreparedURL(d.PrepSessionID, "", FromPlan)
-	case domain.Discarded:
-		to = discardURL(d.ID, "")
-	}
-	http.Redirect(w, r, string(to), http.StatusSeeOther)
 }

@@ -154,7 +154,7 @@ func NotPreparedText(ctx context.Context, name string) string {
 
 // notPreparedTitle is `sh`'s Prep Session by its name and day.
 func notPreparedTitle(ctx context.Context, sh PrepSessionStatus) string {
-	return web.Tf(ctx, msgPrepSessionOn, sh.Name, web.ShortDate(ctx, sh.Slot.On))
+	return web.Tf(ctx, msgNameOn, sh.Name, web.ShortDate(ctx, sh.Slot.On))
 }
 
 // notPreparedPage is the not-prepared sheet of `f` as a page of its own, for a browser
@@ -245,7 +245,7 @@ func notPreparedPage(now time.Time, f notPreparedForm) templ.Component {
 				}
 				return nil
 			})
-			templ_7745c5c3_Err = web.PageHeaderBeside("献立", web.T(ctx, msgNotPreparedHead), notPreparedTitle(ctx, f.PrepSessionStatus), now).Render(templ.WithChildren(ctx, templ_7745c5c3_Var6), templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = web.PageHeaderBeside("献立", web.T(ctx, msgNotPrepared), notPreparedTitle(ctx, f.PrepSessionStatus), now).Render(templ.WithChildren(ctx, templ_7745c5c3_Var6), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -390,9 +390,9 @@ func notPreparedBody(f notPreparedForm) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var15 string
-			templ_7745c5c3_Var15, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, msgNotPreparedWord))
+			templ_7745c5c3_Var15, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, msgNotPrepared))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_not_prepared.templ`, Line: 124, Col: 57}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_not_prepared.templ`, Line: 124, Col: 53}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var15))
 			if templ_7745c5c3_Err != nil {

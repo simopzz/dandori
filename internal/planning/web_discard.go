@@ -128,17 +128,6 @@ func (h Handlers) LogDiscard(w http.ResponseWriter, r *http.Request) {
 	a.Write(w, r, h.Log)
 }
 
-// pathDiscard is the id of the discard the path names; when it names none it answers 404
-// and `ok` is false.
-func pathDiscard(w http.ResponseWriter, r *http.Request) (id int64, ok bool) {
-	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
-	if err != nil || id <= 0 {
-		http.NotFound(w, r)
-		return 0, false
-	}
-	return id, true
-}
-
 // ShowDiscard is the discard in the path, with Remove while it can be removed, as a page
 // of its own, for a browser without htmx.
 func (h Handlers) ShowDiscard(w http.ResponseWriter, r *http.Request) { h.showDiscard(w, r, false) }
@@ -151,7 +140,7 @@ func (h Handlers) ShowDiscardSheet(w http.ResponseWriter, r *http.Request) {
 // showDiscard answers with the discard in the path: as the sheet's body when `sheet`,
 // else as a page; 404 for none.
 func (h Handlers) showDiscard(w http.ResponseWriter, r *http.Request, sheet bool) {
-	id, ok := pathDiscard(w, r)
+	id, ok := pathID(w, r)
 	if !ok {
 		return
 	}
@@ -176,7 +165,7 @@ func (h Handlers) showDiscard(w http.ResponseWriter, r *http.Request, sheet bool
 // its sheet and Undo on the Notice that confirmed it do, or answers with its sheet saying
 // why it can't.
 func (h Handlers) RemoveDiscard(w http.ResponseWriter, r *http.Request) {
-	id, ok := pathDiscard(w, r)
+	id, ok := pathID(w, r)
 	if !ok {
 		return
 	}

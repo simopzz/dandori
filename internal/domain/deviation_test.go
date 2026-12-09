@@ -685,7 +685,7 @@ func TestAPrepSessionNotPrepared(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			l := domain.NewLedger(slices.Concat(past, tt.since))
-			on, ids, ok := l.Prepared(9)
+			on, ids, ok := l.PreparedBy(9)
 			if !ok || !on.Equal(lunch) || !reflect.DeepEqual(ids, []int64{1, 2, 3}) {
 				t.Fatalf("Prepared(9) = %v, %v, %v, want lunch and its three Portions", on, ids, ok)
 			}
@@ -698,7 +698,7 @@ func TestAPrepSessionNotPrepared(t *testing.T) {
 			if got := l.SlotsEating(ids); len(got) != 0 {
 				t.Fatalf("with their Deviations, the Slots eating its Portions are %v, want none", got)
 			}
-			written := l.NotPrepared(portions, 9, 7)
+			written := l.NotPreparedMovements(portions, 9, 7)
 			if !reflect.DeepEqual(written, tt.writes) {
 				t.Fatalf("not prepared writes %+v, want %+v", written, tt.writes)
 			}
@@ -719,7 +719,7 @@ func TestAPrepSessionNotPrepared(t *testing.T) {
 			}
 		})
 	}
-	if _, _, ok := domain.NewLedger(past).Prepared(8); ok {
+	if _, _, ok := domain.NewLedger(past).PreparedBy(8); ok {
 		t.Error("a Prep Session never prepared is found prepared")
 	}
 }
