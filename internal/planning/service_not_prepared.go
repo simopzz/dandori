@@ -135,13 +135,13 @@ func canLogNotPrepared(kitchen domain.KitchenLedger, ps domain.PrepSession, now 
 // LogNotPrepared logs the signed-in User's Prep Session `prepSessionID` not prepared,
 // with a Deviation of its own on each past Slot that ate one of its Portions, as `posted`
 // gives it by Slot, all in one: those first, each written as LogDeviation writes it
-// (writeDeviationChange), then not prepared, which gives back the Stock Items it used up
-// and takes away its Portions (domain.KitchenLedger.NotPreparedMovements). They are one
-// change: planning is decided once, on the kitchen before the Slots' Deviations and after
-// not prepared, which alone awaits a Plan Proposal, when a Slot still to come needs one
-// of the Portions that takes away (noSlotDeviationChanged). It is what that `ended`; one
-// standing already changes nothing. With a Slot's Deviation missing or its values
-// refused, it logs nothing and is the problem with each, by Slot and field. It is
+// (kitchenWithDeviationChange), then not prepared, which gives back the Stock Items it
+// used up and takes away its Portions (domain.KitchenLedger.NotPreparedMovements). They
+// are one change: planning is decided once, on the kitchen before the Slots' Deviations
+// and after not prepared, which alone awaits a Plan Proposal, when a Slot still to come
+// needs one of the Portions that takes away (noSlotDeviationChanged). It is what that
+// `ended`; one standing already changes nothing. With a Slot's Deviation missing or its
+// values refused, it logs nothing and is the problem with each, by Slot and field. It is
 // ErrNotPreparedYet, ErrSlotTooOld or ErrSwapAtePortion when the Prep Session can't be
 // logged not prepared.
 func (s *Service) LogNotPrepared(ctx context.Context, prepSessionID int64, posted map[domain.Slot]SlotDeviation) (ended EndedPlanning, problems map[domain.Slot]map[string]domain.Problem, err error) {
@@ -162,8 +162,6 @@ func (s *Service) LogNotPrepared(ctx context.Context, prepSessionID int64, poste
 		if logged, problems = slotDeviationsOf(sh.Slots, posted); len(problems) > 0 {
 			return nil
 		}
-		// Planning is decided once, on the timeline before the Slots' Deviations: they
-		// are one change with not prepared.
 		t, err := loadTimeline(ctx, tx, now)
 		if err != nil {
 			return err
@@ -174,7 +172,7 @@ func (s *Service) LogNotPrepared(ctx context.Context, prepSessionID int64, poste
 			if err != nil {
 				return err
 			}
-			if _, err := writeDeviationChange(ctx, tx, t, slot, se, &logged[i], nil, now); err != nil {
+			if _, err := kitchenWithDeviationChange(ctx, tx, t, deviationOnSlot{slot, se, &logged[i], nil}, now); err != nil {
 				return err
 			}
 		}
