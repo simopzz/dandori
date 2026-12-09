@@ -53,7 +53,8 @@ run = [
   'unformatted=$(gofmt -l .); if [ -n "$unformatted" ]; then echo "gofmt needed:"; echo "$unformatted"; exit 1; fi',
   "go vet ./...",
   "golangci-lint run ./...",
-  "go test -count=1 ./...",
+  # With DANDORI_TEST_LOG set, as CI sets it, also a verbose log at that path.
+  "scripts/test.sh",
 ]
 
 [tasks.guardrails]
