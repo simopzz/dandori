@@ -49,7 +49,7 @@ func Forecast(k KitchenNow) KitchenForecast {
 		plans[i] = c.Plan
 	}
 	k.Cycles = slices.Clone(k.Cycles)
-	for i, p := range WithDeviations(k.Deviations, plans...) {
+	for i, p := range WithDeviations(k.Deviations, k.PortionIDByPlannedID, plans...) {
 		k.Cycles[i].Plan = p
 	}
 	f := KitchenForecast{k: k}

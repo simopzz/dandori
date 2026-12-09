@@ -47,7 +47,7 @@ func (s *Service) Approve(ctx context.Context, proposalID int64, now time.Time) 
 		if err != nil {
 			return err
 		}
-		deviations, err := loadDeviations(ctx, tx, now.Location())
+		deviations, err := LoadDeviations(ctx, tx, now.Location())
 		if err != nil {
 			return err
 		}

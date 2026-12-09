@@ -1,16 +1,21 @@
 package domain
 
-import "slices"
+import (
+	"cmp"
+	"slices"
+)
 
 // KeptAndFreed is what a Plan Proposal of the Slots from `first` to `last` replaces and
 // keeps of `p`, `unslottedLots` being the Portion Lots the kitchen holds without a Slot.
 // It keeps `p`'s Prep Sessions outside those Slots, their Portions eaten in them left
 // without a Slot, and the Portions without a Slot `p` puts in Slots outside them.
-// `freeLots` are the Portions the Plan Proposal may put in Slots: `unslottedLots`, less
-// those kept in a Slot, then the Portions the Prep Sessions kept before `first` leave
-// without a Slot, prepared but not yet in the Kitchen Ledger, a Portion Lot for each such
-// Prep Session's Storage Location, by PlannedID, unless `unslottedLots` lists them
-// already. `p` is left as it was.
+// `freeLots` are the Portions the Plan Proposal may put in Slots, each listed once:
+// `unslottedLots`, less those kept in a Slot, then the Portions the Prep Sessions kept
+// before `first` leave without a Slot, not prepared yet, a Portion Lot for each such Prep
+// Session's Storage Location, by PlannedID, unless `unslottedLots` lists them already.
+// One prepared, with a PortionID, is there only while held, by PlannedID too, so that `p`
+// eats it at its new Slot, but by its own id once a Deviation Freed it: the Slot it was
+// Freed from keeps it, should the Deviation be removed. `p` is left as it was.
 func (p Plan) KeptAndFreed(first, last Slot, unslottedLots []PortionLot) (kept Plan, freeLots []PortionLot) {
 	in := func(s Slot) bool { return !s.Before(first) && !last.Before(s) }
 	for _, ps := range p.PrepSessions {
@@ -30,10 +35,21 @@ func (p Plan) KeptAndFreed(first, last Slot, unslottedLots []PortionLot) (kept P
 			kept.UnslottedPortions = append(kept.UnslottedPortions, k)
 		}
 	}
+	plannedIDByPortionID := map[int64]int64{}
+	for _, ps := range kept.PrepSessions {
+		for _, pp := range ps.Portions {
+			if pp.PortionID != 0 && pp.Slot == nil && !pp.Freed {
+				plannedIDByPortionID[pp.PortionID] = PlannedID(pp.ID)
+			}
+		}
+	}
 	for _, lot := range unslottedLots {
 		lot.IDs = slices.DeleteFunc(slices.Clone(lot.IDs), func(id int64) bool {
 			return slices.ContainsFunc(kept.UnslottedPortions, func(k UnslottedPortion) bool { return k.PortionID == id })
 		})
+		for i, id := range lot.IDs {
+			lot.IDs[i] = cmp.Or(plannedIDByPortionID[id], id)
+		}
 		if len(lot.IDs) > 0 {
 			freeLots = append(freeLots, lot)
 		}
@@ -43,7 +59,7 @@ func (p Plan) KeptAndFreed(first, last Slot, unslottedLots []PortionLot) (kept P
 			continue
 		}
 		ps.Portions = slices.DeleteFunc(slices.Clone(ps.Portions), func(pp PlannedPortion) bool {
-			return pp.Slot != nil || slices.ContainsFunc(unslottedLots, func(l PortionLot) bool { return slices.Contains(l.IDs, PlannedID(pp.ID)) })
+			return pp.Slot != nil || pp.PortionID != 0 || slices.ContainsFunc(unslottedLots, func(l PortionLot) bool { return slices.Contains(l.IDs, PlannedID(pp.ID)) })
 		})
 		freeLots = append(freeLots, ps.UnslottedLots()...)
 	}

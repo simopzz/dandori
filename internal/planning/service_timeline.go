@@ -75,7 +75,7 @@ func loadTimeline(ctx context.Context, q db.Querier, now time.Time) (t timeline,
 		}
 		t.kitchen.Cycles = append(t.kitchen.Cycles, pc)
 	}
-	if t.kitchen.Deviations, err = loadDeviations(ctx, q, now.Location()); err != nil {
+	if t.kitchen.Deviations, err = LoadDeviations(ctx, q, now.Location()); err != nil {
 		return t, err
 	}
 	movements, err := ledger.LoadMovements(ctx, q, now.Location())

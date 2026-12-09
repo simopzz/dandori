@@ -717,6 +717,12 @@ a.row-title { display: flex; align-items: center; min-height: var(--tap); }
   color: var(--color-text-soft);
 }
 
+/* A link among the details (a Movement's Slot) sits on their line, its tap target over
+   the row's own space. */
+.row-meta:has(> .btn-text) { align-items: baseline; }
+
+.row-meta > .btn-text { margin-block: -0.75rem; }
+
 .row-edit { grid-row: 1; grid-column: 3; align-self: center; }
 
 .row summary .row-meta { grid-column: 1 / -1; }

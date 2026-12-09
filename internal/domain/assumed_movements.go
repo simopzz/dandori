@@ -14,31 +14,38 @@ type AssumedMovementsDay struct {
 }
 
 // AssumedMovementsAtSlot is the Movements assumed at one Slot, or, when AreThaws, the
-// thaws of the evening of Slot, its dinner, for the next day's Slots.
+// thaws of the evening of Slot, its dinner, for the next day's Slots. Deviation is the
+// one standing on the Slot, nil for none: what it says wasn't eaten isn't
+// among Movements.
 type AssumedMovementsAtSlot struct {
 	Slot      Slot
 	AreThaws  bool
 	Movements []Movement
+	Deviation *Deviation
 }
 
 // AssumedMovementsByDay is the assumed Movements of `ms`, in the order they happened,
-// grouped by day, oldest first. A Movement with no Slot, a Delivery's or one reported,
-// isn't listed.
-func AssumedMovementsByDay(ms []Movement) []AssumedMovementsDay {
+// grouped by day, oldest first, each Slot's with the one of `deviations` on it. A
+// Movement with no Slot, as a Delivery's, or one reported, isn't listed.
+func AssumedMovementsByDay(ms []Movement, deviations []Deviation) []AssumedMovementsDay {
 	var rows []AssumedMovementsAtSlot
 	for _, m := range ms {
-		if m.Slot.On.IsZero() {
+		if m.Slot.On.IsZero() || !m.Assumed() {
 			continue
 		}
 		key := AssumedMovementsAtSlot{Slot: m.Slot, AreThaws: m.Cause == Thawed}
 		if key.AreThaws {
 			key.Slot = ThawSlot(m.Slot.On)
+		} else {
+			key.Deviation = DeviationAt(deviations, m.Slot)
 		}
 		i := slices.IndexFunc(rows, func(r AssumedMovementsAtSlot) bool { return r.Slot.Equal(key.Slot) && r.AreThaws == key.AreThaws })
 		if i < 0 {
 			rows, i = append(rows, key), len(rows)
 		}
-		rows[i].Movements = append(rows[i].Movements, m)
+		if key.Deviation == nil || m.Cause != PortionEaten {
+			rows[i].Movements = append(rows[i].Movements, m)
+		}
 	}
 	slices.SortStableFunc(rows, func(a, b AssumedMovementsAtSlot) int {
 		return cmp.Or(a.Slot.On.Compare(b.Slot.On),

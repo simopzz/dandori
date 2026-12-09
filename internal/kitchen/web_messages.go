@@ -145,6 +145,9 @@ var (
 	}
 )
 
+// msgSlotOn is a Slot by its kind and day, the Deviation of which caused a Movement.
+var msgSlotOn = web.Message{En: "%s on %s", It: "%s di %s"}
+
 // causeNames tell the cause of a Movement, which the Kitchen Ledger stores as data.
 var causeNames = map[domain.Cause]web.Message{
 	domain.Counted:      {En: "Counted", It: "Contato"},
@@ -155,6 +158,8 @@ var causeNames = map[domain.Cause]web.Message{
 	domain.Prepared:     {En: "Prepared", It: "Preparate"},
 	domain.PortionEaten: {En: "Eaten", It: "Mangiata"},
 	domain.Thawed:       {En: "Thawed", It: "Scongelato"},
+	domain.NotEaten:     {En: "Not eaten", It: "Non mangiata"},
+	domain.Undone:       {En: "Undone", It: "Annullato"},
 }
 
 // CauseName tells the cause `c` of a Movement.

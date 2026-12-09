@@ -22,9 +22,9 @@ type FilledSlot struct {
 	PortionPrepSession *domain.PrepSession
 	StorageLocation    domain.StorageLocation
 	// NotInKitchen is whether the kitchen doesn't hold the Portion, prepared or kept, nor
-	// has eaten it.
+	// has eaten it there.
 	NotInKitchen bool
-	// PortionEaten is whether the Kitchen Ledger records the Portion eaten, as the
+	// PortionEaten is whether the Kitchen Ledger records the Portion eaten there, as the
 	// scheduler assumes once its Slot's time has passed.
 	PortionEaten bool
 	// PrepSessions are the Prep Sessions at the Slot.
@@ -63,7 +63,7 @@ func (s *Service) FilledSlotsAt(ctx context.Context, now time.Time, slots []doma
 	}
 	forecast := t.forecast()
 	plan, w := forecast.Plan(), forecast.Through(through)
-	held, eaten := k.Ledger.PortionLocationsAt(now), k.Ledger.EatenPortionIDs()
+	held := k.Ledger.PortionLocationsAt(now)
 	for i := range filled {
 		f := &filled[i]
 		f.DeviationStatus = deviationStatusOf(f.Slot, k.Deviations, t.cycles, k.Times, now)
@@ -86,7 +86,8 @@ func (s *Service) FilledSlotsAt(ctx context.Context, now time.Time, slots []doma
 		if isHeld {
 			f.StorageLocation = at
 		}
-		f.NotInKitchen, f.PortionEaten = !isHeld && !eaten[id], eaten[id]
+		f.PortionEaten = k.Ledger.EatenPortionIDs(f.Slot)[id]
+		f.NotInKitchen = !isHeld && !f.PortionEaten
 	}
 	return filled, w.Thaws(today), nil
 }

@@ -11,16 +11,16 @@ import (
 	"github.com/simopzz/dandori/internal/domain"
 )
 
-// loadDeviations reads the signed-in User's Deviations standing, in the order of their
+// LoadDeviations reads the signed-in User's Deviations standing, in the order of their
 // days, each a day in `zone`. It names no User on purpose: run in db.AsUser, row-level
 // security leaves only their rows.
-func loadDeviations(ctx context.Context, q db.Querier, zone *time.Location) ([]domain.Deviation, error) {
+func LoadDeviations(ctx context.Context, q db.Querier, zone *time.Location) ([]domain.Deviation, error) {
 	rows, _ := q.Query(ctx, `
-		SELECT id, slot_on, slot_kind, kind, kcal, protein, carbs, fat, fibre, sugar, coalesce(awaits_cycle_id, 0)
+		SELECT id, slot_on, slot_kind, kind, kcal, protein, carbs, fat, fibre, sugar, logged_ahead, coalesce(awaits_cycle_id, 0)
 		FROM deviation WHERE removed_at IS NULL ORDER BY slot_on, id`)
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (e domain.Deviation, err error) {
 		var kcal, protein, carbs, fat, fibre, sugar pgtype.Int4
-		err = row.Scan(&e.ID, &e.Slot.On, &e.Slot.Kind, &e.Kind, &kcal, &protein, &carbs, &fat, &fibre, &sugar, &e.AwaitsCycleID)
+		err = row.Scan(&e.ID, &e.Slot.On, &e.Slot.Kind, &e.Kind, &kcal, &protein, &carbs, &fat, &fibre, &sugar, &e.LoggedAhead, &e.AwaitsCycleID)
 		amount := func(v pgtype.Int4) domain.Amount {
 			if !v.Valid {
 				return domain.Unknown
@@ -37,16 +37,17 @@ func loadDeviations(ctx context.Context, q db.Querier, zone *time.Location) ([]d
 }
 
 // saveDeviation saves `e`, logged at `now`, on a Slot with none standing; an Unknown
-// value is saved as null.
-func saveDeviation(ctx context.Context, q db.Querier, e domain.Deviation, now time.Time) error {
+// value is saved as null. It is its id.
+func saveDeviation(ctx context.Context, q db.Querier, e domain.Deviation, now time.Time) (id int64, err error) {
 	value := func(a domain.Amount) pgtype.Int4 { return pgtype.Int4{Int32: int32(a.Value), Valid: a.Known} }
 	n := e.Nutrition
-	_, err := q.Exec(ctx, `
-		INSERT INTO deviation (slot_on, slot_kind, kind, kcal, protein, carbs, fat, fibre, sugar, logged_at, awaits_cycle_id)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, nullif($11::bigint, 0))`,
+	err = q.QueryRow(ctx, `
+		INSERT INTO deviation (slot_on, slot_kind, kind, kcal, protein, carbs, fat, fibre, sugar, logged_at, awaits_cycle_id, logged_ahead)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, nullif($11::bigint, 0), $12)
+		RETURNING id`,
 		e.Slot.On.Format(time.DateOnly), e.Slot.Kind, e.Kind,
-		value(n.Kcal), value(n.Protein), value(n.Carbs), value(n.Fat), value(n.Fibre), value(n.Sugar), now, e.AwaitsCycleID)
-	return err
+		value(n.Kcal), value(n.Protein), value(n.Carbs), value(n.Fat), value(n.Fibre), value(n.Sugar), now, e.AwaitsCycleID, e.LoggedAhead).Scan(&id)
+	return id, err
 }
 
 // removeDeviation marks the signed-in User's Deviation standing on the Slot `s`, if any,
@@ -60,9 +61,9 @@ func removeDeviation(ctx context.Context, q db.Querier, s domain.Slot, now time.
 	return err
 }
 
-// markRemovalAwaits records that the removal of the signed-in User's Deviation
-// `deviationID` awaits a Plan Proposal of the Cycle `cycleID`.
-func markRemovalAwaits(ctx context.Context, q db.Querier, deviationID, cycleID int64) error {
+// markAwaits records that the signed-in User's Deviation `deviationID`, or its removal
+// once removed, awaits a Plan Proposal of the Cycle `cycleID`.
+func markAwaits(ctx context.Context, q db.Querier, deviationID, cycleID int64) error {
 	_, err := q.Exec(ctx, `UPDATE deviation SET awaits_cycle_id = $2 WHERE id = $1`, deviationID, cycleID)
 	return err
 }

@@ -470,9 +470,9 @@ func TestAStockItemsSheetSaysWhatItHoldsNow(t *testing.T) {
 	s.Counts("rice", "", "800", "")
 	s.Exec(t, `
 		INSERT INTO movement (user_id, happened_at, ingredient_id, storage_location, change,
-			cause_kind, believed, stated)
+			cause_kind, believed, stated, assumed)
 		SELECT user_id, happened_at + interval '1 hour', ingredient_id, storage_location, -375,
-			'counted', stated, 425
+			'counted', stated, 425, false
 		FROM movement`)
 
 	s.Open("/kitchen")

@@ -30,6 +30,10 @@ type Deviation struct {
 	Kind DeviationKind
 	// Nutrition is a Meal Out's values, as logged: all Unknown for any other kind.
 	Nutrition Nutrition
+	// LoggedAhead is whether it was logged before its Slot passed, whatever it was
+	// changed to since: what the Plan had there never happened, so removing it once the
+	// Slot has passed would give nothing back.
+	LoggedAhead bool
 	// AwaitsCycleID is the id of the Cycle it awaits a Plan Proposal of, 0 for none.
 	AwaitsCycleID int64
 }
@@ -79,16 +83,24 @@ func DeviationAt(deviations []Deviation, s Slot) *Deviation {
 
 // WithDeviations is each of `plans`, in their order, with `deviations` laid over them
 // all: a Slot with a Deviation is empty and the Prep Sessions at it are gone, so every
-// Slot their other Portions filled, in whichever of `plans`, holds nothing. A Portion of
-// another Prep Session a Slot with a Deviation held is Freed, and what a freezer split
-// held for a Prep Session gone is Unneeded. `plans` are left as they were.
-func WithDeviations(deviations []Deviation, plans ...Plan) []Plan {
+// Slot their other Portions filled, in whichever of `plans`, holds nothing. One already
+// prepared, as `portionIDByPlannedID` gives its Portions, stays: the Deviation was logged
+// after it, and each of its Planned Portions has the PortionID it was prepared as. A
+// Portion of a Prep Session that stays, which a Slot with a Deviation held, is Freed, and
+// what a freezer split held for one gone is Unneeded. `plans` are left as they were.
+func WithDeviations(deviations []Deviation, portionIDByPlannedID map[int64]int64, plans ...Plan) []Plan {
 	marked := func(s Slot) bool { return DeviationAt(deviations, s) != nil }
+	goes := func(ps PrepSession) bool {
+		return marked(ps.Slot) && !slices.ContainsFunc(ps.Portions, func(pp PlannedPortion) bool {
+			_, prepared := portionIDByPlannedID[pp.ID]
+			return prepared
+		})
+	}
 	gone := map[int64]bool{} // the Portions never prepared, by PlannedID
 	for _, p := range plans {
 		for _, ps := range p.PrepSessions {
 			for _, pp := range ps.Portions {
-				if pp.ID != 0 && marked(ps.Slot) {
+				if pp.ID != 0 && goes(ps) {
 					gone[PlannedID(pp.ID)] = true
 				}
 			}
@@ -96,13 +108,14 @@ func WithDeviations(deviations []Deviation, plans ...Plan) []Plan {
 	}
 	out := make([]Plan, len(plans))
 	for i, p := range plans {
-		out[i].FreezerSplits = splitsWithDeviations(p, marked)
+		out[i].FreezerSplits = splitsWithDeviations(p, goes)
 		for _, ps := range p.PrepSessions {
-			if marked(ps.Slot) {
+			if goes(ps) {
 				continue
 			}
 			ps.Portions = slices.Clone(ps.Portions)
 			for j, pp := range ps.Portions {
+				ps.Portions[j].PortionID = portionIDByPlannedID[pp.ID]
 				if pp.Slot != nil && marked(*pp.Slot) {
 					ps.Portions[j].Slot, ps.Portions[j].Freed = nil, true
 				}
@@ -119,10 +132,10 @@ func WithDeviations(deviations []Deviation, plans ...Plan) []Plan {
 }
 
 // splitsWithDeviations are `p`'s freezer splits, with how much of each is Unneeded once
-// the Prep Sessions at the Slots `marked` are gone. A split is taken to hold the
-// Ingredient for the latest Prep Sessions needing it, the earlier ones using it fresh.
-func splitsWithDeviations(p Plan, marked func(Slot) bool) []FreezerSplit {
-	if !slices.ContainsFunc(p.PrepSessions, func(ps PrepSession) bool { return marked(ps.Slot) }) {
+// the Prep Sessions that `goes` says are gone. A split is taken to hold the Ingredient
+// for the latest Prep Sessions needing it, the earlier ones using it fresh.
+func splitsWithDeviations(p Plan, goes func(PrepSession) bool) []FreezerSplit {
+	if !slices.ContainsFunc(p.PrepSessions, goes) {
 		return p.FreezerSplits
 	}
 	latest := slices.Clone(p.PrepSessions)
@@ -141,12 +154,80 @@ func splitsWithDeviations(p Plan, marked func(Slot) bool) []FreezerSplit {
 		for _, ps := range latest {
 			held := min(left, neededBy([]PrepSession{ps}, splits[i].Ingredient.ID))
 			left -= held
-			if marked(ps.Slot) {
+			if goes(ps) {
 				splits[i].Unneeded += held
 			}
 		}
 	}
 	return splits
+}
+
+// DeviationDays is how many days back a Deviation can be logged after the fact, changed
+// or removed.
+const DeviationDays = 7
+
+// TooOldForDeviation is whether `s` is of a day more than DeviationDays before `now`'s.
+func (s Slot) TooOldForDeviation(now time.Time) bool {
+	return DateOf(s.On).Before(DateOf(now).AddDate(0, 0, -DeviationDays))
+}
+
+// PutBackEaten is the Movements of the Deviation `deviationID`, logged after the fact on
+// the Slot `s`: each Portion assumed eaten there held again where it was eaten from,
+// dated as it was eaten. A Count of its Portion Lot since stands, so there the Movement
+// changes nothing. `portions` tells which are alike.
+func (l KitchenLedger) PutBackEaten(portions []Portion, s Slot, deviationID int64) []Movement {
+	eaten := l.EatenPortionIDs(s)
+	var written []Movement
+	for i, m := range l.movements {
+		if m.Cause != PortionEaten || !m.Assumed() || !m.Slot.Equal(s) || !eaten[m.PortionIDs[0]] {
+			continue
+		}
+		back := Movement{At: m.At, StockKey: m.StockKey, PortionIDs: m.PortionIDs, Change: -m.Change, Cause: NotEaten, DeviationID: deviationID, Slot: s}
+		if l.countedSince(portions, i) {
+			back.Change = 0
+		}
+		written = append(written, back)
+	}
+	return written
+}
+
+// Undo is the Movements removing the Deviation `deviationID`: the inverse of each of its
+// own, dated as that is. A Count of the Portion Lot since stands, so there the Movement
+// changes nothing. `portions` tells which are alike.
+func (l KitchenLedger) Undo(portions []Portion, deviationID int64) []Movement {
+	var written []Movement
+	for i, m := range l.movements {
+		if m.DeviationID != deviationID || m.Cause == Undone {
+			continue
+		}
+		inverse := m
+		inverse.Change, inverse.Cause = -m.Change, Undone
+		if l.countedSince(portions, i) {
+			inverse.Change = 0
+		}
+		written = append(written, inverse)
+	}
+	return written
+}
+
+// countedSince is whether the Portion Lot of the Portion the `i`th Movement of `l` lists
+// was counted after it, where that Portion was, or would have been, by then. `portions`
+// holds every Portion `l` lists.
+func (l KitchenLedger) countedSince(portions []Portion, i int) bool {
+	id, location := l.movements[i].PortionIDs[0], l.movements[i].StockKey.Location
+	portionOf := func(id int64) Portion {
+		return portions[slices.IndexFunc(portions, func(p Portion) bool { return p.ID == id })]
+	}
+	for _, m := range l.movements[i+1:] {
+		switch {
+		case len(m.PortionIDs) == 0:
+		case m.Cause.moves() && slices.Contains(m.PortionIDs, id):
+			location = m.To
+		case m.Cause == Counted && m.StockKey.Location == location && portionOf(id).alike(portionOf(m.PortionIDs[0])):
+			return true
+		}
+	}
+	return false
 }
 
 // SlotNutritionOf is what `deviations` count toward their days: each Meal Out its values.

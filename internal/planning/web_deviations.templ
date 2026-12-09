@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/url"
+	"strconv"
 	"time"
 
 	"github.com/simopzz/dandori/internal/domain"
@@ -20,14 +21,32 @@ const deviationSheetID = "slot-deviation"
 
 // DeviationOrigin is the page a Slot's sheet was opened from, where logging a Deviation
 // lands a browser without htmx.
-type DeviationOrigin string
+type DeviationOrigin struct {
+	today        bool
+	assumedSince time.Time
+}
 
-const (
-	// FromPlan is the Slot's day on its Cycle's page.
-	FromPlan DeviationOrigin = ""
-	// FromToday is Today.
-	FromToday DeviationOrigin = "today"
-)
+// FromPlan is the Slot's day on its Cycle's page.
+var FromPlan = DeviationOrigin{}
+
+// FromToday is Today listing what Dandori assumed since `assumedSince`, which landing
+// back on it keeps: opening Today counts as a visit, so it would list less. Zero
+// keeps nothing.
+func FromToday(assumedSince time.Time) DeviationOrigin {
+	return DeviationOrigin{today: true, assumedSince: assumedSince}
+}
+
+// assumedSinceParam is the query parameter of Today, and of a sheet opened from it, that
+// holds since when it lists what Dandori assumed.
+const assumedSinceParam = "since"
+
+// TodayURL is Today listing what Dandori assumed since `assumedSince`, unless zero.
+func TodayURL(assumedSince time.Time) string {
+	if assumedSince.IsZero() {
+		return "/"
+	}
+	return "/?" + url.Values{assumedSinceParam: {strconv.FormatInt(assumedSince.Unix(), 10)}}.Encode()
+}
 
 // deviationForm is the sheet of a Slot as shown: how the Slot stands, the Meal Out form's
 // values, why a Deviation was refused, if one was, and where it was opened from.
@@ -42,8 +61,8 @@ type deviationForm struct {
 // backURL is the page `f` was opened from.
 func (f deviationForm) backURL() string {
 	switch {
-	case f.From == FromToday:
-		return "/"
+	case f.From.today:
+		return TodayURL(f.From.assumedSince)
 	case f.OpenCycleID != 0:
 		return dayURL(f.OpenCycleID, f.Slot.On)
 	}
@@ -54,8 +73,12 @@ func (f deviationForm) backURL() string {
 // opened from `from`.
 func deviationURL(s domain.Slot, then string, from DeviationOrigin) templ.SafeURL {
 	u := "/plan/slots/" + dayKey(s.On) + "/" + string(s.Kind) + "/deviation" + then
-	if from != FromPlan {
-		u += "?" + url.Values{"from": {string(from)}}.Encode()
+	if from.today {
+		q := url.Values{"from": {"today"}}
+		if !from.assumedSince.IsZero() {
+			q.Set(assumedSinceParam, strconv.FormatInt(from.assumedSince.Unix(), 10))
+		}
+		u += "?" + q.Encode()
 	}
 	return templ.SafeURL(u)
 }
@@ -74,9 +97,10 @@ templ DeviationSheet() {
 	@web.TitledSideSheet(deviationSheetID)
 }
 
-// DeviationLink opens the Slot `s`'s sheet from Today, to log a Deviation on it.
-templ DeviationLink(s domain.Slot) {
-	@web.SheetTextLink(deviationSheetID, deviationURL(s, "", FromToday), deviationURL(s, "/sheet", FromToday)) {
+// DeviationLink opens the Slot `s`'s sheet from the page `from`, to log a Deviation
+// on it.
+templ DeviationLink(s domain.Slot, from DeviationOrigin) {
+	@web.SheetTextLink(deviationSheetID, deviationURL(s, "", from), deviationURL(s, "/sheet", from)) {
 		{ children... }
 	}
 }
@@ -142,7 +166,7 @@ templ deviationPage(now time.Time, f deviationForm) {
 	@web.Layout(web.T(ctx, msgDeviationTitle), web.PlanTab) {
 		@web.PageHeaderBeside("献立", web.T(ctx, msgDeviation), slotName(ctx, f.Slot), now) {
 			@web.TextLink(templ.Attributes{"href": f.backURL()}) {
-				if f.From == FromToday {
+				if f.From.today {
 					{ web.T(ctx, msgBackToToday) }
 				} else {
 					{ web.T(ctx, msgBackToTheCycle) }
@@ -176,9 +200,11 @@ templ deviationBody(f deviationForm) {
 				<p class="item-held">{ DeviationText(ctx, *f.Deviation) }</p>
 				if f.Opens() {
 					@web.Actions() {
-						@postDeviation("remove-deviation", f, "/remove", "") {
-							@web.DestructiveButton(templ.Attributes{"type": "submit"}) {
-								{ web.T(ctx, msgRemoveDeviation) }
+						if f.RefusalToRemove() == nil {
+							@postDeviation("remove-deviation", f, "/remove", "") {
+								@web.DestructiveButton(templ.Attributes{"type": "submit"}) {
+									{ web.T(ctx, msgRemoveDeviation) }
+								}
 							}
 						}
 						if f.RefusalToLog() == nil {
@@ -191,7 +217,11 @@ templ deviationBody(f deviationForm) {
 			</div>
 		} else if f.RefusalToLog() == nil {
 			@web.Hint() {
-				{ web.T(ctx, msgLogAheadHint) }
+				if f.Passed {
+					{ web.T(ctx, msgLogAfterHint) }
+				} else {
+					{ web.T(ctx, msgLogAheadHint) }
+				}
 			}
 			@logForms(f)
 		}
@@ -255,8 +285,10 @@ func slotName(ctx context.Context, s domain.Slot) string { return eatenAt(ctx, &
 // deviationRefusalOf says why `err` refused a Deviation, `ok` false when it didn't.
 func deviationRefusalOf(err error) (msg web.Message, ok bool) {
 	switch {
-	case errors.Is(err, ErrSlotPassed):
-		return msgSlotPassed, true
+	case errors.Is(err, ErrSlotTooOld):
+		return msgSlotTooOld, true
+	case errors.Is(err, ErrLoggedAhead):
+		return msgLoggedAhead, true
 	case errors.Is(err, ErrOutsideOpenCycle):
 		return msgOutsideOpenCycle, true
 	}

@@ -370,9 +370,10 @@ start, tonight's thaws on a thin lane under it at dinner, the orange now line
 and the hours under it, hidden from a screen reader as the board under it lists
 the same; and the board's `board-line`, a row's time, Slot colour, what fills
 it and its Stamp in fixed columns, what has passed soft and stamped ASSUMED. A
-Slot still to come is a `board-link`, the same line as a `SheetRowLink` with a
+Slot is a `board-link`, the same line as a `SheetRowLink` with a
 pencil where a `FoldRow` has its chevron, opening the Slot's sheet to log a
-Deviation; one that folds open has "It went otherwise…" in its body instead. A
+Deviation; one that folds open has "It went otherwise…" in its body instead, as each
+Slot of what Dandori assumed does. A
 Deviation reads in the Portion's place, "Meal Out · 1000 kcal" or "Skipped", and
 a Slot without either "nothing planned". The reminder that a Plan needs a new Plan
 Proposal ends with Plan again, a `TextButton` that starts planning at once, and the one
@@ -399,12 +400,12 @@ value through `Amount` and the average after them, hatched at 135° with a down
 or up arrow icon when more than 25% off (the average when off at all). The
 `grid-legend` under it says what each hatching and a "+" mean. A Slot with a
 Deviation names its kind in the cell, and an unplanned Cycle has the grid without
-its Targets and legend. In the day panel a Slot still to come is a `slot-link`,
+its Targets and legend. In the day panel a Slot still to come, or of the last seven days, is a `slot-link`,
 its line as a `SheetRowLink` with a pencil at its end, opening the same sheet as
 Today's. A Slot no Portion fills has an empty key there, as on Today's board, its
 Deviation in the Portion's place, or "Nothing planned" in soft ink, `slot-unplanned`.
 The sheet of a Slot with a Deviation opens on it as an `item-held`, then Remove
-and Change; logging one has Log a Meal Out as its ink button and Skip this Slot
+and Change, with no Remove once the Slot of one logged ahead has passed; logging one has Log a Meal Out as its ink button and Skip this Slot
 beside it. The
 `proposal-band` is a pending Plan Proposal in an ink band above the grid: its
 title with WAITING FOR YOU and "Read the planner's note" in one row, the note

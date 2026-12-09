@@ -77,15 +77,17 @@ type DayView struct {
 // AssumedMovements is what Dandori assumed since the User's visit to Today before, or
 // since the start of the day if that is earlier, with what it touched by id.
 type AssumedMovements struct {
-	Days         []domain.AssumedMovementsDay
+	Days []domain.AssumedMovementsDay
+	// Since is since when, zero for the start of the day: reporting a change keeps it.
+	Since        time.Time
 	Ingredients  map[int64]domain.Ingredient
 	PortionNames map[int64]string
 }
 
 // recordVisitAndAssumedMovements records the signed-in User's visit to Today at `now`,
-// and is what Dandori assumed since the visit before, and at least since the start of
-// `now`'s day.
-func (s *Service) recordVisitAndAssumedMovements(ctx context.Context, now time.Time) (a AssumedMovements, err error) {
+// and is what Dandori assumed since the visit before, or `assumedSince` if that is
+// earlier and not zero, and at least since the start of `now`'s day.
+func (s *Service) recordVisitAndAssumedMovements(ctx context.Context, assumedSince, now time.Time) (a AssumedMovements, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
 		previousVisit, ok, err := recordVisit(ctx, tx, now)
 		if err != nil {
@@ -94,13 +96,20 @@ func (s *Service) recordVisitAndAssumedMovements(ctx context.Context, now time.T
 		y, m, d := now.Date()
 		since := time.Date(y, m, d, 0, 0, 0, 0, now.Location())
 		if ok && previousVisit.Before(since) {
-			since = previousVisit
+			since, a.Since = previousVisit, previousVisit
+		}
+		if !assumedSince.IsZero() && assumedSince.Before(since) {
+			since, a.Since = assumedSince, assumedSince
 		}
 		movements, err := ledger.LoadAssumedMovements(ctx, tx, since, now)
 		if err != nil {
 			return err
 		}
-		if a.Days = domain.AssumedMovementsByDay(movements); len(a.Days) == 0 {
+		deviations, err := planning.LoadDeviations(ctx, tx, now.Location())
+		if err != nil {
+			return err
+		}
+		if a.Days = domain.AssumedMovementsByDay(movements, deviations); len(a.Days) == 0 {
 			return nil
 		}
 		ings, err := ingredients.LoadIngredients(ctx, tx)
@@ -218,9 +227,9 @@ func openCycleOffer(current, upcoming *domain.Cycle, now time.Time) OpenCycleOff
 	return NoOffer
 }
 
-// DayViewAt is what Today shows the signed-in User at `now`, which it records as
-// their visit.
-func (s *Service) DayViewAt(ctx context.Context, now time.Time) (DayView, error) {
+// DayViewAt is what Today shows the signed-in User at `now`, which it records as their
+// visit, what it assumed listed from `assumedSince` on, if that is earlier and not zero.
+func (s *Service) DayViewAt(ctx context.Context, assumedSince, now time.Time) (DayView, error) {
 	times, err := s.profile.SlotTimesChange(ctx)
 	if err != nil {
 		return DayView{}, err
@@ -281,7 +290,7 @@ func (s *Service) DayViewAt(ctx context.Context, now time.Time) (DayView, error)
 		}
 	}
 	// Last, so a visit is recorded only once everything else Today shows has loaded.
-	if d.AssumedMovements, err = s.recordVisitAndAssumedMovements(ctx, now); err != nil {
+	if d.AssumedMovements, err = s.recordVisitAndAssumedMovements(ctx, assumedSince, now); err != nil {
 		return DayView{}, err
 	}
 	return d, nil
