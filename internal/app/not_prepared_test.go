@@ -2,6 +2,7 @@ package app_test
 
 import (
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 
@@ -58,7 +59,7 @@ func TestAPrepSessionNotPrepared(t *testing.T) {
 	s.Sees("Add Portions")
 	s.Open("/")
 	s.Sees("Meal Out · 1300 kcal; Rice bowl not prepared Dinner 8:00 pm")
-	s.Sees("2 reported changes await a Plan Proposal")
+	s.Sees("1 reported change awaits a Plan Proposal")
 	s.Open("/kitchen")
 	s.Sees("Pantry rice 800 g")
 	s.DoesNotSee("Rice bowl")
@@ -197,4 +198,75 @@ func TestADiscardRemovedBringsBackNoPortionNotPrepared(t *testing.T) {
 	s.SeesNotice("Discard of Rice bowl removed.")
 	s.Open("/kitchen")
 	s.DoesNotSee("Rice bowl")
+}
+
+// Logged not prepared while the Plan Proposal of the Cycle after the weekend waits, the
+// Rice bowls replace it as one change: it names them, not what Friday's dinner
+// was instead.
+func TestNotPreparedReplacesThePendingPlanProposalByItsName(t *testing.T) {
+	s := plannerWithKitchen(t, "ada@example.com")
+	s.Counts("yogurt", "", "5000", "")
+	approvesWeekend(t, s)
+	s.At("Sat 19:00")
+	scriptsPlanProposal(t, s, afterWeekendDraftPlan, "A Plan.")
+	s.OpensCycle(afterWeekend)
+	s.PlansCycle()
+
+	s.Open(strings.TrimSuffix(fridaysBowlSheet, "/sheet"))
+	s.SubmitsWith("log-not-prepared", map[string]string{fridaysBowlKind: "skipped"})
+	s.SeesNotice("Rice bowl on Fri, Nov 6 not prepared. The Plan Proposal waiting for you was replaced.")
+	s.Open("/runs/2")
+	s.Sees("Its Plan Proposal was replaced by Rice bowl on Fri, Nov 6 not prepared.")
+}
+
+// Friday breakfast's yogurt, set out, wasn't, and the breakfast was skipped: no yogurt
+// was left, so none is taken away, and the Plans after the weekend count on the same as
+// before. Nothing awaits a Plan Proposal, and the upcoming Plan isn't marked.
+func TestNotPreparedThatTakesNothingAwayMarksNoPlan(t *testing.T) {
+	s := plannerWithKitchen(t, "ada@example.com")
+	s.Counts("yogurt", "", "5000", "")
+	approvesWeekend(t, s)
+	s.At("Sat 19:00")
+	approvesPlanProposal(t, s, afterWeekendDraftPlan, func() { s.OpensCycle(afterWeekend); s.PlansCycle() })
+
+	s.Open(cyclePath("2026-11-06"))
+	s.Follows("yogurt Breakfast Not prepared…")
+	s.SubmitsWith("log-not-prepared", map[string]string{"2026-11-06_breakfast_kind": "skipped"})
+	s.SeesNotice("yogurt on Fri, Nov 6 not prepared.")
+	s.Open("/")
+	s.DoesNotSee("awaits a Plan Proposal")
+	s.DoesNotSee("What carries over changed")
+}
+
+// weekendEatingEveryBowl is weekendDraftPlan with the Rice bowl's third Portion eaten at
+// Sunday's dinner, in place of its yogurt, rather than frozen: none is left after
+// the weekend.
+func weekendEatingEveryBowl(t *testing.T, req agent.Request) map[string]any {
+	t.Helper()
+	d := weekendDraftPlan(t, req)
+	sessions := d["prep_sessions"].([]map[string]any)
+	sessions[0]["portions"].([]map[string]any)[2] = map[string]any{"location": "fridge", "eat_on": "2026-11-08", "eat_kind": "dinner"}
+	d["prep_sessions"] = slices.DeleteFunc(sessions, func(s map[string]any) bool { return s["on"] == "2026-11-08" && s["kind"] == "dinner" })
+	return d
+}
+
+// The weekend eats every Rice bowl, the last at Sunday's dinner: logged not prepared on
+// Saturday, the bowls Sunday counted on are taken away, which awaits a Plan Proposal, but
+// none would have carried over, so the Plan after the weekend isn't marked.
+func TestNotPreparedThatTakesAwayNothingCarriedOverLeavesTheUpcomingPlan(t *testing.T) {
+	s := plannerWithKitchen(t, "ada@example.com")
+	s.Counts("yogurt", "", "5000", "")
+	approvesPlanProposal(t, s, weekendEatingEveryBowl, func() { s.OpensCycle(weekend); s.PlansCycle() })
+	s.At("Sat 19:00")
+	approvesPlanProposal(t, s, afterWeekendDraftPlan, func() { s.OpensCycle(afterWeekend); s.PlansCycle() })
+
+	s.Open(strings.TrimSuffix(fridaysBowlSheet, "/sheet"))
+	s.SubmitsWith("log-not-prepared", map[string]string{fridaysBowlKind: "skipped"})
+	s.SeesNotice("Rice bowl on Fri, Nov 6 not prepared.")
+	s.Open("/")
+	s.Sees("1 reported change awaits a Plan Proposal")
+	s.DoesNotSee("What carries over changed")
+	s.Open(cyclePath("2026-11-08"))
+	s.Sees("Nothing planned Lunch")
+	s.Sees("Nothing planned Dinner")
 }
