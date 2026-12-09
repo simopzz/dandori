@@ -150,17 +150,25 @@ var msgSlotOn = web.Message{En: "%s on %s", It: "%s di %s"}
 
 // causeNames tell the cause of a Movement, which the Kitchen Ledger stores as data.
 var causeNames = map[domain.Cause]web.Message{
-	domain.Counted:      {En: "Counted", It: "Contato"},
-	domain.MarkedStaple: {En: "Marked a Staple", It: "Segnato come Base"},
-	domain.Added:        {En: "Added", It: "Aggiunte"},
-	domain.Delivered:    {En: "Delivered", It: "Consegnato"},
-	domain.UsedUp:       {En: "Used up", It: "Usato"},
-	domain.Prepared:     {En: "Prepared", It: "Preparate"},
-	domain.PortionEaten: {En: "Eaten", It: "Mangiata"},
-	domain.Thawed:       {En: "Thawed", It: "Scongelato"},
-	domain.NotEaten:     {En: "Not eaten", It: "Non mangiata"},
-	domain.Undone:       {En: "Undone", It: "Annullato"},
+	domain.Counted:          {En: "Counted", It: "Contato"},
+	domain.MarkedStaple:     {En: "Marked a Staple", It: "Segnato come Base"},
+	domain.Added:            {En: "Added", It: "Aggiunte"},
+	domain.Delivered:        {En: "Delivered", It: "Consegnato"},
+	domain.UsedUp:           {En: "Used up", It: "Usato"},
+	domain.Prepared:         {En: "Prepared", It: "Preparate"},
+	domain.PortionEaten:     {En: "Eaten", It: "Mangiata"},
+	domain.Thawed:           {En: "Thawed", It: "Scongelato"},
+	domain.NotEaten:         {En: "Not eaten", It: "Non mangiata"},
+	domain.Undone:           {En: "Undone", It: "Annullato"},
+	domain.PortionDiscarded: {En: "Discarded", It: "Buttate"},
 }
+
+// The discard of Portions, which planning shows: its action on a Portion Lot's sheet, and
+// a link to it from its Movements.
+var (
+	msgDiscard    = web.Message{En: "Discard", It: "Butta"}
+	msgTheDiscard = web.Message{En: "The discard", It: "Lo scarto"}
+)
 
 // CauseName tells the cause `c` of a Movement.
 func CauseName(ctx context.Context, c domain.Cause) string { return web.T(ctx, causeNames[c]) }

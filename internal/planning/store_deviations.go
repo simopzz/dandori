@@ -3,6 +3,7 @@ package planning
 import (
 	"context"
 	"slices"
+	"strconv"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -13,26 +14,41 @@ import (
 )
 
 // LoadDeviations reads the signed-in User's Deviations standing, in the order of their
-// days, each a day in `zone`, a swap with what it ate. It names no User on purpose: run
-// in db.AsUser, row-level security leaves only their rows.
+// days, each a day in `zone`, a swap with what it ate, and the discards, on no Slot,
+// last, each with the Portions it took. It names no User on purpose: run in db.AsUser,
+// row-level security leaves only their rows.
 func LoadDeviations(ctx context.Context, q db.Querier, zone *time.Location) ([]domain.Deviation, error) {
+	return loadDeviations(ctx, q, zone, `d.removed_at IS NULL`)
+}
+
+// loadDeviations reads the signed-in User's Deviations `where` picks, with its `args`,
+// as LoadDeviations.
+func loadDeviations(ctx context.Context, q db.Querier, zone *time.Location, where string, args ...any) ([]domain.Deviation, error) {
+	discarded := "$" + strconv.Itoa(len(args)+1) // the Cause of a discard's Movement
 	rows, _ := q.Query(ctx, `
-		SELECT d.id, d.slot_on, d.slot_kind, d.kind, d.kcal, d.protein, d.carbs, d.fat, d.fibre, d.sugar, d.fibre_floor, d.sugar_floor, d.logged_ahead,
-			coalesce(d.awaits_cycle_id, 0), coalesce(p.id, 0), coalesce(p.name, '')
+		SELECT d.id, d.slot_on, coalesce(d.slot_kind, ''), d.kind, d.kcal, d.protein, d.carbs, d.fat, d.fibre, d.sugar, d.fibre_floor, d.sugar_floor, d.logged_ahead,
+			d.logged_at, coalesce(d.awaits_cycle_id, 0), coalesce(p.id, 0), coalesce(p.name, ''),
+			ARRAY(SELECT mp.portion_id FROM movement m JOIN movement_portion mp ON mp.movement_id = m.id
+				WHERE m.cause_kind = `+discarded+` AND m.cause_ref = d.id ORDER BY mp.portion_id)
 		FROM deviation d LEFT JOIN portion p ON p.id = d.swap_portion_id
-		WHERE d.removed_at IS NULL ORDER BY d.slot_on, d.id`)
+		WHERE `+where+` ORDER BY d.slot_on, d.id`, append(slices.Clone(args), domain.PortionDiscarded)...)
 	deviations, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (e domain.Deviation, err error) {
 		var kcal, protein, carbs, fat, fibre, sugar pgtype.Int4
 		var swapID int64
 		var swapName string
-		err = row.Scan(&e.ID, &e.Slot.On, &e.Slot.Kind, &e.Kind, &kcal, &protein, &carbs, &fat, &fibre, &sugar, &e.Nutrition.FibreFloor, &e.Nutrition.SugarFloor, &e.LoggedAhead, &e.AwaitsCycleID, &swapID, &swapName)
+		var on *time.Time
+		err = row.Scan(&e.ID, &on, &e.Slot.Kind, &e.Kind, &kcal, &protein, &carbs, &fat, &fibre, &sugar, &e.Nutrition.FibreFloor, &e.Nutrition.SugarFloor, &e.LoggedAhead,
+			&e.LoggedAt, &e.AwaitsCycleID, &swapID, &swapName, &e.DiscardedPortionIDs)
 		amount := func(v pgtype.Int4) domain.Amount {
 			if !v.Valid {
 				return domain.Unknown
 			}
 			return domain.Known(float64(v.Int32))
 		}
-		e.Slot.On = inZone(e.Slot.On, zone)
+		if on != nil {
+			e.Slot.On = inZone(*on, zone)
+		}
+		e.LoggedAt = e.LoggedAt.In(zone)
 		e.Nutrition.Nutrition = domain.Nutrition{
 			Kcal: amount(kcal), Protein: amount(protein), Carbs: amount(carbs),
 			Fat: amount(fat), Fibre: amount(fibre), Sugar: amount(sugar),
@@ -48,7 +64,7 @@ func LoadDeviations(ctx context.Context, q db.Querier, zone *time.Location) ([]d
 	rows, _ = q.Query(ctx, `
 		SELECT i.deviation_id, coalesce(i.ingredient_id, 0), i.name, i.unit, i.quantity
 		FROM deviation_stock_item i JOIN deviation d ON d.id = i.deviation_id
-		WHERE d.removed_at IS NULL ORDER BY i.deviation_id, i.position`)
+		WHERE `+where+` ORDER BY i.deviation_id, i.position`, args...)
 	type item struct {
 		deviationID int64
 		domain.RecipeIngredient
@@ -66,17 +82,23 @@ func LoadDeviations(ctx context.Context, q db.Querier, zone *time.Location) ([]d
 	return deviations, err
 }
 
-// saveDeviation saves `e`, logged at `now`, on a Slot with none standing, with the Stock
-// Items a swap ate; an Unknown value is saved as null. It is its id. The Portion a swap
-// ate is saved once picked (saveSwapPortion).
+// saveDeviation saves `e`, logged at `now`, on a Slot with none standing, or a discard on
+// none, with the Stock Items a swap ate; an Unknown value is saved as null. It is its id.
+// The Portion a swap ate is saved once picked (saveSwapPortion), and those a discard took
+// are its Movement's.
 func saveDeviation(ctx context.Context, q db.Querier, e domain.Deviation, now time.Time) (id int64, err error) {
 	value := func(a domain.Amount) pgtype.Int4 { return pgtype.Int4{Int32: int32(a.Value), Valid: a.Known} }
 	n := e.Nutrition
+	var on, kind *string
+	if e.Kind != domain.Discarded {
+		day, k := e.Slot.On.Format(time.DateOnly), string(e.Slot.Kind)
+		on, kind = &day, &k
+	}
 	err = q.QueryRow(ctx, `
 		INSERT INTO deviation (slot_on, slot_kind, kind, kcal, protein, carbs, fat, fibre, sugar, fibre_floor, sugar_floor, logged_at, awaits_cycle_id, logged_ahead)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, nullif($13::bigint, 0), $14)
 		RETURNING id`,
-		e.Slot.On.Format(time.DateOnly), e.Slot.Kind, e.Kind,
+		on, kind, e.Kind,
 		value(n.Kcal), value(n.Protein), value(n.Carbs), value(n.Fat), value(n.Fibre), value(n.Sugar), n.FibreFloor, n.SugarFloor, now, e.AwaitsCycleID, e.LoggedAhead).Scan(&id)
 	if err != nil {
 		return id, err
@@ -109,6 +131,33 @@ func removeDeviation(ctx context.Context, q db.Querier, s domain.Slot, now time.
 		WHERE slot_on = $2 AND slot_kind = $3 AND (removed_at IS NULL OR awaits_cycle_id IS NOT NULL)`,
 		now, s.On.Format(time.DateOnly), s.Kind)
 	return err
+}
+
+// loadDiscard reads the signed-in User's discard `id`, removed or not, with the Portions
+// it took, and when it was removed, zero while it stands; `ok` is false when they
+// have none.
+func loadDiscard(ctx context.Context, q db.Querier, id int64, zone *time.Location) (d domain.Deviation, removedAt time.Time, ok bool, err error) {
+	found, err := loadDeviations(ctx, q, zone, `d.id = $1 AND d.kind = $2`, id, domain.Discarded)
+	if err != nil || len(found) == 0 {
+		return d, removedAt, false, err
+	}
+	var removed *time.Time
+	if err := q.QueryRow(ctx, `SELECT removed_at FROM deviation WHERE id = $1`, id).Scan(&removed); err != nil {
+		return d, removedAt, false, err
+	}
+	if removed != nil {
+		removedAt = removed.In(zone)
+	}
+	return found[0], removedAt, true, nil
+}
+
+// removeDiscard marks the signed-in User's discard `id` removed at `now`, if it stands,
+// awaiting no Plan Proposal then, and reports whether it did.
+func removeDiscard(ctx context.Context, q db.Querier, id int64, now time.Time) (bool, error) {
+	tag, err := q.Exec(ctx, `
+		UPDATE deviation SET removed_at = $2, awaits_cycle_id = NULL
+		WHERE id = $1 AND kind = $3 AND removed_at IS NULL`, id, now, domain.Discarded)
+	return tag.RowsAffected() == 1, err
 }
 
 // markAwaits records that the signed-in User's Deviation `deviationID`, or its removal
