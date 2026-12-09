@@ -82,6 +82,8 @@ type AssumedMovements struct {
 	Since        time.Time
 	Ingredients  map[int64]domain.Ingredient
 	PortionNames map[int64]string
+	// NotPrepared is whether each Prep Session logged not prepared is, by its id.
+	NotPrepared map[int64]bool
 }
 
 // recordVisitAndAssumedMovements records the signed-in User's visit to Today at `now`,
@@ -111,6 +113,12 @@ func (s *Service) recordVisitAndAssumedMovements(ctx context.Context, assumedSin
 		}
 		if a.Days = domain.AssumedMovementsByDay(movements, deviations); len(a.Days) == 0 {
 			return nil
+		}
+		a.NotPrepared = map[int64]bool{}
+		for _, d := range deviations {
+			if d.Kind == domain.NotPrepared {
+				a.NotPrepared[d.PrepSessionID] = true
+			}
 		}
 		ings, err := ingredients.LoadIngredients(ctx, tx)
 		if err != nil {

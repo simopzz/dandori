@@ -86,10 +86,14 @@ func parseAddForm(r *http.Request) (domain.Ingredient, AddForm) {
 }
 
 // PostedNutrition is the nutritional values posted in `r` as typed, by field.
-func PostedNutrition(r *http.Request) map[string]string {
+func PostedNutrition(r *http.Request) map[string]string { return PostedNutritionAs(r, "") }
+
+// PostedNutritionAs is PostedNutrition of the fields named with `prefix` before them, by
+// field without it.
+func PostedNutritionAs(r *http.Request, prefix string) map[string]string {
 	values := map[string]string{}
 	for _, field := range nutrients {
-		values[field] = strings.TrimSpace(r.PostFormValue(field))
+		values[field] = strings.TrimSpace(r.PostFormValue(prefix + field))
 	}
 	return values
 }

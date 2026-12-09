@@ -31,6 +31,10 @@ const underGridID = "plan-under-grid"
 // Ingredients first, then its Portions.
 type gridDay struct {
 	proposalDay
+	// notPrepared are the day's Prep Sessions logged not prepared, and preparable whether
+	// each of its others, by id, can be: nil on a Plan Proposal.
+	notPrepared []domain.PrepSession
+	preparable  map[int64]bool
 	cells               map[domain.SlotKind]gridCell
 	before, past        bool
 	today               bool
@@ -242,6 +246,7 @@ templ planBoard(c domain.Cycle, g cycleGrid, asked bool) {
 		}
 	</div>
 	@DeviationSheet()
+	@NotPreparedSheet()
 }
 
 // gridLegend says what the grid's hatching and a value's "+" mean, each hatching after a
@@ -593,7 +598,7 @@ templ dayPanel(cycleID int64, g cycleGrid, d gridDay) {
 				@web.Changed()
 			}
 		</h2>
-		if len(d.slots) == 0 && len(d.prepSessions) == 0 && len(d.freezerSplits) == 0 && !d.changesFreezerSplits {
+		if len(d.slots) == 0 && len(d.prepSessions) == 0 && len(d.notPrepared) == 0 && len(d.freezerSplits) == 0 && !d.changesFreezerSplits {
 			@web.Empty() {
 				{ web.T(ctx, msgNothingPlannedOn) }
 			}
@@ -736,4 +741,18 @@ func cycleTitle(ctx context.Context, c domain.Cycle) string {
 	whole := func(day time.Time) string { return strings.ReplaceAll(web.ShortDate(ctx, day), " ", "\u00a0") }
 	ds := strings.Replace(web.Tf(ctx, msgDates, whole(c.Delivery.On), whole(c.Ends)), " –", "\u00a0–", 1)
 	return web.Tf(ctx, msgCycleDates, ds)
+}
+
+// withPrepSessionsStatus is `g` with each day's Prep Sessions as `p` has them stand for
+// logging them not prepared.
+func withPrepSessionsStatus(g cycleGrid, p CyclePlanning) cycleGrid {
+	for i, d := range g.days {
+		g.days[i].preparable = p.Preparable
+		for _, ps := range p.NotPrepared {
+			if ps.Slot.On.Equal(d.On) {
+				g.days[i].notPrepared = append(g.days[i].notPrepared, ps)
+			}
+		}
+	}
+	return g
 }

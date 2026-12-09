@@ -41,8 +41,8 @@ func TestAssumedMovementsAreGroupedByDayAndSlot(t *testing.T) {
 	}
 }
 
-// A Slot's row is summed up per Prep Session, how many Portions it prepared and how many
-// of those the Slot ate, then each Portion it ate from earlier on its own.
+// A Slot's row is summed up per Prep Session, by its id, how many Portions it prepared
+// and how many of those the Slot ate, then each Portion it ate from earlier on its own.
 func TestAnAssumedSlotIsSummedUpPerPrepSession(t *testing.T) {
 	fridge := domain.StockKey{Location: domain.Fridge}
 	row := domain.AssumedMovementsAtSlot{Slot: slot(5, domain.Dinner), Movements: []domain.Movement{
@@ -53,7 +53,7 @@ func TestAnAssumedSlotIsSummedUpPerPrepSession(t *testing.T) {
 		{StockKey: fridge, PortionIDs: []int64{7}, Cause: domain.PortionEaten},
 		{StockKey: fridge, PortionIDs: []int64{3}, Cause: domain.PortionEaten},
 	}}
-	want := []domain.AssumedPortions{{PortionID: 7, PreparedCount: 3, EatenCount: 1}, {PortionID: 10, PreparedCount: 1}, {PortionID: 3, EatenCount: 1}}
+	want := []domain.AssumedPortions{{PortionID: 7, PrepSessionID: 1, PreparedCount: 3, EatenCount: 1}, {PortionID: 10, PrepSessionID: 2, PreparedCount: 1}, {PortionID: 3, EatenCount: 1}}
 	if got := row.Portions(); !reflect.DeepEqual(got, want) {
 		t.Errorf("summed up as %+v, want %+v", got, want)
 	}

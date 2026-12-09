@@ -14,9 +14,9 @@ import (
 )
 
 // LoadDeviations reads the signed-in User's Deviations standing, in the order of their
-// days, each a day in `zone`, a swap with what it ate, and the discards, on no Slot,
-// last, each with the Portions it took. It names no User on purpose: run in db.AsUser,
-// row-level security leaves only their rows.
+// days, each a day in `zone`, a swap with what it ate, and those on no Slot last: each
+// discard with the Portions it took, and each not prepared with its Prep Session. It
+// names no User on purpose: run in db.AsUser, row-level security leaves only their rows.
 func LoadDeviations(ctx context.Context, q db.Querier, zone *time.Location) ([]domain.Deviation, error) {
 	return loadDeviations(ctx, q, zone, `d.removed_at IS NULL`)
 }
@@ -27,7 +27,7 @@ func loadDeviations(ctx context.Context, q db.Querier, zone *time.Location, wher
 	discarded := "$" + strconv.Itoa(len(args)+1) // the Cause of a discard's Movement
 	rows, _ := q.Query(ctx, `
 		SELECT d.id, d.slot_on, coalesce(d.slot_kind, ''), d.kind, d.kcal, d.protein, d.carbs, d.fat, d.fibre, d.sugar, d.fibre_floor, d.sugar_floor, d.logged_ahead,
-			d.logged_at, coalesce(d.awaits_cycle_id, 0), coalesce(p.id, 0), coalesce(p.name, ''),
+			d.logged_at, coalesce(d.awaits_cycle_id, 0), coalesce(p.id, 0), coalesce(p.name, ''), coalesce(d.prep_session_id, 0),
 			ARRAY(SELECT mp.portion_id FROM movement m JOIN movement_portion mp ON mp.movement_id = m.id
 				WHERE m.cause_kind = `+discarded+` AND m.cause_ref = d.id ORDER BY mp.portion_id)
 		FROM deviation d LEFT JOIN portion p ON p.id = d.swap_portion_id
@@ -38,7 +38,7 @@ func loadDeviations(ctx context.Context, q db.Querier, zone *time.Location, wher
 		var swapName string
 		var on *time.Time
 		err = row.Scan(&e.ID, &on, &e.Slot.Kind, &e.Kind, &kcal, &protein, &carbs, &fat, &fibre, &sugar, &e.Nutrition.FibreFloor, &e.Nutrition.SugarFloor, &e.LoggedAhead,
-			&e.LoggedAt, &e.AwaitsCycleID, &swapID, &swapName, &e.DiscardedPortionIDs)
+			&e.LoggedAt, &e.AwaitsCycleID, &swapID, &swapName, &e.PrepSessionID, &e.DiscardedPortionIDs)
 		amount := func(v pgtype.Int4) domain.Amount {
 			if !v.Valid {
 				return domain.Unknown
@@ -82,24 +82,24 @@ func loadDeviations(ctx context.Context, q db.Querier, zone *time.Location, wher
 	return deviations, err
 }
 
-// saveDeviation saves `e`, logged at `now`, on a Slot with none standing, or a discard on
-// none, with the Stock Items a swap ate; an Unknown value is saved as null. It is its id.
-// The Portion a swap ate is saved once picked (saveSwapPortion), and those a discard took
-// are its Movement's.
+// saveDeviation saves `e`, logged at `now`, on a Slot with none standing, or a discard or
+// not prepared on none, with the Stock Items a swap ate; an Unknown value is saved as
+// null. It is its id. The Portion a swap ate is saved once picked (saveSwapPortion), and
+// those a discard took are its Movement's.
 func saveDeviation(ctx context.Context, q db.Querier, e domain.Deviation, now time.Time) (id int64, err error) {
 	value := func(a domain.Amount) pgtype.Int4 { return pgtype.Int4{Int32: int32(a.Value), Valid: a.Known} }
 	n := e.Nutrition
 	var on, kind *string
-	if e.Kind != domain.Discarded {
+	if e.OnSlot() {
 		day, k := e.Slot.On.Format(time.DateOnly), string(e.Slot.Kind)
 		on, kind = &day, &k
 	}
 	err = q.QueryRow(ctx, `
-		INSERT INTO deviation (slot_on, slot_kind, kind, kcal, protein, carbs, fat, fibre, sugar, fibre_floor, sugar_floor, logged_at, awaits_cycle_id, logged_ahead)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, nullif($13::bigint, 0), $14)
+		INSERT INTO deviation (slot_on, slot_kind, kind, kcal, protein, carbs, fat, fibre, sugar, fibre_floor, sugar_floor, logged_at, awaits_cycle_id, logged_ahead, prep_session_id)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, nullif($13::bigint, 0), $14, nullif($15::bigint, 0))
 		RETURNING id`,
 		on, kind, e.Kind,
-		value(n.Kcal), value(n.Protein), value(n.Carbs), value(n.Fat), value(n.Fibre), value(n.Sugar), n.FibreFloor, n.SugarFloor, now, e.AwaitsCycleID, e.LoggedAhead).Scan(&id)
+		value(n.Kcal), value(n.Protein), value(n.Carbs), value(n.Fat), value(n.Fibre), value(n.Sugar), n.FibreFloor, n.SugarFloor, now, e.AwaitsCycleID, e.LoggedAhead, e.PrepSessionID).Scan(&id)
 	if err != nil {
 		return id, err
 	}
@@ -177,4 +177,13 @@ func clearAwaiting(ctx context.Context, q db.Querier, proposalID int64) error {
 		FROM plan_proposal pp JOIN cycle_run cr ON cr.run_id = pp.run_id JOIN run r ON r.id = cr.run_id
 		WHERE pp.id = $1 AND d.awaits_cycle_id = cr.cycle_id AND coalesce(d.removed_at, d.logged_at) <= r.started_at`, proposalID)
 	return err
+}
+
+// removeNotPrepared marks the signed-in User's Deviation `id`, not prepared, removed at
+// `now`, if it stands, awaiting no Plan Proposal then, and reports whether it did.
+func removeNotPrepared(ctx context.Context, q db.Querier, id int64, now time.Time) (bool, error) {
+	tag, err := q.Exec(ctx, `
+		UPDATE deviation SET removed_at = $2, awaits_cycle_id = NULL
+		WHERE id = $1 AND kind = $3 AND removed_at IS NULL`, id, now, domain.NotPrepared)
+	return tag.RowsAffected() == 1, err
 }

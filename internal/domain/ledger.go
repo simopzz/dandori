@@ -88,6 +88,9 @@ const (
 	Undone Cause = "undone"
 	// PortionDiscarded is the Cause of Portions a discard takes from the kitchen.
 	PortionDiscarded Cause = "discarded"
+	// PortionNotPrepared is the Cause of what a Prep Session logged not prepared gives
+	// back of the Stock Items it used up, and of each of its Portions taken away.
+	PortionNotPrepared Cause = "not_prepared"
 )
 
 // assumed says whether Dandori takes a Movement of cause `c` to have happened as planned,

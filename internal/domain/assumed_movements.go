@@ -71,10 +71,11 @@ func boolInt(b bool) int {
 }
 
 // AssumedPortions is one Prep Session's Portions an AssumedMovementsAtSlot holds, named
-// as PortionID is, PreparedCount of them and EatenCount of those at the Slot, or, with
-// none prepared, a Portion from earlier the Slot ate.
+// as PortionID is, the Prep Session by PrepSessionID, PreparedCount of them and
+// EatenCount of those at the Slot, or, with none prepared, a Portion from earlier the
+// Slot ate, whose PrepSessionID is 0.
 type AssumedPortions struct {
-	PortionID                 int64
+	PortionID, PrepSessionID  int64
 	PreparedCount, EatenCount int
 }
 
@@ -91,7 +92,7 @@ func (r AssumedMovementsAtSlot) Portions() []AssumedPortions {
 		i, ok := sessions[m.PrepSessionID]
 		if !ok {
 			i, sessions[m.PrepSessionID] = len(portions), len(portions)
-			portions = append(portions, AssumedPortions{PortionID: m.PortionIDs[0]})
+			portions = append(portions, AssumedPortions{PortionID: m.PortionIDs[0], PrepSessionID: m.PrepSessionID})
 		}
 		portions[i].PreparedCount += len(m.PortionIDs)
 		for _, id := range m.PortionIDs {
