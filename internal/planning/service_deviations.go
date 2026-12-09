@@ -391,8 +391,21 @@ func (s *Service) saveDeviationChange(ctx context.Context, tx pgx.Tx, slot domai
 		return ended, stop, nil
 	}
 
+	onUpcoming := upcoming != nil && se.OpenCycleID == upcoming.ID
+	return s.endPlanningAfter(ctx, tx, t, after, current, upcoming, onUpcoming, why, now)
+}
+
+// endPlanningAfter ends what of planning a Deviation `why` logged, changed or removed in
+// `tx` at `now` ends, `t` the timeline before it and `after` the Kitchen with it, and
+// `current` and `upcoming` the open Cycles, each nil for none. On the upcoming Cycle,
+// `onUpcoming`, it ends only that Cycle's pending Plan Proposal or planning Run going;
+// otherwise either Cycle's, and leaves the upcoming Plan needing a new Plan Proposal when
+// it changes what carries over. It is what it `ended`, and what stops the Run it
+// cancelled: call `stop` only once `tx` has committed.
+func (s *Service) endPlanningAfter(ctx context.Context, tx pgx.Tx, t timeline, after domain.KitchenNow, current, upcoming *domain.Cycle, onUpcoming bool, why deviationCause, now time.Time) (ended EndedPlanning, stop func(context.Context), err error) {
+	stop = func(context.Context) {}
 	var ends []*domain.Cycle
-	if upcoming == nil || se.OpenCycleID != upcoming.ID {
+	if !onUpcoming {
 		ends = append(ends, current)
 		if upcoming != nil && domain.CarryOverChanges(t.kitchen, after, upcoming.ID) {
 			if err := markNeedsProposal(ctx, tx, upcoming.ID, now); err != nil {

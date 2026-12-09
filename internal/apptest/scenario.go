@@ -508,6 +508,20 @@ func (s *Scenario) CountsPortions(link, stated, note string) {
 	s.record(fmt.Sprintf("%s: %s: %d %s", link, stated, s.page.StatusCode, s.page.Path))
 }
 
+// Discards opens the Kitchen row whose page has the Lot's `link` (such as "Discard
+// lasagne in the freezer"), follows it and posts its form as a browser without htmx:
+// `quantity`, with `note`.
+func (s *Scenario) Discards(link, quantity, note string) {
+	s.t.Helper()
+	s.OpensKitchenRowWith(link)
+	s.Follows(link)
+	form := Form(s.t, s.page.Body, "discard-form")
+	form.Values.Set("quantity", quantity)
+	form.Values.Set("note", note)
+	s.page = s.PostForm(s.t, form.Action, form.Values)
+	s.record(fmt.Sprintf("%s: %s: %d %s", link, quantity, s.page.StatusCode, s.page.Path))
+}
+
 // RecipeIngredientFormValues are one Ingredient row of the Recipe form: its name and
 // quantity, and, when ConfirmsNewIngredient, the rest of a new Ingredient.
 type RecipeIngredientFormValues struct {

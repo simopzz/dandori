@@ -94,3 +94,33 @@ func TestAPlannedPortionCarriesOverAsThePortionItWasPreparedAs(t *testing.T) {
 		t.Error("leaving the Portion it was prepared as changes what carries over")
 	}
 }
+
+// Discarding a Portion the upcoming Plan puts in a Slot changes what carries over; one it
+// doesn't count on, alike another it does, changes how many carry over all the same.
+func TestADiscardChangesWhatCarriesOver(t *testing.T) {
+	saturday := slot(7, domain.Dinner)
+	fridge := domain.StockKey{Location: domain.Fridge}
+	added := domain.Movement{At: at(1, "10:00"), StockKey: fridge, PortionIDs: []int64{101, 102, 103}, Change: grams(3), Cause: domain.Added}
+	kitchen := func(discarded ...int64) domain.KitchenNow {
+		current, upcoming := plannedCycle(1, 5, 18, 20, 6, domain.Arrived, at(6, "22:00")), plannedCycle(2, 6, 21, 22, 8, domain.Tentative, time.Time{})
+		current.HasPlan, upcoming.HasPlan = true, true
+		upcoming.Plan.UnslottedPortions = []domain.UnslottedPortion{{PortionID: 101, Slot: saturday}}
+		k := domain.KitchenNow{
+			Ledger: domain.NewLedger([]domain.Movement{added}), BroughtUpTo: at(6, "14:00"), Times: domain.DefaultSlotTimes,
+			Portions: []domain.Portion{{ID: 101, Name: "lasagne"}, {ID: 102, Name: "lasagne"}, {ID: 103, Name: "Chili"}},
+			Cycles:   []domain.PlannedCycle{current, upcoming},
+		}
+		if len(discarded) > 0 {
+			discard := domain.Movement{At: at(6, "12:00"), StockKey: fridge, PortionIDs: discarded, Change: -grams(float64(len(discarded))), Cause: domain.PortionDiscarded, DeviationID: 5}
+			k.Ledger = domain.NewLedger([]domain.Movement{added, discard})
+			k.Deviations = []domain.Deviation{{ID: 5, Kind: domain.Discarded, DiscardedPortionIDs: discarded}}
+		}
+		return k
+	}
+	if !domain.CarryOverChanges(kitchen(), kitchen(101), 2) {
+		t.Error("discarding the Portion the upcoming Plan puts in a Slot changes nothing")
+	}
+	if !domain.CarryOverChanges(kitchen(), kitchen(103), 2) {
+		t.Error("discarding a Portion that would carry over changes nothing")
+	}
+}

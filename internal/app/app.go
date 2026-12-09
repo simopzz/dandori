@@ -146,7 +146,7 @@ func (a *App) Schedule(ctx context.Context) {
 func (a *App) Handler() http.Handler {
 	signIn := auth.Handlers{Service: a.auth, Clock: a.clock, Log: a.log}
 	prof := profile.Handlers{Service: a.profile, Clock: a.clock, Log: a.log, Email: a.auth.Email}
-	kit := kitchen.Handlers{Service: a.kitchen, Clock: a.clock, Log: a.log}
+	kit := kitchen.Handlers{Service: a.kitchen, Clock: a.clock, Log: a.log, Discard: planning.DiscardLink}
 	ings := ingredients.Handlers{Service: a.ingredients, Clock: a.clock, Log: a.log, CountNew: kit.CountAddedIngredient}
 	recs := recipes.Handlers{Service: a.recipes, Clock: a.clock, Log: a.log}
 	plan := planning.Handlers{Service: a.planning, Kitchen: a.kitchen, Clock: a.clock, Log: a.log}
@@ -252,6 +252,12 @@ func (a *App) Handler() http.Handler {
 	mux.Handle("GET /kitchen/portions/move", signedIn(kit.ShowPortionMove))
 	mux.Handle("GET /kitchen/portions/move/sheet", signedIn(kit.ShowPortionMoveSheet))
 	mux.Handle("POST /kitchen/portions/move", signedIn(kit.MovePortions))
+	mux.Handle("GET /kitchen/portions/discard", signedIn(plan.ShowDiscardForm))
+	mux.Handle("GET /kitchen/portions/discard/sheet", signedIn(plan.ShowDiscardFormSheet))
+	mux.Handle("POST /kitchen/portions/discard", signedIn(plan.LogDiscard))
+	mux.Handle("GET /kitchen/discards/{id}", signedIn(plan.ShowDiscard))
+	mux.Handle("GET /kitchen/discards/{id}/sheet", signedIn(plan.ShowDiscardSheet))
+	mux.Handle("POST /kitchen/discards/{id}/remove", signedIn(plan.RemoveDiscard))
 	mux.Handle("GET /kitchen/move", signedIn(kit.ShowMove))
 	mux.Handle("GET /kitchen/move/sheet", signedIn(kit.ShowMoveSheet))
 	mux.Handle("POST /kitchen/move", signedIn(kit.Move))

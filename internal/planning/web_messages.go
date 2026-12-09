@@ -156,6 +156,17 @@ var deviationCauses = map[domain.DeviationKind]struct{ logged, removed web.Messa
 		web.Message{En: "by the skipped Slot on %s, %s", It: "dal Pasto saltato di %s, %s"},
 		web.Message{En: "by removing the skipped Slot on %s, %s", It: "togliendo il Pasto saltato di %s, %s"},
 	},
+	domain.Swapped: {
+		web.Message{En: "by the swapped Slot on %s, %s", It: "dal Pasto sostituito di %s, %s"},
+		web.Message{En: "by removing the swapped Slot on %s, %s", It: "togliendo il Pasto sostituito di %s, %s"},
+	},
+}
+
+// discardCauses name a discard from a Portion Lot, by its name, as what replaced a Plan
+// Proposal or cancelled a planning Run, logged or removed.
+var discardCauses = struct{ logged, removed web.Message }{
+	web.Message{En: "by discarding %s", It: "buttando %s"},
+	web.Message{En: "by removing the discard of %s", It: "togliendo lo scarto di %s"},
 }
 
 // The Plan Proposal's soft misses' Messages, and the heads of its figures.
@@ -405,6 +416,36 @@ var (
 	msgAddLine         = web.Message{En: "Add a line", It: "Aggiungi una riga"}
 	msgSwapForStock    = web.Message{En: "Swapped for these", It: "Sostituito con questi"}
 )
+
+// Discarding Portions from a Portion Lot.
+var (
+	msgDiscard      = web.Message{En: "Discard", It: "Butta"}
+	msgDiscardTitle = web.Message{En: "Discard · Dandori", It: "Butta · Dandori"}
+	msgDiscardLot   = web.Message{En: "Discard %s", It: "Butta %s"}
+	msgDiscardOf    = web.Message{En: "Discard of %s", It: "Scarto di %s"}
+	msgDiscardHint  = web.Message{
+		En: "This Portion Lot holds %d. Those with no Slot go first, then the one with the latest.",
+		It: "Questo Lotto di Porzioni ne contiene %d. Vanno prima quelle senza Pasto, poi quella col Pasto più lontano.",
+	}
+	msgDiscardHowMany        = web.Message{En: "How many to discard", It: "Quante buttare"}
+	msgNote                  = web.Message{En: "Note", It: "Nota"}
+	msgDiscardLogged         = web.Message{En: "Discarded %s × %d.", It: "Buttate: %s × %d."}
+	msgDiscarded             = web.Message{En: "Discarded %s × %d", It: "Buttate %s × %d"}
+	msgDiscardRemoved        = web.Message{En: "Discard of %s removed.", It: "Scarto di %s tolto."}
+	msgDiscardTooOld         = web.Message{En: "This discard is more than seven days old: it can no longer be removed.", It: "Questo scarto è di più di sette giorni fa: non si può più togliere."}
+	msgDiscardRemovedAlready = web.Message{En: "This discard was removed.", It: "Questo scarto è stato tolto."}
+	msgBackToKitchen         = web.Message{En: "Back to the Kitchen", It: "Torna alla Cucina"}
+	msgLotHoldsOnly          = web.Message{En: "This Portion Lot holds %d.", It: "Questo Lotto di Porzioni ne contiene %d."}
+)
+
+// discardProblems say why how many to discard is refused. More than the Lot holds needs
+// what it holds: msgLotHoldsOnly says that.
+var discardProblems = map[domain.Problem]web.Message{
+	domain.Required:     {En: "Say how many to discard.", It: "Di' quante buttare."},
+	domain.NothingMoved: {En: "Say how many to discard.", It: "Di' quante buttare."},
+	domain.NotWhole:     {En: "Must be a whole number.", It: "Deve essere un numero intero."},
+	domain.TooLarge:     {En: "Must be at most 99.", It: "Deve essere al massimo 99."},
+}
 
 // swapProblems say why a swap's field is refused.
 var swapProblems = map[domain.Problem]web.Message{

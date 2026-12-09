@@ -89,12 +89,14 @@ type endCause struct {
 	Deviation *deviationCause  `json:"deviation,omitempty"`
 }
 
-// deviationCause is a Deviation of Kind logged on Slot, or Removed from it, ending a Plan
-// Proposal or a planning Run.
+// deviationCause is a Deviation of Kind logged on Slot, or a discard from the Portion Lot
+// Portion, or Removed, ending a Plan Proposal or a planning Run.
 type deviationCause struct {
 	Kind    domain.DeviationKind `json:"kind"`
 	Slot    domain.Slot          `json:"slot"`
 	Removed bool                 `json:"removed,omitempty"`
+	// Portion is the name of the Portion Lot a discard took from, on no Slot.
+	Portion string `json:"portion,omitempty"`
 }
 
 // cancelGoingRun cancels, in `tx`, the planning Run going for the Cycle `cycleID`, as

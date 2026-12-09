@@ -1,0 +1,173 @@
+package planning
+
+import (
+	"cmp"
+	"errors"
+	"net/url"
+	"strconv"
+	"time"
+
+	"github.com/simopzz/dandori/internal/domain"
+	"github.com/simopzz/dandori/internal/kitchen"
+	"github.com/simopzz/dandori/internal/web"
+)
+
+// discardForm is the form discarding from a Portion Lot as shown: the Lot, what was typed
+// and why each field was refused, by field.
+type discardForm struct {
+	Lot           domain.PortionLot
+	HowMany, Note string
+	Errs          map[string]string
+}
+
+// lotDiscardURL is the form discarding from `lot`, with `then` after its path.
+func lotDiscardURL(lot domain.PortionLot, then string) templ.SafeURL {
+	query := url.Values{"portion": {strconv.FormatInt(lot.Key().PortionID, 10)}, "location": {string(lot.Location)}}
+	return templ.SafeURL("/kitchen/portions/discard" + then + "?" + query.Encode())
+}
+
+// discardURL is the discard `id`'s page, with `then` after its path.
+func discardURL(id int64, then string) templ.SafeURL {
+	return templ.SafeURL("/kitchen/discards/" + strconv.FormatInt(id, 10) + then)
+}
+
+// DiscardLink opens, in the Kitchen page's discard sheet, the form discarding Portions
+// from `lot`, which holds one at least: app wires it into a Portion Lot's sheet, beside
+// its Count and its move.
+templ DiscardLink(lot domain.PortionLot) {
+	@web.SideSheetLink(kitchen.DiscardSheetID, lotDiscardURL(lot, ""), lotDiscardURL(lot, "/sheet")) {
+		{ web.T(ctx, msgDiscard) }
+		<span class="sr-only">{ lot.Name } { web.T(ctx, web.InLocations[lot.Location]) }</span>
+	}
+}
+
+// discardFormPage is the form discarding from `f`'s Lot as a page of its own, for a
+// browser without htmx.
+templ discardFormPage(now time.Time, f discardForm) {
+	@web.Layout(web.T(ctx, msgDiscardTitle), web.KitchenTab) {
+		@web.PageHeader("台所", web.T(ctx, msgDiscard), now)
+		<div id={ web.SheetBodyID(kitchen.DiscardSheetID) }>
+			@discardFormBody(f)
+		</div>
+	}
+}
+
+// discardFormSheetBody is the body of the discard sheet holding the form of `f`'s Lot.
+templ discardFormSheetBody(f discardForm) {
+	@web.SheetHead(kitchen.DiscardSheetID, web.Tf(ctx, msgDiscardLot, f.Lot.Name))
+	@discardFormBody(f)
+}
+
+// discardFormBody discards how many of `f`'s Lot the User says, with their note, swapping
+// the sheet's body when htmx posts it.
+templ discardFormBody(f discardForm) {
+	<form
+		novalidate
+		id="discard-form"
+		method="post"
+		action="/kitchen/portions/discard"
+		hx-post="/kitchen/portions/discard"
+		hx-target={ "#" + web.SheetBodyID(kitchen.DiscardSheetID) }
+		hx-swap="innerHTML"
+	>
+		<input type="hidden" name="portion" value={ strconv.FormatInt(f.Lot.Key().PortionID, 10) }/>
+		<input type="hidden" name="location" value={ string(f.Lot.Location) }/>
+		<div class="stack">
+			@web.Hint() {
+				{ web.Tf(ctx, msgDiscardHint, f.Lot.Count()) }
+			}
+			@web.Field(web.T(ctx, msgDiscardHowMany), "", f.Errs["quantity"]) {
+				<input
+					type="number"
+					inputmode="numeric"
+					min="1"
+					step="1"
+					name="quantity"
+					value={ f.HowMany }
+					required
+					autocomplete="off"
+					autofocus
+					{ web.InvalidAttrs(f.Errs["quantity"])... }
+				/>
+			}
+			@web.Field(web.T(ctx, msgNote), web.T(ctx, msgOptional), "") {
+				<input name="note" value={ f.Note } autocomplete="off"/>
+			}
+			@web.Actions() {
+				@web.DestructiveButton(templ.Attributes{"type": "submit"}) {
+					{ web.T(ctx, msgDiscard) }
+				}
+			}
+		</div>
+	</form>
+}
+
+// discardPage is the discard `d` as a page of its own, for a browser without htmx: why
+// removing it was refused, `refusal`, if it was.
+templ discardPage(now time.Time, d Discard, refusal error) {
+	@web.Layout(web.T(ctx, msgDiscardTitle), web.KitchenTab) {
+		@web.PageHeaderBeside("台所", web.T(ctx, msgDiscard), d.Name, now) {
+			@web.TextLink(templ.Attributes{"href": "/kitchen"}) {
+				{ web.T(ctx, msgBackToKitchen) }
+			}
+		}
+		<div id={ web.SheetBodyID(kitchen.DiscardSheetID) }>
+			@discardBody(now, d, refusal)
+		</div>
+	}
+}
+
+// discardSheetBody is the body of the discard sheet showing `d`.
+templ discardSheetBody(now time.Time, d Discard, refusal error) {
+	@web.SheetHead(kitchen.DiscardSheetID, web.Tf(ctx, msgDiscardOf, d.Name))
+	@discardBody(now, d, refusal)
+}
+
+// discardBody is the discard `d` at `now`: how many it took and when, the User's note,
+// and Remove, which gives them back, while it can be removed; or why not.
+templ discardBody(now time.Time, d Discard, refusal error) {
+	<div class="stack">
+		if msg, ok := discardRefusalOf(cmp.Or(refusal, d.RefusalToRemove(now))); ok {
+			@web.Alert() {
+				<p>{ web.T(ctx, msg) }</p>
+			}
+		}
+		<div>
+			<p class="item-held">{ web.Tf(ctx, msgDiscarded, d.Name, d.Many()) }</p>
+			<p class="item-facts">
+				{ web.DateTime(ctx, now, d.Movement.At.In(now.Location())) }
+				if d.Movement.Note != "" {
+					<em>{ d.Movement.Note }</em>
+				}
+			</p>
+		</div>
+		if d.RefusalToRemove(now) == nil {
+			<form
+				novalidate
+				id="remove-discard"
+				method="post"
+				action={ discardURL(d.Deviation.ID, "/remove") }
+				hx-post={ string(discardURL(d.Deviation.ID, "/remove")) }
+				hx-target={ "#" + web.SheetBodyID(kitchen.DiscardSheetID) }
+				hx-swap="innerHTML"
+			>
+				@web.Actions() {
+					@web.DestructiveButton(templ.Attributes{"type": "submit"}) {
+						{ web.T(ctx, msgRemoveDeviation) }
+					}
+				}
+			</form>
+		}
+	</div>
+}
+
+// discardRefusalOf says why `err` refuses removing a discard, `ok` false when it doesn't.
+func discardRefusalOf(err error) (msg web.Message, ok bool) {
+	switch {
+	case errors.Is(err, ErrDiscardTooOld):
+		return msgDiscardTooOld, true
+	case errors.Is(err, ErrChangedSince):
+		return msgDiscardRemovedAlready, true
+	}
+	return web.Message{}, false
+}

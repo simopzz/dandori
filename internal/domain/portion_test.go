@@ -340,3 +340,24 @@ func TestTheLedgerSaysWhichPortionsWereEaten(t *testing.T) {
 		t.Errorf("eaten at dinner: %v, want none", got)
 	}
 }
+
+// An emptied Lot's Movements are its last stretch, from when it last went from holding
+// none to holding some, so what emptied it can still be read, and undone.
+func TestAnEmptiedLotsMovementsAreItsLastStretch(t *testing.T) {
+	at := func(hour int) time.Time { return time.Date(2026, 11, 2, hour, 0, 0, 0, time.UTC) }
+	fridge := domain.StockKey{Location: domain.Fridge}
+	portions := []domain.Portion{{ID: 1, Name: "Bowl"}, {ID: 2, Name: "Bowl"}, {ID: 3, Name: "Bowl"}}
+	l := domain.NewLedger([]domain.Movement{
+		{At: at(8), StockKey: fridge, PortionIDs: []int64{1}, Change: whole(1), Cause: domain.Added},
+		{At: at(9), StockKey: fridge, PortionIDs: []int64{1}, Change: whole(-1), Cause: domain.Counted, Believed: whole(1), Stated: whole(0)},
+		{At: at(10), StockKey: fridge, PortionIDs: []int64{2, 3}, Change: whole(2), Cause: domain.Added},
+		{At: at(11), StockKey: fridge, PortionIDs: []int64{2, 3}, Change: whole(-2), Cause: domain.PortionDiscarded, DeviationID: 5},
+	})
+	var hours []int
+	for _, m := range l.LotMovements(portions, domain.LotKey{PortionID: 1, Location: domain.Fridge}) {
+		hours = append(hours, m.At.Hour())
+	}
+	if want := []int{10, 11}; !reflect.DeepEqual(hours, want) {
+		t.Errorf("the emptied Lot's Movements are at %v, want %v", hours, want)
+	}
+}

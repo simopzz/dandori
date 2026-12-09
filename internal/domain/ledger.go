@@ -86,6 +86,8 @@ const (
 	NotEaten Cause = "not_eaten"
 	// Undone is the Cause of the inverse of a Deviation's Movement, once it is removed.
 	Undone Cause = "undone"
+	// PortionDiscarded is the Cause of Portions a discard takes from the kitchen.
+	PortionDiscarded Cause = "discarded"
 )
 
 // assumed says whether Dandori takes a Movement of cause `c` to have happened as planned,
@@ -464,7 +466,8 @@ func (l KitchenLedger) MovePortions(now time.Time, lot, target PortionLot, moved
 
 // LotMovements is the Movements of the Portion Lot `key` names, in the order they
 // happened, with what it held before and after each, from when the oldest Portion it
-// holds now arrived there.
+// holds now arrived there; for one holding none, from when it last went from none
+// to some.
 func (l KitchenLedger) LotMovements(portions []Portion, key LotKey) []MovementAndHeld {
 	alike := map[int64]bool{}
 	if i := slices.IndexFunc(portions, func(p Portion) bool { return p.ID == key.PortionID }); i >= 0 {
@@ -503,6 +506,13 @@ func (l KitchenLedger) LotMovements(portions []Portion, key LotKey) []MovementAn
 	for id, at := range arrived {
 		if where[id] == key.Location {
 			start = min(start, at)
+		}
+	}
+	if heldHere() == 0 { // emptied: its last stretch
+		for i, m := range touched {
+			if m.HeldBefore == 0 && m.HeldAfter > 0 {
+				start = i
+			}
 		}
 	}
 	return touched[start:]

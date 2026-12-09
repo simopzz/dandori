@@ -12,6 +12,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/a-h/templ"
+
 	"github.com/simopzz/dandori/internal/clock"
 	"github.com/simopzz/dandori/internal/domain"
 	"github.com/simopzz/dandori/internal/httpx"
@@ -36,7 +38,13 @@ type Handlers struct {
 	Service *Service
 	Clock   clock.Clock
 	Log     *slog.Logger
+	// Discard links to discarding from a Portion Lot, in DiscardSheetID: planning owns
+	// discards and depends on this feature, so app wires it. Nil leaves it out.
+	Discard DiscardLink
 }
+
+// DiscardLink opens the discard sheet on `lot`, which holds one Portion at least.
+type DiscardLink func(lot domain.PortionLot) templ.Component
 
 // Show is the Kitchen page.
 func (h Handlers) Show(w http.ResponseWriter, r *http.Request) {
@@ -249,14 +257,14 @@ func (h Handlers) lotMovements(w http.ResponseWriter, r *http.Request) *LotMovem
 // without htmx.
 func (h Handlers) ShowLotMovements(w http.ResponseWriter, r *http.Request) {
 	if item := h.lotMovements(w, r); item != nil {
-		httpx.Render(w, r, h.Log, http.StatusOK, lotMovementsPage(h.Clock.Now(), *item))
+		httpx.Render(w, r, h.Log, http.StatusOK, lotMovementsPage(h.Clock.Now(), *item, h.Discard))
 	}
 }
 
 // ShowLotMovementsSheet is the Movements sheet's body: a Portion Lot's Movements.
 func (h Handlers) ShowLotMovementsSheet(w http.ResponseWriter, r *http.Request) {
 	if item := h.lotMovements(w, r); item != nil {
-		httpx.Render(w, r, h.Log, http.StatusOK, lotMovementsBody(h.Clock.Now(), *item, true))
+		httpx.Render(w, r, h.Log, http.StatusOK, lotMovementsBody(h.Clock.Now(), *item, true, h.Discard))
 	}
 }
 

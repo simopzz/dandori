@@ -351,9 +351,11 @@ func (s *Service) PortionLot(ctx context.Context, now time.Time, key domain.LotK
 	return lot, err
 }
 
-// LotMovements is a Portion Lot with its Movements, newest first.
+// LotMovements is a Portion Lot with its Movements, newest first, and the Key it was
+// asked by, which names it even once it holds none.
 type LotMovements struct {
 	Lot       domain.PortionLot
+	Key       domain.LotKey
 	Movements []domain.MovementAndHeld
 }
 
@@ -372,7 +374,7 @@ func (s *Service) LotMovements(ctx context.Context, now time.Time, key domain.Lo
 		}
 		touched := l.LotMovements(portions, key)
 		slices.Reverse(touched)
-		item = &LotMovements{Lot: *lot, Movements: touched}
+		item = &LotMovements{Lot: *lot, Key: key, Movements: touched}
 		return nil
 	})
 	return item, err

@@ -537,3 +537,107 @@ func TestParseSwapItems(t *testing.T) {
 		})
 	}
 }
+
+// A discard takes from its Portion Lot those without a Slot first, then the one with the
+// latest Slot, as a Count down does, never more than the Lot holds; its removal gives
+// them back, but where a Count of the Lot since stands. Here four bowls are in the
+// fridge: 2 fills Saturday's lunch, 3 Friday's, and 1 and 4 none.
+func TestADiscardTakesPortionsWithoutASlotFirst(t *testing.T) {
+	now := at(6, "18:00")
+	portions := []domain.Portion{{ID: 1, Name: "Bowl"}, {ID: 2, Name: "Bowl"}, {ID: 3, Name: "Bowl"}, {ID: 4, Name: "Bowl"}}
+	fridge := domain.StockKey{Location: domain.Fridge}
+	added := domain.Movement{At: at(6, "10:00"), StockKey: fridge, PortionIDs: []int64{1, 2, 3, 4}, Change: whole(4), Cause: domain.Added}
+	l := domain.NewLedger([]domain.Movement{added})
+	lot, _ := domain.LotOf(portions, l.PortionLocationsAt(now), domain.LotKey{PortionID: 1, Location: domain.Fridge})
+	slotTimes := map[int64]time.Time{2: at(7, "13:00"), 3: at(6, "13:00")}
+	for _, tt := range []struct {
+		name    string
+		many    float64
+		taken   []int64
+		problem domain.Problem
+	}{
+		{"those without a Slot", 2, []int64{1, 4}, ""},
+		{"then the one with the latest Slot", 3, []int64{1, 4, 2}, ""},
+		{"every one", 4, []int64{1, 4, 2, 3}, ""},
+		{"none", 0, nil, domain.NothingMoved},
+		{"more than the Lot holds", 5, nil, domain.MoreThanHeld},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			got, problem := l.Discard(now, lot, whole(tt.many), slotTimes, 7, "mouldy")
+			if problem != tt.problem {
+				t.Fatalf("Discard() problem = %q, want %q", problem, tt.problem)
+			}
+			if problem != "" {
+				return
+			}
+			want := domain.Movement{At: now, StockKey: fridge, PortionIDs: tt.taken, Change: -whole(tt.many), Cause: domain.PortionDiscarded, DeviationID: 7, Note: "mouldy"}
+			if !reflect.DeepEqual(got, want) {
+				t.Errorf("Discard() = %+v, want %+v", got, want)
+			}
+		})
+	}
+
+	discard, _ := l.Discard(now, lot, whole(2), slotTimes, 7, "")
+	discarded := []domain.Movement{added, discard}
+	if got, want := domain.NewLedger(discarded).PortionLocationsAt(now), map[int64]domain.StorageLocation{2: domain.Fridge, 3: domain.Fridge}; !reflect.DeepEqual(got, want) {
+		t.Errorf("once discarded the kitchen holds %v, want %v", got, want)
+	}
+	removed := slices.Concat(discarded, domain.NewLedger(discarded).Undo(portions, 7))
+	if got := domain.NewLedger(removed).PortionLocationsAt(at(6, "19:00")); len(got) != 4 {
+		t.Errorf("once removed the kitchen holds %v, want all four", got)
+	}
+	counted := domain.Movement{At: at(6, "18:30"), StockKey: fridge, PortionIDs: []int64{2, 3}, Cause: domain.Counted, Believed: whole(2), Stated: whole(2)}
+	countedSince := append(slices.Clone(discarded), counted)
+	undone := domain.NewLedger(countedSince).Undo(portions, 7)
+	if len(undone) != 1 || undone[0].Change != 0 || undone[0].Cause != domain.Undone {
+		t.Errorf("removed after a Count, it writes %+v, want one undone Movement changing nothing", undone)
+	}
+}
+
+// A discard has no Slot: laid over the Plans, it only frees the Slots its Portions
+// filled, and it counts toward no day.
+func TestADiscardLaidOverThePlanFreesItsPortions(t *testing.T) {
+	snack, sunday := slot(6, domain.Snack), slot(8, domain.Lunch)
+	plans := []domain.Plan{
+		{UnslottedPortions: []domain.UnslottedPortion{{PortionID: 7, Slot: snack}, {PortionID: 8, Slot: sunday}}},
+		{PrepSessions: []domain.PrepSession{session(1, sunday, plainRice, 100, planned(11, domain.Fridge, in(sunday)))}},
+	}
+	discards := []domain.Deviation{{Kind: domain.Discarded, DiscardedPortionIDs: []int64{7, 9}}}
+	want := []domain.Plan{
+		{UnslottedPortions: []domain.UnslottedPortion{{PortionID: 8, Slot: sunday}}},
+		plans[1],
+	}
+	if got := domain.WithDeviations(discards, nil, plans...); !reflect.DeepEqual(got, want) {
+		t.Errorf("WithDeviations() = %+v, want %+v", got, want)
+	}
+	if got := domain.SlotNutritionOf(discards); len(got) != 0 {
+		t.Errorf("a discard counts %+v toward its day, want nothing", got)
+	}
+	if domain.DeviationAt(discards, domain.Slot{}) != nil {
+		t.Error("a discard is found on a Slot")
+	}
+}
+
+// The Plan relies on a discard that takes a Portion a Slot still to come needs, not on
+// one of spare Portions, and never on removing one: that gives the Plan back what it had.
+func TestThePlanReliesOnADiscard(t *testing.T) {
+	dinner, past := slot(6, domain.Dinner), slot(5, domain.Dinner)
+	plan := domain.Plan{UnslottedPortions: []domain.UnslottedPortion{{PortionID: 7, Slot: dinner}, {PortionID: 8, Slot: past}}}
+	tests := []struct {
+		name   string
+		change domain.DeviationChange
+		want   bool
+	}{
+		{"it takes a Portion a Slot still to come needs", domain.DeviationChange{PortionIDs: []int64{9, 7}}, true},
+		{"it takes only spare Portions", domain.DeviationChange{PortionIDs: []int64{9}}, false},
+		{"it takes a Portion only a past Slot needed", domain.DeviationChange{PortionIDs: []int64{8}}, false},
+		{"removed, it gives back a Portion a Slot needs", domain.DeviationChange{Removed: true, PortionIDs: []int64{7}}, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := plan.ReliesOn(tt.change, nil, domain.DefaultSlotTimes, at(6, "07:00")); got != tt.want {
+				t.Errorf("ReliesOn(%+v) = %v, want %v", tt.change, got, tt.want)
+			}
+		})
+	}
+}
