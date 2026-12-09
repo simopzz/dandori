@@ -22,7 +22,8 @@ jobs:
         run: mise run testdb
       # A save never overwrites a key, so each v2 run saves under its own commit, and
       # a run restores the latest for its go.sum, else the latest of any. Only v2 saves
-      # ("Save the caches"), so PRs restore v2's, and the repo stays under its 10 GB cap.
+      # ("Save the caches"), so PRs restore v2's, and their own caches never evict v2's
+      # from the repo's 10 GB.
       - id: cache
         uses: actions/cache/restore@v6
         with:
@@ -32,8 +33,6 @@ jobs:
             ~/go/pkg/mod
             ~/.cache/ms-playwright
             ~/.cache/ms-playwright-go
-          # headless: caches from before hold full Chromium too, which restoring
-          # them would download for nothing.
           key: go-headless-${{ runner.os }}-${{ hashFiles('go.sum') }}-${{ github.sha }}
           restore-keys: |
             go-headless-${{ runner.os }}-${{ hashFiles('go.sum') }}-
