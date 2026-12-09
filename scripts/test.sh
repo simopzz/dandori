@@ -2,7 +2,7 @@
 # Runs the full test suite: mise run check's last step.
 # With DANDORI_TEST_LOG set, as CI sets it, the run is verbose into that file, so a
 # later step can tell the browser tests passed rather than skipped without running
-# them again. The console still shows one line a package, and the whole log if a
+# them again. The console still shows one line per package, and the whole log if a
 # test fails.
 set -euo pipefail
 
