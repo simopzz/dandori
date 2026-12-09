@@ -2,6 +2,7 @@ package app_test
 
 import (
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 
@@ -235,4 +236,37 @@ func TestNotPreparedThatTakesNothingAwayMarksNoPlan(t *testing.T) {
 	s.Open("/")
 	s.DoesNotSee("awaits a Plan Proposal")
 	s.DoesNotSee("What carries over changed")
+}
+
+// weekendEatingEveryBowl is weekendDraftPlan with the Rice bowl's third Portion eaten at
+// Sunday's dinner, in place of its yogurt, rather than frozen: none is left after
+// the weekend.
+func weekendEatingEveryBowl(t *testing.T, req agent.Request) map[string]any {
+	t.Helper()
+	d := weekendDraftPlan(t, req)
+	sessions := d["prep_sessions"].([]map[string]any)
+	sessions[0]["portions"].([]map[string]any)[2] = map[string]any{"location": "fridge", "eat_on": "2026-11-08", "eat_kind": "dinner"}
+	d["prep_sessions"] = slices.DeleteFunc(sessions, func(s map[string]any) bool { return s["on"] == "2026-11-08" && s["kind"] == "dinner" })
+	return d
+}
+
+// The weekend eats every Rice bowl, the last at Sunday's dinner: logged not prepared on
+// Saturday, the bowls Sunday counted on are taken away, which awaits a Plan Proposal, but
+// none would have carried over, so the Plan after the weekend isn't marked.
+func TestNotPreparedThatTakesAwayNothingCarriedOverLeavesTheUpcomingPlan(t *testing.T) {
+	s := plannerWithKitchen(t, "ada@example.com")
+	s.Counts("yogurt", "", "5000", "")
+	approvesPlanProposal(t, s, weekendEatingEveryBowl, func() { s.OpensCycle(weekend); s.PlansCycle() })
+	s.At("Sat 19:00")
+	approvesPlanProposal(t, s, afterWeekendDraftPlan, func() { s.OpensCycle(afterWeekend); s.PlansCycle() })
+
+	s.Open(strings.TrimSuffix(fridaysBowlSheet, "/sheet"))
+	s.SubmitsWith("log-not-prepared", map[string]string{fridaysBowlKind: "skipped"})
+	s.SeesNotice("Rice bowl on Fri, Nov 6 not prepared.")
+	s.Open("/")
+	s.Sees("1 reported change awaits a Plan Proposal")
+	s.DoesNotSee("What carries over changed")
+	s.Open(cyclePath("2026-11-08"))
+	s.Sees("Nothing planned Lunch")
+	s.Sees("Nothing planned Dinner")
 }
