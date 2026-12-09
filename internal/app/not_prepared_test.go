@@ -177,3 +177,24 @@ func TestASetOutNotPreparedFromThePlanPage(t *testing.T) {
 	s.Open(cyclePath("2026-11-06"))
 	s.Sees("yogurt Breakfast Not prepared")
 }
+
+// The Rice bowl left in the fridge was discarded, then the bowls logged not prepared:
+// removing the discard brings back no bowl, which was never prepared.
+func TestADiscardRemovedBringsBackNoPortionNotPrepared(t *testing.T) {
+	s := plannerWithKitchen(t, "ada@example.com")
+	approvesWeekend(t, s)
+	s.At("Fri 21:30")
+	query := s.LinkQuery("Discard Rice bowl in the fridge")
+	s.Discards("Discard Rice bowl in the fridge", "1", "")
+	s.SeesNotice("Discarded Rice bowl × 1.")
+	s.Open(strings.TrimSuffix(fridaysBowlSheet, "/sheet"))
+	s.SubmitsWith("log-not-prepared", map[string]string{fridaysBowlKind: "skipped"})
+	s.SeesNotice("Rice bowl on Fri, Nov 6 not prepared.")
+
+	s.Open("/kitchen/portions/movements?" + query)
+	s.Follows("The discard")
+	s.Submits("remove-discard")
+	s.SeesNotice("Discard of Rice bowl removed.")
+	s.Open("/kitchen")
+	s.DoesNotSee("Rice bowl")
+}

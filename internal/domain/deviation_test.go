@@ -724,6 +724,45 @@ func TestAPrepSessionNotPrepared(t *testing.T) {
 	}
 }
 
+// A discard of a Portion a Prep Session prepared, removed before or after it is logged
+// not prepared, brings back no Portion: dated before the discard, not prepared takes the
+// bowl away first, so the discard takes nothing, and its removal puts nothing back.
+// Removing not prepared then brings the bowl back for the discard to take, and its
+// removal to put back.
+func TestADiscardRemovedBringsBackNoPortionNotPrepared(t *testing.T) {
+	lunch := slot(6, domain.Lunch)
+	cooked, discarded, later := at(6, "13:00"), at(6, "18:00"), at(8, "09:00")
+	fridge := domain.StockKey{Location: domain.Fridge}
+	portions := []domain.Portion{{ID: 1, Name: "Rice"}}
+	prepared := domain.Movement{At: cooked, StockKey: fridge, PortionIDs: []int64{1}, Change: whole(1), Cause: domain.Prepared, PrepSessionID: 9, Slot: lunch}
+	discard := domain.Movement{At: discarded, StockKey: fridge, PortionIDs: []int64{1}, Change: -whole(1), Cause: domain.PortionDiscarded, DeviationID: 8}
+	for _, tt := range []struct {
+		name         string
+		removedFirst bool
+	}{
+		{"the discard removed after", false},
+		{"the discard removed before", true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			l := domain.NewLedger([]domain.Movement{prepared, discard})
+			if tt.removedFirst {
+				l = l.WithPast(l.Undo(portions, 8))
+			}
+			l = l.WithPast(l.NotPreparedMovements(portions, 9, 7))
+			if !tt.removedFirst {
+				l = l.WithPast(l.Undo(portions, 8))
+			}
+			if got := l.PortionLocationsAt(later); len(got) != 0 {
+				t.Fatalf("not prepared, the kitchen holds %v, want nothing", got)
+			}
+			l = l.WithPast(l.Undo(portions, 7))
+			if got := l.PortionLocationsAt(later); len(got) != 1 {
+				t.Errorf("not prepared removed, the kitchen holds %v, want the bowl", got)
+			}
+		})
+	}
+}
+
 // Laid over the Plans, a Prep Session logged not prepared goes, though prepared: the
 // Slots its Portions filled hold nothing, and the next Cycle's Plan, which put one of
 // them, by the id it was prepared as, in Sunday's lunch, leaves it empty too. It is on no
