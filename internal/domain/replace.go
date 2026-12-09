@@ -13,9 +13,9 @@ import (
 // `unslottedLots`, less those kept in a Slot, then the Portions the Prep Sessions kept
 // before `first` leave without a Slot, not prepared yet, a Portion Lot for each such Prep
 // Session's Storage Location, by PlannedID, unless `unslottedLots` lists them already.
-// One prepared (PreparedAs) is there only while held, by PlannedID too, so that `p` eats
-// it at its new Slot, but by its own id once a Deviation Freed it: the Slot it was Freed
-// from keeps it, should the Deviation be removed. `p` is left as it was.
+// One prepared, with a PortionID, is there only while held, by PlannedID too, so that `p`
+// eats it at its new Slot, but by its own id once a Deviation Freed it: the Slot it was
+// Freed from keeps it, should the Deviation be removed. `p` is left as it was.
 func (p Plan) KeptAndFreed(first, last Slot, unslottedLots []PortionLot) (kept Plan, freeLots []PortionLot) {
 	in := func(s Slot) bool { return !s.Before(first) && !last.Before(s) }
 	for _, ps := range p.PrepSessions {
@@ -38,8 +38,8 @@ func (p Plan) KeptAndFreed(first, last Slot, unslottedLots []PortionLot) (kept P
 	plannedIDByPortionID := map[int64]int64{}
 	for _, ps := range kept.PrepSessions {
 		for _, pp := range ps.Portions {
-			if pp.PreparedAs != 0 && pp.Slot == nil && !pp.Freed {
-				plannedIDByPortionID[pp.PreparedAs] = PlannedID(pp.ID)
+			if pp.PortionID != 0 && pp.Slot == nil && !pp.Freed {
+				plannedIDByPortionID[pp.PortionID] = PlannedID(pp.ID)
 			}
 		}
 	}
@@ -59,7 +59,7 @@ func (p Plan) KeptAndFreed(first, last Slot, unslottedLots []PortionLot) (kept P
 			continue
 		}
 		ps.Portions = slices.DeleteFunc(slices.Clone(ps.Portions), func(pp PlannedPortion) bool {
-			return pp.Slot != nil || pp.PreparedAs != 0 || slices.ContainsFunc(unslottedLots, func(l PortionLot) bool { return slices.Contains(l.IDs, PlannedID(pp.ID)) })
+			return pp.Slot != nil || pp.PortionID != 0 || slices.ContainsFunc(unslottedLots, func(l PortionLot) bool { return slices.Contains(l.IDs, PlannedID(pp.ID)) })
 		})
 		freeLots = append(freeLots, ps.UnslottedLots()...)
 	}

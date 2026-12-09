@@ -73,9 +73,10 @@ type PlannedPortion struct {
 	Location StorageLocation
 	Slot     *Slot
 	Freed    bool
-	// PreparedAs is the id of the Portion it was prepared as, once WithDeviations has
-	// read the Plan, 0 until it is prepared.
-	PreparedAs int64
+	// PortionID is the id of the Portion the Kitchen Ledger holds it as once prepared,
+	// set by WithDeviations; 0 before it is prepared, or before WithDeviations reads
+	// the Plan.
+	PortionID int64
 }
 
 // PlannedID is how the Portions without a Slot name the Planned Portion `id`, prepared

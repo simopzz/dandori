@@ -286,7 +286,7 @@ func TestADeviationAfterTheFactLeavesThePrepSession(t *testing.T) {
 	lunch, dinner := slot(6, domain.Lunch), slot(6, domain.Dinner)
 	plan := domain.Plan{PrepSessions: []domain.PrepSession{session(1, lunch, plainRice, 100, planned(11, domain.Fridge, in(lunch)), planned(12, domain.Fridge, in(dinner)))}}
 	want := []domain.Plan{{PrepSessions: []domain.PrepSession{session(1, lunch, plainRice, 100,
-		domain.PlannedPortion{ID: 11, Location: domain.Fridge, Freed: true, PreparedAs: 1}, domain.PlannedPortion{ID: 12, Location: domain.Fridge, Slot: in(dinner), PreparedAs: 2})}}}
+		domain.PlannedPortion{ID: 11, Location: domain.Fridge, Freed: true, PortionID: 1}, domain.PlannedPortion{ID: 12, Location: domain.Fridge, Slot: in(dinner), PortionID: 2})}}}
 	if got := domain.WithDeviations(skips(lunch), map[int64]int64{11: 1, 12: 2}, plan); !reflect.DeepEqual(got, want) {
 		t.Errorf("prepared, WithDeviations() = %+v, want %+v", got, want)
 	}

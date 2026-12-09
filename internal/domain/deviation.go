@@ -85,9 +85,9 @@ func DeviationAt(deviations []Deviation, s Slot) *Deviation {
 // all: a Slot with a Deviation is empty and the Prep Sessions at it are gone, so every
 // Slot their other Portions filled, in whichever of `plans`, holds nothing. One already
 // prepared, as `portionIDByPlannedID` gives its Portions, stays: the Deviation was logged
-// after it, and its Portions say which they were PreparedAs. A Portion of a Prep Session
-// that stays, which a Slot with a Deviation held, is Freed, and what a freezer split held
-// for one gone is Unneeded. `plans` are left as they were.
+// after it, and each of its Planned Portions has the PortionID it was prepared as. A
+// Portion of a Prep Session that stays, which a Slot with a Deviation held, is Freed, and
+// what a freezer split held for one gone is Unneeded. `plans` are left as they were.
 func WithDeviations(deviations []Deviation, portionIDByPlannedID map[int64]int64, plans ...Plan) []Plan {
 	marked := func(s Slot) bool { return DeviationAt(deviations, s) != nil }
 	goes := func(ps PrepSession) bool {
@@ -115,7 +115,7 @@ func WithDeviations(deviations []Deviation, portionIDByPlannedID map[int64]int64
 			}
 			ps.Portions = slices.Clone(ps.Portions)
 			for j, pp := range ps.Portions {
-				ps.Portions[j].PreparedAs = portionIDByPlannedID[pp.ID]
+				ps.Portions[j].PortionID = portionIDByPlannedID[pp.ID]
 				if pp.Slot != nil && marked(*pp.Slot) {
 					ps.Portions[j].Slot, ps.Portions[j].Freed = nil, true
 				}
