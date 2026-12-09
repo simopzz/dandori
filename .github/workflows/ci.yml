@@ -11,9 +11,9 @@ jobs:
   check:
     runs-on: ubuntu-latest
     # Check's test run writes a verbose log here (scripts/test.sh), which "Browser
-    # tests ran" reads.
+    # tests ran" reads. A fixed path: the runner context isn't available at job level.
     env:
-      DANDORI_TEST_LOG: ${{ runner.temp }}/test.log
+      DANDORI_TEST_LOG: /tmp/dandori-test.log
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
