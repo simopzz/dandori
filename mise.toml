@@ -53,7 +53,7 @@ run = [
   'unformatted=$(gofmt -l .); if [ -n "$unformatted" ]; then echo "gofmt needed:"; echo "$unformatted"; exit 1; fi',
   "go vet ./...",
   "golangci-lint run ./...",
-  "go test -count=1 ./...",
+  "scripts/test.sh",
 ]
 
 [tasks.guardrails]

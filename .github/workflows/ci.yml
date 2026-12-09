@@ -10,6 +10,10 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
+    # Check's test run writes a verbose log here (scripts/test.sh), which "Browser
+    # tests ran" reads. A fixed path: the runner context isn't available at job level.
+    env:
+      DANDORI_TEST_LOG: /tmp/dandori-test.log
     steps:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5
@@ -40,13 +44,14 @@ jobs:
         run: git diff --exit-code
       - name: Check
         run: mise run check
-      # go test hides a skip behind "ok": show the browser tests passed in
-      # Chromium, and fail if none did.
+      # go test hides a skip behind "ok": show the browser tests passed in Chromium,
+      # and fail if none did, from Check's log rather than by running them again.
       - name: Browser tests ran
         run: |
-          set -o pipefail
-          go test -count=1 -v -run '^TestBrowser' ./internal/app | tee browser.log
-          grep -q -- '--- PASS: TestBrowser' browser.log
+          grep -- '--- PASS: TestBrowser' "$DANDORI_TEST_LOG" || {
+            echo "no browser test passed: did they skip?" >&2
+            exit 1
+          }
 
   # Whether a push to v2 changes what a deploy ships (scripts/ships.sh). Docs alone
   # deploy nothing. A push whose base isn't in the history, such as a force push,
