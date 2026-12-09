@@ -74,7 +74,9 @@ const (
 	// Prepared is the Cause of the Portions a Prep Session prepares in one
 	// Storage Location.
 	Prepared Cause = "prepared"
-	// PortionEaten is the Cause of the Portion filling a Slot leaving the kitchen.
+	// PortionEaten is the Cause of the Portion filling a Slot leaving the kitchen, as
+	// assumed, or of what a swap reports eaten there instead: a Portion, or Stock Items
+	// eaten as they are.
 	PortionEaten Cause = "eaten"
 	// Thawed is the Cause of the evening's move, freezer to fridge, of frozen food the
 	// next day's Plan needs.
@@ -286,20 +288,25 @@ func (l KitchenLedger) PortionLocationsAt(at time.Time) map[int64]StorageLocatio
 	return held.where
 }
 
-// EatenPortionIDs are the ids of the Portions the Kitchen Ledger records eaten at the
-// Slot `s`, but for those a Deviation standing says weren't.
+// EatenPortionIDs are the ids of the Portions the Kitchen Ledger assumes eaten at the
+// Slot `s`, but for those a Deviation standing says weren't. What a swap ate there isn't
+// among them.
 func (l KitchenLedger) EatenPortionIDs(s Slot) map[int64]bool {
-	eaten := map[int64]bool{}
+	type putBack struct{ deviationID, portionID int64 }
+	eaten, notEaten := map[int64]bool{}, map[putBack]bool{}
 	for _, m := range l.movements {
 		if !m.Slot.Equal(s) {
 			continue
 		}
 		for _, id := range m.PortionIDs {
-			switch m.Cause {
-			case PortionEaten, Undone:
+			switch {
+			case m.Cause == PortionEaten && m.Assumed():
 				eaten[id] = true
-			case NotEaten:
+			case m.Cause == NotEaten:
 				delete(eaten, id)
+				notEaten[putBack{m.DeviationID, id}] = true
+			case m.Cause == Undone && notEaten[putBack{m.DeviationID, id}]:
+				eaten[id] = true
 			}
 		}
 	}

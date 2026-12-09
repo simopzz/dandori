@@ -41,6 +41,7 @@ var owners = map[string]string{
 	"proposal_recipe_draft": "planning",
 	"grocery_line":          "planning",
 	"deviation":             "planning",
+	"deviation_stock_item":  "planning",
 }
 
 // storeCrossing is a store's function, as feature.function, writing or locking a table

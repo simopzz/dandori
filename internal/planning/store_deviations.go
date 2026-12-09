@@ -2,6 +2,7 @@ package planning
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -12,15 +13,19 @@ import (
 )
 
 // LoadDeviations reads the signed-in User's Deviations standing, in the order of their
-// days, each a day in `zone`. It names no User on purpose: run in db.AsUser, row-level
-// security leaves only their rows.
+// days, each a day in `zone`, a swap with what it ate. It names no User on purpose: run
+// in db.AsUser, row-level security leaves only their rows.
 func LoadDeviations(ctx context.Context, q db.Querier, zone *time.Location) ([]domain.Deviation, error) {
 	rows, _ := q.Query(ctx, `
-		SELECT id, slot_on, slot_kind, kind, kcal, protein, carbs, fat, fibre, sugar, logged_ahead, coalesce(awaits_cycle_id, 0)
-		FROM deviation WHERE removed_at IS NULL ORDER BY slot_on, id`)
-	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (e domain.Deviation, err error) {
+		SELECT d.id, d.slot_on, d.slot_kind, d.kind, d.kcal, d.protein, d.carbs, d.fat, d.fibre, d.sugar, d.logged_ahead,
+			coalesce(d.awaits_cycle_id, 0), coalesce(p.id, 0), coalesce(p.name, '')
+		FROM deviation d LEFT JOIN portion p ON p.id = d.swap_portion_id
+		WHERE d.removed_at IS NULL ORDER BY d.slot_on, d.id`)
+	deviations, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (e domain.Deviation, err error) {
 		var kcal, protein, carbs, fat, fibre, sugar pgtype.Int4
-		err = row.Scan(&e.ID, &e.Slot.On, &e.Slot.Kind, &e.Kind, &kcal, &protein, &carbs, &fat, &fibre, &sugar, &e.LoggedAhead, &e.AwaitsCycleID)
+		var swapID int64
+		var swapName string
+		err = row.Scan(&e.ID, &e.Slot.On, &e.Slot.Kind, &e.Kind, &kcal, &protein, &carbs, &fat, &fibre, &sugar, &e.LoggedAhead, &e.AwaitsCycleID, &swapID, &swapName)
 		amount := func(v pgtype.Int4) domain.Amount {
 			if !v.Valid {
 				return domain.Unknown
@@ -32,12 +37,38 @@ func LoadDeviations(ctx context.Context, q db.Querier, zone *time.Location) ([]d
 			Kcal: amount(kcal), Protein: amount(protein), Carbs: amount(carbs),
 			Fat: amount(fat), Fibre: amount(fibre), Sugar: amount(sugar),
 		}
+		if swapID != 0 {
+			e.SwapPortion = &domain.Portion{ID: swapID, Name: swapName, Nutrition: e.Nutrition}
+		}
 		return e, err
 	})
+	if err != nil || !slices.ContainsFunc(deviations, func(d domain.Deviation) bool { return d.Kind == domain.Swapped }) {
+		return deviations, err
+	}
+	rows, _ = q.Query(ctx, `
+		SELECT i.deviation_id, coalesce(i.ingredient_id, 0), i.name, i.unit, i.quantity
+		FROM deviation_stock_item i JOIN deviation d ON d.id = i.deviation_id
+		WHERE d.removed_at IS NULL ORDER BY i.deviation_id, i.position`)
+	type item struct {
+		deviationID int64
+		domain.RecipeIngredient
+	}
+	items, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (it item, err error) {
+		var quantity float64
+		err = row.Scan(&it.deviationID, &it.Ingredient.ID, &it.Ingredient.Name, &it.Ingredient.Unit, &quantity)
+		it.Quantity = domain.QuantityOf(quantity)
+		return it, err
+	})
+	for _, it := range items {
+		i := slices.IndexFunc(deviations, func(d domain.Deviation) bool { return d.ID == it.deviationID })
+		deviations[i].SwapItems = append(deviations[i].SwapItems, it.RecipeIngredient)
+	}
+	return deviations, err
 }
 
-// saveDeviation saves `e`, logged at `now`, on a Slot with none standing; an Unknown
-// value is saved as null. It is its id.
+// saveDeviation saves `e`, logged at `now`, on a Slot with none standing, with the Stock
+// Items a swap ate; an Unknown value is saved as null. It is its id. The Portion a swap
+// ate is saved once picked (saveSwapPortion).
 func saveDeviation(ctx context.Context, q db.Querier, e domain.Deviation, now time.Time) (id int64, err error) {
 	value := func(a domain.Amount) pgtype.Int4 { return pgtype.Int4{Int32: int32(a.Value), Valid: a.Known} }
 	n := e.Nutrition
@@ -47,7 +78,26 @@ func saveDeviation(ctx context.Context, q db.Querier, e domain.Deviation, now ti
 		RETURNING id`,
 		e.Slot.On.Format(time.DateOnly), e.Slot.Kind, e.Kind,
 		value(n.Kcal), value(n.Protein), value(n.Carbs), value(n.Fat), value(n.Fibre), value(n.Sugar), now, e.AwaitsCycleID, e.LoggedAhead).Scan(&id)
-	return id, err
+	if err != nil {
+		return id, err
+	}
+	for i, ri := range e.SwapItems {
+		_, err := q.Exec(ctx, `
+			INSERT INTO deviation_stock_item (deviation_id, position, ingredient_id, name, unit, quantity)
+			VALUES ($1, $2, nullif($3::bigint, 0), $4, $5, $6)`,
+			id, i, ri.Ingredient.ID, ri.Ingredient.Name, ri.Ingredient.Unit, ri.Quantity.Number())
+		if err != nil {
+			return id, err
+		}
+	}
+	return id, nil
+}
+
+// saveSwapPortion records that the signed-in User's Deviation `deviationID`, a swap, ate
+// the Portion `portionID`.
+func saveSwapPortion(ctx context.Context, q db.Querier, deviationID, portionID int64) error {
+	_, err := q.Exec(ctx, `UPDATE deviation SET swap_portion_id = $2 WHERE id = $1`, deviationID, portionID)
+	return err
 }
 
 // removeDeviation marks the signed-in User's Deviation standing on the Slot `s`, if any,

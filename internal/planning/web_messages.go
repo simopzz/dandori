@@ -378,7 +378,41 @@ var (
 	msgSlotTooOld       = web.Message{En: "This Slot is more than seven days old: what happened at it can no longer be changed.", It: "Questo Pasto è di più di sette giorni fa: ciò che è successo non si può più modificare."}
 	msgLoggedAhead      = web.Message{En: "You reported this before the Slot, so the Plan never happened there: you can change it, not remove it.", It: "L'hai segnalato prima del Pasto, quindi lì il Piano non è avvenuto: puoi modificarlo, non toglierlo."}
 	msgOutsideOpenCycle = web.Message{En: "This Slot is outside your open Cycles: open a Cycle that holds it first.", It: "Questo Pasto è fuori dai tuoi Cicli aperti: prima apri un Ciclo che lo comprenda."}
+	msgSwapAhead        = web.Message{En: "What you ate instead can be reported once the Slot has passed.", It: "Ciò che hai mangiato al suo posto si può segnalare quando il Pasto è passato."}
 )
+
+// Logging a swap.
+var (
+	msgSwappedFor       = web.Message{En: "Swapped for %s", It: "Sostituito con %s"}
+	msgSlotSwapped      = web.Message{En: "%s on %s swapped.", It: "Pasto sostituito: %s di %s."}
+	msgAteSomethingElse = web.Message{En: "Ate something else", It: "Ho mangiato altro"}
+	msgSwapHint         = web.Message{
+		En: "Either a Portion the kitchen held, or Ingredients eaten as they are: it leaves the kitchen and counts toward the day.",
+		It: "Una Porzione che la cucina aveva, oppure Ingredienti mangiati così come sono: esce dalla cucina e conta per la giornata.",
+	}
+	msgSwapPortion     = web.Message{En: "A Portion", It: "Una Porzione"}
+	msgPickPortion     = web.Message{En: "Pick one", It: "Scegline una"}
+	msgLotIn           = web.Message{En: "%s × %d %s", It: "%s × %d %s"}
+	msgNoLotsThen      = web.Message{En: "The kitchen held no Portion at this Slot.", It: "La cucina non aveva Porzioni a questo Pasto."}
+	msgSwapForPortion  = web.Message{En: "Swapped for this Portion", It: "Sostituito con questa Porzione"}
+	msgSwapIngredients = web.Message{En: "Or Ingredients eaten as they are", It: "Oppure Ingredienti mangiati così come sono"}
+	msgSwapIngredient  = web.Message{En: "Ingredient", It: "Ingrediente"}
+	msgSwapQuantity    = web.Message{En: "Quantity", It: "Quantità"}
+	msgPickIngredient  = web.Message{En: "Pick one", It: "Scegline uno"}
+	msgIngredientIn    = web.Message{En: "%s (%s)", It: "%s (%s)"}
+	msgAddLine         = web.Message{En: "Add a line", It: "Aggiungi una riga"}
+	msgSwapForStock    = web.Message{En: "Swapped for these", It: "Sostituito con questi"}
+)
+
+// swapProblems say why a swap's field is refused.
+var swapProblems = map[domain.Problem]web.Message{
+	domain.SwapsBoth:    {En: "A swap is a Portion or Ingredients, not both.", It: "Una sostituzione è una Porzione o degli Ingredienti, non entrambi."},
+	domain.NotHeldThen:  {En: "The kitchen no longer held this Portion at this Slot.", It: "A questo Pasto la cucina non aveva più questa Porzione."},
+	domain.ListedTwice:  {En: "Already listed.", It: "Già indicato."},
+	domain.NotAboveZero: {En: "Must be above 0.", It: "Deve essere sopra 0."},
+	domain.NotWhole:     {En: "Type a whole number.", It: "Scrivi un numero intero."},
+	domain.TooLarge:     {En: "Too large.", It: "Troppo grande."},
+}
 
 // endedPlanningMessages say what of planning a Deviation ended, after what was saved.
 var endedPlanningMessages = map[EndedPlanning]web.Message{
@@ -390,4 +424,5 @@ var endedPlanningMessages = map[EndedPlanning]web.Message{
 var deviationNames = map[domain.DeviationKind]web.Message{
 	domain.MealOut: {En: "Meal Out", It: "Pasto Fuori"},
 	domain.Skipped: {En: "Skipped", It: "Saltato"},
+	domain.Swapped: {En: "Swapped", It: "Sostituito"},
 }

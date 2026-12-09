@@ -56,6 +56,9 @@ func TestThePlanWithDeviationsLaidOverIt(t *testing.T) {
 		{"on a Slot a Portion the kitchen holds fills, only that Slot is empty", skips(snack),
 			[]domain.Plan{{PrepSessions: plans()[0].PrepSessions}, plans()[1]}},
 		{"on a Slot no Plan fills, nothing changes", skips(slot(7, domain.Lunch)), plans()},
+		{"a swap for a Portion a Slot holds empties that Slot",
+			[]domain.Deviation{{Slot: slot(5, domain.Dinner), Kind: domain.Swapped, SwapPortion: &domain.Portion{ID: 7}}},
+			[]domain.Plan{{PrepSessions: plans()[0].PrepSessions}, plans()[1]}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -346,6 +349,166 @@ func TestAReplanIsOfferedAPreparedPortionOnce(t *testing.T) {
 			}
 			if !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("the replan is offered %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+// A swap for a Portion eats one of the Portion Lot picked, as a Count down takes it: one
+// without a Slot first, then the one with the latest Slot. Logged in place of a Meal Out
+// that put the bowl back, the kitchen it finds holds the bowl again only through that
+// Meal Out. Removing it holds the Portion again, and leaves the bowl eaten as it was.
+// Here bowl 1 is eaten at Friday's dinner, and chili 2 and 3 are in the fridge, 3 for
+// Sunday's lunch.
+func TestASwapForAPortionEatsASpareOneFirst(t *testing.T) {
+	dinner, when := slot(6, domain.Dinner), at(6, "20:00")
+	portions := []domain.Portion{{ID: 1, Name: "Bowl"}, {ID: 2, Name: "Chili"}, {ID: 3, Name: "chili"}, {ID: 4, Name: "Chili"}}
+	fridge := domain.StockKey{Location: domain.Fridge}
+	past := []domain.Movement{
+		{At: at(6, "10:00"), StockKey: fridge, PortionIDs: []int64{1, 2, 3}, Change: grams(3), Cause: domain.Added},
+		ate(when, domain.Fridge, 1, dinner),
+	}
+	l := domain.NewLedger(past).SwapLedger(portions, dinner, 0)
+	if got, want := l.PortionLocationsAt(when), map[int64]domain.StorageLocation{1: domain.Fridge, 2: domain.Fridge, 3: domain.Fridge}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("the swap finds %v, want %v", got, want)
+	}
+	chili, _ := domain.LotOf(portions, l.PortionLocationsAt(when), domain.LotKey{PortionID: 2, Location: domain.Fridge})
+	for _, tt := range []struct {
+		name      string
+		slotTimes map[int64]time.Time
+		want      int64
+	}{
+		{"one without a Slot", map[int64]time.Time{3: at(8, "13:00")}, 2},
+		{"each with a Slot", map[int64]time.Time{2: at(7, "13:00"), 3: at(8, "13:00")}, 3},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			got := l.EatSwapped(when, dinner, chili, tt.slotTimes, 7)
+			want := domain.Movement{At: when, StockKey: fridge, PortionIDs: []int64{tt.want}, Change: -grams(1), Cause: domain.PortionEaten, DeviationID: 7, Slot: dinner}
+			if !reflect.DeepEqual(got, want) {
+				t.Errorf("EatSwapped() = %+v, want %+v", got, want)
+			}
+		})
+	}
+
+	swapped := slices.Concat(past, domain.NewLedger(past).PutBackEaten(portions, dinner, 7), []domain.Movement{l.EatSwapped(when, dinner, chili, nil, 7)})
+	if got, want := domain.NewLedger(swapped).PortionLocationsAt(at(7, "09:00")), map[int64]domain.StorageLocation{1: domain.Fridge, 3: domain.Fridge}; !reflect.DeepEqual(got, want) {
+		t.Errorf("once swapped the kitchen holds %v, want %v", got, want)
+	}
+	if eaten := domain.NewLedger(swapped).EatenPortionIDs(dinner); len(eaten) != 0 {
+		t.Errorf("once swapped %v are eaten at the dinner as planned, want none", eaten)
+	}
+	again := domain.NewLedger(swapped).SwapLedger(portions, dinner, 7)
+	if got, want := again.PortionLocationsAt(when), map[int64]domain.StorageLocation{1: domain.Fridge, 2: domain.Fridge, 3: domain.Fridge}; !reflect.DeepEqual(got, want) {
+		t.Errorf("a swap in its place finds %v, want %v", got, want)
+	}
+	removed := slices.Concat(swapped, domain.NewLedger(swapped).Undo(portions, 7))
+	if got, want := domain.NewLedger(removed).PortionLocationsAt(at(7, "09:00")), map[int64]domain.StorageLocation{2: domain.Fridge, 3: domain.Fridge}; !reflect.DeepEqual(got, want) {
+		t.Errorf("once removed the kitchen holds %v, want %v", got, want)
+	}
+	if eaten := domain.NewLedger(removed).EatenPortionIDs(dinner); !reflect.DeepEqual(eaten, map[int64]bool{1: true}) {
+		t.Errorf("once removed %v are eaten at the dinner, want the bowl", eaten)
+	}
+}
+
+// A swap for Stock Items takes each as a Prep Session uses it up, outside the freezer
+// first, and never leaves a Stock Item below nothing, then or since, until a Count. A
+// Staple is taken from nowhere. Removing it gives back what it took.
+func TestASwapForStockItemsNeverTakesBelowNothing(t *testing.T) {
+	dinner, when := slot(6, domain.Dinner), at(6, "20:00")
+	bread := domain.Ingredient{ID: 1, Name: "bread", Unit: domain.Grams, UsualLocation: domain.Pantry}
+	cheese := domain.Ingredient{ID: 2, Name: "cheese", Unit: domain.Grams, UsualLocation: domain.Fridge}
+	key := func(i domain.Ingredient, l domain.StorageLocation) domain.StockKey {
+		return domain.StockKey{IngredientID: i.ID, Location: l}
+	}
+	stock := func(when time.Time, k domain.StockKey, change float64, cause domain.Cause) domain.Movement {
+		return domain.Movement{At: when, StockKey: k, Change: grams(change), Cause: cause}
+	}
+	eats := func(k domain.StockKey, took float64) domain.Movement {
+		return domain.Movement{At: when, StockKey: k, Change: -grams(took), Cause: domain.PortionEaten, DeviationID: 7, Slot: dinner}
+	}
+	items := []domain.RecipeIngredient{{Ingredient: bread, Quantity: grams(100)}, {Ingredient: cheese, Quantity: grams(80)}, {Ingredient: salt, Quantity: grams(2)}}
+	for _, tt := range []struct {
+		name  string
+		since []domain.Movement
+		want  []domain.Movement
+	}{
+		{"enough held", nil, []domain.Movement{eats(key(bread, domain.Pantry), 100), eats(key(cheese, domain.Fridge), 50), eats(key(cheese, domain.Freezer), 30)}},
+		{"used up since", []domain.Movement{stock(at(7, "12:00"), key(bread, domain.Pantry), -150, domain.UsedUp)},
+			[]domain.Movement{eats(key(bread, domain.Pantry), 50), eats(key(cheese, domain.Fridge), 50), eats(key(cheese, domain.Freezer), 30)}},
+		{"used up after a Count since", []domain.Movement{{At: at(7, "09:00"), StockKey: key(bread, domain.Pantry), Change: grams(100), Cause: domain.Counted, Believed: grams(100), Stated: grams(200)}, stock(at(7, "12:00"), key(bread, domain.Pantry), -200, domain.UsedUp)},
+			[]domain.Movement{eats(key(bread, domain.Pantry), 100), eats(key(cheese, domain.Fridge), 50), eats(key(cheese, domain.Freezer), 30)}},
+		{"the frozen cheese moved since", []domain.Movement{{At: at(7, "09:00"), StockKey: key(cheese, domain.Freezer), To: domain.Fridge, Change: grams(40), Cause: domain.Moved}},
+			[]domain.Movement{eats(key(bread, domain.Pantry), 100), eats(key(cheese, domain.Fridge), 50)}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			before := []domain.Movement{
+				stock(at(6, "10:00"), key(bread, domain.Pantry), 200, domain.Delivered),
+				stock(at(6, "10:00"), key(cheese, domain.Fridge), 50, domain.Delivered),
+				stock(at(6, "10:00"), key(cheese, domain.Freezer), 40, domain.Delivered),
+			}
+			got := domain.NewLedger(slices.Concat(before, tt.since)).EatStock(when, dinner, items, 7)
+			if !reflect.DeepEqual(got, tt.want) {
+				t.Fatalf("EatStock() = %+v, want %+v", got, tt.want)
+			}
+			swapped := domain.NewLedger(slices.Concat(before, got, tt.since))
+			for k, item := range swapped.StockItemsAt(at(8, "09:00")) {
+				if item.Held < 0 {
+					t.Errorf("%+v holds %v, below nothing", k, item.Held)
+				}
+			}
+			undone := swapped.Undo(nil, 7)
+			for i, m := range undone {
+				if m.Cause != domain.Undone || m.Change != -got[i].Change || m.StockKey != got[i].StockKey || !m.At.Equal(when) {
+					t.Errorf("removing writes %+v for %+v", m, got[i])
+				}
+			}
+		})
+	}
+}
+
+// A swap counts what it ate toward its day, as a Meal Out counts its values: the Stock
+// Items' values for the quantities listed, a Staple's too.
+func TestASwapCountsWhatItAte(t *testing.T) {
+	items := []domain.RecipeIngredient{{Ingredient: yogurt, Quantity: grams(150)}, {Ingredient: plainRice, Quantity: grams(50)}}
+	n := domain.SwapNutrition(items)
+	if n.Kcal != domain.Known(265) || n.Protein != domain.Known(19) {
+		t.Errorf("SwapNutrition() = %+v, want 265 kcal and 19 g protein", n)
+	}
+	d := domain.Deviation{Slot: slot(6, domain.Dinner), Kind: domain.Swapped, Nutrition: n}
+	got := domain.SlotNutritionOf([]domain.Deviation{d})
+	if len(got) != 1 || got[0].Nutrition.Nutrition != n {
+		t.Errorf("SlotNutritionOf() = %+v, want the swap's values", got)
+	}
+}
+
+// The Stock Items a swap ate are each a known Ingredient with a quantity above nothing in
+// its Unit, listed once; blank lines are skipped, and a swap of nothing is refused.
+func TestParseSwapItems(t *testing.T) {
+	known := []domain.Ingredient{plainRice, onion}
+	tests := []struct {
+		name     string
+		lines    []domain.SwapLine
+		want     []domain.RecipeIngredient
+		problems map[string]domain.Problem
+	}{
+		{"two lines and a blank one", []domain.SwapLine{{"1", "80"}, {"", " "}, {"11", "1,5"}},
+			[]domain.RecipeIngredient{{Ingredient: plainRice, Quantity: grams(80)}, {Ingredient: onion, Quantity: grams(1.5)}}, map[string]domain.Problem{}},
+		{"nothing", []domain.SwapLine{{"", ""}}, nil, map[string]domain.Problem{"ing_0": domain.Required}},
+		{"no Ingredient", []domain.SwapLine{{"", "80"}}, nil, map[string]domain.Problem{"ing_0": domain.Required}},
+		{"an unknown one", []domain.SwapLine{{"99", "80"}}, nil, map[string]domain.Problem{"ing_0": domain.Required}},
+		{"no quantity", []domain.SwapLine{{"1", ""}}, []domain.RecipeIngredient{{Ingredient: plainRice}}, map[string]domain.Problem{"qty_0": domain.Required}},
+		{"nothing of it", []domain.SwapLine{{"1", "0"}}, []domain.RecipeIngredient{{Ingredient: plainRice}}, map[string]domain.Problem{"qty_0": domain.NotAboveZero}},
+		{"listed twice", []domain.SwapLine{{"1", "80"}, {"1", "20"}}, []domain.RecipeIngredient{{Ingredient: plainRice, Quantity: grams(80)}, {Ingredient: plainRice, Quantity: grams(20)}},
+			map[string]domain.Problem{"ing_1": domain.ListedTwice}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, problems := domain.ParseSwapItems(known, tt.lines)
+			if !reflect.DeepEqual(problems, tt.problems) {
+				t.Errorf("ParseSwapItems() problems = %v, want %v", problems, tt.problems)
+			}
+			if len(tt.problems) == 0 && !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("ParseSwapItems() = %+v, want %+v", got, tt.want)
 			}
 		})
 	}

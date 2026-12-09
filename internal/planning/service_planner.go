@@ -46,7 +46,7 @@ var plannerSystem = fmt.Sprintf(`You plan a Cycle of the user's meals: the stret
 
 A Plan is Prep Sessions, each preparing food at one Slot (an eating occasion: breakfast, lunch, snack or dinner on a day) and yielding Portions, each eaten at a Slot or kept for later.
 - Fill every Slot from the first one you plan to the Cycle's last with exactly one Portion, but for the Slots with a Deviation.
-- A Deviation is what the user reported of a Slot: a Meal Out, a meal not from their kitchen, or skipped, no meal at all. Put no Portion in a Slot the prompt lists with one, and prepare nothing at it. A Meal Out's values count toward its day's Targets, and a skipped Slot counts as nothing: balance both with the Slots you fill. When every Slot to plan has one, check and submit a Plan with no Prep Session.
+- A Deviation is what the user reported of a Slot: a Meal Out, a meal not from their kitchen, skipped, no meal at all, or swapped, something else eaten instead. Put no Portion in a Slot the prompt lists with one, and prepare nothing at it. A Meal Out's values and what a swap ate count toward their day's Targets, and a skipped Slot counts as nothing: balance both with the Slots you fill. When every Slot to plan has one, check and submit a Plan with no Prep Session.
 - A Prep Session prepares a Recipe (recipe_id) or one Ingredient set out as it is (ingredient_id, with its quantity for each Portion in the Ingredient's unit), never both.
 - A Prep Session of a Recipe chooses its Portion size, between %[2]g and %[3]g of the Recipe's Portion as written, the same for all its Portions; its Ingredients are scaled to the Portions it yields at that size. A "serves 4" Recipe at 1.25 makes bigger dinners.
 - A dinner Prep Session yields three Portions by default: one eaten then, one at lunch two days later, and a third two to three days after that, typically frozen. Other Prep Sessions yield what their planned eating needs, often one Portion eaten straight away.
@@ -233,12 +233,22 @@ func planPrompt(c domain.Cycle, p domain.Profile, planned []domain.Slot, brief s
 }
 
 // listDeviations is `deviations` one a line, as the planner reads them, a Meal Out with
-// its values.
+// its values and a swap with what it ate and its values.
 func listDeviations(deviations []domain.Deviation) string {
 	var b strings.Builder
 	for _, d := range deviations {
 		fmt.Fprintf(&b, "- %s: %s", d.Slot, d.Kind.Describe())
-		if d.Kind == domain.MealOut {
+		switch {
+		case d.Kind == domain.Swapped && d.SwapPortion != nil:
+			fmt.Fprintf(&b, " for a Portion of %s", d.SwapPortion.Name)
+		case d.Kind == domain.Swapped:
+			ate := make([]string, len(d.SwapItems))
+			for i, ri := range d.SwapItems {
+				ate[i] = fmt.Sprintf("%g %s %s", ri.Quantity.Number(), ri.Ingredient.Unit, ri.Ingredient.Name)
+			}
+			fmt.Fprintf(&b, " for %s", strings.Join(ate, ", "))
+		}
+		if d.Kind == domain.MealOut || d.Kind == domain.Swapped {
 			fmt.Fprintf(&b, ", %s", describeNutrition(d.Nutrition, false, false))
 		}
 		b.WriteString("\n")
