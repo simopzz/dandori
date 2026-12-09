@@ -38,9 +38,9 @@ type Handlers struct {
 	Service *Service
 	Clock   clock.Clock
 	Log     *slog.Logger
-	// Discard links to discarding from a Portion Lot, in DiscardSheetID: planning owns
-	// discards and depends on this feature, so app wires it. Nil leaves it out.
-	Discard DiscardLink
+	// DiscardLink links to discarding from a Portion Lot, in DiscardSheetID: planning
+	// owns discards and depends on this feature, so app wires it. Nil leaves it out.
+	DiscardLink DiscardLink
 }
 
 // DiscardLink opens the discard sheet on `lot`, which holds one Portion at least.
@@ -257,14 +257,14 @@ func (h Handlers) lotMovements(w http.ResponseWriter, r *http.Request) *LotMovem
 // without htmx.
 func (h Handlers) ShowLotMovements(w http.ResponseWriter, r *http.Request) {
 	if item := h.lotMovements(w, r); item != nil {
-		httpx.Render(w, r, h.Log, http.StatusOK, lotMovementsPage(h.Clock.Now(), *item, h.Discard))
+		httpx.Render(w, r, h.Log, http.StatusOK, lotMovementsPage(h.Clock.Now(), *item, h.DiscardLink))
 	}
 }
 
 // ShowLotMovementsSheet is the Movements sheet's body: a Portion Lot's Movements.
 func (h Handlers) ShowLotMovementsSheet(w http.ResponseWriter, r *http.Request) {
 	if item := h.lotMovements(w, r); item != nil {
-		httpx.Render(w, r, h.Log, http.StatusOK, lotMovementsBody(h.Clock.Now(), *item, true, h.Discard))
+		httpx.Render(w, r, h.Log, http.StatusOK, lotMovementsBody(h.Clock.Now(), *item, true, h.DiscardLink))
 	}
 }
 

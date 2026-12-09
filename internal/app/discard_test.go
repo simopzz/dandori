@@ -114,6 +114,19 @@ func TestTheDiscardFormPostsAsHTMXAndPlain(t *testing.T) {
 	}
 	s.Open("/kitchen")
 	s.Sees("Freezer lasagne × 2")
+
+	remove := apptest.Form(t, s.HTMXGet(t, "/kitchen/discards/1/sheet").Body, "remove-discard")
+	got = s.HTMXPostForm(t, remove.Action, remove.Values)
+	if got.Header.Get("HX-Trigger") != "movement-saved, deviation-saved, close-sheet" || !strings.Contains(got.Body, "Discard of lasagne removed.") {
+		t.Errorf("htmx removing answers %d %q %s", got.StatusCode, got.Header.Get("HX-Trigger"), got.Body)
+	}
+	for _, post := range []apptest.Response{s.PostForm(t, remove.Action, remove.Values), s.HTMXPostForm(t, remove.Action, remove.Values)} {
+		if post.StatusCode != http.StatusUnprocessableEntity || !strings.Contains(post.Body, "This discard was removed.") {
+			t.Errorf("removing it again answers %d %s", post.StatusCode, apptest.Text(post.Body))
+		}
+	}
+	s.Open("/kitchen")
+	s.Sees("Freezer lasagne × 3")
 }
 
 // A discard is removed for seven days after it, then refused, with a reason.

@@ -95,32 +95,51 @@ func TestAPlannedPortionCarriesOverAsThePortionItWasPreparedAs(t *testing.T) {
 	}
 }
 
-// Discarding a Portion the upcoming Plan puts in a Slot changes what carries over; one it
-// doesn't count on, alike another it does, changes how many carry over all the same.
+// A discard changes what carries over when it takes the Portion the upcoming Plan puts in
+// a Slot, even with as many alike carrying over, or leaves fewer of a Recipe; one of a
+// spare Portion, with as many alike carrying over, changes nothing. Here 101 and 102 are
+// lasagne, the upcoming Plan puts 101 in a Slot, and 103 is chili.
 func TestADiscardChangesWhatCarriesOver(t *testing.T) {
 	saturday := slot(7, domain.Dinner)
 	fridge := domain.StockKey{Location: domain.Fridge}
 	added := domain.Movement{At: at(1, "10:00"), StockKey: fridge, PortionIDs: []int64{101, 102, 103}, Change: grams(3), Cause: domain.Added}
-	kitchen := func(discarded ...int64) domain.KitchenNow {
+	// another lasagne, 104, added alongside the discard, so as many alike carry over
+	another := domain.Movement{At: at(6, "11:00"), StockKey: fridge, PortionIDs: []int64{104}, Change: grams(1), Cause: domain.Added}
+	kitchen := func(more []domain.Movement, discarded ...int64) domain.KitchenNow {
 		current, upcoming := plannedCycle(1, 5, 18, 20, 6, domain.Arrived, at(6, "22:00")), plannedCycle(2, 6, 21, 22, 8, domain.Tentative, time.Time{})
 		current.HasPlan, upcoming.HasPlan = true, true
 		upcoming.Plan.UnslottedPortions = []domain.UnslottedPortion{{PortionID: 101, Slot: saturday}}
+		movements := append([]domain.Movement{added}, more...)
 		k := domain.KitchenNow{
-			Ledger: domain.NewLedger([]domain.Movement{added}), BroughtUpTo: at(6, "14:00"), Times: domain.DefaultSlotTimes,
-			Portions: []domain.Portion{{ID: 101, Name: "lasagne"}, {ID: 102, Name: "lasagne"}, {ID: 103, Name: "Chili"}},
+			BroughtUpTo: at(6, "14:00"), Times: domain.DefaultSlotTimes,
+			Portions: []domain.Portion{{ID: 101, Name: "lasagne"}, {ID: 102, Name: "lasagne"}, {ID: 103, Name: "Chili"}, {ID: 104, Name: "lasagne"}},
 			Cycles:   []domain.PlannedCycle{current, upcoming},
 		}
 		if len(discarded) > 0 {
-			discard := domain.Movement{At: at(6, "12:00"), StockKey: fridge, PortionIDs: discarded, Change: -grams(float64(len(discarded))), Cause: domain.PortionDiscarded, DeviationID: 5}
-			k.Ledger = domain.NewLedger([]domain.Movement{added, discard})
+			movements = append(movements, domain.Movement{At: at(6, "12:00"), StockKey: fridge, PortionIDs: discarded, Change: -grams(float64(len(discarded))), Cause: domain.PortionDiscarded, DeviationID: 5})
 			k.Deviations = []domain.Deviation{{ID: 5, Kind: domain.Discarded, DiscardedPortionIDs: discarded}}
 		}
+		k.Ledger = domain.NewLedger(movements)
 		return k
 	}
-	if !domain.CarryOverChanges(kitchen(), kitchen(101), 2) {
-		t.Error("discarding the Portion the upcoming Plan puts in a Slot changes nothing")
+	tests := []struct {
+		name      string
+		discarded int64
+		want      bool
+	}{
+		{"the Portion the upcoming Plan puts in a Slot, as many alike carrying over", 101, true},
+		{"a spare Portion, as many alike carrying over", 102, false},
+		{"a Portion of a Recipe, leaving fewer of it", 103, true},
 	}
-	if !domain.CarryOverChanges(kitchen(), kitchen(103), 2) {
-		t.Error("discarding a Portion that would carry over changes nothing")
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			more := []domain.Movement{another}
+			if tt.discarded == 103 {
+				more = nil
+			}
+			if got := domain.CarryOverChanges(kitchen(nil), kitchen(more, tt.discarded), 2); got != tt.want {
+				t.Errorf("CarryOverChanges = %t, want %t", got, tt.want)
+			}
+		})
 	}
 }

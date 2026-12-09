@@ -146,6 +146,12 @@ type Movement struct {
 // reported it.
 func (m Movement) Assumed() bool { return m.Cause.assumed() && m.DeviationID == 0 }
 
+// OfDiscard is whether `m` is a discard's: the discarded Movement, or the undone one
+// removing it, which, of all a Deviation's, alone have no Slot.
+func (m Movement) OfDiscard() bool {
+	return m.Cause == PortionDiscarded || m.Cause == Undone && m.DeviationID != 0 && m.Slot.On.IsZero()
+}
+
 // LocationAfter is the Storage Location `m` left what it touched in: its To for a move.
 func (m Movement) LocationAfter() StorageLocation {
 	if m.To != "" {

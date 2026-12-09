@@ -3,6 +3,7 @@ package planning
 import (
 	"context"
 	"slices"
+	"strconv"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -20,15 +21,17 @@ func LoadDeviations(ctx context.Context, q db.Querier, zone *time.Location) ([]d
 	return loadDeviations(ctx, q, zone, `d.removed_at IS NULL`)
 }
 
-// loadDeviations reads the signed-in User's Deviations `where` picks, as LoadDeviations.
+// loadDeviations reads the signed-in User's Deviations `where` picks, with its `args`,
+// as LoadDeviations.
 func loadDeviations(ctx context.Context, q db.Querier, zone *time.Location, where string, args ...any) ([]domain.Deviation, error) {
+	discarded := "$" + strconv.Itoa(len(args)+1) // the Cause of a discard's Movement
 	rows, _ := q.Query(ctx, `
 		SELECT d.id, d.slot_on, coalesce(d.slot_kind, ''), d.kind, d.kcal, d.protein, d.carbs, d.fat, d.fibre, d.sugar, d.fibre_floor, d.sugar_floor, d.logged_ahead,
 			d.logged_at, coalesce(d.awaits_cycle_id, 0), coalesce(p.id, 0), coalesce(p.name, ''),
 			ARRAY(SELECT mp.portion_id FROM movement m JOIN movement_portion mp ON mp.movement_id = m.id
-				WHERE m.cause_kind = 'discarded' AND m.cause_ref = d.id ORDER BY mp.portion_id)
+				WHERE m.cause_kind = `+discarded+` AND m.cause_ref = d.id ORDER BY mp.portion_id)
 		FROM deviation d LEFT JOIN portion p ON p.id = d.swap_portion_id
-		WHERE `+where+` ORDER BY d.slot_on, d.id`, args...)
+		WHERE `+where+` ORDER BY d.slot_on, d.id`, append(slices.Clone(args), domain.PortionDiscarded)...)
 	deviations, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (e domain.Deviation, err error) {
 		var kcal, protein, carbs, fat, fibre, sugar pgtype.Int4
 		var swapID int64
@@ -134,7 +137,7 @@ func removeDeviation(ctx context.Context, q db.Querier, s domain.Slot, now time.
 // it took, and when it was removed, zero while it stands; `ok` is false when they
 // have none.
 func loadDiscard(ctx context.Context, q db.Querier, id int64, zone *time.Location) (d domain.Deviation, removedAt time.Time, ok bool, err error) {
-	found, err := loadDeviations(ctx, q, zone, `d.id = $1 AND d.kind = 'discarded'`, id)
+	found, err := loadDeviations(ctx, q, zone, `d.id = $1 AND d.kind = $2`, id, domain.Discarded)
 	if err != nil || len(found) == 0 {
 		return d, removedAt, false, err
 	}
@@ -153,7 +156,7 @@ func loadDiscard(ctx context.Context, q db.Querier, id int64, zone *time.Locatio
 func removeDiscard(ctx context.Context, q db.Querier, id int64, now time.Time) (bool, error) {
 	tag, err := q.Exec(ctx, `
 		UPDATE deviation SET removed_at = $2, awaits_cycle_id = NULL
-		WHERE id = $1 AND kind = 'discarded' AND removed_at IS NULL`, id, now)
+		WHERE id = $1 AND kind = $3 AND removed_at IS NULL`, id, now, domain.Discarded)
 	return tag.RowsAffected() == 1, err
 }
 

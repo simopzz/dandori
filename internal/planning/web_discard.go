@@ -115,7 +115,7 @@ func (h Handlers) LogDiscard(w http.ResponseWriter, r *http.Request) {
 	}
 	a := web.Answer{
 		Trigger:    discardSaved,
-		Notice:     web.Tf(ctx, msgDiscardLogged, d.Name, d.Many()),
+		Notice:     web.Tf(ctx, msgDiscardLogged, d.LotName, d.PortionCount()),
 		RedirectTo: "/kitchen",
 		NoticeAction: &web.NoticeAction{
 			Label: web.T(ctx, msgUndoDeviation),
@@ -201,7 +201,7 @@ func (h Handlers) RemoveDiscard(w http.ResponseWriter, r *http.Request) {
 		web.Answer{Status: http.StatusUnprocessableEntity, Page: discardPage(now, d, err), Fragment: discardSheetBody(now, d, err)}.Write(w, r, h.Log)
 		return
 	}
-	a := web.Answer{Trigger: discardSaved, Notice: web.Tf(ctx, msgDiscardRemoved, d.Name), RedirectTo: "/kitchen"}
+	a := web.Answer{Trigger: discardSaved, Notice: web.Tf(ctx, msgDiscardRemoved, d.LotName), RedirectTo: "/kitchen"}
 	if m, ok := endedPlanningMessages[ended]; ok {
 		a.Notice += " " + web.T(ctx, m)
 	}

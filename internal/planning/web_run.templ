@@ -68,7 +68,7 @@ func deviationCauseText(ctx context.Context, d deviationCause) string {
 		if d.Removed {
 			says = discardCauses.removed
 		}
-		return web.Tf(ctx, says, d.Portion)
+		return web.Tf(ctx, says, d.LotName)
 	}
 	says := deviationCauses[d.Kind].logged
 	if d.Removed {

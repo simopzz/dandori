@@ -1796,7 +1796,7 @@ func movementRows(now time.Time, movements []domain.MovementAndHeld, location do
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}
-						if m.DeviationID != 0 && m.Slot.On.IsZero() {
+						if m.OfDiscard() {
 							discard := "/kitchen/discards/" + strconv.FormatInt(m.DeviationID, 10)
 							templ_7745c5c3_Var87 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 								templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context

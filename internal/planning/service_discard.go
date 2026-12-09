@@ -28,13 +28,13 @@ var (
 type Discard struct {
 	Deviation domain.Deviation
 	Movement  domain.Movement
-	// Name is the Portion Lot's it took from.
-	Name      string
+	// LotName is the name of the Portion Lot it took from.
+	LotName   string
 	RemovedAt time.Time
 }
 
-// Many is how many Portions `d` took.
-func (d Discard) Many() int { return len(d.Movement.PortionIDs) }
+// PortionCount is how many Portions `d` took.
+func (d Discard) PortionCount() int { return len(d.Movement.PortionIDs) }
 
 // RefusalToRemove is why `d` can't be removed at `now`: ErrChangedSince once removed,
 // ErrDiscardTooOld once logged more than domain.DeviationDays ago, or nil when it can.
@@ -77,7 +77,7 @@ func loadDiscardView(ctx context.Context, q db.Querier, id int64, zone *time.Loc
 	portions, err := ledger.LoadPortions(ctx, q)
 	if len(d.Movement.PortionIDs) > 0 {
 		if i := slices.IndexFunc(portions, func(p domain.Portion) bool { return p.ID == d.Movement.PortionIDs[0] }); i >= 0 {
-			d.Name = portions[i].Name
+			d.LotName = portions[i].Name
 		}
 	}
 	return d, err
@@ -122,7 +122,7 @@ func (s *Service) LogDiscard(ctx context.Context, key domain.LotKey, typed, note
 			if m.DeviationID, err = saveDeviation(ctx, tx, d.Deviation, now); err != nil {
 				return nil, err
 			}
-			d.Deviation.ID, d.Movement, d.Name = m.DeviationID, m, lot.Name
+			d.Deviation.ID, d.Movement, d.LotName = m.DeviationID, m, lot.Name
 			return []domain.Movement{m}, nil
 		})
 		if err != nil || len(problems) > 0 {
@@ -204,7 +204,7 @@ func (s *Service) discardChanged(ctx context.Context, tx pgx.Tx, t timeline, d D
 			return ended, stop, err
 		}
 	}
-	why := deviationCause{Kind: domain.Discarded, Removed: removed, Portion: d.Name}
+	why := deviationCause{Kind: domain.Discarded, Removed: removed, LotName: d.LotName}
 	return s.endPlanningAfter(ctx, tx, t, after, current, upcoming, false, why, now)
 }
 

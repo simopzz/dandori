@@ -106,7 +106,7 @@ templ discardFormBody(f discardForm) {
 // removing it was refused, `refusal`, if it was.
 templ discardPage(now time.Time, d Discard, refusal error) {
 	@web.Layout(web.T(ctx, msgDiscardTitle), web.KitchenTab) {
-		@web.PageHeaderBeside("台所", web.T(ctx, msgDiscard), d.Name, now) {
+		@web.PageHeaderBeside("台所", web.T(ctx, msgDiscard), d.LotName, now) {
 			@web.TextLink(templ.Attributes{"href": "/kitchen"}) {
 				{ web.T(ctx, msgBackToKitchen) }
 			}
@@ -119,7 +119,7 @@ templ discardPage(now time.Time, d Discard, refusal error) {
 
 // discardSheetBody is the body of the discard sheet showing `d`.
 templ discardSheetBody(now time.Time, d Discard, refusal error) {
-	@web.SheetHead(kitchen.DiscardSheetID, web.Tf(ctx, msgDiscardOf, d.Name))
+	@web.SheetHead(kitchen.DiscardSheetID, web.Tf(ctx, msgDiscardOf, d.LotName))
 	@discardBody(now, d, refusal)
 }
 
@@ -133,7 +133,7 @@ templ discardBody(now time.Time, d Discard, refusal error) {
 			}
 		}
 		<div>
-			<p class="item-held">{ web.Tf(ctx, msgDiscarded, d.Name, d.Many()) }</p>
+			<p class="item-held">{ web.Tf(ctx, msgDiscarded, d.LotName, d.PortionCount()) }</p>
 			<p class="item-facts">
 				{ web.DateTime(ctx, now, d.Movement.At.In(now.Location())) }
 				if d.Movement.Note != "" {
