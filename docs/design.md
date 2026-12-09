@@ -213,8 +213,15 @@ wrong: a refusal stays on its field, and a failure is an `Alert`.
 - **What**: an ink block, the check, white text and a `Close` with the
   44px target; a white line round its inside edge is its time, draining
   clockwise. It drops in, and after about 5 seconds rises out and is
-  gone. Hovering it, or focus in it, stops its time. `role="status"`, so it is
-  announced.
+  gone. Hovering it, or focus in it, stops its time, never its drop, so one
+  landing under the pointer still shows. `role="status"`, so it is announced.
+- **One offering an action** (Undo on a Deviation's Notice): the answer's
+  `NoticeAction` (a label, a URL and the fields it posts) adds a button boxed
+  in white, kept apart from `Close`. Such a Notice has no time and no line: it
+  holds until the User acts on it or closes it. The action is a plain form,
+  boosted, so the page it lands on says what it did, in a Notice of its own,
+  without JS too; without JS the held Notice goes with the next page, as
+  `Close` needs the script.
 - **How a page gives one**: a plain post answers with
   `web.RedirectWithNotice(w, r, path, text)`, and the page it lands on shows it
   once (a cookie the `web.Notices` middleware reads and forgets once a page
@@ -317,7 +324,7 @@ elements themselves.
 | `SegmentLink(current, attrs)` | One option of `SegmentedLinks`, marked `aria-current` and shown as the chosen segment when `current`. `attrs` give its `href`, and in a sheet the swap of its body. |
 | `Alert()` | Something went wrong: a rejected form, a failure. Boxed in VOID red, its first line bold. |
 | `ErrorSummary(refusedFields)` | The top of a rejected form longer than a screen (see [Refusals](#refusals)): an `Alert` linking to each `web.RefusedField`'s control by its id, taking focus as the page loads. A refused `Checks` or `Segmented` gives its first box its `name` as id to link to. |
-| Floating Notice | Something happened as asked ("Profile saved."), floating at the top of the screen: `web.RedirectWithNotice` for a plain post, `web.FragmentWithNotice` for an htmx answer, `web.WithNotice` for a page. `Layout` shows it; see [Notices](#notices). There is no in-flow notice: one in the page or sheet it confirms pushed the form down, and the list changing behind a sheet may be off-screen. |
+| Floating Notice | Something happened as asked ("Profile saved."), floating at the top of the screen: `web.RedirectWithNotice` for a plain post, `web.FragmentWithNotice` for an htmx answer, `web.WithNotice` for a page. An `Answer`'s `NoticeAction` makes it offer an action, as Undo, and hold. `Layout` shows it; see [Notices](#notices). There is no in-flow notice: one in the page or sheet it confirms pushed the form down, and the list changing behind a sheet may be off-screen. |
 | `ButtonLink(attrs)` | A `Button` that is a link: a state's one step forward when it only goes to another page (Open a Cycle, Plan the Cycle). Dropping sits apart after it, in `ActionsApart`. |
 | `Changed()` | What a Plan Proposal changes of the Plan it replaces, worth weighing: a CHANGED `Stamp`, after a changed day's, Slot's, Prep Session's or freezer split's title. |
 | `Stamp(kind)` | A state printed in bold capitals in a 2px square, the children its word in the User's Language, agreeing with what it stamps (a Delivery *provvisoria*, a Run *riuscita*): `StampPlain` in ink, a fact neither unsure nor a verdict (a Delivery ORDERED, a Plan Proposal WAITING FOR YOU); `StampAssumed` and `StampTentative` dashed in soft ink, as not yet sure; `StampChanged` in ink; `StampSentBack` a double ink line; `StampSucceeded` reversed in ink; `StampVoid` reversed in VOID red, a failure or a broken hard rule. The word is the state: never colour alone. |

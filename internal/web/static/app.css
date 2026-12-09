@@ -1192,6 +1192,7 @@ body:has(.htmx-request) .busy-bar::before { animation: busy-march 0.6s linear in
 
 .notice {
   --notice-time: 5s;
+  --notice-drop: notice-in calc(var(--notice-time) * 0.04) cubic-bezier(0.2, 0.8, 0.2, 1) both;
   --focus-ring: 3px solid var(--color-on-fill); /* ink is lost on ink */
   position: relative;
   display: flex;
@@ -1205,7 +1206,7 @@ body:has(.htmx-request) .busy-bar::before { animation: busy-march 0.6s linear in
   background: var(--color-fill);
   color: var(--color-on-fill);
   pointer-events: auto;
-  animation: notice-time var(--notice-time) linear forwards;
+  animation: var(--notice-drop), notice-time var(--notice-time) linear forwards;
 }
 
 .notice-text { flex: 1; margin: 0; padding: var(--space-1) 0; line-height: 1.5; }
@@ -1226,17 +1227,36 @@ body:has(.htmx-request) .busy-bar::before { animation: busy-march 0.6s linear in
   animation: notice-drain var(--notice-time) linear forwards;
 }
 
-.notice:is(:hover, :focus-within),
+/* Hovering stops its time, not its drop: one landing under the pointer, as after Undo,
+   still shows. */
+.notice:is(:hover, :focus-within) { animation-play-state: running, paused; }
+
 .notice:is(:hover, :focus-within) .notice-timer rect { animation-play-state: paused; }
 
-/* It drops in, waits, then rises out, and is gone: with no JS too. */
+/* One offering an action, as Undo, has no time: it drops in and holds, without its
+   line, until the User acts on it or closes it. The action is a button boxed in white,
+   a real control set apart from Close's words. */
+.notice-held { animation: var(--notice-drop); }
+
+.notice-action { flex: none; margin: 0 var(--space-2) 0 0; }
+
+.notice .notice-action-button { padding: 0 var(--space-4); background: none; color: inherit; border-color: currentColor; }
+
+@media (hover: hover) {
+  .notice .notice-action-button:hover { background: var(--color-on-fill); color: var(--color-fill); border-color: var(--color-on-fill); }
+}
+
+/* It drops in (notice-in), waits, then rises out, and is gone: with no JS too. The rise
+   moves filter and transform, not the drop's opacity and translate, so the two never
+   fight over a property. */
 @keyframes notice-time {
-  from { opacity: 0; translate: 0 -0.75rem; animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); }
-  4%, 97% { opacity: 1; translate: 0 0; animation-timing-function: cubic-bezier(0.4, 0, 1, 1); }
-  to { opacity: 0; translate: 0 -0.75rem; visibility: hidden; }
+  97% { filter: opacity(1); transform: none; animation-timing-function: cubic-bezier(0.4, 0, 1, 1); }
+  to { filter: opacity(0); transform: translateY(-0.75rem); visibility: hidden; }
 }
 
 @keyframes notice-drain { 97%, to { stroke-dashoffset: -100; } }
+
+@keyframes notice-in { from { opacity: 0; translate: 0 -0.75rem; } }
 
 /* Without motion it appears and goes with no transition, its line still and whole, and
    still goes once its time has run out. */
@@ -1246,6 +1266,8 @@ body:has(.htmx-request) .busy-bar::before { animation: busy-march 0.6s linear in
   .notice { animation: notice-wait var(--notice-time) step-end forwards !important; }
 
   .notice:is(:hover, :focus-within) { animation-play-state: paused !important; }
+
+  .notice-held { animation: none !important; }
 }
 
 @media (min-width: 900px) {

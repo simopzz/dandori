@@ -374,6 +374,8 @@ var (
 	msgMealOutLogged    = web.Message{En: "Meal Out logged for %s on %s.", It: "Pasto Fuori registrato per %s di %s."}
 	msgSlotSkipped      = web.Message{En: "%s on %s skipped.", It: "Pasto saltato: %s di %s."}
 	msgDeviationRemoved = web.Message{En: "Reported change removed from %s on %s.", It: "Modifica segnalata tolta da %s di %s."}
+	msgUndoDeviation    = web.Message{En: "Undo", It: "Annulla"}
+	msgChangedSince     = web.Message{En: "It was changed or removed since: this is how the Slot stands.", It: "Nel frattempo è stata modificata o tolta: ecco com'è ora questo Pasto."}
 	msgBackToToday      = web.Message{En: "Back to Today", It: "Torna a Oggi"}
 	msgSlotTooOld       = web.Message{En: "This Slot is more than seven days old: what happened at it can no longer be changed.", It: "Questo Pasto è di più di sette giorni fa: ciò che è successo non si può più modificare."}
 	msgLoggedAhead      = web.Message{En: "You reported this before the Slot, so the Plan never happened there: you can change it, not remove it.", It: "L'hai segnalato prima del Pasto, quindi lì il Piano non è avvenuto: puoi modificarlo, non toglierlo."}

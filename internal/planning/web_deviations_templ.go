@@ -1656,6 +1656,8 @@ func deviationRefusalOf(err error) (msg web.Message, ok bool) {
 		return msgOutsideOpenCycle, true
 	case errors.Is(err, ErrSwapAhead):
 		return msgSwapAhead, true
+	case errors.Is(err, ErrChangedSince):
+		return msgChangedSince, true
 	}
 	return web.Message{}, false
 }

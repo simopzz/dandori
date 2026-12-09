@@ -40,6 +40,7 @@ const (
 	refusedMealOut   httpx.Refusal = "Meal Out refused"
 	refusedTooOld    httpx.Refusal = "the Slot is too old"
 	refusedAhead     httpx.Refusal = "the Deviation was logged ahead, and its Slot has passed"
+	refusedChanged   httpx.Refusal = "the Deviation was changed or removed since"
 	refusedOutside   httpx.Refusal = "the Slot is in no open Cycle"
 	refusedSwap      httpx.Refusal = "swap refused"
 	refusedSwapAhead httpx.Refusal = "a swap is logged only once its Slot has passed"

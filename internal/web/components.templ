@@ -938,33 +938,47 @@ templ ErrorSummary(refusedFields []RefusedField) {
 	}
 }
 
-// notices is where floating Notices show, at the top of the screen: `text`, when set, is
-// the one the page shows as it loads. It is shown without JS; Layout's showNotices only
-// raises it into the top layer, over an open sheet, as a popover.
-templ notices(text string) {
+// notices is where floating Notices show, at the top of the screen: `n`, when its text is
+// set, is the one the page shows as it loads. It is shown without JS; Layout's
+// showNotices only raises it into the top layer, over an open sheet, as a popover.
+templ notices(n floatingNotice) {
 	<div id="notices" class="notices" popover="manual" role="status">
-		if text != "" {
-			@notice(text)
+		if n.Text != "" {
+			@notice(n)
 		}
 	</div>
 }
 
-// notice says `text` happened as asked, until its time runs out, which its line tells, or
-// Close closes it; hovering or focusing it stops its time.
-templ notice(text string) {
-	<div class="notice">
-		<svg class="notice-timer" aria-hidden="true"><rect pathLength="100"></rect></svg>
+// notice says `n` happened as asked, until its time runs out, which its line tells, or
+// Close closes it; hovering or focusing it stops its time. One offering an action, such
+// as Undo, has no time: it holds, without its line, until the User acts on it or closes
+// it, the action a boxed button kept apart from Close. The action is a plain form,
+// boosted, so the page it lands on says what it did, without JS too.
+templ notice(n floatingNotice) {
+	<div class={ "notice", templ.KV("notice-held", n.Action != nil) }>
+		if n.Action == nil {
+			<svg class="notice-timer" aria-hidden="true"><rect pathLength="100"></rect></svg>
+		}
 		@Icon("check")
-		<p class="notice-text">{ text }</p>
+		<p class="notice-text">{ n.Text }</p>
+		if a := n.Action; a != nil {
+			<form novalidate class="notice-action" method="post" action={ templ.SafeURL(a.URL) }>
+				for name, values := range a.Fields {
+					for _, v := range values {
+						<input type="hidden" name={ name } value={ v }/>
+					}
+				}
+				<button type="submit" class="btn notice-action-button">{ a.Label }</button>
+			</form>
+		}
 		<button type="button" class="btn-text notice-close" aria-label={ T(ctx, msgCloseNotice) }>{ T(ctx, msgClose) }</button>
 	</div>
 }
 
-// noticePartial adds a floating Notice saying `text`, newest first, from a fragment
-// htmx swaps.
-templ noticePartial(text string) {
+// noticePartial adds the floating Notice `n`, newest first, from a fragment htmx swaps.
+templ noticePartial(n floatingNotice) {
 	<hx-partial hx-target="#notices" hx-swap="afterbegin">
-		@notice(text)
+		@notice(n)
 	</hx-partial>
 }
 

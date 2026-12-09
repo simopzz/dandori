@@ -15,8 +15,8 @@ import (
 // shows is a component writing `text`, and the floating Notice its page shows, if any.
 func shows(text string) templ.Component {
 	return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
-		if n := noticeOf(ctx); n != "" {
-			text += " notice:" + n
+		if n := noticeOf(ctx); n.Text != "" {
+			text += " notice:" + n.Text
 		}
 		_, err := io.WriteString(w, text)
 		return err

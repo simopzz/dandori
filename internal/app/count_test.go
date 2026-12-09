@@ -714,7 +714,7 @@ func TestBrowserANoticeOverTheCountSheet(t *testing.T) {
 	// its name, which reduced motion changes.
 	noticeTime := func(notice playwright.Locator, what string) string {
 		t.Helper()
-		got, err := notice.Evaluate(`(n, what) => { const a = n.getAnimations().find((a) => a.animationName.startsWith("notice-")); return a ? (what === "name" ? a.animationName : a.playState) : "none" }`, what)
+		got, err := notice.Evaluate(`(n, what) => { const a = n.getAnimations().find((a) => ["notice-time", "notice-wait"].includes(a.animationName)); return a ? (what === "name" ? a.animationName : a.playState) : "none" }`, what)
 		if err != nil {
 			t.Fatalf("read the notice's time: %v", err)
 		}
