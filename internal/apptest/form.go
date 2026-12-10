@@ -1,51 +1,30 @@
 package apptest
 
 import (
-	"net/url"
 	"slices"
 	"strings"
 	"testing"
 
 	"golang.org/x/net/html"
+
+	"github.com/simopzz/dandori/internal/htmlpage"
 )
 
 // FormData is what a form on a page submits, as a browser would.
-type FormData struct {
-	Action string
-	Values url.Values
-	// Button is the text its first submit button shows, and ButtonName its accessible
-	// name: its aria-label, or else that text.
-	Button, ButtonName string
-}
-
-// Get returns the first value of `field`.
-func (f FormData) Get(field string) string { return f.Values.Get(field) }
+type FormData = htmlpage.Form
 
 // Form reads the form with the given `id` from `page`: its action and the values of its
 // inputs, textareas and selects as they are shown.
 func Form(t testing.TB, page, id string) FormData {
 	t.Helper()
-	doc, err := html.Parse(strings.NewReader(page))
+	f, found, ids, err := htmlpage.FindForm(page, id)
 	if err != nil {
 		t.Fatalf("parse page: %v", err)
 	}
-	var form *html.Node
-	for n := range doc.Descendants() {
-		if n.Type == html.ElementNode && n.Data == "form" && attr(n, "id") == id {
-			form = n
-			break
-		}
-	}
-	if form == nil {
-		var ids []string
-		for n := range doc.Descendants() {
-			if n.Type == html.ElementNode && n.Data == "form" {
-				ids = append(ids, attr(n, "id"))
-			}
-		}
+	if !found {
 		t.Fatalf("page has no form with id %q; its forms have ids %q", id, ids)
 	}
-	return formData(form)
+	return f
 }
 
 // noticeForm is the form of the first floating Notice of `page` offering one, nil when
@@ -61,7 +40,7 @@ func noticeForm(t testing.TB, page string) *html.Node {
 			continue
 		}
 		for p := n.Parent; p != nil; p = p.Parent {
-			if p.Type == html.ElementNode && slices.Contains(strings.Fields(attr(p, "class")), "notice") {
+			if p.Type == html.ElementNode && slices.Contains(strings.Fields(htmlpage.Attr(p, "class")), "notice") {
 				return n
 			}
 		}
@@ -77,7 +56,7 @@ func NoticeForm(t testing.TB, page string) FormData {
 	if form == nil {
 		t.Fatalf("no Notice of the page offers a form; its Notices say %q", Notices(t, page))
 	}
-	return formData(form)
+	return htmlpage.ReadForm(form)
 }
 
 // HasNoticeAction reports whether a floating Notice of `page` offers a form, such
@@ -85,102 +64,6 @@ func NoticeForm(t testing.TB, page string) FormData {
 func HasNoticeAction(t testing.TB, page string) bool {
 	t.Helper()
 	return noticeForm(t, page) != nil
-}
-
-// formData is what `form` submits, as a browser would.
-func formData(form *html.Node) FormData {
-	f := FormData{Action: attr(form, "action"), Values: url.Values{}}
-	for n := range form.Descendants() {
-		if n.Type == html.ElementNode && n.Data == "button" && attr(n, "type") != "button" && f.Button == "" {
-			f.Button = shownText(n)
-			f.ButtonName = f.Button
-			if label := attr(n, "aria-label"); label != "" {
-				f.ButtonName = label
-			}
-		}
-		if n.Type != html.ElementNode || attr(n, "name") == "" || inTemplate(n, form) {
-			continue
-		}
-		name := attr(n, "name")
-		switch n.Data {
-		case "input":
-			switch attr(n, "type") {
-			case "submit":
-			case "radio", "checkbox":
-				if hasAttr(n, "checked") {
-					f.Values.Add(name, attr(n, "value"))
-				}
-			default:
-				f.Values.Add(name, attr(n, "value"))
-			}
-		case "textarea":
-			var b strings.Builder
-			for c := range n.ChildNodes() {
-				b.WriteString(c.Data)
-			}
-			// Browsers drop one newline right after <textarea>.
-			f.Values.Add(name, strings.TrimPrefix(b.String(), "\n"))
-		case "select":
-			var first, selected string
-			found, firstSet := false, false
-			for o := range n.Descendants() {
-				if o.Type != html.ElementNode || o.Data != "option" {
-					continue
-				}
-				v := optionValue(o)
-				if !firstSet {
-					first, firstSet = v, true
-				}
-				if hasAttr(o, "selected") {
-					selected, found = v, true
-				}
-			}
-			if !found {
-				selected = first
-			}
-			f.Values.Add(name, selected)
-		}
-	}
-	return f
-}
-
-// inTemplate reports whether `n` is template content, which isn't submitted.
-func inTemplate(n, form *html.Node) bool {
-	for p := n.Parent; p != form; p = p.Parent {
-		if p.Data == "template" {
-			return true
-		}
-	}
-	return false
-}
-
-func optionValue(o *html.Node) string {
-	if hasAttr(o, "value") {
-		return attr(o, "value")
-	}
-	var b strings.Builder
-	for c := range o.ChildNodes() {
-		b.WriteString(c.Data)
-	}
-	return strings.TrimSpace(b.String())
-}
-
-func attr(n *html.Node, key string) string {
-	for _, a := range n.Attr {
-		if a.Key == key {
-			return a.Val
-		}
-	}
-	return ""
-}
-
-func hasAttr(n *html.Node, key string) bool {
-	for _, a := range n.Attr {
-		if a.Key == key {
-			return true
-		}
-	}
-	return false
 }
 
 // Choose reads the form with the given `id` from `page` as Form does, with the radio
@@ -193,29 +76,18 @@ func Choose(t testing.TB, page, id, label string) FormData {
 		t.Fatalf("parse page: %v", err)
 	}
 	for n := range doc.Descendants() {
-		if n.Type != html.ElementNode || n.Data != "label" || shownText(n) != label {
+		if n.Type != html.ElementNode || n.Data != "label" || htmlpage.ShownText(n) != label {
 			continue
 		}
 		for c := range n.Descendants() {
-			if c.Type == html.ElementNode && c.Data == "input" && attr(c, "type") == "radio" {
-				f.Values.Set(attr(c, "name"), attr(c, "value"))
+			if c.Type == html.ElementNode && c.Data == "input" && htmlpage.Attr(c, "type") == "radio" {
+				f.Values.Set(htmlpage.Attr(c, "name"), htmlpage.Attr(c, "value"))
 				return f
 			}
 		}
 	}
 	t.Fatalf("form %q has no radio button labelled %q", id, label)
 	return f
-}
-
-// shownText is the text `n` shows, its whitespace collapsed.
-func shownText(n *html.Node) string {
-	var b strings.Builder
-	for c := range n.Descendants() {
-		if c.Type == html.TextNode {
-			b.WriteString(c.Data)
-		}
-	}
-	return strings.Join(strings.Fields(b.String()), " ")
 }
 
 // IngredientEditForm reads the form editing the Ingredient whose edit form holds the name
@@ -237,8 +109,8 @@ func IngredientDeleteLink(t testing.TB, page, name string) (href, src string) {
 	}
 	step := "/ingredients/" + editedIngredientID(t, page, name) + "/delete"
 	for n := range doc.Descendants() {
-		if n.Type == html.ElementNode && n.Data == "a" && strings.HasPrefix(attr(n, "href"), step) {
-			return attr(n, "href"), attr(n, "hx-get")
+		if n.Type == html.ElementNode && n.Data == "a" && strings.HasPrefix(htmlpage.Attr(n, "href"), step) {
+			return htmlpage.Attr(n, "href"), htmlpage.Attr(n, "hx-get")
 		}
 	}
 	t.Fatalf("page has no link to %s, the step deleting %q", step, name)
@@ -274,11 +146,11 @@ func findIngredientEditForm(t testing.TB, page, name string) (string, []string) 
 	}
 	var names []string
 	for n := range doc.Descendants() {
-		id, ok := strings.CutPrefix(attr(n, "id"), "ingredient-edit-")
+		id, ok := strings.CutPrefix(htmlpage.Attr(n, "id"), "ingredient-edit-")
 		if n.Type != html.ElementNode || n.Data != "form" || !ok {
 			continue
 		}
-		got := Form(t, page, attr(n, "id")).Get("name")
+		got := Form(t, page, htmlpage.Attr(n, "id")).Get("name")
 		if got == name {
 			return id, nil
 		}
@@ -305,14 +177,14 @@ func IngredientLinks(t testing.TB, page, name string) (href, src string) {
 	}
 	var names []string
 	for n := range doc.Descendants() {
-		if n.Type != html.ElementNode || n.Data != "a" || !strings.Contains(" "+attr(n, "class")+" ", " ingredient-line ") {
+		if n.Type != html.ElementNode || n.Data != "a" || !strings.Contains(" "+htmlpage.Attr(n, "class")+" ", " ingredient-line ") {
 			continue
 		}
 		for c := range n.Descendants() {
-			if c.Type == html.ElementNode && strings.Contains(" "+attr(c, "class")+" ", " line-name ") && c.FirstChild != nil {
+			if c.Type == html.ElementNode && strings.Contains(" "+htmlpage.Attr(c, "class")+" ", " line-name ") && c.FirstChild != nil {
 				got := strings.TrimSpace(c.FirstChild.Data)
 				if got == name {
-					return attr(n, "href"), attr(n, "hx-get")
+					return htmlpage.Attr(n, "href"), htmlpage.Attr(n, "hx-get")
 				}
 				names = append(names, got)
 				break

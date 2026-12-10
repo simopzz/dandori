@@ -5,6 +5,8 @@ import (
 	"testing"
 
 	"golang.org/x/net/html"
+
+	"github.com/simopzz/dandori/internal/htmlpage"
 )
 
 // ElementText returns the text shown by the element of `page` whose `id` is `id`, as Text
@@ -16,7 +18,7 @@ func ElementText(t testing.TB, page, id string) string {
 		t.Fatalf("parse page: %v", err)
 	}
 	for n := range doc.Descendants() {
-		if n.Type == html.ElementNode && attr(n, "id") == id {
+		if n.Type == html.ElementNode && htmlpage.Attr(n, "id") == id {
 			var b strings.Builder
 			if err := html.Render(&b, n); err != nil {
 				t.Fatalf("render #%s: %v", id, err)
@@ -32,17 +34,14 @@ func ElementText(t testing.TB, page, id string) string {
 // would follow it: without JavaScript, so one in a noscript too.
 func Link(t testing.TB, page, text string) string {
 	t.Helper()
-	doc, err := html.ParseWithOptions(strings.NewReader(page), html.ParseOptionEnableScripting(false))
+	href, found, err := htmlpage.FindLink(page, text)
 	if err != nil {
 		t.Fatalf("parse page: %v", err)
 	}
-	for n := range doc.Descendants() {
-		if n.Type == html.ElementNode && n.Data == "a" && strings.Contains(shownText(n), text) {
-			return attr(n, "href")
-		}
+	if !found {
+		t.Fatalf("page has no link showing %q", text)
 	}
-	t.Fatalf("page has no link showing %q", text)
-	return ""
+	return href
 }
 
 // SectionText returns the text shown by the Section of `page` whose heading is `title`,
@@ -54,7 +53,7 @@ func SectionText(t testing.TB, page, title string) string {
 		t.Fatalf("parse page: %v", err)
 	}
 	for n := range doc.Descendants() {
-		if n.Type == html.ElementNode && n.Data == "h2" && attr(n, "class") == "section-heading" && strings.TrimSpace(shownText(n)) == title {
+		if n.Type == html.ElementNode && n.Data == "h2" && htmlpage.Attr(n, "class") == "section-heading" && strings.TrimSpace(htmlpage.ShownText(n)) == title {
 			var b strings.Builder
 			if err := html.Render(&b, n.Parent); err != nil {
 				t.Fatalf("render the Section %q: %v", title, err)
@@ -75,8 +74,8 @@ func RowLinks(t testing.TB, page string) []string {
 	}
 	var hrefs []string
 	for n := range doc.Descendants() {
-		if n.Type == html.ElementNode && n.Data == "a" && strings.Contains(" "+attr(n, "class")+" ", " row-link ") {
-			hrefs = append(hrefs, attr(n, "href"))
+		if n.Type == html.ElementNode && n.Data == "a" && strings.Contains(" "+htmlpage.Attr(n, "class")+" ", " row-link ") {
+			hrefs = append(hrefs, htmlpage.Attr(n, "href"))
 		}
 	}
 	return hrefs
@@ -90,7 +89,7 @@ func HasLink(t testing.TB, page, text string) bool {
 		t.Fatalf("parse page: %v", err)
 	}
 	for n := range doc.Descendants() {
-		if n.Type == html.ElementNode && n.Data == "a" && strings.Contains(shownText(n), text) {
+		if n.Type == html.ElementNode && n.Data == "a" && strings.Contains(htmlpage.ShownText(n), text) {
 			return true
 		}
 	}
@@ -106,8 +105,8 @@ func SheetSource(t testing.TB, page, text string) string {
 		t.Fatalf("parse page: %v", err)
 	}
 	for n := range doc.Descendants() {
-		if n.Type == html.ElementNode && n.Data == "a" && hasAttr(n, "hx-get") && strings.Contains(shownText(n), text) {
-			return attr(n, "hx-get")
+		if n.Type == html.ElementNode && n.Data == "a" && htmlpage.HasAttr(n, "hx-get") && strings.Contains(htmlpage.ShownText(n), text) {
+			return htmlpage.Attr(n, "hx-get")
 		}
 	}
 	t.Fatalf("page has no link opening a sheet showing %q", text)
@@ -123,8 +122,8 @@ func CurrentLink(t testing.TB, page string) string {
 		t.Fatalf("parse page: %v", err)
 	}
 	for n := range doc.Descendants() {
-		if n.Type == html.ElementNode && n.Data == "a" && attr(n, "aria-current") == "true" {
-			return shownText(n)
+		if n.Type == html.ElementNode && n.Data == "a" && htmlpage.Attr(n, "aria-current") == "true" {
+			return htmlpage.ShownText(n)
 		}
 	}
 	t.Fatalf("page has no link marked current")
