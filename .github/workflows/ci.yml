@@ -12,10 +12,13 @@ jobs:
     runs-on: ubuntu-latest
     # Check's test run writes a verbose log here (scripts/test.sh), which "Browser
     # tests ran" reads, and the test database's start its own, which "Test database is
-    # up" shows. Fixed paths: the runner context isn't available at job level.
+    # up" shows. A browser test that fails saves its trace and HAR in DANDORI_TRACES,
+    # which "Upload the failed tests' traces" keeps. Fixed paths: the runner context
+    # isn't available at job level.
     env:
       DANDORI_TEST_LOG: /tmp/dandori-test.log
       TESTDB_LOG: /tmp/testdb.log
+      DANDORI_TRACES: /tmp/dandori-traces
     steps:
       - uses: actions/checkout@v7
       # The test database as it runs locally, started first and in the background, so
@@ -69,6 +72,16 @@ jobs:
             echo "no browser test passed: did they skip?" >&2
             exit 1
           }
+      # What a failed browser test's browser did, for a failure that may not come back:
+      # a failed test is never retried. Read with docs/agents/testing.md's recipe.
+      - name: Upload the failed tests' traces
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: traces
+          path: ${{ env.DANDORI_TRACES }}
+          retention-days: 14
+          if-no-files-found: ignore
       # Only after every step passed. A rerun of the same commit already has its key.
       - name: Save the caches
         if: github.ref == 'refs/heads/v2' && github.event_name != 'pull_request' && steps.cache.outputs.cache-hit != 'true'
