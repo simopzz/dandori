@@ -49,23 +49,21 @@ description = "Install the Chromium the browser tests drive (CI adds --with-deps
 run = "go run github.com/mxschmitt/playwright-go/cmd/playwright install chromium"
 
 [tasks.check]
-description = "Run every check CI runs: gofmt, go vet, golangci-lint, actionlint and the full test suite"
+description = "Run every check CI runs: gofmt, golangci-lint, actionlint and the full test suite"
 depends = ["generate"]
 run = [
   'unformatted=$(gofmt -l .); if [ -n "$unformatted" ]; then echo "gofmt needed:"; echo "$unformatted"; exit 1; fi',
-  "go vet ./...",
   "golangci-lint run ./...",
   "actionlint",
   "scripts/test.sh",
 ]
 
 [tasks.guardrails]
-description = "Run the checks that need no database, in seconds: gofmt, templ output up to date, go vet, golangci-lint, actionlint and the guardrail tests"
+description = "Run the checks that need no database, in seconds: gofmt, templ output up to date, golangci-lint, actionlint and the guardrail tests"
 depends = ["generate"]
 run = [
   'unformatted=$(gofmt -l .); if [ -n "$unformatted" ]; then echo "gofmt needed:"; echo "$unformatted"; exit 1; fi',
   'git diff --quiet -- "*_templ.go" || { echo "templ output changed: add the *_templ.go files"; git diff --stat -- "*_templ.go"; exit 1; }',
-  "go vet ./...",
   "golangci-lint run ./...",
   "actionlint",
   "go test -count=1 ./internal/web ./internal/clock ./internal/kitchen ./cmd/dandori ./scripts/wrap",
