@@ -58,7 +58,7 @@ jobs:
         run: mise run check
       # Only after every step passed. A rerun of the same commit already has its key.
       - name: Save the caches
-        if: &save-caches github.ref == 'refs/heads/v2' && github.event_name != 'pull_request' && steps.cache.outputs.cache-hit != 'true'
+        if: &save-caches steps.cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
           path: *check-cache
