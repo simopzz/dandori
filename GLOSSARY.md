@@ -81,7 +81,7 @@ A Portion a Prep Session of a Plan will prepare: where it will be kept and the S
 _Avoid_: Future Portion
 
 **Portion Lot**:
-The alike Portions (same name and nutritional values) kept in one Storage Location: to Portions what a Stock Item is to an Ingredient. It has no identity beyond what they share, so the same food in another Storage Location is another Portion Lot.
+The alike Portions (same name and nutritional values) kept in one Storage Location: to Portions what a Stock Item is to an Ingredient. It has no identity beyond what they share, so the same food in another Storage Location is another Portion Lot. Its Movements run from when it last went from holding none to holding some.
 _Avoid_: Portion group
 
 **Ingredient**:
