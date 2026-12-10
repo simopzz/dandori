@@ -88,12 +88,59 @@ func TestApprovalIsRefusedOnceTheFirstSlotHasPassed(t *testing.T) {
 	}
 }
 
-// A Slot moved later by its Slot time is still to come: with breakfast moved to 9:00 the
-// day before, Friday's Plan Proposal is approved at 8:30. Moved on Friday morning, it
-// would stay passed (TestLunchMovedLaterAfterItHappenedStaysPassed).
-func TestASlotMovedLaterLetsItsPlanProposalBeApproved(t *testing.T) {
+// A Delivery arriving while its Cycle's first Plan Proposal is pending brings nothing,
+// the Cycle having no Plan: approving it after is refused, its yogurt being more than the
+// kitchen holds, saying so; it stays pending.
+func TestApprovalIsRefusedOnceTheDeliveryHasArrivedWithoutAPlan(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	plansFriday(t, s, "Rice bowls for Friday.")
+
+	s.At("Thu 21:00")
+	s.Open("/plan")
+	s.Submits("approve")
+	if s.Page().StatusCode != http.StatusUnprocessableEntity {
+		t.Errorf("approving a Plan Proposal needing more than the kitchen holds = %d, want %d", s.Page().StatusCode, http.StatusUnprocessableEntity)
+	}
+	s.Sees("This Plan Proposal needs more food than the kitchen holds, so it can't be approved. Reject it with a Planning Note to have it planned again, or reject it and plan the Cycle again.")
+	s.DoesNotSee("This Plan Proposal starts at a Slot that has passed")
+	s.DoesNotSee("an evening that has passed")
+	s.Sees("Rice bowls for Friday.")
+	if !strings.Contains(s.Page().Body, `<details class="button-fold" open`) {
+		t.Error("the refused approval says to reject with a Planning Note, but Reject is closed")
+	}
+}
+
+// Once the evening before a frozen Portion's Slot has passed, approving the Plan Proposal
+// putting it there is refused, saying no evening is left to thaw it; it stays pending.
+func TestApprovalIsRefusedOnceTheEveningToThawHasPassed(t *testing.T) {
+	s := plannerWithKitchen(t, "ada@example.com")
+	scriptsPlanProposal(t, s, fridayFromTheFreezer, "Lasagne for Friday.")
+	s.OpensCycle(friday)
+	s.PlansCycle()
+	s.Sees("Status Succeeded")
+
+	s.At("Fri 07:00")
+	s.Open("/plan")
+	s.Submits("approve")
+	if s.Page().StatusCode != http.StatusUnprocessableEntity {
+		t.Errorf("approving a Plan Proposal with no evening left to thaw = %d, want %d", s.Page().StatusCode, http.StatusUnprocessableEntity)
+	}
+	s.Sees("This Plan Proposal needs frozen food thawed on an evening that has passed, so it can't be approved. Reject it with a Planning Note to have it planned again, or reject it and plan the Cycle again.")
+	s.DoesNotSee("more food than the kitchen holds")
+	s.Sees("Lasagne for Friday.")
+}
+
+// A Slot moved later by its Slot time is still to come: with breakfast moved to 9:00 the
+// day before, Friday's Plan Proposal, which the kitchen still feeds, is approved at 8:30.
+// Moved on Friday morning, it would stay
+// passed (TestLunchMovedLaterAfterItHappenedStaysPassed).
+func TestASlotMovedLaterLetsItsPlanProposalBeApproved(t *testing.T) {
+	s := plannerWithKitchen(t, "ada@example.com")
+	s.Counts("yogurt", "", "300", "")
+	scriptsPlanProposal(t, s, fridayFromTheFridge, "Yogurt and rice bowls for Friday.")
+	s.OpensCycle(friday)
+	s.PlansCycle()
+	s.Sees("Status Succeeded")
 
 	s.At("Thu 10:00")
 	s.Open("/profile")

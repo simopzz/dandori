@@ -293,14 +293,6 @@ const (
 	RuleSlotWithDeviation Rule = "slot-with-deviation"
 )
 
-// BlocksApproval reports whether breaking `r` stops the User approving a Plan: only the
-// rules about time passing or a Deviation do. Every hard rule stops the planner
-// submitting one. A pending Plan Proposal never fills a Slot with a Deviation: logging
-// one replaces it.
-func (r Rule) BlocksApproval() bool {
-	return r == RuleStartsInThePast || r == RuleSlotWithDeviation
-}
-
 // StartsInThePast is the violation of a Plan of the Slots from `first` to `last` when the
 // first of them it fills has passed at `now`, its time of day by `times` reached, or
 // none. One of `deviations` leaves its Slot nothing to fill: a Plan with one on every

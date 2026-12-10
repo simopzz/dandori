@@ -3,6 +3,8 @@ package planning
 import (
 	"context"
 	"errors"
+	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -20,18 +22,22 @@ import (
 var (
 	// ErrNoProposal is deciding on a Plan Proposal the User has none pending of.
 	ErrNoProposal = errors.New("no such pending Plan Proposal")
-	// ErrStartsInThePast is approving a Plan Proposal whose first Slot to fill
-	// has passed.
-	ErrStartsInThePast = errors.New("the Plan Proposal's first Slot to fill has passed")
 )
 
+// BrokenRulesError is approving a Plan Proposal that breaks hard rules on the kitchen as
+// it is then: its Violations, in domain.Judge's order.
+type BrokenRulesError struct{ Violations []domain.Violation }
+
+func (e *BrokenRulesError) Error() string {
+	return fmt.Sprintf("the Plan Proposal breaks hard rules now: %v", e.Violations)
+}
+
 // Approve makes the signed-in User's pending Plan Proposal `proposalID` their Cycle's
-// Plan at `now`, accepting its Recipe Drafts into their Recipe Library, unless a rule
-// blocking approval refuses it: ErrStartsInThePast once its first Slot without a
-// Deviation has passed, and a *recipes.UnfitRecipeDraftError for a Recipe Draft that no
-// longer fits the Recipe Library. It is ErrNoProposal when it isn't pending. When it
-// changes what carries over into the upcoming Cycle, that one's Plan then needs a new
-// Plan Proposal.
+// Plan at `now`, accepting its Recipe Drafts into their Recipe Library, unless it is
+// refused: a *BrokenRulesError when, judged on the kitchen as it is `now`, it breaks a
+// hard rule, and a *recipes.UnfitRecipeDraftError for a Recipe Draft that no longer fits
+// the Recipe Library. It is ErrNoProposal when it isn't pending. When it changes what
+// carries over into the upcoming Cycle, that one's Plan then needs a new Plan Proposal.
 func (s *Service) Approve(ctx context.Context, proposalID int64, now time.Time) error {
 	p, err := s.profile.Profile(ctx)
 	if err != nil {
@@ -47,14 +53,8 @@ func (s *Service) Approve(ctx context.Context, proposalID int64, now time.Time) 
 		if err != nil {
 			return err
 		}
-		deviations, err := LoadDeviations(ctx, tx, now.Location())
-		if err != nil {
+		if err := brokenRulesNow(ctx, tx, p, cycleID, first, last, now); err != nil {
 			return err
-		}
-		for _, v := range domain.StartsInThePast(first, last, deviations, p.SlotTimes, now) {
-			if v.Rule.BlocksApproval() {
-				return ErrStartsInThePast
-			}
 		}
 		stored, err := deleteRecipeDrafts(ctx, tx, proposalID) // their Prep Sessions' deferred key waits for prepareAccepted
 		if err != nil {
@@ -79,6 +79,41 @@ func (s *Service) Approve(ctx context.Context, proposalID int64, now time.Time) 
 		}
 		return approve(ctx, tx, proposalID, cycleID, now)
 	})
+}
+
+// brokenRulesNow is a *BrokenRulesError when the pending Plan Proposal of the Cycle
+// `cycleID`, of the Slots from `first` to `last`, breaks a hard rule judged in `tx` at
+// `now` for the User of Profile `p`, on the kitchen as it is then.
+func brokenRulesNow(ctx context.Context, tx pgx.Tx, p domain.Profile, cycleID int64, first, last domain.Slot, now time.Time) error {
+	c, err := findOpen(ctx, tx, cycleID, now)
+	if err != nil {
+		return err
+	}
+	k, err := kitchenIn(ctx, tx, c, first, now)
+	if err != nil {
+		return err
+	}
+	pending, _, err := loadPendingProposal(ctx, tx, cycleID, k.resolver, p.Language, now.Location())
+	if err != nil {
+		return err
+	}
+	plan := pending.Plan
+	// A Portion it names by PlannedID, of another Cycle's Plan, may have been prepared
+	// since: the kitchen holds it by its own id now. The Cycle's own Plan frees its
+	// Portions by PlannedID still.
+	_, free := k.cyclePlan.KeptAndFreed(first, last, k.lots)
+	plan.UnslottedPortions = slices.Clone(plan.UnslottedPortions)
+	for i, u := range plan.UnslottedPortions {
+		freed := slices.ContainsFunc(free, func(l domain.PortionLot) bool { return slices.Contains(l.IDs, u.PortionID) })
+		if id, ok := k.portionIDByPlannedID[domain.PlannedID(u.PortionID)]; ok && u.PortionID < 0 && !freed {
+			plan.UnslottedPortions[i].PortionID = id
+		}
+	}
+	v := domain.Judge(plan, c, first, p, k.cyclePlan, k.deviations, k.lots, k.stock, k.approved.SlotNutrition(k.portions), now)
+	if len(v.Violations) > 0 {
+		return &BrokenRulesError{Violations: v.Violations}
+	}
+	return nil
 }
 
 // approve approves, in `tx` at `now`, the pending Plan Proposal `proposalID` of the Cycle

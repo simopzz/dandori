@@ -23,7 +23,7 @@ A specific eating occasion within a Cycle (breakfast, lunch, dinner or snack on 
 _Avoid_: Meal, time block
 
 **Plan Proposal**:
-A set of changes to a Cycle's Plan from its first Slot to its last, produced by the agent, that takes effect only when the user approves it. Opening a Cycle, Deviations, Delivery reports and the user asking for changes all lead to one.
+A set of changes to a Cycle's Plan from its first Slot to its last, produced by the agent, that takes effect only when the user approves it, which they can only while it keeps every hard rule on the kitchen as it is then. Opening a Cycle, Deviations, Delivery reports and the user asking for changes all lead to one.
 _Avoid_: Recalculation, auto-update
 
 **Plan Verdict**:
