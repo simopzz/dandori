@@ -7,6 +7,7 @@ import (
 	"embed"
 	"io/fs"
 	"net/http"
+	"sync"
 )
 
 // static holds the vendored htmx.min.js, which is htmx 4.0.1 (BSD-2-Clause) from
@@ -58,11 +59,7 @@ var serviceWorker []byte
 // Assets serves the static files under /static/, the PWA manifest and the service worker
 // (which must live at the root to control the whole app).
 func Assets(mux *http.ServeMux) {
-	sub, err := fs.Sub(static, "static")
-	if err != nil {
-		panic(err)
-	}
-	files, err := staticFiles(sub)
+	files, err := servedStaticFiles()
 	if err != nil {
 		panic(err)
 	}
@@ -70,6 +67,16 @@ func Assets(mux *http.ServeMux) {
 	mux.HandleFunc("GET /manifest.webmanifest", serveBytes("application/manifest+json", manifest))
 	mux.HandleFunc("GET /sw.js", serveBytes("text/javascript; charset=utf-8", serviceWorker))
 }
+
+// servedStaticFiles is the embedded static files as they are served. They can't change
+// while the process runs, so it is built once: the tests start the app hundreds of times.
+var servedStaticFiles = sync.OnceValues(func() (map[string]staticFile, error) {
+	sub, err := fs.Sub(static, "static")
+	if err != nil {
+		return nil, err
+	}
+	return staticFiles(sub)
+})
 
 func serveBytes(contentType string, body []byte) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
