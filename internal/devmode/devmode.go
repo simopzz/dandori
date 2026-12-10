@@ -19,14 +19,15 @@ type Dev struct {
 	Clock *clock.Manual
 	// Auth is the fake Supabase Auth the app signs Users in through.
 	Auth *FakeAuth
-	// Model answers the app's Runs: what a seed queued first, then the configured model.
-	Model *Router
-	// InvitesCast is whether the dev story's cast is invited, and PlaysStory whether the
-	// story is played, once serving.
-	InvitesCast, PlaysStory bool
 
 	now      time.Time
 	invitees string
+	// model answers the app's Runs once Route made it: what the story queued first, then
+	// the configured model.
+	model *Router
+	// invitesCast is whether the dev story's cast is invited, and playsStory whether the
+	// story is played, once serving.
+	invitesCast, playsStory bool
 }
 
 // New starts the dev mode: a manual clock standing one beat before `now`, and a fake
@@ -44,7 +45,8 @@ func New(now time.Time, beatInterval time.Duration, invitees string) (*Dev, erro
 
 // Start sets the address the dev server is reached at: the fake Auth's URL, which its
 // tokens name as their issuer, and the address its links lead to. The invitees, and the
-// story's cast when Cast, are invited then, as an invitation links to the app.
+// story's cast when the story was asked for, are invited then, as an invitation links to
+// the app.
 func (d *Dev) Start(baseURL string) {
 	d.Auth.URL = baseURL + "/_test/supabase"
 	d.Auth.SiteURL = baseURL
@@ -59,7 +61,7 @@ func (d *Dev) Start(baseURL string) {
 			d.Auth.InviteAs(email, id)
 		}
 	}
-	if d.InvitesCast {
+	if d.invitesCast {
 		InviteCast(d.Auth)
 	}
 }

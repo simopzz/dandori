@@ -26,7 +26,6 @@ package main
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 	"net"
@@ -85,7 +84,7 @@ func run(log *slog.Logger, args []string) error {
 		case os.Getenv("ANTHROPIC_API_KEY") != "":
 			cfg.Runs = runs.Config{LLM: anthropic.New(), Model: os.Getenv("DANDORI_MODEL")}
 		}
-		dev, err := devMode(loc)
+		dev, err := devmode.FromEnv(os.Getenv, loc, ledger.BeatEvery)
 		if err != nil {
 			return err
 		}
@@ -134,9 +133,7 @@ func serve(ctx context.Context, log *slog.Logger, cfg app.Config, addr string, d
 		devMode.Start(baseURL(ln.Addr()))
 		cfg.Clock = devMode.Clock
 		cfg.Auth = devMode.Auth.AuthConfig()
-		// The turns a seed queues answer first; the configured model answers the rest.
-		devMode.Model = devmode.NewRouter(cfg.Runs.LLM)
-		cfg.Runs.LLM = devMode.Model
+		cfg.Runs.LLM = devMode.Route(cfg.Runs.LLM)
 	}
 	a, err := app.New(ctx, cfg, log)
 	if err != nil {
@@ -158,16 +155,8 @@ func serve(ctx context.Context, log *slog.Logger, cfg app.Config, addr string, d
 	errc := make(chan error, 1)
 	go func() { errc <- srv.Serve(ln) }()
 	log.Info("serving", "addr", ln.Addr().String())
-	if devMode != nil && devMode.PlaysStory {
-		// The story signs its cast in through the fake Auth this server serves.
-		go func() {
-			stage := devmode.Stage{App: appHandler, Clock: devMode.Clock, Auth: devMode.Auth, Model: devMode.Model, Reader: recipes.DemoLLM{}, Settle: a.Settle}
-			if err := devmode.PlayStory(ctx, stage); err != nil {
-				log.Error("the dev story failed", "err", err)
-				return
-			}
-			log.Info("the dev story is seeded", "now", devMode.Clock.Now())
-		}()
+	if devMode != nil {
+		devMode.SeedStory(ctx, appHandler, a.Settle, recipes.DemoLLM{}, log)
 	}
 
 	select {
@@ -180,37 +169,6 @@ func serve(ctx context.Context, log *slog.Logger, cfg app.Config, addr string, d
 	}
 }
 
-// devMode is the dev mode the environment asks for, nil for none: DANDORI_DEV_NOW's time,
-// or, with DANDORI_DEV_SEED=story, the story's start, unless DANDORI_DEV_KEEP resumes a
-// story already seeded at DANDORI_DEV_NOW.
-func devMode(loc *time.Location) (*devmode.Dev, error) {
-	raw, seed, keep := os.Getenv("DANDORI_DEV_NOW"), os.Getenv("DANDORI_DEV_SEED"), os.Getenv("DANDORI_DEV_KEEP") != ""
-	var at time.Time
-	switch {
-	case seed != "" && seed != "story":
-		return nil, fmt.Errorf("DANDORI_DEV_SEED: %q is no seed; the one seed is story", seed)
-	case seed == "story" && !keep:
-		if raw != "" {
-			return nil, errors.New("DANDORI_DEV_SEED=story sets its own time: unset DANDORI_DEV_NOW")
-		}
-		at = devmode.StoryStart(loc)
-	case raw == "":
-		return nil, nil
-	default:
-		var err error
-		if at, err = devmode.ParseDevTime(raw, loc); err != nil {
-			return nil, fmt.Errorf("DANDORI_DEV_NOW: %w", err)
-		}
-	}
-	dev, err := devmode.New(at, ledger.BeatEvery, os.Getenv("DANDORI_DEV_USERS"))
-	if err != nil {
-		return nil, err
-	}
-	dev.InvitesCast = seed == "story"
-	dev.PlaysStory = dev.InvitesCast && !keep
-	return dev, nil
-}
-
 // healthcheck fails unless the app on `addr` answers its health check with 200: serving,
 // with its database reachable.
 func healthcheck(ctx context.Context, addr string) error {
@@ -220,10 +178,7 @@ func healthcheck(ctx context.Context, addr string) error {
 	if err != nil {
 		return err
 	}
-	if host == "" || host == "0.0.0.0" || host == "::" {
-		host = "127.0.0.1"
-	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://"+net.JoinHostPort(host, port)+"/healthz", nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://"+net.JoinHostPort(reachable(host), port)+"/healthz", nil)
 	if err != nil {
 		return err
 	}
@@ -261,9 +216,15 @@ func baseURL(addr net.Addr) string {
 	if err != nil {
 		return "http://" + addr.String()
 	}
+	return "http://" + net.JoinHostPort(reachable(host), port)
+}
+
+// reachable is `host` as a client on this machine reaches it: a wildcard one, which a
+// server listens on but no one dials, becomes the loopback address.
+func reachable(host string) string {
 	switch host {
 	case "", "0.0.0.0", "::":
-		host = "127.0.0.1"
+		return "127.0.0.1"
 	}
-	return "http://" + net.JoinHostPort(host, port)
+	return host
 }
