@@ -68,8 +68,8 @@ func TestTheLastEveningThawsForTheUpcomingCycle(t *testing.T) {
 	s.At("Thu 20:00")
 	approvesPlanProposal(t, s, func(t *testing.T, req agent.Request) map[string]any {
 		return map[string]any{
-			"prep_sessions": yogurtSetOut(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-07", "2026-11-08"}, "2026-11-07 lunch"),
-			"kept":          []map[string]any{{"portion_id": idIn(t, req, `Portion (\d+): lasagne`), "on": "2026-11-07", "kind": "lunch"}},
+			"prep_sessions":      yogurtSetOut(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-07", "2026-11-08"}, "2026-11-07 lunch"),
+			"unslotted_portions": []map[string]any{{"portion_id": idIn(t, req, `Portion (\d+): lasagne`), "on": "2026-11-07", "kind": "lunch"}},
 		}
 	}, func() { s.OpensCycle(afterFriday); s.PlansCycle() })
 
@@ -99,8 +99,8 @@ func TestThePlansLastDayListsTheUpcomingCyclesThaws(t *testing.T) {
 	s.At("Thu 20:00")
 	approvesPlanProposal(t, s, func(t *testing.T, req agent.Request) map[string]any {
 		return map[string]any{
-			"prep_sessions": yogurtSetOut(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-07", "2026-11-08"}, "2026-11-07 lunch"),
-			"kept":          []map[string]any{{"portion_id": idIn(t, req, `Portion (\d+): lasagne`), "on": "2026-11-07", "kind": "lunch"}},
+			"prep_sessions":      yogurtSetOut(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-07", "2026-11-08"}, "2026-11-07 lunch"),
+			"unslotted_portions": []map[string]any{{"portion_id": idIn(t, req, `Portion (\d+): lasagne`), "on": "2026-11-07", "kind": "lunch"}},
 		}
 	}, func() { s.OpensCycle(afterFriday); s.PlansCycle() })
 
@@ -120,7 +120,7 @@ func plansFridayFreezingYogurt(t *testing.T, s *apptest.Scenario) {
 	scriptsPlanProposal(t, s, func(t *testing.T, req agent.Request) map[string]any {
 		d := fridayDraftPlan(t, req)
 		d["freezer_splits"] = []map[string]any{{"ingredient_id": idIn(t, req, `Ingredient (\d+): yogurt`), "quantity": 100}}
-		d["kept"] = append(d["kept"].([]map[string]any), map[string]any{"portion_id": idsIn(t, req, `Portion (\d+): lasagne`)[1], "on": "2026-11-05", "kind": "dinner"})
+		d["unslotted_portions"] = append(d["unslotted_portions"].([]map[string]any), map[string]any{"portion_id": idsIn(t, req, `Portion (\d+): lasagne`)[1], "on": "2026-11-05", "kind": "dinner"})
 		return d
 	}, "Rice bowls, and some yogurt frozen.")
 	s.OpensCycle(friday)

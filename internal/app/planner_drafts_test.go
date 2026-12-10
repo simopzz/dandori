@@ -318,8 +318,8 @@ func TestARecipeDraftsPortionEatenLaterSaysWhereItIsKept(t *testing.T) {
 				"on": "2026-11-07", "kind": "breakfast", "ingredient_id": idIn(t, req, `Ingredient (\d+): yogurt`), "quantity": 150,
 				"portions": []map[string]any{{"location": "fridge", "eat_on": "2026-11-07", "eat_kind": "breakfast"}},
 			})
-			kept, _ := d["kept"].([]map[string]any)
-			d["kept"] = append(kept, map[string]any{"portion_id": idIn(t, req, `Portion (\d+): lasagne`) + 1, "on": "2026-11-07", "kind": "snack"})
+			kept, _ := d["unslotted_portions"].([]map[string]any)
+			d["unslotted_portions"] = append(kept, map[string]any{"portion_id": idIn(t, req, `Portion (\d+): lasagne`) + 1, "on": "2026-11-07", "kind": "snack"})
 			return fakellm.CallTool("check_plan", d)
 		}),
 		fakellm.CallTool("submit_plan", map[string]any{"draft_id": 1}),

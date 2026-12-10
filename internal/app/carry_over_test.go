@@ -49,8 +49,8 @@ func TestTheUpcomingPlanPutsAPlannedPortionInASlot(t *testing.T) {
 	s.At("Thu 20:00")
 	approvesPlanProposal(t, s, func(t *testing.T, req agent.Request) map[string]any {
 		return map[string]any{
-			"prep_sessions": yogurtSetOut(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-07", "2026-11-08"}, "2026-11-07 dinner"),
-			"kept":          []map[string]any{{"portion_id": idIn(t, req, `Portion (-\d+): Rice bowl, freezer`), "on": "2026-11-07", "kind": "dinner"}},
+			"prep_sessions":      yogurtSetOut(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-07", "2026-11-08"}, "2026-11-07 dinner"),
+			"unslotted_portions": []map[string]any{{"portion_id": idIn(t, req, `Portion (-\d+): Rice bowl, freezer`), "on": "2026-11-07", "kind": "dinner"}},
 		}
 	}, func() { s.OpensCycle(afterFriday); s.PlansCycle() })
 	s.OpensUpcomingCycle()
@@ -97,8 +97,8 @@ var afterWeekend = apptest.CycleFormValues{DeliveryOn: "11/08/2026", DeliveryFro
 func afterWeekendDraftPlan(t *testing.T, req agent.Request) map[string]any {
 	t.Helper()
 	return map[string]any{
-		"prep_sessions": yogurtSetOut(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-09", "2026-11-10"}, "2026-11-10 dinner"),
-		"kept":          []map[string]any{{"portion_id": idIn(t, req, `Portion (\d+): lasagne`), "on": "2026-11-10", "kind": "dinner"}},
+		"prep_sessions":      yogurtSetOut(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-09", "2026-11-10"}, "2026-11-10 dinner"),
+		"unslotted_portions": []map[string]any{{"portion_id": idIn(t, req, `Portion (\d+): lasagne`), "on": "2026-11-10", "kind": "dinner"}},
 	}
 }
 
@@ -114,7 +114,7 @@ func sundayReplan(takesLasagne bool) func(*testing.T, agent.Request) map[string]
 			kept = append(kept, map[string]any{"portion_id": idIn(t, req, `Portion (\d+): lasagne`), "on": "2026-11-08", "kind": "dinner"})
 			except = append(except, "2026-11-08 dinner")
 		}
-		return map[string]any{"prep_sessions": yogurtSetOut(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-08"}, except...), "kept": kept}
+		return map[string]any{"prep_sessions": yogurtSetOut(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-08"}, except...), "unslotted_portions": kept}
 	}
 }
 
@@ -219,7 +219,7 @@ func TestAPlanOutOfDateStaysSoOnceItsDeliveryArrives(t *testing.T) {
 	scriptsPlanProposal(t, s, func(t *testing.T, req agent.Request) map[string]any {
 		d := afterWeekendDraftPlan(t, req)
 		d["prep_sessions"] = yogurtSetOut(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-10"})
-		delete(d, "kept")
+		delete(d, "unslotted_portions")
 		return d
 	}, "Yogurt on Tuesday.")
 	s.Submits("plan-again-2")

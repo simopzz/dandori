@@ -77,7 +77,7 @@ func TestThePlannerIsToldPastDeviationsAndTheFreedPortion(t *testing.T) {
 	s.At("Sat 09:00")
 	plansAround(t, s, func(t *testing.T, req agent.Request) map[string]any {
 		d := weekendYogurt("2026-11-06 breakfast", "2026-11-06 lunch", "2026-11-06 snack", "2026-11-06 dinner", "2026-11-07 breakfast", "2026-11-07 dinner", "2026-11-08 lunch")(t, req)
-		d["kept"] = []map[string]any{{"portion_id": idIn(t, req, `Portion (-?\d+): Rice bowl, fridge`), "on": "2026-11-07", "kind": "dinner"}}
+		d["unslotted_portions"] = []map[string]any{{"portion_id": idIn(t, req, `Portion (-?\d+): Rice bowl, fridge`), "on": "2026-11-07", "kind": "dinner"}}
 		return d
 	})
 	lastPromptHolds(t, s, []string{

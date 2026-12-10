@@ -619,7 +619,7 @@ var draftPlanSchema = json.RawMessage(fmt.Sprintf(`{
         "required": ["on", "kind", "portions"]
       }
     },
-    "kept": {
+    "unslotted_portions": {
       "type": "array",
       "description": "Portions without a Slot put in Slots.",
       "items": {
@@ -676,7 +676,7 @@ type draftPlan struct {
 		PortionID int64           `json:"portion_id"`
 		On        string          `json:"on"`
 		Kind      domain.SlotKind `json:"kind"`
-	} `json:"kept"`
+	} `json:"unslotted_portions"`
 	FreezerSplits []struct {
 		IngredientID int64   `json:"ingredient_id"`
 		Quantity     float64 `json:"quantity"`
@@ -746,7 +746,7 @@ func (pr *planningRun) read(input json.RawMessage) (domain.Plan, []string) {
 		plan.PrepSessions = append(plan.PrepSessions, ps)
 	}
 	for i, k := range d.UnslottedPortions {
-		plan.UnslottedPortions = append(plan.UnslottedPortions, domain.UnslottedPortion{PortionID: k.PortionID, Slot: slot(k.On, k.Kind, fmt.Sprintf("kept.%d", i))})
+		plan.UnslottedPortions = append(plan.UnslottedPortions, domain.UnslottedPortion{PortionID: k.PortionID, Slot: slot(k.On, k.Kind, fmt.Sprintf("unslotted_portions.%d", i))})
 	}
 	for i, fs := range d.FreezerSplits {
 		ing := ingredients[fs.IngredientID]

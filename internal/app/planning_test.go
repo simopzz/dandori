@@ -97,7 +97,7 @@ func fridayDraftPlan(t *testing.T, req agent.Request) map[string]any {
 				{"location": "freezer"},
 			}},
 		},
-		"kept": []map[string]any{{"portion_id": lasagne, "on": "2026-11-06", "kind": "snack"}},
+		"unslotted_portions": []map[string]any{{"portion_id": lasagne, "on": "2026-11-06", "kind": "snack"}},
 	}
 }
 
@@ -349,7 +349,7 @@ func brokenDraftPlan(t *testing.T, req agent.Request) map[string]any {
 				{"location": "freezer", "eat_on": "2026-11-07", "eat_kind": "lunch"},
 			}},
 		},
-		"kept": []map[string]any{
+		"unslotted_portions": []map[string]any{
 			{"portion_id": lasagne, "on": "2026-11-06", "kind": "breakfast"},
 			{"portion_id": 999, "on": "2026-11-06", "kind": "snack"},
 		},
