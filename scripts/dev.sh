@@ -24,8 +24,9 @@ export OTEL_RESOURCE_ATTRIBUTES="deployment.environment.name=dev"
 # dandori_travel_<port>, dropped and made again each start, one per port so two dev
 # servers don't share one. A pinned User (email:<uuid>) lives in the dev database.
 # DANDORI_DEV_KEEP=1 resumes the last traveled run instead: its database as it was, each
-# email signing in as the User it already is there.
-if [ -n "${DANDORI_DEV_NOW:-}" ]; then
+# email signing in as the User it already is there. DANDORI_DEV_SEED=story travels too,
+# from the story's own start (docs/agents/seed.md).
+if [ -n "${DANDORI_DEV_NOW:-}" ] || [ -n "${DANDORI_DEV_SEED:-}" ]; then
   travel="dandori_travel_${DANDORI_ADDR##*:}"
   travel_url="postgres://postgres:postgres@127.0.0.1:5434/$travel?sslmode=disable"
   if [ -n "${DANDORI_DEV_KEEP:-}" ]; then
@@ -48,9 +49,20 @@ if [ -n "${DANDORI_DEV_NOW:-}" ]; then
     export DANDORI_DATABASE_URL="$travel_url"
     latest=$(psql "$travel_url" -qAtc "SELECT max(up_to) FROM kitchen")
     echo "resuming $travel as $DANDORI_DEV_USERS; its kitchens are up to $latest: a DANDORI_DEV_NOW before that leaves them ahead"
+    if [ -n "${DANDORI_DEV_SEED:-}" ] && [ -z "${DANDORI_DEV_NOW:-}" ]; then
+      # The story's clock resumes where its kitchens are up to.
+      DANDORI_DEV_NOW=$(psql "$travel_url" -qAtc "SELECT to_char(max(up_to) AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') FROM kitchen")
+      export DANDORI_DEV_NOW
+    fi
   else
     case "${DANDORI_DEV_USERS:-}" in
-      *:*) echo "dev mode on the dev database, for the pinned User: back it up first (docs/agents/dev-mode.md)" ;;
+      *:*)
+        if [ -n "${DANDORI_DEV_SEED:-}" ]; then
+          echo "DANDORI_DEV_SEED seeds a database of its own: pin no User of the dev database" >&2
+          exit 1
+        fi
+        echo "dev mode on the dev database, for the pinned User: back it up first (docs/agents/dev-mode.md)"
+        ;;
       *)
         PGOPTIONS="-c client_min_messages=warning" psql "$DANDORI_DATABASE_URL" -q \
           -c "DROP DATABASE IF EXISTS $travel WITH (FORCE)" -c "CREATE DATABASE $travel"

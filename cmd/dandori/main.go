@@ -19,10 +19,14 @@
 // and the /_test/ routes a driver needs, instead of on the machine's time and the real
 // Supabase Auth: DANDORI_DEV_USERS invites the emails it lists, each an email or an email
 // and the User's id, as "ada@example.com" or "ada@example.com:<uuid>".
+// DANDORI_DEV_SEED=story does so from the dev story's start instead, and plays it once
+// serving (docs/agents/seed.md); with DANDORI_DEV_KEEP set, it resumes the story already
+// played at DANDORI_DEV_NOW.
 package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net"
@@ -81,16 +85,9 @@ func run(log *slog.Logger, args []string) error {
 		case os.Getenv("ANTHROPIC_API_KEY") != "":
 			cfg.Runs = runs.Config{LLM: anthropic.New(), Model: os.Getenv("DANDORI_MODEL")}
 		}
-		var dev *devmode.Dev
-		if raw := os.Getenv("DANDORI_DEV_NOW"); raw != "" {
-			at, err := devmode.ParseDevTime(raw, loc)
-			if err != nil {
-				return fmt.Errorf("DANDORI_DEV_NOW: %w", err)
-			}
-			dev, err = devmode.New(at, ledger.BeatEvery, os.Getenv("DANDORI_DEV_USERS"))
-			if err != nil {
-				return err
-			}
+		dev, err := devMode(loc)
+		if err != nil {
+			return err
 		}
 		required := map[string]string{"DANDORI_DATABASE_URL": cfg.DatabaseURL}
 		if dev == nil {
@@ -137,6 +134,9 @@ func serve(ctx context.Context, log *slog.Logger, cfg app.Config, addr string, d
 		devMode.Start(baseURL(ln.Addr()))
 		cfg.Clock = devMode.Clock
 		cfg.Auth = devMode.Auth.AuthConfig()
+		// The turns a seed queues answer first; the configured model answers the rest.
+		devMode.Model = devmode.NewRouter(cfg.Runs.LLM)
+		cfg.Runs.LLM = devMode.Model
 	}
 	a, err := app.New(ctx, cfg, log)
 	if err != nil {
@@ -149,14 +149,26 @@ func serve(ctx context.Context, log *slog.Logger, cfg app.Config, addr string, d
 		// the first request.
 		devMode.Wake()
 	}
+	appHandler := a.Handler()
 	srv := &http.Server{
-		Handler:           handler(a.Handler(), devMode),
+		Handler:           handler(appHandler, devMode),
 		ReadHeaderTimeout: 10 * time.Second,
 		BaseContext:       func(net.Listener) context.Context { return ctx },
 	}
 	errc := make(chan error, 1)
 	go func() { errc <- srv.Serve(ln) }()
 	log.Info("serving", "addr", ln.Addr().String())
+	if devMode != nil && devMode.Seeds {
+		// The story signs its cast in through the fake Auth this server serves.
+		go func() {
+			stage := devmode.Stage{App: appHandler, Clock: devMode.Clock, Auth: devMode.Auth, Model: devMode.Model, Reader: recipes.DemoLLM{}, Settle: a.Settle}
+			if err := devmode.PlayStory(ctx, stage); err != nil {
+				log.Error("the dev story failed", "err", err)
+				return
+			}
+			log.Info("the dev story is seeded", "now", devMode.Clock.Now())
+		}()
+	}
 
 	select {
 	case err := <-errc:
@@ -166,6 +178,37 @@ func serve(ctx context.Context, log *slog.Logger, cfg app.Config, addr string, d
 		defer cancel()
 		return srv.Shutdown(shutdownCtx)
 	}
+}
+
+// devMode is the dev mode the environment asks for, nil for none: DANDORI_DEV_NOW's time,
+// or, with DANDORI_DEV_SEED=story, the story's start, unless DANDORI_DEV_KEEP resumes a
+// story already seeded at DANDORI_DEV_NOW.
+func devMode(loc *time.Location) (*devmode.Dev, error) {
+	raw, seed, keep := os.Getenv("DANDORI_DEV_NOW"), os.Getenv("DANDORI_DEV_SEED"), os.Getenv("DANDORI_DEV_KEEP") != ""
+	var at time.Time
+	switch {
+	case seed != "" && seed != "story":
+		return nil, fmt.Errorf("DANDORI_DEV_SEED: %q is no seed; the one seed is story", seed)
+	case seed == "story" && !keep:
+		if raw != "" {
+			return nil, errors.New("DANDORI_DEV_SEED=story sets its own time: unset DANDORI_DEV_NOW")
+		}
+		at = devmode.StoryStart(loc)
+	case raw == "":
+		return nil, nil
+	default:
+		var err error
+		if at, err = devmode.ParseDevTime(raw, loc); err != nil {
+			return nil, fmt.Errorf("DANDORI_DEV_NOW: %w", err)
+		}
+	}
+	dev, err := devmode.New(at, ledger.BeatEvery, os.Getenv("DANDORI_DEV_USERS"))
+	if err != nil {
+		return nil, err
+	}
+	dev.Cast = seed == "story"
+	dev.Seeds = dev.Cast && !keep
+	return dev, nil
 }
 
 // healthcheck fails unless the app on `addr` answers its health check with 200: serving,
