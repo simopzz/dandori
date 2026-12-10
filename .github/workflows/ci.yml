@@ -16,14 +16,11 @@ jobs:
       DANDORI_TEST_LOG: /tmp/dandori-test.log
     steps:
       - uses: actions/checkout@v7
-      - uses: jdx/mise-action@v5
-      # The test database as it runs locally, tuned in one place.
-      - name: Test database
-        run: mise run testdb
       # A save never overwrites a key, so each v2 run saves under its own commit, and
       # a run restores the latest for its go.sum, else the latest of any. Only v2 saves
       # ("Save the caches"), so PRs restore v2's, and their own caches never evict v2's
-      # from the repo's 10 GB.
+      # from the repo's 10 GB. Before mise: when its own cache misses, it installs the
+      # go: tools, whose modules, read-only, would make tar fail to restore over them.
       - id: cache
         uses: actions/cache/restore@v6
         with:
@@ -37,6 +34,10 @@ jobs:
           restore-keys: |
             go-headless-${{ runner.os }}-${{ hashFiles('go.sum') }}-
             go-headless-${{ runner.os }}-
+      - uses: jdx/mise-action@v5
+      # The test database as it runs locally, tuned in one place.
+      - name: Test database
+        run: mise run testdb
       # The browser tests' Chromium, at the version go.mod's playwright-go drives: only
       # its headless shell, which they launch, and without --with-deps, since the runner
       # image ships Chrome's system libraries. CI sets CI=true, so a missing browser
