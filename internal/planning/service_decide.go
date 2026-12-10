@@ -29,7 +29,7 @@ var (
 type BrokenRulesError struct{ Violations []domain.Violation }
 
 func (e *BrokenRulesError) Error() string {
-	return fmt.Sprintf("the Plan Proposal breaks %d hard rules now, first %s", len(e.Violations), e.Violations[0])
+	return fmt.Sprintf("the Plan Proposal breaks hard rules now: %v", e.Violations)
 }
 
 // Approve makes the signed-in User's pending Plan Proposal `proposalID` their Cycle's
@@ -53,7 +53,7 @@ func (s *Service) Approve(ctx context.Context, proposalID int64, now time.Time) 
 		if err != nil {
 			return err
 		}
-		if err := judgeNow(ctx, tx, p, cycleID, first, last, now); err != nil {
+		if err := brokenRulesNow(ctx, tx, p, cycleID, first, last, now); err != nil {
 			return err
 		}
 		stored, err := deleteRecipeDrafts(ctx, tx, proposalID) // their Prep Sessions' deferred key waits for prepareAccepted
@@ -81,10 +81,10 @@ func (s *Service) Approve(ctx context.Context, proposalID int64, now time.Time) 
 	})
 }
 
-// judgeNow is a *BrokenRulesError when the pending Plan Proposal of the Cycle `cycleID`,
-// of the Slots from `first` to `last`, breaks a hard rule judged in `tx` at `now` for the
-// User of Profile `p`, on the kitchen as it is then.
-func judgeNow(ctx context.Context, tx pgx.Tx, p domain.Profile, cycleID int64, first, last domain.Slot, now time.Time) error {
+// brokenRulesNow is a *BrokenRulesError when the pending Plan Proposal of the Cycle
+// `cycleID`, of the Slots from `first` to `last`, breaks a hard rule judged in `tx` at
+// `now` for the User of Profile `p`, on the kitchen as it is then.
+func brokenRulesNow(ctx context.Context, tx pgx.Tx, p domain.Profile, cycleID int64, first, last domain.Slot, now time.Time) error {
 	c, err := findOpen(ctx, tx, cycleID, now)
 	if err != nil {
 		return err
