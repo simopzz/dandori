@@ -1,8 +1,10 @@
 [tools]
+actionlint = "1.7.12"
 go = "1.27.3"
 "go:github.com/a-h/templ/cmd/templ" = "0.3.1070"
 "go:golang.org/x/tools/cmd/deadcode" = "0.53.0"
 golangci-lint = "2.15.0"
+shellcheck = "0.11.0"
 
 # mise install turns on the repo's git hooks: the pre-commit hook runs mise run guardrails.
 [hooks]
