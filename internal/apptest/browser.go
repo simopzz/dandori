@@ -48,11 +48,7 @@ func (h *Harness) browser(t testing.TB, options playwright.BrowserNewContextOpti
 	if err != nil {
 		t.Fatalf("open a browser context: %v", err)
 	}
-	t.Cleanup(func() {
-		if err := browserContext.Close(); err != nil {
-			t.Logf("close the browser context: %v", err)
-		}
-	})
+	h.contexts.add(t, browserContext, startPlaywrightTrace(t, browserContext))
 	page, err := browserContext.NewPage()
 	if err != nil {
 		t.Fatalf("open a page: %v", err)
@@ -62,6 +58,115 @@ func (h *Harness) browser(t testing.TB, options playwright.BrowserNewContextOpti
 	page.SetDefaultTimeout(10_000)
 	failOnPageErrors(t, page)
 	return &Browser{Page: page, url: h.URL, auth: h.Auth, settle: h.Settle}
+}
+
+// openContexts are the browser contexts a test's Browsers opened. They close together, in
+// one cleanup registered with the first, so it runs after every Browser's
+// failOnPageErrors: whichever page threw, each context knows whether the test failed when
+// it saves its Playwright trace.
+type openContexts struct {
+	once sync.Once
+	mu   sync.Mutex
+	open []openContext
+}
+
+// openContext is a browser context, with what ends its Playwright trace.
+type openContext struct {
+	browserContext playwright.BrowserContext
+	endTrace       func(failed bool)
+}
+
+// add closes `browserContext` when the test ends, after ending its trace with `endTrace`.
+func (c *openContexts) add(t testing.TB, browserContext playwright.BrowserContext, endTrace func(failed bool)) {
+	c.once.Do(func() { t.Cleanup(c.close(t)) })
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.open = append(c.open, openContext{browserContext, endTrace})
+}
+
+func (c *openContexts) close(t testing.TB) func() {
+	return func() {
+		c.mu.Lock()
+		defer c.mu.Unlock()
+		for _, o := range c.open {
+			o.endTrace(t.Failed())
+			if err := o.browserContext.Close(); err != nil {
+				t.Logf("close the browser context: %v", err)
+			}
+		}
+	}
+}
+
+// playwrightTraces names the Playwright traces the test process's Browsers save.
+var playwrightTraces playwrightTraceNames
+
+// startPlaywrightTrace records what `browserContext` does, when DANDORI_TRACES names a
+// folder: its actions and console as a Playwright trace, and its network, with bodies, as
+// a HAR. It returns what ends them: for a test that failed, it saves both there, as
+// `name`.zip and `name`.har, with `name` from playwrightTraceNames.next; for one that
+// passed, neither. The trace takes no DOM snapshots: they cost internal/app about 12% of
+// its time, and a trace records the network only with them, hence the HAR, at under 5%.
+func startPlaywrightTrace(t testing.TB, browserContext playwright.BrowserContext) (end func(failed bool)) {
+	t.Helper()
+	dir := os.Getenv("DANDORI_TRACES")
+	if dir == "" {
+		return func(bool) {}
+	}
+	name := filepath.Join(dir, playwrightTraces.next(t.Name()))
+	tracing := browserContext.Tracing()
+	err := tracing.Start(playwright.TracingStartOptions{
+		Title:       playwright.String(t.Name()),
+		Snapshots:   playwright.Bool(false),
+		Screenshots: playwright.Bool(false),
+		Sources:     playwright.Bool(false),
+	})
+	if err != nil {
+		t.Fatalf("start the trace: %v", err)
+	}
+	// Written at StopHar whatever happened, so removed after a pass.
+	if err := tracing.StartHar(name + ".har"); err != nil {
+		t.Fatalf("start the HAR: %v", err)
+	}
+	return func(failed bool) {
+		if err := tracing.StopHar(); err != nil {
+			t.Logf("save %s.har: %v", name, err)
+		}
+		if !failed {
+			if err := tracing.Stop(); err != nil {
+				t.Logf("stop the trace: %v", err)
+			}
+			if err := os.Remove(name + ".har"); err != nil {
+				t.Logf("remove a passing test's HAR: %v", err)
+			}
+			return
+		}
+		if err := tracing.Stop(name + ".zip"); err != nil {
+			t.Logf("save %s.zip: %v", name, err)
+		}
+		t.Logf("trace: %s.zip and %s.har", name, name)
+	}
+}
+
+// playwrightTraceNames hands out the names a test's Playwright traces are saved under.
+type playwrightTraceNames struct {
+	mu     sync.Mutex
+	opened map[string]int
+}
+
+// next is the name, without an extension, of the next trace of the test named `testName`:
+// that name with / as _, then -2, -3 and so on from its second browser.
+func (n *playwrightTraceNames) next(testName string) string {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	if n.opened == nil {
+		n.opened = map[string]int{}
+	}
+	n.opened[testName]++
+	name := strings.ReplaceAll(testName, "/", "_")
+	if k := n.opened[testName]; k > 1 {
+		name += fmt.Sprintf("-%d", k)
+	}
+	return name
 }
 
 // shared is the one Playwright driver and Chromium a test process's Browsers open their

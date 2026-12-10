@@ -30,6 +30,23 @@ Every page but sign-in needs a signed-in User. `apptest` starts a fake Supabase 
 
 A throwaway test, such as one taking screenshots to look at, goes in `internal/app` as `zz_<name>_test.go`, beside the scenario helpers it needs (a test outside the module can't import `apptest`), and is deleted before the commit: the pre-commit hook lints every `.go` file in a package, ignored by git or not.
 
+### What a failed test leaves
+
+A Seam-1 test that fails prints, after a scenario's timeline, every request its app served, in the order each arrived, then `h.Logged()`; one that passes prints neither. Each line is a number, the method, the path with its query, `HX-Request-Type` (`-` for none) and the status, or `open` for a request still unanswered when the test ended. Static files and the `/_test/` routes are in it: a clock jump between two requests, or a full GET clearing the notice cookie, is often the explanation. It has no durations, since only `internal/clock` reads the machine's time.
+
+With `DANDORI_TRACES` naming a folder, every page `h.Browser` or `h.BrowserWithoutJS` opens is traced, and a test that fails saves two files there per browser, named for the test with `/` as `_`, adding `-2`, `-3` and so on from its second browser: `<name>.zip`, a Playwright trace of its actions and console, and `<name>.har`, every request and response with its body. A test that passes saves neither. The trace takes no DOM snapshots or screenshots: snapshots cost the browser tests 12% of `internal/app`'s time, and a trace records the network only with them, hence the HAR, which costs under 5%. CI sets `DANDORI_TRACES` and, when the job fails, uploads the folder as the run's `traces` artifact, kept 14 days; failed tests are never retried, so a flaky one stays red with its evidence. `gh run download <run> -n traces` fetches it.
+
+`show-trace` is a GUI; read both from the command line with `jq`:
+
+```sh
+unzip -d trace <name>.zip   # trace/trace.trace: one JSON record per line
+# What the browser did, and what its console said, in order:
+jq -r 'select(.type=="before") | "\(.startTime|floor)  \(.apiName // .method) \(.params.selector // .params.url // "")"' trace/trace.trace
+jq -r 'select(.type=="console") | "\(.messageType): \(.text)"' trace/trace.trace
+# Every response, with its status and whether its body contains X:
+jq -r '.log.entries[] | "\(.startedDateTime)  \(.response.status) \(.request.method) \(.request.url)  \(.response.content.text // "" | contains("X"))"' <name>.har
+```
+
 ## Seam 2: the domain core
 
 `internal/domain/*_test.go`, once v2 has a domain core. Pure functions called directly, usually table-driven. No database, no clock: the time a rule needs is passed in.
