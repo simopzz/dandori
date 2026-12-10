@@ -44,16 +44,16 @@ func (h *Harness) BrowserWithoutJS(t testing.TB) *Browser {
 func (h *Harness) browser(t testing.TB, options playwright.BrowserNewContextOptions) *Browser {
 	t.Helper()
 	browser := chromium(t)
-	context, err := browser.NewContext(options)
+	browserContext, err := browser.NewContext(options)
 	if err != nil {
 		t.Fatalf("open a browser context: %v", err)
 	}
 	t.Cleanup(func() {
-		if err := context.Close(); err != nil {
+		if err := browserContext.Close(); err != nil {
 			t.Logf("close the browser context: %v", err)
 		}
 	})
-	page, err := context.NewPage()
+	page, err := browserContext.NewPage()
 	if err != nil {
 		t.Fatalf("open a page: %v", err)
 	}
@@ -72,8 +72,7 @@ var shared struct {
 	once    sync.Once
 	pw      *playwright.Playwright
 	browser playwright.Browser
-	what    string // what failed to start, when `err` is set
-	err     error
+	err     error // what failed to start, if either did
 }
 
 // chromium is the shared Chromium, started on the first call.
@@ -82,17 +81,17 @@ func chromium(t testing.TB) playwright.Browser {
 	shared.once.Do(func() {
 		pw, err := playwright.Run(&playwright.RunOptions{Stdout: os.Stderr})
 		if err != nil {
-			shared.what, shared.err = "start Playwright", err
+			shared.err = fmt.Errorf("start Playwright: %w", err)
 			return
 		}
 		shared.pw = pw
 		shared.browser, err = pw.Chromium.Launch()
 		if err != nil {
-			shared.what, shared.err = "launch Chromium", err
+			shared.err = fmt.Errorf("launch Chromium: %w", err)
 		}
 	})
 	if shared.err != nil {
-		notInstalled(t, shared.what, shared.err)
+		notInstalled(t, shared.err)
 	}
 	return shared.browser
 }
@@ -136,14 +135,14 @@ func failOnPageErrors(t testing.TB, page playwright.Page) {
 	})
 }
 
-// notInstalled skips the test when `what` failed is likely a browser not installed here,
-// and fails it in CI, which installs one.
-func notInstalled(t testing.TB, what string, err error) {
+// notInstalled skips the test when `err`, a browser failing to start, is likely one not
+// installed here, and fails it in CI, which installs one.
+func notInstalled(t testing.TB, err error) {
 	t.Helper()
 	if os.Getenv("CI") == "" {
-		t.Skipf("%s (run `mise run browsers`): %v", what, err)
+		t.Skipf("%v (run `mise run browsers`)", err)
 	}
-	t.Fatalf("%s: %v", what, err)
+	t.Fatal(err)
 }
 
 // SetClock sets the app's clock to `now` through the test-only switch.
