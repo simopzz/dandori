@@ -75,6 +75,9 @@ linters:
   exclusions:
     presets:
       - std-error-handling
+    # templ's output, which golangci-lint would skip as generated anyway. So the
+    # Go written in .templ files gets only the vet subset go test runs: printf,
+    # errorsas, nilfunc and a few more, in every package mise run check tests.
     paths:
       - ".*_templ\\.go$"
     rules:
