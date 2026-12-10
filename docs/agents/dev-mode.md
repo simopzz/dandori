@@ -2,6 +2,8 @@
 
 `DANDORI_DEV_NOW` runs the dev server on a manual clock at that time, with a fake Supabase Auth and the `/_test/` routes a driver needs (ADR-0022). Reach a state that depends on the date by jumping the clock, not by editing the dev database.
 
+For a kitchen with weeks of history, a cast of Users at every stage, rather than one empty, `DANDORI_DEV_SEED=story` seeds the dev server: `seed.md`.
+
 ## Starting it
 
 ```
@@ -21,10 +23,15 @@ DANDORI_DEV_NOW=2026-11-25T08:00 DANDORI_DEV_USERS=ada@example.com mise run dev
 |---|---|
 | `POST /_test/clock` | Moves the clock: `now=<RFC 3339>`. Answers 204 when the beat is done; with `beat=false`, moves it without beating. |
 | `POST /_test/seed` | Gives the signed-in User a kitchen ready to plan, through the app's own forms: Targets, appliances, five Ingredients with rice and oats counted, two Recipes. Answers 204; 409 before a Language is chosen; 422 naming the post the app refused, such as a second seed. |
+| `POST /_test/as` | Signs the browser in as the invited User posted as `email`, through the app's own sign-in, and redirects to Today. 404 for an email never invited. |
 | `GET /_test/mail?email=<email>` | The fake mailbox: a JSON array of the links sent to that email, oldest first. The last one is the newest. |
 | `/_test/supabase/auth/v1/...` | The fake Supabase Auth the app itself signs Users in through. |
 
 They are mounted only when `DANDORI_DEV_NOW` is set: production has none.
+
+## The dev panel
+
+Every full page of the dev server carries a small window, the dev panel: it shows the clock, signs in as any invited User (`POST /_test/as`) and moves the clock forward an hour, to the next 8:00, a day, or to a time chosen (`POST /_test/clock`). Drag it by its bar; it stays where it is left, folded or not, from page to page. It carries `hx-ignore`, and a page's fragments and streams don't carry it. A driver that screenshots a page hides it first: `document.getElementById("dev-panel")?.remove()`.
 
 ## Signing in
 

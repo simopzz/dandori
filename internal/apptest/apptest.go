@@ -60,8 +60,13 @@ type Harness struct {
 
 	databaseURL string
 	log         *logBuffer
+	handler     http.Handler
 	contexts    openContexts
 }
+
+// Handler is the app's handler, without the dev routes, for a driver that asks it
+// in-process, as the dev seed does.
+func (h *Harness) Handler() http.Handler { return h.handler }
 
 // Option customises the app a test starts.
 type Option func(*settings)
@@ -69,6 +74,7 @@ type Option func(*settings)
 type settings struct {
 	config     func(*app.Config)
 	unmigrated bool
+	startsAt   time.Time
 }
 
 // WithConfig lets a test change the app's configuration, on top of any
@@ -89,6 +95,12 @@ func WithConfig(configure func(*app.Config)) Option {
 // the app's own startup applies every migration.
 func WithUnmigratedDatabase() Option {
 	return func(s *settings) { s.unmigrated = true }
+}
+
+// WithClockAt starts the app's clock at `at` instead of Monday 2 November 2026, for a
+// test whose story starts earlier.
+func WithClockAt(at time.Time) Option {
+	return func(s *settings) { s.startsAt = at }
 }
 
 // Start boots the app against a new database cloned from a migrated template, and runs
@@ -143,7 +155,11 @@ func Start(t testing.TB, opts ...Option) *Harness {
 		logTo = io.MultiWriter(log, os.Stderr)
 	}
 	logger := telemetry.Logger(logTo, nil)
-	manual := clock.NewManual(time.Date(2026, time.November, 2, 0, 0, 0, 0, zone(t)))
+	startsAt := s.startsAt
+	if startsAt.IsZero() {
+		startsAt = time.Date(2026, time.November, 2, 0, 0, 0, 0, zone(t))
+	}
+	manual := clock.NewManual(startsAt)
 	fake := startFakeAuth(t, manual)
 	model := fakellm.New()
 	cfg := app.Config{
@@ -213,7 +229,7 @@ func Start(t testing.TB, opts ...Option) *Harness {
 	if err != nil {
 		t.Fatal(err)
 	}
-	h.URL, h.Client = srv.URL, client
+	h.URL, h.Client, h.handler = srv.URL, client, appHandler
 	return h
 }
 

@@ -1,0 +1,165 @@
+<!-- Generated from internal/devmode/states.go by mise run seed-doc: edit there, not here. -->
+
+# The dev seed: a cast with weeks of history
+
+`DANDORI_DEV_SEED=story` starts the dev server with a fixed cast of Users, each at a different place in their use of Dandori, played through the app's own forms, clock jumps and scripted planning Runs. The story is static: the same pages, ids included, on every run, so screenshots compare across branches. Dev mode itself is `dev-mode.md`.
+
+## Starting it
+
+```
+DANDORI_DEV_SEED=story mise run dev
+```
+
+- **The clock**: the story starts on 2026-10-12 08:00 and leaves the clock at its "now", **Wednesday 25 November 2026, 12:30** (lunch is now, dinner later), where the server then stands. `DANDORI_DEV_NOW` isn't needed, and is refused beside the seed.
+- **When it is ready**: the server serves while it seeds, in a few seconds, and logs `msg="the dev story is seeded"`. Wait for that line before opening a page.
+- **The users**: the cast is invited by the seed. `DANDORI_DEV_USERS` still invites more Users, with empty kitchens.
+- **The model**: the story's planning Runs are scripted; any other Run asks the configured model (`DANDORI_DEMO_LLM` or Claude), so planning works after seeding, for a User with nothing pending.
+- **Resuming**: `DANDORI_DEV_SEED=story DANDORI_DEV_KEEP=1 mise run dev` restarts on a rebuilt app without seeding again, the clock where the kitchens are up to. The stress User's Run left going fails at the restart.
+- **What a visit changes**: opening Today moves its "Since you last looked"; any form posted changes the story's state for the rest of the run.
+
+## Signing in
+
+In a browser, the dev panel at the corner of every page signs in as any User of the cast: choose them and Switch. A driver signs in as `dev-mode.md` tells: the sign-in page, then the last link of `/_test/mail?email=<email>`. Every User but the one never signed in lands on Today.
+
+## The cast
+
+| User | Language | At "now" |
+|---|---|---|
+| `regular@example.com` | English | About 6 weeks of use: 3 past Cycles, the current one half-way, the next one with a pending Plan Proposal. |
+| `italiano@example.com` | Italian | The regular User's story in Italian. |
+| `delivered@example.com` | English | Their first Delivery arrived yesterday evening: Today shows "Put the Delivery away". |
+| `ready@example.com` | English | A kitchen ready to plan, as /_test/seed gives, and no Cycle. |
+| `chosen@example.com` | English | Has chosen a Language and done nothing else. |
+| `invited@example.com` | not chosen | Invited, never signed in: signing in leads to the Language choice. |
+| `stress@example.com` | English | Everything at its longest: 8 rejections, 2 Replaced Plan Proposals, a day of Deviations, 60 Ingredients, 15 Runs. |
+
+## The states
+
+Each page and sheet the screenshot tour visits, as its User sees it at "now". A path ending in `/sheet` is a sheet's body, as htmx loads it over its page. An issue that adds a page, a sheet or a new state of one adds it to the story and to this table (`internal/devmode/states.go`).
+
+### `regular@example.com`
+
+| Page | Shows |
+|---|---|
+| `/` | Today at lunch, which is now; dinner later. Tuesday's breakfast logged not prepared; reported changes await a Plan Proposal; the next Cycle's Plan Proposal waits. |
+| `/plan` | The current Cycle half-way: delivered on Sunday, a Meal Out on Monday's dinner, Tuesday's breakfast not prepared, Misses in the grid, Portion Lots left unused. |
+| `/plan/cycles/7?day=2026-11-23` | Monday open in the day panel: its dinner a Meal Out. |
+| `/plan/cycles/7?day=2026-11-24` | Tuesday open in the day panel: its breakfast's Prep Session not prepared. |
+| `/plan/cycles/7/grocery-list` | The current Cycle's Grocery List, ordered and delivered. |
+| `/plan/cycles/10` | The next Cycle, its Delivery tentative, with a pending Plan Proposal: Approve, Reject with a note. |
+| `/plan/cycles/10/grocery-list` | The next Cycle's Grocery List, to mark ordered. |
+| `/plan/slots/2026-11-23/dinner/deviation` | Monday's dinner, its Meal Out logged ahead. |
+| `/plan/slots/2026-11-26/dinner/deviation/sheet` | The sheet reporting a change to Thursday's dinner, still to come. |
+| `/plan/prep-sessions/154/not-prepared` | Tuesday's breakfast, logged not prepared. |
+| `/kitchen` | Pantry, fridge and freezer: Stock Items, some counted, and Portion Lots in the freezer. |
+| `/kitchen/movements?ingredient=6&location=fridge` | Chicken in the fridge: Counted, Moved to the freezer, Thawed, Delivered, Used up. |
+| `/kitchen/movements?ingredient=6&location=freezer` | Chicken in the freezer: moved in, thawed out. |
+| `/kitchen/count?ingredient=10&location=pantry` | The Count of the rice in the pantry. |
+| `/kitchen/move/sheet?ingredient=6&location=freezer` | The sheet moving chicken out of the freezer. |
+| `/kitchen/portions` | Add Portions. |
+| `/kitchen/discards/7` | The Portion of lasagne discarded this morning. |
+| `/ingredients` | 25 Ingredients: three Staples, frozen peas used from frozen. |
+| `/ingredients/6` | The chicken breast, editable. |
+| `/recipes` | The Recipe Library: 10 Recipes, and a pasted Recipe Draft pending. |
+| `/recipes/3` | A Recipe of the Library. |
+| `/recipes/3/edit` | Editing it. |
+| `/recipe-drafts/1` | The pasted Recipe Draft, pending: its new Ingredients to confirm. |
+| `/recipes/paste` | Pasting a recipe. |
+| `/runs` | Every Run: planning Runs and parses, one failed. |
+| `/runs/1` | The planning Run of the first Cycle, three weeks ago. |
+| `/runs/9` | The planning Run whose Plan Proposal was rejected with a Planning Note. |
+| `/runs/5` | A parse that failed, the model unreachable. |
+| `/runs/16` | The planning Run of the next Cycle's pending Plan Proposal. |
+| `/profile` | Every form filled: Targets, appliances, foods, the Meal Out estimate, Slot times, the Planning Brief. |
+
+### `italiano@example.com`
+
+| Page | Shows |
+|---|---|
+| `/` | Today at lunch, which is now; dinner later. Tuesday's breakfast logged not prepared; reported changes await a Plan Proposal; the next Cycle's Plan Proposal waits. |
+| `/plan` | The current Cycle half-way: delivered on Sunday, a Meal Out on Monday's dinner, Tuesday's breakfast not prepared, Misses in the grid, Portion Lots left unused. |
+| `/plan/cycles/8?day=2026-11-23` | Monday open in the day panel: its dinner a Meal Out. |
+| `/plan/cycles/8?day=2026-11-24` | Tuesday open in the day panel: its breakfast's Prep Session not prepared. |
+| `/plan/cycles/8/grocery-list` | The current Cycle's Grocery List, ordered and delivered. |
+| `/plan/cycles/11` | The next Cycle, its Delivery tentative, with a pending Plan Proposal: Approve, Reject with a note. |
+| `/plan/cycles/11/grocery-list` | The next Cycle's Grocery List, to mark ordered. |
+| `/plan/slots/2026-11-23/dinner/deviation` | Monday's dinner, its Meal Out logged ahead. |
+| `/plan/slots/2026-11-26/dinner/deviation/sheet` | The sheet reporting a change to Thursday's dinner, still to come. |
+| `/plan/prep-sessions/196/not-prepared` | Tuesday's breakfast, logged not prepared. |
+| `/kitchen` | Pantry, fridge and freezer: Stock Items, some counted, and Portion Lots in the freezer. |
+| `/kitchen/movements?ingredient=31&location=fridge` | Chicken in the fridge: Counted, Moved to the freezer, Thawed, Delivered, Used up. |
+| `/kitchen/movements?ingredient=31&location=freezer` | Chicken in the freezer: moved in, thawed out. |
+| `/kitchen/count?ingredient=35&location=pantry` | The Count of the rice in the pantry. |
+| `/kitchen/move/sheet?ingredient=31&location=freezer` | The sheet moving chicken out of the freezer. |
+| `/kitchen/portions` | Add Portions. |
+| `/kitchen/discards/8` | The Portion of lasagne discarded this morning. |
+| `/ingredients` | 25 Ingredients: three Staples, frozen peas used from frozen. |
+| `/ingredients/31` | The chicken breast, editable. |
+| `/recipes` | The Recipe Library: 10 Recipes, and a pasted Recipe Draft pending. |
+| `/recipes/13` | A Recipe of the Library. |
+| `/recipes/13/edit` | Editing it. |
+| `/recipe-drafts/2` | The pasted Recipe Draft, pending: its new Ingredients to confirm. |
+| `/recipes/paste` | Pasting a recipe. |
+| `/runs` | Every Run: planning Runs and parses, one failed. |
+| `/runs/2` | The planning Run of the first Cycle, three weeks ago. |
+| `/runs/11` | The planning Run whose Plan Proposal was rejected with a Planning Note. |
+| `/runs/6` | A parse that failed, the model unreachable. |
+| `/runs/17` | The planning Run of the next Cycle's pending Plan Proposal. |
+| `/profile` | Every form filled: Targets, appliances, foods, the Meal Out estimate, Slot times, the Planning Brief. |
+
+### `delivered@example.com`
+
+| Page | Shows |
+|---|---|
+| `/` | Put the Delivery away, with its lines; lunch being prepared now. |
+| `/today/put-away` | The Delivery's lines, to put away. |
+| `/plan` | The current Cycle, delivered yesterday, its Plan approved. |
+| `/kitchen` | The kitchen with the Delivery in it. |
+
+### `ready@example.com`
+
+| Page | Shows |
+|---|---|
+| `/` | Today with no Cycle. |
+| `/plan` | No Cycle yet: open one. |
+| `/plan/open` | Opening a first Cycle. |
+| `/kitchen` | Rice and oats counted. |
+| `/ingredients` | Five Ingredients. |
+| `/recipes` | Two Recipes. |
+| `/profile` | Targets and appliances set. |
+
+### `chosen@example.com`
+
+| Page | Shows |
+|---|---|
+| `/` | An empty Today. |
+| `/plan` | No Cycle, nothing to plan from. |
+| `/kitchen` | An empty kitchen. |
+| `/ingredients` | No Ingredients. |
+| `/recipes` | An empty Recipe Library. |
+
+### `invited@example.com`
+
+| Page | Shows |
+|---|---|
+| `/language` | The Language choice their first sign-in lands on. |
+
+### `stress@example.com`
+
+| Page | Shows |
+|---|---|
+| `/` | Today, nothing planned for it. |
+| `/plan/cycles/12` | A pending Plan Proposal of small Portions, missing the Targets every day; 8 earlier Planning Notes, one a single unbroken 300-character line. |
+| `/plan/cycles/12?day=2026-12-01` | Tuesday open: a Deviation in every Slot. |
+| `/plan/cycles/12/grocery-list` | A long Grocery List. |
+| `/runs` | 15 Runs: succeeded, failed, cancelled and one still going. |
+| `/runs/26` | A planning Run whose Plan Proposal a Meal Out replaced. |
+| `/runs/30` | A parse that failed. |
+| `/runs/31` | A parse cancelled while it went. |
+| `/runs/32` | A parse still going. |
+| `/recipes` | 11 Recipes, one with a 70-character name. |
+| `/recipes/23` | That Recipe: 20 Ingredient rows, 15 steps. |
+| `/recipes/23/edit` | Editing it. |
+| `/ingredients` | 60 Ingredients, some with 40-character names. |
+| `/profile` | A long Planning Brief and Dietary Restrictions, every appliance with notes. |
+| `/kitchen` | The kitchen of 60 Ingredients. |

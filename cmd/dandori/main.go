@@ -19,6 +19,9 @@
 // and the /_test/ routes a driver needs, instead of on the machine's time and the real
 // Supabase Auth: DANDORI_DEV_USERS invites the emails it lists, each an email or an email
 // and the User's id, as "ada@example.com" or "ada@example.com:<uuid>".
+// DANDORI_DEV_SEED=story does so from the dev story's start instead, and plays it once
+// serving (docs/agents/seed.md); with DANDORI_DEV_KEEP set, it resumes the story already
+// played at DANDORI_DEV_NOW.
 package main
 
 import (
@@ -81,16 +84,9 @@ func run(log *slog.Logger, args []string) error {
 		case os.Getenv("ANTHROPIC_API_KEY") != "":
 			cfg.Runs = runs.Config{LLM: anthropic.New(), Model: os.Getenv("DANDORI_MODEL")}
 		}
-		var dev *devmode.Dev
-		if raw := os.Getenv("DANDORI_DEV_NOW"); raw != "" {
-			at, err := devmode.ParseDevTime(raw, loc)
-			if err != nil {
-				return fmt.Errorf("DANDORI_DEV_NOW: %w", err)
-			}
-			dev, err = devmode.New(at, ledger.BeatEvery, os.Getenv("DANDORI_DEV_USERS"))
-			if err != nil {
-				return err
-			}
+		dev, err := devmode.FromEnv(os.Getenv, loc, ledger.BeatEvery)
+		if err != nil {
+			return err
 		}
 		required := map[string]string{"DANDORI_DATABASE_URL": cfg.DatabaseURL}
 		if dev == nil {
@@ -137,6 +133,7 @@ func serve(ctx context.Context, log *slog.Logger, cfg app.Config, addr string, d
 		devMode.Start(baseURL(ln.Addr()))
 		cfg.Clock = devMode.Clock
 		cfg.Auth = devMode.Auth.AuthConfig()
+		cfg.Runs.LLM = devMode.Route(cfg.Runs.LLM)
 	}
 	a, err := app.New(ctx, cfg, log)
 	if err != nil {
@@ -149,14 +146,18 @@ func serve(ctx context.Context, log *slog.Logger, cfg app.Config, addr string, d
 		// the first request.
 		devMode.Wake()
 	}
+	appHandler := a.Handler()
 	srv := &http.Server{
-		Handler:           handler(a.Handler(), devMode),
+		Handler:           handler(appHandler, devMode),
 		ReadHeaderTimeout: 10 * time.Second,
 		BaseContext:       func(net.Listener) context.Context { return ctx },
 	}
 	errc := make(chan error, 1)
 	go func() { errc <- srv.Serve(ln) }()
 	log.Info("serving", "addr", ln.Addr().String())
+	if devMode != nil {
+		devMode.SeedStory(ctx, appHandler, a.Settle, recipes.DemoLLM{}, log)
+	}
 
 	select {
 	case err := <-errc:
@@ -177,10 +178,7 @@ func healthcheck(ctx context.Context, addr string) error {
 	if err != nil {
 		return err
 	}
-	if host == "" || host == "0.0.0.0" || host == "::" {
-		host = "127.0.0.1"
-	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://"+net.JoinHostPort(host, port)+"/healthz", nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://"+net.JoinHostPort(reachable(host), port)+"/healthz", nil)
 	if err != nil {
 		return err
 	}
@@ -218,9 +216,15 @@ func baseURL(addr net.Addr) string {
 	if err != nil {
 		return "http://" + addr.String()
 	}
+	return "http://" + net.JoinHostPort(reachable(host), port)
+}
+
+// reachable is `host` as a client on this machine reaches it: a wildcard one, which a
+// server listens on but no one dials, becomes the loopback address.
+func reachable(host string) string {
 	switch host {
 	case "", "0.0.0.0", "::":
-		host = "127.0.0.1"
+		return "127.0.0.1"
 	}
-	return "http://" + net.JoinHostPort(host, port)
+	return host
 }

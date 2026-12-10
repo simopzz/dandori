@@ -3,9 +3,7 @@ package devmode
 import (
 	"fmt"
 	"net/http"
-	"net/http/httptest"
 	"net/url"
-	"strings"
 )
 
 // seedIngredient is an Ingredient the seed adds, counted to `stated` in its usual Storage
@@ -53,61 +51,17 @@ func recipe(name string, slots, ingredientQuantities []string, steps ...string) 
 // the first post the app refused, such as an Ingredient they already have.
 func Seed(next http.Handler) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		send := func(method, path string, form url.Values) *httptest.ResponseRecorder {
-			req := httptest.NewRequestWithContext(r.Context(), method, path, strings.NewReader(form.Encode()))
-			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-			for _, c := range r.Cookies() {
-				req.AddCookie(c)
-			}
-			rec := httptest.NewRecorder()
-			next.ServeHTTP(rec, req)
-			return rec
+		v := newVisitor(r.Context(), next, "the signed-in User")
+		for _, c := range r.Cookies() {
+			v.cookies[c.Name] = c
 		}
-		if send(http.MethodGet, "/profile", nil).Code != http.StatusOK {
+		if v.do(http.MethodGet, "/profile", nil).Code != http.StatusOK {
 			http.Error(w, "seed: sign in and choose a Language first", http.StatusConflict)
 			return
 		}
-		// A post the app takes answers a plain browser with a redirect.
-		post := func(path string, form url.Values) (*httptest.ResponseRecorder, bool) {
-			rec := send(http.MethodPost, path, form)
-			if rec.Code != http.StatusSeeOther {
-				http.Error(w, fmt.Sprintf("seed: POST %s answered %d", path, rec.Code), http.StatusUnprocessableEntity)
-				return rec, false
-			}
-			return rec, true
-		}
-		if _, ok := post("/profile/targets", url.Values{"kcal": {"2200"}, "protein": {"130"}, "fibre": {"30"}, "sugar": {"50"}, "tolerance": {"8"}}); !ok {
+		if err := readyKitchen(v); err != nil {
+			http.Error(w, "seed: "+err.Error(), http.StatusUnprocessableEntity)
 			return
-		}
-		if _, ok := post("/profile/appliances", url.Values{"appliances": {"hob", "oven", "microwave"}}); !ok {
-			return
-		}
-		for _, ing := range seedIngredients {
-			added, ok := post("/ingredients", url.Values{
-				"name": {ing.name}, "unit": {"g"}, "usual": {ing.usual},
-				"kcal": {ing.kcal}, "protein": {ing.protein}, "carbs": {ing.carbs}, "fat": {ing.fat}, "counting": {"1"},
-			})
-			if !ok {
-				return
-			}
-			if ing.stated == "" {
-				continue
-			}
-			// Added to count, it redirects to its Count, which names its id.
-			to, err := url.Parse(added.Header().Get("Location"))
-			if err != nil {
-				http.Error(w, "seed: "+err.Error(), http.StatusInternalServerError)
-				return
-			}
-			count := url.Values{"ingredient": {to.Query().Get("ingredient")}, "location": {ing.usual}, "stated": {ing.stated}}
-			if _, ok := post("/kitchen/count", count); !ok {
-				return
-			}
-		}
-		for _, f := range seedRecipes {
-			if _, ok := post("/recipes", f); !ok {
-				return
-			}
 		}
 		w.WriteHeader(http.StatusNoContent)
 	}

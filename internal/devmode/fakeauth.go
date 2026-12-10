@@ -39,6 +39,7 @@ type FakeAuth struct {
 
 	mu           sync.Mutex
 	userIDs      map[string]string      // the invited Users' ids by email
+	invitees     []string               // the invited emails, in the order first invited
 	confirmed    map[string]bool        // the invited emails that have redeemed a link
 	links        map[string]link        // the unredeemed links by token hash
 	sessions     map[string]fakeSession // the session each live refresh token renews
@@ -105,6 +106,9 @@ func (f *FakeAuth) InviteAs(email, userID string) { f.invite(email, userID) }
 func (f *FakeAuth) invite(email, userID string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if _, ok := f.userIDs[email]; !ok {
+		f.invitees = append(f.invitees, email)
+	}
 	switch {
 	case userID != "":
 		f.userIDs[email] = userID
@@ -112,6 +116,13 @@ func (f *FakeAuth) invite(email, userID string) {
 		f.userIDs[email] = randomUUID()
 	}
 	f.sendLink(email, f.SiteURL+"/auth/confirm", "invite")
+}
+
+// Invitees are the invited emails, in the order they were first invited.
+func (f *FakeAuth) Invitees() []string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]string(nil), f.invitees...)
 }
 
 // LastLink is the link in the last email sent to `email`, if there is one.

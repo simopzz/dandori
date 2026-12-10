@@ -58,7 +58,7 @@ run = [
   'git diff --quiet -- "*_templ.go" || { echo "templ output changed: add the *_templ.go files"; git diff --stat -- "*_templ.go"; exit 1; }',
   "golangci-lint run ./...",
   "actionlint",
-  "go test -count=1 ./internal/web ./internal/clock ./internal/kitchen ./cmd/dandori ./scripts/wrap",
+  "go test -count=1 ./internal/web ./internal/clock ./internal/kitchen ./internal/devmode ./cmd/dandori ./scripts/wrap",
 ]
 
 [tasks.devdb]
@@ -82,6 +82,10 @@ run = [{ task = "devdb" }, { task = "generate" }, "scripts/dev.sh"]
 [tasks.wrap]
 description = "Rewrap the Go comments TestCommentsWrap fails, naming those that aren't plain prose"
 run = "go run ./scripts/wrap"
+
+[tasks.seed-doc]
+description = "Write docs/agents/seed.md from the dev seed's states table, which TestTheSeedDocIsUpToDate checks"
+run = "go run ./scripts/seeddoc"
 
 [tasks.pr-image]
 description = "Publish images for a PR on the pr-images branch and print their <img> tags: mise run pr-image <pr> <image>..."
