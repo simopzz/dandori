@@ -40,6 +40,30 @@ func TestPlanningTheUpcomingCycleIsToldWhatCarriesOver(t *testing.T) {
 	}
 }
 
+// An upcoming Cycle's Plan Proposal putting a Planned Portion in a Slot is approved once
+// it is prepared: planned on Thursday, Saturday's dinner eats the Rice bowl Friday's
+// lunch freezes, approved after that lunch.
+func TestAPlanProposalEatingAPlannedPortionIsApprovedOnceItIsPrepared(t *testing.T) {
+	s := plannerWithKitchen(t, "ada@example.com")
+	approvesFriday(t, s)
+	s.At("Thu 20:00")
+	scriptsPlanProposal(t, s, func(t *testing.T, req agent.Request) map[string]any {
+		return map[string]any{
+			"prep_sessions":      yogurtSetOut(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-07", "2026-11-08"}, "2026-11-07 dinner"),
+			"unslotted_portions": []map[string]any{{"portion_id": idIn(t, req, `Portion (-\d+): Rice bowl, freezer`), "on": "2026-11-07", "kind": "dinner"}},
+		}
+	}, "A Plan.")
+	s.OpensCycle(afterFriday)
+	s.PlansCycle()
+	s.Sees("Status Succeeded")
+
+	s.At("Fri 13:05")
+	s.OpensUpcomingCycle()
+	s.Submits("approve")
+	s.SeesNotice("Plan approved.")
+	s.Sees("Rice bowl 438 kcal · 9 g protein Dinner already in the kitchen")
+}
+
 // The upcoming Cycle's Plan puts the forecast carry-over in Slots before it is prepared:
 // planned on Thursday, Saturday's dinner eats the Rice bowl Friday's lunch freezes, which
 // Friday evening thaws, and the Plan shows it there.
@@ -65,7 +89,8 @@ func TestTheUpcomingPlanPutsAPlannedPortionInASlot(t *testing.T) {
 }
 
 // The upcoming Cycle waits its turn: while the current Cycle's Plan Proposal is pending,
-// planning it is refused, and once that is decided it can be planned.
+// planning it is refused, and once that is decided, here rejected (approving it, needing
+// what its Delivery didn't bring, is refused), it can be planned.
 func TestPlanningTheUpcomingCycleWaitsForTheCurrentPlanProposal(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	plansFriday(t, s, "Rice bowls for Friday.")
@@ -79,8 +104,8 @@ func TestPlanningTheUpcomingCycleWaitsForTheCurrentPlanProposal(t *testing.T) {
 	}
 	s.Sees("Another planning Run is going, or a Plan Proposal is waiting for you.")
 
-	s.Open("/plan")
-	s.Submits("approve")
+	s.Open("/plan/cycles/1")
+	s.RejectsPlanProposal("")
 	s.Model.Script(fakellm.Hang())
 	s.Open(check)
 	s.StartsPlanning()

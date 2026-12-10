@@ -27,7 +27,7 @@ const (
 	refusedUpcoming  httpx.Refusal = "a Cycle is already upcoming"
 	refusedTargets   httpx.Refusal = "the Targets aren't set"
 	refusedBusy      httpx.Refusal = "another planning Run is going or a Plan Proposal is pending"
-	refusedPast      httpx.Refusal = "the Plan Proposal's first Slot has passed"
+	refusedBroken    httpx.Refusal = "the Plan Proposal breaks a hard rule now"
 	refusedPlanned   httpx.Refusal = "the Cycle already has a Plan"
 	refusedNoneLeft  httpx.Refusal = "no Slot of the Cycle is left to plan"
 	refusedClash     httpx.Refusal = "a Recipe Draft clashes with the Recipe Library"
@@ -273,8 +273,8 @@ func (h Handlers) refused(w http.ResponseWriter, r *http.Request, id int64, what
 	case errors.Is(err, ErrNoProposal), errors.Is(err, ErrNoCycle), errors.Is(err, ErrNotToPlanAgain), errors.Is(err, ErrNoPlan):
 		http.NotFound(w, r)
 		return
-	case errors.Is(err, ErrStartsInThePast):
-		refusal = refusedPast
+	case brokeRules(err):
+		refusal = refusedBroken
 	case errors.Is(err, ErrBusy):
 		refusal = refusedBusy
 	case errors.Is(err, ErrPlanned):

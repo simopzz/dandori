@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/mxschmitt/playwright-go"
+	"github.com/simopzz/dandori/internal/agent"
 	"github.com/simopzz/dandori/internal/agent/fakellm"
 	"github.com/simopzz/dandori/internal/apptest"
 )
@@ -88,12 +89,105 @@ func TestApprovalIsRefusedOnceTheFirstSlotHasPassed(t *testing.T) {
 	}
 }
 
-// A Slot moved later by its Slot time is still to come: with breakfast moved to 9:00 the
-// day before, Friday's Plan Proposal is approved at 8:30. Moved on Friday morning, it
-// would stay passed (TestLunchMovedLaterAfterItHappenedStaysPassed).
-func TestASlotMovedLaterLetsItsPlanProposalBeApproved(t *testing.T) {
+// A Delivery arriving while its Cycle's first Plan Proposal is pending brings nothing,
+// the Cycle having no Plan: approving it after is refused, its yogurt being more than the
+// kitchen holds, saying so; it stays pending.
+func TestApprovalIsRefusedOnceTheDeliveryHasArrivedWithoutAPlan(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	plansFriday(t, s, "Rice bowls for Friday.")
+
+	s.At("Thu 21:00")
+	s.Open("/plan")
+	s.Submits("approve")
+	if s.Page().StatusCode != http.StatusUnprocessableEntity {
+		t.Errorf("approving a Plan Proposal needing more than the kitchen holds = %d, want %d", s.Page().StatusCode, http.StatusUnprocessableEntity)
+	}
+	s.Sees("This Plan Proposal needs more food than the kitchen holds, so it can't be approved. Reject it with a Planning Note to have it planned again, or reject it and plan the Cycle again.")
+	s.DoesNotSee("This Plan Proposal starts at a Slot that has passed")
+	s.DoesNotSee("an evening that has passed")
+	s.Sees("Rice bowls for Friday.")
+	if !strings.Contains(s.Page().Body, `<details class="button-fold" open`) {
+		t.Error("the refused approval says to reject with a Planning Note, but Reject is closed")
+	}
+}
+
+// fridayFromTheFreezer is a draft Plan of friday, read from the prompt of `req`, needing
+// nothing the Delivery brings: frozen lasagne at breakfast and snack, a Rice bowl
+// prepared at lunch for lunch and dinner.
+func fridayFromTheFreezer(t *testing.T, req agent.Request) map[string]any {
+	t.Helper()
+	bowl := idIn(t, req, `Recipe (\d+): Rice bowl`)
+	lasagne := idsIn(t, req, `Portion (\d+): lasagne`)
+	if len(lasagne) < 2 { // not Fatalf: this runs in the Run's goroutine
+		t.Errorf("the prompt has %d Portions of lasagne, want at least 2", len(lasagne))
+		return nil
+	}
+	return map[string]any{
+		"prep_sessions": []map[string]any{
+			{"on": "2026-11-06", "kind": "lunch", "recipe_id": bowl, "size": 1, "portions": []map[string]any{
+				{"location": "fridge", "eat_on": "2026-11-06", "eat_kind": "lunch"},
+				{"location": "fridge", "eat_on": "2026-11-06", "eat_kind": "dinner"},
+			}},
+		},
+		"unslotted_portions": []map[string]any{
+			{"portion_id": lasagne[0], "on": "2026-11-06", "kind": "breakfast"},
+			{"portion_id": lasagne[1], "on": "2026-11-06", "kind": "snack"},
+		},
+	}
+}
+
+// Once the evening before a frozen Portion's Slot has passed, approving the Plan Proposal
+// putting it there is refused, saying no evening is left to thaw it; it stays pending.
+func TestApprovalIsRefusedOnceTheEveningToThawHasPassed(t *testing.T) {
+	s := plannerWithKitchen(t, "ada@example.com")
+	scriptsPlanProposal(t, s, fridayFromTheFreezer, "Lasagne for Friday.")
+	s.OpensCycle(friday)
+	s.PlansCycle()
+	s.Sees("Status Succeeded")
+
+	s.At("Fri 07:00")
+	s.Open("/plan")
+	s.Submits("approve")
+	if s.Page().StatusCode != http.StatusUnprocessableEntity {
+		t.Errorf("approving a Plan Proposal with no evening left to thaw = %d, want %d", s.Page().StatusCode, http.StatusUnprocessableEntity)
+	}
+	s.Sees("This Plan Proposal needs frozen food thawed on an evening that has passed, so it can't be approved. Reject it with a Planning Note to have it planned again, or reject it and plan the Cycle again.")
+	s.DoesNotSee("more food than the kitchen holds")
+	s.Sees("Lasagne for Friday.")
+}
+
+// fridayFromTheFridge is a draft Plan of friday, read from the prompt of `req`, needing
+// neither the Delivery nor the freezer: 150 g of yogurt twice at breakfast, eaten then
+// and at the snack, and a Rice bowl prepared at lunch for lunch and dinner.
+func fridayFromTheFridge(t *testing.T, req agent.Request) map[string]any {
+	t.Helper()
+	bowl := idIn(t, req, `Recipe (\d+): Rice bowl`)
+	pot := idIn(t, req, `Ingredient (\d+): yogurt`)
+	return map[string]any{
+		"prep_sessions": []map[string]any{
+			{"on": "2026-11-06", "kind": "breakfast", "ingredient_id": pot, "quantity": 150, "portions": []map[string]any{
+				{"location": "fridge", "eat_on": "2026-11-06", "eat_kind": "breakfast"},
+				{"location": "fridge", "eat_on": "2026-11-06", "eat_kind": "snack"},
+			}},
+			{"on": "2026-11-06", "kind": "lunch", "recipe_id": bowl, "size": 1, "portions": []map[string]any{
+				{"location": "fridge", "eat_on": "2026-11-06", "eat_kind": "lunch"},
+				{"location": "fridge", "eat_on": "2026-11-06", "eat_kind": "dinner"},
+			}},
+		},
+	}
+}
+
+// A Slot moved later by its Slot time is still to come: with breakfast moved to 9:00 the
+// day before, Friday's Plan Proposal, which the kitchen still feeds, is approved at 8:30.
+// Moved on Friday morning, it would stay
+// passed (TestLunchMovedLaterAfterItHappenedStaysPassed).
+func TestASlotMovedLaterLetsItsPlanProposalBeApproved(t *testing.T) {
+	s := plannerWithKitchen(t, "ada@example.com")
+	s.Counts("yogurt", "", "300", "")
+	scriptsPlanProposal(t, s, fridayFromTheFridge, "Yogurt and rice bowls for Friday.")
+	s.OpensCycle(friday)
+	s.PlansCycle()
+	s.Sees("Status Succeeded")
 
 	s.At("Thu 10:00")
 	s.Open("/profile")

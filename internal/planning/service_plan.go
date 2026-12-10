@@ -19,34 +19,41 @@ import (
 // its Plans, the Portions, what every approved Plan Proposal plans together, the Cycle's
 // own Plan, the Deviations standing laid over both, what its Delivery brings once
 // ordered, put away, and the Kitchen Forecast at that Slot
-// (domain.KitchenForecast.AtSlot): its stock and its Portion Lots. `deviations` are
-// those standing.
+// (domain.KitchenForecast.AtSlot): its stock and its Portion Lots. `deviations` are those
+// standing, and `portionIDByPlannedID` the Portion each Planned Portion was prepared as.
 type cycleKitchen struct {
 	resolver
-	portions            []domain.Portion
-	approved, cyclePlan domain.Plan
-	arriving            []domain.PutAwayLine
-	stock               map[domain.StockKey]domain.Quantity
-	lots                []domain.PortionLot
-	deviations          []domain.Deviation
+	portions             []domain.Portion
+	portionIDByPlannedID map[int64]int64
+	approved, cyclePlan  domain.Plan
+	arriving             []domain.PutAwayLine
+	stock                map[domain.StockKey]domain.Quantity
+	lots                 []domain.PortionLot
+	deviations           []domain.Deviation
 }
 
 // kitchenAt is the cycleKitchen of the signed-in User's Cycle `c` at `now`, its forecast
 // at the Slot `first`.
 func (s *Service) kitchenAt(ctx context.Context, c domain.Cycle, first domain.Slot, now time.Time) (k cycleKitchen, err error) {
-	var t timeline
-	var approved []domain.PlanProposal
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
-		if t, err = loadTimeline(ctx, tx, now); err != nil {
-			return err
-		}
-		approved, err = loadApprovedProposals(ctx, tx, first.On.AddDate(0, 0, -7), t.resolver, now.Location())
+		k, err = kitchenIn(ctx, tx, c, first, now)
 		return err
 	})
+	return k, err
+}
+
+// kitchenIn is kitchenAt read through `q`.
+func kitchenIn(ctx context.Context, q db.Querier, c domain.Cycle, first domain.Slot, now time.Time) (k cycleKitchen, err error) {
+	t, err := loadTimeline(ctx, q, now)
+	if err != nil {
+		return k, err
+	}
+	approved, err := loadApprovedProposals(ctx, q, first.On.AddDate(0, 0, -7), t.resolver, now.Location())
 	if err != nil {
 		return k, err
 	}
 	k.resolver, k.portions, k.deviations = t.resolver, t.kitchen.Portions, t.kitchen.Deviations
+	k.portionIDByPlannedID = t.kitchen.PortionIDByPlannedID
 	k.approved = domain.WithDeviations(t.kitchen.Deviations, t.kitchen.PortionIDByPlannedID, domain.ApprovedPlan(approved))[0]
 	f := t.forecast()
 	fc := f.CycleForecast(c.ID)

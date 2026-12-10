@@ -185,30 +185,6 @@ func TestSlotsAreEqualByDayAndKind(t *testing.T) {
 	}
 }
 
-// Only starting in the past and filling a Slot with a Deviation stop the User approving
-// a Plan.
-func TestWhichRulesBlockApproval(t *testing.T) {
-	tests := []struct {
-		rule domain.Rule
-		want bool
-	}{
-		{domain.RuleSlotFilledTwice, false},
-		{domain.RuleEmptySlot, false},
-		{domain.RuleEatenBeforePrepared, false},
-		{domain.RuleUnknownPortion, false},
-		{domain.RuleOutsideCycle, false},
-		{domain.RuleStartsInThePast, true},
-		{domain.RuleSlotWithDeviation, true},
-	}
-	for _, tt := range tests {
-		t.Run(string(tt.rule), func(t *testing.T) {
-			if got := tt.rule.BlocksApproval(); got != tt.want {
-				t.Errorf("BlocksApproval() = %v, want %v", got, tt.want)
-			}
-		})
-	}
-}
-
 // A Plan starts in the past once the time of day is reached of its first Slot without a
 // Deviation, and never when every one has one.
 func TestAPlanStartsInThePastOnceItsFirstSlotsTimeIsReached(t *testing.T) {

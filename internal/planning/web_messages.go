@@ -77,14 +77,35 @@ var (
 
 // Deciding on a Plan Proposal's Messages, the Plan's and a failed planning Run's.
 var (
-	msgApprove         = web.Message{En: "Approve", It: "Approva"}
-	msgApproved        = web.Message{En: "Plan approved.", It: "Piano approvato."}
-	msgPlanningNote    = web.Message{En: "Planning Note", It: "Nota di pianificazione"}
-	msgReject          = web.Message{En: "Reject", It: "Rifiuta"}
-	msgRejected        = web.Message{En: "Plan Proposal rejected.", It: "Proposta di Piano rifiutata."}
+	msgApprove      = web.Message{En: "Approve", It: "Approva"}
+	msgApproved     = web.Message{En: "Plan approved.", It: "Piano approvato."}
+	msgPlanningNote = web.Message{En: "Planning Note", It: "Nota di pianificazione"}
+	msgReject       = web.Message{En: "Reject", It: "Rifiuta"}
+	msgRejected     = web.Message{En: "Plan Proposal rejected.", It: "Proposta di Piano rifiutata."}
+	// Why approving a Plan Proposal was refused, by the hard rule it breaks now.
 	msgStartsInThePast = web.Message{
 		En: "This Plan Proposal starts at a Slot that has passed, so it can't be approved. Reject it with a Planning Note to have it planned again, or reject it and plan the Cycle again.",
 		It: "Questa Proposta di Piano inizia da un Pasto già passato, quindi non può essere approvata. Rifiutala con una Nota di pianificazione per ripianificarla, oppure rifiutala e pianifica di nuovo il Ciclo.",
+	}
+	msgMoreThanHeld = web.Message{
+		En: "This Plan Proposal needs more food than the kitchen holds, so it can't be approved. Reject it with a Planning Note to have it planned again, or reject it and plan the Cycle again.",
+		It: "Questa Proposta di Piano richiede più cibo di quanto ce ne sia in cucina, quindi non può essere approvata. Rifiutala con una Nota di pianificazione per ripianificarla, oppure rifiutala e pianifica di nuovo il Ciclo.",
+	}
+	msgNoEveningToThaw = web.Message{
+		En: "This Plan Proposal needs frozen food thawed on an evening that has passed, so it can't be approved. Reject it with a Planning Note to have it planned again, or reject it and plan the Cycle again.",
+		It: "Questa Proposta di Piano richiede cibo surgelato da scongelare in una sera già passata, quindi non può essere approvata. Rifiutala con una Nota di pianificazione per ripianificarla, oppure rifiutala e pianifica di nuovo il Ciclo.",
+	}
+	msgSplitAfterPutAway = web.Message{
+		En: "This Plan Proposal sends food to the freezer at put-away, and the Delivery is already put away, so it can't be approved. Reject it with a Planning Note to have it planned again, or reject it and plan the Cycle again.",
+		It: "Questa Proposta di Piano mette cibo nel congelatore quando riponi la Consegna, che è già stata riposta, quindi non può essere approvata. Rifiutala con una Nota di pianificazione per ripianificarla, oppure rifiutala e pianifica di nuovo il Ciclo.",
+	}
+	msgApplianceNotOwned = web.Message{
+		En: "This Plan Proposal needs an appliance your Profile doesn't list, so it can't be approved. Reject it with a Planning Note to have it planned again, or reject it and plan the Cycle again.",
+		It: "Questa Proposta di Piano richiede un elettrodomestico che il tuo Profilo non elenca, quindi non può essere approvata. Rifiutala con una Nota di pianificazione per ripianificarla, oppure rifiutala e pianifica di nuovo il Ciclo.",
+	}
+	msgBreaksARule = web.Message{
+		En: "This Plan Proposal no longer fits the kitchen as it is now, so it can't be approved. Reject it with a Planning Note to have it planned again, or reject it and plan the Cycle again.",
+		It: "Questa Proposta di Piano non si adatta più alla cucina com'è ora, quindi non può essere approvata. Rifiutala con una Nota di pianificazione per ripianificarla, oppure rifiutala e pianifica di nuovo il Ciclo.",
 	}
 	msgPlanned     = web.Message{En: "This Cycle already has a Plan.", It: "Questo Ciclo ha già un Piano."}
 	msgNothingLeft = web.Message{En: "Every Slot of this Cycle has passed: there's nothing left to plan.", It: "Tutti i Pasti di questo Ciclo sono passati: non resta nulla da pianificare."}

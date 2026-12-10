@@ -330,6 +330,13 @@ templ decisionAlert(err error) {
 			<p>{ web.Tf(ctx, msgUnfitRecipeDraft, unfit.Name) }</p>
 		}
 	}
+	if broken, ok := errors.AsType[*BrokenRulesError](err); ok {
+		@web.Alert() {
+			for _, msg := range brokenRuleMessages(broken.Violations) {
+				<p>{ web.T(ctx, msg) }</p>
+			}
+		}
+	}
 	if msg, ok := refusalOf(err); ok {
 		@web.Alert() {
 			<p>{ web.T(ctx, msg) }</p>
@@ -337,12 +344,35 @@ templ decisionAlert(err error) {
 	}
 }
 
+// brokenRuleMessages say why approving was refused for `vs`, one for each hard rule
+// broken, in the order of `vs`.
+func brokenRuleMessages(vs []domain.Violation) []web.Message {
+	var msgs []web.Message
+	for _, v := range vs {
+		msg := msgBreaksARule
+		switch v.Rule {
+		case domain.RuleStartsInThePast:
+			msg = msgStartsInThePast
+		case domain.RuleMoreThanHeld:
+			msg = msgMoreThanHeld
+		case domain.RuleNoEveningToThaw:
+			msg = msgNoEveningToThaw
+		case domain.RuleSplitAfterPutAway:
+			msg = msgSplitAfterPutAway
+		case domain.RuleApplianceNotOwned:
+			msg = msgApplianceNotOwned
+		}
+		if !slices.Contains(msgs, msg) {
+			msgs = append(msgs, msg)
+		}
+	}
+	return msgs
+}
+
 // refusalOf says why `err` refused deciding, planning, dropping or marking ordered, `ok`
 // false when it didn't.
 func refusalOf(err error) (msg web.Message, ok bool) {
 	switch {
-	case errors.Is(err, ErrStartsInThePast):
-		return msgStartsInThePast, true
 	case errors.Is(err, ErrBusy):
 		return msgBusy, true
 	case errors.Is(err, ErrPlanned):
@@ -372,6 +402,13 @@ func draftURL(id int64) templ.SafeURL { return templ.SafeURL(fmt.Sprintf("/plan/
 // clashed is whether `err` refused approving because a Recipe Draft clashes.
 func clashed(err error) bool {
 	_, ok := errors.AsType[*recipes.UnfitRecipeDraftError](err)
+	return ok
+}
+
+// brokeRules is whether `err` refused approving because the Plan Proposal breaks a hard
+// rule now.
+func brokeRules(err error) bool {
+	_, ok := errors.AsType[*BrokenRulesError](err)
 	return ok
 }
 
