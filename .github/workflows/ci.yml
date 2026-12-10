@@ -16,6 +16,11 @@ jobs:
       DANDORI_TEST_LOG: /tmp/dandori-test.log
     steps:
       - uses: actions/checkout@v7
+      # The test database as it runs locally, started first and in the background, so
+      # its image pull overlaps the cache restore and the Chromium install. "Test
+      # database is up" waits for it, and shows this log if it never comes up.
+      - name: Start the test database
+        run: nohup scripts/testdb.sh start >/tmp/testdb.log 2>&1 &
       # A save never overwrites a key, so each v2 run saves under its own commit, and
       # a run restores the latest for its go.sum, else the latest of any. Only v2 saves
       # ("Save the caches"), so PRs restore v2's, and their own caches never evict v2's
@@ -35,9 +40,6 @@ jobs:
             go-headless-${{ runner.os }}-${{ hashFiles('go.sum') }}-
             go-headless-${{ runner.os }}-
       - uses: jdx/mise-action@v5
-      # The test database as it runs locally, tuned in one place.
-      - name: Test database
-        run: mise run testdb
       # The browser tests' Chromium, at the version go.mod's playwright-go drives: only
       # its headless shell, which they launch, and without --with-deps, since the runner
       # image ships Chrome's system libraries. CI sets CI=true, so a missing browser
@@ -49,6 +51,8 @@ jobs:
         run: mise run generate
       - name: Generated code is committed
         run: git diff --exit-code
+      - name: Test database is up
+        run: timeout 120 scripts/testdb.sh wait || { cat /tmp/testdb.log; exit 1; }
       - name: Check
         run: mise run check
       # go test hides a skip behind "ok": show the browser tests passed in Chromium,

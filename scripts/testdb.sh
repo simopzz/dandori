@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# The disposable Postgres + pgvector server the tests create their databases on.
+#   start  replaces one already running, without waiting for it to accept connections
+#   wait   waits until it accepts connections over TCP
+# With neither, as `mise run testdb` runs it, it does both. CI runs start in the
+# background before it installs anything, so the image pull overlaps its other setup,
+# and wait just before the tests. Docker needs sudo.
+#
+# Its data is thrown away, so it never waits for the disk: the data directory is on
+# tmpfs and fsync is off. With fsync on, the seam-1 tests running in parallel spend most
+# of their time on commits. pg_isready over TCP, as devdb's: while the image
+# initialises, its temporary server listens only on the socket.
+set -euo pipefail
+
+start() {
+  sudo docker rm -f dandori-testdb >/dev/null 2>&1 || true
+  sudo docker run -d --rm --name dandori-testdb -e POSTGRES_PASSWORD=postgres \
+    -p 127.0.0.1:5433:5432 --tmpfs /var/lib/postgresql/data pgvector/pgvector:pg17 \
+    -c fsync=off -c synchronous_commit=off -c full_page_writes=off >/dev/null
+}
+
+# Until start has created the container, docker exec fails as pg_isready would.
+wait_ready() {
+  until sudo docker exec dandori-testdb pg_isready -q -h 127.0.0.1 2>/dev/null; do sleep 0.5; done
+}
+
+case "${1:-}" in
+  start) start ;;
+  wait) wait_ready ;;
+  "") start; wait_ready ;;
+  *) echo "usage: scripts/testdb.sh [start|wait]" >&2; exit 2 ;;
+esac
