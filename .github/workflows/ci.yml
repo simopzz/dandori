@@ -20,17 +20,23 @@ jobs:
       # The test database as it runs locally, tuned in one place.
       - name: Test database
         run: mise run testdb
-      - uses: actions/cache@v6
+      # A save never overwrites a key, so each v2 run saves under its own commit, and
+      # a run restores the latest for its go.sum, else the latest of any. Only v2 saves
+      # ("Save the caches"), so PRs restore v2's, and their own caches never evict v2's
+      # from the repo's 10 GB.
+      - id: cache
+        uses: actions/cache/restore@v6
         with:
-          path: |
+          path: &cache-paths |
             ~/.cache/go-build
+            ~/.cache/golangci-lint
             ~/go/pkg/mod
             ~/.cache/ms-playwright
             ~/.cache/ms-playwright-go
-          # headless: caches from before hold full Chromium too, which restoring
-          # them would download for nothing.
-          key: go-headless-${{ runner.os }}-${{ hashFiles('go.sum') }}
-          restore-keys: go-headless-${{ runner.os }}-
+          key: go-headless-${{ runner.os }}-${{ hashFiles('go.sum') }}-${{ github.sha }}
+          restore-keys: |
+            go-headless-${{ runner.os }}-${{ hashFiles('go.sum') }}-
+            go-headless-${{ runner.os }}-
       # The browser tests' Chromium, at the version go.mod's playwright-go drives: only
       # its headless shell, which they launch, and without --with-deps, since the runner
       # image ships Chrome's system libraries. CI sets CI=true, so a missing browser
@@ -52,6 +58,13 @@ jobs:
             echo "no browser test passed: did they skip?" >&2
             exit 1
           }
+      # Only after every step passed. A rerun of the same commit already has its key.
+      - name: Save the caches
+        if: github.ref == 'refs/heads/v2' && github.event_name != 'pull_request' && steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: *cache-paths
+          key: ${{ steps.cache.outputs.cache-primary-key }}
 
   # Whether a push to v2 changes what a deploy ships (scripts/ships.sh). Docs alone
   # deploy nothing. A push whose base isn't in the history, such as a force push,
