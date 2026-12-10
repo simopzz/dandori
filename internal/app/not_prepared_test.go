@@ -108,8 +108,8 @@ func TestNotPreparedOnAPrepSessionTheUpcomingPlanCountsOnMarksIt(t *testing.T) {
 	frozenBowl := func(t *testing.T, req agent.Request) map[string]any {
 		t.Helper()
 		return map[string]any{
-			"prep_sessions": yogurtSetOut(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-09", "2026-11-10"}, "2026-11-10 dinner"),
-			"kept":          []map[string]any{{"portion_id": idIn(t, req, `Portion (-?\d+): Rice bowl, freezer`), "on": "2026-11-10", "kind": "dinner"}},
+			"prep_sessions":      yogurtSetOut(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-09", "2026-11-10"}, "2026-11-10 dinner"),
+			"unslotted_portions": []map[string]any{{"portion_id": idIn(t, req, `Portion (-?\d+): Rice bowl, freezer`), "on": "2026-11-10", "kind": "dinner"}},
 		}
 	}
 	approvesPlanProposal(t, s, frozenBowl, func() { s.OpensCycle(afterWeekend); s.PlansCycle() })

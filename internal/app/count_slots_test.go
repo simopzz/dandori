@@ -68,8 +68,8 @@ func TestCountingPortionsDownTakesTheLatestSlot(t *testing.T) {
 			kept = append(kept, map[string]any{"portion_id": lasagne[i], "on": "2026-11-06", "kind": kind})
 		}
 		return map[string]any{
-			"prep_sessions": yogurtSetOut(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-06"}, "2026-11-06 lunch", "2026-11-06 snack", "2026-11-06 dinner"),
-			"kept":          kept,
+			"prep_sessions":      yogurtSetOut(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-06"}, "2026-11-06 lunch", "2026-11-06 snack", "2026-11-06 dinner"),
+			"unslotted_portions": kept,
 		}
 	}, func() { s.OpensCycle(friday); s.PlansCycle() })
 
@@ -89,8 +89,8 @@ func TestCountingPortionsDownKeepsTheOneTheUpcomingPlanPlaces(t *testing.T) {
 	s.At("Thu 20:00")
 	approvesPlanProposal(t, s, func(t *testing.T, req agent.Request) map[string]any {
 		return map[string]any{
-			"prep_sessions": yogurtSetOut(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-07", "2026-11-08"}, "2026-11-07 lunch"),
-			"kept":          []map[string]any{{"portion_id": idIn(t, req, `Portion (\d+): lasagne`), "on": "2026-11-07", "kind": "lunch"}},
+			"prep_sessions":      yogurtSetOut(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-07", "2026-11-08"}, "2026-11-07 lunch"),
+			"unslotted_portions": []map[string]any{{"portion_id": idIn(t, req, `Portion (\d+): lasagne`), "on": "2026-11-07", "kind": "lunch"}},
 		}
 	}, func() { s.OpensCycle(afterFriday); s.PlansCycle() })
 
@@ -114,8 +114,8 @@ func TestAPortionAReplanMovesIsEatenAtItsNewSlot(t *testing.T) {
 	approvesPlanProposal(t, s, func(t *testing.T, req agent.Request) map[string]any {
 		sessions := yogurtSetOut(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-07", "2026-11-08"}, "2026-11-07 breakfast", "2026-11-08 dinner")
 		return map[string]any{
-			"prep_sessions": sessions,
-			"kept":          []map[string]any{{"portion_id": idIn(t, req, `Portion (-\d+): Rice bowl, fridge`), "on": "2026-11-08", "kind": "dinner"}},
+			"prep_sessions":      sessions,
+			"unslotted_portions": []map[string]any{{"portion_id": idIn(t, req, `Portion (-\d+): Rice bowl, fridge`), "on": "2026-11-08", "kind": "dinner"}},
 		}
 	}, func() { s.AsksForChanges("The Rice bowl at Sunday's dinner."); s.Settle() })
 

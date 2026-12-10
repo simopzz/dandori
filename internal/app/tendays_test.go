@@ -174,7 +174,7 @@ func tenDayDraftPlan(t *testing.T, req agent.Request) map[string]any {
 	}
 	return map[string]any{
 		"prep_sessions": sessions,
-		"kept": []map[string]any{
+		"unslotted_portions": []map[string]any{
 			{"portion_id": lasagne[0], "on": on(0), "kind": "lunch"},
 			{"portion_id": lasagne[1], "on": on(1), "kind": "lunch"},
 		},

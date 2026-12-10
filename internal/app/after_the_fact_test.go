@@ -130,8 +130,8 @@ func TestADeviationOnAClosedCyclesSlot(t *testing.T) {
 			scriptsPlanProposal(t, s, func(t *testing.T, req agent.Request) map[string]any {
 				bowls := idsIn(t, req, `Portion (\d+): Rice bowl, fridge`)
 				return map[string]any{
-					"prep_sessions": yogurtSetOut(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-07", "2026-11-08"}, "2026-11-07 breakfast", "2026-11-07 lunch", "2026-11-08 lunch", "2026-11-08 dinner"),
-					"kept":          []map[string]any{{"portion_id": bowls[0], "on": "2026-11-08", "kind": "lunch"}, {"portion_id": bowls[1], "on": "2026-11-08", "kind": "dinner"}},
+					"prep_sessions":      yogurtSetOut(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-07", "2026-11-08"}, "2026-11-07 breakfast", "2026-11-07 lunch", "2026-11-08 lunch", "2026-11-08 dinner"),
+					"unslotted_portions": []map[string]any{{"portion_id": bowls[0], "on": "2026-11-08", "kind": "lunch"}, {"portion_id": bowls[1], "on": "2026-11-08", "kind": "dinner"}},
 				}
 			}, "The bowls on Sunday.")
 			s.Open("/plan")

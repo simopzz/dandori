@@ -23,7 +23,7 @@ func fridayFromSnackDraftPlan(t *testing.T, req agent.Request) map[string]any {
 				{"location": "fridge", "eat_on": "2026-11-06", "eat_kind": "snack"},
 			}},
 		},
-		"kept": []map[string]any{{"portion_id": bowl, "on": "2026-11-06", "kind": "dinner"}},
+		"unslotted_portions": []map[string]any{{"portion_id": bowl, "on": "2026-11-06", "kind": "dinner"}},
 	}
 }
 
