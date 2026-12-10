@@ -92,7 +92,8 @@ func WithUnmigratedDatabase() Option {
 
 // Start boots the app against a new database cloned from a migrated template, and runs
 // the test in parallel with the others. Everything is torn down when the test ends; a
-// failed test's database is kept for inspection.
+// failed test's database is kept for inspection, and the test prints the requests its app
+// served, in order, then what the app logged.
 func Start(t testing.TB, opts ...Option) *Harness {
 	t.Helper()
 	// Each test has its own app, database and clock, so every one runs in parallel.
@@ -155,6 +156,19 @@ func Start(t testing.TB, opts ...Option) *Harness {
 		s.config(&cfg)
 	}
 	h := &Harness{Clock: manual, Auth: fake, Model: model, databaseURL: instance.URL(), log: log}
+	// Registered before the browsers' and the server's cleanups, so it runs after them:
+	// after a page's error has failed the test, and once every request has answered.
+	var served requests
+	t.Cleanup(func() {
+		if t.Failed() {
+			t.Logf("requests:\n%s", served.String())
+			if logged := h.Logged(); logged != "" {
+				t.Logf("logged:\n%s", logged)
+			} else {
+				t.Log("logged: nothing")
+			}
+		}
+	})
 	var handler atomic.Pointer[http.Handler]
 	stop := func() {}
 	boot := func(t testing.TB) {
@@ -178,7 +192,7 @@ func Start(t testing.TB, opts ...Option) *Harness {
 	setClock := devmode.ClockSwitch(manual)
 	appHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { (*handler.Load()).ServeHTTP(w, r) })
 	seed := devmode.Seed(appHandler)
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	srv := httptest.NewServer(served.record(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case r.Method == http.MethodPost && r.URL.Path == "/_test/clock":
 			setClock(w, r)
@@ -187,7 +201,7 @@ func Start(t testing.TB, opts ...Option) *Harness {
 		default:
 			appHandler(w, r)
 		}
-	}))
+	})))
 	t.Cleanup(func() {
 		srv.Close()
 		stop()

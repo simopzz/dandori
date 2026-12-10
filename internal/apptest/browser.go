@@ -53,6 +53,7 @@ func (h *Harness) browser(t testing.TB, options playwright.BrowserNewContextOpti
 			t.Logf("close the browser context: %v", err)
 		}
 	})
+	trace(t, browserContext)
 	page, err := browserContext.NewPage()
 	if err != nil {
 		t.Fatalf("open a page: %v", err)
@@ -62,6 +63,57 @@ func (h *Harness) browser(t testing.TB, options playwright.BrowserNewContextOpti
 	page.SetDefaultTimeout(10_000)
 	failOnPageErrors(t, page)
 	return &Browser{Page: page, url: h.URL, auth: h.Auth, settle: h.Settle}
+}
+
+// traces names the traces the test process's Browsers save.
+var traces traceNames
+
+// trace records what `browserContext` does, when DANDORI_TRACES names a folder: its
+// actions and console as a Playwright trace, and its network, with bodies, as a HAR. A
+// test that fails saves both there, as `name`.zip and `name`.har, with `name` from
+// traceNames.next; one that passes saves neither. The trace takes no DOM snapshots: they
+// cost the browser tests over 5% of internal/app's time, and the trace records the
+// network only with them, hence the HAR. Called before the context's page opens, and
+// after its Close is registered, so both are saved before the context closes.
+func trace(t testing.TB, browserContext playwright.BrowserContext) {
+	t.Helper()
+	dir := os.Getenv("DANDORI_TRACES")
+	if dir == "" {
+		return
+	}
+	name := filepath.Join(dir, traces.next(t.Name()))
+	tracing := browserContext.Tracing()
+	err := tracing.Start(playwright.TracingStartOptions{
+		Title:       playwright.String(t.Name()),
+		Snapshots:   playwright.Bool(false),
+		Screenshots: playwright.Bool(false),
+		Sources:     playwright.Bool(false),
+	})
+	if err != nil {
+		t.Fatalf("start the trace: %v", err)
+	}
+	// Written at StopHar whatever happened, so removed after a pass.
+	if err := tracing.StartHar(name + ".har"); err != nil {
+		t.Fatalf("start the HAR: %v", err)
+	}
+	t.Cleanup(func() {
+		if err := tracing.StopHar(); err != nil {
+			t.Logf("save %s.har: %v", name, err)
+		}
+		if !t.Failed() {
+			if err := tracing.Stop(); err != nil {
+				t.Logf("stop the trace: %v", err)
+			}
+			if err := os.Remove(name + ".har"); err != nil {
+				t.Logf("remove a passing test's HAR: %v", err)
+			}
+			return
+		}
+		if err := tracing.Stop(name + ".zip"); err != nil {
+			t.Logf("save %s.zip: %v", name, err)
+		}
+		t.Logf("trace: %s.zip and %s.har", name, name)
+	})
 }
 
 // shared is the one Playwright driver and Chromium a test process's Browsers open their
