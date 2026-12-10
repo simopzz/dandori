@@ -44,7 +44,7 @@ Diagnosing a page in a browser, whether a style that won't apply, a slow load or
 
 ### Dev seed
 
-`DANDORI_DEV_SEED=story mise run dev` seeds a cast of Users with weeks of history, at Wed 25 Nov 2026 12:30, so every page can be reviewed in the states a User reaches. `docs/agents/seed.md` lists the cast and each page's state for each. An issue that adds a page, a sheet or a new state of one adds that state to the story and its table: `docs/agents/coding-standards.md` has the rule.
+`DANDORI_DEV_SEED=story mise run dev` seeds a cast of Users with weeks of history, at Wed 25 Nov 2026 12:30, so every page can be reviewed in the states a User reaches. `docs/agents/seed.md` lists the cast and each page's state for each, and `mise run tour` screenshots them all, at desktop and phone widths, into `.tour/index.html`. An issue that adds a page, a sheet or a new state of one adds that state to the story and its table: `docs/agents/coding-standards.md` has the rule.
 
 ### PR screenshots
 
