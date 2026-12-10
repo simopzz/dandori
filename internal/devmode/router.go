@@ -44,6 +44,14 @@ func (r *Router) QueueModel(userID string, m agent.LLM, turns int) {
 	}
 }
 
+// Forget drops the turns still queued for the User `userID`, as a Run that ended early
+// left them, so the configured model answers their next Run.
+func (r *Router) Forget(userID string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	delete(r.queued, userID)
+}
+
 // Send implements agent.LLM.
 func (r *Router) Send(ctx context.Context, req agent.Request) (agent.Response, error) {
 	userID, _ := db.UserID(ctx)

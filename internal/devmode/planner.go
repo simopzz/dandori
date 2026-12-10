@@ -80,7 +80,7 @@ func draftPlan(prompt string, size float64) (map[string]any, error) {
 		m := all[len(all)-1]
 		id, _ := strconv.ParseInt(m[1], 10, 64)
 		quantity := 1
-		if m[2] != "piece" {
+		if domain.Unit(m[2]) != domain.Pieces {
 			quantity = 150
 		}
 		setOut = map[string]any{"ingredient_id": id, "quantity": quantity}
@@ -108,7 +108,7 @@ func draftPlan(prompt string, size float64) (map[string]any, error) {
 	var sessions []map[string]any
 	portion := func(s domain.Slot) map[string]any {
 		eaten[s] = true
-		return map[string]any{"location": "fridge", "eat_on": s.On.Format(time.DateOnly), "eat_kind": string(s.Kind)}
+		return map[string]any{"location": domain.Fridge, "eat_on": s.On.Format(time.DateOnly), "eat_kind": string(s.Kind)}
 	}
 	for _, s := range slots {
 		if eaten[s] {
@@ -126,7 +126,7 @@ func draftPlan(prompt string, size float64) (map[string]any, error) {
 			if planned[again] {
 				portions = append(portions, portion(again))
 			} else {
-				portions = append(portions, map[string]any{"location": "freezer"})
+				portions = append(portions, map[string]any{"location": domain.Freezer})
 			}
 		} else if id, ok := next(s.Kind, ""); ok {
 			session["recipe_id"] = id

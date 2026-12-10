@@ -13,6 +13,8 @@ import (
 	"github.com/simopzz/dandori/internal/agent"
 	"github.com/simopzz/dandori/internal/agent/fakellm"
 	"github.com/simopzz/dandori/internal/clock"
+	"github.com/simopzz/dandori/internal/domain"
+	"github.com/simopzz/dandori/internal/htmlpage"
 )
 
 // The story: DANDORI_DEV_SEED=story signs up a fixed cast and plays a fixed story through
@@ -25,27 +27,27 @@ type CastMember struct {
 	Email string
 	// ID pins the User's id, so the same email is the same User on every run.
 	ID string
-	// Language is the code of the Language they chose, "" for none.
-	Language string
+	// Language is the Language they chose, none when zero.
+	Language domain.Language
 	// Where is where they are at StoryNow.
 	Where string
 }
 
 // The cast.
 var (
-	Regular = CastMember{"regular@example.com", "00000000-0000-4000-8000-000000000001", "en",
+	Regular = CastMember{"regular@example.com", "00000000-0000-4000-8000-000000000001", domain.English,
 		"About 6 weeks of use: 3 past Cycles, the current one half-way, the next one with a pending Plan Proposal."}
-	Italian = CastMember{"italiano@example.com", "00000000-0000-4000-8000-000000000002", "it",
+	Italian = CastMember{"italiano@example.com", "00000000-0000-4000-8000-000000000002", domain.Italian,
 		"The regular User's story in Italian."}
-	JustDelivered = CastMember{"delivered@example.com", "00000000-0000-4000-8000-000000000003", "en",
+	JustDelivered = CastMember{"delivered@example.com", "00000000-0000-4000-8000-000000000003", domain.English,
 		"Their first Delivery arrived yesterday evening: Today shows \"Put the Delivery away\"."}
-	ReadyToPlan = CastMember{"ready@example.com", "00000000-0000-4000-8000-000000000004", "en",
+	ReadyToPlan = CastMember{"ready@example.com", "00000000-0000-4000-8000-000000000004", domain.English,
 		"A kitchen ready to plan, as /_test/seed gives, and no Cycle."}
-	LanguageChosen = CastMember{"chosen@example.com", "00000000-0000-4000-8000-000000000005", "en",
+	LanguageChosen = CastMember{"chosen@example.com", "00000000-0000-4000-8000-000000000005", domain.English,
 		"Has chosen a Language and done nothing else."}
 	NeverSignedIn = CastMember{"invited@example.com", "00000000-0000-4000-8000-000000000006", "",
 		"Invited, never signed in: signing in leads to the Language choice."}
-	Stress = CastMember{"stress@example.com", "00000000-0000-4000-8000-000000000007", "en",
+	Stress = CastMember{"stress@example.com", "00000000-0000-4000-8000-000000000007", domain.English,
 		"Everything at its longest: 8 rejections, 2 Replaced Plan Proposals, a day of Deviations, 60 Ingredients, 15 Runs."}
 )
 
@@ -105,11 +107,11 @@ type Stage struct {
 // refuses, naming it.
 func PlayStory(ctx context.Context, st Stage) error {
 	p := &play{st: st, loc: st.Clock.Now().Location()}
-	cast := func(m CastMember, l string) *actor {
-		return &actor{p: p, m: m, l: l, v: newVisitor(ctx, st.App, m.Email)}
+	cast := func(m CastMember) *actor {
+		return &actor{play: p, member: m, language: m.Language, browser: newVisitor(ctx, st.App, m.Email)}
 	}
-	regular, italian := cast(Regular, "en"), cast(Italian, "it")
-	delivered, ready, chosen, stress := cast(JustDelivered, "en"), cast(ReadyToPlan, "en"), cast(LanguageChosen, "en"), cast(Stress, "en")
+	regular, italian := cast(Regular), cast(Italian)
+	delivered, ready, chosen, stress := cast(JustDelivered), cast(ReadyToPlan), cast(LanguageChosen), cast(Stress)
 	twins := []*actor{regular, italian}
 
 	p.at("2026-10-12 09:00")
@@ -121,12 +123,12 @@ func PlayStory(ctx context.Context, st Stage) error {
 	}
 	p.at("2026-10-19 18:00")
 	for _, a := range twins {
-		a.addsPortions(regularLasagne.in(a.l), "4", "freezer")
-		a.counts("basmati rice", "pantry", "850")
+		a.addsPortions(regularLasagne.in(a.language), "4", domain.Freezer)
+		a.counts("basmati rice", domain.Pantry, "850")
 	}
 	p.at("2026-10-26 18:00")
 	for _, a := range twins {
-		a.counts("pasta", "pantry", "820")
+		a.counts("pasta", domain.Pantry, "820")
 	}
 	weeks := []struct{ opens, delivery, ends string }{
 		{"2026-10-28 09:00", "2026-11-01", "2026-11-07"},
@@ -136,26 +138,26 @@ func PlayStory(ctx context.Context, st Stage) error {
 	for i, w := range weeks {
 		p.at(w.opens)
 		for _, a := range twins {
-			id := a.plans(w.delivery, "10:00", "12:00", w.ends, regularSummaries[i].in(a.l), 1)
+			id := a.plans(w.delivery, "10:00", "12:00", w.ends, regularSummaries[i].in(a.language), 1)
 			a.approves(id)
 			a.marksOrdered(id)
 		}
 		if i == 1 {
 			p.at("2026-11-07 10:00")
 			for _, a := range twins {
-				a.pastesFailing(regularFailedPaste.in(a.l))
+				a.pastesFailing(regularFailedPaste.in(a.language))
 			}
 		}
 	}
 	p.at("2026-11-16 19:00")
 	for _, a := range twins {
-		a.counts("chicken breast", "fridge", "800")
-		a.moves("chicken breast", "fridge", "400", "freezer")
+		a.counts("chicken breast", domain.Fridge, "800")
+		a.moves("chicken breast", domain.Fridge, "400", domain.Freezer)
 	}
 	p.at("2026-11-18 09:00")
 	for _, a := range twins {
-		id := a.plans("2026-11-22", "10:00", "12:00", "2026-11-28", regularSummaries[3].in(a.l), 1)
-		a.rejects(id, regularNote.in(a.l), regularSummaries[4].in(a.l), 1)
+		id := a.plans("2026-11-22", "10:00", "12:00", "2026-11-28", regularSummaries[3].in(a.language), 1)
+		a.rejects(id, regularNote.in(a.language), regularSummaries[4].in(a.language), 1)
 		a.approves(id)
 		a.marksOrdered(id)
 	}
@@ -166,7 +168,7 @@ func PlayStory(ctx context.Context, st Stage) error {
 	delivered.approves(deliveredCycle)
 	p.at("2026-11-20 18:00")
 	for _, a := range twins {
-		a.pastes(regularPaste.in(a.l))
+		a.pastes(regularPaste.in(a.language))
 	}
 	p.at("2026-11-23 09:00")
 	for _, a := range twins {
@@ -180,11 +182,11 @@ func PlayStory(ctx context.Context, st Stage) error {
 	}
 	p.at("2026-11-25 08:00")
 	for _, a := range twins {
-		a.discardsOne(regularLasagne.in(a.l))
+		a.discardsOne(regularLasagne.in(a.language))
 	}
 	p.at("2026-11-25 09:00")
 	for _, a := range twins {
-		a.plans("2026-11-29", "10:00", "12:00", "2026-12-05", regularSummaries[5].in(a.l), 1)
+		a.plans("2026-11-29", "10:00", "12:00", "2026-12-05", regularSummaries[5].in(a.language), 1)
 	}
 	p.at("2026-11-25 10:00")
 	stress.plansAndRejectsAtLength()
@@ -214,67 +216,74 @@ func (p *play) at(when string) {
 	}
 }
 
-// actor is a CastMember acting in the story, in the Language `l`.
+// actor is a CastMember acting in the story, in their `language`, through
+// their `browser`.
 type actor struct {
-	p *play
-	m CastMember
-	l string
-	v *visitor
+	play     *play
+	member   CastMember
+	language domain.Language
+	browser  *visitor
 }
 
 // do runs `step` unless the story failed already, and fails it with what `step` returns.
 func (a *actor) do(step func() error) {
-	if a.p.err != nil {
+	if a.play.err != nil {
 		return
 	}
 	if err := step(); err != nil {
-		a.p.err = fmt.Errorf("%s at %s: %w", a.m.Email, a.p.st.Clock.Now().Format(storyLayout), err)
+		a.play.err = fmt.Errorf("%s at %s: %w", a.member.Email, a.play.st.Clock.Now().Format(storyLayout), err)
 	}
 }
 
 // signsUp signs in for the first time and chooses the Language.
 func (a *actor) signsUp() {
 	a.do(func() error {
-		if err := a.v.signIn(a.p.st.Auth); err != nil {
+		if err := a.browser.signIn(a.play.st.Auth); err != nil {
 			return err
 		}
-		_, err := a.v.submit("/language", "language", url.Values{"language": {a.l}})
+		_, err := a.browser.submit("/language", "language", url.Values{"language": {string(a.language)}})
 		return err
 	})
 }
 
 // setsUpProfile fills every form of the Profile.
 func (a *actor) setsUpProfile() {
-	a.do(func() error {
-		for _, f := range []struct {
-			id  string
-			set url.Values
-		}{
-			{"profile-targets", url.Values{"kcal": {"2200"}, "protein": {"130"}, "fibre": {"30"}, "sugar": {"50"}, "tolerance": {"8"}}},
-			{"profile-appliances", url.Values{"appliances": {"hob", "oven", "microwave", "blender"}, "note-oven": {"fan, 60 cm"}}},
-			{"profile-foods", url.Values{"exclusions": {regularExclusions.in(a.l)}, "allergies": {regularAllergies.in(a.l)}}},
-			{"profile-meal-out", url.Values{"kcal": {"1000"}, "protein": {"40"}, "carbs": {"100"}, "fat": {"45"}}},
-			{"profile-times", url.Values{"breakfast": {"7:30"}, "lunch": {"12:30"}, "snack": {"16:30"}, "dinner": {"19:30"}}},
-			{"profile-brief", url.Values{"brief": {regularBrief.in(a.l)}}},
-		} {
-			if _, err := a.v.submit("/profile", f.id, f.set); err != nil {
-				return err
-			}
-		}
-		return nil
+	a.fillsProfile([]profileForm{
+		{"profile-targets", url.Values{"kcal": {"2200"}, "protein": {"130"}, "fibre": {"30"}, "sugar": {"50"}, "tolerance": {"8"}}},
+		{"profile-appliances", url.Values{"appliances": {"hob", "oven", "microwave", "blender"}, "note-oven": {"fan, 60 cm"}}},
+		{"profile-foods", url.Values{"exclusions": {regularExclusions.in(a.language)}, "allergies": {regularAllergies.in(a.language)}}},
+		{"profile-meal-out", url.Values{"kcal": {"1000"}, "protein": {"40"}, "carbs": {"100"}, "fat": {"45"}}},
+		{"profile-times", url.Values{"breakfast": {"7:30"}, "lunch": {"12:30"}, "snack": {"16:30"}, "dinner": {"19:30"}}},
+		{"profile-brief", url.Values{"brief": {regularBrief.in(a.language)}}},
 	})
+}
+
+// profileForm is a form of the Profile, by its id, and the fields it sets.
+type profileForm struct {
+	id  string
+	set url.Values
+}
+
+// fillsProfile submits `forms` on the Profile, in turn.
+func (a *actor) fillsProfile(forms []profileForm) {
+	for _, f := range forms {
+		a.do(func() error {
+			_, err := a.browser.submit("/profile", f.id, f.set)
+			return err
+		})
+	}
 }
 
 // addsIngredients adds `ingredients`, counting those counted.
 func (a *actor) addsIngredients(ingredients []storyIngredient) {
 	for _, ing := range ingredients {
 		a.do(func() error {
-			to, err := a.v.post("/ingredients", ing.form(a.l))
+			to, err := a.browser.post("/ingredients", ing.form(a.language))
 			if err != nil || ing.counted == "" {
 				return err
 			}
 			// Added to count, it lands on its Count.
-			_, err = a.v.submit(to, "count-form", url.Values{"stated": {ing.counted}})
+			_, err = a.browser.submit(to, "count-form", url.Values{"stated": {ing.counted}})
 			return err
 		})
 	}
@@ -284,20 +293,20 @@ func (a *actor) addsIngredients(ingredients []storyIngredient) {
 func (a *actor) writesRecipes(recipes []storyRecipe, ingredients []storyIngredient) {
 	for _, r := range recipes {
 		a.do(func() error {
-			_, err := a.v.post("/recipes", r.form(a.l, ingredients))
+			_, err := a.browser.post("/recipes", r.form(a.language, ingredients))
 			return err
 		})
 	}
 }
 
 // readiesKitchen gives the kitchen /_test/seed gives.
-func (a *actor) readiesKitchen() { a.do(func() error { return readyKitchen(a.v) }) }
+func (a *actor) readiesKitchen() { a.do(func() error { return readyKitchen(a.browser) }) }
 
 // ingredientID is the id of the Ingredient named `en` in English, as its row on the
 // Ingredients page links to it.
 func (a *actor) ingredientID(en string) (string, error) {
-	name := ingredientNamed(regularIngredients, en).name.in(a.l)
-	href, err := a.v.link("/ingredients", name)
+	name := ingredientNamed(regularIngredients, en).name.in(a.language)
+	href, err := a.browser.link("/ingredients", name)
 	if err != nil {
 		return "", err
 	}
@@ -305,34 +314,34 @@ func (a *actor) ingredientID(en string) (string, error) {
 }
 
 // counts counts the Ingredient named `en` in English in `location`, stating `stated`.
-func (a *actor) counts(en, location, stated string) {
+func (a *actor) counts(en string, location domain.StorageLocation, stated string) {
 	a.do(func() error {
 		id, err := a.ingredientID(en)
 		if err != nil {
 			return err
 		}
-		_, err = a.v.submit("/kitchen/count?ingredient="+id+"&location="+location, "count-form", url.Values{"stated": {stated}})
+		_, err = a.browser.submit("/kitchen/count?ingredient="+id+"&location="+string(location), "count-form", url.Values{"stated": {stated}})
 		return err
 	})
 }
 
 // moves moves `quantity` of the Ingredient named `en` in English from `from` to `to`.
-func (a *actor) moves(en, from, quantity, to string) {
+func (a *actor) moves(en string, from domain.StorageLocation, quantity string, to domain.StorageLocation) {
 	a.do(func() error {
 		id, err := a.ingredientID(en)
 		if err != nil {
 			return err
 		}
-		_, err = a.v.submit("/kitchen/move?ingredient="+id+"&location="+from, "move-form", url.Values{"quantity": {quantity}, "to": {to}})
+		_, err = a.browser.submit("/kitchen/move?ingredient="+id+"&location="+string(from), "move-form", url.Values{"quantity": {quantity}, "to": {string(to)}})
 		return err
 	})
 }
 
 // addsPortions adds `howMany` Portions of a lasagne named `name` in `location`.
-func (a *actor) addsPortions(name, howMany, location string) {
+func (a *actor) addsPortions(name, howMany string, location domain.StorageLocation) {
 	a.do(func() error {
-		_, err := a.v.submit("/kitchen/portions", "portions-form", url.Values{
-			"name": {name}, "how_many": {howMany}, "location": {location},
+		_, err := a.browser.submit("/kitchen/portions", "portions-form", url.Values{
+			"name": {name}, "how_many": {howMany}, "location": {string(location)},
 			"kcal": {"620"}, "protein": {"32"}, "carbs": {"50"}, "fat": {"28"},
 		})
 		return err
@@ -345,13 +354,13 @@ func (a *actor) typedDate(on string) string {
 	if err != nil {
 		panic(err)
 	}
-	if a.l == "it" {
+	if a.language == domain.Italian {
 		return d.Format("02/01/2006")
 	}
 	return d.Format("01/02/2006")
 }
 
-// cycleID is the id of the Cycle whose page, or a page under it, is `to`.
+// cyclePath finds the id of the Cycle whose page, or a page under it, a path is.
 var cyclePath = regexp.MustCompile(`^/plan/cycles/(\d+)`)
 
 // plans opens a Cycle whose Delivery comes on `delivery` from `from` to `to`, ending on
@@ -359,7 +368,7 @@ var cyclePath = regexp.MustCompile(`^/plan/cycles/(\d+)`)
 // `summary`, its Recipes at `size`: the Cycle's id.
 func (a *actor) plans(delivery, from, to, ends, summary string, size float64) (cycleID string) {
 	a.do(func() error {
-		check, err := a.v.submit("/plan/open", "open-cycle", url.Values{
+		check, err := a.browser.submit("/plan/open", "open-cycle", url.Values{
 			"delivery": {a.typedDate(delivery)}, "from": {from}, "to": {to}, "ends": {a.typedDate(ends)},
 		})
 		if err != nil {
@@ -378,8 +387,8 @@ func (a *actor) plans(delivery, from, to, ends, summary string, size float64) (c
 // plansFromCheck plans the Cycle `cycleID` from its Kitchen Check into a pending Plan
 // Proposal summed up as `summary`, its Recipes at `size`.
 func (a *actor) plansFromCheck(cycleID, summary string, size float64) error {
-	a.p.st.Model.Queue(a.m.ID, PlanningTurns(summary, size)...)
-	run, err := a.v.submit("/plan/cycles/"+cycleID+"/check", "plan-cycle", nil)
+	a.play.st.Model.Queue(a.member.ID, PlanningTurns(summary, size)...)
+	run, err := a.browser.submit("/plan/cycles/"+cycleID+"/check", "plan-cycle", nil)
 	if err != nil {
 		return err
 	}
@@ -389,13 +398,13 @@ func (a *actor) plansFromCheck(cycleID, summary string, size float64) error {
 // proposed waits for the planning Run going to end, its page `run`, and checks it left a
 // pending Plan Proposal on the Cycle `cycleID`.
 func (a *actor) proposed(cycleID, run string) error {
-	a.p.st.Settle()
-	page, err := a.v.get("/plan/cycles/" + cycleID)
+	a.settles()
+	page, err := a.browser.get("/plan/cycles/" + cycleID)
 	if err != nil {
 		return err
 	}
 	if _, err := formOn(page, "/plan/cycles/"+cycleID, "approve"); err != nil {
-		trace, _ := a.v.get(run)
+		trace, _ := a.browser.get(run)
 		text := pageText(trace)
 		if _, broken, ok := strings.Cut(text, "breaks these hard rules"); ok {
 			text = "its draft breaks these hard rules" + broken
@@ -405,10 +414,17 @@ func (a *actor) proposed(cycleID, run string) error {
 	return nil
 }
 
+// settles waits for every Run going to end, and drops the turns any of the actor's Runs
+// left unasked, so the configured model answers their next Run.
+func (a *actor) settles() {
+	a.play.st.Settle()
+	a.play.st.Model.Forget(a.member.ID)
+}
+
 // approves approves the pending Plan Proposal of the Cycle `cycleID`.
 func (a *actor) approves(cycleID string) {
 	a.do(func() error {
-		_, err := a.v.submit("/plan/cycles/"+cycleID, "approve", nil)
+		_, err := a.browser.submit("/plan/cycles/"+cycleID, "approve", nil)
 		return err
 	})
 }
@@ -418,8 +434,8 @@ func (a *actor) approves(cycleID string) {
 // at `size`.
 func (a *actor) rejects(cycleID, note, summary string, size float64) {
 	a.do(func() error {
-		a.p.st.Model.Queue(a.m.ID, PlanningTurns(summary, size)...)
-		run, err := a.v.submit("/plan/cycles/"+cycleID, "reject", url.Values{"note": {note}})
+		a.play.st.Model.Queue(a.member.ID, PlanningTurns(summary, size)...)
+		run, err := a.browser.submit("/plan/cycles/"+cycleID, "reject", url.Values{"note": {note}})
 		if err != nil {
 			return err
 		}
@@ -430,7 +446,7 @@ func (a *actor) rejects(cycleID, note, summary string, size float64) {
 // marksOrdered marks the Delivery of the Cycle `cycleID` ordered on its Grocery List.
 func (a *actor) marksOrdered(cycleID string) {
 	a.do(func() error {
-		_, err := a.v.submit("/plan/cycles/"+cycleID+"/grocery-list", "mark-ordered", nil)
+		_, err := a.browser.submit("/plan/cycles/"+cycleID+"/grocery-list", "mark-ordered", nil)
 		return err
 	})
 }
@@ -439,28 +455,28 @@ func (a *actor) marksOrdered(cycleID string) {
 // `form` as it is shown: "log-meal-out" or "log-skipped".
 func (a *actor) logs(on, kind, form string) {
 	a.do(func() error {
-		_, err := a.v.submit("/plan/slots/"+on+"/"+kind+"/deviation", form, nil)
+		_, err := a.browser.submit("/plan/slots/"+on+"/"+kind+"/deviation", form, nil)
 		return err
 	})
 }
-
-// notPreparedLink finds the links to log a Prep Session not prepared.
-var notPreparedLink = regexp.MustCompile(`href="(/plan/prep-sessions/\d+/not-prepared[^"]*)"`)
 
 // didNotPrepareFirstPrepSession logs the first Prep Session Today shows not prepared,
 // what it filled skipped: breakfast's, which fills nothing later.
 func (a *actor) didNotPrepareFirstPrepSession() {
 	a.do(func() error {
-		page, err := a.v.get("/")
+		page, err := a.browser.get("/")
 		if err != nil {
 			return err
 		}
-		links := notPreparedLink.FindAllStringSubmatch(page, -1)
+		links, err := htmlpage.FindHrefs(page, "/plan/prep-sessions/")
+		if err != nil {
+			return err
+		}
 		if links == nil {
 			return errors.New("today shows no Prep Session to log not prepared")
 		}
-		path := htmlUnescape(links[0][1])
-		f, err := a.v.form(path, "log-not-prepared")
+		path := links[0]
+		f, err := a.browser.form(path, "log-not-prepared")
 		if err != nil {
 			return err
 		}
@@ -469,41 +485,38 @@ func (a *actor) didNotPrepareFirstPrepSession() {
 				f.Values.Set(field, "skipped")
 			}
 		}
-		_, err = a.v.post(f.Action, f.Values)
+		_, err = a.browser.post(f.Action, f.Values)
 		return err
 	})
 }
-
-// discardLink finds the link to discard from a Portion Lot.
-var discardLink = regexp.MustCompile(`href="(/kitchen/portions/discard\?[^"]+)"`)
 
 // discardsOne discards one Portion of the Portion Lot named `name`, from its page.
 func (a *actor) discardsOne(name string) {
 	a.do(func() error {
-		lot, err := a.v.link("/kitchen", name)
+		lot, err := a.browser.link("/kitchen", name)
 		if err != nil {
 			return err
 		}
-		page, err := a.v.get(lot)
+		page, err := a.browser.get(lot)
 		if err != nil {
 			return err
 		}
-		m := discardLink.FindStringSubmatch(page)
-		if m == nil {
+		links, err := htmlpage.FindHrefs(page, "/kitchen/portions/discard?")
+		if err != nil {
+			return err
+		}
+		if links == nil {
 			return fmt.Errorf("%s has no link to discard", lot)
 		}
-		_, err = a.v.submit(htmlUnescape(m[1]), "discard-form", url.Values{"quantity": {"1"}})
+		_, err = a.browser.submit(links[0], "discard-form", url.Values{"quantity": {"1"}})
 		return err
 	})
 }
 
-// htmlUnescape is the URL `href` names, its &amp; read as &.
-func htmlUnescape(href string) string { return strings.ReplaceAll(href, "&amp;", "&") }
-
 // paste pastes `text`, its Run answered by `steps` in turn, and is the Run's id.
 func (a *actor) paste(text string, steps ...fakellm.Step) (string, error) {
-	a.p.st.Model.Queue(a.m.ID, steps...)
-	to, err := a.v.submit("/recipes/paste", "paste-form", url.Values{"text": {text}})
+	a.play.st.Model.Queue(a.member.ID, steps...)
+	to, err := a.browser.submit("/recipes/paste", "paste-form", url.Values{"text": {text}})
 	if err != nil {
 		return "", err
 	}
@@ -513,11 +526,11 @@ func (a *actor) paste(text string, steps ...fakellm.Step) (string, error) {
 // pastes pastes `text`, which the Stage's Reader reads into a Recipe Draft left pending.
 func (a *actor) pastes(text string) {
 	a.do(func() error {
-		a.p.st.Model.QueueModel(a.m.ID, a.p.st.Reader, 2)
-		if _, err := a.v.submit("/recipes/paste", "paste-form", url.Values{"text": {text}}); err != nil {
+		a.play.st.Model.QueueModel(a.member.ID, a.play.st.Reader, 2)
+		if _, err := a.browser.submit("/recipes/paste", "paste-form", url.Values{"text": {text}}); err != nil {
 			return err
 		}
-		a.p.st.Settle()
+		a.settles()
 		return nil
 	})
 }
@@ -526,7 +539,7 @@ func (a *actor) pastes(text string) {
 func (a *actor) pastesFailing(text string) {
 	a.do(func() error {
 		_, err := a.paste(text, fakellm.Fail(errors.New("the model is unreachable")))
-		a.p.st.Settle()
+		a.settles()
 		return err
 	})
 }
@@ -534,22 +547,12 @@ func (a *actor) pastesFailing(text string) {
 // signsUpStressed signs the stress User up with everything at its longest.
 func (a *actor) signsUpStressed() {
 	a.signsUp()
-	a.do(func() error {
-		for _, f := range []struct {
-			id  string
-			set url.Values
-		}{
-			{"profile-targets", url.Values{"kcal": {"3400"}, "protein": {"190"}, "fibre": {"45"}, "sugar": {"25"}, "tolerance": {"5"}}},
-			{"profile-appliances", url.Values{"appliances": {"hob", "oven", "microwave", "air_fryer", "pressure_cooker", "slow_cooker", "blender", "food_processor", "stand_mixer", "grill", "toaster", "steamer"},
-				"note-oven": {"combination steam oven, the left one of the two"}, "note-air_fryer": {"Ninja dual-drawer 9.5 L"}}},
-			{"profile-foods", url.Values{"exclusions": {stressExclusions}, "allergies": {stressAllergies}}},
-			{"profile-brief", url.Values{"brief": {stressBrief}}},
-		} {
-			if _, err := a.v.submit("/profile", f.id, f.set); err != nil {
-				return err
-			}
-		}
-		return nil
+	a.fillsProfile([]profileForm{
+		{"profile-targets", url.Values{"kcal": {"3400"}, "protein": {"190"}, "fibre": {"45"}, "sugar": {"25"}, "tolerance": {"5"}}},
+		{"profile-appliances", url.Values{"appliances": {"hob", "oven", "microwave", "air_fryer", "pressure_cooker", "slow_cooker", "blender", "food_processor", "stand_mixer", "grill", "toaster", "steamer"},
+			"note-oven": {"combination steam oven, the left one of the two"}, "note-air_fryer": {"Ninja dual-drawer 9.5 L"}}},
+		{"profile-foods", url.Values{"exclusions": {stressExclusions}, "allergies": {stressAllergies}}},
+		{"profile-brief", url.Values{"brief": {stressBrief}}},
 	})
 	a.addsIngredients(stressIngredients())
 	a.writesRecipes(append([]storyRecipe{stressRecipe()}, regularRecipes...), stressIngredients())
@@ -580,8 +583,8 @@ func (a *actor) plansAndRejectsAtLength() {
 		if err != nil {
 			return err
 		}
-		_, err = a.v.submit("/runs/"+run, "cancel-run", nil)
-		a.p.st.Settle()
+		_, err = a.browser.submit("/runs/"+run, "cancel-run", nil)
+		a.settles()
 		return err
 	})
 }
@@ -625,7 +628,7 @@ func stressRecipe() storyRecipe {
 		portions: "6", active: "45", total: "180", slots: []string{"lunch", "dinner"}, appliances: []string{"oven", "hob"},
 	}
 	for _, ing := range ingredients[len(ingredients)-20:] {
-		r.rows = append(r.rows, ing.name.en, "50")
+		r.rows = append(r.rows, recipeRow{ing.name.en, "50"})
 	}
 	for i := range 15 {
 		r.steps = append(r.steps, words{fmt.Sprintf("Step %d: stir, taste, and give it another few minutes before moving on.", i+1), ""})

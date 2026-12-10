@@ -21,9 +21,9 @@ type Dev struct {
 	Auth *FakeAuth
 	// Model answers the app's Runs: what a seed queued first, then the configured model.
 	Model *Router
-	// Cast is whether the dev story's cast is invited, and Seeds whether the story is
-	// played, once serving.
-	Cast, Seeds bool
+	// InvitesCast is whether the dev story's cast is invited, and PlaysStory whether the
+	// story is played, once serving.
+	InvitesCast, PlaysStory bool
 
 	now      time.Time
 	invitees string
@@ -59,7 +59,7 @@ func (d *Dev) Start(baseURL string) {
 			d.Auth.InviteAs(email, id)
 		}
 	}
-	if d.Cast {
+	if d.InvitesCast {
 		InviteCast(d.Auth)
 	}
 }

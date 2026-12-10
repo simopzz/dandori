@@ -3,6 +3,9 @@ package devmode
 import (
 	"fmt"
 	"strings"
+	"time"
+
+	"github.com/simopzz/dandori/internal/domain"
 )
 
 // SeedDoc is docs/agents/seed.md: how to start the seeded dev server, the cast, and
@@ -22,7 +25,7 @@ func SeedDoc() string {
 DANDORI_DEV_SEED=story mise run dev
 ` + "```" + `
 
-- **The clock**: the story starts on ` + storyStart + ` and leaves the clock at its "now", **Wednesday 25 November 2026, 12:30** (lunch is now, dinner later), where the server then stands. ` + "`DANDORI_DEV_NOW`" + ` isn't needed, and is refused beside the seed.
+- **The clock**: the story starts on ` + storyStart + ` and leaves the clock at its "now", **` + StoryNow(time.UTC).Format("Monday 2 January 2006, 15:04") + `** (lunch is now, dinner later), where the server then stands. ` + "`DANDORI_DEV_NOW`" + ` isn't needed, and is refused beside the seed.
 - **When it is ready**: the server serves while it seeds, in a few seconds, and logs ` + "`msg=\"the dev story is seeded\"`" + `. Wait for that line before opening a page.
 - **The users**: the cast is invited by the seed. ` + "`DANDORI_DEV_USERS`" + ` still invites more Users, with empty kitchens.
 - **The model**: the story's planning Runs are scripted; any other Run asks the configured model (` + "`DANDORI_DEMO_LLM`" + ` or Claude), so planning works after seeding, for a User with nothing pending.
@@ -39,7 +42,7 @@ As ` + "`dev-mode.md`" + ` tells: the sign-in page, then the last link of ` + "`
 |---|---|---|
 `)
 	for _, m := range Cast {
-		l := map[string]string{"en": "English", "it": "Italian", "": "not chosen"}[m.Language]
+		l := map[domain.Language]string{domain.English: "English", domain.Italian: "Italian", "": "not chosen"}[m.Language]
 		fmt.Fprintf(&b, "| `%s` | %s | %s |\n", m.Email, l, m.Where)
 	}
 	b.WriteString(`

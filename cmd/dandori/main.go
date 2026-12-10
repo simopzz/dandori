@@ -158,7 +158,7 @@ func serve(ctx context.Context, log *slog.Logger, cfg app.Config, addr string, d
 	errc := make(chan error, 1)
 	go func() { errc <- srv.Serve(ln) }()
 	log.Info("serving", "addr", ln.Addr().String())
-	if devMode != nil && devMode.Seeds {
+	if devMode != nil && devMode.PlaysStory {
 		// The story signs its cast in through the fake Auth this server serves.
 		go func() {
 			stage := devmode.Stage{App: appHandler, Clock: devMode.Clock, Auth: devMode.Auth, Model: devMode.Model, Reader: recipes.DemoLLM{}, Settle: a.Settle}
@@ -206,8 +206,8 @@ func devMode(loc *time.Location) (*devmode.Dev, error) {
 	if err != nil {
 		return nil, err
 	}
-	dev.Cast = seed == "story"
-	dev.Seeds = dev.Cast && !keep
+	dev.InvitesCast = seed == "story"
+	dev.PlaysStory = dev.InvitesCast && !keep
 	return dev, nil
 }
 

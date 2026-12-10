@@ -55,6 +55,22 @@ func FindLink(page, text string) (href string, found bool, err error) {
 	return "", false, nil
 }
 
+// FindHrefs are where every link on `page` whose href starts with `prefix` leads, in
+// order, as a user would follow them.
+func FindHrefs(page, prefix string) ([]string, error) {
+	doc, err := html.ParseWithOptions(strings.NewReader(page), html.ParseOptionEnableScripting(false))
+	if err != nil {
+		return nil, err
+	}
+	var hrefs []string
+	for n := range doc.Descendants() {
+		if href := Attr(n, "href"); n.Type == html.ElementNode && n.Data == "a" && strings.HasPrefix(href, prefix) {
+			hrefs = append(hrefs, href)
+		}
+	}
+	return hrefs, nil
+}
+
 // ReadForm is what `form` submits, as a browser would.
 func ReadForm(form *html.Node) Form {
 	f := Form{Action: Attr(form, "action"), Values: url.Values{}}
