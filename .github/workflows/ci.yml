@@ -8,42 +8,94 @@ on:
   workflow_dispatch:
 
 jobs:
+  # Everything mise run check runs but the browser tests, which run beside it in
+  # browser: CI's critical path is the slower of the two (#539).
   check:
     runs-on: ubuntu-latest
-    # Check's test run writes a verbose log here (scripts/test.sh), which "Browser
-    # tests ran" reads, and the test database's start its own, which "Test database is
-    # up" shows. A browser test that fails saves its trace and HAR in DANDORI_TRACES,
-    # which "Upload the failed tests' traces" keeps. Fixed paths: the runner context
-    # isn't available at job level.
+    # The test database's start writes its log here, which "Test database is up"
+    # shows. Fixed paths: the runner context isn't available at job level.
+    env:
+      TESTDB_LOG: /tmp/testdb.log
+      DANDORI_TEST_FLAGS: -skip ^TestBrowser
+    steps:
+      - uses: actions/checkout@v7
+      # The test database as it runs locally, started first and in the background, so
+      # its image pull overlaps the cache restore. Its log ends with the time it
+      # finished, which "Test database is up" shows.
+      - name: Start the test database
+        run: &testdb-start '{ scripts/testdb.sh start && date -u +"started at %T"; } >"$TESTDB_LOG" 2>&1 &'
+      # A save never overwrites a key, so each v2 run saves under its own commit, and
+      # a run restores the latest for its go.sum, else the latest of any. Only v2 saves
+      # ("Save the caches"), so PRs restore v2's, and their own caches never evict v2's
+      # from the repo's 10 GB. Each job keeps its own, as each builds different things.
+      # Before mise: when its own cache misses, it installs the go: tools, whose
+      # modules, read-only, would make tar fail to restore over them.
+      - id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: &check-cache |
+            ~/.cache/go-build
+            ~/.cache/golangci-lint
+            ~/go/pkg/mod
+          key: go-check-${{ runner.os }}-${{ hashFiles('go.sum') }}-${{ github.sha }}
+          restore-keys: |
+            go-check-${{ runner.os }}-${{ hashFiles('go.sum') }}-
+            go-check-${{ runner.os }}-
+      - uses: jdx/mise-action@v5
+      - name: Generate templ code
+        run: mise run generate
+      - name: Generated code is committed
+        run: git diff --exit-code
+      - name: Test database is up
+        run: &testdb-up |
+          status=0
+          timeout 120 scripts/testdb.sh wait || status=$?
+          cat "$TESTDB_LOG"
+          exit "$status"
+      # No Chromium here: CI sets CI=true, so a test that opens a browser without
+      # TestBrowser in its name fails rather than skips.
+      - name: Check
+        run: mise run check
+      # Only after every step passed. A rerun of the same commit already has its key.
+      - name: Save the caches
+        if: &save-caches github.ref == 'refs/heads/v2' && github.event_name != 'pull_request' && steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: *check-cache
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
+  # The browser tests (docs/agents/testing.md), as check would run them. The
+  # templ code they build is the committed one, which check checks is up to date.
+  browser:
+    runs-on: ubuntu-latest
+    # The test run writes a verbose log here (scripts/test.sh), which "Browser tests
+    # ran" reads, and the test database's start its own. A browser test that fails
+    # saves its trace and HAR in DANDORI_TRACES, which "Upload the failed tests'
+    # traces" keeps.
     env:
       DANDORI_TEST_LOG: /tmp/dandori-test.log
       TESTDB_LOG: /tmp/testdb.log
       DANDORI_TRACES: /tmp/dandori-traces
+      DANDORI_TEST_FLAGS: -run ^TestBrowser
     steps:
       - uses: actions/checkout@v7
-      # The test database as it runs locally, started first and in the background, so
-      # its image pull overlaps the cache restore and the Chromium install. Its log ends
-      # with the time it finished, which "Test database is up" shows.
+      # As in check, its image pull overlapping the cache restore and the Chromium
+      # install.
       - name: Start the test database
-        run: '{ scripts/testdb.sh start && date -u +"started at %T"; } >"$TESTDB_LOG" 2>&1 &'
-      # A save never overwrites a key, so each v2 run saves under its own commit, and
-      # a run restores the latest for its go.sum, else the latest of any. Only v2 saves
-      # ("Save the caches"), so PRs restore v2's, and their own caches never evict v2's
-      # from the repo's 10 GB. Before mise: when its own cache misses, it installs the
-      # go: tools, whose modules, read-only, would make tar fail to restore over them.
+        run: *testdb-start
+      # As check's caches, under a key of their own.
       - id: cache
         uses: actions/cache/restore@v6
         with:
-          path: &cache-paths |
+          path: &browser-cache |
             ~/.cache/go-build
-            ~/.cache/golangci-lint
             ~/go/pkg/mod
             ~/.cache/ms-playwright
             ~/.cache/ms-playwright-go
-          key: go-headless-${{ runner.os }}-${{ hashFiles('go.sum') }}-${{ github.sha }}
+          key: go-browser-${{ runner.os }}-${{ hashFiles('go.sum') }}-${{ github.sha }}
           restore-keys: |
-            go-headless-${{ runner.os }}-${{ hashFiles('go.sum') }}-
-            go-headless-${{ runner.os }}-
+            go-browser-${{ runner.os }}-${{ hashFiles('go.sum') }}-
+            go-browser-${{ runner.os }}-
       - uses: jdx/mise-action@v5
       # The browser tests' Chromium, at the version go.mod's playwright-go drives: only
       # its headless shell, which they launch, and without --with-deps, since the runner
@@ -52,20 +104,12 @@ jobs:
       - name: Install Chromium
         timeout-minutes: 3
         run: go run github.com/mxschmitt/playwright-go/cmd/playwright install --only-shell chromium
-      - name: Generate templ code
-        run: mise run generate
-      - name: Generated code is committed
-        run: git diff --exit-code
       - name: Test database is up
-        run: |
-          status=0
-          timeout 120 scripts/testdb.sh wait || status=$?
-          cat "$TESTDB_LOG"
-          exit "$status"
-      - name: Check
-        run: mise run check
+        run: *testdb-up
+      - name: Browser tests
+        run: scripts/test.sh
       # go test hides a skip behind "ok": show the browser tests passed in Chromium,
-      # and fail if none did, from Check's log rather than by running them again.
+      # and fail if none did, from the test run's log rather than by running them again.
       - name: Browser tests ran
         run: |
           grep -- '--- PASS: TestBrowser' "$DANDORI_TEST_LOG" || {
@@ -82,12 +126,11 @@ jobs:
           path: ${{ env.DANDORI_TRACES }}
           retention-days: 14
           if-no-files-found: ignore
-      # Only after every step passed. A rerun of the same commit already has its key.
       - name: Save the caches
-        if: github.ref == 'refs/heads/v2' && github.event_name != 'pull_request' && steps.cache.outputs.cache-hit != 'true'
+        if: *save-caches
         uses: actions/cache/save@v6
         with:
-          path: *cache-paths
+          path: *browser-cache
           key: ${{ steps.cache.outputs.cache-primary-key }}
 
   # Whether a push to v2 changes what a deploy ships (scripts/ships.sh). Docs alone
@@ -115,11 +158,11 @@ jobs:
   # A merge to v2 that changes what runs deploys once every check passes (ADR-0017):
   # the image goes to GHCR, and the VPS pulls it. The app migrates its database on
   # start, and the deploy fails unless it comes up healthy. A deploy joins the group
-  # only once its check passes, so merges seconds apart can reach it out of order:
+  # only once its checks pass, so merges seconds apart can reach it out of order:
   # each deploys only what v2's tip would, so the tip's is the one that lasts.
   deploy:
     if: needs.changes.outputs.deploy == 'true'
-    needs: [check, changes]
+    needs: [check, browser, changes]
     runs-on: ubuntu-latest
     concurrency:
       group: deploy
