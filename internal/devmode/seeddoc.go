@@ -34,7 +34,7 @@ DANDORI_DEV_SEED=story mise run dev
 
 ## Signing in
 
-As ` + "`dev-mode.md`" + ` tells: the sign-in page, then the last link of ` + "`/_test/mail?email=<email>`" + `. Every User but the one never signed in lands on Today.
+In a browser, the dev panel at the corner of every page signs in as any User of the cast: choose them and Switch. A driver signs in as ` + "`dev-mode.md`" + ` tells: the sign-in page, then the last link of ` + "`/_test/mail?email=<email>`" + `. Every User but the one never signed in lands on Today.
 
 ## The cast
 

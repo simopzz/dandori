@@ -68,15 +68,17 @@ func (d *Dev) Start(baseURL string) {
 // runs, so what the app assumed up to then is recorded.
 func (d *Dev) Wake() { d.Clock.Set(d.now) }
 
-// Handler serves the dev routes beside the app's: the clock switch, the seed, the mailbox
-// and the fake Supabase Auth, all under /_test/.
+// Handler serves the dev routes beside the app's: the clock switch, the seed, the
+// mailbox, the User switch and the fake Supabase Auth, all under /_test/. The app's pages
+// carry the dev panel.
 func (d *Dev) Handler(next http.Handler) http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("POST /_test/clock", ClockSwitch(d.Clock))
+	mux.Handle("POST /_test/as", SwitchUser(next, d.Auth))
 	mux.Handle("POST /_test/seed", Seed(next))
 	mux.Handle("GET /_test/mail", Mailbox(d.Auth))
 	mux.Handle("/_test/supabase/", http.StripPrefix("/_test/supabase", d.Auth.Handler()))
-	mux.Handle("/", next)
+	mux.Handle("/", WithPanel(next, d.Clock, d.Auth))
 	return mux
 }
 

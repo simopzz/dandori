@@ -17,6 +17,7 @@ The dev server runs on the real clock, unless `DANDORI_DEV_NOW` gives it another
 
 - `browser_click` waits for the element to be stable, which it never is in a tab in the background: click and submit with `browser_evaluate` instead, `el.click()` or `form.requestSubmit()`, which htmx's boost follows as a click.
 - `browser_take_screenshot` saves only under the repo: give it a `filename` in `.playwright-mcp/`, which git ignores.
+- On the dev server, every page carries the dev panel (`dev-mode.md`). Remove it before a screenshot meant for a PR: `document.getElementById("dev-panel")?.remove()`.
 
 ## chrome-devtools
 

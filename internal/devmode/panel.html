@@ -1,0 +1,115 @@
+<div id="dev-panel" hx-ignore role="region" aria-label="Dev panel">
+  <style>
+    #dev-panel { position: fixed; right: var(--space-4); bottom: var(--space-4); z-index: 2147483000; width: 20rem;
+      background: var(--color-surface); color: var(--color-text); border: var(--rule) solid var(--color-rule);
+      font: var(--text-sm)/1.4 var(--font-body); }
+    #dev-panel .dev-panel-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2);
+      padding: var(--space-1) var(--space-2); background: var(--color-fill); color: var(--color-on-fill);
+      cursor: grab; touch-action: none; user-select: none; font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.08em; }
+    #dev-panel .dev-panel-bar:active { cursor: grabbing; }
+    #dev-panel .dev-panel-bar button { background: none; border: 0; color: inherit; font: inherit; cursor: pointer; padding: 0 var(--space-1); }
+    #dev-panel .dev-panel-body { display: grid; gap: var(--space-3); padding: var(--space-3); }
+    #dev-panel[data-collapsed] .dev-panel-body { display: none; }
+    #dev-panel form { display: flex; flex-wrap: wrap; gap: var(--space-1); margin: 0; }
+    #dev-panel select, #dev-panel input { flex: 1 1 100%; min-width: 0; font: inherit; padding: var(--space-1);
+      border: var(--rule) solid var(--color-rule); border-radius: var(--radius); background: var(--color-surface); color: var(--color-text); }
+    #dev-panel button[type=submit] { flex: 1; font: inherit; padding: var(--space-1) var(--space-2); cursor: pointer;
+      border: var(--rule) solid var(--color-rule); border-radius: var(--radius); background: var(--color-surface); color: var(--color-text); }
+    #dev-panel button.dev-panel-go { background: var(--color-fill); color: var(--color-on-fill); }
+    #dev-panel .dev-panel-now { font-family: var(--font-mono); }
+    #dev-panel .dev-panel-jumps { display: flex; gap: var(--space-1); margin-bottom: var(--space-1); }
+    #dev-panel .dev-panel-jumps form { flex: 1; }
+    #dev-panel .dev-panel-label { color: var(--color-text-soft); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.08em; }
+    #dev-panel [data-busy] { opacity: 0.5; pointer-events: none; }
+  </style>
+  <div class="dev-panel-bar" data-dev-panel-handle>
+    <span>Dev · <span class="dev-panel-now">{{.Now}}</span></span>
+    <button type="button" data-dev-panel-fold aria-label="Fold the dev panel">–</button>
+  </div>
+  <div class="dev-panel-body">
+    <form method="post" action="/_test/as" data-dev-panel-then="/">
+      <label class="dev-panel-label" for="dev-panel-user">Signed in as</label>
+      <select id="dev-panel-user" name="email">
+        {{if not .As}}<option value="" disabled selected>Choose a User</option>{{end}}
+        {{range .Users}}<option value="{{.}}" {{if eq . $.As}}selected{{end}}>{{.}}</option>{{end}}
+      </select>
+      <button type="submit" class="dev-panel-go">Switch</button>
+    </form>
+    <div>
+      <span class="dev-panel-label">Move the clock forward</span>
+      <div class="dev-panel-jumps">
+      <form method="post" action="/_test/clock">
+        <input type="hidden" name="now" value="{{.PlusHour}}"><button type="submit">+1 h</button>
+      </form>
+      <form method="post" action="/_test/clock">
+        <input type="hidden" name="now" value="{{.NextMorning}}"><button type="submit">Tomorrow 8:00</button>
+      </form>
+      <form method="post" action="/_test/clock">
+        <input type="hidden" name="now" value="{{.PlusDay}}"><button type="submit">+1 day</button>
+      </form>
+      </div>
+      <form method="post" action="/_test/clock">
+        <input type="datetime-local" name="now" value="{{.NowField}}" min="{{.NowField}}" aria-label="Jump to" required>
+        <button type="submit" class="dev-panel-go">Jump</button>
+      </form>
+    </div>
+  </div>
+  <script>
+    (() => {
+      // Installed once per page load: a boosted swap brings a new panel, which place() sets
+      // where the developer left it.
+      if (window.devPanel) { window.devPanel.place(); return; }
+      const key = "dandori-dev-panel";
+      const saved = () => { try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; } };
+      const save = (s) => localStorage.setItem(key, JSON.stringify({...saved(), ...s}));
+      const place = () => {
+        const el = document.getElementById("dev-panel");
+        if (!el) return;
+        const s = saved();
+        el.toggleAttribute("data-collapsed", !!s.collapsed);
+        if (s.left === undefined) return;
+        const left = Math.min(Math.max(0, s.left), window.innerWidth - el.offsetWidth);
+        const top = Math.min(Math.max(0, s.top), window.innerHeight - el.offsetHeight);
+        Object.assign(el.style, {left: left + "px", top: top + "px", right: "auto", bottom: "auto"});
+      };
+      let drag = null;
+      document.addEventListener("pointerdown", (e) => {
+        const bar = e.target.closest("[data-dev-panel-handle]");
+        if (!bar || e.target.closest("button")) return;
+        const r = document.getElementById("dev-panel").getBoundingClientRect();
+        drag = {dx: e.clientX - r.left, dy: e.clientY - r.top};
+        bar.setPointerCapture(e.pointerId);
+      });
+      document.addEventListener("pointermove", (e) => {
+        if (!drag) return;
+        save({left: e.clientX - drag.dx, top: e.clientY - drag.dy});
+        place();
+      });
+      document.addEventListener("pointerup", () => { drag = null; });
+      window.addEventListener("resize", place);
+      document.addEventListener("click", (e) => {
+        if (!e.target.closest("[data-dev-panel-fold]")) return;
+        save({collapsed: !saved().collapsed});
+        place();
+      });
+      document.addEventListener("submit", async (e) => {
+        const form = e.target.closest("#dev-panel form");
+        if (!form) return;
+        e.preventDefault();
+        const panel = document.getElementById("dev-panel");
+        panel.setAttribute("data-busy", "");
+        const res = await fetch(form.action, {method: "POST", body: new URLSearchParams(new FormData(form))});
+        if (!res.ok) {
+          panel.removeAttribute("data-busy");
+          alert(await res.text());
+          return;
+        }
+        const then = form.dataset.devPanelThen;
+        if (then) location.assign(then); else location.reload();
+      });
+      new MutationObserver(place).observe(document.documentElement, {childList: true, subtree: true});
+      window.devPanel = {place};
+      place();
+    })();
+  </script>
+</div>
