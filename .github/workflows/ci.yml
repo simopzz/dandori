@@ -11,11 +11,18 @@ jobs:
   check:
     runs-on: ubuntu-latest
     # Check's test run writes a verbose log here (scripts/test.sh), which "Browser
-    # tests ran" reads. A fixed path: the runner context isn't available at job level.
+    # tests ran" reads, and the test database's start its own, which "Test database is
+    # up" shows. Fixed paths: the runner context isn't available at job level.
     env:
       DANDORI_TEST_LOG: /tmp/dandori-test.log
+      TESTDB_LOG: /tmp/testdb.log
     steps:
       - uses: actions/checkout@v7
+      # The test database as it runs locally, started first and in the background, so
+      # its image pull overlaps the cache restore and the Chromium install. Its log ends
+      # with the time it finished, which "Test database is up" shows.
+      - name: Start the test database
+        run: '{ scripts/testdb.sh start && date -u +"started at %T"; } >"$TESTDB_LOG" 2>&1 &'
       # A save never overwrites a key, so each v2 run saves under its own commit, and
       # a run restores the latest for its go.sum, else the latest of any. Only v2 saves
       # ("Save the caches"), so PRs restore v2's, and their own caches never evict v2's
@@ -35,9 +42,6 @@ jobs:
             go-headless-${{ runner.os }}-${{ hashFiles('go.sum') }}-
             go-headless-${{ runner.os }}-
       - uses: jdx/mise-action@v5
-      # The test database as it runs locally, tuned in one place.
-      - name: Test database
-        run: mise run testdb
       # The browser tests' Chromium, at the version go.mod's playwright-go drives: only
       # its headless shell, which they launch, and without --with-deps, since the runner
       # image ships Chrome's system libraries. CI sets CI=true, so a missing browser
@@ -49,6 +53,12 @@ jobs:
         run: mise run generate
       - name: Generated code is committed
         run: git diff --exit-code
+      - name: Test database is up
+        run: |
+          status=0
+          timeout 120 scripts/testdb.sh wait || status=$?
+          cat "$TESTDB_LOG"
+          exit "$status"
       - name: Check
         run: mise run check
       # go test hides a skip behind "ok": show the browser tests passed in Chromium,
