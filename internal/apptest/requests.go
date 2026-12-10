@@ -11,11 +11,11 @@ import (
 // failed test prints: static files and the test-only routes too.
 type requests struct {
 	mu     sync.Mutex
-	served []*served
+	served []*servedRequest
 }
 
-// served is one request, its status 0 until its handler writes a header.
-type served struct {
+// servedRequest is one request, its status 0 until its handler writes a header.
+type servedRequest struct {
 	method, target, kind string
 	status               int
 }
@@ -23,11 +23,14 @@ type served struct {
 // record is `next`, recording each request it serves.
 func (rs *requests) record(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		s := &served{method: r.Method, target: r.URL.RequestURI(), kind: r.Header.Get("HX-Request-Type")}
+		s := &servedRequest{method: r.Method, target: r.URL.RequestURI(), kind: r.Header.Get("HX-Request-Type")}
 		rs.mu.Lock()
 		rs.served = append(rs.served, s)
 		rs.mu.Unlock()
-		next.ServeHTTP(&statusWriter{ResponseWriter: w, rs: rs, s: s}, r)
+		sw := &statusWriter{ResponseWriter: w, rs: rs, s: s}
+		next.ServeHTTP(sw, r)
+		// A handler that wrote nothing answered 200.
+		sw.note(http.StatusOK)
 	})
 }
 
@@ -50,11 +53,11 @@ func (rs *requests) String() string {
 	return strings.Join(lines, "\n")
 }
 
-// statusWriter notes the status its handler answers with in `s`.
+// statusWriter notes the status its handler answers with on its request.
 type statusWriter struct {
 	http.ResponseWriter
 	rs *requests
-	s  *served
+	s  *servedRequest
 }
 
 func (w *statusWriter) WriteHeader(code int) {
@@ -78,25 +81,3 @@ func (w *statusWriter) note(code int) {
 
 // Unwrap lets http.ResponseController flush the stream beneath.
 func (w *statusWriter) Unwrap() http.ResponseWriter { return w.ResponseWriter }
-
-// traceNames hands out the names a test's browser traces are saved under.
-type traceNames struct {
-	mu     sync.Mutex
-	opened map[string]int
-}
-
-// next is the name, without an extension, of the next trace of the test named `testName`:
-// that name with / as _, then -2, -3 and so on from its second browser.
-func (n *traceNames) next(testName string) string {
-	n.mu.Lock()
-	defer n.mu.Unlock()
-	if n.opened == nil {
-		n.opened = map[string]int{}
-	}
-	n.opened[testName]++
-	name := strings.ReplaceAll(testName, "/", "_")
-	if k := n.opened[testName]; k > 1 {
-		name += fmt.Sprintf("-%d", k)
-	}
-	return name
-}

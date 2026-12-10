@@ -60,6 +60,7 @@ type Harness struct {
 
 	databaseURL string
 	log         *logBuffer
+	contexts    openContexts
 }
 
 // Option customises the app a test starts.
