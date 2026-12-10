@@ -23,7 +23,7 @@ jobs:
       # its image pull overlaps the cache restore. Its log ends with the time it
       # finished, which "Test database is up" shows.
       - name: Start the test database
-        run: '{ scripts/testdb.sh start && date -u +"started at %T"; } >"$TESTDB_LOG" 2>&1 &'
+        run: &testdb-start '{ scripts/testdb.sh start && date -u +"started at %T"; } >"$TESTDB_LOG" 2>&1 &'
       # A save never overwrites a key, so each v2 run saves under its own commit, and
       # a run restores the latest for its go.sum, else the latest of any. Only v2 saves
       # ("Save the caches"), so PRs restore v2's, and their own caches never evict v2's
@@ -58,7 +58,7 @@ jobs:
         run: mise run check
       # Only after every step passed. A rerun of the same commit already has its key.
       - name: Save the caches
-        if: github.ref == 'refs/heads/v2' && github.event_name != 'pull_request' && steps.cache.outputs.cache-hit != 'true'
+        if: &save-caches github.ref == 'refs/heads/v2' && github.event_name != 'pull_request' && steps.cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
           path: *check-cache
@@ -82,7 +82,7 @@ jobs:
       # As in check, its image pull overlapping the cache restore and the Chromium
       # install.
       - name: Start the test database
-        run: '{ scripts/testdb.sh start && date -u +"started at %T"; } >"$TESTDB_LOG" 2>&1 &'
+        run: *testdb-start
       # As check's caches, under a key of their own.
       - id: cache
         uses: actions/cache/restore@v6
@@ -127,7 +127,7 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
       - name: Save the caches
-        if: github.ref == 'refs/heads/v2' && github.event_name != 'pull_request' && steps.cache.outputs.cache-hit != 'true'
+        if: *save-caches
         uses: actions/cache/save@v6
         with:
           path: *browser-cache

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Runs the full test suite: mise run check's last step.
-# DANDORI_TEST_FLAGS adds go test flags, as CI's jobs split the suite: check runs it
-# with -skip ^TestBrowser, and browser with -run ^TestBrowser.
+# Runs the test suite: mise run check's last step. The full suite, unless
+# DANDORI_TEST_FLAGS adds go test flags that narrow it, as CI's jobs split it: check
+# runs it with -skip ^TestBrowser, and browser with -run ^TestBrowser.
 # With DANDORI_TEST_LOG set, as CI's browser job sets it, the run is verbose into
 # that file, so a later step can tell the browser tests passed rather than skipped
 # without running them again. The console still shows one line per package, and the
