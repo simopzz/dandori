@@ -6,8 +6,8 @@ import "testing"
 // and no page does.
 func TestEverySheetOfTheStatesNamesThePageItOpensOver(t *testing.T) {
 	for _, s := range States {
-		if s.IsSheet() != (len(s.Over) > 0) {
-			t.Errorf("%s %s: a sheet names the page it opens over as Over, and only a sheet: Over is %q", s.User.Email, s.Path, s.Over)
+		if s.IsSheet() != (len(s.Openers) > 0) {
+			t.Errorf("%s %s: a sheet names what it opens from as Openers, and only a sheet: Openers are %q", s.User.Email, s.Path, s.Openers)
 		}
 	}
 }

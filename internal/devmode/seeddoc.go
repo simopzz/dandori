@@ -63,7 +63,7 @@ Each page and sheet the screenshot tour visits, as its User sees it at "now". A 
 			fmt.Fprintf(&b, "\n### `%s`\n\n| Page | Shows |\n|---|---|\n", user)
 		}
 		page := "`" + s.Path + "`"
-		for i, on := range s.Over {
+		for i, on := range s.Openers {
 			if i == 0 {
 				page += ", over"
 			} else {

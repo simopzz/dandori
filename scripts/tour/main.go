@@ -49,7 +49,7 @@ func run(base, out string) error {
 		return err
 	}
 	fmt.Printf("%d entries, %d screenshots: %s\n", len(t.Entries), 2*len(t.Entries), abs)
-	missed := t.missed()
+	missed := t.missedEntries()
 	if len(missed) == 0 {
 		return nil
 	}

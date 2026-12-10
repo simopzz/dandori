@@ -16,8 +16,8 @@ func TestAPageIsTheSameWhateverItsIDsAndDays(t *testing.T) {
 		"/kitchen/movements?ingredient=31&location=fridge": "/kitchen/movements?ingredient={id}&location=fridge",
 		"/recipes/paste": "/recipes/paste",
 	} {
-		if got := page(path); got != want {
-			t.Errorf("page(%q) = %q, want %q", path, got, want)
+		if got := pagePattern(path); got != want {
+			t.Errorf("pagePattern(%q) = %q, want %q", path, got, want)
 		}
 	}
 }

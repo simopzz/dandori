@@ -20,9 +20,9 @@ type State struct {
 	// Sees is a text its main content shows, in User's Language, which CheckStates looks
 	// for: none when "".
 	Sees string
-	// Over is how a User opens a sheet: a page, then any sheet that holds its link, each
-	// opened by a link on the one before. None for a page.
-	Over []string
+	// Openers are what a User opens a sheet from: a page, then any sheet that holds its
+	// link, each opened by a link on the one before. None for a page.
+	Openers []string
 }
 
 // twinIDs are the ids of what the regular User's story makes, for one of the twins.
@@ -126,6 +126,23 @@ func (s State) IsSheet() bool {
 	return strings.HasSuffix(path, "/sheet")
 }
 
+// Tap is a User tapping, on the page or sheet On, the link that opens the sheet Opens.
+type Tap struct{ On, Opens string }
+
+// Taps are how a User opens the sheet `s`, from its first Opener: each Opener's link to
+// the next, then the last's to `s`. None for a page.
+func (s State) Taps() []Tap {
+	var taps []Tap
+	for i, on := range s.Openers {
+		opens := s.Path
+		if i+1 < len(s.Openers) {
+			opens = s.Openers[i+1]
+		}
+		taps = append(taps, Tap{on, opens})
+	}
+	return taps
+}
+
 func concat(lists ...[]State) []State {
 	var all []State
 	for _, l := range lists {
@@ -136,8 +153,9 @@ func concat(lists ...[]State) []State {
 
 // CheckStates signs each CastMember in on `st` and opens every page of States as them,
 // failing with every one that doesn't answer 200 or doesn't show what it Sees, and every
-// sheet with a step of its Over that doesn't answer 200 or has no link to the next.
-// Signing in for the first time, a User who never had lands on the Language choice.
+// sheet with one of its Taps on a page or sheet that doesn't answer 200 or has no link
+// that opens the next. Signing in for the first time, a User who never had lands on the
+// Language choice.
 func CheckStates(ctx context.Context, st Stage) error {
 	visitors := map[string]*visitor{}
 	var failed []string
@@ -157,17 +175,13 @@ func CheckStates(ctx context.Context, st Stage) error {
 		case !strings.Contains(pageText(rec.Body.String()), s.Sees):
 			failed = append(failed, fmt.Sprintf("%s: GET %s doesn't show %q", s.User.Email, s.Path, s.Sees))
 		}
-		for i, on := range s.Over {
-			rec := v.do(http.MethodGet, on, nil)
-			opens := s.Path
-			if i+1 < len(s.Over) {
-				opens = s.Over[i+1]
-			}
+		for _, tap := range s.Taps() {
+			rec := v.do(http.MethodGet, tap.On, nil)
 			switch {
 			case rec.Code != http.StatusOK:
-				failed = append(failed, fmt.Sprintf("%s: GET %s, on the way to %s, answered %d", s.User.Email, on, s.Path, rec.Code))
-			case !strings.Contains(rec.Body.String(), `hx-get="`+html.EscapeString(opens)):
-				failed = append(failed, fmt.Sprintf("%s: %s has no link that opens %s", s.User.Email, on, opens))
+				failed = append(failed, fmt.Sprintf("%s: GET %s, on the way to %s, answered %d", s.User.Email, tap.On, s.Path, rec.Code))
+			case !strings.Contains(rec.Body.String(), `hx-get="`+html.EscapeString(tap.Opens)):
+				failed = append(failed, fmt.Sprintf("%s: %s has no link that opens %s", s.User.Email, tap.On, tap.Opens))
 			}
 		}
 	}

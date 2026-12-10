@@ -22,7 +22,7 @@ func groups(entries []Entry) []Group {
 	var gs []Group
 	at := map[string]int{}
 	for _, e := range entries {
-		p := page(e.State.Path)
+		p := pagePattern(e.State.Path)
 		i, ok := at[p]
 		if !ok {
 			i = len(gs)
@@ -39,9 +39,9 @@ var (
 	day = regexp.MustCompile(`^[0-9]{4}-[0-9]{2}-[0-9]{2}$`)
 )
 
-// page is the page `path` shows, whatever its User: each id is {id} and each day {day},
-// in the path and the query.
-func page(path string) string {
+// pagePattern is the page `path` shows, whatever its User: each id is {id} and each day
+// {day}, in the path and the query.
+func pagePattern(path string) string {
 	general := func(s string) string {
 		switch {
 		case id.MatchString(s):
@@ -81,7 +81,7 @@ func writeIndex(file string, t Tour) error {
 		Tour
 		Missed []Entry
 		Groups []Group
-	}{t, t.missed(), groups(t.Entries)}
+	}{t, t.missedEntries(), groups(t.Entries)}
 	if err := index.Execute(f, data); err != nil {
 		_ = f.Close()
 		return err
@@ -136,9 +136,9 @@ var index = template.Must(template.New("index").Funcs(template.FuncMap{
 {{range .Entries}}
 <article class="entry" id="e{{.N}}">
 <header>
-  <div><span class="who">{{.State.User.Email}}</span> ({{language .State.User.Language}}) · <code>{{.State.Path}}</code>{{if .State.Over}}, over <code>{{.State.Over}}</code>{{end}} · #{{.N}}</div>
+  <div><span class="who">{{.State.User.Email}}</span> ({{language .State.User.Language}}) · <code>{{.State.Path}}</code>{{range $i, $o := .State.Openers}}{{if $i}} and{{else}}, opened from{{end}} <code>{{$o}}</code>{{end}} · #{{.N}}</div>
   <div>{{.State.Shows}}</div>
-  <div class="verdict">{{if .Problems}}<span class="bad">Not as the table says: {{range $i, $p := .Problems}}{{if $i}}; {{end}}{{$p}}{{end}}</span>{{else if .Checked}}<span class="ok">Shows “{{.State.Sees}}”.</span>{{else}}<span class="unchecked">Not checked: the table gives no text to look for.</span>{{end}}</div>
+  <div class="verdict">{{if .Problems}}<span class="bad">Not as the table says: {{range $i, $p := .Problems}}{{if $i}}; {{end}}{{$p}}{{end}}</span>{{else if .IsChecked}}<span class="ok">Shows “{{.State.Sees}}”.</span>{{else}}<span class="unchecked">Not checked: the table gives no text to look for.</span>{{end}}</div>
 </header>
 <div class="shots">
   <a class="desktop" href="{{.Desktop}}"><img src="{{.Desktop}}" alt="{{.State.Path}} at desktop width" loading="lazy"></a>

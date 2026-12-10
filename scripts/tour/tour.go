@@ -7,7 +7,9 @@ import (
 	"net/url"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/mxschmitt/playwright-go"
@@ -39,12 +41,12 @@ type Entry struct {
 	Problems []string
 }
 
-// Checked is whether the tour could tell the entry shows its state: it has a text
+// IsChecked is whether the tour could tell the entry shows its state: it has a text
 // it Sees.
-func (e Entry) Checked() bool { return e.State.Sees != "" }
+func (e Entry) IsChecked() bool { return e.State.Sees != "" }
 
-// missed are the entries with a problem.
-func (t Tour) missed() []Entry {
+// missedEntries are the entries with a problem.
+func (t Tour) missedEntries() []Entry {
 	var m []Entry
 	for _, e := range t.Entries {
 		if len(e.Problems) > 0 {
@@ -81,28 +83,38 @@ func tour(base, out string) (Tour, error) {
 		return t, fmt.Errorf("the server's clock is at %s, not the story's now, %s: start it afresh with DANDORI_DEV_SEED=story mise run dev", t.Clock, want)
 	}
 
+	// Each User's browser, or why they couldn't be signed in: a failed sign-in or visit
+	// is its entries' problem, and the tour goes on to the next.
 	contexts := map[string]playwright.BrowserContext{}
+	refused := map[string]error{}
 	for i, s := range devmode.States {
-		ctx, ok := contexts[s.User.Email]
-		if !ok {
-			if ctx, err = signIn(browser, base, s.User.Email); err != nil {
-				return t, err
-			}
-			defer func() { _ = ctx.Close() }()
-			contexts[s.User.Email] = ctx
-		}
 		e := Entry{N: i + 1, State: s}
 		name := fmt.Sprintf("%03d-%s-%s", e.N, strings.Split(s.User.Email, "@")[0], slug(s.Path))
 		e.Desktop, e.Phone = name+"-desktop.png", name+"-phone.png"
 		fmt.Printf("%3d/%d %s %s\n", e.N, len(devmode.States), s.User.Email, s.Path)
-		e.Problems, err = visit(ctx, base, s, filepath.Join(out, e.Desktop), filepath.Join(out, e.Phone))
-		if err != nil {
-			return t, fmt.Errorf("%s %s: %w", s.User.Email, s.Path, err)
+		ctx, ok := contexts[s.User.Email]
+		if !ok && refused[s.User.Email] == nil {
+			ctx, err = signIn(browser, base, s.User.Email)
+			if err != nil {
+				refused[s.User.Email] = err
+			} else {
+				defer func() { _ = ctx.Close() }()
+				contexts[s.User.Email] = ctx
+			}
+		}
+		if err := refused[s.User.Email]; err != nil {
+			e.Problems = []string{err.Error()}
+		} else {
+			e.Problems = visit(ctx, base, s, filepath.Join(out, e.Desktop), filepath.Join(out, e.Phone))
 		}
 		t.Entries = append(t.Entries, e)
 	}
 	return t, nil
 }
+
+// patience is how long, in milliseconds, the tour waits for a page to show what it
+// looks for.
+var patience = playwright.Float(5000)
 
 // panelTime is how the dev panel shows the clock.
 const panelTime = "Mon 2 Jan 2006, 15:04"
@@ -117,7 +129,7 @@ func readClock(browser playwright.Browser, base string) (string, error) {
 	if _, err := page.Goto(base + "/sign-in"); err != nil {
 		return "", fmt.Errorf("open the dev server (start it with DANDORI_DEV_SEED=story mise run dev): %w", err)
 	}
-	now, err := page.Locator("#dev-panel .dev-panel-now").TextContent(playwright.LocatorTextContentOptions{Timeout: playwright.Float(5000)})
+	now, err := page.Locator("#dev-panel .dev-panel-now").TextContent(playwright.LocatorTextContentOptions{Timeout: patience})
 	if err != nil {
 		return "", fmt.Errorf("read the dev panel's clock: is the server in dev mode? %w", err)
 	}
@@ -147,32 +159,48 @@ func signIn(browser playwright.Browser, base, email string) (playwright.BrowserC
 // visit opens `s` in `ctx` at desktop width and saves it to `desktopFile`, then loads the
 // same document again at phone width and saves it to `phoneFile`: the server is asked for
 // the page once, so a page a visit changes, as Today is, is the same in both. Problems
-// are why it isn't the state `s` says; an error is a tour that can't go on.
-func visit(ctx playwright.BrowserContext, base string, s devmode.State, desktopFile, phoneFile string) ([]string, error) {
+// are why it isn't the state `s` says, a visit that failed included.
+func visit(ctx playwright.BrowserContext, base string, s devmode.State, desktopFile, phoneFile string) []string {
+	var (
+		mu       sync.Mutex
+		problems []string
+	)
+	problem := func(p string) {
+		mu.Lock()
+		defer mu.Unlock()
+		problems = append(problems, p)
+	}
+	failed := func(err error) []string {
+		problem("the tour failed here: " + err.Error())
+		mu.Lock()
+		defer mu.Unlock()
+		return slices.Clone(problems)
+	}
+	scriptFailed := func(err error) { problem("a script failed: " + err.Error()) }
+
 	target := s.Path
 	if s.IsSheet() {
-		target = s.Over[0]
+		target = s.Openers[0]
 	}
 	page, err := ctx.NewPage()
 	if err != nil {
-		return nil, err
+		return failed(err)
 	}
 	defer func() { _ = page.Close() }()
-	var problems []string
-	page.OnPageError(func(err error) { problems = append(problems, "a script failed: "+err.Error()) })
+	page.OnPageError(scriptFailed)
 	resp, err := page.Goto(base + target)
 	if err != nil {
-		return nil, err
+		return failed(err)
 	}
 	if resp.Status() != http.StatusOK {
-		problems = append(problems, fmt.Sprintf("GET %s answered %d", target, resp.Status()))
+		problem(fmt.Sprintf("GET %s answered %d", target, resp.Status()))
 	}
 	if at := pathAndQuery(page.URL()); at != target {
-		problems = append(problems, fmt.Sprintf("landed on %s, not %s", at, target))
+		problem(fmt.Sprintf("landed on %s, not %s", at, target))
 	}
 	body, err := resp.Body()
 	if err != nil {
-		return nil, err
+		return failed(err)
 	}
 	headers := resp.Headers()
 	for _, h := range []string{"content-encoding", "content-length", "set-cookie"} {
@@ -180,47 +208,54 @@ func visit(ctx playwright.BrowserContext, base string, s devmode.State, desktopF
 	}
 
 	shownIn, p := show(page, s)
-	problems = append(problems, p...)
+	for _, p := range p {
+		problem(p)
+	}
 	if s.Sees != "" && len(p) == 0 {
 		// Its text, not as rendered, as CheckStates reads it: a textarea's and an
 		// uppercased label's are there as written.
-		shown, err := page.Locator(shownIn).First().TextContent(playwright.LocatorTextContentOptions{Timeout: playwright.Float(5000)})
+		shown, err := page.Locator(shownIn).First().TextContent(playwright.LocatorTextContentOptions{Timeout: patience})
 		if err != nil || !strings.Contains(strings.Join(strings.Fields(shown), " "), s.Sees) {
-			problems = append(problems, fmt.Sprintf("doesn't show %q", s.Sees))
+			problem(fmt.Sprintf("doesn't show %q", s.Sees))
 		}
 	}
-	if err := screenshot(page, desktopFile, !s.IsSheet()); err != nil {
-		return nil, err
+	if err := screenshot(page, desktopFile, !s.IsSheet(), problem); err != nil {
+		return failed(err)
 	}
 
-	small, err := ctx.NewPage()
+	phonePage, err := ctx.NewPage()
 	if err != nil {
-		return nil, err
+		return failed(err)
 	}
-	defer func() { _ = small.Close() }()
-	if err := small.SetViewportSize(phone.Width, phone.Height); err != nil {
-		return nil, err
+	defer func() { _ = phonePage.Close() }()
+	phonePage.OnPageError(scriptFailed)
+	if err := phonePage.SetViewportSize(phone.Width, phone.Height); err != nil {
+		return failed(err)
 	}
 	document := base + target
 	status := resp.Status()
-	if err := small.Route(func(u string) bool { return u == document }, func(r playwright.Route) {
+	if err := phonePage.Route(func(u string) bool { return u == document }, func(r playwright.Route) {
 		_ = r.Fulfill(playwright.RouteFulfillOptions{Status: &status, Headers: headers, Body: body})
 	}, 1); err != nil {
-		return nil, err
+		return failed(err)
 	}
-	if _, err := small.Goto(document); err != nil {
-		return nil, err
+	if _, err := phonePage.Goto(document); err != nil {
+		return failed(err)
 	}
-	if _, p := show(small, s); len(p) > 0 {
-		problems = append(problems, "at phone width: "+strings.Join(p, "; "))
+	if _, p := show(phonePage, s); len(p) > 0 {
+		problem("at phone width: " + strings.Join(p, "; "))
 	}
-	return problems, screenshot(small, phoneFile, !s.IsSheet())
+	if err := screenshot(phonePage, phoneFile, !s.IsSheet(), func(p string) { problem("at phone width: " + p) }); err != nil {
+		return failed(err)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	return slices.Clone(problems)
 }
 
 // show brings `page`, loaded, to what `s` shows: a sheet opened as the User opens it, by
-// tapping the link to each sheet of its Over in turn, then the link to it. `shownIn` is
-// the element whose text holds what `s` Sees: the sheet, or the page's main content.
-// Problems are why it couldn't.
+// each of its Taps in turn. `shownIn` is the element whose text holds what `s` Sees: the
+// sheet, or the page's main content. Problems are why it couldn't.
 func show(page playwright.Page, s devmode.State) (shownIn string, problems []string) {
 	if !s.IsSheet() {
 		return "main", nil
@@ -229,24 +264,26 @@ func show(page playwright.Page, s devmode.State) (shownIn string, problems []str
 	if _, err := page.Evaluate(`document.getElementById("dev-panel")?.remove()`); err != nil {
 		return "", []string{err.Error()}
 	}
-	on := s.Over[0]
-	for _, opens := range append(s.Over[1:], s.Path) {
-		link := page.Locator(`[hx-get^="` + opens + `"]:visible`).First()
-		sheet, err := link.GetAttribute("data-sheet", playwright.LocatorGetAttributeOptions{Timeout: playwright.Float(5000)})
+	for _, tap := range s.Taps() {
+		link := page.Locator(`[hx-get^="` + tap.Opens + `"]:visible`).First()
+		sheet, err := link.GetAttribute("data-sheet", playwright.LocatorGetAttributeOptions{Timeout: patience})
 		if err != nil {
-			return "", []string{fmt.Sprintf("no link on %s that opens %s", on, opens)}
+			return "", []string{fmt.Sprintf("no link on %s that opens %s", tap.On, tap.Opens)}
 		}
 		shownIn = "dialog#" + sheet
-		loaded := func(r playwright.Response) bool { return strings.HasPrefix(pathAndQuery(r.URL()), opens) }
-		if _, err := page.ExpectResponse(loaded, func() error {
-			return link.Click(playwright.LocatorClickOptions{Timeout: playwright.Float(5000)})
-		}, playwright.PageExpectResponseOptions{Timeout: playwright.Float(5000)}); err != nil {
-			return "", []string{fmt.Sprintf("tapping the link on %s to %s loaded nothing: %v", on, opens, err)}
+		loaded := func(r playwright.Response) bool { return strings.HasPrefix(pathAndQuery(r.URL()), tap.Opens) }
+		resp, err := page.ExpectResponse(loaded, func() error {
+			return link.Click(playwright.LocatorClickOptions{Timeout: patience})
+		}, playwright.PageExpectResponseOptions{Timeout: patience})
+		if err != nil {
+			return "", []string{fmt.Sprintf("tapping the link on %s to %s loaded nothing: %v", tap.On, tap.Opens, err)}
 		}
-		if err := page.Locator(shownIn + "[open]").WaitFor(playwright.LocatorWaitForOptions{Timeout: playwright.Float(5000)}); err != nil {
-			return "", []string{fmt.Sprintf("the sheet %s didn't open over %s", opens, on)}
+		if resp.Status() != http.StatusOK {
+			return "", []string{fmt.Sprintf("GET %s answered %d", tap.Opens, resp.Status())}
 		}
-		on = opens
+		if err := page.Locator(shownIn + "[open]").WaitFor(playwright.LocatorWaitForOptions{Timeout: patience}); err != nil {
+			return "", []string{fmt.Sprintf("the sheet %s didn't open over %s", tap.Opens, tap.On)}
+		}
 	}
 	return shownIn, nil
 }
@@ -255,8 +292,8 @@ func show(page playwright.Page, s devmode.State) (shownIn string, problems []str
 // and its animations that end have ended: a Run going spins for ever. When `whole`, it is
 // all of the page, shot in a window as tall as the page, so what is fixed to the window's
 // bottom, as the phone's tabs are, is at the page's; else it is the window, which is all
-// an open sheet is drawn over.
-func screenshot(page playwright.Page, file string, whole bool) error {
+// an open sheet is drawn over. A page taller than tallest is cut there, a `problem`.
+func screenshot(page playwright.Page, file string, whole bool, problem func(string)) error {
 	if whole {
 		size := page.ViewportSize()
 		defer func() { _ = page.SetViewportSize(size.Width, size.Height) }()
@@ -273,7 +310,10 @@ func screenshot(page playwright.Page, file string, whole bool) error {
 		default:
 			return fmt.Errorf("the page's height is %v", height)
 		}
-		if err := page.SetViewportSize(size.Width, min(max(h, size.Height), 16000)); err != nil {
+		if h > tallest {
+			problem(fmt.Sprintf("the page is %dpx tall: its screenshot is cut at %dpx", h, tallest))
+		}
+		if err := page.SetViewportSize(size.Width, min(max(h, size.Height), tallest)); err != nil {
 			return err
 		}
 	}
@@ -292,6 +332,9 @@ func screenshot(page playwright.Page, file string, whole bool) error {
 	}
 	return nil
 }
+
+// tallest is the tallest screenshot, in pixels: Chromium draws no taller.
+const tallest = 16000
 
 // pathAndQuery is `raw`'s path and query, as the states table writes them.
 func pathAndQuery(raw string) string {
