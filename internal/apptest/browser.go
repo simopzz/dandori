@@ -1,6 +1,7 @@
 package apptest
 
 import (
+	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -24,37 +25,35 @@ type Browser struct {
 	settle func()
 }
 
-// Browser opens a browser page on the app. Without Playwright's Chromium (`mise run
-// browsers`) the test is skipped, except in CI, where it fails.
+// Browser opens a browser page on the app, in a browser context of its own: its own
+// cookies and storage, so tests running in parallel can't see each other's. Without
+// Playwright's Chromium (`mise run browsers`) the test is skipped, except in CI, where
+// it fails.
 func (h *Harness) Browser(t testing.TB) *Browser {
 	t.Helper()
-	return h.browser(t, playwright.BrowserNewPageOptions{})
+	return h.browser(t, playwright.BrowserNewContextOptions{})
 }
 
 // BrowserWithoutJS is a Browser with JavaScript turned off, as the pages are before htmx
 // loads or when it fails: what a page shows with no script.
 func (h *Harness) BrowserWithoutJS(t testing.TB) *Browser {
 	t.Helper()
-	return h.browser(t, playwright.BrowserNewPageOptions{JavaScriptEnabled: playwright.Bool(false)})
+	return h.browser(t, playwright.BrowserNewContextOptions{JavaScriptEnabled: playwright.Bool(false)})
 }
 
-func (h *Harness) browser(t testing.TB, options playwright.BrowserNewPageOptions) *Browser {
+func (h *Harness) browser(t testing.TB, options playwright.BrowserNewContextOptions) *Browser {
 	t.Helper()
-	pw, err := playwright.Run(&playwright.RunOptions{Stdout: os.Stderr})
+	browser := chromium(t)
+	context, err := browser.NewContext(options)
 	if err != nil {
-		notInstalled(t, "start Playwright", err)
+		t.Fatalf("open a browser context: %v", err)
 	}
 	t.Cleanup(func() {
-		if err := pw.Stop(); err != nil {
-			t.Logf("stop Playwright: %v", err)
+		if err := context.Close(); err != nil {
+			t.Logf("close the browser context: %v", err)
 		}
 	})
-	browser, err := pw.Chromium.Launch()
-	if err != nil {
-		notInstalled(t, "launch Chromium", err)
-	}
-	t.Cleanup(func() { browser.Close() })
-	page, err := browser.NewPage(options)
+	page, err := context.NewPage()
 	if err != nil {
 		t.Fatalf("open a page: %v", err)
 	}
@@ -63,6 +62,57 @@ func (h *Harness) browser(t testing.TB, options playwright.BrowserNewPageOptions
 	page.SetDefaultTimeout(10_000)
 	failOnPageErrors(t, page)
 	return &Browser{Page: page, url: h.URL, auth: h.Auth, settle: h.Settle}
+}
+
+// shared is the one Playwright driver and Chromium a test process's Browsers open their
+// contexts in: each costs about half a second of CPU to start, which the tests would
+// otherwise spend at once, competing for the same cores. The first Browser starts them;
+// Main stops them.
+var shared struct {
+	once    sync.Once
+	pw      *playwright.Playwright
+	browser playwright.Browser
+	what    string // what failed to start, when `err` is set
+	err     error
+}
+
+// chromium is the shared Chromium, started on the first call.
+func chromium(t testing.TB) playwright.Browser {
+	t.Helper()
+	shared.once.Do(func() {
+		pw, err := playwright.Run(&playwright.RunOptions{Stdout: os.Stderr})
+		if err != nil {
+			shared.what, shared.err = "start Playwright", err
+			return
+		}
+		shared.pw = pw
+		shared.browser, err = pw.Chromium.Launch()
+		if err != nil {
+			shared.what, shared.err = "launch Chromium", err
+		}
+	})
+	if shared.err != nil {
+		notInstalled(t, shared.what, shared.err)
+	}
+	return shared.browser
+}
+
+// Main runs the package's tests, `m`, then stops the Chromium and Playwright driver their
+// Browsers shared, if one started. A package whose tests open a Browser calls it from
+// its TestMain.
+func Main(m *testing.M) {
+	code := m.Run()
+	if shared.browser != nil {
+		if err := shared.browser.Close(); err != nil {
+			fmt.Fprintf(os.Stderr, "close Chromium: %v\n", err)
+		}
+	}
+	if shared.pw != nil {
+		if err := shared.pw.Stop(); err != nil {
+			fmt.Fprintf(os.Stderr, "stop Playwright: %v\n", err)
+		}
+	}
+	os.Exit(code)
 }
 
 // failOnPageErrors fails the test, as it ends, for each error `page`'s scripts threw and
