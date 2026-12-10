@@ -87,6 +87,10 @@ run = "go run ./scripts/wrap"
 description = "Write docs/agents/seed.md from the dev seed's states table, which TestTheSeedDocIsUpToDate checks"
 run = "go run ./scripts/seeddoc"
 
+[tasks.tour]
+description = "Screenshot every page and sheet of the dev seed's states table, at desktop and phone widths, into .tour/ with an index.html: against DANDORI_DEV_SEED=story mise run dev (docs/agents/seed.md)"
+run = "go run ./scripts/tour"
+
 [tasks.pr-image]
 description = "Publish images for a PR on the pr-images branch and print their <img> tags: mise run pr-image <pr> <image>..."
 run = "scripts/pr-image.sh"

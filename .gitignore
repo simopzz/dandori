@@ -16,6 +16,9 @@ skills-lock.json
 bin/
 .env
 
+# The screenshot tour's output: mise run tour.
+.tour/
+
 # Snapshots and network captures the Playwright MCP server writes.
 .playwright-mcp/
 .env.provision

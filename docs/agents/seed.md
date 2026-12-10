@@ -21,6 +21,12 @@ DANDORI_DEV_SEED=story mise run dev
 
 In a browser, the dev panel at the corner of every page signs in as any User of the cast: choose them and Switch. A driver signs in as `dev-mode.md` tells: the sign-in page, then the last link of `/_test/mail?email=<email>`. Every User but the one never signed in lands on Today.
 
+## The screenshot tour
+
+`mise run tour`, against the seeded server just started, screenshots every entry of the states table below as its User, at desktop (1280px) and phone (390px) width, in a headless Chromium: `mise run browsers` installs it. It writes `.tour/`, which git ignores: the screenshots, named by number, User, page and width, and `index.html`, which groups them by page to compare across Users, each with the state the table says, and lists first every entry that didn't show it. An entry with no text to look for is marked not checked, to judge by eye. The tour refuses a server whose clock isn't the story's "now", and fails, after writing everything, when an entry didn't show its state.
+
+It changes nothing it doesn't have to: it signs in through `/_test/as` without opening Today, posts no form, and loads each page once, the phone width replaying what the desktop width got. Opening Today still moves "Since you last looked", so a second tour of the same run sees Today a visit later: restart the seed before it. `-url` points it at another server (`mise run tour -- -url http://127.0.0.1:8081`), `-out` at another folder.
+
 ## The cast
 
 | User | Language | At "now" |
@@ -35,7 +41,7 @@ In a browser, the dev panel at the corner of every page signs in as any User of 
 
 ## The states
 
-Each page and sheet the screenshot tour visits, as its User sees it at "now". A path ending in `/sheet` is a sheet's body, as htmx loads it over its page. An issue that adds a page, a sheet or a new state of one adds it to the story and to this table (`internal/devmode/states.go`).
+Each page and sheet the screenshot tour visits, as its User sees it at "now". A path ending in `/sheet` is a sheet's body, as htmx loads it over the page and any sheet named beside it, which the tour opens it from, a link at a time. An issue that adds a page, a sheet or a new state of one adds it to the story and to this table (`internal/devmode/states.go`).
 
 ### `regular@example.com`
 
@@ -49,13 +55,13 @@ Each page and sheet the screenshot tour visits, as its User sees it at "now". A 
 | `/plan/cycles/10` | The next Cycle, its Delivery tentative, with a pending Plan Proposal: Approve, Reject with a note. |
 | `/plan/cycles/10/grocery-list` | The next Cycle's Grocery List, to mark ordered. |
 | `/plan/slots/2026-11-23/dinner/deviation` | Monday's dinner, its Meal Out logged ahead. |
-| `/plan/slots/2026-11-26/dinner/deviation/sheet` | The sheet reporting a change to Thursday's dinner, still to come. |
+| `/plan/slots/2026-11-26/dinner/deviation/sheet`, over `/plan/cycles/7?day=2026-11-26` | The sheet reporting a change to Thursday's dinner, still to come. |
 | `/plan/prep-sessions/154/not-prepared` | Tuesday's breakfast, logged not prepared. |
 | `/kitchen` | Pantry, fridge and freezer: Stock Items, some counted, and Portion Lots in the freezer. |
 | `/kitchen/movements?ingredient=6&location=fridge` | Chicken in the fridge: Counted, Moved to the freezer, Thawed, Delivered, Used up. |
 | `/kitchen/movements?ingredient=6&location=freezer` | Chicken in the freezer: moved in, thawed out. |
 | `/kitchen/count?ingredient=10&location=pantry` | The Count of the rice in the pantry. |
-| `/kitchen/move/sheet?ingredient=6&location=freezer` | The sheet moving chicken out of the freezer. |
+| `/kitchen/move/sheet?ingredient=6&location=freezer`, over `/kitchen` and `/kitchen/movements/sheet?ingredient=6&location=freezer` | The sheet moving chicken out of the freezer. |
 | `/kitchen/portions` | Add Portions. |
 | `/kitchen/discards/7` | The Portion of lasagne discarded this morning. |
 | `/ingredients` | 25 Ingredients: three Staples, frozen peas used from frozen. |
@@ -84,13 +90,13 @@ Each page and sheet the screenshot tour visits, as its User sees it at "now". A 
 | `/plan/cycles/11` | The next Cycle, its Delivery tentative, with a pending Plan Proposal: Approve, Reject with a note. |
 | `/plan/cycles/11/grocery-list` | The next Cycle's Grocery List, to mark ordered. |
 | `/plan/slots/2026-11-23/dinner/deviation` | Monday's dinner, its Meal Out logged ahead. |
-| `/plan/slots/2026-11-26/dinner/deviation/sheet` | The sheet reporting a change to Thursday's dinner, still to come. |
+| `/plan/slots/2026-11-26/dinner/deviation/sheet`, over `/plan/cycles/8?day=2026-11-26` | The sheet reporting a change to Thursday's dinner, still to come. |
 | `/plan/prep-sessions/196/not-prepared` | Tuesday's breakfast, logged not prepared. |
 | `/kitchen` | Pantry, fridge and freezer: Stock Items, some counted, and Portion Lots in the freezer. |
 | `/kitchen/movements?ingredient=31&location=fridge` | Chicken in the fridge: Counted, Moved to the freezer, Thawed, Delivered, Used up. |
 | `/kitchen/movements?ingredient=31&location=freezer` | Chicken in the freezer: moved in, thawed out. |
 | `/kitchen/count?ingredient=35&location=pantry` | The Count of the rice in the pantry. |
-| `/kitchen/move/sheet?ingredient=31&location=freezer` | The sheet moving chicken out of the freezer. |
+| `/kitchen/move/sheet?ingredient=31&location=freezer`, over `/kitchen` and `/kitchen/movements/sheet?ingredient=31&location=freezer` | The sheet moving chicken out of the freezer. |
 | `/kitchen/portions` | Add Portions. |
 | `/kitchen/discards/8` | The Portion of lasagne discarded this morning. |
 | `/ingredients` | 25 Ingredients: three Staples, frozen peas used from frozen. |

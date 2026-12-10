@@ -36,6 +36,12 @@ DANDORI_DEV_SEED=story mise run dev
 
 In a browser, the dev panel at the corner of every page signs in as any User of the cast: choose them and Switch. A driver signs in as ` + "`dev-mode.md`" + ` tells: the sign-in page, then the last link of ` + "`/_test/mail?email=<email>`" + `. Every User but the one never signed in lands on Today.
 
+## The screenshot tour
+
+` + "`mise run tour`" + `, against the seeded server just started, screenshots every entry of the states table below as its User, at desktop (1280px) and phone (390px) width, in a headless Chromium: ` + "`mise run browsers`" + ` installs it. It writes ` + "`.tour/`" + `, which git ignores: the screenshots, named by number, User, page and width, and ` + "`index.html`" + `, which groups them by page to compare across Users, each with the state the table says, and lists first every entry that didn't show it. An entry with no text to look for is marked not checked, to judge by eye. The tour refuses a server whose clock isn't the story's "now", and fails, after writing everything, when an entry didn't show its state.
+
+It changes nothing it doesn't have to: it signs in through ` + "`/_test/as`" + ` without opening Today, posts no form, and loads each page once, the phone width replaying what the desktop width got. Opening Today still moves "Since you last looked", so a second tour of the same run sees Today a visit later: restart the seed before it. ` + "`-url`" + ` points it at another server (` + "`mise run tour -- -url http://127.0.0.1:8081`" + `), ` + "`-out`" + ` at another folder.
+
 ## The cast
 
 | User | Language | At "now" |
@@ -48,7 +54,7 @@ In a browser, the dev panel at the corner of every page signs in as any User of 
 	b.WriteString(`
 ## The states
 
-Each page and sheet the screenshot tour visits, as its User sees it at "now". A path ending in ` + "`/sheet`" + ` is a sheet's body, as htmx loads it over its page. An issue that adds a page, a sheet or a new state of one adds it to the story and to this table (` + "`internal/devmode/states.go`" + `).
+Each page and sheet the screenshot tour visits, as its User sees it at "now". A path ending in ` + "`/sheet`" + ` is a sheet's body, as htmx loads it over the page and any sheet named beside it, which the tour opens it from, a link at a time. An issue that adds a page, a sheet or a new state of one adds it to the story and to this table (` + "`internal/devmode/states.go`" + `).
 `)
 	var user string
 	for _, s := range States {
@@ -56,7 +62,16 @@ Each page and sheet the screenshot tour visits, as its User sees it at "now". A 
 			user = s.User.Email
 			fmt.Fprintf(&b, "\n### `%s`\n\n| Page | Shows |\n|---|---|\n", user)
 		}
-		fmt.Fprintf(&b, "| `%s` | %s |\n", s.Path, s.Shows)
+		page := "`" + s.Path + "`"
+		for i, on := range s.Over {
+			if i == 0 {
+				page += ", over"
+			} else {
+				page += " and"
+			}
+			page += " `" + on + "`"
+		}
+		fmt.Fprintf(&b, "| %s | %s |\n", page, s.Shows)
 	}
 	return b.String()
 }
