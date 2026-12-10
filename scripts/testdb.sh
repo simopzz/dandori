@@ -9,7 +9,8 @@
 # Its data is thrown away, so it never waits for the disk: the data directory is on
 # tmpfs and fsync is off. With fsync on, the seam-1 tests running in parallel spend most
 # of their time on commits. pg_isready over TCP, as devdb's: while the image
-# initialises, its temporary server listens only on the socket.
+# initialises, its temporary server listens only on the socket. The tmpfs is the
+# image's PGDATA up to pg17: from pg18 it moves to /var/lib/postgresql/<major>/docker.
 set -euo pipefail
 
 start() {
@@ -19,14 +20,21 @@ start() {
     -c fsync=off -c synchronous_commit=off -c full_page_writes=off >/dev/null
 }
 
-# Until start has created the container, docker exec fails as pg_isready would.
+# Until start has created the container, docker exec fails as pg_isready would. Once
+# start has returned, a container gone (--rm) means the server exited, and the wait fails.
 wait_ready() {
-  until sudo docker exec dandori-testdb pg_isready -q -h 127.0.0.1 2>/dev/null; do sleep 0.5; done
+  until sudo docker exec dandori-testdb pg_isready -q -h 127.0.0.1 2>/dev/null; do
+    if [ "${1:-}" = started ] && ! sudo docker container inspect dandori-testdb >/dev/null 2>&1; then
+      echo "dandori-testdb exited before it accepted connections" >&2
+      exit 1
+    fi
+    sleep 0.5
+  done
 }
 
 case "${1:-}" in
   start) start ;;
   wait) wait_ready ;;
-  "") start; wait_ready ;;
+  "") start; wait_ready started ;;
   *) echo "usage: scripts/testdb.sh [start|wait]" >&2; exit 2 ;;
 esac
