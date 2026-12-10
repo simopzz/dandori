@@ -2,6 +2,8 @@
 
 `DANDORI_DEV_NOW` runs the dev server on a manual clock at that time, with a fake Supabase Auth and the `/_test/` routes a driver needs (ADR-0022). Reach a state that depends on the date by jumping the clock, not by editing the dev database.
 
+For a kitchen with weeks of history, a cast of Users at every stage, rather than one empty, `DANDORI_DEV_SEED=story` seeds the dev server: `seed.md`.
+
 ## Starting it
 
 ```
