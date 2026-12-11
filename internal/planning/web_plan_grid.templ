@@ -291,15 +291,23 @@ templ planBoard(c domain.Cycle, g cycleGrid, asked bool) {
 	@NotPreparedSheet()
 }
 
-// gridLegend says what the grid `g` shows: each hatching after a swatch of it; each icon
-// of where a Portion comes from that a cell shows, and of a Prep Session cooked for
-// later; that its soft figures are of a day not judged, when one is; and what a value's
-// "+" means, when one has it.
+// gridLegend says what the grid `g` shows: each hatching after a swatch of it, the strip
+// of a Portion eaten back to back as a checkbox that shows or hides them; each icon of
+// where a Portion comes from that a cell shows, and of a Prep Session cooked for later;
+// that its soft figures are of a day not judged, when one is; and what a value's "+"
+// means, when one has it.
 templ gridLegend(g cycleGrid) {
 	{{ shown := g.legend() }}
 	<p class="grid-legend">
 		<span><span class="grid-swatch hatch-miss" aria-hidden="true"></span>{ web.Tf(ctx, msgLegendMiss) }</span>
-		<span><span class="grid-swatch hatch-repeat" aria-hidden="true"></span>{ web.T(ctx, msgEatenBackToBack) }</span>
+		if shown["repeat"] {
+			<label class="check grid-repeats">
+				<input type="checkbox" id={ showRepeatsID } checked/>
+				<span class="grid-swatch hatch-repeat" aria-hidden="true"></span>
+				<span><span class="sr-only">{ web.T(ctx, msgShow) + " " }</span>{ web.T(ctx, msgEatenBackToBack) }</span>
+			</label>
+			@remembersRepeats()
+		}
 		for _, item := range legendIcons {
 			if shown[item.key] {
 				<span>
@@ -331,8 +339,8 @@ var legendIcons = []struct {
 }
 
 // legend is what of its legend `g` shows: each source icon a cell shows, "cook" for a
-// Prep Session cooked for later, "unjudged" for a day planned partly, and "floor" for a
-// value with a floor.
+// Prep Session cooked for later, "repeat" for a Portion eaten back to back, "unjudged"
+// for a day planned partly, and "floor" for a value with a floor.
 func (g cycleGrid) legend() map[string]bool {
 	shown := map[string]bool{}
 	withFloor := func(n domain.NutritionWithFloors) {
@@ -351,6 +359,9 @@ func (g cycleGrid) legend() map[string]bool {
 			if c.cooksForLater() {
 				shown["cook"] = true
 			}
+			if c.repeated {
+				shown["repeat"] = true
+			}
 		}
 		if d.FilledSlots > 0 {
 			shown["unjudged"] = shown["unjudged"] || d.PartlyPlanned
@@ -361,6 +372,23 @@ func (g cycleGrid) legend() map[string]bool {
 		withFloor(*g.average)
 	}
 	return shown
+}
+
+// showRepeatsID is the id of the legend's checkbox showing the strips of the Portions
+// eaten back to back.
+const showRepeatsID = "show-repeats"
+
+// remembersRepeats keeps the legend's choice to show or hide the strips of the Portions
+// eaten back to back in the browser, and sets its checkbox to it as the legend loads, a
+// swap of it included: the choice is the User's own, of how the grid looks.
+templ remembersRepeats() {
+	<script>
+		(() => {
+			const box = document.getElementById("show-repeats");
+			box.checked = localStorage.getItem("dandori.show-repeats") !== "no";
+			box.addEventListener("change", () => localStorage.setItem("dandori.show-repeats", box.checked ? "yes" : "no"));
+		})();
+	</script>
 }
 
 // moreDays is the bar joined to the top of the grid's box, shown while its days don't all

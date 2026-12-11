@@ -291,6 +291,7 @@ var (
 	msgTodayWord        = web.Message{En: "today", It: "oggi"}
 	msgCookMark         = web.Message{En: "cook", It: "cucina"}
 	msgNotJudged        = web.Message{En: "not judged", It: "non valutato"}
+	msgShow             = web.Message{En: "Show", It: "Mostra"}
 	msgToFreezerCount   = web.Message{En: "%d to the freezer", It: "%d in congelatore"}
 	msgEatenBackToBack  = web.Message{En: "eaten back to back", It: "mangiata di seguito"}
 	msgNothingPlannedOn = web.Message{En: "Nothing is planned on this day.", It: "Niente di pianificato in questo giorno."}

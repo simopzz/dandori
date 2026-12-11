@@ -405,8 +405,8 @@ from, its words `sr-only` as the day panel's: a flame for cooked that day, a fri
 the weekday it was cooked for one kept from an earlier day, a snowflake for thawed, a
 crate for already in the kitchen; a flame and "cook" for a Prep Session cooked at the
 Slot for a later one, a struck flame and "Not prepared" for one logged so, and CHANGED
-for what a Plan Proposal changes, the cell hatched at 45° when it is eaten back
-to back; then a row per Target, its head the unit over the bounds, each day's
+for what a Plan Proposal changes, a 0.5rem strip hatched at 45° along the cell's foot when it is eaten back
+to back, which the legend's checkbox hides, the browser remembering it; then a row per Target, its head the unit over the bounds, each day's
 value through `Amount`, soft at 400 for a day planned from a later Slot (not judged),
 and the average after them, hatched at 135° with a down
 or up arrow icon when more than 25% off (the average when off at all). The

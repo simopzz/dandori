@@ -1740,9 +1740,17 @@ html:has(dialog:modal) { overflow: hidden; }
   .grid-slot-key { position: absolute; inset-block: 0; left: 0; width: var(--space-1); height: auto; margin: 0; }
 }
 
-/* hatching: a cell that missed a Target softly, or a Portion eaten back to back */
+/* hatching: a cell that missed a Target softly, the whole cell; a Portion eaten back to
+   back, a strip along the cell's foot, so it marks the pair without veiling its words.
+   The legend's checkbox hides the strips. */
 .hatch-miss { background-image: var(--hatch-miss); }
-.hatch-repeat { background-image: var(--hatch-repeat); }
+.hatch-repeat { background: var(--hatch-repeat) bottom / 100% var(--space-2) no-repeat; }
+
+.plan-board:has(#show-repeats:not(:checked)) .grid-cell.hatch-repeat { background: none; }
+
+.grid-cell.hatch-repeat { padding-bottom: calc(2 * var(--space-2)); }
+
+.grid-legend .grid-repeats { gap: var(--space-2); }
 
 /* A Slot: its Portion's name, at most three lines, or its Deviation's icon and name in
    soft ink, or a dash for nothing planned; under it a line of marks, each a small icon
@@ -1763,7 +1771,7 @@ html:has(dialog:modal) { overflow: hidden; }
   hyphens: auto;
 }
 
-:is(.hatch-repeat, .hatch-miss) :is(.grid-name, .grid-mark, .grid-value, .grid-state, .grid-source) { background: var(--color-surface); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.hatch-miss :is(.grid-name, .grid-mark, .grid-value, .grid-state, .grid-source) { background: var(--color-surface); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 
 .grid-mark { display: flex; align-items: center; gap: var(--space-1); width: fit-content; max-width: 100%; hyphens: auto; overflow-wrap: anywhere; margin-top: var(--space-1); color: var(--color-text-soft); }
 

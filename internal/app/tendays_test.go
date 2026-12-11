@@ -479,3 +479,38 @@ func TestReportedChangesSayTheyWaitOnTheUpcomingCyclesPlanProposal(t *testing.T)
 	s.Sees("Changes reported 1 reported change waits until you decide on the upcoming Cycle's Plan Proposal.")
 	s.DoesNotSee("Plan around it")
 }
+
+// Through a browser: a Portion eaten back to back is a strip at its cell's foot, which
+// the legend's checkbox hides, and the browser remembers it hidden on the next visit.
+func TestBrowserHidesTheBackToBackStrips(t *testing.T) {
+	s := tenDayKitchen(t, "ada@example.com", "English")
+	approvesTwoDays(t, s, twoDays)
+	plansTenDays(t, s, tenDays)
+	s.Sees("Status Succeeded")
+
+	b := s.Browser(t)
+	b.SignIn(t, "ada@example.com")
+	b.Open(t, "/plan/cycles/2")
+	strip := func() string {
+		t.Helper()
+		got, err := b.Evaluate(`() => getComputedStyle(document.querySelector(".grid-cell.hatch-repeat")).backgroundImage`)
+		if err != nil {
+			t.Fatalf("read a back-to-back cell's background: %v", err)
+		}
+		return fmt.Sprint(got)
+	}
+	if strip() == "none" {
+		t.Fatalf("a Portion eaten back to back shows no strip")
+	}
+	if err := b.GetByLabel("Show eaten back to back").Uncheck(); err != nil {
+		t.Fatalf("hide the back-to-back strips: %v", err)
+	}
+	if got := strip(); got != "none" {
+		t.Errorf("hidden, a back-to-back cell's background is %s, want none", got)
+	}
+	b.Open(t, "/plan/cycles/2")
+	if got := strip(); got != "none" {
+		t.Errorf("on the next visit a back-to-back cell's background is %s, want none", got)
+	}
+	b.Shot(t, "back-to-back-hidden")
+}
