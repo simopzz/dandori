@@ -113,7 +113,8 @@ an `ex`. An icon placed before words anywhere else joins that rule.
 **A kind of line has a fixed icon**, its meaning in words beside it or
 `sr-only`, the same on every page: `under` (▼), `over` (▲) and `changed` (■)
 for what is worth weighing, `repeat` for a Portion eaten back to back,
-`package` (the Kitchen's crate) for a Portion left unused, `snowflake` for one
+`package` (the Kitchen's crate) for a Portion left unused, a soft line linking the
+Kitchen searched for it, `snowflake` for one
 made for after the Cycle and for the freezer splits at put-away, `scale` for the
 days more than 25% off a Target, `book-open` for a new Recipe, and `list` for
 the Grocery List. A reminder on Today leads with the icon of the page it links

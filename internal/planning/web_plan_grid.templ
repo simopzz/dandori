@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"math"
+	"net/url"
 	"slices"
 	"strings"
 	"time"
@@ -908,9 +909,9 @@ templ proposalBand(p PlanProposalView, ds []proposalDay, notes []string, note st
 	</section>
 }
 
-// otherMisses are `p`'s soft misses the grid doesn't show, a line each led by its icon:
-// each Portion carried in left unused, then, as information, the Portions made for after
-// the Cycle. Nothing when it has none.
+// otherMisses are `p`'s soft misses the grid doesn't show, a soft line each led by its
+// icon: each Portion carried in left unused, linking the Kitchen searched for it, then,
+// as information, the Portions made for after the Cycle. Nothing when it has none.
 templ otherMisses(p PlanProposalView) {
 	{{ after := p.Plan.LotsForAfterCycle() }}
 	{{ unused := unusedMisses(p.Verdict.Misses) }}
@@ -919,7 +920,7 @@ templ otherMisses(p PlanProposalView) {
 			for _, m := range unused {
 				@web.Row() {
 					@web.Icon("package")
-					<span class="row-title">{ web.Tf(ctx, msgUnused, m.Name, m.UnusedCount, m.Held, web.T(ctx, web.InLocations[m.Location])) }</span>
+					<a class="row-title hint" href={ templ.SafeURL("/kitchen?" + url.Values{"q": {m.Name}}.Encode()) }>{ web.Tf(ctx, msgUnused, m.Name, m.UnusedCount, m.Held, web.T(ctx, web.InLocations[m.Location])) }</a>
 				}
 			}
 			for _, m := range after {

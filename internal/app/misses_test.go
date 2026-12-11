@@ -16,10 +16,11 @@ import (
 
 // A Plan submitted is stored with its soft misses. The Plan Proposal shows its grid: each
 // Slot's Portion, one eaten back to back marked so and a Prep Session's Slot marked prep,
-// then each Target's row, under its unit and bounds, the day's value and the average,
+// then each Target's row, its head the unit, bounds and average, then the day's value,
 // each miss marked under or over and a floor written "4+"; its soft misses the grid
-// doesn't show under it; and the day open in its panel, with its Slots, the Prep Sessions
-// it holds and its values against the Targets.
+// doesn't show under it, a Portion left unused linking the Kitchen searched for it; and
+// the day open in its panel, with its Slots, the Prep Sessions it holds and its values
+// against the Targets.
 func TestAPlanProposalShowsItsSoftMissesAndItsDays(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	plansFriday(t, s, "Friday.")
@@ -33,6 +34,10 @@ func TestAPlanProposalShowsItsSoftMissesAndItsDays(t *testing.T) {
 	s.Sees("Prep Sessions Rice bowl 3 at 1.25× 25 min · 10 active Ingredients rice 375 g")
 	s.Sees("Against your Targets Calories, kcal 2024–2376 1586 under Protein, g ≥ at least 130 65 under " +
 		"Fibre, g ≥ at least 30 at least 4 + Sugar, g ≤ at most 50 at least 8 +")
+
+	s.Follows("lasagne: 2 of 3 left unused, in the freezer")
+	s.IsAt("/kitchen")
+	s.Sees("Search your kitchen Freezer lasagne × 3 Count")
 }
 
 // fridayFit are the rows of fridayDraftPlan's Targets in its grid, under targets: each
