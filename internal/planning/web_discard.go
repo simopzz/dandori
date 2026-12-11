@@ -12,12 +12,9 @@ import (
 	"github.com/simopzz/dandori/internal/web"
 )
 
-// Why a discard is refused.
-const (
-	refusedDiscard        httpx.Refusal = "discard refused"
-	refusedDiscardTooOld  httpx.Refusal = "the discard is too old"
-	refusedDiscardRemoved httpx.Refusal = "the discard was removed"
-)
+// refusedDiscard is why the app refuses a discard's values; discardRefusals holds
+// the rest.
+const refusedDiscard httpx.Refusal = "discard refused"
 
 // discardSaved is what an answer to a discard logged or removed triggers: the page lists
 // the kitchen and the Plan again, and the sheet closes.
@@ -171,23 +168,16 @@ func (h Handlers) RemoveDiscard(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx := r.Context()
 	d, ended, err := h.Service.RemoveDiscard(ctx, id)
-	var refusal httpx.Refusal
 	switch {
 	case errors.Is(err, ErrNoDiscard):
 		http.NotFound(w, r)
 		return
-	case errors.Is(err, ErrDiscardTooOld):
-		refusal = refusedDiscardTooOld
-	case errors.Is(err, ErrChangedSince):
-		refusal = refusedDiscardRemoved
-	case err != nil:
-		httpx.ServerError(w, r, h.Log, "remove a discard", err)
-		return
-	}
-	if refusal != "" {
-		httpx.Refused(r, refusal, nil)
+	case refusing(r, discardRefusals, err):
 		now := h.Clock.Now()
 		web.Answer{Status: http.StatusUnprocessableEntity, Page: discardPage(now, d, err), Fragment: discardSheetBody(now, d, err)}.Write(w, r, h.Log)
+		return
+	case err != nil:
+		httpx.ServerError(w, r, h.Log, "remove a discard", err)
 		return
 	}
 	a := web.Answer{Trigger: discardSaved, Notice: web.Tf(ctx, msgDiscardRemoved, d.LotName), RedirectTo: "/kitchen"}

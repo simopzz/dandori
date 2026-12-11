@@ -332,7 +332,7 @@ templ decisionAlert(err error) {
 			}
 		}
 	}
-	if msg, ok := refusalOf(err); ok {
+	if msg, ok := alertOf(cycleRefusals, err); ok {
 		@web.Alert() {
 			<p>{ web.T(ctx, msg) }</p>
 		}
@@ -362,30 +362,6 @@ func brokenRuleMessages(vs []domain.Violation) []web.Message {
 		}
 	}
 	return msgs
-}
-
-// refusalOf says why `err` refused deciding, planning, dropping or marking ordered, `ok`
-// false when it didn't.
-func refusalOf(err error) (msg web.Message, ok bool) {
-	switch {
-	case errors.Is(err, ErrBusy):
-		return msgBusy, true
-	case errors.Is(err, ErrPlanned):
-		return msgPlanned, true
-	case errors.Is(err, ErrNothingLeft):
-		return msgNothingLeft, true
-	case errors.Is(err, ErrOrdered):
-		return msgUndoOrderedFirst, true
-	case errors.Is(err, ErrNoPlan):
-		return msgOrderedNoPlan, true
-	case errors.Is(err, ErrProposalPending):
-		return msgOrderedPending, true
-	case errors.Is(err, ErrBeingPlanned):
-		return msgOrderedGoing, true
-	case errors.Is(err, ErrArrived):
-		return msgOrderedArrived, true
-	}
-	return web.Message{}, false
 }
 
 // draftSheetID is the id of the sheet a Plan Proposal's Recipe Draft opens in.
@@ -426,9 +402,9 @@ templ kitchenCheckPage(now time.Time, c domain.Cycle, contents kitchen.Contents,
 				}
 			</div>
 		}
-		if errors.Is(refusal, ErrBusy) {
+		if msg, ok := alertOf(cycleRefusals, refusal); ok {
 			@web.Alert() {
-				<p>{ web.T(ctx, msgBusy) }</p>
+				<p>{ web.T(ctx, msg) }</p>
 				<a href="/plan">{ web.T(ctx, msgSeeCycle) }</a>
 			}
 		}
@@ -609,15 +585,14 @@ templ openPage(now time.Time, f OpenForm) {
 // refusalAlert says why opening a Cycle is refused as a whole, linking to what to do
 // about it, or is nothing.
 templ refusalAlert(err error, upcoming *domain.Cycle) {
-	if errors.Is(err, ErrUpcoming) && upcoming != nil {
+	if msg, ok := alertOf(cycleRefusals, err); ok {
 		@web.Alert() {
-			<p>{ web.T(ctx, msgUpcoming) }</p>
-			<a href={ cycleURL(upcoming.ID) }>{ web.T(ctx, msgSeeUpcoming) }</a>
-		}
-	} else if errors.Is(err, ErrNoTargets) {
-		@web.Alert() {
-			<p>{ web.T(ctx, msgNoTargets) }</p>
-			<a href="/profile#targets">{ web.T(ctx, msgSetTargets) }</a>
+			<p>{ web.T(ctx, msg) }</p>
+			if upcoming != nil {
+				<a href={ cycleURL(upcoming.ID) }>{ web.T(ctx, msgSeeUpcoming) }</a>
+			} else if errors.Is(err, ErrNoTargets) {
+				<a href="/profile#targets">{ web.T(ctx, msgSetTargets) }</a>
+			}
 		}
 	}
 }

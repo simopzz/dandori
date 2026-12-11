@@ -295,21 +295,13 @@ func (h Handlers) deviationSaved(w http.ResponseWriter, r *http.Request, slot do
 // refused, or a value did when nil, as `refusal` says: the Slot's sheet, or its page,
 // saying why, with what `typed`, unless nil, gives it back.
 func (h Handlers) deviationRefused(w http.ResponseWriter, r *http.Request, slot domain.Slot, what string, err error, refusal httpx.Refusal, typed func(*deviationForm)) {
-	switch {
-	case err == nil:
-	case errors.Is(err, ErrSwapAhead):
-		refusal = refusedSwapAhead
-	case errors.Is(err, ErrSlotTooOld):
-		refusal = refusedTooOld
-	case errors.Is(err, ErrLoggedAhead):
-		refusal = refusedAhead
-	case errors.Is(err, ErrChangedSince):
-		refusal = refusedChanged
-	case errors.Is(err, ErrOutsideOpenCycle):
-		refusal = refusedOutside
-	default:
-		httpx.ServerError(w, r, h.Log, what, err)
-		return
+	if err != nil {
+		rf, ok := refusalIn(deviationRefusals, err)
+		if !ok {
+			httpx.ServerError(w, r, h.Log, what, err)
+			return
+		}
+		refusal = rf.reason
 	}
 	f, loadErr := h.deviationFormOf(r.Context(), slot, originOf(r))
 	if loadErr != nil {

@@ -2,7 +2,6 @@ package planning
 
 import (
 	"cmp"
-	"errors"
 	"net/url"
 	"strconv"
 	"time"
@@ -127,7 +126,7 @@ templ discardSheetBody(now time.Time, d Discard, refusal error) {
 // and Remove, which gives them back, while it can be removed; or why not.
 templ discardBody(now time.Time, d Discard, refusal error) {
 	<div class="stack">
-		if msg, ok := discardRefusalOf(cmp.Or(refusal, d.RefusalToRemove(now))); ok {
+		if msg, ok := alertOf(discardRefusals, cmp.Or(refusal, d.RefusalToRemove(now))); ok {
 			@web.Alert() {
 				<p>{ web.T(ctx, msg) }</p>
 			}
@@ -159,15 +158,4 @@ templ discardBody(now time.Time, d Discard, refusal error) {
 			</form>
 		}
 	</div>
-}
-
-// discardRefusalOf says why `err` refuses removing a discard, `ok` false when it doesn't.
-func discardRefusalOf(err error) (msg web.Message, ok bool) {
-	switch {
-	case errors.Is(err, ErrDiscardTooOld):
-		return msgDiscardTooOld, true
-	case errors.Is(err, ErrChangedSince):
-		return msgDiscardRemovedAlready, true
-	}
-	return web.Message{}, false
 }

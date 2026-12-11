@@ -21,29 +21,14 @@ import (
 	"github.com/simopzz/dandori/internal/web"
 )
 
-// Why the app refuses opening, planning or deciding on a Cycle.
+// Why the app refuses a Cycle's or a Deviation's values, or approving a Plan Proposal for
+// what its error carries; cycleRefusals and deviationRefusals hold the rest.
 const (
-	refusedCycle     httpx.Refusal = "Cycle refused"
-	refusedUpcoming  httpx.Refusal = "a Cycle is already upcoming"
-	refusedTargets   httpx.Refusal = "the Targets aren't set"
-	refusedBusy      httpx.Refusal = "another planning Run is going or a Plan Proposal is pending"
-	refusedBroken    httpx.Refusal = "the Plan Proposal breaks a hard rule now"
-	refusedPlanned   httpx.Refusal = "the Cycle already has a Plan"
-	refusedNoneLeft  httpx.Refusal = "no Slot of the Cycle is left to plan"
-	refusedClash     httpx.Refusal = "a Recipe Draft clashes with the Recipe Library"
-	refusedNoNote    httpx.Refusal = "asking for changes needs a Planning Note"
-	refusedNoPlan    httpx.Refusal = "the Cycle has no Plan"
-	refusedPending   httpx.Refusal = "a Plan Proposal of the Cycle is pending"
-	refusedGoing     httpx.Refusal = "a planning Run of the Cycle is going"
-	refusedOrdered   httpx.Refusal = "the Delivery is marked ordered"
-	refusedArrived   httpx.Refusal = "the Delivery has arrived"
-	refusedMealOut   httpx.Refusal = "Meal Out refused"
-	refusedTooOld    httpx.Refusal = "the Slot is too old"
-	refusedAhead     httpx.Refusal = "the Deviation was logged ahead, and its Slot has passed"
-	refusedChanged   httpx.Refusal = "the Deviation was changed or removed since"
-	refusedOutside   httpx.Refusal = "the Slot is in no open Cycle"
-	refusedSwap      httpx.Refusal = "swap refused"
-	refusedSwapAhead httpx.Refusal = "a swap is logged only once its Slot has passed"
+	refusedCycle   httpx.Refusal = "Cycle refused"
+	refusedBroken  httpx.Refusal = "the Plan Proposal breaks a hard rule now"
+	refusedClash   httpx.Refusal = "a Recipe Draft clashes with the Recipe Library"
+	refusedMealOut httpx.Refusal = "Meal Out refused"
+	refusedSwap    httpx.Refusal = "swap refused"
 )
 
 // cycleFields are the fields of opening a Cycle, in the form's order.
@@ -253,41 +238,29 @@ func (h Handlers) AskForChanges(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	runID, err := h.Service.AskForChanges(r.Context(), id, r.PostFormValue("note"), h.Clock.Now())
-	switch {
-	case errors.Is(err, ErrNoNote):
-		httpx.Refused(r, refusedNoNote, map[string]string{"note": web.T(r.Context(), msgNoNote)})
-		h.cycle(w, r, http.StatusUnprocessableEntity, id, err)
-	case err != nil:
+	if err != nil {
 		h.refused(w, r, id, "ask for changes to a Plan", err)
-	default:
-		web.Answer{RedirectTo: fmt.Sprintf("/runs/%d", runID)}.Write(w, r, h.Log)
+		return
 	}
+	web.Answer{RedirectTo: fmt.Sprintf("/runs/%d", runID)}.Write(w, r, h.Log)
 }
 
-// refused answers a decision or a replan of the Cycle `id` that failed with `err`, doing
-// `what`: unknown when there's nothing to decide or plan, the Cycle's page saying why
-// when a rule refused it.
+// refused answers a decision, a replan or a drop of the Cycle `id` that failed with
+// `err`, doing `what`: unknown when there's nothing to decide, plan or drop, the Cycle's
+// page saying why when a rule refused it.
 func (h Handlers) refused(w http.ResponseWriter, r *http.Request, id int64, what string, err error) {
-	var refusal httpx.Refusal
 	switch {
 	case errors.Is(err, ErrNoProposal), errors.Is(err, ErrNoCycle), errors.Is(err, ErrNotToPlanAgain), errors.Is(err, ErrNoPlan):
 		http.NotFound(w, r)
 		return
 	case brokeRules(err):
-		refusal = refusedBroken
-	case errors.Is(err, ErrBusy):
-		refusal = refusedBusy
-	case errors.Is(err, ErrPlanned):
-		refusal = refusedPlanned
-	case errors.Is(err, ErrNothingLeft):
-		refusal = refusedNoneLeft
+		httpx.Refused(r, refusedBroken, nil)
 	case clashed(err):
-		refusal = refusedClash
-	default:
+		httpx.Refused(r, refusedClash, nil)
+	case !refusing(r, cycleRefusals, err):
 		httpx.ServerError(w, r, h.Log, what, err)
 		return
 	}
-	httpx.Refused(r, refusal, nil)
 	h.cycle(w, r, http.StatusUnprocessableEntity, id, err)
 }
 
@@ -363,8 +336,7 @@ func (h Handlers) ConfirmKitchenCheck(w http.ResponseWriter, r *http.Request) {
 	}
 	runID, err := h.Service.StartPlanning(r.Context(), id, h.Clock.Now())
 	switch {
-	case errors.Is(err, ErrBusy):
-		httpx.Refused(r, refusedBusy, nil)
+	case errors.Is(err, ErrBusy) && refusing(r, cycleRefusals, err):
 		h.kitchenCheck(w, r, http.StatusUnprocessableEntity, err)
 	case err != nil:
 		h.refused(w, r, id, "start planning the Cycle", err)
@@ -378,7 +350,7 @@ func (h Handlers) ConfirmKitchenCheck(w http.ResponseWriter, r *http.Request) {
 func (h Handlers) ShowOpen(w http.ResponseWriter, r *http.Request) {
 	now := h.Clock.Now()
 	refusal := h.Service.RefusalToOpen(r.Context(), now)
-	if refusal != nil && !errors.Is(refusal, ErrUpcoming) && !errors.Is(refusal, ErrNoTargets) {
+	if _, ok := refusalIn(cycleRefusals, refusal); refusal != nil && !ok {
 		httpx.ServerError(w, r, h.Log, "check the User can open a Cycle", refusal)
 		return
 	}
@@ -409,10 +381,7 @@ func (h Handlers) Open(w http.ResponseWriter, r *http.Request) {
 	id, problems, err := h.Service.Open(ctx, web.LanguageOf(ctx), typed, now)
 	form := OpenForm{Values: typed, Errs: map[string]string{}, Refusal: err}
 	switch {
-	case errors.Is(err, ErrUpcoming):
-		httpx.Refused(r, refusedUpcoming, nil)
-	case errors.Is(err, ErrNoTargets):
-		httpx.Refused(r, refusedTargets, nil)
+	case refusing(r, cycleRefusals, err):
 	case err != nil:
 		httpx.ServerError(w, r, h.Log, "open a Cycle", err)
 		return
@@ -470,18 +439,8 @@ func (h Handlers) Drop(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	err := h.Service.Drop(r.Context(), id, h.Clock.Now())
-	if errors.Is(err, ErrNoCycle) {
-		http.NotFound(w, r)
-		return
-	}
-	if errors.Is(err, ErrOrdered) {
-		httpx.Refused(r, refusedOrdered, nil)
-		h.cycle(w, r, http.StatusUnprocessableEntity, id, err)
-		return
-	}
-	if err != nil {
-		httpx.ServerError(w, r, h.Log, "drop a Cycle", err)
+	if err := h.Service.Drop(r.Context(), id, h.Clock.Now()); err != nil {
+		h.refused(w, r, id, "drop a Cycle", err)
 		return
 	}
 	web.Answer{Notice: web.T(r.Context(), msgDropped), RedirectTo: "/plan"}.Write(w, r, h.Log)
@@ -545,26 +504,14 @@ func (h Handlers) ordering(w http.ResponseWriter, r *http.Request, do func(conte
 		return
 	}
 	err := do(r.Context(), id, h.Clock.Now())
-	var refusal httpx.Refusal
-	switch {
-	case errors.Is(err, ErrNoPlan):
-		refusal = refusedNoPlan
-	case errors.Is(err, ErrProposalPending):
-		refusal = refusedPending
-	case errors.Is(err, ErrBeingPlanned):
-		refusal = refusedGoing
-	case errors.Is(err, ErrArrived):
-		refusal = refusedArrived
-	}
 	switch {
 	case errors.Is(err, ErrNoCycle):
 		http.NotFound(w, r)
-	case refusal != "":
-		httpx.Refused(r, refusal, nil)
-		h.groceryList(w, r, http.StatusUnprocessableEntity, id, err)
-	case err != nil:
-		httpx.ServerError(w, r, h.Log, what, err)
-	default:
+	case err == nil:
 		web.Answer{Notice: web.T(r.Context(), done), RedirectTo: string(groceryURL(id))}.Write(w, r, h.Log)
+	case refusing(r, cycleRefusals, err):
+		h.groceryList(w, r, http.StatusUnprocessableEntity, id, err)
+	default:
+		httpx.ServerError(w, r, h.Log, what, err)
 	}
 }
