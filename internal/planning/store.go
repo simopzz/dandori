@@ -394,49 +394,34 @@ func loadPendingProposal(ctx context.Context, q db.Querier, cycleID int64, r res
 
 // loadApprovedProposals reads the signed-in User's approved Plan Proposals, of any Cycle,
 // that plan a Slot on or after the day `from`, filled or not, oldest first, their days in
-// `zone`, resolved by `r`.
-func loadApprovedProposals(ctx context.Context, q db.Querier, from time.Time, r resolver, zone *time.Location) ([]domain.PlanProposal, error) {
+// `zone`, resolved by `r`, and the id of the Cycle each plans, in the same order.
+func loadApprovedProposals(ctx context.Context, q db.Querier, from time.Time, r resolver, zone *time.Location) (approved []domain.PlanProposal, cycleIDs []int64, err error) {
 	rows, err := q.Query(ctx, `
-		SELECT pp.id FROM plan_proposal pp WHERE pp.status = $1 AND pp.last_on >= $2 ORDER BY pp.id`, domain.Approved, from.Format(time.DateOnly))
+		SELECT pp.id, cr.cycle_id FROM plan_proposal pp JOIN cycle_run cr ON cr.run_id = pp.run_id
+		WHERE pp.status = $1 AND pp.last_on >= $2 ORDER BY pp.id`, domain.Approved, from.Format(time.DateOnly))
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return loadProposals(ctx, q, rows, r, zone)
-}
-
-// loadApprovedProposalsOf reads the signed-in User's approved Plan Proposals of the Cycle
-// `cycleID`, oldest first, their days in `zone`, resolved by `r`: what they leave in
-// place is its Plan (domain.Cycle.Plan).
-func loadApprovedProposalsOf(ctx context.Context, q db.Querier, cycleID int64, r resolver, zone *time.Location) ([]domain.PlanProposal, error) {
-	rows, err := q.Query(ctx, `
-		SELECT pp.id FROM plan_proposal pp JOIN cycle_run cr ON cr.run_id = pp.run_id
-		WHERE cr.cycle_id = $1 AND pp.status = $2 ORDER BY pp.id`, cycleID, domain.Approved)
-	if err != nil {
-		return nil, err
+	var proposalID, cycleID int64
+	var ids []int64
+	if _, err := pgx.ForEachRow(rows, []any{&proposalID, &cycleID}, func() error {
+		ids, cycleIDs = append(ids, proposalID), append(cycleIDs, cycleID)
+		return nil
+	}); err != nil {
+		return nil, nil, err
 	}
-	return loadProposals(ctx, q, rows, r, zone)
-}
-
-// loadProposals reads the Plan Proposals whose ids `rows` are, in their order, their days
-// in `zone`, resolved by `r`: approved ones, whose Recipe Drafts are accepted.
-func loadProposals(ctx context.Context, q db.Querier, rows pgx.Rows, r resolver, zone *time.Location) ([]domain.PlanProposal, error) {
-	ids, err := pgx.CollectRows(rows, pgx.RowTo[int64])
-	if err != nil {
-		return nil, err
-	}
-	var approved []domain.PlanProposal
 	for _, proposalID := range ids {
 		p, err := scanProposal(q.QueryRow(ctx, `
 			SELECT `+proposalColumns+` FROM plan_proposal pp JOIN cycle_run cr ON cr.run_id = pp.run_id WHERE pp.id = $1`, proposalID), zone)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		if p.Plan, err = loadPlan(ctx, q, proposalID, r, zone); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		approved = append(approved, p)
 	}
-	return approved, nil
+	return approved, cycleIDs, nil
 }
 
 // loadPlan reads the Plan of the Plan Proposal `proposalID`, its Prep Sessions, the

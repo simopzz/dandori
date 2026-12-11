@@ -340,7 +340,7 @@ templ reminders(d DayView) {
 		if some {
 			@web.Rows() {
 				for _, r := range d.PlanningReminders {
-					@planningReminderRow(r, d.canPlan(r))
+					@planningReminderRow(r)
 				}
 				if d.CycleToOrderID != 0 {
 					@web.Row() {
@@ -361,10 +361,10 @@ templ reminders(d DayView) {
 
 // planningReminderRow says how planning `r`'s Cycle stands, linking to its Cycle page,
 // straight to the Plan Proposal when one is waiting. A failed one is urgent: the seal,
-// not the Plan page's icon, and a Void Stamp. With `canPlan`, its button plans the Cycle
+// not the Plan page's icon, and a Void Stamp. With r.CanPlan, its button plans the Cycle
 // again, or around its reported changes, at once, with no Planning Note: one is written
 // on the Cycle page.
-templ planningReminderRow(r PlanningReminder, canPlan bool) {
+templ planningReminderRow(r planning.Reminder) {
 	{{ says, failed := planningStatusMessages[r.PlanningStatus], r.PlanningStatus == planning.PlanningFailed }}
 	@web.Row() {
 		if failed {
@@ -373,7 +373,7 @@ templ planningReminderRow(r PlanningReminder, canPlan bool) {
 			@web.Icon("calendar")
 		}
 		<a class="row-title" href={ planningReminderURL(r) }>
-			if r.PlanningStatus == planning.ChangesAwaiting {
+			if r.AwaitingChanges > 0 {
 				{ changesAwait(ctx, r) }
 			} else if r.Upcoming {
 				{ web.T(ctx, says.upcoming) }
@@ -386,13 +386,13 @@ templ planningReminderRow(r PlanningReminder, canPlan bool) {
 				{ web.T(ctx, msgFailed) }
 			}
 		}
-		if canPlan && r.PlanningStatus == planning.ChangesAwaiting {
+		if r.CanPlan && r.AwaitingChanges > 0 {
 			<form novalidate id={ fmt.Sprintf("plan-around-it-%d", r.CycleID) } class="row-action" method="post" action={ planning.ChangesURL(r.CycleID) }>
 				@web.TextButton(templ.Attributes{"type": "submit"}) {
 					{ planning.PlanAroundItText(ctx) }
 				}
 			</form>
-		} else if canPlan {
+		} else if r.CanPlan {
 			<form novalidate id={ fmt.Sprintf("plan-again-%d", r.CycleID) } class="row-action" method="post" action={ templ.SafeURL(fmt.Sprintf("/plan/cycles/%d/again", r.CycleID)) }>
 				@web.TextButton(templ.Attributes{"type": "submit"}) {
 					{ web.T(ctx, msgPlanAgain) }
@@ -404,7 +404,7 @@ templ planningReminderRow(r PlanningReminder, canPlan bool) {
 
 // changesAwait says how many reported changes await a Plan Proposal of `r`'s Cycle,
 // naming the next one.
-func changesAwait(ctx context.Context, r PlanningReminder) string {
+func changesAwait(ctx context.Context, r planning.Reminder) string {
 	text := planning.ChangesAwaitText(ctx, r.AwaitingChanges)
 	if r.Upcoming {
 		return web.Tf(ctx, msgForTheNextCycle, text)
@@ -414,7 +414,7 @@ func changesAwait(ctx context.Context, r PlanningReminder) string {
 
 // planningReminderURL is the Cycle page of `r`'s Cycle, at its Plan Proposal when one
 // is waiting.
-func planningReminderURL(r PlanningReminder) templ.SafeURL {
+func planningReminderURL(r planning.Reminder) templ.SafeURL {
 	url := fmt.Sprintf("/plan/cycles/%d", r.CycleID)
 	if r.PlanningStatus == planning.ProposalWaiting {
 		url += "#" + planning.ProposalSectionID

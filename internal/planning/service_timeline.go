@@ -2,6 +2,7 @@ package planning
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -21,10 +22,38 @@ import (
 // the Portions, the Slot times and the Deviations standing) and the resolver of its
 // Plans. Its readers keep what falls in the time they look at. A User without a Cycle has
 // no more than that: they may have no Profile.
+//
+// It is the one snapshot of their planning at `now` every page reads: their `current` and
+// `upcoming` Cycles, nil when they have none, how planning each stands, by id, and the
+// approved Plan Proposals of any Cycle planning to seven days before the earliest
+// Delivery of those Cycles or later, oldest first, with the id of the Cycle each plans:
+// those days are the trailing days of a Plan Verdict.
 type timeline struct {
-	cycles  []domain.Cycle
-	kitchen domain.KitchenNow
+	cycles            []domain.Cycle
+	current, upcoming *domain.Cycle
+	status            map[int64]PlanningStatus
+	approved          []domain.PlanProposal
+	approvedCycleIDs  []int64
+	kitchen           domain.KitchenNow
 	resolver
+}
+
+// own are the approved Plan Proposals of `t`'s Cycle `cycleID`, oldest first.
+func (t timeline) own(cycleID int64) []domain.PlanProposal {
+	var own []domain.PlanProposal
+	for i, p := range t.approved {
+		if t.approvedCycleIDs[i] == cycleID {
+			own = append(own, p)
+		}
+	}
+	return own
+}
+
+// approvedFrom is what `t`'s approved Plan Proposals planning to the day `from` or later
+// plan together (domain.ApprovedPlan): `from` is no earlier than seven days before a
+// Delivery of `t`'s.
+func (t timeline) approvedFrom(from time.Time) domain.Plan {
+	return domain.ApprovedPlan(slices.DeleteFunc(slices.Clone(t.approved), func(p domain.PlanProposal) bool { return p.LastSlot.On.Before(from) }))
 }
 
 // forecast is the Kitchen Forecast of `t`'s Kitchen.
@@ -57,14 +86,18 @@ func loadTimeline(ctx context.Context, q db.Querier, now time.Time) (t timeline,
 	if dayBefore := now.AddDate(0, 0, -1); dayBefore.Before(since) {
 		since = dayBefore
 	}
-	for _, c := range t.cycles {
-		if !c.Until.IsZero() && !c.Until.After(since) && c.Delivery.State == domain.Arrived {
-			continue
-		}
-		own, err := loadApprovedProposalsOf(ctx, q, c.ID, t.resolver, now.Location())
-		if err != nil {
+	kept := slices.DeleteFunc(slices.Clone(t.cycles), func(c domain.Cycle) bool {
+		return !c.Until.IsZero() && !c.Until.After(since) && c.Delivery.State == domain.Arrived
+	})
+	if len(kept) > 0 {
+		// Every Plan Proposal of a Cycle plans to its Delivery's day or later.
+		from := kept[0].Delivery.On.AddDate(0, 0, -7)
+		if t.approved, t.approvedCycleIDs, err = loadApprovedProposals(ctx, q, from, t.resolver, now.Location()); err != nil {
 			return t, err
 		}
+	}
+	for _, c := range kept {
+		own := t.own(c.ID)
 		pc := domain.PlannedCycle{Cycle: c, Plan: c.Plan(own, t.kitchen.Times), HasPlan: len(own) > 0}
 		if c.Delivery.State != domain.Tentative {
 			fixed, err := loadGroceryLines(ctx, q, c.ID)
@@ -86,6 +119,27 @@ func loadTimeline(ctx context.Context, q db.Querier, now time.Time) (t timeline,
 	if t.kitchen.PortionIDByPlannedID, err = ledger.LoadPortionIDByPlannedID(ctx, q); err != nil {
 		return t, err
 	}
-	t.kitchen.Portions, err = ledger.LoadPortions(ctx, q)
-	return t, err
+	if t.kitchen.Portions, err = ledger.LoadPortions(ctx, q); err != nil {
+		return t, err
+	}
+	for i, status := range domain.CycleStatuses(t.cycles, now) {
+		switch status {
+		case domain.Current:
+			t.current = &t.cycles[i]
+		case domain.Upcoming:
+			t.upcoming = &t.cycles[i]
+		}
+	}
+	t.status = map[int64]PlanningStatus{}
+	for _, c := range []*domain.Cycle{t.current, t.upcoming} {
+		if c == nil {
+			continue
+		}
+		pending, going, planned, failed, err := loadPlanningStatus(ctx, q, c.ID)
+		if err != nil {
+			return t, err
+		}
+		t.status[c.ID] = planningStatus(pending, going, planned, failed, c.NeedsProposalAt(now, t.kitchen.Times), c.AwaitingChangesAt(now, t.kitchen.Times) > 0)
+	}
+	return t, nil
 }
