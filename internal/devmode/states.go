@@ -38,7 +38,7 @@ func twinStates(m CastMember, ids twinIDs) []State {
 	in := func(w words) string { return w.in(m.Language) }
 	return []State{
 		{m, "/", "Today at lunch, which is now; dinner later. Tuesday's breakfast logged not prepared; reported changes await a Plan Proposal; the next Cycle's Plan Proposal waits.", "", nil},
-		{m, "/plan", "The current Cycle half-way: delivered on Sunday, a Meal Out on Monday's dinner, Tuesday's breakfast not prepared, Misses in the grid, Portion Lots left unused.", in(seenMealOut), nil},
+		{m, "/plan", "The current Cycle half-way: delivered on Sunday and planned from its lunch, so Sunday's figures are soft and not judged; a Meal Out on Monday's dinner, Tuesday's breakfast skipped and not prepared, Thursday's lunch a dash with nothing planned; a flame on each Slot that cooks; the chicken with rice of Sunday's lunch, Sunday's dinner and Monday's lunch eaten back to back, a strip at each cell's foot; Misses in the grid, Portion Lots left unused.", in(seenMealOut), nil},
 		{m, "/plan/cycles/" + ids.currentCycleID + "?day=2026-11-23", "Monday open in the day panel: its dinner a Meal Out.", in(seenMealOut), nil},
 		{m, "/plan/cycles/" + ids.currentCycleID + "?day=2026-11-24", "Tuesday open in the day panel: its breakfast's Prep Session not prepared.", in(seenNotPrepared), nil},
 		{m, "/plan/cycles/" + ids.currentCycleID + "/grocery-list", "The current Cycle's Grocery List, ordered and delivered.", "", nil},
@@ -83,7 +83,7 @@ var States = concat(
 	[]State{
 		{JustDelivered, "/", "Put the Delivery away, with its lines; lunch being prepared now.", "Put the Delivery away", nil},
 		{JustDelivered, "/today/put-away", "The Delivery's lines, to put away.", "", nil},
-		{JustDelivered, "/plan", "The current Cycle, delivered yesterday, its Plan approved.", "", nil},
+		{JustDelivered, "/plan", "The current Cycle, delivered yesterday, its Plan approved: a flame on each Slot that cooks, a lunch eaten back to back with the next day's.", "", nil},
 		{JustDelivered, "/kitchen", "The kitchen with the Delivery in it.", "", nil},
 
 		{ReadyToPlan, "/", "Today with no Cycle.", "", nil},
@@ -103,7 +103,7 @@ var States = concat(
 		{NeverSignedIn, "/language", "The Language choice their first sign-in lands on.", "", nil},
 
 		{Stress, "/", "Today, nothing planned for it.", "", nil},
-		{Stress, "/plan/cycles/12", "A pending Plan Proposal of small Portions, missing the Targets every day; 8 earlier Planning Notes, one a single unbroken 300-character line.", stressNotes[3], nil},
+		{Stress, "/plan/cycles/12", "A pending Plan Proposal of small Portions, missing the Targets every day, planned from the Delivery's lunch, so its first day isn't judged; Tuesday's Slots each a Deviation's icon and name; 8 earlier Planning Notes, one a single unbroken 300-character line.", stressNotes[3], nil},
 		{Stress, "/plan/cycles/12?day=2026-12-01", "Tuesday open: a Deviation in every Slot.", "Skipped", nil},
 		{Stress, "/plan/cycles/12/grocery-list", "A long Grocery List.", "", nil},
 		{Stress, "/runs", "15 Runs: succeeded, failed, cancelled and one still going.", "", nil},
