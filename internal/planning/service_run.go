@@ -86,8 +86,7 @@ func checkTurn(ctx context.Context, tx pgx.Tx, cycleID, runID int64, wants planA
 type endCause struct {
 	ClosedBy *domain.Delivery `json:"closed_by,omitempty"`
 	Dropped  bool             `json:"dropped,omitempty"`
-	// Reported is stored as "deviation": it was only Deviations before Counts and moves.
-	Reported *reportedChange `json:"deviation,omitempty"`
+	Reported *reportedChange  `json:"reported,omitempty"`
 }
 
 // reportedChange is a change to what Dandori takes to happen that the User reported,
