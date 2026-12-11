@@ -52,6 +52,7 @@ func twinStates(m CastMember, ids twinIDs) []State {
 		{m, "/kitchen/movements?ingredient=" + ids.chickenID + "&location=freezer", "Chicken in the freezer: moved in, thawed out.", "", nil},
 		{m, "/kitchen/count?ingredient=" + ids.riceID + "&location=pantry", "The Count of the rice in the pantry.", "", nil},
 		{m, "/kitchen/move/sheet?ingredient=" + ids.chickenID + "&location=freezer", "The sheet moving chicken out of the freezer.", "", []string{"/kitchen", "/kitchen/movements/sheet?ingredient=" + ids.chickenID + "&location=freezer"}},
+		{m, "/kitchen/move/sheet?ingredient=" + ids.chickenID + "&location=freezer", "The sheet moving chicken out of the freezer, opened over its Movements as a page of their own.", "", []string{"/kitchen/movements?ingredient=" + ids.chickenID + "&location=freezer"}},
 		{m, "/kitchen/portions", "Add Portions.", "", nil},
 		{m, "/kitchen/discards/" + ids.discardID, "The Portion of lasagne discarded this morning.", in(regularLasagne), nil},
 		{m, "/ingredients", "25 Ingredients: three Staples, frozen peas used from frozen.", "", nil},
