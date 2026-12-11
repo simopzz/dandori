@@ -425,7 +425,7 @@ templ planGrid(c domain.Cycle, g cycleGrid) {
 					<td class="grid-corner"></td>
 					for _, d := range g.days {
 						<th scope="col" class={ dayClasses(d, g.chosen, "grid-day") }>
-							@dayLink(c.ID, d.On, false) {
+							@dayLink(c.ID, d.On, false, d.On.Equal(g.chosen)) {
 								<span class="grid-weekday">{ web.ShortWeekday(ctx, d.On) }</span>
 								<span class="grid-date">{ fmt.Sprint(d.On.Day()) }</span>
 								if d.today {
@@ -631,7 +631,7 @@ templ gridCellOf(cycleID int64, d gridDay, cell gridCell, chosen time.Time, kind
 	{{ notPrepared := slices.ContainsFunc(d.notPrepared, func(ps domain.PrepSession) bool { return ps.Slot.Kind == kind }) }}
 	<td class={ cls }>
 		if cell.filled || cell.prep || cell.deviation != nil || cell.empty || notPrepared {
-			@dayLink(cycleID, d.On, true) {
+			@dayLink(cycleID, d.On, true, false) {
 				if cell.filled {
 					<span class="grid-name">{ cell.fill.portionName }</span>
 				} else if cell.deviation != nil {
@@ -748,8 +748,9 @@ templ missMark(under bool) {
 // dayLink opens the day `on` of the Cycle `cycleID` in the day panel: without htmx, the
 // Cycle page with it open. It swaps the panel's body for the day's and morphs the grid,
 // which marks the day chosen, keeping the grid's scroll and the focus. A cell's link,
-// `quiet`, is left out of the tab order: its day's head is the same link.
-templ dayLink(cycleID int64, on time.Time, quiet bool) {
+// `quiet`, is left out of the tab order: its day's head is the same link, `current` when
+// it is the day the page shows.
+templ dayLink(cycleID int64, on time.Time, quiet, current bool) {
 	<a
 		class="grid-link"
 		href={ templ.SafeURL(dayURL(cycleID, on)) }
@@ -762,6 +763,9 @@ templ dayLink(cycleID int64, on time.Time, quiet bool) {
 		{ web.PanelSheetOpens(daySheetID)... }
 		if quiet {
 			tabindex="-1"
+		}
+		if current {
+			aria-current="page"
 		}
 	>
 		{ children... }

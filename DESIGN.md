@@ -286,7 +286,7 @@ Breakfast Yellow, Lunch Green, Snack Pink, Dinner Blue, Thaw Ice (a thaw and the
 
 **The Slot Ownership Rule.** The Slot colours belong to the Slots, and a Slot's name always goes with its colour, shown or `sr-only`.
 
-**The Hatched Miss Rule.** A soft miss on a Target is a hatched cell (1px grey lines at 135°, 6px apart), never red: on the Plan, a day's value more than 25% off, or the average off at all, with a 0.75rem up or down arrow icon after the figure. A Portion eaten back to back is a 0.5rem strip hatched at 45°, 4px apart, along its cell's foot, which the legend's checkbox hides, remembered by the browser. Words over the miss hatch keep a white ground of their own, and a legend under the grid shows each hatch as a swatch beside what it means. In forced colours, which drop the hatches, a miss is outlined in dots and back to back is a dotted rule along the foot.
+**The Hatched Miss Rule.** A soft miss on a Target is a hatched cell (1px grey lines at 135°, 6px apart), never red: on the Plan, a day's value more than 25% off, or the average off at all, with a 0.75rem up or down arrow icon after the figure. A Portion eaten back to back is a 0.5rem strip hatched at 45°, 4px apart, along its cell's foot, which the legend's checkbox hides, remembered by the browser. Words over the miss hatch keep a white ground of their own, and a legend under the grid shows each hatch as a swatch beside what it means. In forced colours, which drop the hatches, a miss is a dotted box inside its cell, apart from the chosen day's outline, back to back is a dotted rule along the foot, and today's head stays reversed in system colours.
 
 ## Typography
 

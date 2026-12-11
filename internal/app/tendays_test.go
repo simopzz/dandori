@@ -256,6 +256,10 @@ func TestBrowserOpensADayOfATenDayPlanProposal(t *testing.T) {
 	if err != nil || chosen != "Fri 6 Friday, November 6" {
 		t.Errorf("the column chosen is %v, want Friday's (%v)", chosen, err)
 	}
+	current, err := b.Evaluate(`() => [...document.querySelectorAll("#plan-grid [aria-current]")].map(a => a.innerText.replace(/\s+/g, " ").trim() + " " + a.getAttribute("aria-current"))`)
+	if err != nil || fmt.Sprint(current) != "[Fri 6 Friday, November 6 page]" {
+		t.Errorf("the grid's current links are %v, want Friday's head alone (%v)", current, err)
+	}
 	b.Opens(t, "Porridge")
 	b.Opens(t, "Lentil soup")
 	b.SeesInTurn(t, "Friday, November 6", "Slots",

@@ -1755,10 +1755,15 @@ html:has(dialog:modal) { overflow: hidden; }
 
 .grid-cell.hatch-repeat { padding-bottom: calc(2 * var(--space-2)); }
 
-/* Forced colours drop the hatches with every background image: a miss is outlined in
-   dots instead, and back to back is a dotted rule along the foot. */
+/* Forced colours drop the hatches with every background image: a miss is boxed in dots
+   instead, drawn apart from the chosen day's outline so a cell keeps both, and back to
+   back is a dotted rule along the foot. Today's head stays reversed, in system colours. */
 @media (forced-colors: active) {
-  .hatch-miss { outline: 2px dotted CanvasText; outline-offset: calc(-1 * var(--space-1)); }
+  .hatch-miss { position: relative; }
+
+  .hatch-miss::before { content: ""; position: absolute; inset: var(--space-1); border: 2px dotted CanvasText; pointer-events: none; }
+
+  .grid-today.grid-day { forced-color-adjust: none; background: CanvasText; color: Canvas; }
 
   .hatch-repeat { position: relative; }
 
