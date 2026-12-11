@@ -16,7 +16,7 @@ import (
 // Proposal waiting or way to plan again, only to ask for changes.
 func TestApprovingAPlanProposalShowsThePlanByDay(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
-	plansFriday(t, s, "Rice bowls for Friday.")
+	plansFriday(s, "Rice bowls for Friday.")
 
 	s.Open("/plan")
 	s.Submits("approve")
@@ -69,7 +69,7 @@ func lastPromptHolds(t *testing.T, s *apptest.Scenario, want []string, absent ..
 // reject it with a Planning Note or plan again, with Reject open; it stays pending.
 func TestApprovalIsRefusedOnceTheFirstSlotHasPassed(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
-	plansFriday(t, s, "Rice bowls for Friday.")
+	plansFriday(s, "Rice bowls for Friday.")
 
 	s.At("Fri 08:00")
 	s.Open("/plan")
@@ -93,7 +93,7 @@ func TestApprovalIsRefusedOnceTheFirstSlotHasPassed(t *testing.T) {
 // kitchen holds, saying so; it stays pending.
 func TestApprovalIsRefusedOnceTheDeliveryHasArrivedWithoutAPlan(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
-	plansFriday(t, s, "Rice bowls for Friday.")
+	plansFriday(s, "Rice bowls for Friday.")
 
 	s.At("Thu 21:00")
 	s.Open("/plan")
@@ -114,7 +114,7 @@ func TestApprovalIsRefusedOnceTheDeliveryHasArrivedWithoutAPlan(t *testing.T) {
 // putting it there is refused, saying no evening is left to thaw it; it stays pending.
 func TestApprovalIsRefusedOnceTheEveningToThawHasPassed(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
-	scriptsPlanProposal(t, s, fridayFromTheFreezer, "Lasagne for Friday.")
+	s.DraftsPlan(fridayFromTheFreezer, "Lasagne for Friday.")
 	s.OpensCycle(friday)
 	s.PlansCycle()
 	s.Sees("Status Succeeded")
@@ -137,7 +137,7 @@ func TestApprovalIsRefusedOnceTheEveningToThawHasPassed(t *testing.T) {
 func TestASlotMovedLaterLetsItsPlanProposalBeApproved(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	s.Counts("yogurt", "", "300", "")
-	scriptsPlanProposal(t, s, fridayFromTheFridge, "Yogurt and rice bowls for Friday.")
+	s.DraftsPlan(fridayFromTheFridge, "Yogurt and rice bowls for Friday.")
 	s.OpensCycle(friday)
 	s.PlansCycle()
 	s.Sees("Status Succeeded")
@@ -156,7 +156,7 @@ func TestASlotMovedLaterLetsItsPlanProposalBeApproved(t *testing.T) {
 // through the Kitchen Check.
 func TestRejectingWithoutANoteStartsNothing(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
-	plansFriday(t, s, "Rice bowls for Friday.")
+	plansFriday(s, "Rice bowls for Friday.")
 
 	s.Open("/plan")
 	s.RejectsPlanProposal("  ")
@@ -176,9 +176,9 @@ func TestRejectingWithoutANoteStartsNothing(t *testing.T) {
 // told them too.
 func TestRejectingWithANotePlansAgainToldEveryNoteNewestFirst(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
-	plansFriday(t, s, "Rice bowls for Friday.")
+	plansFriday(s, "Rice bowls for Friday.")
 
-	scriptsPlanProposal(t, s, fridayDraftPlan, "Less rice on Friday.")
+	s.DraftsPlan(fridayPlan, "Less rice on Friday.")
 	s.Open("/plan")
 	s.RejectsPlanProposal("Less rice, please.")
 	s.IsAt("/runs/2")
@@ -215,15 +215,15 @@ func TestRejectingWithANotePlansAgainToldEveryNoteNewestFirst(t *testing.T) {
 // what a note does, then the note: none are listed before the first.
 func TestRejectShowsTheEarlierPlanningNotesNewestFirst(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
-	plansFriday(t, s, "Rice bowls for Friday.")
+	plansFriday(s, "Rice bowls for Friday.")
 	s.Open("/plan")
 	s.Sees("Reject with a note With a note, Dandori plans again. Without one, it only rejects. Planning Note (optional)")
 	s.DoesNotSee("Earlier Planning Notes")
 
-	scriptsPlanProposal(t, s, fridayDraftPlan, "Less rice on Friday.")
+	s.DraftsPlan(fridayPlan, "Less rice on Friday.")
 	s.RejectsPlanProposal("Less rice, please.")
 	s.Settle()
-	scriptsPlanProposal(t, s, fridayDraftPlan, "No lasagne on Friday.")
+	s.DraftsPlan(fridayPlan, "No lasagne on Friday.")
 	s.Open("/plan")
 	s.RejectsPlanProposal("No lasagne.")
 	s.Settle()
@@ -249,7 +249,7 @@ func TestAFailedPlanningRunOffersToPlanAgain(t *testing.T) {
 	}
 	s.DoesNotSee("Plan the Cycle")
 
-	scriptsPlanProposal(t, s, fridayDraftPlan, "Friday after all.")
+	s.DraftsPlan(fridayPlan, "Friday after all.")
 	s.Submits("plan-again")
 	s.IsAt("/runs/2")
 	s.Settle()
@@ -265,10 +265,10 @@ func TestAFailedPlanningRunOffersToPlanAgain(t *testing.T) {
 // is the Cycle page with 422.
 func TestDecisionsPostedAsHTMX(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
-	plansFriday(t, s, "Rice bowls for Friday.")
+	plansFriday(s, "Rice bowls for Friday.")
 	page := s.Get(t, "/plan").Body
 
-	scriptsPlanProposal(t, s, fridayDraftPlan, "Friday again.")
+	s.DraftsPlan(fridayPlan, "Friday again.")
 	reject := apptest.Form(t, page, "reject")
 	reject.Values.Set("note", "Less rice.")
 	if got := s.HTMXPostForm(t, reject.Action, reject.Values); got.Path != "/runs/2" {
@@ -294,7 +294,7 @@ func TestDecisionsPostedAsHTMX(t *testing.T) {
 // note still typed, and the Plan Proposal stays pending.
 func TestARefusedRejectionKeepsItsPlanningNote(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
-	plansFriday(t, s, "Rice bowls for Friday.")
+	plansFriday(s, "Rice bowls for Friday.")
 
 	s.At("Fri 23:00")
 	s.Open("/plan")
@@ -317,7 +317,7 @@ func TestPlanningAgainAndApprovingPostedAsHTMX(t *testing.T) {
 	s.OpensCycle(friday)
 	s.PlansCycle()
 
-	scriptsPlanProposal(t, s, fridayDraftPlan, "Friday after all.")
+	s.DraftsPlan(fridayPlan, "Friday after all.")
 	again := apptest.Form(t, s.Get(t, "/plan").Body, "plan-again")
 	if got := s.HTMXPostForm(t, again.Action, again.Values); got.Path != "/runs/2" {
 		t.Errorf("planning again as htmx lands on %s, want /runs/2", got.Path)
@@ -340,7 +340,7 @@ func TestPlanAgainWithAPlanningNoteSendsItToThePlanner(t *testing.T) {
 	s.Open("/plan")
 	s.Sees("Plan again Check the kitchen first")
 
-	scriptsPlanProposal(t, s, fridayDraftPlan, "Friday, no lasagne.")
+	s.DraftsPlan(fridayPlan, "Friday, no lasagne.")
 	form := apptest.Form(t, s.Page().Body, "plan-again")
 	form.Values.Set("note", "No lasagne.")
 	s.PostForm(t, form.Action, form.Values)
@@ -437,7 +437,7 @@ func TestBrowserPlanAgainIsAFilledButton(t *testing.T) {
 	if err := b.GetByLabel("Planning Note").Fill("No lasagne."); err != nil {
 		t.Fatalf("type the Planning Note: %v", err)
 	}
-	scriptsPlanProposal(t, s, fridayDraftPlan, "Friday, no lasagne.")
+	s.DraftsPlan(fridayPlan, "Friday, no lasagne.")
 	if err := b.Locator("#plan-again").GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Plan again"}).Click(); err != nil {
 		t.Fatalf("plan again: %v", err)
 	}

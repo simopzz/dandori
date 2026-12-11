@@ -4,11 +4,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/simopzz/dandori/internal/agent"
 	"github.com/simopzz/dandori/internal/apptest"
 )
 
-// Friday under fridayDraftPlan eats yogurt (90 kcal, 15 g protein, its fibre and sugar
+// Friday under fridayPlan eats yogurt (90 kcal, 15 g protein, its fibre and sugar
 // unknown), two Rice bowls at 1.25× (438 kcal, 9 g protein, nothing known of their fibre
 // or sugar) and lasagne (620 kcal, 32 g protein, 4 g fibre, 8 g sugar): 1586 kcal, 65 g
 // protein, at least 4 g fibre and at least 8 g sugar, against 2024–2376 kcal, at least
@@ -23,7 +22,7 @@ import (
 // against the Targets.
 func TestAPlanProposalShowsItsSoftMissesAndItsDays(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
-	plansFriday(t, s, "Friday.")
+	plansFriday(s, "Friday.")
 
 	s.Open("/plan")
 	s.Sees("Plan Proposal Waiting for you Read the planner's note Friday.")
@@ -40,9 +39,9 @@ func TestAPlanProposalShowsItsSoftMissesAndItsDays(t *testing.T) {
 	s.Sees("Search your kitchen Freezer lasagne × 3 Count")
 }
 
-// fridayFit are the rows of fridayDraftPlan's Targets in its grid, under targets: each
-// names its Target's unit, bounds and average, then gives Friday's value, each more than
-// 25% off marked.
+// fridayFit are the rows of fridayPlan's Targets in its grid, under targets: each names
+// its Target's unit, bounds and average, then gives Friday's value, each more than 25%
+// off marked.
 const fridayFit = "Calories, kcal 2024–2376 Average 1586 under calories 1586 under " +
 	"Protein, g ≥ at least 130 Average 65 under protein 65 under " +
 	"Fibre, g ≥ at least 30 Average at least 4 + fibre at least 4 + " +
@@ -52,7 +51,7 @@ const fridayFit = "Calories, kcal 2024–2376 Average 1586 under calories 1586 u
 // keeps the Targets it aimed at.
 func TestChangingTheTargetsLeavesAPlanProposalUnchanged(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
-	plansFriday(t, s, "Friday.")
+	plansFriday(s, "Friday.")
 	s.Open("/profile")
 	s.SavesTargets(apptest.TargetsFormValues{Kcal: "1500", Protein: "60", Fibre: "3", Sugar: "100", Tolerance: "10"})
 
@@ -64,20 +63,18 @@ func TestChangingTheTargetsLeavesAPlanProposalUnchanged(t *testing.T) {
 // put in them.
 func TestTheSevenDaysBeforeAPlanProposalShowTheApprovedPlan(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
-	plansFriday(t, s, "Friday.")
+	plansFriday(s, "Friday.")
 	s.Open("/plan")
 	s.Submits("approve")
 	s.At("Thu 21:00")
 
-	scriptsPlanProposal(t, s, func(t *testing.T, req agent.Request) map[string]any {
-		eaten := func(kind string) map[string]any {
-			return map[string]any{"location": "fridge", "eat_on": "2026-11-07", "eat_kind": kind}
-		}
-		return map[string]any{"prep_sessions": []map[string]any{{
-			"on": "2026-11-07", "kind": "breakfast", "ingredient_id": idIn(t, req, `Ingredient (\d+): yogurt`), "quantity": 150,
-			"portions": []map[string]any{eaten("breakfast"), eaten("lunch"), eaten("snack"), eaten("dinner")},
-		}}}
-	}, "Saturday.")
+	var portions []apptest.PlannedPortion
+	for _, kind := range []string{"breakfast", "lunch", "snack", "dinner"} {
+		portions = append(portions, portion("fridge", "2026-11-07 "+kind))
+	}
+	s.DraftsPlan(apptest.Plan{PrepSessions: []apptest.PrepSession{
+		{At: "2026-11-07 breakfast", Ingredient: "yogurt", Quantity: 150, Portions: portions},
+	}}, "Saturday.")
 	s.OpensCycle(apptest.CycleFormValues{DeliveryOn: "11/06/2026", DeliveryFrom: "6pm", DeliveryTo: "8pm", Ends: "11/07/2026"})
 	s.PlansCycle()
 	s.Sees("Status Succeeded")
@@ -97,7 +94,7 @@ func TestADayALittleUnderATargetIsUnmarked(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	s.Open("/profile")
 	s.SavesTargets(apptest.TargetsFormValues{Kcal: "1600", Protein: "70", Fibre: "30", Sugar: "50", Tolerance: "5"})
-	plansFriday(t, s, "Friday.")
+	plansFriday(s, "Friday.")
 
 	s.Open("/plan")
 	s.Sees("Calories, kcal 1520–1680 Average 1586 calories 1586 Protein, g ≥ at least 70 Average 65 under protein 65 Fibre")
@@ -120,7 +117,7 @@ func halvesTheRiceBowl(s *apptest.Scenario) {
 // it prepares is edited: they are what the User weighs approving it.
 func TestAPendingPlanProposalKeepsItsVerdictWhenARecipeIsEdited(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
-	plansFriday(t, s, "Friday.")
+	plansFriday(s, "Friday.")
 	halvesTheRiceBowl(s)
 
 	s.Open("/plan")
@@ -132,7 +129,7 @@ func TestAPendingPlanProposalKeepsItsVerdictWhenARecipeIsEdited(t *testing.T) {
 // Recipe changes only what is yet to be recorded.
 func TestAnApprovedPlansDaysFollowAnEditedRecipe(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
-	plansFriday(t, s, "Friday.")
+	plansFriday(s, "Friday.")
 	s.Open("/plan")
 	s.Submits("approve")
 	halvesTheRiceBowl(s)
@@ -146,22 +143,19 @@ func TestAnApprovedPlansDaysFollowAnEditedRecipe(t *testing.T) {
 // Friday Plan's yogurt and three Portions of yogurt, 360 kcal.
 func TestAPartlyPlannedFirstDayReadsTheSamePendingAndApproved(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
-	plansFriday(t, s, "Friday.")
+	plansFriday(s, "Friday.")
 	s.Open("/plan")
 	s.Submits("approve")
 	s.At("Thu 21:00")
 
-	scriptsPlanProposal(t, s, func(t *testing.T, req agent.Request) map[string]any {
-		var portions []map[string]any
-		for _, slot := range [][2]string{{"2026-11-06", "lunch"}, {"2026-11-06", "snack"}, {"2026-11-06", "dinner"},
-			{"2026-11-07", "breakfast"}, {"2026-11-07", "lunch"}, {"2026-11-07", "snack"}, {"2026-11-07", "dinner"}} {
-			portions = append(portions, map[string]any{"location": "fridge", "eat_on": slot[0], "eat_kind": slot[1]})
-		}
-		return map[string]any{"prep_sessions": []map[string]any{{
-			"on": "2026-11-06", "kind": "lunch", "ingredient_id": idIn(t, req, `Ingredient (\d+): yogurt`), "quantity": 150,
-			"portions": portions,
-		}}}
-	}, "Yogurt.")
+	var portions []apptest.PlannedPortion
+	for _, at := range []string{"2026-11-06 lunch", "2026-11-06 snack", "2026-11-06 dinner",
+		"2026-11-07 breakfast", "2026-11-07 lunch", "2026-11-07 snack", "2026-11-07 dinner"} {
+		portions = append(portions, portion("fridge", at))
+	}
+	s.DraftsPlan(apptest.Plan{PrepSessions: []apptest.PrepSession{
+		{At: "2026-11-06 lunch", Ingredient: "yogurt", Quantity: 150, Portions: portions},
+	}}, "Yogurt.")
 	s.OpensCycle(apptest.CycleFormValues{DeliveryOn: "11/06/2026", DeliveryFrom: "10am", DeliveryTo: "12pm", Ends: "11/07/2026"})
 	s.PlansCycle()
 	s.Sees("Status Succeeded")

@@ -1,9 +1,9 @@
 package app_test
 
 import (
+	"slices"
 	"testing"
 
-	"github.com/simopzz/dandori/internal/agent"
 	"github.com/simopzz/dandori/internal/apptest"
 )
 
@@ -59,6 +59,13 @@ func TestTodayListsTonightsThaws(t *testing.T) {
 	s.DoesNotSee("Out of the freezer tonight")
 }
 
+// saturdaysLasagne is a Plan of afterFriday: the first lasagne at Saturday's lunch, and
+// yogurt at every other Slot.
+var saturdaysLasagne = apptest.Plan{
+	PrepSessions: yogurtSetOut([]string{"2026-11-07", "2026-11-08"}, "2026-11-07 lunch"),
+	Portions:     []apptest.PortionInSlot{{Portion: "lasagne", At: "2026-11-07 lunch"}},
+}
+
 // On the current Cycle's last evening the thaw is from the upcoming Cycle's Plan, before
 // its Delivery arrives: friday ends on Friday, and afterFriday's Plan keeps a lasagne for
 // Saturday's lunch, which Friday evening thaws and Today lists that day.
@@ -66,12 +73,7 @@ func TestTheLastEveningThawsForTheUpcomingCycle(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesFriday(t, s)
 	s.At("Thu 20:00")
-	approvesPlanProposal(t, s, func(t *testing.T, req agent.Request) map[string]any {
-		return map[string]any{
-			"prep_sessions":      yogurtSetOut(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-07", "2026-11-08"}, "2026-11-07 lunch"),
-			"unslotted_portions": []map[string]any{{"portion_id": idIn(t, req, `Portion (\d+): lasagne`), "on": "2026-11-07", "kind": "lunch"}},
-		}
-	}, func() { s.OpensCycle(afterFriday); s.PlansCycle() })
+	s.ApprovesPlan(afterFriday, saturdaysLasagne)
 
 	s.At("Fri 18:00") // the snack ate the lasagne Thursday thawed
 	s.Open("/")
@@ -97,12 +99,7 @@ func TestThePlansLastDayListsTheUpcomingCyclesThaws(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesFriday(t, s)
 	s.At("Thu 20:00")
-	approvesPlanProposal(t, s, func(t *testing.T, req agent.Request) map[string]any {
-		return map[string]any{
-			"prep_sessions":      yogurtSetOut(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-07", "2026-11-08"}, "2026-11-07 lunch"),
-			"unslotted_portions": []map[string]any{{"portion_id": idIn(t, req, `Portion (\d+): lasagne`), "on": "2026-11-07", "kind": "lunch"}},
-		}
-	}, func() { s.OpensCycle(afterFriday); s.PlansCycle() })
+	s.ApprovesPlan(afterFriday, saturdaysLasagne)
 
 	s.At("Fri 18:00")
 	s.Open("/plan?day=2026-11-06")
@@ -117,12 +114,9 @@ func plansFridayFreezingYogurt(t *testing.T, s *apptest.Scenario) {
 	t.Helper()
 	s.Open("/profile")
 	s.SavesSlotTimes(apptest.SlotTimesFormValues{Breakfast: "8:00", Lunch: "13:00", Snack: "17:00", Dinner: "21:00"})
-	scriptsPlanProposal(t, s, func(t *testing.T, req agent.Request) map[string]any {
-		d := fridayDraftPlan(t, req)
-		d["freezer_splits"] = []map[string]any{{"ingredient_id": idIn(t, req, `Ingredient (\d+): yogurt`), "quantity": 100}}
-		d["unslotted_portions"] = append(d["unslotted_portions"].([]map[string]any), map[string]any{"portion_id": idsIn(t, req, `Portion (\d+): lasagne`)[1], "on": "2026-11-05", "kind": "dinner"})
-		return d
-	}, "Rice bowls, and some yogurt frozen.")
+	plan := withFreezerSplit(fridayPlan, "yogurt", 100)
+	plan.Portions = append(slices.Clone(plan.Portions), apptest.PortionInSlot{Portion: "lasagne", At: "2026-11-05 dinner"})
+	s.DraftsPlan(plan, "Rice bowls, and some yogurt frozen.")
 	s.OpensCycle(friday)
 	s.PlansCycle()
 }

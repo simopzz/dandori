@@ -15,19 +15,16 @@ func skips(s *apptest.Scenario, path string) {
 	s.Submits("log-skipped")
 }
 
-// weekendYogurt drafts a Plan of weekend that sets out yogurt at every Slot but `except`,
+// weekendYogurt is a Plan of weekend that sets out yogurt at every Slot but `except`,
 // each a day and a kind.
-func weekendYogurt(except ...string) func(*testing.T, agent.Request) map[string]any {
-	return func(t *testing.T, req agent.Request) map[string]any {
-		return map[string]any{"prep_sessions": yogurtSetOut(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-06", "2026-11-07", "2026-11-08"}, except...)}
-	}
+func weekendYogurt(except ...string) apptest.Plan {
+	return apptest.Plan{PrepSessions: yogurtSetOut([]string{"2026-11-06", "2026-11-07", "2026-11-08"}, except...)}
 }
 
 // plansAround submits Plan around it on the Plan page, with the model scripted to propose
-// `draftPlan`, and waits for its planning Run.
-func plansAround(t *testing.T, s *apptest.Scenario, draftPlan func(*testing.T, agent.Request) map[string]any) {
-	t.Helper()
-	scriptsPlanProposal(t, s, draftPlan, "Around it.")
+// `plan`, and waits for its planning Run.
+func plansAround(s *apptest.Scenario, plan apptest.Plan) {
+	s.DraftsPlan(plan, "Around it.")
 	s.Open("/plan")
 	s.Submits("plan-around-it")
 	s.Settle()
@@ -46,8 +43,8 @@ func TestThePlannerIsToldTheDeviationsAndCantFillTheirSlots(t *testing.T) {
 	skips(s, sundaysLunch)
 	around := weekendYogurt("2026-11-06 dinner", "2026-11-08 lunch")
 	s.Model.Script(
-		fakellm.Then(func(req agent.Request) fakellm.Step { return fakellm.CallTool("check_plan", weekendDraftPlan(t, req)) }),
-		fakellm.Then(func(req agent.Request) fakellm.Step { return fakellm.CallTool("check_plan", around(t, req)) }),
+		fakellm.Then(func(req agent.Request) fakellm.Step { return fakellm.CallTool("check_plan", weekendPlan.Draft(t, req)) }),
+		fakellm.Then(func(req agent.Request) fakellm.Step { return fakellm.CallTool("check_plan", around.Draft(t, req)) }),
 		fakellm.CallTool("submit_plan", map[string]any{"draft_id": 2}),
 		fakellm.Reply("Yogurt, around your dinner out."),
 	)
@@ -75,11 +72,9 @@ func TestThePlannerIsToldPastDeviationsAndTheFreedPortion(t *testing.T) {
 	s.Submits("log-meal-out")
 	skips(s, sundaysLunch)
 	s.At("Sat 09:00")
-	plansAround(t, s, func(t *testing.T, req agent.Request) map[string]any {
-		d := weekendYogurt("2026-11-06 breakfast", "2026-11-06 lunch", "2026-11-06 snack", "2026-11-06 dinner", "2026-11-07 breakfast", "2026-11-07 dinner", "2026-11-08 lunch")(t, req)
-		d["unslotted_portions"] = []map[string]any{{"portion_id": idIn(t, req, `Portion (-?\d+): Rice bowl, fridge`), "on": "2026-11-07", "kind": "dinner"}}
-		return d
-	})
+	plan := weekendYogurt("2026-11-06 breakfast", "2026-11-06 lunch", "2026-11-06 snack", "2026-11-06 dinner", "2026-11-07 breakfast", "2026-11-07 dinner", "2026-11-08 lunch")
+	plan.Portions = []apptest.PortionInSlot{{Portion: "Rice bowl, fridge", At: "2026-11-07 dinner"}}
+	plansAround(s, plan)
 	lastPromptHolds(t, s, []string{
 		"- Fri 6 Nov: 1530 kcal", // two yogurts of 90 kcal, the Rice bowl's 350 and the Meal Out
 		"Deviations before the first Slot to plan, counted in their days already:\n- lunch on Fri 6 Nov: Meal Out, 1000 kcal, ",
@@ -98,7 +93,7 @@ func TestThePlanReplacedDoesntComeBackAtTheLastSlot(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesWeekend(t, s)
 	skips(s, sundaysDinner)
-	plansAround(t, s, weekendYogurt("2026-11-08 dinner"))
+	plansAround(s, weekendYogurt("2026-11-08 dinner"))
 	s.Submits("approve")
 	s.SeesNotice("Plan approved.")
 	s.Open(sundaysDinner)
@@ -123,7 +118,7 @@ func TestAPlanProposalStartingAtADeviationIsApprovedUntilItsFirstSlotToFill(t *t
 			s.At("Fri 19:00")
 			s.Open(fridaysDinner)
 			s.Submits("log-meal-out")
-			plansAround(t, s, weekendYogurt(friday...))
+			plansAround(s, weekendYogurt(friday...))
 			s.At(tt.at)
 			s.Open("/plan")
 			s.Submits("approve")
@@ -145,9 +140,7 @@ func TestPlanningAroundADeviationOnEverySlot(t *testing.T) {
 	for _, kind := range []string{"breakfast", "lunch", "snack", "dinner"} {
 		skips(s, "/plan/slots/2026-11-06/"+kind+"/deviation")
 	}
-	plansAround(t, s, func(*testing.T, agent.Request) map[string]any {
-		return map[string]any{"prep_sessions": []map[string]any{}}
-	})
+	plansAround(s, apptest.Plan{})
 	s.Sees("Calories, kcal 2024–2376 Average 0 under calories 0")
 	s.Submits("approve")
 	s.SeesNotice("Plan approved.")
@@ -186,7 +179,7 @@ func TestReportedChangesAwaitAPlanProposal(t *testing.T) {
 	fromLunch := weekendYogurt("2026-11-06 breakfast", "2026-11-06 dinner", "2026-11-08 lunch")
 	s.Open("/kitchen")
 	s.Counts("yogurt", "fridge", "5000", "")
-	scriptsPlanProposal(t, s, fromLunch, "Yogurt, around your dinner out.")
+	s.DraftsPlan(fromLunch, "Yogurt, around your dinner out.")
 	s.Open("/plan")
 	s.Submits("plan-around-it")
 	s.Settle()
@@ -198,7 +191,7 @@ func TestReportedChangesAwaitAPlanProposal(t *testing.T) {
 	s.Sees("2 reported changes await a Plan Proposal.")
 	s.Sees("Plan around it")
 
-	scriptsPlanProposal(t, s, fromLunch, "Yogurt again.")
+	s.DraftsPlan(fromLunch, "Yogurt again.")
 	s.Open("/")
 	s.Submits("plan-around-it-1")
 	s.Settle()
@@ -222,7 +215,7 @@ func TestADeviationThePlanDoesntRelyOnAwaitsNothing(t *testing.T) {
 	s.Open(fridaysDinner)
 	s.Submits("log-meal-out")
 	s.DoesNotSee("awaits a Plan Proposal")
-	scriptsPlanProposal(t, s, weekendYogurt("2026-11-06 dinner"), "Yogurt.")
+	s.DraftsPlan(weekendYogurt("2026-11-06 dinner"), "Yogurt.")
 	s.Follows("Plan the Cycle")
 	s.PlansCycle()
 	s.Open("/plan")
@@ -247,7 +240,7 @@ func TestChangingAndRemovingAReportedChange(t *testing.T) {
 	s.DoesNotSee("awaits a Plan Proposal")
 
 	skips(s, sundaysLunch)
-	plansAround(t, s, weekendYogurt("2026-11-08 lunch"))
+	plansAround(s, weekendYogurt("2026-11-08 lunch"))
 	s.Submits("approve")
 	s.SeesNotice("Plan approved.")
 	s.DoesNotSee("awaits a Plan Proposal")
@@ -266,7 +259,7 @@ func TestADeviationReplacesThePendingPlanProposal(t *testing.T) {
 	s.Open("/plan")
 	proposes := func(except ...string) string {
 		t.Helper()
-		scriptsPlanProposal(t, s, weekendYogurt(except...), "Only yogurt.")
+		s.DraftsPlan(weekendYogurt(except...), "Only yogurt.")
 		s.Open("/plan")
 		s.Follows("Plan the Cycle")
 		s.PlansCycle()
@@ -363,7 +356,7 @@ func TestADeviationChangingWhatCarriesOverLeavesTheUpcomingPlanOutOfDate(t *test
 	s.Counts("yogurt", "", "5000", "")
 	approvesWeekend(t, s)
 	s.At("Fri 12:00")
-	approvesPlanProposal(t, s, afterWeekendDraftPlan, func() { s.OpensCycle(afterWeekend); s.PlansCycle() })
+	s.ApprovesPlan(afterWeekend, afterWeekendPlan)
 	s.Open("/plan/slots/2026-11-07/lunch/deviation") // a yogurt set out and eaten there
 	s.Submits("log-skipped")
 	s.DoesNotSee("Out of date")

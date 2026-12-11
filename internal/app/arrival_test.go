@@ -21,7 +21,7 @@ var saturday = apptest.CycleFormValues{DeliveryOn: "11/06/2026", DeliveryFrom: "
 // the current one's pending Plan Proposal.
 func TestTheCyclePageWithACurrentAndAnUpcomingCycle(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
-	plansFriday(t, s, "Rice bowls for Friday.")
+	plansFriday(s, "Rice bowls for Friday.")
 	s.At("Thu 20:00")
 	s.OpensCycle(saturday)
 
@@ -54,7 +54,7 @@ func TestTheUpcomingCyclesLinkSaysHowPlanningItStands(t *testing.T) {
 		plans func(t *testing.T, s *apptest.Scenario)
 		tag   string
 	}{
-		{"a Plan Proposal waiting", func(t *testing.T, s *apptest.Scenario) { plansFriday(t, s, "Rice bowls for Friday.") }, "Plan Proposal waiting"},
+		{"a Plan Proposal waiting", func(t *testing.T, s *apptest.Scenario) { plansFriday(s, "Rice bowls for Friday.") }, "Plan Proposal waiting"},
 		{"being planned", func(t *testing.T, s *apptest.Scenario) {
 			s.Model.Script(fakellm.Hang())
 			s.OpensCycle(friday)
@@ -84,7 +84,7 @@ func TestTheUpcomingCyclesLinkSaysHowPlanningItStands(t *testing.T) {
 // be planned. The beat applies it, with no page opened.
 func TestAnEarlyDeliveryRejectsTheClosingCyclesPlanProposal(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
-	plansFriday(t, s, "Rice bowls for Friday.")
+	plansFriday(s, "Rice bowls for Friday.")
 	s.At("Thu 20:00")
 	s.OpensCycle(saturday)
 	s.At("Fri 12:00")
@@ -137,7 +137,7 @@ func TestAnEarlyDeliveryCancelsTheClosingCyclesPlanningRun(t *testing.T) {
 // planned from its first Slot after the window.
 func TestTheDeliveryDaysEarlierSlotsStayWithTheClosingCycle(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
-	plansFriday(t, s, "Rice bowls for Friday.")
+	plansFriday(s, "Rice bowls for Friday.")
 	s.Open("/plan")
 	s.Submits("approve")
 	s.At("Thu 20:00")
@@ -190,7 +190,7 @@ func TestACycleWhoseDeliveryArrivesWithNoPlanBecomesCurrentAndCanBePlanned(t *te
 // title, and that link opens it, which links back.
 func TestBrowserShowsTheCyclePageWithACurrentAndAnUpcomingCycle(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
-	plansFriday(t, s, "Rice bowls for Friday.")
+	plansFriday(s, "Rice bowls for Friday.")
 	s.At("Thu 20:00")
 	s.OpensCycle(saturday)
 
@@ -220,7 +220,7 @@ func TestBrowserTheCycleLinkWrapsWhereItsStampDoesNotFit(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	s.OpensCycle(twoDays)
 	s.At("Mon 20:00")
-	plansFriday(t, s, "Rice bowls for Friday.")
+	plansFriday(s, "Rice bowls for Friday.")
 
 	b := s.Browser(t)
 	b.SignIn(t, "ada@example.com")

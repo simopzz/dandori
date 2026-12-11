@@ -9,7 +9,6 @@ import (
 
 	"github.com/mxschmitt/playwright-go"
 
-	"github.com/simopzz/dandori/internal/agent"
 	"github.com/simopzz/dandori/internal/apptest"
 )
 
@@ -77,12 +76,11 @@ func tenDayKitchen(t *testing.T, email, language string) *apptest.Scenario {
 	return s
 }
 
-// approvesTwoDays opens `c`, twoDays as typed, plans it with twoDayDraftPlan and approves
-// the Plan Proposal, then moves the clock past its Delivery, Monday at 9 pm: `c`
-// is current.
+// approvesTwoDays opens `c`, twoDays as typed, plans it with twoDayPlan and approves the
+// Plan Proposal, then moves the clock past its Delivery, Monday at 9 pm: `c` is current.
 func approvesTwoDays(t *testing.T, s *apptest.Scenario, c apptest.CycleFormValues) {
 	t.Helper()
-	scriptsPlanProposal(t, s, twoDayDraftPlan, "Two days to start: porridge, a chicken dinner eaten again at lunch, and lentil soup.")
+	s.DraftsPlan(twoDayPlan, "Two days to start: porridge, a chicken dinner eaten again at lunch, and lentil soup.")
 	s.OpensCycle(c)
 	s.PlansCycle()
 	s.Open("/plan")
@@ -90,97 +88,74 @@ func approvesTwoDays(t *testing.T, s *apptest.Scenario, c apptest.CycleFormValue
 	s.At("2026-11-02 21:00")
 }
 
-// tenDaySummary is what the planner sums tenDayDraftPlan up as.
+// tenDaySummary is what the planner sums tenDayPlan up as.
 const tenDaySummary = "Ten days around three batch dinners (chicken with rice, lentil soup and pasta with " +
 	"chickpeas), each eaten again at lunch two days later. Porridge every morning, and the lasagne in the freezer " +
 	"covers the first two lunches."
 
-// plansTenDays opens `c`, tenDays as typed, and plans it with tenDayDraftPlan into a
-// pending Plan Proposal.
+// plansTenDays opens `c`, tenDays as typed, and plans it with tenDayPlan into a pending
+// Plan Proposal.
 func plansTenDays(t *testing.T, s *apptest.Scenario, c apptest.CycleFormValues) {
 	t.Helper()
-	scriptsPlanProposal(t, s, tenDayDraftPlan, tenDaySummary)
+	s.DraftsPlan(tenDayPlan, tenDaySummary)
 	s.OpensCycle(c)
 	s.PlansCycle()
 }
 
-// plannedPortion is a Portion kept in `location` and eaten at the `kind` of Slot on
-// the `day`.
-func plannedPortion(day, kind, location string) map[string]any {
-	return map[string]any{"location": location, "eat_on": day, "eat_kind": kind}
-}
-
-// prepSession is a Prep Session of the Recipe `recipeID` at the `kind` of Slot on the
-// `day`, of `size`, yielding `portions`.
-func prepSession(day, kind string, recipeID int64, size float64, portions ...map[string]any) map[string]any {
-	return map[string]any{"on": day, "kind": kind, "recipe_id": recipeID, "size": size, "portions": portions}
+// prepSession is a Prep Session of the Recipe named `recipe` at the Slot `at`, of `size`,
+// yielding `portions`.
+func prepSession(at, recipe string, size float64, portions ...apptest.PlannedPortion) apptest.PrepSession {
+	return apptest.PrepSession{At: at, Recipe: recipe, Size: size, Portions: portions}
 }
 
 // appleSetOut is a Prep Session of an apple, set out as it is, eaten at the snack on
 // the `day`.
-func appleSetOut(day string, appleID int64) map[string]any {
-	return map[string]any{"on": day, "kind": "snack", "ingredient_id": appleID, "quantity": 1,
-		"portions": []map[string]any{plannedPortion(day, "snack", "pantry")}}
+func appleSetOut(day string) apptest.PrepSession {
+	return apptest.PrepSession{At: day + " snack", Ingredient: "apple", Quantity: 1, Portions: []apptest.PlannedPortion{portion("pantry", day+" snack")}}
 }
 
-// twoDayDraftPlan is a draft Plan of twoDays, read from the prompt of `req`: porridge
-// every breakfast, an apple every snack, pasta at Tuesday's lunch, chicken with rice at
-// Tuesday's dinner and again at Wednesday's lunch, and lentil soup at Wednesday's dinner.
-func twoDayDraftPlan(t *testing.T, req agent.Request) map[string]any {
-	t.Helper()
-	porridge, apple := idIn(t, req, `Recipe (\d+): Porridge`), idIn(t, req, `Ingredient (\d+): apple`)
-	tue, wed := "2026-11-03", "2026-11-04"
-	return map[string]any{"prep_sessions": []map[string]any{
-		prepSession(tue, "breakfast", porridge, 1.25, plannedPortion(tue, "breakfast", "fridge")),
-		prepSession(wed, "breakfast", porridge, 1.25, plannedPortion(wed, "breakfast", "fridge")),
-		appleSetOut(tue, apple), appleSetOut(wed, apple),
-		prepSession(tue, "lunch", idIn(t, req, `Recipe (\d+): Pasta with chickpeas`), 1.25, plannedPortion(tue, "lunch", "fridge")),
-		prepSession(tue, "dinner", idIn(t, req, `Recipe (\d+): Chicken with rice`), 1.25, plannedPortion(tue, "dinner", "fridge"), plannedPortion(wed, "lunch", "fridge")),
-		prepSession(wed, "dinner", idIn(t, req, `Recipe (\d+): Lentil soup`), 1.25, plannedPortion(wed, "dinner", "fridge")),
-	}}
-}
+// twoDayPlan is a Plan of twoDays: porridge every breakfast, an apple every snack, pasta
+// at Tuesday's lunch, chicken with rice at Tuesday's dinner and again at Wednesday's
+// lunch, and lentil soup at Wednesday's dinner.
+var twoDayPlan = apptest.Plan{PrepSessions: []apptest.PrepSession{
+	prepSession("2026-11-03 breakfast", "Porridge", 1.25, portion("fridge", "2026-11-03 breakfast")),
+	prepSession("2026-11-04 breakfast", "Porridge", 1.25, portion("fridge", "2026-11-04 breakfast")),
+	appleSetOut("2026-11-03"), appleSetOut("2026-11-04"),
+	prepSession("2026-11-03 lunch", "Pasta with chickpeas", 1.25, portion("fridge", "2026-11-03 lunch")),
+	prepSession("2026-11-03 dinner", "Chicken with rice", 1.25, portion("fridge", "2026-11-03 dinner"), portion("fridge", "2026-11-04 lunch")),
+	prepSession("2026-11-04 dinner", "Lentil soup", 1.25, portion("fridge", "2026-11-04 dinner")),
+}}
 
-// tenDayDraftPlan is a draft Plan of tenDays, read from the prompt of `req`. Thursday 5
-// is planned from lunch on. Porridge every breakfast; roasted chickpeas and an apple take
-// turns at the snack; a dinner each day, of the three batch Recipes in turn, eaten again
-// at lunch two days later. Two exceptions: Sunday's chicken is eaten again at Monday's
-// lunch, back to back, and the last two dinners' second Portions go in the freezer
-// unused. Two Portions of lasagne fill the first two lunches; the third is left unused.
-func tenDayDraftPlan(t *testing.T, req agent.Request) map[string]any {
-	t.Helper()
-	porridge, roast := idIn(t, req, `Recipe (\d+): Porridge`), idIn(t, req, `Recipe (\d+): Roasted chickpeas`)
-	dinners := []int64{
-		idIn(t, req, `Recipe (\d+): Chicken with rice`),
-		idIn(t, req, `Recipe (\d+): Lentil soup`),
-		idIn(t, req, `Recipe (\d+): Pasta with chickpeas`),
-	}
-	apple, lasagne := idIn(t, req, `Ingredient (\d+): apple`), idsIn(t, req, `Portion (\d+): lasagne`)
+// tenDayPlan is a Plan of tenDays. Thursday 5 is planned from lunch on. Porridge every
+// breakfast; roasted chickpeas and an apple take turns at the snack; a dinner each day,
+// of the three batch Recipes in turn, eaten again at lunch two days later. Two
+// exceptions: Sunday's chicken is eaten again at Monday's lunch, back to back, and the
+// last two dinners' second Portions go in the freezer unused. Two Portions of lasagne
+// fill the first two lunches; the third is left unused.
+var tenDayPlan = func() apptest.Plan {
+	dinners := []string{"Chicken with rice", "Lentil soup", "Pasta with chickpeas"}
 	on := func(i int) string { return fmt.Sprintf("2026-11-%02d", 5+i) }
 	lunchOf := map[int]int{0: 2, 1: 3, 2: 5, 3: 4, 4: 6, 5: 7, 6: 8, 7: 9} // the dinner's day, its lunch's
-	var sessions []map[string]any
+	var sessions []apptest.PrepSession
 	for i := range 10 {
 		if i > 0 {
-			sessions = append(sessions, prepSession(on(i), "breakfast", porridge, 1.25, plannedPortion(on(i), "breakfast", "fridge")))
+			sessions = append(sessions, prepSession(on(i)+" breakfast", "Porridge", 1.25, portion("fridge", on(i)+" breakfast")))
 		}
 		if i%2 == 0 {
-			sessions = append(sessions, prepSession(on(i), "snack", roast, 1, plannedPortion(on(i), "snack", "pantry")))
+			sessions = append(sessions, prepSession(on(i)+" snack", "Roasted chickpeas", 1, portion("pantry", on(i)+" snack")))
 		} else {
-			sessions = append(sessions, appleSetOut(on(i), apple))
+			sessions = append(sessions, appleSetOut(on(i)))
 		}
-		again := map[string]any{"location": "freezer"}
+		again := portion("freezer", "")
 		if lunch, ok := lunchOf[i]; ok {
-			again = plannedPortion(on(lunch), "lunch", "fridge")
+			again = portion("fridge", on(lunch)+" lunch")
 		}
-		sessions = append(sessions, prepSession(on(i), "dinner", dinners[i%3], 1.25, plannedPortion(on(i), "dinner", "fridge"), again))
+		sessions = append(sessions, prepSession(on(i)+" dinner", dinners[i%3], 1.25, portion("fridge", on(i)+" dinner"), again))
 	}
-	return map[string]any{
-		"prep_sessions": sessions,
-		"unslotted_portions": []map[string]any{
-			{"portion_id": lasagne[0], "on": on(0), "kind": "lunch"},
-			{"portion_id": lasagne[1], "on": on(1), "kind": "lunch"},
-		},
-	}
-}
+	return apptest.Plan{PrepSessions: sessions, Portions: []apptest.PortionInSlot{
+		{Portion: "lasagne", At: on(0) + " lunch"}, {Portion: "lasagne", At: on(1) + " lunch"},
+	}}
+}()
 
 // Through a browser: a ten-day Plan Proposal after an approved Plan, its first day
 // planned only from lunch on, puts the decision first: the Cycle's dates and Delivery,

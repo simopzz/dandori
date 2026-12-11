@@ -7,7 +7,6 @@ import (
 
 	"github.com/mxschmitt/playwright-go"
 
-	"github.com/simopzz/dandori/internal/agent"
 	"github.com/simopzz/dandori/internal/apptest"
 	"github.com/simopzz/dandori/internal/domain"
 )
@@ -90,11 +89,8 @@ func TestCorrectingADayKeepsWhatTodayListsAsAssumed(t *testing.T) {
 // closesWeekend is a Cycle whose Delivery closes weekend at noon on Saturday 7 November.
 var closesWeekend = apptest.CycleFormValues{DeliveryOn: "11/07/2026", DeliveryFrom: "10am", DeliveryTo: "12pm", Ends: "11/08/2026"}
 
-// nextYogurt drafts a Plan of closesWeekend from Saturday's snack: yogurt at every Slot.
-func nextYogurt(t *testing.T, req agent.Request) map[string]any {
-	t.Helper()
-	return map[string]any{"prep_sessions": yogurtSetOut(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-07", "2026-11-08"}, "2026-11-07 breakfast", "2026-11-07 lunch")}
-}
+// nextYogurt is a Plan of closesWeekend from Saturday's snack: yogurt at every Slot.
+var nextYogurt = apptest.Plan{PrepSessions: yogurtSetOut([]string{"2026-11-07", "2026-11-08"}, "2026-11-07 breakfast", "2026-11-07 lunch")}
 
 // The Cycle of Friday's dinner closed at Saturday noon, as the next one's Delivery came.
 // A Meal Out logged on that dinner after corrects the kitchen, and the new Cycle's Plan,
@@ -118,7 +114,11 @@ func TestADeviationOnAClosedCyclesSlot(t *testing.T) {
 			s.OpensCycle(closesWeekend)
 
 			s.At("Sat 14:00")
-			approvesPlanProposal(t, s, nextYogurt, func() { s.Open("/plan"); s.Follows("Plan the Cycle"); s.PlansCycle() })
+			s.DraftsPlan(nextYogurt, "A Plan.")
+			s.Open("/plan")
+			s.Follows("Plan the Cycle")
+			s.PlansCycle()
+			s.ApprovesPlanProposal()
 
 			s.Open(fridaysDinner)
 			s.Submits("log-meal-out")
@@ -127,12 +127,9 @@ func TestADeviationOnAClosedCyclesSlot(t *testing.T) {
 			s.Open("/kitchen")
 			s.Sees("Fridge Rice bowl × 2")
 
-			scriptsPlanProposal(t, s, func(t *testing.T, req agent.Request) map[string]any {
-				bowls := idsIn(t, req, `Portion (\d+): Rice bowl, fridge`)
-				return map[string]any{
-					"prep_sessions":      yogurtSetOut(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-07", "2026-11-08"}, "2026-11-07 breakfast", "2026-11-07 lunch", "2026-11-08 lunch", "2026-11-08 dinner"),
-					"unslotted_portions": []map[string]any{{"portion_id": bowls[0], "on": "2026-11-08", "kind": "lunch"}, {"portion_id": bowls[1], "on": "2026-11-08", "kind": "dinner"}},
-				}
+			s.DraftsPlan(apptest.Plan{
+				PrepSessions: yogurtSetOut([]string{"2026-11-07", "2026-11-08"}, "2026-11-07 breakfast", "2026-11-07 lunch", "2026-11-08 lunch", "2026-11-08 dinner"),
+				Portions:     []apptest.PortionInSlot{{Portion: "Rice bowl, fridge", At: "2026-11-08 lunch"}, {Portion: "Rice bowl, fridge", At: "2026-11-08 dinner"}},
 			}, "The bowls on Sunday.")
 			s.Open("/plan")
 			s.SubmitsWith("ask-for-changes", map[string]string{"note": "Use the Rice bowls."})
@@ -168,7 +165,7 @@ func TestADeviationOnAClosedCyclesSlotEndsPlanningWhenTheKitchenChanges(t *testi
 	s.OpensCycle(closesWeekend)
 	s.At("Sat 14:00")
 	proposes := func() {
-		scriptsPlanProposal(t, s, nextYogurt, "Yogurt.")
+		s.DraftsPlan(nextYogurt, "Yogurt.")
 		s.Open("/plan")
 		s.Follows("Plan the Cycle")
 		s.PlansCycle()

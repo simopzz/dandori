@@ -5,7 +5,6 @@ import (
 
 	"github.com/mxschmitt/playwright-go"
 
-	"github.com/simopzz/dandori/internal/agent"
 	"github.com/simopzz/dandori/internal/apptest"
 )
 
@@ -49,12 +48,9 @@ func TestTodaysPrepSessionOpensToItsIngredientsAndRecipe(t *testing.T) {
 // the freezer.
 func TestATodaySlotCookingForLaterSaysWhenToStart(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
-	approvesPlanProposal(t, s, func(t *testing.T, req agent.Request) map[string]any {
-		sessions := yogurtSetOut(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-06"})
-		sessions = append(sessions, map[string]any{"on": "2026-11-06", "kind": "dinner", "recipe_id": idIn(t, req, `Recipe (\d+): Rice bowl`), "size": 1,
-			"portions": []map[string]any{{"location": "freezer"}, {"location": "freezer"}}})
-		return map[string]any{"prep_sessions": sessions}
-	}, func() { s.OpensCycle(friday); s.PlansCycle() })
+	s.ApprovesPlan(friday, apptest.Plan{PrepSessions: append(yogurtSetOut([]string{"2026-11-06"}),
+		apptest.PrepSession{At: "2026-11-06 dinner", Recipe: "Rice bowl", Size: 1, Portions: []apptest.PlannedPortion{portion("freezer", ""), portion("freezer", "")}},
+	)})
 
 	s.At("Fri 19:40")
 	s.Open("/")

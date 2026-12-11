@@ -4,32 +4,19 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/simopzz/dandori/internal/agent"
 	"github.com/simopzz/dandori/internal/apptest"
 )
 
-// plansFridaySplitting opens friday, plans it as fridayDraftPlan with 100 g of yogurt and
-// 400 g of chicken breast, which it adds and no Prep Session uses, split to the freezer,
-// and approves it. Its Grocery List buys 150 g of yogurt. Dinner is at 7 pm, so Thursday
+// plansFridaySplitting opens friday, plans it as fridayPlan with 100 g of yogurt and 400
+// g of chicken breast, which it adds and no Prep Session uses, split to the freezer, and
+// approves it. Its Grocery List buys 150 g of yogurt. Dinner is at 7 pm, so Thursday
 // evening's thaw comes before the Delivery's frozen yogurt does.
 func plansFridaySplitting(t *testing.T, s *apptest.Scenario) {
 	t.Helper()
 	s.Open("/profile")
 	s.SavesSlotTimes(apptest.SlotTimesFormValues{Breakfast: "8:00", Lunch: "13:00", Snack: "17:00", Dinner: "19:00"})
 	s.AddsIngredient(chicken)
-	scriptsPlanProposal(t, s, func(t *testing.T, req agent.Request) map[string]any {
-		d := fridayDraftPlan(t, req)
-		d["freezer_splits"] = []map[string]any{
-			{"ingredient_id": idIn(t, req, `Ingredient (\d+): yogurt`), "quantity": 100},
-			{"ingredient_id": idIn(t, req, `Ingredient (\d+): chicken breast`), "quantity": 400},
-		}
-		return d
-	}, "Rice bowls, and some yogurt frozen.")
-	s.OpensCycle(friday)
-	s.PlansCycle()
-	s.Open("/plan")
-	s.Submits("approve")
-	s.SeesNotice("Plan approved.")
+	s.ApprovesPlan(friday, withFreezerSplit(withFreezerSplit(fridayPlan, "yogurt", 100), "chicken breast", 400))
 }
 
 // At the end of the Delivery's window its Grocery List becomes Stock Items: yogurt in the
@@ -73,7 +60,7 @@ func TestTheDeliveryIsPutAwayWhenItArrives(t *testing.T) {
 	refusedWith(t, s.PostForm(t, undo.Action, undo.Values), arrived)
 
 	// A replan approved after arrival leaves the list as it arrived.
-	scriptsPlanProposal(t, s, fridayDraftPlan, "Rice bowls again.")
+	s.DraftsPlan(fridayPlan, "Rice bowls again.")
 	s.Open("/plan/cycles/1")
 	s.AsksForChanges("Again.")
 	s.Settle()
@@ -154,7 +141,7 @@ func TestADeliveryNeverMarkedOrderedIsPutAwayAllTheSame(t *testing.T) {
 func TestTheGroceryListOfADeliveryThatBroughtNothing(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	s.Counts("yogurt", "", "150", "")
-	plansFriday(t, s, "Rice bowls for Friday.")
+	plansFriday(s, "Rice bowls for Friday.")
 	s.Open("/plan")
 	s.Submits("approve")
 	s.Follows("Grocery List")
