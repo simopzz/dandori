@@ -12,6 +12,7 @@ import (
 
 	"github.com/simopzz/dandori/internal/db"
 	"github.com/simopzz/dandori/internal/domain"
+	"github.com/simopzz/dandori/internal/kitchen"
 	"github.com/simopzz/dandori/internal/ledger"
 )
 
@@ -94,32 +95,20 @@ func (s *Service) LogDiscard(ctx context.Context, key domain.LotKey, typed, note
 	if problem != "" {
 		return d, NothingEnded, map[string]domain.Problem{"quantity": problem}, nil
 	}
-	stop := func(context.Context) {}
-	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		if err := lockPlanning(ctx, tx); err != nil {
-			return err
-		}
-		now := s.clock.Now()
-		t, err := loadTimeline(ctx, tx, now)
-		if err != nil {
-			return err
-		}
-		err = ledger.Write(ctx, tx, now.Location(), func(l domain.KitchenLedger) ([]domain.Movement, error) {
-			portions, err := ledger.LoadPortions(ctx, tx)
-			if err != nil {
-				return nil, err
-			}
-			lot, ok := domain.LotOf(portions, l.PortionLocationsAt(l.WriteAt(now)), key)
+	ended, err = s.changeKitchen(ctx, func(k *kitchenChange) error {
+		err := k.write(ctx, func(w kitchen.LedgerWrite) ([]domain.Movement, error) {
+			lot, ok := domain.LotOf(w.Portions, w.Ledger.PortionLocationsAt(w.Ledger.WriteAt(w.Now)), key)
 			if !ok {
 				return nil, ErrNoDiscard
 			}
-			m, problem := l.Discard(now, lot, many, t.slotTimes(now), 0, strings.TrimSpace(note))
+			m, problem := w.Ledger.Discard(w.Now, lot, many, w.SlotTimes, 0, strings.TrimSpace(note))
 			if problem != "" {
 				problems = map[string]domain.Problem{"quantity": problem}
 				return nil, nil
 			}
-			d.Deviation = domain.Deviation{Kind: domain.Discarded, LoggedAt: now, DiscardedPortionIDs: m.PortionIDs}
-			if m.DeviationID, err = saveDeviation(ctx, tx, d.Deviation, now); err != nil {
+			d.Deviation = domain.Deviation{Kind: domain.Discarded, LoggedAt: w.Now, DiscardedPortionIDs: m.PortionIDs}
+			var err error
+			if m.DeviationID, err = saveDeviation(ctx, w.Tx, d.Deviation, w.Now); err != nil {
 				return nil, err
 			}
 			d.Deviation.ID, d.Movement, d.LotName = m.DeviationID, m, lot.Name
@@ -128,13 +117,11 @@ func (s *Service) LogDiscard(ctx context.Context, key domain.LotKey, typed, note
 		if err != nil || len(problems) > 0 {
 			return err
 		}
-		ended, stop, err = s.discardChanged(ctx, tx, t, d, false, now)
-		return err
+		return k.discardChanged(ctx, d, false)
 	})
 	if err != nil || len(problems) > 0 {
 		return Discard{}, NothingEnded, problems, err
 	}
-	stop(ctx)
 	return d, ended, nil, nil
 }
 
@@ -143,48 +130,33 @@ func (s *Service) LogDiscard(ctx context.Context, key domain.LotKey, typed, note
 // as it is, and is the discard and what of planning that ended (discardChanged). It is
 // ErrNoDiscard for none of theirs, or Discard.RefusalToRemove's, removing nothing.
 func (s *Service) RemoveDiscard(ctx context.Context, id int64) (d Discard, ended EndedPlanning, err error) {
-	stop := func(context.Context) {}
-	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		if err := lockPlanning(ctx, tx); err != nil {
+	ended, err = s.changeKitchen(ctx, func(k *kitchenChange) (err error) {
+		if d, err = loadDiscardView(ctx, k.tx, id, k.now.Location()); err != nil {
 			return err
 		}
-		now := s.clock.Now()
-		if d, err = loadDiscardView(ctx, tx, id, now.Location()); err != nil {
+		if err := d.RefusalToRemove(k.now); err != nil {
 			return err
 		}
-		if err := d.RefusalToRemove(now); err != nil {
+		if _, err := removeDiscard(ctx, k.tx, id, k.now); err != nil {
 			return err
 		}
-		t, err := loadTimeline(ctx, tx, now)
-		if err != nil {
-			return err
-		}
-		if _, err := removeDiscard(ctx, tx, id, now); err != nil {
-			return err
-		}
-		err = ledger.Write(ctx, tx, now.Location(), func(l domain.KitchenLedger) ([]domain.Movement, error) {
-			portions, err := ledger.LoadPortions(ctx, tx)
-			return l.Undo(portions, id), err
+		err = k.write(ctx, func(w kitchen.LedgerWrite) ([]domain.Movement, error) {
+			return w.Ledger.Undo(w.Portions, id), nil
 		})
 		if err != nil {
 			return err
 		}
-		ended, stop, err = s.discardChanged(ctx, tx, t, d, true, now)
-		return err
+		return k.discardChanged(ctx, d, true)
 	})
-	if err != nil {
-		return d, NothingEnded, err
-	}
-	stop(ctx)
-	return d, ended, nil
+	return d, ended, err
 }
 
-// discardChanged is what the discard `d`, logged in `tx` at `now`, or `removed`, does to
-// planning, `t` the timeline before it (noSlotDeviationChanged).
-func (s *Service) discardChanged(ctx context.Context, tx pgx.Tx, t timeline, d Discard, removed bool, now time.Time) (ended EndedPlanning, stop func(context.Context), err error) {
+// discardChanged is what the discard `d`, logged by `k`, or `removed`, does to
+// planning (noSlotDeviationChanged).
+func (k *kitchenChange) discardChanged(ctx context.Context, d Discard, removed bool) error {
 	change := domain.DeviationChange{Removed: removed, PortionIDs: d.Movement.PortionIDs}
-	why := deviationCause{Kind: domain.Discarded, Removed: removed, LotName: d.LotName}
-	return s.noSlotDeviationChanged(ctx, tx, t, d.Deviation.ID, change, why, now)
+	why := reportedChange{Kind: domain.Discarded, Removed: removed, LotName: d.LotName}
+	return k.noSlotDeviationChanged(ctx, d.Deviation.ID, change, why)
 }
 
 // slotTimes is when the next Slot after `now` each Portion of `t`'s Kitchen fills is, by

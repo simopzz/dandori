@@ -202,6 +202,14 @@ var discardCauses = causeMessages{
 	web.Message{En: "by removing the discard of %s", It: "togliendo lo scarto di %s"},
 }
 
+// What names a Count of a Portion Lot, by its name, where it is and its day, or a move of
+// one, by its name, where it went and its day, as what replaced a Plan Proposal or
+// cancelled a planning Run.
+var (
+	msgCountCause = web.Message{En: "by the Count of %s %s on %s", It: "dalla Conta di %s %s di %s"}
+	msgMoveCause  = web.Message{En: "by the move of %s %s on %s", It: "dallo spostamento di %s %s di %s"}
+)
+
 // The Plan Proposal's soft misses' Messages, and the heads of its figures.
 var (
 	msgUnused       = web.Message{En: "%s: %d of %d left unused, %s", It: "%s: %d di %d non usate, %s"}

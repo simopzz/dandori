@@ -14,6 +14,7 @@ import (
 	"github.com/simopzz/dandori/internal/db"
 	"github.com/simopzz/dandori/internal/domain"
 	"github.com/simopzz/dandori/internal/ingredients"
+	"github.com/simopzz/dandori/internal/kitchen"
 	"github.com/simopzz/dandori/internal/ledger"
 	"github.com/simopzz/dandori/internal/profile"
 )
@@ -292,15 +293,10 @@ func (s *Service) removeDeviation(ctx context.Context, slot domain.Slot, refusal
 // says of how the Slot stands: to the one `logged`, a swap for a Portion of `swapLot`
 // unless nil, or none when nil, unless it `changes` nothing. It is what that `ended`,
 // whose Run it stops.
-func (s *Service) changeDeviation(ctx context.Context, slot domain.Slot, swapLot *domain.LotKey, change func(DeviationStatus) (logged *domain.Deviation, changes bool, err error)) (ended EndedPlanning, err error) {
-	stop := func(context.Context) {}
-	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		if err := lockPlanning(ctx, tx); err != nil {
-			return err
-		}
+func (s *Service) changeDeviation(ctx context.Context, slot domain.Slot, swapLot *domain.LotKey, change func(DeviationStatus) (logged *domain.Deviation, changes bool, err error)) (EndedPlanning, error) {
+	return s.changeKitchen(ctx, func(k *kitchenChange) error {
 		// Read under the lock: the kitchen may have been brought past the Slot meanwhile.
-		now := s.clock.Now()
-		se, err := loadDeviationStatus(ctx, tx, slot, now)
+		se, err := loadDeviationStatus(ctx, k.tx, slot, k.now)
 		if err != nil {
 			return err
 		}
@@ -308,14 +304,8 @@ func (s *Service) changeDeviation(ctx context.Context, slot domain.Slot, swapLot
 		if err != nil || !changes {
 			return err
 		}
-		ended, stop, err = s.saveDeviationChange(ctx, tx, deviationOnSlot{slot, se, logged, swapLot}, now)
-		return err
+		return k.saveDeviationChange(ctx, deviationOnSlot{slot, se, logged, swapLot})
 	})
-	if err != nil {
-		return NothingEnded, err
-	}
-	stop(ctx)
-	return ended, nil
 }
 
 // deviationOnSlot is a change of the Deviation on `Slot`: the one `Logged`, or none when
@@ -328,36 +318,31 @@ type deviationOnSlot struct {
 	SwapLot *domain.LotKey
 }
 
-// saveDeviationChange saves `c` in `tx` at `now`, as kitchenWithDeviationChange does, and
-// decides planning on it. The change awaits a Plan Proposal of the Slot's Cycle, the
-// current one for a past Slot of no open Cycle, when its Plan relied on it; one Deviation
-// changed for another awaits one if that did, as both empty the Slot, or if what it
-// changes of the kitchen takes a Portion the Plan needs. On the current Cycle it ends
-// what is pending or going for either Cycle, and leaves the upcoming Plan needing a new
-// Plan Proposal when it changes what carries over; on the upcoming one it ends only that
-// Cycle's. On a past Slot of no open Cycle it does as on the current one, but only when
-// it changes what the kitchen holds. It is what it `ended`, and what stops the Run it
-// cancelled: call `stop` only once `tx` has committed.
-func (s *Service) saveDeviationChange(ctx context.Context, tx pgx.Tx, c deviationOnSlot, now time.Time) (ended EndedPlanning, stop func(context.Context), err error) {
-	stop = func(context.Context) {}
-	t, err := loadTimeline(ctx, tx, now)
+// saveDeviationChange saves `c` as kitchenWithDeviationChange does, and decides planning
+// on it. The change awaits a Plan Proposal of the Slot's Cycle, the current one for a
+// past Slot of no open Cycle, when its Plan relied on it; one Deviation changed for
+// another awaits one if that did, as both empty the Slot, or if what it changes of the
+// kitchen takes a Portion the Plan needs. On the current Cycle it ends what is pending or
+// going for either Cycle, and leaves the upcoming Plan needing a new Plan Proposal when
+// it changes what carries over; on the upcoming one it ends only that Cycle's. On a past
+// Slot of no open Cycle it does as on the current one, but only when it changes what the
+// kitchen holds.
+func (k *kitchenChange) saveDeviationChange(ctx context.Context, c deviationOnSlot) error {
+	t, now := k.before, k.now
+	current, upcoming, err := loadOpenCycles(ctx, k.tx, now)
 	if err != nil {
-		return ended, stop, err
-	}
-	current, upcoming, err := loadOpenCycles(ctx, tx, now)
-	if err != nil {
-		return ended, stop, err
+		return err
 	}
 	se, logged := c.Status, c.Logged
 	cycleID := se.OpenCycleID
 	if cycleID == 0 && se.Passed && current != nil {
 		cycleID = current.ID
 	}
-	after, err := kitchenWithDeviationChange(ctx, tx, t, c, now)
+	after, err := k.kitchenWithDeviationChange(ctx, c)
 	if err != nil {
-		return ended, stop, err
+		return err
 	}
-	why := deviationCause{Slot: c.Slot, Removed: logged == nil}
+	why := reportedChange{Slot: c.Slot, Removed: logged == nil}
 	if logged != nil {
 		why.Kind = logged.Kind
 	} else {
@@ -374,25 +359,26 @@ func (s *Service) saveDeviationChange(ctx context.Context, tx pgx.Tx, c deviatio
 	changed := cmp.Or(logged, se.Deviation)
 	// One changed for another keeps whether the one before awaited.
 	if (!change.Changed || changed.AwaitsCycleID == 0) && t.reliesOn(change, cycleID, now) {
-		if err := markAwaits(ctx, tx, changed.ID, cycleID); err != nil {
-			return ended, stop, err
+		if err := markAwaits(ctx, k.tx, changed.ID, cycleID); err != nil {
+			return err
 		}
 	}
 	if se.OpenCycleID == 0 && maps.Equal(before, held) && maps.Equal(stockHeld(t.kitchen.Ledger, now), stockHeld(after.Ledger, now)) {
-		return ended, stop, nil
+		return nil
 	}
 
 	onUpcoming := upcoming != nil && se.OpenCycleID == upcoming.ID
-	return s.endPlanningAfter(ctx, tx, t, after, current, upcoming, onUpcoming, why, now)
+	return k.endPlanningAfter(ctx, after, current, upcoming, onUpcoming, why)
 }
 
-// kitchenWithDeviationChange is the Kitchen of `t` once `c` is saved in `tx` at `now`:
+// kitchenWithDeviationChange is the Kitchen before `k` once `c` is saved by it:
 // `c.Logged` in a row of its own, with a new id, which Undo relies on (UndoDeviation),
 // and the Kitchen Ledger of a past Slot corrected (correctLedger). It decides nothing of
-// planning, which is its caller's to decide. Of `t` it reads only what no Deviation
-// changes, the Cycles and how far the kitchen was brought, so one read before several
-// changes serves them all.
-func kitchenWithDeviationChange(ctx context.Context, tx pgx.Tx, t timeline, c deviationOnSlot, now time.Time) (domain.KitchenNow, error) {
+// planning, which is its caller's to decide. Of the timeline before it reads only what no
+// Deviation changes, the Cycles and how far the kitchen was brought, so one read before
+// several changes serves them all.
+func (k *kitchenChange) kitchenWithDeviationChange(ctx context.Context, c deviationOnSlot) (domain.KitchenNow, error) {
+	tx, t, now := k.tx, k.before, k.now
 	after, se, logged := t.kitchen, c.Status, c.Logged
 	err := removeDeviation(ctx, tx, c.Slot, now)
 	if err != nil {
@@ -410,7 +396,7 @@ func kitchenWithDeviationChange(ctx context.Context, tx pgx.Tx, t timeline, c de
 		}
 	}
 	if se.Passed {
-		if after.Ledger, err = correctLedger(ctx, tx, t, c, now); err != nil {
+		if after.Ledger, err = k.correctLedger(ctx, c); err != nil {
 			return after, err
 		}
 	}
@@ -418,93 +404,52 @@ func kitchenWithDeviationChange(ctx context.Context, tx pgx.Tx, t timeline, c de
 	return after, err
 }
 
-// endPlanningAfter ends what of planning a Deviation `why` logged, changed or removed in
-// `tx` at `now` ends, `t` the timeline before it and `after` the Kitchen with it, and
-// `current` and `upcoming` the open Cycles, each nil for none. On the upcoming Cycle,
-// `onUpcoming`, it ends only that Cycle's pending Plan Proposal or planning Run going;
-// otherwise either Cycle's, and leaves the upcoming Plan needing a new Plan Proposal when
-// it changes what carries over. It is what it `ended`, and what stops the Run it
-// cancelled: call `stop` only once `tx` has committed.
-func (s *Service) endPlanningAfter(ctx context.Context, tx pgx.Tx, t timeline, after domain.KitchenNow, current, upcoming *domain.Cycle, onUpcoming bool, why deviationCause, now time.Time) (ended EndedPlanning, stop func(context.Context), err error) {
-	stop = func(context.Context) {}
-	var ends []*domain.Cycle
-	if !onUpcoming {
-		ends = append(ends, current)
-		if upcoming != nil && domain.CarryOverChanges(t.kitchen, after, upcoming.ID) {
-			if err := markNeedsProposal(ctx, tx, upcoming.ID, now); err != nil {
-				return ended, stop, err
-			}
-		}
-	}
-	for _, c := range append(ends, upcoming) {
-		if c == nil {
-			continue
-		}
-		endedHere, stopRun, err := s.endPlanning(ctx, tx, c.ID, endCause{Deviation: &why}, now)
-		if err != nil {
-			return ended, stop, err
-		}
-		if endedHere != NothingEnded { // at most one is pending or going across all Cycles
-			ended, stop = endedHere, stopRun
-		}
-	}
-	return ended, stop, nil
-}
-
-// correctLedger writes to the Kitchen Ledger, in `tx`, what `c` corrects of its past Slot
-// of `t`: the Movements undoing the standing Deviation's, then those of the one logged, a
-// swap's last, at the Slot's time. A swap for a Portion eats one of `c.SwapLot`, as the
-// kitchen held it then, which it records; it is errSwapLotGone when the kitchen held
-// none. It is the Kitchen Ledger after them.
-func correctLedger(ctx context.Context, tx pgx.Tx, t timeline, c deviationOnSlot, now time.Time) (domain.KitchenLedger, error) {
+// correctLedger writes to the Kitchen Ledger what `c` corrects of its past Slot: the
+// Movements undoing the standing Deviation's, then those of the one logged, a swap's
+// last, at the Slot's time. A swap for a Portion eats one of `c.SwapLot`, as the kitchen
+// held it then, which it records; it is errSwapLotGone when the kitchen held none. It is
+// the Kitchen Ledger after them.
+func (k *kitchenChange) correctLedger(ctx context.Context, c deviationOnSlot) (domain.KitchenLedger, error) {
 	standing, logged := c.Status.Deviation, c.Logged
-	// The Portions are read with the kitchen held: a Count may have just added some.
-	write := func(written func(domain.KitchenLedger, []domain.Portion) ([]domain.Movement, error)) error {
-		return ledger.Write(ctx, tx, now.Location(), func(l domain.KitchenLedger) ([]domain.Movement, error) {
-			portions, err := ledger.LoadPortions(ctx, tx)
-			if err != nil {
-				return nil, err
-			}
-			return written(l, portions)
-		})
-	}
 	if standing != nil {
-		err := write(func(l domain.KitchenLedger, portions []domain.Portion) ([]domain.Movement, error) {
-			return l.Undo(portions, standing.ID), nil
+		err := k.write(ctx, func(w kitchen.LedgerWrite) ([]domain.Movement, error) {
+			return w.Ledger.Undo(w.Portions, standing.ID), nil
 		})
 		if err != nil {
 			return domain.KitchenLedger{}, err
 		}
 	}
 	if logged != nil {
-		err := write(func(l domain.KitchenLedger, portions []domain.Portion) ([]domain.Movement, error) {
-			return l.PutBackEaten(portions, c.Slot, logged.ID), nil
+		err := k.write(ctx, func(w kitchen.LedgerWrite) ([]domain.Movement, error) {
+			return w.Ledger.PutBackEaten(w.Portions, c.Slot, logged.ID), nil
 		})
 		if err != nil {
 			return domain.KitchenLedger{}, err
 		}
 	}
 	if logged != nil && logged.Kind == domain.Swapped {
-		if err := eatSwapped(ctx, tx, t, c.Slot, *logged, c.SwapLot, now, write); err != nil {
+		if err := k.eatSwapped(ctx, c.Slot, *logged, c.SwapLot); err != nil {
 			return domain.KitchenLedger{}, err
 		}
 	}
-	movements, err := ledger.LoadMovements(ctx, tx, now.Location())
+	movements, err := ledger.LoadMovements(ctx, k.tx, k.now.Location())
 	return domain.NewLedger(movements), err
 }
 
-// eatSwapped writes, through `write`, what the swap `logged` on the Slot `slot` of `t`
-// ate at the Slot's time: its Stock Items, or one Portion of `swapLot` as the kitchen
-// held it then and still does at `now`, which it records in `tx` as the one the swap ate.
-// It is errSwapLotGone when the kitchen held none of `swapLot`.
-func eatSwapped(ctx context.Context, tx pgx.Tx, t timeline, slot domain.Slot, logged domain.Deviation, swapLot *domain.LotKey, now time.Time, write func(func(domain.KitchenLedger, []domain.Portion) ([]domain.Movement, error)) error) error {
-	times, err := profile.LoadSlotTimesChange(ctx, tx)
+// eatSwapped writes what the swap `logged` on the Slot `slot` ate at the Slot's time: its
+// Stock Items, or one Portion of `swapLot` as the kitchen held it then and still does
+// now, which it records as the one the swap ate. It is errSwapLotGone when the kitchen
+// held none of `swapLot`.
+func (k *kitchenChange) eatSwapped(ctx context.Context, slot domain.Slot, logged domain.Deviation, swapLot *domain.LotKey) error {
+	t, now := k.before, k.now
+	times, err := profile.LoadSlotTimesChange(ctx, k.tx)
 	if err != nil {
 		return err
 	}
 	at := slot.At(times)
 	var picked int64
-	err = write(func(l domain.KitchenLedger, portions []domain.Portion) ([]domain.Movement, error) {
+	err = k.write(ctx, func(w kitchen.LedgerWrite) ([]domain.Movement, error) {
+		l, portions := w.Ledger, w.Portions
 		if swapLot == nil {
 			return l.EatStock(at, slot, logged.SwapItems, logged.ID), nil
 		}
@@ -525,7 +470,7 @@ func eatSwapped(ctx context.Context, tx pgx.Tx, t timeline, slot domain.Slot, lo
 	if err != nil || picked == 0 {
 		return err
 	}
-	return saveSwapPortion(ctx, tx, logged.ID, picked)
+	return saveSwapPortion(ctx, k.tx, logged.ID, picked)
 }
 
 // stockHeld is what each Stock Item of `l` holds at `at`.
@@ -582,28 +527,6 @@ func (t timeline) reliesOn(change domain.DeviationChange, cycleID int64, now tim
 	return ok && plan.ReliesOn(change, t.kitchen.PortionIDByPlannedID, t.kitchen.Times, now)
 }
 
-// endPlanning cancels the planning Run going for the Cycle `cycleID` and replaces its
-// pending Plan Proposal, in `tx` at `now`, as `why` says, and is which it `ended`. Call
-// `stop` only once `tx` has committed. The Run goes first: one succeeding meanwhile has
-// then stored its Plan Proposal, to be replaced, or never will.
-func (s *Service) endPlanning(ctx context.Context, tx pgx.Tx, cycleID int64, why endCause, now time.Time) (ended EndedPlanning, stop func(context.Context), err error) {
-	runID, err := goingRunID(ctx, tx, cycleID)
-	if err != nil {
-		return ended, nil, err
-	}
-	if stop, err = s.cancelGoingRun(ctx, tx, cycleID, why); err != nil {
-		return ended, nil, err
-	}
-	replaced, err := endPendingProposal(ctx, tx, cycleID, domain.Replaced, why, now)
-	switch {
-	case replaced:
-		ended = EndedProposal
-	case runID != 0:
-		ended = EndedRun
-	}
-	return ended, stop, err
-}
-
 // mealOutStart is the values logging a Meal Out starts from, with `standing` the
 // Deviation on its Slot, nil for none: that one's when it is a Meal Out, else the
 // Profile's estimate.
@@ -634,29 +557,23 @@ func (s *Service) DeviationOf(ctx context.Context, id int64) (d domain.Deviation
 }
 
 // noSlotDeviationChanged is what the Deviation `deviationID` on no Slot, a discard or not
-// prepared, logged in `tx` at `now`, or removed, as `change` says, does to planning, `t`
-// the timeline before it and `why` how it is named. Logged, it awaits a Plan Proposal of
-// the current Cycle when its Plan relies on it, as it does when it takes a Portion a Slot
-// still to come needs. It is a change of now, as on the current Cycle (endPlanningAfter).
-func (s *Service) noSlotDeviationChanged(ctx context.Context, tx pgx.Tx, t timeline, deviationID int64, change domain.DeviationChange, why deviationCause, now time.Time) (ended EndedPlanning, stop func(context.Context), err error) {
-	stop = func(context.Context) {}
-	current, upcoming, err := loadOpenCycles(ctx, tx, now)
+// prepared, logged by `k`, or removed, as `change` says, does to planning, `why` how it
+// is named. Logged, it awaits a Plan Proposal of the current Cycle when its Plan relies
+// on it, as it does when it takes a Portion a Slot still to come needs. It is a change of
+// now, as on the current Cycle (endPlanningAfter).
+func (k *kitchenChange) noSlotDeviationChanged(ctx context.Context, deviationID int64, change domain.DeviationChange, why reportedChange) error {
+	current, upcoming, err := loadOpenCycles(ctx, k.tx, k.now)
 	if err != nil {
-		return ended, stop, err
+		return err
 	}
-	after := t.kitchen
-	movements, err := ledger.LoadMovements(ctx, tx, now.Location())
+	after, err := k.changedKitchen(ctx)
 	if err != nil {
-		return ended, stop, err
+		return err
 	}
-	after.Ledger = domain.NewLedger(movements)
-	if after.Deviations, err = LoadDeviations(ctx, tx, now.Location()); err != nil {
-		return ended, stop, err
-	}
-	if current != nil && t.reliesOn(change, current.ID, now) {
-		if err := markAwaits(ctx, tx, deviationID, current.ID); err != nil {
-			return ended, stop, err
+	if current != nil && k.before.reliesOn(change, current.ID, k.now) {
+		if err := markAwaits(ctx, k.tx, deviationID, current.ID); err != nil {
+			return err
 		}
 	}
-	return s.endPlanningAfter(ctx, tx, t, after, current, upcoming, false, why, now)
+	return k.endPlanningAfter(ctx, after, current, upcoming, false, why)
 }

@@ -38,6 +38,7 @@ It changes nothing it doesn't have to: it signs in through `/_test/as` without o
 | `chosen@example.com` | English | Has chosen a Language and done nothing else. |
 | `invited@example.com` | not chosen | Invited, never signed in: signing in leads to the Language choice. |
 | `stress@example.com` | English | Everything at its longest: 8 rejections, 2 Replaced Plan Proposals, a day of Deviations, 60 Ingredients, 15 Runs. |
+| `recounted@example.com` | English | Their current Cycle half-way; counting down a Portion its Plan still needs replaced the next Cycle's Plan Proposal. |
 
 ## The states
 
@@ -52,8 +53,8 @@ Each page and sheet the screenshot tour visits, as its User sees it at "now". A 
 | `/plan/cycles/7?day=2026-11-23` | Monday open in the day panel: its dinner a Meal Out. |
 | `/plan/cycles/7?day=2026-11-24` | Tuesday open in the day panel: its breakfast's Prep Session not prepared. |
 | `/plan/cycles/7/grocery-list` | The current Cycle's Grocery List, ordered and delivered. |
-| `/plan/cycles/10` | The next Cycle, its Delivery tentative, with a pending Plan Proposal: Approve, Reject with a note. |
-| `/plan/cycles/10/grocery-list` | The next Cycle's Grocery List, to mark ordered. |
+| `/plan/cycles/11` | The next Cycle, its Delivery tentative, with a pending Plan Proposal: Approve, Reject with a note. |
+| `/plan/cycles/11/grocery-list` | The next Cycle's Grocery List, to mark ordered. |
 | `/plan/slots/2026-11-23/dinner/deviation` | Monday's dinner, its Meal Out logged ahead. |
 | `/plan/slots/2026-11-26/dinner/deviation/sheet`, over `/plan/cycles/7?day=2026-11-26` | The sheet reporting a change to Thursday's dinner, still to come. |
 | `/plan/prep-sessions/168/not-prepared` | Tuesday's breakfast, logged not prepared. |
@@ -76,7 +77,7 @@ Each page and sheet the screenshot tour visits, as its User sees it at "now". A 
 | `/runs/1` | The planning Run of the first Cycle, three weeks ago. |
 | `/runs/9` | The planning Run whose Plan Proposal was rejected with a Planning Note. |
 | `/runs/5` | A parse that failed, the model unreachable. |
-| `/runs/16` | The planning Run of the next Cycle's pending Plan Proposal. |
+| `/runs/17` | The planning Run of the next Cycle's pending Plan Proposal. |
 | `/profile` | Every form filled: Targets, appliances, foods, the Meal Out estimate, Slot times, the Planning Brief. |
 
 ### `italiano@example.com`
@@ -88,8 +89,8 @@ Each page and sheet the screenshot tour visits, as its User sees it at "now". A 
 | `/plan/cycles/8?day=2026-11-23` | Monday open in the day panel: its dinner a Meal Out. |
 | `/plan/cycles/8?day=2026-11-24` | Tuesday open in the day panel: its breakfast's Prep Session not prepared. |
 | `/plan/cycles/8/grocery-list` | The current Cycle's Grocery List, ordered and delivered. |
-| `/plan/cycles/11` | The next Cycle, its Delivery tentative, with a pending Plan Proposal: Approve, Reject with a note. |
-| `/plan/cycles/11/grocery-list` | The next Cycle's Grocery List, to mark ordered. |
+| `/plan/cycles/12` | The next Cycle, its Delivery tentative, with a pending Plan Proposal: Approve, Reject with a note. |
+| `/plan/cycles/12/grocery-list` | The next Cycle's Grocery List, to mark ordered. |
 | `/plan/slots/2026-11-23/dinner/deviation` | Monday's dinner, its Meal Out logged ahead. |
 | `/plan/slots/2026-11-26/dinner/deviation/sheet`, over `/plan/cycles/8?day=2026-11-26` | The sheet reporting a change to Thursday's dinner, still to come. |
 | `/plan/prep-sessions/214/not-prepared` | Tuesday's breakfast, logged not prepared. |
@@ -112,7 +113,7 @@ Each page and sheet the screenshot tour visits, as its User sees it at "now". A 
 | `/runs/2` | The planning Run of the first Cycle, three weeks ago. |
 | `/runs/11` | The planning Run whose Plan Proposal was rejected with a Planning Note. |
 | `/runs/6` | A parse that failed, the model unreachable. |
-| `/runs/17` | The planning Run of the next Cycle's pending Plan Proposal. |
+| `/runs/18` | The planning Run of the next Cycle's pending Plan Proposal. |
 | `/profile` | Every form filled: Targets, appliances, foods, the Meal Out estimate, Slot times, the Planning Brief. |
 
 ### `delivered@example.com`
@@ -157,17 +158,24 @@ Each page and sheet the screenshot tour visits, as its User sees it at "now". A 
 | Page | Shows |
 |---|---|
 | `/` | Today, nothing planned for it. |
-| `/plan/cycles/12` | A pending Plan Proposal of small Portions, missing the Targets every day, planned from the Delivery's lunch, so its first day isn't judged; Tuesday's Slots each a Deviation's icon and name; 8 earlier Planning Notes, one a single unbroken 300-character line. |
-| `/plan/cycles/12?day=2026-12-01` | Tuesday open: a Deviation in every Slot. |
-| `/plan/cycles/12/grocery-list` | A long Grocery List. |
+| `/plan/cycles/13` | A pending Plan Proposal of small Portions, missing the Targets every day, planned from the Delivery's lunch, so its first day isn't judged; Tuesday's Slots each a Deviation's icon and name; 8 earlier Planning Notes, one a single unbroken 300-character line. |
+| `/plan/cycles/13?day=2026-12-01` | Tuesday open: a Deviation in every Slot. |
+| `/plan/cycles/13/grocery-list` | A long Grocery List. |
 | `/runs` | 15 Runs: succeeded, failed, cancelled and one still going. |
-| `/runs/26` | A planning Run whose Plan Proposal a Meal Out replaced. |
-| `/runs/30` | A parse that failed. |
-| `/runs/31` | A parse cancelled while it went. |
-| `/runs/32` | A parse still going. |
+| `/runs/27` | A planning Run whose Plan Proposal a Meal Out replaced. |
+| `/runs/31` | A parse that failed. |
+| `/runs/32` | A parse cancelled while it went. |
+| `/runs/34` | A parse still going. |
 | `/recipes` | 11 Recipes, one with a 70-character name. |
-| `/recipes/23` | That Recipe: 20 Ingredient rows, 15 steps. |
-| `/recipes/23/edit` | Editing it. |
+| `/recipes/25` | That Recipe: 20 Ingredient rows, 15 steps. |
+| `/recipes/25/edit` | Editing it. |
 | `/ingredients` | 60 Ingredients, some with 40-character names. |
 | `/profile` | A long Planning Brief and Dietary Restrictions, every appliance with notes. |
 | `/kitchen` | The kitchen of 60 Ingredients. |
+
+### `recounted@example.com`
+
+| Page | Shows |
+|---|---|
+| `/runs/33` | A planning Run whose Plan Proposal a Count of Portions replaced. |
+| `/` | The current Cycle's Plan to plan again, after the Count. |

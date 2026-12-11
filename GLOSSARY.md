@@ -31,7 +31,7 @@ What a Plan breaks and misses against the rules of the model: the hard rules tha
 _Avoid_: Plan check, evaluation
 
 **Replaced Plan Proposal**:
-A pending Plan Proposal rejected by something that happened rather than by the user: a Deviation, a Delivery report or a moved Delivery. It names what replaced it ("replaced by the Meal Out on Fri, Nov 6, dinner"), which is never a Planning Note.
+A pending Plan Proposal rejected by something that happened rather than by the user: a Deviation, a Delivery report, a moved Delivery, or a Count or move of Portions the Plan relied on. It names what replaced it ("replaced by the Meal Out on Fri, Nov 6, dinner"), which is never a Planning Note.
 _Avoid_: Superseded, auto-rejected
 
 **Miss**:
@@ -120,7 +120,7 @@ The user's confirmation, before an upcoming Cycle is planned, of every Portion a
 _Avoid_: Stocktake, inventory count
 
 **Count**:
-A correction the user makes by saying how much of a Stock Item, or of a Portion Lot, the kitchen actually holds: a Movement of the difference from what Dandori believed, which keeps both. Counting Portions down takes those without a Slot first, then the one with the latest Slot; counting them up adds more alike. It stands: a Movement recorded after it but dated before it, such as a Deviation logged after the fact, never changes what the kitchen held once it was counted.
+A correction the user makes by saying how much of a Stock Item, or of a Portion Lot, the kitchen actually holds: a Movement of the difference from what Dandori believed, which keeps both. Counting Portions down takes those without a Slot first, then the one with the latest Slot; counting them up adds more alike. The Plan relies on a Count of Portions as it does on a Deviation that takes or frees them, and the Plan Proposal that follows repairs the rest of the Plan. It stands: a Movement recorded after it but dated before it, such as a Deviation logged after the fact, never changes what the kitchen held once it was counted.
 _Avoid_: Adjustment, delta entry
 
 **Staple**:

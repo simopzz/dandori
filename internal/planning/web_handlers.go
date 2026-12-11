@@ -39,8 +39,10 @@ var cycleFields = []string{domain.CycleDelivery, domain.CycleFrom, domain.CycleT
 type Handlers struct {
 	Service *Service
 	Kitchen *kitchen.Service
-	Clock   clock.Clock
-	Log     *slog.Logger
+	// KitchenPages answer the Counts and moves of Portions this feature saves.
+	KitchenPages kitchen.Handlers
+	Clock        clock.Clock
+	Log          *slog.Logger
 }
 
 // RunPage is what the Runs pages tell of a planning Run: a succeeded one left a Plan
@@ -92,7 +94,7 @@ func (h Handlers) about(ctx context.Context, run runs.Run) (templ.Component, err
 			return nil, err
 		}
 	}
-	var replacedBy *deviationCause
+	var replacedBy *reportedChange
 	if run.Status == runs.Succeeded {
 		outputs, err := h.Service.RunOutputsOf(ctx, []int64{run.ID}, h.Clock.Now().Location())
 		if err != nil {

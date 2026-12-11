@@ -149,7 +149,7 @@ func (a *App) Handler() http.Handler {
 	kit := kitchen.Handlers{Service: a.kitchen, Clock: a.clock, Log: a.log, DiscardLink: planning.DiscardLink}
 	ings := ingredients.Handlers{Service: a.ingredients, Clock: a.clock, Log: a.log, CountNew: kit.CountAddedIngredient}
 	recs := recipes.Handlers{Service: a.recipes, Clock: a.clock, Log: a.log}
-	plan := planning.Handlers{Service: a.planning, Kitchen: a.kitchen, Clock: a.clock, Log: a.log}
+	plan := planning.Handlers{Service: a.planning, Kitchen: a.kitchen, KitchenPages: kit, Clock: a.clock, Log: a.log}
 	run := runs.Handlers{
 		Engine: a.runs,
 		Kinds:  []runs.KindPage{recs.RunPage(), plan.RunPage()},
@@ -253,10 +253,10 @@ func (a *App) Handler() http.Handler {
 	mux.Handle("GET /kitchen/portions/movements/sheet", signedIn(kit.ShowLotMovementsSheet))
 	mux.Handle("GET /kitchen/portions/count", signedIn(kit.ShowPortionCount))
 	mux.Handle("GET /kitchen/portions/count/sheet", signedIn(kit.ShowPortionCountSheet))
-	mux.Handle("POST /kitchen/portions/count", signedIn(kit.CountPortions))
+	mux.Handle("POST /kitchen/portions/count", signedIn(plan.CountPortions))
 	mux.Handle("GET /kitchen/portions/move", signedIn(kit.ShowPortionMove))
 	mux.Handle("GET /kitchen/portions/move/sheet", signedIn(kit.ShowPortionMoveSheet))
-	mux.Handle("POST /kitchen/portions/move", signedIn(kit.MovePortions))
+	mux.Handle("POST /kitchen/portions/move", signedIn(plan.MovePortions))
 	mux.Handle("GET /kitchen/portions/discard", signedIn(plan.ShowDiscardForm))
 	mux.Handle("GET /kitchen/portions/discard/sheet", signedIn(plan.ShowDiscardFormSheet))
 	mux.Handle("POST /kitchen/portions/discard", signedIn(plan.LogDiscard))
