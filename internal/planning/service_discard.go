@@ -96,19 +96,19 @@ func (s *Service) LogDiscard(ctx context.Context, key domain.LotKey, typed, note
 		return d, NothingEnded, map[string]domain.Problem{"quantity": problem}, nil
 	}
 	ended, err = s.changeKitchen(ctx, func(k *kitchenChange) error {
-		err := k.write(ctx, func(h kitchen.Held) ([]domain.Movement, error) {
-			lot, ok := domain.LotOf(h.Portions, h.Ledger.PortionLocationsAt(h.Ledger.WriteAt(h.Now)), key)
+		err := k.write(ctx, func(w kitchen.LedgerWrite) ([]domain.Movement, error) {
+			lot, ok := domain.LotOf(w.Portions, w.Ledger.PortionLocationsAt(w.Ledger.WriteAt(w.Now)), key)
 			if !ok {
 				return nil, ErrNoDiscard
 			}
-			m, problem := h.Ledger.Discard(h.Now, lot, many, h.SlotTimes, 0, strings.TrimSpace(note))
+			m, problem := w.Ledger.Discard(w.Now, lot, many, w.SlotTimes, 0, strings.TrimSpace(note))
 			if problem != "" {
 				problems = map[string]domain.Problem{"quantity": problem}
 				return nil, nil
 			}
-			d.Deviation = domain.Deviation{Kind: domain.Discarded, LoggedAt: h.Now, DiscardedPortionIDs: m.PortionIDs}
+			d.Deviation = domain.Deviation{Kind: domain.Discarded, LoggedAt: w.Now, DiscardedPortionIDs: m.PortionIDs}
 			var err error
-			if m.DeviationID, err = saveDeviation(ctx, h.Tx, d.Deviation, h.Now); err != nil {
+			if m.DeviationID, err = saveDeviation(ctx, w.Tx, d.Deviation, w.Now); err != nil {
 				return nil, err
 			}
 			d.Deviation.ID, d.Movement, d.LotName = m.DeviationID, m, lot.Name
@@ -140,8 +140,8 @@ func (s *Service) RemoveDiscard(ctx context.Context, id int64) (d Discard, ended
 		if _, err := removeDiscard(ctx, k.tx, id, k.now); err != nil {
 			return err
 		}
-		err = k.write(ctx, func(h kitchen.Held) ([]domain.Movement, error) {
-			return h.Ledger.Undo(h.Portions, id), nil
+		err = k.write(ctx, func(w kitchen.LedgerWrite) ([]domain.Movement, error) {
+			return w.Ledger.Undo(w.Portions, id), nil
 		})
 		if err != nil {
 			return err
@@ -155,7 +155,7 @@ func (s *Service) RemoveDiscard(ctx context.Context, id int64) (d Discard, ended
 // planning (noSlotDeviationChanged).
 func (k *kitchenChange) discardChanged(ctx context.Context, d Discard, removed bool) error {
 	change := domain.DeviationChange{Removed: removed, PortionIDs: d.Movement.PortionIDs}
-	why := deviationCause{Kind: domain.Discarded, Removed: removed, LotName: d.LotName}
+	why := reportedChange{Kind: domain.Discarded, Removed: removed, LotName: d.LotName}
 	return k.noSlotDeviationChanged(ctx, d.Deviation.ID, change, why)
 }
 

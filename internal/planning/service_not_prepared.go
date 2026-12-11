@@ -171,8 +171,8 @@ func (s *Service) LogNotPrepared(ctx context.Context, prepSessionID int64, poste
 		if d.ID, err = saveDeviation(ctx, k.tx, d, k.now); err != nil {
 			return err
 		}
-		err = k.write(ctx, func(h kitchen.Held) ([]domain.Movement, error) {
-			return h.Ledger.NotPreparedMovements(h.Portions, prepSessionID, d.ID), nil
+		err = k.write(ctx, func(w kitchen.LedgerWrite) ([]domain.Movement, error) {
+			return w.Ledger.NotPreparedMovements(w.Portions, prepSessionID, d.ID), nil
 		})
 		if err != nil {
 			return err
@@ -230,8 +230,8 @@ func (s *Service) RemoveNotPrepared(ctx context.Context, prepSessionID, onlyID i
 		if err := removeNotPrepared(ctx, k.tx, sh.Deviation.ID, k.now); err != nil {
 			return err
 		}
-		err = k.write(ctx, func(h kitchen.Held) ([]domain.Movement, error) {
-			return h.Ledger.Undo(h.Portions, sh.Deviation.ID), nil
+		err = k.write(ctx, func(w kitchen.LedgerWrite) ([]domain.Movement, error) {
+			return w.Ledger.Undo(w.Portions, sh.Deviation.ID), nil
 		})
 		if err != nil {
 			return err
@@ -249,6 +249,6 @@ func (k *kitchenChange) notPreparedChanged(ctx context.Context, sh PrepSessionSt
 	}
 	before, held := k.before.kitchen.Ledger.PortionLocationsAt(k.now), domain.NewLedger(movements).PortionLocationsAt(k.now)
 	change := domain.DeviationChange{Removed: removed, PortionIDs: changedPortionIDs(before, held)}
-	why := deviationCause{Kind: domain.NotPrepared, Slot: sh.Slot, Removed: removed, LotName: sh.Name}
+	why := reportedChange{Kind: domain.NotPrepared, Slot: sh.Slot, Removed: removed, LotName: sh.Name}
 	return k.noSlotDeviationChanged(ctx, deviationID, change, why)
 }

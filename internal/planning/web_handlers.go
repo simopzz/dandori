@@ -94,7 +94,7 @@ func (h Handlers) about(ctx context.Context, run runs.Run) (templ.Component, err
 			return nil, err
 		}
 	}
-	var replacedBy *deviationCause
+	var replacedBy *reportedChange
 	if run.Status == runs.Succeeded {
 		outputs, err := h.Service.RunOutputsOf(ctx, []int64{run.ID}, h.Clock.Now().Location())
 		if err != nil {

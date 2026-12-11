@@ -379,11 +379,11 @@ type PortionLotWrite struct {
 	Problems map[string]domain.Problem
 }
 
-// Held is the signed-in User's kitchen as a write holding it in Tx finds it at Now: its
-// Kitchen Ledger, their Portions, and when the next Slot each Portion fills is, by its
-// id. planning, which owns the Slots and holds the kitchen for a Count or move of
-// Portions, gives it.
-type Held struct {
+// LedgerWrite is a write to the signed-in User's Kitchen Ledger in the making, holding
+// the kitchen in Tx at Now: the Ledger it reads, their Portions, and when the next Slot
+// each Portion fills is, by its id. planning, which owns the Slots and holds the kitchen
+// for a Count or move of Portions, gives it.
+type LedgerWrite struct {
 	Tx        pgx.Tx
 	Now       time.Time
 	Ledger    domain.KitchenLedger
@@ -400,10 +400,10 @@ func (rec *PortionLotWrite) Movements() []domain.Movement {
 	return []domain.Movement{rec.Movement}
 }
 
-// writeLot reads in `h` the Portion Lot `key` names, and has `write` fill in the Movement
+// writeLot reads in `w` the Portion Lot `key` names, and has `write` fill in the Movement
 // to record of it, if any. It is nil if the signed-in User has no such Portion.
-func writeLot(h Held, key domain.LotKey, write func(*PortionLotWrite) error) (*PortionLotWrite, error) {
-	lot, ok := domain.LotOf(h.Portions, h.Ledger.PortionLocationsAt(h.Ledger.WriteAt(h.Now)), key)
+func writeLot(w LedgerWrite, key domain.LotKey, write func(*PortionLotWrite) error) (*PortionLotWrite, error) {
+	lot, ok := domain.LotOf(w.Portions, w.Ledger.PortionLocationsAt(w.Ledger.WriteAt(w.Now)), key)
 	if !ok {
 		return nil, nil
 	}
@@ -411,42 +411,42 @@ func writeLot(h Held, key domain.LotKey, write func(*PortionLotWrite) error) (*P
 	return rec, write(rec)
 }
 
-// CountPortions is the Count in `h` of the Portion Lot `key` names, stating what the User
+// CountPortions is the Count in `w` of the Portion Lot `key` names, stating what the User
 // typed is there, as domain.ParsePortionCount reads it. Counting up saves the Portions it
 // adds; counting down takes those without a Slot first, then the one with the latest
 // Slot. A Count of nothing where nothing is held, as from a form another write has
 // overtaken, lists no Portion, so records nothing. It is nil if the signed-in User has no
 // such Portion.
-func CountPortions(ctx context.Context, h Held, key domain.LotKey, stated, note string) (*PortionLotWrite, error) {
-	return writeLot(h, key, func(rec *PortionLotWrite) (err error) {
+func CountPortions(ctx context.Context, w LedgerWrite, key domain.LotKey, stated, note string) (*PortionLotWrite, error) {
+	return writeLot(w, key, func(rec *PortionLotWrite) (err error) {
 		q, problems := domain.ParsePortionCount(key.Location, stated)
 		if rec.Problems = problems; len(problems) > 0 {
 			return nil
 		}
 		var added []int64
 		if more := rec.Lot.MoreAlike(q); more.HowMany > 0 {
-			if added, err = ledger.SavePortions(ctx, h.Tx, more); err != nil {
+			if added, err = ledger.SavePortions(ctx, w.Tx, more); err != nil {
 				return err
 			}
 		}
-		rec.Movement = h.Ledger.CountPortions(h.Now, rec.Lot, q, added, h.SlotTimes, strings.TrimSpace(note))
+		rec.Movement = w.Ledger.CountPortions(w.Now, rec.Lot, q, added, w.SlotTimes, strings.TrimSpace(note))
 		return nil
 	})
 }
 
-// MovePortions is a move in `h` of some of the Portion Lot `key` names to another Storage
+// MovePortions is a move in `w` of some of the Portion Lot `key` names to another Storage
 // Location, of what the User typed, as domain.ParseMove reads it; one
 // domain.KitchenLedger.MovePortions refuses is a problem of its quantity.
-func MovePortions(h Held, key domain.LotKey, to domain.StorageLocation, moved, note string) (*PortionLotWrite, error) {
-	return writeLot(h, key, func(rec *PortionLotWrite) error {
+func MovePortions(w LedgerWrite, key domain.LotKey, to domain.StorageLocation, moved, note string) (*PortionLotWrite, error) {
+	return writeLot(w, key, func(rec *PortionLotWrite) error {
 		q, problems := domain.ParseMove(domain.PortionUnit, key.Location, to, moved)
 		if rec.Problems = problems; len(problems) > 0 {
 			return nil
 		}
 		like := domain.Portion{Name: rec.Lot.Name, Nutrition: rec.Lot.Nutrition}
-		target := domain.LotLike(h.Portions, h.Ledger.PortionLocationsAt(h.Ledger.WriteAt(h.Now)), like, to)
+		target := domain.LotLike(w.Portions, w.Ledger.PortionLocationsAt(w.Ledger.WriteAt(w.Now)), like, to)
 		var problem domain.Problem
-		if rec.Movement, problem = h.Ledger.MovePortions(h.Now, rec.Lot, target, q, strings.TrimSpace(note)); problem != "" {
+		if rec.Movement, problem = w.Ledger.MovePortions(w.Now, rec.Lot, target, q, strings.TrimSpace(note)); problem != "" {
 			rec.Problems["quantity"] = problem
 		}
 		return nil

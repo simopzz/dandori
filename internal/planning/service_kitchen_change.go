@@ -56,7 +56,7 @@ func (s *Service) changeKitchen(ctx context.Context, step func(*kitchenChange) e
 
 // write writes to the Kitchen Ledger the Movements `written` makes of the kitchen as it
 // is held now, which reads it after the writes before it.
-func (k *kitchenChange) write(ctx context.Context, written func(kitchen.Held) ([]domain.Movement, error)) error {
+func (k *kitchenChange) write(ctx context.Context, written func(kitchen.LedgerWrite) ([]domain.Movement, error)) error {
 	return ledger.Write(ctx, k.tx, k.now.Location(), func(l domain.KitchenLedger) ([]domain.Movement, error) {
 		portions, err := ledger.LoadPortions(ctx, k.tx)
 		if err != nil {
@@ -65,13 +65,13 @@ func (k *kitchenChange) write(ctx context.Context, written func(kitchen.Held) ([
 		if k.slotTimes == nil {
 			k.slotTimes = k.before.slotTimes(k.now)
 		}
-		return written(kitchen.Held{Tx: k.tx, Now: k.now, Ledger: l, Portions: portions, SlotTimes: k.slotTimes})
+		return written(kitchen.LedgerWrite{Tx: k.tx, Now: k.now, Ledger: l, Portions: portions, SlotTimes: k.slotTimes})
 	})
 }
 
-// after is the Kitchen of the timeline before, with the Kitchen Ledger and the Deviations
-// as written since.
-func (k *kitchenChange) after(ctx context.Context) (domain.KitchenNow, error) {
+// changedKitchen is the Kitchen of the timeline before, with the Kitchen Ledger and the
+// Deviations as written since.
+func (k *kitchenChange) changedKitchen(ctx context.Context) (domain.KitchenNow, error) {
 	a := k.before.kitchen
 	movements, err := ledger.LoadMovements(ctx, k.tx, k.now.Location())
 	if err != nil {
@@ -88,12 +88,12 @@ func (k *kitchenChange) after(ctx context.Context) (domain.KitchenNow, error) {
 // Cycle needs a Plan Proposal, and it ends what is pending or going for either Cycle, as
 // a discard does; when only what the upcoming Plan counts on carrying over changes, that
 // Cycle needs one, and it ends only that Cycle's; otherwise nothing.
-func (k *kitchenChange) portionsChanged(ctx context.Context, portionIDs []int64, why deviationCause) error {
+func (k *kitchenChange) portionsChanged(ctx context.Context, portionIDs []int64, why reportedChange) error {
 	current, upcoming, err := loadOpenCycles(ctx, k.tx, k.now)
 	if err != nil {
 		return err
 	}
-	after, err := k.after(ctx)
+	after, err := k.changedKitchen(ctx)
 	if err != nil {
 		return err
 	}
@@ -117,7 +117,7 @@ func (k *kitchenChange) portionsChanged(ctx context.Context, portionIDs []int64,
 // On the upcoming Cycle, `onUpcoming`, it ends only that Cycle's pending Plan Proposal or
 // planning Run going; otherwise either Cycle's, and leaves the upcoming Plan needing a
 // new Plan Proposal when it changes what carries over.
-func (k *kitchenChange) endPlanningAfter(ctx context.Context, after domain.KitchenNow, current, upcoming *domain.Cycle, onUpcoming bool, why deviationCause) error {
+func (k *kitchenChange) endPlanningAfter(ctx context.Context, after domain.KitchenNow, current, upcoming *domain.Cycle, onUpcoming bool, why reportedChange) error {
 	var ends []*domain.Cycle
 	if !onUpcoming {
 		ends = append(ends, current)
@@ -131,7 +131,7 @@ func (k *kitchenChange) endPlanningAfter(ctx context.Context, after domain.Kitch
 		if c == nil {
 			continue
 		}
-		if err := k.endPlanning(ctx, c.ID, endCause{Deviation: &why}); err != nil {
+		if err := k.endPlanning(ctx, c.ID, endCause{Reported: &why}); err != nil {
 			return err
 		}
 	}
@@ -167,14 +167,14 @@ func (k *kitchenChange) endPlanning(ctx context.Context, cycleID int64, why endC
 // no such Lot.
 func (s *Service) CountPortions(ctx context.Context, key domain.LotKey, stated, note string) (rec *kitchen.PortionLotWrite, ended EndedPlanning, err error) {
 	ended, err = s.changeKitchen(ctx, func(k *kitchenChange) error {
-		err := k.write(ctx, func(h kitchen.Held) (_ []domain.Movement, err error) {
-			rec, err = kitchen.CountPortions(ctx, h, key, stated, note)
+		err := k.write(ctx, func(w kitchen.LedgerWrite) (_ []domain.Movement, err error) {
+			rec, err = kitchen.CountPortions(ctx, w, key, stated, note)
 			return rec.Movements(), err
 		})
 		if err != nil || len(rec.Movements()) == 0 {
 			return err
 		}
-		why := deviationCause{Movement: domain.Counted, Slot: domain.Slot{On: k.now}, LotName: rec.Lot.Name, Location: key.Location}
+		why := reportedChange{Cause: domain.Counted, On: k.now, LotName: rec.Lot.Name, Location: key.Location}
 		return k.portionsChanged(ctx, rec.Movement.PortionIDs, why)
 	})
 	return rec, ended, err
@@ -185,14 +185,14 @@ func (s *Service) CountPortions(ctx context.Context, key domain.LotKey, stated, 
 // as CountPortions saves a Count.
 func (s *Service) MovePortions(ctx context.Context, key domain.LotKey, to domain.StorageLocation, moved, note string) (rec *kitchen.PortionLotWrite, ended EndedPlanning, err error) {
 	ended, err = s.changeKitchen(ctx, func(k *kitchenChange) error {
-		err := k.write(ctx, func(h kitchen.Held) (_ []domain.Movement, err error) {
-			rec, err = kitchen.MovePortions(h, key, to, moved, note)
+		err := k.write(ctx, func(w kitchen.LedgerWrite) (_ []domain.Movement, err error) {
+			rec, err = kitchen.MovePortions(w, key, to, moved, note)
 			return rec.Movements(), err
 		})
 		if err != nil || len(rec.Movements()) == 0 {
 			return err
 		}
-		why := deviationCause{Movement: domain.Moved, Slot: domain.Slot{On: k.now}, LotName: rec.Lot.Name, Location: to}
+		why := reportedChange{Cause: domain.Moved, On: k.now, LotName: rec.Lot.Name, Location: to}
 		return k.portionsChanged(ctx, rec.Movement.PortionIDs, why)
 	})
 	return rec, ended, err

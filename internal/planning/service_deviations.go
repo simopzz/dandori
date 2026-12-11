@@ -342,7 +342,7 @@ func (k *kitchenChange) saveDeviationChange(ctx context.Context, c deviationOnSl
 	if err != nil {
 		return err
 	}
-	why := deviationCause{Slot: c.Slot, Removed: logged == nil}
+	why := reportedChange{Slot: c.Slot, Removed: logged == nil}
 	if logged != nil {
 		why.Kind = logged.Kind
 	} else {
@@ -412,16 +412,16 @@ func (k *kitchenChange) kitchenWithDeviationChange(ctx context.Context, c deviat
 func (k *kitchenChange) correctLedger(ctx context.Context, c deviationOnSlot) (domain.KitchenLedger, error) {
 	standing, logged := c.Status.Deviation, c.Logged
 	if standing != nil {
-		err := k.write(ctx, func(h kitchen.Held) ([]domain.Movement, error) {
-			return h.Ledger.Undo(h.Portions, standing.ID), nil
+		err := k.write(ctx, func(w kitchen.LedgerWrite) ([]domain.Movement, error) {
+			return w.Ledger.Undo(w.Portions, standing.ID), nil
 		})
 		if err != nil {
 			return domain.KitchenLedger{}, err
 		}
 	}
 	if logged != nil {
-		err := k.write(ctx, func(h kitchen.Held) ([]domain.Movement, error) {
-			return h.Ledger.PutBackEaten(h.Portions, c.Slot, logged.ID), nil
+		err := k.write(ctx, func(w kitchen.LedgerWrite) ([]domain.Movement, error) {
+			return w.Ledger.PutBackEaten(w.Portions, c.Slot, logged.ID), nil
 		})
 		if err != nil {
 			return domain.KitchenLedger{}, err
@@ -448,8 +448,8 @@ func (k *kitchenChange) eatSwapped(ctx context.Context, slot domain.Slot, logged
 	}
 	at := slot.At(times)
 	var picked int64
-	err = k.write(ctx, func(h kitchen.Held) ([]domain.Movement, error) {
-		l, portions := h.Ledger, h.Portions
+	err = k.write(ctx, func(w kitchen.LedgerWrite) ([]domain.Movement, error) {
+		l, portions := w.Ledger, w.Portions
 		if swapLot == nil {
 			return l.EatStock(at, slot, logged.SwapItems, logged.ID), nil
 		}
@@ -561,12 +561,12 @@ func (s *Service) DeviationOf(ctx context.Context, id int64) (d domain.Deviation
 // is named. Logged, it awaits a Plan Proposal of the current Cycle when its Plan relies
 // on it, as it does when it takes a Portion a Slot still to come needs. It is a change of
 // now, as on the current Cycle (endPlanningAfter).
-func (k *kitchenChange) noSlotDeviationChanged(ctx context.Context, deviationID int64, change domain.DeviationChange, why deviationCause) error {
+func (k *kitchenChange) noSlotDeviationChanged(ctx context.Context, deviationID int64, change domain.DeviationChange, why reportedChange) error {
 	current, upcoming, err := loadOpenCycles(ctx, k.tx, k.now)
 	if err != nil {
 		return err
 	}
-	after, err := k.after(ctx)
+	after, err := k.changedKitchen(ctx)
 	if err != nil {
 		return err
 	}

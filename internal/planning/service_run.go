@@ -81,27 +81,29 @@ func checkTurn(ctx context.Context, tx pgx.Tx, cycleID, runID int64, wants planA
 }
 
 // endCause is what ends a Plan Proposal or cancels a planning Run when the User doesn't,
-// as stored with it: the Delivery that closed its Cycle, its Cycle dropped, or a
-// Deviation logged, changed or removed.
+// as stored with it: the Delivery that closed its Cycle, its Cycle dropped, or a change
+// the User reported.
 type endCause struct {
-	ClosedBy  *domain.Delivery `json:"closed_by,omitempty"`
-	Dropped   bool             `json:"dropped,omitempty"`
-	Deviation *deviationCause  `json:"deviation,omitempty"`
+	ClosedBy *domain.Delivery `json:"closed_by,omitempty"`
+	Dropped  bool             `json:"dropped,omitempty"`
+	// Reported is stored as "deviation": it was only Deviations before Counts and moves.
+	Reported *reportedChange `json:"deviation,omitempty"`
 }
 
-// deviationCause is a Deviation of Kind logged on Slot, or a discard from the Portion Lot
-// LotName, or Removed, or a Count or move of Portions, ending a Plan Proposal or a
-// planning Run.
-type deviationCause struct {
+// reportedChange is a change to what Dandori takes to happen that the User reported,
+// ending a Plan Proposal or a planning Run: a Deviation of Kind logged on Slot, or a
+// discard from the Portion Lot LotName, or Removed; or, for no Kind, a Movement of Cause
+// domain.Counted or domain.Moved recorded On a day: a Count of LotName at Location, or a
+// move of it to Location.
+type reportedChange struct {
 	Kind    domain.DeviationKind `json:"kind"`
 	Slot    domain.Slot          `json:"slot"`
 	Removed bool                 `json:"removed,omitempty"`
 	// LotName is the name of the Portion Lot a discard took from, on no Slot, or of the
 	// Portions of the Prep Session logged not prepared, at Slot, or counted or moved.
-	LotName string `json:"lot_name,omitempty"`
-	// Movement is, for no Kind, domain.Counted or domain.Moved: a Count of LotName at
-	// Location, or a move of it to Location, on Slot's day.
-	Movement domain.Cause           `json:"movement,omitempty"`
+	LotName  string                 `json:"lot_name,omitempty"`
+	Cause    domain.Cause           `json:"cause,omitempty"`
+	On       time.Time              `json:"on,omitzero"`
 	Location domain.StorageLocation `json:"location,omitempty"`
 }
 
@@ -310,8 +312,9 @@ type RunOutputs struct {
 	Cycle domain.Cycle
 	// ProposalStatus is its Plan Proposal's, "" when it stored none.
 	ProposalStatus domain.PlanProposalStatus
-	// replacedBy is the Deviation that replaced that Plan Proposal, nil when none did.
-	replacedBy *deviationCause
+	// replacedBy is the reported change that replaced that Plan Proposal, nil when
+	// none did.
+	replacedBy *reportedChange
 	// RecipeDrafts are the Recipe Drafts its Plan Proposal prepares, in the order stored:
 	// each with its id while the Plan Proposal is pending, and with none once it is
 	// decided and they are gone.
@@ -344,7 +347,7 @@ func (s *Service) RunOutputsOf(ctx context.Context, runIDs []int64, zone *time.L
 			}
 			rm := RunOutputs{RunID: m.runID, Cycle: cycles[i], ProposalStatus: m.proposalStatus}
 			if m.endedBy != nil {
-				rm.replacedBy = m.endedBy.Deviation
+				rm.replacedBy = m.endedBy.Reported
 			}
 			for j, name := range m.draftNames {
 				d := PreparedRecipeDraft{Name: name}

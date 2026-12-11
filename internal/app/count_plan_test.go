@@ -43,19 +43,40 @@ func TestMovingAPortionASlotNeedsReplacesThePendingPlanProposal(t *testing.T) {
 	s.Sees("Its Plan Proposal was replaced by the move of Rice bowl to the freezer on Sat, Nov 7.")
 }
 
-// Counting or moving lasagne no Slot needs, with no Plan approved, leaves the Plan
-// Proposal of Friday pending.
+// With the weekend's Plan approved, counting down or moving lasagne, which neither Plan
+// puts in a Slot, nor the freezer's Rice bowl, kept for no Slot, leaves planning as it
+// was: the Plan Proposal after the weekend waits, and no Plan needs a new one.
 func TestCountingOrMovingAPortionNoSlotNeedsChangesNothingOfPlanning(t *testing.T) {
-	s := plannerWithKitchen(t, "ada@example.com")
-	plansFriday(s, "Rice bowls for Friday.")
+	s := approvesWeekendWithAPendingProposal(t)
 	s.CountsPortions(countLasagne, "2", "")
 	s.SeesNotice("Counted lasagne: 2 in the freezer.")
 	s.Moves(moveLasagne, "1", "fridge", "")
 	s.SeesNotice("Moved lasagne × 1 to the fridge.")
-	s.Open("/runs/1")
+	s.CountsPortions("Count Rice bowl in the freezer", "0", "")
+	s.SeesNotice("Counted Rice bowl: 0 in the freezer.")
+	s.Open("/runs/2")
 	s.DoesNotSee("replaced")
-	s.Open("/plan")
-	s.Sees("Approve")
+	s.Open("/")
+	s.DoesNotSee("plan the current Cycle again")
+	s.DoesNotSee("plan the next Cycle again")
+}
+
+// Counting down the lasagne only the upcoming Plan eats, on Tuesday's dinner, leaves that
+// Plan needing a new Plan Proposal, and the weekend's, which relies on none, as it was.
+func TestCountingDownWhatOnlyTheUpcomingPlanEatsMarksIt(t *testing.T) {
+	s := plannerWithKitchen(t, "ada@example.com")
+	s.Counts("yogurt", "", "5000", "")
+	approvesWeekend(t, s)
+	s.At("Sat 19:00")
+	s.ApprovesPlan(afterWeekend, afterWeekendPlan)
+
+	s.CountsPortions(countLasagne, "0", "")
+	s.SeesNotice("Counted lasagne: 0 in the freezer.")
+	s.Open("/")
+	s.Sees("What carries over changed: plan the next Cycle again")
+	s.DoesNotSee("plan the current Cycle again")
+	s.Open("/plan/cycles/2")
+	s.Sees("What carries over into this Cycle has changed since it was planned. Plan it again.")
 }
 
 // Counting a Stock Item down, yogurt the Plans eat, leaves planning as it was: the Plan

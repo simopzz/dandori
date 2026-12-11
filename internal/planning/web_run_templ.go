@@ -69,15 +69,15 @@ func (h Handlers) describeRuns(ctx context.Context, list []runs.Run) (map[int64]
 	return about, nil
 }
 
-// deviationCauseText names `d` as what replaced a Plan Proposal or cancelled a planning
+// reportedChangeText names `d` as what replaced a Plan Proposal or cancelled a planning
 // Run: "by the Meal Out on Fri, Nov 6, dinner", "by discarding Lasagne", "by Chili on
 // Fri, Nov 6 not prepared", or "by the Count of lasagne in the fridge on Fri, Nov 6".
-func deviationCauseText(ctx context.Context, d deviationCause) string {
+func reportedChangeText(ctx context.Context, d reportedChange) string {
 	switch {
-	case d.Movement == domain.Counted:
-		return web.Tf(ctx, msgCountCause, d.LotName, web.T(ctx, web.InLocations[d.Location]), web.ShortDate(ctx, d.Slot.On))
-	case d.Movement == domain.Moved:
-		return web.Tf(ctx, msgMoveCause, d.LotName, web.T(ctx, kitchen.ToLocations[d.Location]), web.ShortDate(ctx, d.Slot.On))
+	case d.Cause == domain.Counted:
+		return web.Tf(ctx, msgCountCause, d.LotName, web.T(ctx, web.InLocations[d.Location]), web.ShortDate(ctx, d.On))
+	case d.Cause == domain.Moved:
+		return web.Tf(ctx, msgMoveCause, d.LotName, web.T(ctx, kitchen.ToLocations[d.Location]), web.ShortDate(ctx, d.On))
 	}
 	switch d.Kind {
 	case domain.NotPrepared:
