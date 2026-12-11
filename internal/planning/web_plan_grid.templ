@@ -197,7 +197,7 @@ func chooseDay(days []gridDay, asked time.Time, today string) time.Time {
 
 // cellsOf are `d`'s Slots by kind, a Portion named as `repeated` says marked eaten back
 // to back, those `d` lists with nothing planned marked empty, when `d` is planned, and
-// those a Prep Session of a Recipe is cooked at, or logged not prepared at, marked so.
+// those a Prep Session of a Recipe is cooked at marked so.
 func cellsOf(d gridDay, repeated func(name string) bool) map[domain.SlotKind]gridCell {
 	cells := map[domain.SlotKind]gridCell{}
 	for _, f := range d.filledSlots {
@@ -218,11 +218,6 @@ func cellsOf(d gridDay, repeated func(name string) bool) map[domain.SlotKind]gri
 			c.cooks = true
 			cells[ps.Slot.Kind] = c
 		}
-	}
-	for _, ps := range d.notPrepared {
-		c := cells[ps.Slot.Kind]
-		c.notPrepared = true
-		cells[ps.Slot.Kind] = c
 	}
 	return cells
 }
@@ -886,13 +881,16 @@ func wholeDates(ctx context.Context, c domain.Cycle) string {
 }
 
 // withPrepSessionsStatus is `g` with each day's Prep Sessions as `p` has them stand for
-// logging them not prepared.
+// logging them not prepared, the cell of each one logged so marked.
 func withPrepSessionsStatus(g cycleGrid, p CyclePlanning) cycleGrid {
 	for i, d := range g.days {
 		g.days[i].canLogNotPrepared = p.CanLogNotPrepared
 		for _, ps := range p.NotPrepared {
 			if ps.Slot.On.Equal(d.On) {
 				g.days[i].notPrepared = append(g.days[i].notPrepared, ps)
+				c := g.days[i].cells[ps.Slot.Kind]
+				c.notPrepared = true
+				g.days[i].cells[ps.Slot.Kind] = c
 			}
 		}
 	}
