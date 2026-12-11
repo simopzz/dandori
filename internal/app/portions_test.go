@@ -537,7 +537,7 @@ func TestPortionFormsAnswerHTMXWithFragments(t *testing.T) {
 }
 
 // A Lot's Movements open in the side sheet, leaving the User on the Kitchen page, which a
-// plain URL stands in for without htmx.
+// plain URL stands in for without htmx; that page opens its Move's sheet over it.
 func TestBrowserOpensAPortionLotsMovementsInPlace(t *testing.T) {
 	b := signedUpBrowser(t)
 	b.Open(t, "/kitchen/portions")
@@ -575,6 +575,16 @@ func TestBrowserOpensAPortionLotsMovementsInPlace(t *testing.T) {
 	}
 	b.Shot(t, "portion-lot-movements")
 	b.IsAt(t, "/kitchen")
+
+	// As a page of its own, its Move opens its sheet over the page.
+	b.Open(t, href)
+	if err := b.Locator("main").GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "Move"}).Click(); err != nil {
+		t.Fatalf("tap Move: %v", err)
+	}
+	if err := expect.Locator(b.GetByRole("dialog", playwright.PageGetByRoleOptions{Name: "Move"})).ToContainText("lasagne"); err != nil {
+		t.Errorf("Move opens no sheet over the Lot's page: %v", err)
+	}
+	b.IsAt(t, href)
 }
 
 // A Portion Lot never holds more than 99: an add that would take it past that is refused

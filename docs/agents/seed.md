@@ -62,6 +62,7 @@ Each page and sheet the screenshot tour visits, as its User sees it at "now". A 
 | `/kitchen/movements?ingredient=6&location=freezer` | Chicken in the freezer: moved in, thawed out. |
 | `/kitchen/count?ingredient=10&location=pantry` | The Count of the rice in the pantry. |
 | `/kitchen/move/sheet?ingredient=6&location=freezer`, over `/kitchen` and `/kitchen/movements/sheet?ingredient=6&location=freezer` | The sheet moving chicken out of the freezer. |
+| `/kitchen/move/sheet?ingredient=6&location=freezer`, over `/kitchen/movements?ingredient=6&location=freezer` | The sheet moving chicken out of the freezer, opened over its Movements as a page of their own. |
 | `/kitchen/portions` | Add Portions. |
 | `/kitchen/discards/7` | The Portion of lasagne discarded this morning. |
 | `/ingredients` | 25 Ingredients: three Staples, frozen peas used from frozen. |
@@ -97,6 +98,7 @@ Each page and sheet the screenshot tour visits, as its User sees it at "now". A 
 | `/kitchen/movements?ingredient=31&location=freezer` | Chicken in the freezer: moved in, thawed out. |
 | `/kitchen/count?ingredient=35&location=pantry` | The Count of the rice in the pantry. |
 | `/kitchen/move/sheet?ingredient=31&location=freezer`, over `/kitchen` and `/kitchen/movements/sheet?ingredient=31&location=freezer` | The sheet moving chicken out of the freezer. |
+| `/kitchen/move/sheet?ingredient=31&location=freezer`, over `/kitchen/movements?ingredient=31&location=freezer` | The sheet moving chicken out of the freezer, opened over its Movements as a page of their own. |
 | `/kitchen/portions` | Add Portions. |
 | `/kitchen/discards/8` | The Portion of lasagne discarded this morning. |
 | `/ingredients` | 25 Ingredients: three Staples, frozen peas used from frozen. |

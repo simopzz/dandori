@@ -482,3 +482,57 @@ func TestAStockItemsSheetSaysWhatItHoldsNow(t *testing.T) {
 		t.Errorf("the sheet doesn't say rice holds 800 g: %s", apptest.Text(s.Page().Body))
 	}
 }
+
+// On the Movements as a page of their own, reached by a reload or a link, Move and Count
+// open their sheets over the page, and stay links to their pages without htmx.
+func TestBrowserTheMovementsPageOpensItsSheets(t *testing.T) {
+	b := signedUpBrowser(t)
+	b.Open(t, "/kitchen")
+	addsRiceInTheBrowser(t, b)
+	expect := playwright.NewPlaywrightAssertions()
+	if err := b.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Count"}).First().Click(); err != nil {
+		t.Fatalf("open the Count sheet: %v", err)
+	}
+	count := b.GetByRole("dialog", playwright.PageGetByRoleOptions{Name: "Count"})
+	if err := count.GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "rice"}).Click(); err != nil {
+		t.Fatalf("choose rice: %v", err)
+	}
+	if err := count.GetByLabel("How much is there").Fill("700"); err != nil {
+		t.Fatalf("state the quantity: %v", err)
+	}
+	if err := count.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Count"}).Click(); err != nil {
+		t.Fatalf("save the Count: %v", err)
+	}
+	rice := b.Locator("#stock").GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "rice"})
+	if err := expect.Locator(rice).ToBeVisible(); err != nil {
+		t.Fatalf("rice isn't listed: %v", err)
+	}
+	page, err := rice.GetAttribute("href")
+	if err != nil {
+		t.Fatalf("rice's link: %v", err)
+	}
+
+	b.Open(t, page)
+	main := b.Locator("main")
+	for _, action := range []struct{ name, href string }{{"Move", "/kitchen/move?"}, {"Count", "/kitchen/count?"}} {
+		link := main.GetByRole("link", playwright.LocatorGetByRoleOptions{Name: action.name})
+		if href, err := link.GetAttribute("href"); err != nil || !strings.HasPrefix(href, action.href) {
+			t.Errorf("%s leads to %q without htmx, want %s…: %v", action.name, href, action.href, err)
+		}
+		if err := link.Click(); err != nil {
+			t.Fatalf("tap %s: %v", action.name, err)
+		}
+		sheet := b.GetByRole("dialog", playwright.PageGetByRoleOptions{Name: action.name})
+		if err := expect.Locator(sheet).ToContainText("rice"); err != nil {
+			t.Fatalf("%s opens no sheet: %v", action.name, err)
+		}
+		b.IsAt(t, page)
+		b.Shot(t, "movements-page-"+strings.ToLower(action.name))
+		if err := sheet.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Close", Exact: playwright.Bool(true)}).Click(); err != nil {
+			t.Fatalf("close the %s sheet: %v", action.name, err)
+		}
+		if err := expect.Locator(sheet).ToBeHidden(); err != nil {
+			t.Fatalf("the %s sheet doesn't close: %v", action.name, err)
+		}
+	}
+}

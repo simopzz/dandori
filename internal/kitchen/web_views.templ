@@ -274,12 +274,14 @@ func stockItemURL(path string, ingredientID int64, location domain.StorageLocati
 	return templ.SafeURL(path + "?" + query.Encode())
 }
 
-// movementsPage is a Stock Item's sheet as a page of its own, for a browser without htmx:
-// the sheet's body, under the page's header.
+// movementsPage is a Stock Item's sheet as a page of its own, for a browser without htmx
+// and a reload or a link: the sheet's body, under the page's header, with the sheets its
+// Count and move open.
 templ movementsPage(now time.Time, item StockItemMovements) {
 	@web.Layout(web.T(ctx, msgMovementsTitle), web.KitchenTab) {
 		@web.PageHeader("台所", web.T(ctx, msgMovements), now)
 		@movementsBody(now, item, false)
+		@StockItemSheets()
 	}
 }
 
@@ -668,12 +670,14 @@ func movementsURL(m domain.Movement) func(suffix string) templ.SafeURL {
 	}
 }
 
-// lotMovementsPage is a Lot's sheet as a page of its own, for a browser without htmx: the
-// sheet's body, under the page's header.
+// lotMovementsPage is a Lot's sheet as a page of its own, for a browser without htmx and
+// a reload or a link: the sheet's body, under the page's header, with the sheets its
+// Count, move and discard open.
 templ lotMovementsPage(now time.Time, item LotMovements, discard DiscardLink) {
 	@web.Layout(web.T(ctx, msgMovementsTitle), web.KitchenTab) {
 		@web.PageHeader("台所", web.T(ctx, msgMovements), now)
 		@lotMovementsBody(now, item, false, discard)
+		@StockItemSheets()
 	}
 }
 
