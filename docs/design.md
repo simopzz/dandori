@@ -88,9 +88,10 @@ sheet; `--icon` (20px) and `--icon-small` (12px) an icon; `--slot-key` the width
 a Slot key and its column.
 
 Breakpoints: a component leaves its phone layout at 640px, the shell at 900px, and
-a side column stands beside the page from 1200px, and the Plan's `PanelSheet` from
-1440px, where the grid beside it still holds a week. Write a new one
-`@media (width < 640px)` or `@media (width >= 640px)`, in px, with no fourth width.
+a side column stands beside the page from 1200px. One exception: the Plan's
+`PanelSheet`, the only one, stands beside its grid from 1440px, where the grid still
+holds a week beside it. Write a new one `@media (width < 640px)` or
+`@media (width >= 640px)`, in px, with no further width.
 
 `themeColour` in `internal/web/web.go` and the manifest's colours repeat
 `--color-bg` because the browser can't read a custom property there;
@@ -561,10 +562,11 @@ link away, its target reaching 44px without growing the line. A Run going ends i
 - **Don't** add rounded corners, shadows, gradients that blend, a second
   grotesque, or an icon font.
 - **Don't** add runtime JS for presentation (the busy button's and the floating
-  Notices' scripts are the exceptions, with the Plan grid's three, which widen its days to a whole number in view,
-  start its box scrolled to the day asked for or today, and count the days out of
-  view: CSS can't round a width to a whole number of columns, set where a box
-  starts scrolled, nor count what it hides, and the
-  `PanelSheet`'s, which opens it as a modal below 1200px, on load for a page
+  Notices' scripts are the exceptions, with the Plan grid's four, which widen its days
+  to a whole number in view, start its box scrolled to the day asked for or today,
+  count the days out of view, and remember in the browser whether its legend shows the
+  strips of back to back: CSS can't round a width to a whole number of columns, set
+  where a box starts scrolled, count what it hides, nor keep a choice across pages, and
+  the `PanelSheet`'s, which opens it as a modal below 1440px, on load for a page
   asked for what it shows and after a link swaps its body: a dialog opens modal
   only from script).
