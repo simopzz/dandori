@@ -58,9 +58,13 @@ func firstTurnOf(req agent.Request) string {
 // draftPlan is a draft Plan of the Slots `prompt` asks for, as check_plan takes it,
 // rotating the Recipe Library's Recipes through them, each prepared at `size`: breakfast
 // and the snack prepare one Portion eaten then, and dinner a batch of two, the second
-// eaten again at the next day's lunch, or kept in the freezer when that lunch isn't
-// planned. A lunch no dinner fills prepares its own, and a Slot no Recipe is for sets out
-// an Ingredient usually in the fridge. A Slot with a Deviation is left empty.
+// eaten again at lunch three days later, clear of back to back as the planner is told to
+// keep it (three, not two, so the story's Monday Meal Out empties Thursday's lunch, not
+// Wednesday's, which is now), or kept in the freezer when that lunch isn't planned. The
+// first dinner's second Portion is eaten at the next day's lunch instead, back to back,
+// so each Plan shows that soft miss once. A lunch no dinner fills prepares its own, and a
+// Slot no Recipe is for sets out an Ingredient usually in the fridge. A Slot with a
+// Deviation is left empty.
 func draftPlan(prompt string, size float64) (map[string]any, error) {
 	slots, err := slotsToPlan(prompt)
 	if err != nil {
@@ -110,6 +114,7 @@ func draftPlan(prompt string, size float64) (map[string]any, error) {
 		eaten[s] = true
 		return map[string]any{"location": domain.Fridge, "eat_on": s.On.Format(time.DateOnly), "eat_kind": string(s.Kind)}
 	}
+	dinners := 0
 	for _, s := range slots {
 		if eaten[s] {
 			continue
@@ -122,7 +127,12 @@ func draftPlan(prompt string, size float64) (map[string]any, error) {
 				return nil, errors.New("no Recipe is for both lunch and dinner")
 			}
 			session["recipe_id"] = id
-			again := domain.Slot{On: s.On.AddDate(0, 0, 1), Kind: domain.Lunch}
+			days := 3
+			if dinners == 0 {
+				days = 1
+			}
+			dinners++
+			again := domain.Slot{On: s.On.AddDate(0, 0, days), Kind: domain.Lunch}
 			if planned[again] {
 				portions = append(portions, portion(again))
 			} else {

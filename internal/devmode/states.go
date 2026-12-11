@@ -73,11 +73,11 @@ func twinStates(m CastMember, ids twinIDs) []State {
 // States are every State of the story, by CastMember.
 var States = concat(
 	twinStates(Regular, twinIDs{
-		currentCycleID: "7", nextCycleID: "10", discardID: "7", notPreparedSessionID: "154",
+		currentCycleID: "7", nextCycleID: "10", discardID: "7", notPreparedSessionID: "168",
 		recipeDraftID: "1", recipeID: "3", chickenID: "6", riceID: "10", firstRunID: "1", rejectedRunID: "9", failedRunID: "5", nextCyclePlanRunID: "16",
 	}),
 	twinStates(Italian, twinIDs{
-		currentCycleID: "8", nextCycleID: "11", discardID: "8", notPreparedSessionID: "196",
+		currentCycleID: "8", nextCycleID: "11", discardID: "8", notPreparedSessionID: "214",
 		recipeDraftID: "2", recipeID: "13", chickenID: "31", riceID: "35", firstRunID: "2", rejectedRunID: "11", failedRunID: "6", nextCyclePlanRunID: "17",
 	}),
 	[]State{
