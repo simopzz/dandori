@@ -66,15 +66,11 @@ var icons = map[string]string{
 	"repeat": "M3 7h13 M13 4l3 3-3 3 M17 13H4 M7 10l-3 3 3 3",
 	// A Portion made for after the Cycle: a snowflake, as it waits in the freezer.
 	"snowflake": "M10 2v16 M3 6l14 8 M3 14l14-8 M8 3l2 2 2-2 M8 17l2-2 2 2",
-	// Where a Slot's Portion comes from, in the Plan's grid. Cooked that day: a flame,
-	// its tip high on the right, a lower tongue on the left, a small one inside at
-	// its foot.
+	// A Slot that takes cooking time, in the Plan's grid: a flame, its tip high on the
+	// right, a lower tongue on the left, a small one inside at its foot.
 	"flame": "M6 18h8l2-4v-4l-5-8v5L8 5l-4 6v3z M8 18v-3l2-3 2 3v3",
 	// A Prep Session logged not prepared: the flame's outline, struck through.
 	"flame-off": "M6 18h8l2-4v-4l-5-8v5L8 5l-4 6v3z M2 2l16 16",
-	// Kept in the fridge since the day it was cooked: a tall door, its freezer above and
-	// a handle on each.
-	"fridge": "M5 2h10v16H5z M5 7h10 M8 4v1 M8 9v3",
 	// A Meal Out: out through a door.
 	"meal-out": "M3 3h8v14H3z M8 10h10 M15 7l3 3-3 3",
 	// A Slot skipped: an empty plate, struck through.

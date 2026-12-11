@@ -404,11 +404,10 @@ weekday over the date linking the day's panel, today's reversed in ink between
 heavier rules, the days past soft, the chosen day's cells outlined by one heavy
 rule on their edge, the Delivery's day naming it and counting its freezer
 splits; a row per kind of Slot, led by its colour as a bar over its name, each
-cell the Portion's name, up to three lines, under it a 1rem icon of where it comes
-from, its words `sr-only` as the day panel's: a flame for cooked that day, a fridge and
-the weekday it was cooked for one kept from an earlier day, a snowflake for thawed, a
-crate for already in the kitchen; a flame and "cook" for a Prep Session cooked at the
-Slot for a later one, a struck flame and "Not prepared" for one logged so, and CHANGED
+cell the Portion's name, up to three lines, under it a 1rem flame where a Prep Session
+of a Recipe is cooked at the Slot, whatever it is eaten at, so the Slot takes cooking
+time, its words `sr-only` ("cooking at this Slot"; where a Portion comes from is the
+day panel's to say), a struck flame and "Not prepared" for one logged so, and CHANGED
 for what a Plan Proposal changes, a 0.5rem strip hatched at 45° along the cell's foot when it is eaten back
 to back, which the legend's checkbox hides, the browser remembering it; then a row per Target, its head the unit over the bounds over "Average" and the
 average of the days judged, so it stays in view in the sticky column, each day's

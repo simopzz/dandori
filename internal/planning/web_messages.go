@@ -255,13 +255,7 @@ var (
 	msgRejectHint       = web.Message{En: "With a note, Dandori plans again. Without one, it only rejects.", It: "Con una nota, Dandori pianifica di nuovo. Senza, rifiuta soltanto."}
 	msgFromSlot         = web.Message{En: "%s, from %s", It: "%s, da %s in poi"}
 	msgFromKind         = web.Message{En: "from %s", It: "da %s"}
-	msgCookHint         = web.Message{En: "cooked here, for a later Slot", It: "cucinata qui, per un Pasto successivo"}
-	msgThawedSource     = web.Message{En: "thawed, from the freezer", It: "scongelata, dal congelatore"}
-	msgLegendCooked     = web.Message{En: "cooked that day", It: "cucinata quel giorno"}
-	msgLegendFridge     = web.Message{En: "from the fridge, cooked on the day shown", It: "dal frigo, cucinata il giorno indicato"}
-	msgLegendThawed     = web.Message{En: "thawed from the freezer", It: "scongelata dal congelatore"}
-	msgLegendKitchen    = web.Message{En: "already in the kitchen", It: "già in cucina"}
-	msgLegendCook       = web.Message{En: "cook: cooked here for a later Slot", It: "cucina: cucinata qui per un Pasto successivo"}
+	msgLegendCooks      = web.Message{En: "cooking at this Slot", It: "si cucina a questo Pasto"}
 	msgLegendUnjudged   = web.Message{En: "a day planned from a later Slot, not judged", It: "un giorno pianificato da un Pasto successivo, non valutato"}
 	msgOneChangeWaitsOn = web.Message{En: "1 reported change waits until you decide on the upcoming Cycle's Plan Proposal.", It: "1 modifica segnalata aspetta che tu decida sulla Proposta di Piano del prossimo ciclo."}
 	msgChangesWaitOn    = web.Message{En: "%d reported changes wait until you decide on the upcoming Cycle's Plan Proposal.", It: "%d modifiche segnalate aspettano che tu decida sulla Proposta di Piano del prossimo ciclo."}
@@ -289,7 +283,6 @@ var (
 // The Cycle's grid's and its day panel's Messages, and its Plan Proposal's band's.
 var (
 	msgTodayWord        = web.Message{En: "today", It: "oggi"}
-	msgCookMark         = web.Message{En: "cook", It: "cucina"}
 	msgNotJudged        = web.Message{En: "not judged", It: "non valutato"}
 	msgShow             = web.Message{En: "Show", It: "Mostra"}
 	msgToFreezerCount   = web.Message{En: "%d to the freezer", It: "%d in congelatore"}

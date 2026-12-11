@@ -136,16 +136,3 @@ func TestAPlanProposalThawsWhatItsDeliveryFreezes(t *testing.T) {
 	s.Open("/plan?day=2026-11-05")
 	s.Sees("Thaw tonight yogurt 100 g for breakfast tomorrow")
 }
-
-// A Portion eaten on the Delivery's day is thawed the evening before the Cycle's first
-// day, and its cell is marked thawed all the same, on the Plan Proposal and on the Plan.
-func TestTheDeliverysDayMarksAPortionThawedTheEveningBefore(t *testing.T) {
-	s := plannerWithKitchen(t, "ada@example.com")
-	plansFridayFreezingYogurt(t, s)
-	s.Open("/plan")
-	s.Sees("Dinner lasagne thawed, from the freezer Rice bowl")
-	s.Submits("approve")
-	s.SeesNotice("Plan approved.")
-	s.Open("/plan")
-	s.Sees("Dinner lasagne thawed, from the freezer Rice bowl")
-}

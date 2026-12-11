@@ -208,7 +208,7 @@ func TestBrowserShowsATenDayPlanProposalVerdictFirst(t *testing.T) {
 		"Approve Reject with a note",
 		"Thu 5 Delivery from lunch",
 		"Sat 14 Saturday, November 14",
-		"Lunch lasagne thawed, from the freezer lasagne thawed, from the freezer Chicken with rice Thu from Thu, Nov 5, in the fridge Lentil soup Fri from Fri, Nov 6, in the fridge Chicken with rice eaten back to back",
+		"Lunch lasagne lasagne Chicken with rice Lentil soup Chicken with rice eaten back to back",
 		"Calories, kcal 2024–2376 Average 1826 under calories 1559 not judged calories 1633 under",
 		"Protein, g ≥ at least 130 Average 99 under",
 		"Sugar, g ≤ at most 50 Average at least 52+ over",
