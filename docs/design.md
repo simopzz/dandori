@@ -400,14 +400,19 @@ weekday over the date linking the day's panel, today's reversed in ink between
 heavier rules, the days past soft, the chosen day's cells outlined by one heavy
 rule on their edge, the Delivery's day naming it and counting its freezer
 splits; a row per kind of Slot, led by its colour as a bar over its name, each
-cell the Portion's name, under it a square of ink and "prep" for a Prep Session
-of a Recipe, of ice and "thawed" for a Portion out of the freezer, and CHANGED
+cell the Portion's name, up to three lines, under it a 1rem icon of where it comes
+from, its words `sr-only` as the day panel's: a flame for cooked that day, a fridge and
+the weekday it was cooked for one kept from an earlier day, a snowflake for thawed, a
+crate for already in the kitchen; a flame and "cook" for a Prep Session cooked at the
+Slot for a later one, a struck flame and "Not prepared" for one logged so, and CHANGED
 for what a Plan Proposal changes, the cell hatched at 45° when it is eaten back
 to back; then a row per Target, its head the unit over the bounds, each day's
-value through `Amount` and the average after them, hatched at 135° with a down
+value through `Amount`, soft at 400 for a day planned from a later Slot (not judged),
+and the average after them, hatched at 135° with a down
 or up arrow icon when more than 25% off (the average when off at all). The
-`grid-legend` under it says what each hatching and a "+" mean. A Slot with a
-Deviation names its kind in the cell, and an unplanned Cycle has the grid without
+`grid-legend` under it says what each hatching means, and each icon, a soft figure
+and a "+" when the grid shows one. A Slot with a Deviation shows its icon and kind
+in soft ink in the cell, and one a planned day lists with nothing planned a dash, and an unplanned Cycle has the grid without
 its Targets and legend. In the day panel a Slot still to come, or of the last seven days, is a `slot-link`,
 its line as a `SheetRowLink` with a pencil at its end, opening the same sheet as
 Today's. A Slot no Portion fills has an empty key there, as on Today's board, its
@@ -552,8 +557,9 @@ link away, its target reaching 44px without growing the line. A Run going ends i
 - **Don't** add rounded corners, shadows, gradients that blend, a second
   grotesque, or an icon font.
 - **Don't** add runtime JS for presentation (the busy button's and the floating
-  Notices' scripts are the exceptions, with the Plan grid's two, which start its box
-  scrolled to today and count the days out of view: CSS can't set where a box
+  Notices' scripts are the exceptions, with the Plan grid's three, which widen its days to a whole number in view,
+  start its box scrolled to the day asked for or today, and count the days out of
+  view: CSS can't round a width to a whole number of columns, set where a box
   starts scrolled, nor count what it hides, and the
   `PanelSheet`'s, which opens it as a modal below 1200px, on load for a page
   asked for what it shows and after a link swaps its body: a dialog opens modal

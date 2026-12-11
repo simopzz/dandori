@@ -23,7 +23,7 @@ func TestApprovingAPlanProposalShowsThePlanByDay(t *testing.T) {
 	s.IsAt("/plan/cycles/1")
 	s.SeesNotice("Plan approved.")
 	s.Sees("Cycle · Thu, Nov 5 – Fri, Nov 6 Tentative Delivery Thu, Nov 5, 6:00 pm to 8:00 pm")
-	s.Sees("Fri 6 Friday, November 6 Average Breakfast yogurt Lunch Rice bowl")
+	s.Sees("Fri 6 Friday, November 6 Average Breakfast yogurt in the fridge Lunch Rice bowl")
 	s.Sees("Calories, kcal 2024–2376 calories 1586 under calories 1586 under")
 	s.Sees("Friday, November 6 Slots yogurt 90 kcal · 15 g protein Breakfast in the fridge")
 	s.Sees("Rice bowl 1.25× · 438 kcal · 9 g protein Lunch cooked")

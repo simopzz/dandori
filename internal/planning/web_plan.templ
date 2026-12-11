@@ -16,7 +16,7 @@ import (
 templ planPage(now time.Time, v cycleView) {
 	{{ c, p := *v.Cycle, *v.Planning.Plan }}
 	@cycleTop() {
-		@cycleHeader(now, v, cycleActions(v), planStatus(v.Planning))
+		@cycleHeader(now, v, cycleActions(v), planStatus(v))
 		@decisionAlert(v.Refusal)
 		if v.Planning.FailedRun != nil && v.Planning.GoingRunID == 0 {
 			@failedAlert(v.Planning.FailedRun.ID, v.Failure)
@@ -31,10 +31,12 @@ templ planPage(now time.Time, v cycleView) {
 	}
 }
 
-// planStatus is how the Plan of `p` stands, under its Delivery's line: that it needs a
-// new Plan Proposal, and how many reported changes await one, if so and it isn't being
-// planned; nothing otherwise.
-templ planStatus(p CyclePlanning) {
+// planStatus is how the Plan of `v`'s Cycle stands, under its Delivery's line: that it
+// needs a new Plan Proposal, and how many reported changes await one, if so and it isn't
+// being planned, and why they wait, while the upcoming Cycle's Plan Proposal is pending;
+// nothing otherwise.
+templ planStatus(v cycleView) {
+	{{ p := v.Planning }}
 	{{ status := p.PlanningStatus() }}
 	if status == PlanNeedsProposal || status == ChangesAwaiting {
 		if p.NeedsProposal {
@@ -43,10 +45,25 @@ templ planStatus(p CyclePlanning) {
 		if status == ChangesAwaiting {
 			<p>
 				@changesStamp()
-				{ " " + ChangesAwaitText(ctx, p.AwaitingChanges) + "." }
+				if waitsOnUpcoming(v) {
+					if p.AwaitingChanges == 1 {
+						{ " " + web.T(ctx, msgOneChangeWaitsOn) }
+					} else {
+						{ " " + web.Tf(ctx, msgChangesWaitOn, p.AwaitingChanges) }
+					}
+				} else {
+					{ " " + ChangesAwaitText(ctx, p.AwaitingChanges) + "." }
+				}
 			</p>
 		}
 	}
+}
+
+// waitsOnUpcoming is whether `v`'s Cycle's reported changes wait for the upcoming Cycle's
+// pending Plan Proposal to be decided before they can be planned around.
+func waitsOnUpcoming(v cycleView) bool {
+	return v.Links != nil && v.Links.Upcoming.ID != v.Cycle.ID && v.Planning.AnyCycleBusy &&
+		v.Links.Planning.PlanningStatus() == ProposalWaiting
 }
 
 // dropLink is Drop the Cycle of `v`, under its grid, while it can be dropped.

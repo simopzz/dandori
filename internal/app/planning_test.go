@@ -171,7 +171,7 @@ func TestPlanningACycleEndsInAPendingPlanProposal(t *testing.T) {
 	s.IsAt("/plan/cycles/1")
 	s.Sees("Plan Proposal")
 	s.Sees("Rice bowls for Friday, with yogurt and the lasagne.")
-	s.Sees("Breakfast yogurt Lunch Rice bowl")
+	s.Sees("Breakfast yogurt in the fridge Lunch Rice bowl")
 	s.Sees("Drop the Cycle")
 	s.Sees("Friday, November 6")
 	s.Sees("yogurt 90 kcal · 15 g protein Breakfast in the fridge")

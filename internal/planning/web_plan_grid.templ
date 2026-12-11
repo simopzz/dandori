@@ -50,15 +50,53 @@ type daySlot struct {
 	filled *filledSlot
 }
 
-// gridCell is a Slot of a gridDay: the Portion filling it, if any; whether a Prep Session
-// of a Recipe is cooked at it, whether its Portion is thawed, whether it is eaten back to
-// back with the day before or after, whether the Plan Proposal changes it, and the
-// Deviation on it, if any.
+// gridCell is a Slot of a gridDay, on the day `on`: the Portion filling it, `fill`, if
+// `filled`; whether a Prep Session of a Recipe is cooked at it, whether its Portion is
+// thawed, whether it is eaten back to back with the day before or after, whether the Plan
+// Proposal changes it, the Deviation on it, if any, and whether it is listed with
+// nothing planned.
 type gridCell struct {
-	portionName                    string
+	on                             time.Time
+	fill                           filledSlot
 	filled, prep, thawed, repeated bool
-	changed                        bool
+	changed, empty                 bool
 	deviation                      *domain.Deviation
+}
+
+// source is the icon of where `c`'s Portion comes from, and the day it was cooked, zero
+// unless it is kept in the fridge from an earlier day: thawed from the freezer, already
+// in the kitchen (no Prep Session, or one Ingredient set out as it is), cooked that day,
+// or kept in the fridge.
+func (c gridCell) source() (icon string, cookedOn time.Time) {
+	ps := c.fill.prepSession
+	switch {
+	case c.thawed:
+		return "snowflake", time.Time{}
+	case ps == nil || ps.Recipe == nil:
+		return "package", time.Time{}
+	case ps.Slot.On.Equal(c.on):
+		return "flame", time.Time{}
+	case c.fill.storageLocation == domain.Freezer:
+		return "snowflake", time.Time{}
+	}
+	return "fridge", ps.Slot.On
+}
+
+// cooksForLater is whether a Prep Session of a Recipe is cooked at `c` for a later Slot:
+// what `c` eats isn't cooked at it.
+func (c gridCell) cooksForLater() bool {
+	if !c.prep {
+		return false
+	}
+	ps := c.fill.prepSession
+	return !c.filled || ps == nil || !ps.Slot.On.Equal(c.on) || ps.Slot.Kind != c.fill.kind
+}
+
+// deviationIcons are the icons of a Slot's Deviation in the grid, before its name.
+var deviationIcons = map[domain.DeviationKind]string{
+	domain.MealOut: "meal-out",
+	domain.Skipped: "skipped",
+	domain.Swapped: "repeat",
 }
 
 // cycleGrid is what the Cycle's grid shows: its days, whether the Cycle has a Plan
@@ -187,19 +225,23 @@ func chooseDay(days []gridDay, asked time.Time, today string) time.Time {
 }
 
 // cellsOf are `d`'s Slots by kind, a Portion named as `repeated` says marked eaten back
-// to back, and one `d` thaws marked thawed.
+// to back, one `d` thaws marked thawed, and those `d` lists with nothing planned marked
+// empty, when `d` is planned.
 func cellsOf(d gridDay, repeated func(name string) bool) map[domain.SlotKind]gridCell {
 	cells := map[domain.SlotKind]gridCell{}
 	for _, f := range d.filledSlots {
 		thawed := slices.ContainsFunc(d.thaws, func(th domain.Thaw) bool { _, ok := th.Portion(); return ok && th.Slot().Kind == f.kind })
-		cells[f.kind] = gridCell{portionName: f.portionName, filled: true, thawed: thawed, repeated: repeated(f.portionName), changed: f.changed}
+		cells[f.kind] = gridCell{on: d.On, fill: f, filled: true, thawed: thawed, repeated: repeated(f.portionName), changed: f.changed}
 	}
 	for _, s := range d.slots {
+		c := cells[s.Kind]
+		c.on = d.On
 		if s.Deviation != nil {
-			c := cells[s.Kind]
 			c.deviation = s.Deviation
-			cells[s.Kind] = c
 		}
+		// A day planned lists its Slots with nothing planned, as the day panel does.
+		c.empty = !c.filled && s.Deviation == nil && len(d.filledSlots) > 0
+		cells[s.Kind] = c
 	}
 	for _, ps := range d.prepSessions {
 		if ofRecipe(ps) {
@@ -236,7 +278,7 @@ templ planBoard(c domain.Cycle, g cycleGrid, asked bool) {
 			@planGrid(c, g)
 			<div id={ underGridID }>
 				if g.planned {
-					@gridLegend()
+					@gridLegend(g)
 				}
 				{ children... }
 			</div>
@@ -249,14 +291,76 @@ templ planBoard(c domain.Cycle, g cycleGrid, asked bool) {
 	@NotPreparedSheet()
 }
 
-// gridLegend says what the grid's hatching and a value's "+" mean, each hatching after a
-// swatch of it.
-templ gridLegend() {
+// gridLegend says what the grid `g` shows: each hatching after a swatch of it; each icon
+// of where a Portion comes from that a cell shows, and of a Prep Session cooked for
+// later; that its soft figures are of a day not judged, when one is; and what a value's
+// "+" means, when one has it.
+templ gridLegend(g cycleGrid) {
+	{{ shown := g.legend() }}
 	<p class="grid-legend">
 		<span><span class="grid-swatch hatch-miss" aria-hidden="true"></span>{ web.Tf(ctx, msgLegendMiss) }</span>
 		<span><span class="grid-swatch hatch-repeat" aria-hidden="true"></span>{ web.T(ctx, msgEatenBackToBack) }</span>
-		<span>{ web.T(ctx, msgLegendFloor) }</span>
+		for _, item := range legendIcons {
+			if shown[item.key] {
+				<span>
+					@web.Icon(item.icon)
+					{ web.T(ctx, item.says) }
+				</span>
+			}
+		}
+		if shown["unjudged"] {
+			<span><span class="grid-swatch grid-unjudged" aria-hidden="true">29</span>{ web.T(ctx, msgLegendUnjudged) }</span>
+		}
+		if shown["floor"] {
+			<span>{ web.T(ctx, msgLegendFloor) }</span>
+		}
 	</p>
+}
+
+// legendIcons are the grid's icons in the order its legend says them, each by the `key`
+// legend shows it for.
+var legendIcons = []struct {
+	key, icon string
+	says      web.Message
+}{
+	{"flame", "flame", msgLegendCooked},
+	{"fridge", "fridge", msgLegendFridge},
+	{"snowflake", "snowflake", msgLegendThawed},
+	{"package", "package", msgLegendKitchen},
+	{"cook", "flame", msgLegendCook},
+}
+
+// legend is what of its legend `g` shows: each source icon a cell shows, "cook" for a
+// Prep Session cooked for later, "unjudged" for a day planned partly, and "floor" for a
+// value with a floor.
+func (g cycleGrid) legend() map[string]bool {
+	shown := map[string]bool{}
+	withFloor := func(n domain.NutritionWithFloors) {
+		for _, t := range domain.TargetKinds {
+			if _, floor := n.Of(t); floor {
+				shown["floor"] = true
+			}
+		}
+	}
+	for _, d := range g.days {
+		for _, c := range d.cells {
+			if c.filled {
+				icon, _ := c.source()
+				shown[icon] = true
+			}
+			if c.cooksForLater() {
+				shown["cook"] = true
+			}
+		}
+		if d.FilledSlots > 0 {
+			shown["unjudged"] = shown["unjudged"] || d.PartlyPlanned
+			withFloor(d.Nutrition)
+		}
+	}
+	if g.average != nil {
+		withFloor(*g.average)
+	}
+	return shown
 }
 
 // moreDays is the bar joined to the top of the grid's box, shown while its days don't all
@@ -322,7 +426,7 @@ templ planGrid(c domain.Cycle, g cycleGrid) {
 							{ web.Capitalised(web.T(ctx, web.SlotKindNames[k])) }
 						</th>
 						for _, d := range g.days {
-							@gridCellOf(c.ID, d, d.cells[k], g.chosen)
+							@gridCellOf(c.ID, d, d.cells[k], g.chosen, k)
 						}
 						if g.average != nil && i == 0 {
 							<td class="grid-average" rowspan={ fmt.Sprint(len(domain.SlotKinds)) }></td>
@@ -483,38 +587,74 @@ func dayClasses(d gridDay, chosen time.Time, class string) string {
 	return cls
 }
 
-// gridCellOf is the Slot `cell` of the day `d` in the Cycle `cycleID`'s grid: its
-// Portion's name, or its Deviation's kind, linking the day's panel, a Prep Session's and
-// a thaw's mark under it, hatched when eaten back to back, and marked when the Plan
-// Proposal changes it.
-templ gridCellOf(cycleID int64, d gridDay, cell gridCell, chosen time.Time) {
+// gridCellOf is the Slot `cell` of the day `d` in the Cycle `cycleID`'s grid, linking the
+// day's panel: its Portion's name, its Deviation's icon and name, or a dash for nothing
+// planned; under it, the icon of where the Portion comes from, with the day it was cooked
+// when kept from an earlier one, the Prep Session cooked at it for later, or that it was
+// logged not prepared, each said in words to a screen reader; hatched when eaten back to
+// back, and marked when the Plan Proposal changes it.
+templ gridCellOf(cycleID int64, d gridDay, cell gridCell, chosen time.Time, kind domain.SlotKind) {
 	{{ cls := dayClasses(d, chosen, "grid-cell") }}
 	if cell.repeated {
 		{{ cls += " hatch-repeat" }}
 	}
+	{{ notPrepared := slices.ContainsFunc(d.notPrepared, func(ps domain.PrepSession) bool { return ps.Slot.Kind == kind }) }}
 	<td class={ cls }>
-		if cell.filled || cell.prep || cell.deviation != nil {
+		if cell.filled || cell.prep || cell.deviation != nil || cell.empty || notPrepared {
 			@dayLink(cycleID, d.On, true) {
 				if cell.filled {
-					<span class="grid-name">{ cell.portionName }</span>
+					<span class="grid-name">{ cell.fill.portionName }</span>
 				} else if cell.deviation != nil {
-					<span class="grid-name">{ web.T(ctx, deviationNames[cell.deviation.Kind]) }</span>
+					<span class="grid-state">
+						@web.Icon(deviationIcons[cell.deviation.Kind])
+						{ web.T(ctx, deviationNames[cell.deviation.Kind]) }
+					</span>
+				} else if cell.empty {
+					<span class="grid-state" aria-hidden="true">—</span>
+					<span class="sr-only">{ web.T(ctx, msgNothingPlanned) }</span>
 				}
 			}
 			if cell.repeated {
 				<span class="sr-only">{ web.T(ctx, msgEatenBackToBack) }</span>
 			}
-			if cell.prep {
-				<span class="grid-mark slot-prep">{ web.T(ctx, msgPrepMark) }</span>
-			}
-			if cell.thawed {
-				<span class="grid-mark slot-thaw">{ web.T(ctx, msgThawedMark) }</span>
-			}
-			if cell.changed {
-				@web.Changed()
-			}
+			<span class="grid-marks">
+				if cell.filled {
+					{{ icon, cookedOn := cell.source() }}
+					<span class="grid-source">
+						@web.Icon(icon)
+						if !cookedOn.IsZero() {
+							<span aria-hidden="true">{ web.ShortWeekday(ctx, cookedOn) }</span>
+						}
+						<span class="sr-only">{ cellSource(ctx, cell) }</span>
+					</span>
+				}
+				if notPrepared {
+					<span class="grid-source">
+						@web.Icon("flame-off")
+						{ web.T(ctx, msgNotPrepared) }
+					</span>
+				} else if cell.cooksForLater() {
+					<span class="grid-source">
+						@web.Icon("flame")
+						<span aria-hidden="true">{ web.T(ctx, msgCookMark) }</span>
+						<span class="sr-only">{ web.T(ctx, msgCookHint) }</span>
+					</span>
+				}
+				if cell.changed {
+					@web.Changed()
+				}
+			</span>
 		}
 	</td>
+}
+
+// cellSource says in words where `cell`'s Portion comes from, as the day panel does, or
+// thawed when it is.
+func cellSource(ctx context.Context, cell gridCell) string {
+	if icon, _ := cell.source(); icon == "snowflake" {
+		return web.T(ctx, msgThawedSource)
+	}
+	return source(ctx, cell.fill, cell.on)
 }
 
 // fitCell is the day `d`'s value of `target`, hatched with the way it misses when
@@ -528,10 +668,16 @@ templ fitCell(d gridDay, target domain.TargetKind, missed func(domain.TargetKind
 	if off {
 		{{ cls += " hatch-miss" }}
 	}
+	if d.PartlyPlanned {
+		{{ cls += " grid-unjudged" }}
+	}
 	<td class={ cls }>
 		<span class="grid-value">
 			<span class="sr-only">{ web.T(ctx, targetMessages[target].word) + " " }</span>
 			@web.Amount(a, floor, "")
+			if d.PartlyPlanned {
+				<span class="sr-only">{ web.T(ctx, msgNotJudged) }</span>
+			}
 			if off {
 				@missMark(under)
 			}

@@ -204,8 +204,8 @@ func TestBrowserShowsATenDayPlanProposalVerdictFirst(t *testing.T) {
 		"Approve Reject with a note",
 		"Thu 5 Delivery from lunch",
 		"Sat 14 Saturday, November 14 Average",
-		"Lunch lasagne thawed lasagne thawed Chicken with rice Lentil soup Chicken with rice eaten back to back",
-		"Calories, kcal 2024–2376 calories 1559 calories 1633 under",
+		"Lunch lasagne thawed, from the freezer lasagne thawed, from the freezer Chicken with rice Thu from Thu, Nov 5, in the fridge Lentil soup Fri from Fri, Nov 6, in the fridge Chicken with rice eaten back to back",
+		"Calories, kcal 2024–2376 calories 1559 not judged calories 1633 under",
 		"calories 1826 under Protein, g ≥ at least 130",
 		"sugar at least 52+ over",
 		"lasagne: 1 of 3 left unused, in the freezer",
@@ -344,7 +344,7 @@ func TestBrowserShowsAnApprovedTenDayPlanFromToday(t *testing.T) {
 		"Grocery List Ask for changes",
 		"Thu 5 Delivery",
 		"Sat 7 today",
-		"Calories, kcal 2024–2376 calories 1559 calories 1633 under",
+		"Calories, kcal 2024–2376 calories 1559 not judged calories 1633 under",
 		"calories 1826 under Protein, g ≥ at least 130",
 		"lasagne: 1 of 3 left unused, in the freezer",
 		"Pasta with chickpeas: 1 made for after the Cycle, in the freezer Chicken with rice: 1 made for after the Cycle, in the freezer",
@@ -464,4 +464,18 @@ func TestBrowserCountsTheDaysOutOfViewInAPlansGrid(t *testing.T) {
 			b.Shot(t, "more-days-"+tt.language+"-390")
 		})
 	}
+}
+
+// Reported changes to the current Cycle wait while the upcoming Cycle's Plan Proposal is
+// pending, and its Plan page says so, in place of Plan around it.
+func TestReportedChangesSayTheyWaitOnTheUpcomingCyclesPlanProposal(t *testing.T) {
+	s := tenDayKitchen(t, "ada@example.com", "English")
+	approvesTwoDays(t, s, twoDays)
+	skips(s, "/plan/slots/2026-11-03/dinner/deviation")
+	plansTenDays(t, s, tenDays)
+	s.Sees("Status Succeeded")
+
+	s.Open("/plan/cycles/1")
+	s.Sees("Changes reported 1 reported change waits until you decide on the upcoming Cycle's Plan Proposal.")
+	s.DoesNotSee("Plan around it")
 }

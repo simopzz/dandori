@@ -143,9 +143,9 @@ func TestTheDeliverysDayMarksAPortionThawedTheEveningBefore(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	plansFridayFreezingYogurt(t, s)
 	s.Open("/plan")
-	s.Sees("Dinner lasagne thawed Rice bowl")
+	s.Sees("Dinner lasagne thawed, from the freezer Rice bowl")
 	s.Submits("approve")
 	s.SeesNotice("Plan approved.")
 	s.Open("/plan")
-	s.Sees("Dinner lasagne thawed Rice bowl")
+	s.Sees("Dinner lasagne thawed, from the freezer Rice bowl")
 }
