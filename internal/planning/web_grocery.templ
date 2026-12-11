@@ -39,7 +39,7 @@ templ groceryPage(now time.Time, c domain.Cycle, list *domain.GroceryList, refus
 	@web.Layout(web.T(ctx, msgGroceryListTitle), web.PlanTab) {
 		@web.PageHeaderBeside("献立", web.T(ctx, msgGroceryList), dates(ctx, c), now) {
 			<div class="cycle-head">
-				@deliveryLine(now, c, nil)
+				@deliveryLine(now, c)
 				@web.TextLink(templ.Attributes{"href": string(cycleURL(c.ID))}) {
 					{ web.T(ctx, msgBackToTheCycle) }
 				}

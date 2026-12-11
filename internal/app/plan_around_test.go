@@ -148,11 +148,11 @@ func TestPlanningAroundADeviationOnEverySlot(t *testing.T) {
 	plansAround(t, s, func(*testing.T, agent.Request) map[string]any {
 		return map[string]any{"prep_sessions": []map[string]any{}}
 	})
-	s.Sees("Calories, kcal 2024–2376 calories 0")
+	s.Sees("Calories, kcal 2024–2376 Average 0 under calories 0")
 	s.Submits("approve")
 	s.SeesNotice("Plan approved.")
 	s.DoesNotSee("await a Plan Proposal")
-	s.Sees("Calories, kcal 2024–2376 calories 0")
+	s.Sees("Calories, kcal 2024–2376 Average 0 under calories 0")
 	s.Open("/")
 	s.DoesNotSee("await a Plan Proposal")
 }

@@ -15,76 +15,94 @@ import (
 // beside the day open in its panel, and its soft misses the grid doesn't show.
 templ planPage(now time.Time, v cycleView) {
 	{{ c, p := *v.Cycle, *v.Planning.Plan }}
-	{{ status := v.Planning.PlanningStatus() }}
 	@cycleTop() {
-		@cycleHeader(now, v, proposalDays(c, p), cycleActions(v))
+		@cycleHeader(now, v, cycleActions(v), planStatus(v))
 		@decisionAlert(v.Refusal)
 		if v.Planning.FailedRun != nil && v.Planning.GoingRunID == 0 {
 			@failedAlert(v.Planning.FailedRun.ID, v.Failure)
 		}
-		if status == PlanNeedsProposal || status == ChangesAwaiting {
-			<div class="section">
-				if v.Planning.NeedsProposal {
-					@outOfDateLine(msgPlanOutOfDate)
-				}
-				if status == ChangesAwaiting {
-					<p>
-						@changesStamp()
-						{ " " + ChangesAwaitText(ctx, v.Planning.AwaitingChanges) + "." }
-					</p>
-				}
-			</div>
-		}
 	}
 	@planBoard(c, withPrepSessionsStatus(gridOf(c, p, nil, v.Planning.Slots, now, v.Day), v.Planning), v.DayAsked) {
 		@otherMisses(p)
+		@dropLink(v)
 	}
 	if v.droppable() {
 		@web.SideSheet(dropSheetID, web.T(ctx, msgDropCycle))
 	}
 }
 
-// cycleActions are the Cycle's actions in a row under its header: its Grocery List, when
-// it has one; then, while the Cycle is planned again, saying so with a link to the Run;
-// while reported changes await a Plan Proposal, and nothing is going nor pending for any
-// Cycle, Plan around it; once that Run failed, or while its Plan needs a new Plan
+// planStatus is how the Plan of `v`'s Cycle stands, under its Delivery's line: that it
+// needs a new Plan Proposal, and how many reported changes await one, if so and it isn't
+// being planned, and why they wait, while the upcoming Cycle's Plan Proposal is pending;
+// nothing otherwise.
+templ planStatus(v cycleView) {
+	{{ p := v.Planning }}
+	{{ status := p.PlanningStatus() }}
+	if status == PlanNeedsProposal || status == ChangesAwaiting {
+		if p.NeedsProposal {
+			@outOfDateLine(msgPlanOutOfDate)
+		}
+		if status == ChangesAwaiting {
+			<p class="cycle-meta">
+				@changesStamp()
+				if waitsOnUpcoming(v) {
+					if p.AwaitingChanges == 1 {
+						{ " " + web.T(ctx, msgOneChangeWaitsOn) }
+					} else {
+						{ " " + web.Tf(ctx, msgChangesWaitOn, p.AwaitingChanges) }
+					}
+				} else {
+					{ " " + ChangesAwaitText(ctx, p.AwaitingChanges) + "." }
+				}
+			</p>
+		}
+	}
+}
+
+// waitsOnUpcoming is whether `v`'s Cycle's reported changes wait for the upcoming Cycle's
+// pending Plan Proposal to be decided before they can be planned around.
+func waitsOnUpcoming(v cycleView) bool {
+	return v.Links != nil && v.Links.Upcoming.ID != v.Cycle.ID && v.Planning.AnyCycleBusy &&
+		v.Links.Planning.PlanningStatus() == ProposalWaiting
+}
+
+// dropLink is Drop the Cycle of `v`, under its grid, while it can be dropped.
+templ dropLink(v cycleView) {
+	if v.droppable() {
+		<p class="cycle-drop">
+			@web.RemoveLink(dropSheetID, dropURL(v.Cycle.ID), dropURL(v.Cycle.ID)+"/sheet") {
+				{ web.T(ctx, msgDropCycle) }
+			}
+		</p>
+	}
+}
+
+// cycleActions are the Cycle's actions, on a line under its header: its Grocery List,
+// when it has one; then, while the Cycle is planned again, saying so with a link to the
+// Run; while reported changes await a Plan Proposal, and nothing is going nor pending for
+// any Cycle, Plan around it; once that Run failed, or while its Plan needs a new Plan
 // Proposal and nothing is going nor pending for any Cycle, Plan again; otherwise asking
-// for changes, while no planning Run is going nor Plan Proposal pending for any Cycle;
-// and dropping the Cycle at the far end, while it can be dropped. Nothing when it has
-// none of them.
+// for changes, while no planning Run is going nor Plan Proposal pending for any Cycle.
 templ cycleActions(v cycleView) {
 	{{ c, p := *v.Cycle, v.Planning }}
 	{{ needed := p.PlanningStatus() == PlanNeedsProposal && !p.AnyCycleBusy }}
 	{{ around := p.PlanningStatus() == ChangesAwaiting && !p.AnyCycleBusy }}
 	{{ ask := p.Plan != nil && !p.AnyCycleBusy && p.FailedRun == nil }}
 	{{ again := needed || p.PlanningStatus() != ChangesAwaiting && p.Plan != nil && p.PendingProposal == nil && p.FailedRun != nil && p.GoingRunID == 0 }}
-	if v.hasGroceryList() || p.GoingRunID != 0 || around || again || ask || v.droppable() {
-		<div class="cycle-actions">
-			@web.ActionsApart() {
-				<div class="actions">
-					if v.hasGroceryList() {
-						@web.TextLink(templ.Attributes{"href": string(groceryURL(c.ID))}) {
-							@web.Icon("list")
-							{ web.T(ctx, msgGroceryList) }
-						}
-					}
-					if p.GoingRunID != 0 {
-						@beingPlanned(p.GoingRunID)
-					} else if around {
-						@planAroundIt(c.ID, p.Notes, v.Note, v.Note != "" || v.Refusal != nil)
-					} else if again {
-						@planAgain(c.ID, v.Note, v.Note != "" || v.Refusal != nil)
-					} else if ask {
-						@askForChanges(c.ID, p.Notes, v.Note, noteError(ctx, v.Refusal), v.Note != "" || v.Refusal != nil)
-					}
-				</div>
-				if v.droppable() {
-					@web.RemoveLink(dropSheetID, dropURL(c.ID), dropURL(c.ID)+"/sheet") {
-						{ web.T(ctx, msgDropCycle) }
-					}
-				}
-			}
-		</div>
+	if v.hasGroceryList() {
+		@web.TextLink(templ.Attributes{"href": string(groceryURL(c.ID))}) {
+			@web.Icon("list")
+			{ web.T(ctx, msgGroceryList) }
+		}
+	}
+	if p.GoingRunID != 0 {
+		@beingPlanned(p.GoingRunID)
+	} else if around {
+		@planAroundIt(c.ID, p.Notes, v.Note, v.Note != "" || v.Refusal != nil)
+	} else if again {
+		@planAgain(c.ID, v.Note, v.Note != "" || v.Refusal != nil)
+	} else if ask {
+		@askForChanges(c.ID, p.Notes, v.Note, noteError(ctx, v.Refusal), v.Note != "" || v.Refusal != nil)
 	}
 }
 

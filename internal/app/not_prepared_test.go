@@ -64,6 +64,7 @@ func TestAPrepSessionNotPrepared(t *testing.T) {
 	s.Sees("Pantry rice 800 g")
 	s.DoesNotSee("Rice bowl")
 	s.Open(cyclePath("2026-11-06"))
+	s.Sees("Meal Out Not prepared") // its cell in the grid
 	s.Sees("Rice bowl Not prepared")
 	s.Open(cyclePath("2026-11-08"))
 	s.Sees("Nothing planned Lunch")

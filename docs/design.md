@@ -53,7 +53,8 @@ in ink.
 
 **Red means VOID**: a failure or a broken hard rule, a refused field. Not a
 destructive action: what protects one is the dialog that asks first. A soft Target miss is never red: it is a **hatched**
-cell (`hatch-miss`), worth weighing, not wrong.
+cell (`hatch-miss`), worth weighing, not wrong. Forced colours drop the hatches, so there a
+miss is outlined in dots and back to back is a dotted rule along the cell's foot.
 
 **State is printed words, not hue**: a `Stamp` (see below) says ASSUMED,
 CHANGED, TENTATIVE, SUCCEEDED, SENT BACK or VOID.
@@ -87,8 +88,10 @@ sheet; `--icon` (20px) and `--icon-small` (12px) an icon; `--slot-key` the width
 a Slot key and its column.
 
 Breakpoints: a component leaves its phone layout at 640px, the shell at 900px, and
-a side column or a `PanelSheet` stands beside the page from 1200px. Write a new one
-`@media (width < 640px)` or `@media (width >= 640px)`, in px, with no fourth width.
+a side column stands beside the page from 1200px. One exception: the Plan's
+`PanelSheet`, the only one, stands beside its grid from 1440px, where the grid still
+holds a week beside it. Write a new one `@media (width < 640px)` or
+`@media (width >= 640px)`, in px, with no further width.
 
 `themeColour` in `internal/web/web.go` and the manifest's colours repeat
 `--color-bg` because the browser can't read a custom property there;
@@ -111,7 +114,8 @@ an `ex`. An icon placed before words anywhere else joins that rule.
 **A kind of line has a fixed icon**, its meaning in words beside it or
 `sr-only`, the same on every page: `under` (▼), `over` (▲) and `changed` (■)
 for what is worth weighing, `repeat` for a Portion eaten back to back,
-`package` (the Kitchen's crate) for a Portion left unused, `snowflake` for one
+`package` (the Kitchen's crate) for a Portion left unused, a soft line linking the
+Kitchen searched for it, `snowflake` for one
 made for after the Cycle and for the freezer splits at put-away, `scale` for the
 days more than 25% off a Target, `book-open` for a new Recipe, and `list` for
 the Grocery List. A reminder on Today leads with the icon of the page it links
@@ -334,7 +338,7 @@ elements themselves.
 | `AddSheet(id, title, open)` | The sheet of an add form: from the bottom on a phone, from the right on desktop, over the veil, as every sheet is. Every add form is one, whichever choice of the `AddButton` opens it. Every sheet is modal, a `<dialog>` opened with `showModal()`: the page behind it is inert and holds still, Tab stays in it, and a tap on the veil or Esc closes it, the top one where one sheet is open over another. A sheet taller than the screen scrolls itself, and only itself. Once the User has typed or chosen in its form since it opened, or since its last save for a sheet that keeps working (the Count), a tap on the veil leaves it open with what they typed; typing in a search box doesn't count. Esc and Close still close it, discarding the changes. Pass `open` when the form was rejected: it reopens with focus on the first field marked `aria-invalid`. |
 | `SideSheet(id, title)` | A sheet of content any page can open without leaving it (the Ingredients): from the right, the screen's full height and up to 60% of its width, on desktop; from the bottom on a phone, as `AddSheet`'s; over the same veil, and modal as every sheet is, keeping a changed form on a tap on the veil (see `AddSheet`). Its body is empty until opened. A page renders it once, then opens it with `SideSheetLink`s. One sheet pattern holds for every sheet: a sheet holding a `RemoveStep` is the one exception, a dialog in the middle of the screen, as a destructive confirmation is the one thing that interrupts. |
 | `TitledSideSheet(id)` | A `SideSheet` named after what it opened on: each body swapped into it begins with its `SheetHead(id, title)`, the title on a 2px rule with Close at the end (a Stock Item's or a Portion Lot's sheet, "rice · Pantry"). |
-| `PanelSheet(id, open)` | A sheet that stands open beside a page's main content from 1200px, boxed in ink and sticky as the page scrolls (the Plan's day panel), and below that is a `SideSheet`, closed until a link swaps its body. Its children are its body's one element, with the id `PanelSheetBodyID(id)`, holding an `h2` with the id `id-title`, which names it. A link to it is a plain link to the page asked for what it shows, which with htmx selects that element from the page and swaps it into the sheet's body, opening the sheet below 1200px with `PanelSheetOpens(id)`. `open` opens it as the page loads below 1200px, for a page asked for what it shows; without JS it shows in place. |
+| `PanelSheet(id, open)` | A sheet that stands open beside a page's main content from 1440px, boxed in ink and sticky as the page scrolls (the Plan's day panel), and below that is a `SideSheet`, closed until a link swaps its body. Its children are its body's one element, with the id `PanelSheetBodyID(id)`, holding an `h2` with the id `id-title`, which names it, first: opened as a sheet, its Close stands at the end of that `h2`'s line. A link to it is a plain link to the page asked for what it shows, which with htmx selects that element from the page and swaps it into the sheet's body, opening the sheet below 1440px with `PanelSheetOpens(id)`. `open` opens it as the page loads below 1440px, for a page asked for what it shows; without JS it shows in place. |
 | `SheetBody(id)` | The body of a sheet whose content swaps in place: every `SideSheet`'s, and an `AddSheet`'s that keeps working through several saves, as the Kitchen's Count does, or that loads as it opens, as Add Portions does. A form in it swaps it (`hx-target` on `SheetBodyID(id)`); a rejected one comes back with focus on its first field marked `aria-invalid`, or else the one marked `autofocus`, the sheet staying open. A swap into part of the body, such as a search's results, leaves the focus where it is. |
 | `autofocus` | Only for a sheet's first field as the sheet opens, or a page whose one job is that field: the Count page's search, a Count's or a Move's quantity. A page of a longer form, such as Add Portions without htmx, focuses nothing: on a phone the keyboard would cover half the page, and a screen reader would start past the `h1`. |
 | `SectionBody(id)` | A section of a page whose form swaps it in place, the form the children: each of the Profile's sections, saved on its own. The form targets `#id` with `innerHTML`; a rejected one comes back with focus on its first field marked `aria-invalid`. |
@@ -365,9 +369,8 @@ under column heads (`appliance-grid-head`), or under it on a phone, where the
 heads are hidden and the note's placeholder, "Model (optional)", says on screen
 what it is, as a `SearchField`'s does, a hidden label naming it for a screen
 reader at every width. The note shows only while its kind is ticked; hidden, it
-still posts; the Recipe form (`ingredient-grid`, `ingredient-heads`, `ingredient-row`, `quantity-input`, `ingredient-details`, `draft-steps`), and `cycle-switcher`, which keeps the current and upcoming
-Cycle links compact on a page and stacks them into full-width touch targets on
-a phone; from 640px they wrap onto two lines only where a Stamp doesn't fit. Today adds four, its own: the `no-plan` heading, what is missing
+still posts; the Recipe form (`ingredient-grid`, `ingredient-heads`, `ingredient-row`, `quantity-input`, `ingredient-details`, `draft-steps`), and `cycle-switch`, the link from a Cycle to the other open one at the end of
+its actions, its Stamp wrapping under its dates where it doesn't fit. Today adds four, its own: the `no-plan` heading, what is missing
 while the User has no Plan, large over its next step; the `hero`, the next time monumental in
 orange (`hero-time`, the one display use, an "@" before it at 0.7 of its size, so it doesn't
 read as the time now; the line shrinks to fit a column narrower than it, its "am" or "pm" small after it), with what it is and when in
@@ -389,10 +392,11 @@ Proposal ends with Plan again, a `TextButton` that starts planning at once, and 
 that reported changes await one with Plan around it.
 
 The Plan adds four of its own. The `plan-board` holds the Cycle's grid, its
-legend and what follows them beside the day panel, a `PanelSheet`, from 1200px,
-the page widened to hold both. The `plan-grid` is the Cycle as one table in a
+legend and what follows them beside the day panel, a `PanelSheet`, from 1440px,
+the page widened to hold both; below, the day panel is a sheet, and the grid has
+the measure to itself. The `plan-grid` is the Cycle as one table in a
 box of its own (`plan-grid-box`) that scrolls sideways when the days don't fit,
-starting at today, the Slot column sticky, and the average too from 900px. While
+starting at today, the Slot column sticky. While
 they don't, `grid-more` is a bar joined to the box's top, at every width: "2
 earlier days" at its start and "4 more days" at its end, a day cut at an edge
 counted, each a `TextButton` with an arrow that slides the grid to them, and gone
@@ -401,14 +405,19 @@ weekday over the date linking the day's panel, today's reversed in ink between
 heavier rules, the days past soft, the chosen day's cells outlined by one heavy
 rule on their edge, the Delivery's day naming it and counting its freezer
 splits; a row per kind of Slot, led by its colour as a bar over its name, each
-cell the Portion's name, under it a square of ink and "prep" for a Prep Session
-of a Recipe, of ice and "thawed" for a Portion out of the freezer, and CHANGED
-for what a Plan Proposal changes, the cell hatched at 45° when it is eaten back
-to back; then a row per Target, its head the unit over the bounds, each day's
-value through `Amount` and the average after them, hatched at 135° with a down
-or up arrow icon when more than 25% off (the average when off at all). The
-`grid-legend` under it says what each hatching and a "+" mean. A Slot with a
-Deviation names its kind in the cell, and an unplanned Cycle has the grid without
+cell the Portion's name, up to three lines, under it a 1rem flame where a Prep Session
+of a Recipe is cooked at the Slot, whatever it is eaten at, so the Slot takes cooking
+time, its words `sr-only` ("cooking at this Slot"; where a Portion comes from is the
+day panel's to say), a struck flame and "Not prepared" for one logged so, and CHANGED
+for what a Plan Proposal changes, a 0.5rem strip hatched at 45° along the cell's foot when it is eaten back
+to back, which the legend's checkbox hides, the browser remembering it; then a row per Target, its head the unit over the bounds over "Average" and the
+average of the days judged, so it stays in view in the sticky column, each day's
+value through `Amount`, soft at 400 for a day planned from a later Slot (not judged),
+hatched at 135° with a down or up arrow icon when more than 25% off (the average,
+the head's last line, when off at all). The
+`grid-legend` under it says what each hatching means, and each icon, a soft figure
+and a "+" when the grid shows one. A Slot with a Deviation shows its icon and kind
+in soft ink in the cell, and one a planned day lists with nothing planned a dash, and an unplanned Cycle has the grid without
 its Targets and legend. In the day panel a Slot still to come, or of the last seven days, is a `slot-link`,
 its line as a `SheetRowLink` with a pencil at its end, opening the same sheet as
 Today's. A Slot no Portion fills has an empty key there, as on Today's board, its
@@ -553,9 +562,11 @@ link away, its target reaching 44px without growing the line. A Run going ends i
 - **Don't** add rounded corners, shadows, gradients that blend, a second
   grotesque, or an icon font.
 - **Don't** add runtime JS for presentation (the busy button's and the floating
-  Notices' scripts are the exceptions, with the Plan grid's two, which start its box
-  scrolled to today and count the days out of view: CSS can't set where a box
-  starts scrolled, nor count what it hides, and the
-  `PanelSheet`'s, which opens it as a modal below 1200px, on load for a page
+  Notices' scripts are the exceptions, with the Plan grid's four, which widen its days
+  to a whole number in view, start its box scrolled to the day asked for or today,
+  count the days out of view, and remember in the browser whether its legend shows the
+  strips of back to back: CSS can't round a width to a whole number of columns, set
+  where a box starts scrolled, count what it hides, nor keep a choice across pages, and
+  the `PanelSheet`'s, which opens it as a modal below 1440px, on load for a page
   asked for what it shows and after a link swaps its body: a dialog opens modal
   only from script).

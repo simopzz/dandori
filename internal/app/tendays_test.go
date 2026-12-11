@@ -2,6 +2,7 @@ package app_test
 
 import (
 	"fmt"
+	"math"
 	"slices"
 	"strings"
 	"testing"
@@ -195,30 +196,33 @@ func TestBrowserShowsATenDayPlanProposalVerdictFirst(t *testing.T) {
 
 	b := s.Browser(t)
 	b.SignIn(t, "ada@example.com")
+	if err := b.SetViewportSize(1440, 900); err != nil { // the day panel stands beside the grid
+		t.Fatalf("resize to 1440: %v", err)
+	}
 	b.Open(t, "/plan/cycles/2") // the upcoming Cycle; the two days' is current
 	b.SeesInTurn(t,
 		"Cycle · Thu, Nov 5 – Sat, Nov 14",
-		"TENTATIVE Delivery Thu, Nov 5, 10:00 am to 12:00 pm planned from lunch on Thu, Nov 5",
-		"Drop the Cycle",
+		"TENTATIVE Delivery Thu, Nov 5, 10:00 am to 12:00 pm",
 		"Plan Proposal WAITING FOR YOU",
 		tenDaySummary,
 		"Approve Reject with a note",
-		"Thu 5 Delivery",
-		"Sat 14 Saturday, November 14 Average",
-		"Lunch lasagne thawed lasagne thawed Chicken with rice Lentil soup Chicken with rice eaten back to back",
-		"Calories, kcal 2024–2376 calories 1559 calories 1633 under",
-		"calories 1826 under Protein, g ≥ at least 130",
-		"sugar at least 52+ over",
+		"Thu 5 Delivery from lunch",
+		"Sat 14 Saturday, November 14",
+		"Lunch lasagne lasagne Chicken with rice Lentil soup Chicken with rice eaten back to back",
+		"Calories, kcal 2024–2376 Average 1826 under calories 1559 not judged calories 1633 under",
+		"Protein, g ≥ at least 130 Average 99 under",
+		"Sugar, g ≤ at most 50 Average at least 52+ over",
 		"lasagne: 1 of 3 left unused, in the freezer",
 		"Pasta with chickpeas: 1 made for after the Cycle, in the freezer Chicken with rice: 1 made for after the Cycle, in the freezer",
+		"Drop the Cycle",
 		"Thursday, November 5, from lunch Slots lasagne",
 	)
 	hatched, err := b.Evaluate(`() => [...document.querySelectorAll(".grid-fit .hatch-miss")].map(td => td.innerText.replace(/\s+/g, " ").trim())`)
 	if err != nil {
 		t.Fatalf("read the hatched values: %v", err)
 	}
-	want := []any{"calories 1633 under", "calories 1826 under", "protein 82 under", "protein 73 under", "protein 74 under",
-		"protein 99 under", "sugar at least 52+ over"}
+	want := []any{"Average 1826 under", "calories 1633 under", "Average 99 under", "protein 82 under", "protein 73 under",
+		"protein 74 under", "Average at least 52+ over"}
 	if !slices.Equal(hatched.([]any), want) {
 		t.Errorf("the hatched values are %v, want %v", hatched, want)
 	}
@@ -251,6 +255,10 @@ func TestBrowserOpensADayOfATenDayPlanProposal(t *testing.T) {
 	chosen, err := b.Evaluate(`() => document.querySelector("#plan-grid thead .grid-chosen").innerText.replace(/\s+/g, " ").trim()`)
 	if err != nil || chosen != "Fri 6 Friday, November 6" {
 		t.Errorf("the column chosen is %v, want Friday's (%v)", chosen, err)
+	}
+	current, err := b.Evaluate(`() => [...document.querySelectorAll("#plan-grid [aria-current]")].map(a => a.innerText.replace(/\s+/g, " ").trim() + " " + a.getAttribute("aria-current"))`)
+	if err != nil || fmt.Sprint(current) != "[Fri 6 Friday, November 6 page]" {
+		t.Errorf("the grid's current links are %v, want Friday's head alone (%v)", current, err)
 	}
 	b.Opens(t, "Porridge")
 	b.Opens(t, "Lentil soup")
@@ -337,6 +345,9 @@ func TestBrowserShowsAnApprovedTenDayPlanFromToday(t *testing.T) {
 
 	b := s.Browser(t)
 	b.SignIn(t, "ada@example.com")
+	if err := b.SetViewportSize(1440, 900); err != nil { // the day panel stands beside the grid
+		t.Fatalf("resize to 1440: %v", err)
+	}
 	b.Open(t, "/plan")
 	b.SeesInTurn(t,
 		"Cycle · Thu, Nov 5 – Sat, Nov 14",
@@ -344,8 +355,8 @@ func TestBrowserShowsAnApprovedTenDayPlanFromToday(t *testing.T) {
 		"Grocery List Ask for changes",
 		"Thu 5 Delivery",
 		"Sat 7 today",
-		"Calories, kcal 2024–2376 calories 1559 calories 1633 under",
-		"calories 1826 under Protein, g ≥ at least 130",
+		"Calories, kcal 2024–2376 Average 1826 under calories 1559 not judged calories 1633 under",
+		"Protein, g ≥ at least 130 Average 99 under",
 		"lasagne: 1 of 3 left unused, in the freezer",
 		"Pasta with chickpeas: 1 made for after the Cycle, in the freezer Chicken with rice: 1 made for after the Cycle, in the freezer",
 		"Saturday, November 7 Slots",
@@ -359,9 +370,16 @@ func TestBrowserShowsAnApprovedTenDayPlanFromToday(t *testing.T) {
 		t.Fatalf("read the grid's heads: %v", err)
 	}
 	saturday := "Sat 7 today Saturday, November 7"
-	want := map[string]any{"today": saturday, "chosen": saturday, "soft": []any{"Thu 5 Delivery Thursday, November 5", "Fri 6 Friday, November 6"}}
+	want := map[string]any{"today": saturday, "chosen": saturday, "soft": []any{"Thu 5 Delivery from lunch Thursday, November 5", "Fri 6 Friday, November 6"}}
 	if fmt.Sprint(heads) != fmt.Sprint(want) {
 		t.Errorf("the grid's heads are %v, want %v", heads, want)
+	}
+	rules, err := b.Evaluate(`() => [...document.querySelectorAll("#plan-grid tbody .grid-today")].every(td => {
+		const style = getComputedStyle(td);
+		return style.borderLeftWidth === "2px" && style.borderRightWidth === "2px";
+	})`)
+	if err != nil || rules != true {
+		t.Errorf("today's column doesn't run between 2px rules (%v)", err)
 	}
 	text := b.Shown(t)
 	if strings.Contains(text, "Approve") || strings.Contains(text, "Plan Proposal") {
@@ -409,9 +427,9 @@ func TestBrowserCountsTheDaysOutOfViewInAPlansGrid(t *testing.T) {
 		// What the bar says as it opens, then after each press.
 		desktop, phone, end string
 	}{
-		{"English", tenDays, "4 more days", "2 earlier days 6 more days", "4 earlier days"},
+		{"English", tenDays, "3 more days", "2 earlier days 5 more days", "3 earlier days"},
 		{"Italiano", apptest.CycleFormValues{DeliveryOn: "05/11/2026", DeliveryFrom: "10:00", DeliveryTo: "12:00", Ends: "14/11/2026"},
-			"altri 4 giorni", "2 giorni precedenti altri 6 giorni", "4 giorni precedenti"},
+			"altri 3 giorni", "2 giorni precedenti altri 5 giorni", "3 giorni precedenti"},
 	} {
 		t.Run(tt.language, func(t *testing.T) {
 			s := tenDayKitchen(t, "ada@example.com", tt.language)
@@ -464,4 +482,108 @@ func TestBrowserCountsTheDaysOutOfViewInAPlansGrid(t *testing.T) {
 			b.Shot(t, "more-days-"+tt.language+"-390")
 		})
 	}
+}
+
+// Through a browser: a day of a Plan opened by its link loads with the grid scrolled to
+// it, its column the first after the Slot column and not under it.
+func TestBrowserOpensAPlansGridAtTheChosenDay(t *testing.T) {
+	s := tenDayKitchen(t, "ada@example.com", "English")
+	approvesTenDays(t, s, tenDays)
+
+	b := s.Browser(t)
+	b.SignIn(t, "ada@example.com")
+	if err := b.SetViewportSize(1280, 900); err != nil {
+		t.Fatalf("resize to 1280: %v", err)
+	}
+	b.Open(t, "/plan")
+	link, err := b.Locator("#plan-grid thead .grid-day a").Nth(2).GetAttribute("href")
+	if err != nil {
+		t.Fatalf("read a later day's link: %v", err)
+	}
+	b.Open(t, link)
+	if _, err := b.WaitForFunction(`() => document.readyState === "complete"`, nil); err != nil {
+		t.Fatalf("wait for the page to load: %v", err)
+	}
+	// Two frames past load, so a late refit of the grid would have moved it already.
+	gap, err := b.Evaluate(`() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done(
+		document.querySelector("#plan-grid thead .grid-chosen").getBoundingClientRect().left
+		- document.querySelector("#plan-grid .grid-corner").getBoundingClientRect().right))))`)
+	if err != nil {
+		t.Fatalf("read where the chosen day is: %v", err)
+	}
+	if g, _ := gap.(float64); math.Abs(g) > 2 {
+		t.Errorf("the chosen day's column starts %vpx after the Slot column, want 0", gap)
+	}
+	// One box round the column: its sides down every cell, a top only on its head.
+	tops, err := b.Evaluate(`() => [...document.querySelectorAll("#plan-grid .grid-chosen")]
+		.filter(c => / 0px 2px /.test(getComputedStyle(c).boxShadow)).length`)
+	if err != nil {
+		t.Fatalf("read the chosen day's rules: %v", err)
+	}
+	if fmt.Sprint(tops) != "1" {
+		t.Errorf("%v of the chosen day's cells draw a rule along their top, want 1, its head", tops)
+	}
+	// The whole cell is its day's link, its foot as much as its name.
+	foot, err := b.Evaluate(`() => {
+		document.getElementById("plan-day").close();
+		const cell = document.querySelector("#plan-grid tbody .grid-cell.grid-chosen:has(.grid-name)");
+		cell.scrollIntoView({block: "center"});
+		const r = cell.getBoundingClientRect();
+		return document.elementFromPoint(r.left + r.width / 2, r.bottom - 3).closest("a")?.className ?? "";
+	}`)
+	if err != nil {
+		t.Fatalf("read what a cell's foot is: %v", err)
+	}
+	if foot != "grid-link" {
+		t.Errorf("a cell's foot is in %q, want its day's link", foot)
+	}
+}
+
+// Reported changes to the current Cycle wait while the upcoming Cycle's Plan Proposal is
+// pending, and its Plan page says so, in place of Plan around it.
+func TestReportedChangesSayTheyWaitOnTheUpcomingCyclesPlanProposal(t *testing.T) {
+	s := tenDayKitchen(t, "ada@example.com", "English")
+	approvesTwoDays(t, s, twoDays)
+	skips(s, "/plan/slots/2026-11-03/dinner/deviation")
+	plansTenDays(t, s, tenDays)
+	s.Sees("Status Succeeded")
+
+	s.Open("/plan/cycles/1")
+	s.Sees("Changes reported 1 reported change waits until you decide on the upcoming Cycle's Plan Proposal.")
+	s.DoesNotSee("Plan around it")
+}
+
+// Through a browser: a Portion eaten back to back is a strip at its cell's foot, which
+// the legend's checkbox hides, and the browser remembers it hidden on the next visit.
+func TestBrowserHidesTheBackToBackStrips(t *testing.T) {
+	s := tenDayKitchen(t, "ada@example.com", "English")
+	approvesTwoDays(t, s, twoDays)
+	plansTenDays(t, s, tenDays)
+	s.Sees("Status Succeeded")
+
+	b := s.Browser(t)
+	b.SignIn(t, "ada@example.com")
+	b.Open(t, "/plan/cycles/2")
+	strip := func() string {
+		t.Helper()
+		got, err := b.Evaluate(`() => getComputedStyle(document.querySelector(".grid-cell.hatch-repeat")).backgroundImage`)
+		if err != nil {
+			t.Fatalf("read a back-to-back cell's background: %v", err)
+		}
+		return fmt.Sprint(got)
+	}
+	if strip() == "none" {
+		t.Fatalf("a Portion eaten back to back shows no strip")
+	}
+	if err := b.GetByLabel("Show eaten back to back").Uncheck(); err != nil {
+		t.Fatalf("hide the back-to-back strips: %v", err)
+	}
+	if got := strip(); got != "none" {
+		t.Errorf("hidden, a back-to-back cell's background is %s, want none", got)
+	}
+	b.Open(t, "/plan/cycles/2")
+	if got := strip(); got != "none" {
+		t.Errorf("on the next visit a back-to-back cell's background is %s, want none", got)
+	}
+	b.Shot(t, "back-to-back-hidden")
 }

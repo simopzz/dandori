@@ -50,6 +50,7 @@ A Plan is Prep Sessions, each preparing food at one Slot (an eating occasion: br
 - A Prep Session prepares a Recipe (recipe_id) or one Ingredient set out as it is (ingredient_id, with its quantity for each Portion in the Ingredient's unit), never both.
 - A Prep Session of a Recipe chooses its Portion size, between %[2]g and %[3]g of the Recipe's Portion as written, the same for all its Portions; its Ingredients are scaled to the Portions it yields at that size. A "serves 4" Recipe at 1.25 makes bigger dinners.
 - A dinner Prep Session yields three Portions by default: one eaten then, one at lunch two days later, and a third two to three days after that, typically frozen. Other Prep Sessions yield what their planned eating needs, often one Portion eaten straight away.
+- Two Portions of one Prep Session eaten less than two days apart are eaten back to back, a soft miss: space every Prep Session's Portions two days apart or more.
 - A Portion is eaten at or after the Slot it is prepared at. One given no Slot is kept, and carries over past the Cycle.
 - Give each Portion a Storage Location (pantry, fridge or freezer) that fits what it is and how long it must keep.
 - Eat a Recipe's Portions only at the kinds of Slot it is for, and prepare only Recipes whose appliances the user owns.

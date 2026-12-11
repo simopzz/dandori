@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"math"
+	"net/url"
 	"slices"
 	"strings"
 	"time"
@@ -50,15 +51,23 @@ type daySlot struct {
 	filled *filledSlot
 }
 
-// gridCell is a Slot of a gridDay: the Portion filling it, if any; whether a Prep Session
-// of a Recipe is cooked at it, whether its Portion is thawed, whether it is eaten back to
-// back with the day before or after, whether the Plan Proposal changes it, and the
-// Deviation on it, if any.
+// gridCell is a Slot of a gridDay: the Portion filling it, fill, if filled; whether a
+// Prep Session of a Recipe is cooked at it, so it takes cooking time, or one was logged
+// not prepared there; whether it is eaten back to back with the day before or after,
+// whether the Plan Proposal changes it, the Deviation on it, if any, and whether it is
+// listed with nothing planned.
 type gridCell struct {
-	portionName                    string
-	filled, prep, thawed, repeated bool
-	changed                        bool
-	deviation                      *domain.Deviation
+	fill                       filledSlot
+	filled, cooks, notPrepared bool
+	repeated, changed, empty   bool
+	deviation                  *domain.Deviation
+}
+
+// deviationIcons are the icons of a Slot's Deviation in the grid, before its name.
+var deviationIcons = map[domain.DeviationKind]string{
+	domain.MealOut: "meal-out",
+	domain.Skipped: "skipped",
+	domain.Swapped: "repeat",
 }
 
 // cycleGrid is what the Cycle's grid shows: its days, whether the Cycle has a Plan
@@ -187,24 +196,26 @@ func chooseDay(days []gridDay, asked time.Time, today string) time.Time {
 }
 
 // cellsOf are `d`'s Slots by kind, a Portion named as `repeated` says marked eaten back
-// to back, and one `d` thaws marked thawed.
+// to back, those `d` lists with nothing planned marked empty, when `d` is planned, and
+// those a Prep Session of a Recipe is cooked at marked so.
 func cellsOf(d gridDay, repeated func(name string) bool) map[domain.SlotKind]gridCell {
 	cells := map[domain.SlotKind]gridCell{}
 	for _, f := range d.filledSlots {
-		thawed := slices.ContainsFunc(d.thaws, func(th domain.Thaw) bool { _, ok := th.Portion(); return ok && th.Slot().Kind == f.kind })
-		cells[f.kind] = gridCell{portionName: f.portionName, filled: true, thawed: thawed, repeated: repeated(f.portionName), changed: f.changed}
+		cells[f.kind] = gridCell{fill: f, filled: true, repeated: repeated(f.portionName), changed: f.changed}
 	}
 	for _, s := range d.slots {
+		c := cells[s.Kind]
 		if s.Deviation != nil {
-			c := cells[s.Kind]
 			c.deviation = s.Deviation
-			cells[s.Kind] = c
 		}
+		// A day planned lists its Slots with nothing planned, as the day panel does.
+		c.empty = !c.filled && s.Deviation == nil && len(d.filledSlots) > 0
+		cells[s.Kind] = c
 	}
 	for _, ps := range d.prepSessions {
 		if ofRecipe(ps) {
 			c := cells[ps.Slot.Kind]
-			c.prep = true
+			c.cooks = true
 			cells[ps.Slot.Kind] = c
 		}
 	}
@@ -227,7 +238,7 @@ func dayURL(cycleID int64, on time.Time) string {
 }
 
 // planBoard is the Cycle `c`'s grid `g`, its legend and the children under it, beside its
-// day panel: from 1200px the panel stands beside them, open on the chosen day; below,
+// day panel: from 1440px the panel stands beside them, open on the chosen day; below,
 // choosing a day opens it as a sheet. `asked` says the page was asked for that day, so
 // the sheet opens with it. The sheet a Slot's row opens is the page's, over the panel.
 templ planBoard(c domain.Cycle, g cycleGrid, asked bool) {
@@ -236,7 +247,7 @@ templ planBoard(c domain.Cycle, g cycleGrid, asked bool) {
 			@planGrid(c, g)
 			<div id={ underGridID }>
 				if g.planned {
-					@gridLegend()
+					@gridLegend(g)
 				}
 				{ children... }
 			</div>
@@ -249,14 +260,86 @@ templ planBoard(c domain.Cycle, g cycleGrid, asked bool) {
 	@NotPreparedSheet()
 }
 
-// gridLegend says what the grid's hatching and a value's "+" mean, each hatching after a
-// swatch of it.
-templ gridLegend() {
+// gridLegend says what the grid `g` shows: each hatching after a swatch of it, the strip
+// of a Portion eaten back to back as a checkbox that shows or hides them; each icon of
+// where a Portion comes from that a cell shows, and of a Prep Session cooked for later;
+// that its soft figures are of a day not judged, when one is; and what a value's "+"
+// means, when one has it.
+templ gridLegend(g cycleGrid) {
+	{{ shown := g.legend() }}
 	<p class="grid-legend">
 		<span><span class="grid-swatch hatch-miss" aria-hidden="true"></span>{ web.Tf(ctx, msgLegendMiss) }</span>
-		<span><span class="grid-swatch hatch-repeat" aria-hidden="true"></span>{ web.T(ctx, msgEatenBackToBack) }</span>
-		<span>{ web.T(ctx, msgLegendFloor) }</span>
+		if shown.repeats {
+			<label class="check grid-repeats">
+				<input type="checkbox" id={ showRepeatsID } checked/>
+				<span class="grid-swatch hatch-repeat" aria-hidden="true"></span>
+				<span><span class="sr-only">{ web.T(ctx, msgShow) + " " }</span>{ web.T(ctx, msgEatenBackToBack) }</span>
+			</label>
+			@remembersRepeats()
+		}
+		if shown.cooks {
+			<span>
+				@web.Icon("flame")
+				{ web.T(ctx, msgLegendCooks) }
+			</span>
+		}
+		if shown.unjudged {
+			<span><span class="grid-swatch grid-unjudged" aria-hidden="true">29</span>{ web.T(ctx, msgLegendUnjudged) }</span>
+		}
+		if shown.floor {
+			<span>{ web.T(ctx, msgLegendFloor) }</span>
+		}
 	</p>
+}
+
+// legendShown is what of its legend a grid shows: the mark of a Slot that takes cooking
+// time, the strip of a Portion eaten back to back, a day planned partly and not judged,
+// and a value with a floor.
+type legendShown struct {
+	cooks, repeats, unjudged, floor bool
+}
+
+// legend is what of its legend `g` shows: each entry one of its cells or values needs.
+func (g cycleGrid) legend() legendShown {
+	var shown legendShown
+	withFloor := func(n domain.NutritionWithFloors) {
+		for _, t := range domain.TargetKinds {
+			if _, floor := n.Of(t); floor {
+				shown.floor = true
+			}
+		}
+	}
+	for _, d := range g.days {
+		for _, c := range d.cells {
+			shown.cooks = shown.cooks || (c.cooks && !c.notPrepared)
+			shown.repeats = shown.repeats || c.repeated
+		}
+		if d.FilledSlots > 0 {
+			shown.unjudged = shown.unjudged || d.PartlyPlanned
+			withFloor(d.Nutrition)
+		}
+	}
+	if g.average != nil {
+		withFloor(*g.average)
+	}
+	return shown
+}
+
+// showRepeatsID is the id of the legend's checkbox showing the strips of the Portions
+// eaten back to back.
+const showRepeatsID = "show-repeats"
+
+// remembersRepeats keeps the legend's choice to show or hide the strips of the Portions
+// eaten back to back in the browser, and sets its checkbox to it as the legend loads, a
+// swap of it included: the choice is the User's own, of how the grid looks.
+templ remembersRepeats() {
+	<script>
+		(() => {
+			const box = document.getElementById({{ showRepeatsID }});
+			box.checked = localStorage.getItem("dandori.show-repeats") !== "no";
+			box.addEventListener("change", () => localStorage.setItem("dandori.show-repeats", box.checked ? "yes" : "no"));
+		})();
+	</script>
 }
 
 // moreDays is the bar joined to the top of the grid's box, shown while its days don't all
@@ -278,22 +361,22 @@ templ moreDays() {
 // planGrid is the Cycle's grid `g` in its own box, which scrolls sideways when it is
 // wider than the page, under the count of the days out of view: a column per day, today's
 // reversed and the chosen one outlined, each its weekday and date linking its day panel;
-// a row per kind of Slot, its colour and name first; then a row per Target, each day's
-// value hatched when more than 25% off, and the average after them.
+// a row per kind of Slot, its colour and name first; then a row per Target, its head
+// holding the average beside the Target, each day's value hatched when more than 25% off.
 templ planGrid(c domain.Cycle, g cycleGrid) {
 	@moreDays()
 	<div class="plan-grid-box" role="region" aria-label={ web.T(ctx, msgDays) } tabindex="0">
 		<table
 			id={ gridID }
 			class="plan-grid"
-			style={ fmt.Sprintf("--days: %d", len(g.days)+boolInt(g.average != nil)) }
+			style={ fmt.Sprintf("--days: %d", len(g.days)) }
 		>
 			<thead>
 				<tr>
 					<td class="grid-corner"></td>
 					for _, d := range g.days {
 						<th scope="col" class={ dayClasses(d, g.chosen, "grid-day") }>
-							@dayLink(c.ID, d.On, false) {
+							@dayLink(c.ID, d.On, false, d.On.Equal(g.chosen)) {
 								<span class="grid-weekday">{ web.ShortWeekday(ctx, d.On) }</span>
 								<span class="grid-date">{ fmt.Sprint(d.On.Day()) }</span>
 								if d.today {
@@ -301,13 +384,13 @@ templ planGrid(c domain.Cycle, g cycleGrid) {
 								} else if d.delivery {
 									<span class="grid-date">{ web.T(ctx, msgDelivery) }</span>
 								}
+								if from, partly := d.plannedFrom(); partly {
+									<span class="grid-date">{ web.Tf(ctx, msgFromKind, web.T(ctx, web.SlotKindNames[from])) }</span>
+								}
 								<span class="sr-only">{ web.Date(ctx, d.On) }</span>
 							}
 							@freezerMark(d)
 						</th>
-					}
-					if g.average != nil {
-						<th scope="col" class="grid-average">{ web.T(ctx, msgAverage) }</th>
 					}
 				</tr>
 			</thead>
@@ -321,9 +404,6 @@ templ planGrid(c domain.Cycle, g cycleGrid) {
 						for _, d := range g.days {
 							@gridCellOf(c.ID, d, d.cells[k], g.chosen)
 						}
-						if g.average != nil {
-							<td class="grid-average"></td>
-						}
 					</tr>
 				}
 			</tbody>
@@ -331,12 +411,15 @@ templ planGrid(c domain.Cycle, g cycleGrid) {
 				@gridFit(g)
 			}
 		</table>
+		@fitsWholeDays()
 		@scrollsToToday()
 		@countsHiddenDays()
 	</div>
 }
 
-// gridFit is the grid `g`'s rows of its days' values, one per Target.
+// gridFit is the grid `g`'s rows of its days' values, one per Target, its head the Target
+// and the average of the days judged, hatched when it misses the Target at all: in the
+// sticky Slot column, so the average stays in view as the days scroll.
 templ gridFit(g cycleGrid) {
 	<tbody class="grid-fit">
 		for _, target := range domain.TargetKinds {
@@ -346,6 +429,9 @@ templ gridFit(g cycleGrid) {
 					<span class="grid-bounds">
 						@bounds(g.targets, target)
 					</span>
+					if g.average != nil {
+						@averageOf(*g.average, target, averageMissed(g.targets, *g.average))
+					}
 				</th>
 				for _, d := range g.days {
 					if d.FilledSlots > 0 {
@@ -354,24 +440,63 @@ templ gridFit(g cycleGrid) {
 						<td class={ dayClasses(d, g.chosen, "") }></td>
 					}
 				}
-				if g.average != nil {
-					@fitCell(gridDay{proposalDay: proposalDay{PlanDay: domain.PlanDay{Nutrition: *g.average}}}, target, averageMissed(g.targets, *g.average), time.Time{}, "grid-figure grid-average")
-				}
 			</tr>
 		}
 	</tbody>
 }
 
-// scrollsToToday scrolls the grid's box, wider than the page, to today's column, as it
-// loads, so the days ahead are in view: CSS can't set where a box starts scrolled.
+// averageOf is the average `avg`'s value of `target` in a Target's head, hatched with its
+// arrow when `missed` says it misses it.
+templ averageOf(avg domain.NutritionWithFloors, target domain.TargetKind, missed func(domain.TargetKind) (bool, bool)) {
+	{{ a, floor := avg.Of(target) }}
+	{{ a.Value = math.Round(a.Value) }}
+	{{ off, under := missOf(missed, target) }}
+	<span class={ "grid-head-average", templ.KV("hatch-miss", off) }>
+		<span class="grid-value">
+			{ web.T(ctx, msgAverage) + " " }
+			<span class="grid-figure">
+				@web.Amount(a, floor, "")
+				if off {
+					@missMark(under)
+				}
+			</span>
+		</span>
+	</span>
+}
+
+// fitsWholeDays widens the grid's days, while they don't all fit its box, so a whole
+// number of them fills the room after the Slot column: scrolled to rest on a day, the box
+// then cuts none at its far end. It fits them again as the box changes width.
+templ fitsWholeDays() {
+	<script>
+		(() => {
+			const box = document.currentScript.parentElement;
+			const fit = () => {
+				box.style.removeProperty("--day-column");
+				const day = box.querySelector("thead .grid-day");
+				if (!day || box.querySelector("table").offsetWidth <= box.clientWidth + 1) return;
+				const room = box.clientWidth - box.querySelector(".grid-corner").offsetWidth;
+				const shown = Math.max(1, Math.floor(room / day.offsetWidth));
+				box.style.setProperty("--day-column", `${room / shown}px`);
+			};
+			fit();
+			new ResizeObserver(fit).observe(box);
+		})();
+	</script>
+}
+
+// scrollsToToday scrolls the grid's box, wider than the page, to the chosen day's column,
+// or else today's, as it loads, so the day asked for and those after it are in view: CSS
+// can't set where a box starts scrolled.
 templ scrollsToToday() {
 	<script>
 		(() => {
 			const box = document.currentScript.parentElement;
-			const today = box.querySelector("thead .grid-today");
+			const today = box.querySelector("thead .grid-chosen") ?? box.querySelector("thead .grid-today");
 			const toToday = () => {
 				const sticky = box.querySelector(".grid-corner").getBoundingClientRect().right;
-				if (today && box.scrollWidth > box.clientWidth) box.scrollBy({ left: today.getBoundingClientRect().left - sticky, behavior: "instant" });
+				// To, not by: snapping takes a scroll by even a fraction to the next day.
+				if (today && box.scrollWidth > box.clientWidth) box.scrollTo({ left: box.scrollLeft + today.getBoundingClientRect().left - sticky, behavior: "instant" });
 			};
 			toToday();
 			addEventListener("load", toToday, { once: true });
@@ -391,11 +516,8 @@ templ countsHiddenDays() {
 			const [earlier, more] = bar.children;
 			const read = () => {
 				const days = [...box.querySelectorAll("thead .grid-day")].map((th) => th.getBoundingClientRect());
-				const average = box.querySelector("thead .grid-average");
 				const start = box.querySelector(".grid-corner").getBoundingClientRect().right;
-				const end = average && getComputedStyle(average).position === "sticky"
-					? average.getBoundingClientRect().left
-					: box.getBoundingClientRect().left + box.clientLeft + box.clientWidth;
+				const end = box.getBoundingClientRect().left + box.clientLeft + box.clientWidth;
 				return {
 					days, start, room: end - start,
 					before: days.filter((d) => d.left < start - 1),
@@ -430,14 +552,6 @@ templ countsHiddenDays() {
 	</script>
 }
 
-// boolInt is 1 for true and 0 for false.
-func boolInt(b bool) int {
-	if b {
-		return 1
-	}
-	return 0
-}
-
 // dayClasses are the classes of a cell of the day `d`'s column, starting with `class`:
 // today's, past or before a Plan Proposal, soft, and the column of the day `chosen`.
 func dayClasses(d gridDay, chosen time.Time, class string) string {
@@ -454,36 +568,50 @@ func dayClasses(d gridDay, chosen time.Time, class string) string {
 	return cls
 }
 
-// gridCellOf is the Slot `cell` of the day `d` in the Cycle `cycleID`'s grid: its
-// Portion's name, or its Deviation's kind, linking the day's panel, a Prep Session's and
-// a thaw's mark under it, hatched when eaten back to back, and marked when the Plan
-// Proposal changes it.
+// gridCellOf is the Slot `cell` of the day `d` in the Cycle `cycleID`'s grid, linking the
+// day's panel: its Portion's name, its Deviation's icon and name, or a dash for nothing
+// planned; under it, a flame when it takes cooking time, a Prep Session of a Recipe
+// cooked at it, or that one was logged not prepared there, each said in words to a screen
+// reader; hatched when eaten back to back, and marked when the Plan Proposal changes it.
 templ gridCellOf(cycleID int64, d gridDay, cell gridCell, chosen time.Time) {
 	{{ cls := dayClasses(d, chosen, "grid-cell") }}
 	if cell.repeated {
 		{{ cls += " hatch-repeat" }}
 	}
 	<td class={ cls }>
-		if cell.filled || cell.prep || cell.deviation != nil {
-			@dayLink(cycleID, d.On, true) {
+		if cell.filled || cell.cooks || cell.deviation != nil || cell.empty || cell.notPrepared {
+			@dayLink(cycleID, d.On, true, false) {
 				if cell.filled {
-					<span class="grid-name">{ cell.portionName }</span>
+					<span class="grid-name">{ cell.fill.portionName }</span>
 				} else if cell.deviation != nil {
-					<span class="grid-name">{ web.T(ctx, deviationNames[cell.deviation.Kind]) }</span>
+					<span class="grid-state">
+						@web.Icon(deviationIcons[cell.deviation.Kind])
+						{ web.T(ctx, deviationNames[cell.deviation.Kind]) }
+					</span>
+				} else if cell.empty {
+					<span class="grid-state" aria-hidden="true">—</span>
+					<span class="sr-only">{ web.T(ctx, msgNothingPlanned) }</span>
 				}
 			}
 			if cell.repeated {
 				<span class="sr-only">{ web.T(ctx, msgEatenBackToBack) }</span>
 			}
-			if cell.prep {
-				<span class="grid-mark slot-prep">{ web.T(ctx, msgPrepMark) }</span>
-			}
-			if cell.thawed {
-				<span class="grid-mark slot-thaw">{ web.T(ctx, msgThawedMark) }</span>
-			}
-			if cell.changed {
-				@web.Changed()
-			}
+			<span class="grid-marks">
+				if cell.notPrepared {
+					<span class="grid-source">
+						@web.Icon("flame-off")
+						{ web.T(ctx, msgNotPrepared) }
+					</span>
+				} else if cell.cooks {
+					<span class="grid-source">
+						@web.Icon("flame")
+						<span class="sr-only">{ web.T(ctx, msgLegendCooks) }</span>
+					</span>
+				}
+				if cell.changed {
+					@web.Changed()
+				}
+			</span>
 		}
 	</td>
 }
@@ -499,10 +627,16 @@ templ fitCell(d gridDay, target domain.TargetKind, missed func(domain.TargetKind
 	if off {
 		{{ cls += " hatch-miss" }}
 	}
+	if d.PartlyPlanned {
+		{{ cls += " grid-unjudged" }}
+	}
 	<td class={ cls }>
 		<span class="grid-value">
 			<span class="sr-only">{ web.T(ctx, targetMessages[target].word) + " " }</span>
 			@web.Amount(a, floor, "")
+			if d.PartlyPlanned {
+				<span class="sr-only">{ web.T(ctx, msgNotJudged) }</span>
+			}
 			if off {
 				@missMark(under)
 			}
@@ -543,8 +677,9 @@ templ missMark(under bool) {
 // dayLink opens the day `on` of the Cycle `cycleID` in the day panel: without htmx, the
 // Cycle page with it open. It swaps the panel's body for the day's and morphs the grid,
 // which marks the day chosen, keeping the grid's scroll and the focus. A cell's link,
-// `quiet`, is left out of the tab order: its day's head is the same link.
-templ dayLink(cycleID int64, on time.Time, quiet bool) {
+// `quiet`, is left out of the tab order: its day's head is the same link, `current` when
+// it is the day the page shows.
+templ dayLink(cycleID int64, on time.Time, quiet, current bool) {
 	<a
 		class="grid-link"
 		href={ templ.SafeURL(dayURL(cycleID, on)) }
@@ -557,6 +692,9 @@ templ dayLink(cycleID int64, on time.Time, quiet bool) {
 		{ web.PanelSheetOpens(daySheetID)... }
 		if quiet {
 			tabindex="-1"
+		}
+		if current {
+			aria-current="page"
 		}
 	>
 		{ children... }
@@ -589,7 +727,7 @@ templ dayPanel(cycleID int64, g cycleGrid, d gridDay) {
 			hx-select={ "#" + web.PanelSheetBodyID(daySheetID) }
 			hx-target={ "#" + web.SheetBodyID(daySheetID) }
 			hx-swap="innerMorph"
-			hx-select-oob={ "#" + gridID + ":outerMorph,#" + underGridID + ",#" + switcherID + ",#" + cycleTopID }
+			hx-select-oob={ "#" + gridID + ":outerMorph,#" + underGridID + ",#" + cycleTopID }
 		></div>
 		<h2 id={ daySheetID + "-title" }>
 			{ dayTitle(ctx, d.proposalDay) }
@@ -699,9 +837,9 @@ templ proposalBand(p PlanProposalView, ds []proposalDay, notes []string, note st
 	</section>
 }
 
-// otherMisses are `p`'s soft misses the grid doesn't show, a line each led by its icon:
-// each Portion carried in left unused, then, as information, the Portions made for after
-// the Cycle. Nothing when it has none.
+// otherMisses are `p`'s soft misses the grid doesn't show, a soft line each led by its
+// icon: each Portion carried in left unused, linking the Kitchen searched for it, then,
+// as information, the Portions made for after the Cycle. Nothing when it has none.
 templ otherMisses(p PlanProposalView) {
 	{{ after := p.Plan.LotsForAfterCycle() }}
 	{{ unused := unusedMisses(p.Verdict.Misses) }}
@@ -710,7 +848,7 @@ templ otherMisses(p PlanProposalView) {
 			for _, m := range unused {
 				@web.Row() {
 					@web.Icon("package")
-					<span class="row-title">{ web.Tf(ctx, msgUnused, m.Name, m.UnusedCount, m.Held, web.T(ctx, web.InLocations[m.Location])) }</span>
+					<a class="row-title hint" href={ templ.SafeURL("/kitchen?" + url.Values{"q": {m.Name}}.Encode()) }>{ web.Tf(ctx, msgUnused, m.Name, m.UnusedCount, m.Held, web.T(ctx, web.InLocations[m.Location])) }</a>
 				}
 			}
 			for _, m := range after {
@@ -734,23 +872,25 @@ func unusedMisses(misses []domain.Miss) []domain.Miss {
 	return out
 }
 
-// cycleTitle is the Cycle page's title: the Cycle with its dates, each kept whole and the
-// dash kept with the first, so a narrow screen breaks the title after the dash, never
+// wholeDates are the Cycle `c`'s dates beside the Cycle page's title, each kept whole and
+// the dash kept with the first, so a narrow screen breaks them after the dash, never
 // inside a date.
-func cycleTitle(ctx context.Context, c domain.Cycle) string {
+func wholeDates(ctx context.Context, c domain.Cycle) string {
 	whole := func(day time.Time) string { return strings.ReplaceAll(web.ShortDate(ctx, day), " ", "\u00a0") }
-	ds := strings.Replace(web.Tf(ctx, msgDates, whole(c.Delivery.On), whole(c.Ends)), " –", "\u00a0–", 1)
-	return web.Tf(ctx, msgCycleDates, ds)
+	return strings.Replace(web.Tf(ctx, msgDates, whole(c.Delivery.On), whole(c.Ends)), " –", "\u00a0–", 1)
 }
 
 // withPrepSessionsStatus is `g` with each day's Prep Sessions as `p` has them stand for
-// logging them not prepared.
+// logging them not prepared, the cell of each one logged so marked.
 func withPrepSessionsStatus(g cycleGrid, p CyclePlanning) cycleGrid {
 	for i, d := range g.days {
 		g.days[i].canLogNotPrepared = p.CanLogNotPrepared
 		for _, ps := range p.NotPrepared {
 			if ps.Slot.On.Equal(d.On) {
 				g.days[i].notPrepared = append(g.days[i].notPrepared, ps)
+				c := g.days[i].cells[ps.Slot.Kind]
+				c.notPrepared = true
+				g.days[i].cells[ps.Slot.Kind] = c
 			}
 		}
 	}

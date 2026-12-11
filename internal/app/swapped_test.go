@@ -75,7 +75,7 @@ func TestASwapForStockItemsLeavesTheKitchenAndCounts(t *testing.T) {
 	s.SubmitsWith("log-swap-stock", map[string]string{"ing_0": rice, "qty_0": "100"})
 	s.SeesNotice("Lunch on Fri, Nov 6 swapped.")
 	s.Sees("Swapped for rice Lunch")
-	s.Sees("Calories, kcal 2024–2376 calories 880") // two yogurts of 90, 100 g rice and the Rice bowl
+	s.Sees("Calories, kcal 2024–2376 Average 620 under calories 880") // two yogurts of 90, 100 g rice and the Rice bowl
 	s.Open("/kitchen")
 	s.Follows("rice")
 	s.Sees("Eaten 800 g → 700 g")

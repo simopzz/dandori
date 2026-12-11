@@ -16,32 +16,37 @@ import (
 
 // A Plan submitted is stored with its soft misses. The Plan Proposal shows its grid: each
 // Slot's Portion, one eaten back to back marked so and a Prep Session's Slot marked prep,
-// then each Target's row, under its unit and bounds, the day's value and the average,
+// then each Target's row, its head the unit, bounds and average, then the day's value,
 // each miss marked under or over and a floor written "4+"; its soft misses the grid
-// doesn't show under it; and the day open in its panel, with its Slots, the Prep Sessions
-// it holds and its values against the Targets.
+// doesn't show under it, a Portion left unused linking the Kitchen searched for it; and
+// the day open in its panel, with its Slots, the Prep Sessions it holds and its values
+// against the Targets.
 func TestAPlanProposalShowsItsSoftMissesAndItsDays(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	plansFriday(t, s, "Friday.")
 
 	s.Open("/plan")
 	s.Sees("Plan Proposal Waiting for you Read the planner's note Friday.")
-	s.Sees("Breakfast yogurt Lunch Rice bowl eaten back to back prep Snack lasagne thawed Dinner Rice bowl eaten back to back")
+	s.Sees("Breakfast yogurt Lunch Rice bowl eaten back to back cooking at this Slot Snack lasagne Dinner Rice bowl eaten back to back Calories")
 	s.Sees(fridayFit)
 	s.Sees("lasagne: 2 of 3 left unused, in the freezer Rice bowl: 1 made for after the Cycle, in the freezer")
 	s.Sees("Friday, November 6 Slots yogurt 90 kcal · 15 g protein Breakfast in the fridge")
 	s.Sees("Prep Sessions Rice bowl 3 at 1.25× 25 min · 10 active Ingredients rice 375 g")
 	s.Sees("Against your Targets Calories, kcal 2024–2376 1586 under Protein, g ≥ at least 130 65 under " +
 		"Fibre, g ≥ at least 30 at least 4 + Sugar, g ≤ at most 50 at least 8 +")
+
+	s.Follows("lasagne: 2 of 3 left unused, in the freezer")
+	s.IsAt("/kitchen")
+	s.Sees("Search your kitchen Freezer lasagne × 3 Count")
 }
 
 // fridayFit are the rows of fridayDraftPlan's Targets in its grid, under targets: each
-// names its Target's unit and bounds, then gives Friday's value and the average, each
-// more than 25% off marked.
-const fridayFit = "Calories, kcal 2024–2376 calories 1586 under calories 1586 under " +
-	"Protein, g ≥ at least 130 protein 65 under protein 65 under " +
-	"Fibre, g ≥ at least 30 fibre at least 4 + fibre at least 4 + " +
-	"Sugar, g ≤ at most 50 sugar at least 8 + sugar at least 8 +"
+// names its Target's unit, bounds and average, then gives Friday's value, each more than
+// 25% off marked.
+const fridayFit = "Calories, kcal 2024–2376 Average 1586 under calories 1586 under " +
+	"Protein, g ≥ at least 130 Average 65 under protein 65 under " +
+	"Fibre, g ≥ at least 30 Average at least 4 + fibre at least 4 + " +
+	"Sugar, g ≤ at most 50 Average at least 8 + sugar at least 8 +"
 
 // Changing the Targets once a Plan Proposal is made leaves what it shows unchanged: it
 // keeps the Targets it aimed at.
@@ -95,7 +100,7 @@ func TestADayALittleUnderATargetIsUnmarked(t *testing.T) {
 	plansFriday(t, s, "Friday.")
 
 	s.Open("/plan")
-	s.Sees("Calories, kcal 1520–1680 calories 1586 calories 1586 Protein, g ≥ at least 70 protein 65 protein 65 under")
+	s.Sees("Calories, kcal 1520–1680 Average 1586 calories 1586 Protein, g ≥ at least 70 Average 65 under protein 65 Fibre")
 	s.Sees("Against your Targets Calories, kcal 1520–1680 1586 Protein, g ≥ at least 70 65 Fibre")
 }
 
@@ -120,7 +125,7 @@ func TestAPendingPlanProposalKeepsItsVerdictWhenARecipeIsEdited(t *testing.T) {
 
 	s.Open("/plan")
 	s.Sees(fridayFit)
-	s.Sees("Lunch Rice bowl eaten back to back prep")
+	s.Sees("Lunch Rice bowl eaten back to back cooking at this Slot")
 }
 
 // An approved Plan's days follow an edit to a Recipe it has yet to prepare: editing a
@@ -133,7 +138,7 @@ func TestAnApprovedPlansDaysFollowAnEditedRecipe(t *testing.T) {
 	halvesTheRiceBowl(s)
 
 	s.Open("/plan")
-	s.Sees("Calories, kcal 2024–2376 calories 1148 under calories 1148 under Protein, g ≥ at least 130 protein 55 under")
+	s.Sees("Calories, kcal 2024–2376 Average 1148 under calories 1148 under Protein, g ≥ at least 130 Average 55 under")
 }
 
 // A Plan whose first day another approved Plan fills from breakfast, it from lunch on,

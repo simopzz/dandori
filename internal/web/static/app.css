@@ -1431,14 +1431,18 @@ html:has(dialog:modal) { overflow: hidden; }
   transition: none;
 }
 
-/* PanelSheet: from 1200px a panel standing open beside the page's main content, boxed in
+/* PanelSheet: from 1440px a panel standing open beside the page's main content, boxed in
    ink and in view while the page scrolls; below, a sheet like any other, closed until a
    link swaps its body. Without JS, a page asked for what it shows shows it in place. */
 .panel-sheet[data-open]:not([open]) { display: block; position: static; margin: var(--space-5) 0 0; width: auto; border: var(--rule) solid var(--color-rule); }
 
 .panel-sheet:not([open]) > .sheet-head { display: none; }
 
-@media (min-width: 1200px) {
+/* Opened as a sheet, Close stands at the end of the title its body begins with, on that
+   title's rule, as a SheetHead has it. */
+.panel-sheet[open] > .sheet-head { float: right; margin: calc(-1 * var(--space-1)) 0 0 var(--space-4); padding: 0; border: 0; }
+
+@media (min-width: 1440px) {
   .panel-sheet:not([open]) {
     display: block;
     position: sticky;
@@ -1451,6 +1455,9 @@ html:has(dialog:modal) { overflow: hidden; }
     padding: var(--space-4) var(--space-4) var(--space-5);
     translate: none;
   }
+
+  /* Asked for by the URL, it still stands level with the main content. */
+  .panel-sheet[data-open]:not([open]) { margin: 0; }
 }
 
 /* Markdown an agent wrote */
@@ -1596,48 +1603,35 @@ html:has(dialog:modal) { overflow: hidden; }
 
 /* ── Cycle and Plan ───────────────────────────────────────────────────── */
 
-/* Cycle links keep their dates and planning state visible in a compact switcher. From
-   640px they stand side by side, or wrap onto two lines where a Stamp doesn't fit. */
-.cycle-switcher .seg-links {
-  max-width: 100%;
-  margin-bottom: var(--space-4);
-}
+/* The Cycle's header, under its title: its Delivery's line and how its Plan stands,
+   close together, then its actions on a line of their own, the link to the other Cycle
+   at the far end. */
+.cycle-head { display: grid; gap: var(--space-2); }
 
-/* A link wider than the page, as with a large default font, shrinks to it. */
-.cycle-switcher .seg-links a { flex-shrink: 1; }
+/* How its Delivery and its Plan stand, side by side while they fit. */
+.cycle-status { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-5); }
 
-/* A Stamp that doesn't fit after the dates goes under them, not between them. */
-.cycle-switcher .seg-links a > span {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) var(--space-2);
-  min-height: var(--tap);
-  padding: var(--space-1) var(--space-3);
-  line-height: 1.35;
-}
+.cycle-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); }
 
-@media (width < 640px) {
-  .cycle-switcher .seg-links { width: 100%; flex-direction: column; }
-}
-
-/* The Cycle's header: its Delivery's line, then on the same line while it fits its
-   actions, the last apart at the end. */
-.cycle-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-5); }
-
-.cycle-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); margin: 0; }
-
-.cycle-from { flex-basis: 100%; }
-
-.cycle-actions { flex: 1 1 auto; }
+.cycle-actions { margin-top: var(--space-3); }
 
 .cycle-actions .actions { margin-top: 0; }
 
+.cycle-actions .actions:empty { display: none; }
+
+/* The link to the other Cycle: its dates and arrow, a Stamp of how planning it stands
+   after them, wrapping under them where it doesn't fit. */
+.cycle-switch { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); }
+
+/* Drop the Cycle, under its grid and what follows it, away from the decisions above. */
+.cycle-drop { margin: var(--space-5) 0 0; }
+
 /* The board: the Cycle's grid, its legend and what follows them, beside the day panel
-   from 1200px, the page widened to hold both. */
+   from 1440px, where the grid beside it still holds a week, the page widened to hold
+   both. */
 .page-header:has(.cycle-actions) { padding-bottom: var(--space-5); }
 
-@media (min-width: 1200px) {
+@media (min-width: 1440px) {
   .page:has(.plan-board) { max-width: none; }
 
   .plan-board { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem); column-gap: var(--grid); align-items: start; }
@@ -1648,7 +1642,7 @@ html:has(dialog:modal) { overflow: hidden; }
    Today's column runs between heavier rules under its reversed head; the chosen day's
    cells are outlined. */
 .plan-grid-box {
-  --slot-column: 6.25rem;
+  --slot-column: 7.75rem; /* wide enough for a Target's average, "Average 2376 ▾", on one line */
   --day-column: 5.5rem;
   position: relative; /* holds the sr-only words of its cells, which would widen the page */
   overflow-x: auto;
@@ -1657,7 +1651,11 @@ html:has(dialog:modal) { overflow: hidden; }
   border: var(--rule) solid var(--color-rule);
   background: var(--color-surface);
   scroll-padding-inline-start: var(--slot-column);
+  scroll-snap-type: x mandatory;
 }
+
+/* The box comes to rest on a whole day, never one cut at the Slot column's edge. */
+.plan-grid .grid-day { scroll-snap-align: start; }
 
 /* The bar joined to the box's top while its days don't all fit: the days out of view
    before those shown at its start, those after them at its end, each a button. */
@@ -1673,6 +1671,7 @@ html:has(dialog:modal) { overflow: hidden; }
 
 .plan-grid {
   table-layout: fixed;
+  width: 100%;
   min-width: calc(var(--slot-column) + var(--days) * var(--day-column));
   border-collapse: collapse;
 }
@@ -1726,46 +1725,119 @@ html:has(dialog:modal) { overflow: hidden; }
 
 .grid-today.grid-day > .grid-mark { color: var(--color-on-fill); }
 
-.grid-today { border-inline: var(--rule) solid var(--color-rule); }
+/* As specific as the cell rule it thickens, so it isn't lost to it. */
+.plan-grid :is(th, td).grid-today { border-inline: var(--rule) solid var(--color-rule); }
 
 .grid-soft { color: var(--color-text-soft); }
 
-.grid-chosen { outline: var(--rule) solid var(--color-rule); outline-offset: calc(-1 * var(--rule)); }
+/* The chosen day: one box round its column, its sides down every cell, its top on the
+   head and its foot on the last row, so no rule doubles between rows. */
+.grid-chosen { box-shadow: inset var(--rule) 0 var(--color-rule), inset calc(-1 * var(--rule)) 0 var(--color-rule); }
+
+.plan-grid thead .grid-chosen { box-shadow: inset var(--rule) 0 var(--color-rule), inset calc(-1 * var(--rule)) 0 var(--color-rule), inset 0 var(--rule) var(--color-rule); }
+
+.plan-grid > tbody:last-child > tr:last-child > .grid-chosen { box-shadow: inset var(--rule) 0 var(--color-rule), inset calc(-1 * var(--rule)) 0 var(--color-rule), inset 0 calc(-1 * var(--rule)) var(--color-rule); }
 
 /* A kind of Slot's head: its colour as a bar over its name. */
 .grid-slot { font-weight: 700; }
 
 .grid-slot-key { display: block; height: var(--space-2); margin-bottom: var(--space-2); background: var(--slot-colour); }
 
-/* hatching: a cell that missed a Target softly, or a Portion eaten back to back */
+/* On a phone the Slot column narrows, so a day more is in view: its colour runs down the
+   cell's start, the name after it. */
+@media (width < 640px) {
+  .plan-grid-box { --slot-column: 5.25rem; }
+
+  .plan-grid .grid-slot { padding-inline: calc(var(--space-1) + var(--space-2)) var(--space-1); }
+
+  /* Names break between words only, so a narrow day takes a line more. */
+  .grid-cell .grid-name { -webkit-line-clamp: 4; }
+
+  .grid-slot-key { position: absolute; inset-block: 0; left: 0; width: var(--space-1); height: auto; margin: 0; }
+}
+
+/* hatching: a cell that missed a Target softly, the whole cell; a Portion eaten back to
+   back, a strip along the cell's foot, so it marks the pair without veiling its words.
+   The legend's checkbox hides the strips. */
 .hatch-miss { background-image: var(--hatch-miss); }
-.hatch-repeat { background-image: var(--hatch-repeat); }
+.hatch-repeat { background: var(--hatch-repeat) bottom / 100% var(--space-2) no-repeat; }
 
-/* A Slot: its Portion's name, at most two lines, with a Prep Session's or a thaw's mark
-   under it, each a square of its colour before its word. Over hatching the words keep a
-   ground of their own. */
-.grid-cell { height: 4.25rem; padding-inline: var(--space-1); }
+.plan-board:has(#show-repeats:not(:checked)) .grid-cell.hatch-repeat { background: none; }
 
+.grid-cell.hatch-repeat { padding-bottom: calc(2 * var(--space-2)); }
+
+/* Forced colours drop the hatches with every background image: a miss is boxed in dots
+   instead, drawn apart from the chosen day's outline so a cell keeps both, and back to
+   back is a dotted rule along the foot. Today's head stays reversed, in system colours. */
+@media (forced-colors: active) {
+  .hatch-miss { position: relative; }
+
+  .hatch-miss::before { content: ""; position: absolute; inset: var(--space-1); border: 2px dotted CanvasText; pointer-events: none; }
+
+  .grid-today.grid-day { forced-color-adjust: none; background: CanvasText; color: Canvas; }
+
+  /* Forced colours drop box shadows: the chosen day is outlined cell by cell. */
+  .grid-chosen { outline: var(--rule) solid CanvasText; outline-offset: calc(-1 * var(--rule)); }
+
+  .hatch-repeat { position: relative; }
+
+  .hatch-repeat::after { content: ""; position: absolute; inset: auto 0 var(--space-1); border-top: 2px dotted CanvasText; }
+
+  .plan-board:has(#show-repeats:not(:checked)) .grid-cell.hatch-repeat::after { display: none; }
+}
+
+.grid-legend .grid-repeats { gap: var(--space-2); }
+
+/* A Slot: its Portion's name, at most three lines, or its Deviation's icon and name in
+   soft ink, or a dash for nothing planned; under it a line of marks, each a small icon
+   (where the Portion comes from, a Prep Session cooked for later or not prepared), with
+   a day or a word after it. Over hatching the words keep a ground of their own. */
+.grid-cell { position: relative; height: 4.25rem; padding-inline: var(--space-1); }
+
+/* The link's name is the Portion's, its target the whole cell. */
 .grid-cell .grid-link { display: block; color: inherit; text-decoration: none; }
+
+.grid-cell .grid-link::after { content: ""; position: absolute; inset: 0; }
 
 .grid-cell .grid-link:hover { text-decoration: underline; text-decoration-thickness: var(--underline); }
 
 .grid-name {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   overflow: hidden;
   overflow-wrap: break-word;
-  hyphens: auto;
 }
 
-:is(.hatch-repeat, .hatch-miss) :is(.grid-name, .grid-mark, .grid-value) { background: var(--color-surface); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.hatch-miss :is(.grid-name, .grid-mark, .grid-value, .grid-state, .grid-source) { background: var(--color-surface); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 
 .grid-mark { display: flex; align-items: center; gap: var(--space-1); width: fit-content; max-width: 100%; hyphens: auto; overflow-wrap: anywhere; margin-top: var(--space-1); color: var(--color-text-soft); }
 
 .grid-mark::before { content: ""; width: 0.625rem; height: 0.625rem; flex: none; background: var(--slot-colour); }
 
 .grid-cell .stamp { margin-top: var(--space-1); }
+
+.grid-state { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--color-text-soft); }
+
+.grid-marks { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); margin-top: var(--space-1); }
+
+.grid-marks:empty { display: none; }
+
+.grid-source { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--color-text-soft); }
+
+:is(.grid-state, .grid-source, .grid-legend) .icon { width: 1rem; height: 1rem; flex: none; }
+
+.grid-source .icon { color: var(--color-text); }
+
+.grid-soft .grid-source .icon { color: inherit; }
+
+/* A day planned from a later Slot isn't judged: its figures in soft ink, at 400. */
+.grid-unjudged { color: var(--color-text-soft); }
+
+.grid-unjudged.grid-figure,
+.grid-swatch.grid-unjudged { font-weight: 400; }
+
+.grid-swatch.grid-unjudged { display: inline-grid; place-items: center; width: auto; height: auto; padding-inline: var(--space-1); border: 0; font-size: var(--text-sm); }
 
 /* The Targets' rows: each head names the Target over its bounds, each cell the day's
    value, hatched when more than 25% off; the average closes the row. */
@@ -1781,24 +1853,11 @@ html:has(dialog:modal) { overflow: hidden; }
 .grid-value .icon,
 .fit-row .icon { width: var(--icon-small); height: var(--icon-small); margin-left: var(--space-1); vertical-align: -0.05em; }
 
-/* From 900px the average sticks at the box's end, as the Slot column does at its start,
-   so the days scrolled under it read as more days. */
-.plan-grid .grid-average { border-left: var(--rule) solid var(--color-rule); }
+/* A Target's average, in its head under the Target: the word, then the figure, hatched
+   as a day's is when it misses. */
+.grid-head-average { display: block; margin: var(--space-2) calc(-1 * var(--space-2)) calc(-1 * var(--space-2)); padding: var(--space-1) var(--space-2) var(--space-2); font-weight: 400; }
 
-@media (min-width: 900px) {
-  .plan-grid-box { scroll-padding-inline-end: var(--day-column); }
-
-  .plan-grid .grid-average {
-    position: sticky;
-    right: 0;
-    z-index: 1;
-    border-left: 0;
-    background-color: var(--color-surface);
-    box-shadow: inset var(--rule) 0 0 var(--color-rule);
-  }
-}
-
-.plan-grid tbody:not(.grid-fit) .grid-average { border-block: 0; }
+.grid-head-average .grid-figure { white-space: nowrap; }
 
 /* The legend under the grid: each hatching after a swatch of it. */
 .grid-legend { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); margin: var(--space-3) 0 var(--space-5); font-size: var(--text-sm); color: var(--color-text-soft); }

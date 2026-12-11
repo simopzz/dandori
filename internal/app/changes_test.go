@@ -99,7 +99,7 @@ func TestAPlanProposalMarksWhatItChangesOfThePlan(t *testing.T) {
 
 	s.Open("/plan")
 	s.Sees("changed Changes from the Plan: Fri, Nov 6")
-	s.Sees("Breakfast yogurt Lunch Rice bowl eaten back to back prep changed Snack lasagne thawed Dinner Rice bowl eaten back to back changed")
+	s.Sees("Breakfast yogurt Lunch Rice bowl eaten back to back cooking at this Slot changed Snack lasagne Dinner Rice bowl eaten back to back changed")
 	s.Sees("Friday, November 6 changed")
 	s.Sees("yogurt 90 kcal · 15 g protein Breakfast in the fridge")
 	s.Sees("Rice bowl changed 1× · 350 kcal · 7 g protein Lunch cooked")
@@ -215,7 +215,7 @@ func TestThePlanPageShowsAReplanGoingOrFailed(t *testing.T) {
 	s.Model.Script(fakellm.Hang())
 	s.AsksForChanges("Smaller bowls.")
 	s.Open("/plan")
-	s.Sees("Grocery List Being planned See progress Drop the Cycle")
+	s.Sees("Grocery List Being planned See progress")
 	if got := apptest.Link(t, s.Page().Body, "See progress"); got != "/runs/2" {
 		t.Errorf("See progress leads to %q, want /runs/2", got)
 	}
@@ -229,7 +229,7 @@ func TestThePlanPageShowsAReplanGoingOrFailed(t *testing.T) {
 	s.Settle()
 	s.Open("/plan")
 	s.Sees("Friday, November 6 Slots")
-	s.Sees("Drop the Cycle Planning failed: The model ended without a Plan Proposal. No smaller bowls.")
+	s.Sees("Plan again Planning failed: The model ended without a Plan Proposal. No smaller bowls.")
 	if got := apptest.Link(t, s.Page().Body, "See its Trace"); got != "/runs/3" {
 		t.Errorf("the failed Run's Trace link leads to %q, want /runs/3", got)
 	}
