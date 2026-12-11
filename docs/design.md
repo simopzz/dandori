@@ -53,7 +53,8 @@ in ink.
 
 **Red means VOID**: a failure or a broken hard rule, a refused field. Not a
 destructive action: what protects one is the dialog that asks first. A soft Target miss is never red: it is a **hatched**
-cell (`hatch-miss`), worth weighing, not wrong.
+cell (`hatch-miss`), worth weighing, not wrong. Forced colours drop the hatches, so there a
+miss is outlined in dots and back to back is a dotted rule along the cell's foot.
 
 **State is printed words, not hue**: a `Stamp` (see below) says ASSUMED,
 CHANGED, TENTATIVE, SUCCEEDED, SENT BACK or VOID.

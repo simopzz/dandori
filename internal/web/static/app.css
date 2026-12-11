@@ -1451,6 +1451,9 @@ html:has(dialog:modal) { overflow: hidden; }
     padding: var(--space-4) var(--space-4) var(--space-5);
     translate: none;
   }
+
+  /* Asked for by the URL, it still stands level with the main content. */
+  .panel-sheet[data-open]:not([open]) { margin: 0; }
 }
 
 /* Markdown an agent wrote */
@@ -1749,6 +1752,18 @@ html:has(dialog:modal) { overflow: hidden; }
 .plan-board:has(#show-repeats:not(:checked)) .grid-cell.hatch-repeat { background: none; }
 
 .grid-cell.hatch-repeat { padding-bottom: calc(2 * var(--space-2)); }
+
+/* Forced colours drop the hatches with every background image: a miss is outlined in
+   dots instead, and back to back is a dotted rule along the foot. */
+@media (forced-colors: active) {
+  .hatch-miss { outline: 2px dotted CanvasText; outline-offset: calc(-1 * var(--space-1)); }
+
+  .hatch-repeat { position: relative; }
+
+  .hatch-repeat::after { content: ""; position: absolute; inset: auto 0 var(--space-1); border-top: 2px dotted CanvasText; }
+
+  .plan-board:has(#show-repeats:not(:checked)) .grid-cell.hatch-repeat::after { display: none; }
+}
 
 .grid-legend .grid-repeats { gap: var(--space-2); }
 

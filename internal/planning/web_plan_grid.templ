@@ -532,7 +532,8 @@ templ scrollsToToday() {
 			const today = box.querySelector("thead .grid-chosen") ?? box.querySelector("thead .grid-today");
 			const toToday = () => {
 				const sticky = box.querySelector(".grid-corner").getBoundingClientRect().right;
-				if (today && box.scrollWidth > box.clientWidth) box.scrollBy({ left: today.getBoundingClientRect().left - sticky, behavior: "instant" });
+				// To, not by: snapping takes a scroll by even a fraction to the next day.
+				if (today && box.scrollWidth > box.clientWidth) box.scrollTo({ left: box.scrollLeft + today.getBoundingClientRect().left - sticky, behavior: "instant" });
 			};
 			toToday();
 			addEventListener("load", toToday, { once: true });

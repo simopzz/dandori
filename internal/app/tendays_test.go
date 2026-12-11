@@ -2,6 +2,7 @@ package app_test
 
 import (
 	"fmt"
+	"math"
 	"slices"
 	"strings"
 	"testing"
@@ -463,6 +464,38 @@ func TestBrowserCountsTheDaysOutOfViewInAPlansGrid(t *testing.T) {
 			says(tt.phone)
 			b.Shot(t, "more-days-"+tt.language+"-390")
 		})
+	}
+}
+
+// Through a browser: a day of a Plan opened by its link loads with the grid scrolled to
+// it, its column the first after the Slot column and not under it.
+func TestBrowserOpensAPlansGridAtTheChosenDay(t *testing.T) {
+	s := tenDayKitchen(t, "ada@example.com", "English")
+	approvesTenDays(t, s, tenDays)
+
+	b := s.Browser(t)
+	b.SignIn(t, "ada@example.com")
+	if err := b.SetViewportSize(1280, 900); err != nil {
+		t.Fatalf("resize to 1280: %v", err)
+	}
+	b.Open(t, "/plan")
+	link, err := b.Locator("#plan-grid thead .grid-day a").Nth(4).GetAttribute("href")
+	if err != nil {
+		t.Fatalf("read a later day's link: %v", err)
+	}
+	b.Open(t, link)
+	if _, err := b.WaitForFunction(`() => document.readyState === "complete"`, nil); err != nil {
+		t.Fatalf("wait for the page to load: %v", err)
+	}
+	// Two frames past load, so a late refit of the grid would have moved it already.
+	gap, err := b.Evaluate(`() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done(
+		document.querySelector("#plan-grid thead .grid-chosen").getBoundingClientRect().left
+		- document.querySelector("#plan-grid .grid-corner").getBoundingClientRect().right))))`)
+	if err != nil {
+		t.Fatalf("read where the chosen day is: %v", err)
+	}
+	if g, _ := gap.(float64); math.Abs(g) > 2 {
+		t.Errorf("the chosen day's column starts %vpx after the Slot column, want 0", gap)
 	}
 }
 
