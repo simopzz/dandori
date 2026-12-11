@@ -150,7 +150,7 @@ func planStatus(v cycleView) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			if status == ChangesAwaiting {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<p>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<p class=\"cycle-meta\">")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

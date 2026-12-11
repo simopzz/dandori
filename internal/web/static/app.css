@@ -1608,8 +1608,6 @@ html:has(dialog:modal) { overflow: hidden; }
    at the far end. */
 .cycle-head { display: grid; gap: var(--space-2); }
 
-.cycle-head p { margin: 0; }
-
 /* How its Delivery and its Plan stand, side by side while they fit. */
 .cycle-status { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-5); }
 

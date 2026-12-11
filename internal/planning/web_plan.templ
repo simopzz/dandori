@@ -43,7 +43,7 @@ templ planStatus(v cycleView) {
 			@outOfDateLine(msgPlanOutOfDate)
 		}
 		if status == ChangesAwaiting {
-			<p>
+			<p class="cycle-meta">
 				@changesStamp()
 				if waitsOnUpcoming(v) {
 					if p.AwaitingChanges == 1 {
