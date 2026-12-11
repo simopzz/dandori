@@ -45,20 +45,15 @@ type DayView struct {
 	FilledSlots []planning.FilledSlot
 	PassedSlots []planning.FilledSlot
 	// HasPlan is whether the current or upcoming Cycle has a Plan, or one fills any of
-	// the Slots Today shows or thaws anything tonight.
+	// the Slots Today shows or thaws anything tonight (planning.Today).
 	HasPlan bool
 	// LastBeat is when the scheduler last brought the kitchen up to now; EverBeaten is
 	// false until it first has.
 	LastBeat   time.Time
 	EverBeaten bool
-	// PlanningReminders are the User's current and upcoming Cycles still to plan, in that
-	// order, each as Today reminds them of it; a Cycle with a Plan needing no new Plan
-	// Proposal, and nothing pending or going, has none.
-	PlanningReminders []PlanningReminder
-	// CycleToOrderID is the id of the upcoming Cycle while its Delivery waits to be
-	// ordered: it is planned, its Plan needing no new Plan Proposal, with nothing pending
-	// or going, and its Delivery tentative and not due; 0 when none is.
-	CycleToOrderID int64
+	// PlanningReminders and CycleToOrderID are planning's (planning.Today).
+	PlanningReminders []planning.Reminder
+	CycleToOrderID    int64
 	// OpenCycleOffer is what Today offers about opening a Cycle.
 	OpenCycleOffer OpenCycleOffer
 	// DeliveryPutAway is where a Delivery's lines go, while Today shows them, and
@@ -170,35 +165,16 @@ func (s *Service) DeliveryPutAwayAt(ctx context.Context, now time.Time) (*Delive
 	if err != nil || p == nil {
 		return nil, err
 	}
-	shown := &DeliveryPutAway{DeliveryPutAway: *p}
+	return s.shownPutAway(ctx, *p, now)
+}
+
+// shownPutAway is `p` as Today shows it at `now`.
+func (s *Service) shownPutAway(ctx context.Context, p planning.DeliveryPutAway, now time.Time) (shown *DeliveryPutAway, err error) {
+	shown = &DeliveryPutAway{DeliveryPutAway: p}
 	if p.Arrived {
 		shown.Kitchen, err = s.kitchen.Contents(ctx, now)
 	}
 	return shown, err
-}
-
-// PlanningReminder is a Cycle Today reminds the User of planning: its id, whether it is
-// the upcoming Cycle or the current one, how planning it stands, and how many reported
-// changes await a Plan Proposal of it.
-type PlanningReminder struct {
-	CycleID        int64
-	Upcoming       bool
-	PlanningStatus planning.PlanningStatus
-	// AwaitingChanges is 0 unless PlanningStatus is ChangesAwaiting.
-	AwaitingChanges int
-}
-
-// canPlan reports whether Today offers to plan `r`'s Cycle again, or around its reported
-// changes: its Plan needs a new Plan Proposal, or they await one, and no other Cycle of
-// `d` is being planned or has one pending. A Cycle with both is planned around them.
-func (d DayView) canPlan(r PlanningReminder) bool {
-	if r.PlanningStatus != planning.PlanNeedsProposal && r.PlanningStatus != planning.ChangesAwaiting {
-		return false
-	}
-	return !slices.ContainsFunc(d.PlanningReminders, func(o PlanningReminder) bool {
-		return o.PlanningStatus == planning.BeingPlanned || o.PlanningStatus == planning.ProposalWaiting ||
-			o.PlanningStatus == planning.ChangesAwaiting && r.PlanningStatus == planning.PlanNeedsProposal && o.CycleID == r.CycleID
-	})
 }
 
 // OpenCycleOffer is what Today offers about opening a Cycle.
@@ -247,16 +223,17 @@ func (s *Service) DayViewAt(ctx context.Context, assumedSince, now time.Time) (D
 	if err != nil {
 		return DayView{}, err
 	}
-	current, upcoming, err := s.planning.OpenCycles(ctx, now)
+	slots := domain.DaySlotsAt(now, times)
+	passed := passedSlots(now, slots.First)
+	p, err := s.planning.TodayAt(ctx, now, slices.Concat(passed, []domain.Slot{slots.First}, slots.Later))
 	if err != nil {
 		return DayView{}, err
 	}
 	d := DayView{
-		Slots: domain.DaySlotsAt(now, times), SlotTimes: times, LastBeat: beat, EverBeaten: beaten,
-		OpenCycleOffer: openCycleOffer(current, upcoming, now),
-	}
-	if upcoming != nil && !now.Before(upcoming.Delivery.On) && !upcoming.Delivery.ArrivedBy(now) {
-		d.DeliveryDueCycle = upcoming
+		Slots: slots, SlotTimes: times, LastBeat: beat, EverBeaten: beaten,
+		PassedSlots: p.Filled[:len(passed)], FilledSlots: p.Filled[len(passed):], Thaws: p.Thaws, HasPlan: p.HasPlan,
+		PlanningReminders: p.Reminders, CycleToOrderID: p.CycleToOrderID, DeliveryDueCycle: p.DeliveryDue,
+		OpenCycleOffer: openCycleOffer(p.Current, p.Upcoming, now),
 	}
 	if d.OpenCycleOffer != NoOffer {
 		targets, err := s.profile.Targets(ctx)
@@ -267,35 +244,9 @@ func (s *Service) DayViewAt(ctx context.Context, assumedSince, now time.Time) (D
 			d.OpenCycleOffer = TargetsFirst
 		}
 	}
-	if d.DeliveryPutAway, err = s.DeliveryPutAwayAt(ctx, now); err != nil {
-		return DayView{}, err
-	}
-	passed := passedSlots(now, d.Slots.First)
-	filled, thaws, err := s.planning.FilledSlotsAt(ctx, now, slices.Concat(passed, []domain.Slot{d.Slots.First}, d.Slots.Later))
-	if err != nil {
-		return DayView{}, err
-	}
-	d.PassedSlots, d.FilledSlots, d.Thaws = filled[:len(passed)], filled[len(passed):], thaws
-	d.HasPlan = len(thaws) > 0 || slices.ContainsFunc(filled, func(f planning.FilledSlot) bool { return f.PortionName != "" || len(f.PrepSessions) > 0 })
-	for _, c := range []*domain.Cycle{current, upcoming} {
-		if c == nil {
-			continue
-		}
-		st, err := s.planning.PlanningStatusOf(ctx, *c, now)
-		if err != nil {
+	if p.DeliveryPutAway != nil {
+		if d.DeliveryPutAway, err = s.shownPutAway(ctx, *p.DeliveryPutAway, now); err != nil {
 			return DayView{}, err
-		}
-		d.HasPlan = d.HasPlan || st == planning.Planned || st == planning.PlanNeedsProposal || st == planning.ChangesAwaiting
-		switch {
-		case st == planning.ChangesAwaiting:
-			if c.NeedsProposal() {
-				d.PlanningReminders = append(d.PlanningReminders, PlanningReminder{CycleID: c.ID, Upcoming: c == upcoming, PlanningStatus: planning.PlanNeedsProposal})
-			}
-			d.PlanningReminders = append(d.PlanningReminders, PlanningReminder{CycleID: c.ID, Upcoming: c == upcoming, PlanningStatus: st, AwaitingChanges: c.AwaitingChanges})
-		case st != planning.Planned:
-			d.PlanningReminders = append(d.PlanningReminders, PlanningReminder{CycleID: c.ID, Upcoming: c == upcoming, PlanningStatus: st})
-		case c.Delivery.State == domain.Tentative && !c.Delivery.ArrivedBy(now) && d.DeliveryDueCycle == nil: // a Delivery due links its list itself
-			d.CycleToOrderID = c.ID
 		}
 	}
 	// Last, so a visit is recorded only once everything else Today shows has loaded.

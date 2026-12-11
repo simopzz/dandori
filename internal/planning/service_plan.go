@@ -9,7 +9,6 @@ import (
 
 	"github.com/simopzz/dandori/internal/db"
 	"github.com/simopzz/dandori/internal/domain"
-	"github.com/simopzz/dandori/internal/ledger"
 	"github.com/simopzz/dandori/internal/recipes"
 	"github.com/simopzz/dandori/internal/runs"
 )
@@ -47,13 +46,9 @@ func kitchenIn(ctx context.Context, q db.Querier, c domain.Cycle, first domain.S
 	if err != nil {
 		return k, err
 	}
-	approved, err := loadApprovedProposals(ctx, q, first.On.AddDate(0, 0, -7), t.resolver, now.Location())
-	if err != nil {
-		return k, err
-	}
 	k.resolver, k.portions, k.deviations = t.resolver, t.kitchen.Portions, t.kitchen.Deviations
 	k.portionIDByPlannedID = t.kitchen.PortionIDByPlannedID
-	k.approved = domain.WithDeviations(t.kitchen.Deviations, t.kitchen.PortionIDByPlannedID, domain.ApprovedPlan(approved))[0]
+	k.approved = domain.WithDeviations(t.kitchen.Deviations, t.kitchen.PortionIDByPlannedID, t.approvedFrom(first.On.AddDate(0, 0, -7)))[0]
 	f := t.forecast()
 	fc := f.CycleForecast(c.ID)
 	k.cyclePlan = fc.Plan
@@ -154,27 +149,14 @@ func (s *Service) PlanningOf(ctx context.Context, c domain.Cycle, now time.Time)
 	var p CyclePlanning
 	var pending *domain.PlanProposal
 	var recipeDrafts []recipes.ProposalRecipeDraft
-	var own, earlier []domain.PlanProposal
 	var last lastRun
-	var portions []domain.Portion
-	var portionIDByPlannedID map[int64]int64
+	var t timeline
 	l, _, err := s.profile.Language(ctx)
 	if err != nil {
 		return p, err
 	}
-	var deviations []domain.Deviation
-	var cycles []domain.Cycle
-	var kitchen domain.KitchenLedger
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
-		if deviations, err = LoadDeviations(ctx, tx, zone); err != nil {
-			return err
-		}
-		movements, err := ledger.LoadMovements(ctx, tx, zone)
-		if err != nil {
-			return err
-		}
-		kitchen = domain.NewLedger(movements)
-		if cycles, err = loadCycles(ctx, tx, zone); err != nil {
+		if t, err = loadTimeline(ctx, tx, now); err != nil {
 			return err
 		}
 		if p.GoingRunID, err = goingRunID(ctx, tx, cycleID); err != nil {
@@ -186,30 +168,13 @@ func (s *Service) PlanningOf(ctx context.Context, c domain.Cycle, now time.Time)
 		if last, err = loadLastRun(ctx, tx, cycleID, zone); err != nil {
 			return err
 		}
-		r, err := loadResolver(ctx, tx)
-		if err != nil {
+		if pending, recipeDrafts, err = loadPendingProposal(ctx, tx, cycleID, t.resolver, l, zone); err != nil {
 			return err
 		}
-		if pending, recipeDrafts, err = loadPendingProposal(ctx, tx, cycleID, r, l, zone); err != nil {
-			return err
+		if pending == nil && len(t.proposalsOf(cycleID)) == 0 {
+			return nil
 		}
-		if own, err = loadApprovedProposalsOf(ctx, tx, cycleID, r, zone); err != nil || (pending == nil && len(own) == 0) {
-			return err
-		}
-		first := pending
-		if len(own) > 0 {
-			first = &own[0]
-		}
-		if earlier, err = loadApprovedProposals(ctx, tx, first.FirstSlot.On.AddDate(0, 0, -7), r, zone); err != nil {
-			return err
-		}
-		if p.Notes, err = loadNotes(ctx, tx, cycleID); err != nil {
-			return err
-		}
-		if portionIDByPlannedID, err = ledger.LoadPortionIDByPlannedID(ctx, tx); err != nil {
-			return err
-		}
-		portions, err = ledger.LoadPortions(ctx, tx)
+		p.Notes, err = loadNotes(ctx, tx, cycleID)
 		return err
 	})
 	if err != nil {
@@ -222,14 +187,13 @@ func (s *Service) PlanningOf(ctx context.Context, c domain.Cycle, now time.Time)
 		}
 		p.FailedRun = &run
 	}
-	times, err := s.profile.SlotTimesChange(ctx)
-	if err != nil {
-		return p, err
-	}
+	k := t.kitchen
+	times, deviations, portionIDByPlannedID := k.Times, k.Deviations, k.PortionIDByPlannedID
+	own := t.proposalsOf(cycleID)
 	p.NeedsProposal, p.AwaitingChanges = c.NeedsProposalAt(now, times), c.AwaitingChangesAt(now, times)
 	slots := c.Slots(times)
 	for _, slot := range slots {
-		p.Slots = append(p.Slots, CycleSlot{Slot: slot, DeviationStatus: deviationStatusOf(slot, deviations, cycles, times, now)})
+		p.Slots = append(p.Slots, CycleSlot{Slot: slot, DeviationStatus: deviationStatusOf(slot, deviations, t.cycles, times, now)})
 	}
 	if pending == nil && len(own) == 0 {
 		return p, nil
@@ -237,11 +201,15 @@ func (s *Service) PlanningOf(ctx context.Context, c domain.Cycle, now time.Time)
 	// Worked out again from today's Recipes, as the Plan Verdict's days were: editing a
 	// Recipe changes only what is yet to be recorded.
 	approved := c.Plan(own, times)
-	p.NotPrepared, p.CanLogNotPrepared = prepSessionsStatus(approved, deviations, kitchen, now)
-	before := domain.ApprovedPlan(earlier)
+	p.NotPrepared, p.CanLogNotPrepared = prepSessionsStatus(approved, deviations, k.Ledger, now)
+	first := pending
+	if len(own) > 0 {
+		first = &own[0]
+	}
+	before := t.approvedFrom(first.FirstSlot.On.AddDate(0, 0, -7))
 	// Every approved Plan's Planned Portions too: the forecast carry-over a Plan puts
 	// in Slots.
-	named := slices.Concat(portions, approved.PlannedPortions(), before.PlannedPortions())
+	named := slices.Concat(k.Portions, approved.PlannedPortions(), before.PlannedPortions())
 	laidOver := domain.WithDeviations(deviations, portionIDByPlannedID, before, approved)
 	plan := laidOver[1]
 	if c.Delivery.State == domain.Tentative { // ordered, it brings what is Unneeded too
@@ -261,23 +229,15 @@ func (s *Service) PlanningOf(ctx context.Context, c domain.Cycle, now time.Time)
 				p.PendingProposal.ChangedFreezerSplitIndexes, p.PendingProposal.ChangesFreezerSplits = shown.Plan.SplitChanges(plan)
 			}
 		}
+		p.PendingProposal.Thaws = proposalThaws(t, c, own, *pending, now)
 	}
 	if len(own) > 0 {
 		first := own[0].FirstSlot
 		proposal := &PlanProposalView{PlanProposal: own[len(own)-1], UnslottedPortionByID: unslottedPortionByID(plan.UnslottedPortions, named)}
 		proposal.Plan, proposal.FirstSlot = plan, first
 		_, proposal.Verdict.Days = domain.PlanDays(laidOver[0].SlotNutrition(named), plan.SlotNutrition(named), deviations, first, lastPlannedSlot(own, slots))
+		proposal.Thaws = planThaws(t, c)
 		p.Plan = proposal
-	}
-	t, err := s.timeline(ctx, now)
-	if err != nil {
-		return p, err
-	}
-	if p.Plan != nil {
-		p.Plan.Thaws = planThaws(t, c)
-	}
-	if p.PendingProposal != nil {
-		p.PendingProposal.Thaws = proposalThaws(t, c, own, *pending, now)
 	}
 	return p, nil
 }

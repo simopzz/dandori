@@ -106,23 +106,9 @@ func planningStatus(pending, going, planned, failed, needsProposal, changesAwait
 	return Unplanned
 }
 
-// PlanningStatus is how planning stands, as the Cycle page tags it and Today names it.
+// PlanningStatus is how planning stands, as the Cycle page tags it.
 func (p CyclePlanning) PlanningStatus() PlanningStatus {
 	return planningStatus(p.PendingProposal != nil, p.GoingRunID != 0, p.Plan != nil, p.FailedRun != nil, p.NeedsProposal, p.AwaitingChanges > 0)
-}
-
-// PlanningStatusOf is how planning the signed-in User's Cycle `c` stands at `now`.
-func (s *Service) PlanningStatusOf(ctx context.Context, c domain.Cycle, now time.Time) (st PlanningStatus, err error) {
-	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		times, err := profile.LoadSlotTimesChange(ctx, tx)
-		if err != nil {
-			return err
-		}
-		pending, going, planned, failed, err := loadPlanningStatus(ctx, tx, c.ID)
-		st = planningStatus(pending, going, planned, failed, c.NeedsProposalAt(now, times), c.AwaitingChangesAt(now, times) > 0)
-		return err
-	})
-	return st, err
 }
 
 // RefusalToOpen is why the signed-in User can't open a Cycle at `now`, ErrNoTargets or

@@ -457,13 +457,7 @@ func (k *kitchenChange) eatSwapped(ctx context.Context, slot domain.Slot, logged
 		if !ok || lot.Count() == 0 {
 			return nil, errSwapLotGone
 		}
-		slotTimes := map[int64]time.Time{}
-		if len(t.cycles) > 0 {
-			for id, next := range t.forecast().Plan().NextSlotByPortionID(t.kitchen.PortionIDByPlannedID, times, at) {
-				slotTimes[id] = next.At(times)
-			}
-		}
-		m := l.EatSwapped(at, slot, lot, slotTimes, logged.ID)
+		m := l.EatSwapped(at, slot, lot, t.slotTimes(at), logged.ID)
 		picked = m.PortionIDs[0]
 		return []domain.Movement{m}, nil
 	})

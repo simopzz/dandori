@@ -28,16 +28,16 @@ var (
 // (domain.KitchenForecast.CycleForecast). The Staples to check are always those its Plan
 // uses. It is ErrNoPlan while `c` has no Plan, as a Cycle with no Slot never does.
 func (s *Service) GroceryListOf(ctx context.Context, c domain.Cycle, now time.Time) (domain.GroceryList, error) {
-	list, _, err := s.groceryList(ctx, c, now)
+	t, err := s.timeline(ctx, now)
+	if err != nil {
+		return domain.GroceryList{}, err
+	}
+	list, _, err := t.groceryList(c)
 	return list, err
 }
 
-// groceryList is GroceryListOf `c` at `now`, with the Plan it follows.
-func (s *Service) groceryList(ctx context.Context, c domain.Cycle, now time.Time) (domain.GroceryList, domain.Plan, error) {
-	t, err := s.timeline(ctx, now)
-	if err != nil {
-		return domain.GroceryList{}, domain.Plan{}, err
-	}
+// groceryList is GroceryListOf `c` on `t`, with the Plan it follows.
+func (t timeline) groceryList(c domain.Cycle) (domain.GroceryList, domain.Plan, error) {
 	fc := t.forecast().CycleForecast(c.ID)
 	if !fc.HasPlan {
 		return domain.GroceryList{}, domain.Plan{}, ErrNoPlan
@@ -70,17 +70,19 @@ func (s *Service) MarkOrdered(ctx context.Context, cycleID int64, now time.Time)
 	if err != nil || c.Delivery.State == domain.Ordered {
 		return err
 	}
-	// Read before the list: a replan pending or going by the time it is fixed is one
-	// after ordering, which leaves the list as fixed.
-	switch st, err := s.PlanningStatusOf(ctx, c, now); {
-	case err != nil:
+	// Read with the list: a replan pending or going by the time it is fixed is one after
+	// ordering, which leaves the list as fixed.
+	t, err := s.timeline(ctx, now)
+	if err != nil {
 		return err
-	case st == ProposalWaiting:
+	}
+	switch t.status[c.ID] {
+	case ProposalWaiting:
 		return ErrProposalPending
-	case st == BeingPlanned:
+	case BeingPlanned:
 		return ErrBeingPlanned
 	}
-	list, err := s.GroceryListOf(ctx, c, now)
+	list, _, err := t.groceryList(c)
 	if err != nil {
 		return err
 	}
@@ -127,26 +129,28 @@ type DeliveryPutAway struct {
 // until the end of the day after its Delivery's day. It is nil when neither is shown or
 // brings nothing.
 func (s *Service) DeliveryPutAwayAt(ctx context.Context, now time.Time) (*DeliveryPutAway, error) {
-	current, upcoming, err := s.OpenCycles(ctx, now)
+	t, err := s.timeline(ctx, now)
 	if err != nil {
 		return nil, err
 	}
-	for _, c := range []*domain.Cycle{upcoming, current} {
+	return t.deliveryPutAway(now), nil
+}
+
+// deliveryPutAway is the DeliveryPutAway Today shows on `t` at `now`, nil when none.
+func (t timeline) deliveryPutAway(now time.Time) *DeliveryPutAway {
+	for _, c := range []*domain.Cycle{t.upcoming, t.current} {
 		if c == nil || now.Before(c.Delivery.Starts()) || !now.Before(c.Delivery.PutAwayEnds()) {
 			continue
 		}
-		list, plan, err := s.groceryList(ctx, *c, now)
-		switch {
-		case errors.Is(err, ErrNoPlan):
-			return nil, nil
-		case err != nil:
-			return nil, err
+		list, plan, err := t.groceryList(*c)
+		if err != nil { // ErrNoPlan, its only error
+			return nil
 		}
 		lines := plan.PutAway(list.Lines)
 		if len(lines) == 0 {
-			return nil, nil
+			return nil
 		}
-		return &DeliveryPutAway{Lines: lines, Arrived: c.Delivery.ArrivedBy(now)}, nil
+		return &DeliveryPutAway{Lines: lines, Arrived: c.Delivery.ArrivedBy(now)}
 	}
-	return nil, nil
+	return nil
 }

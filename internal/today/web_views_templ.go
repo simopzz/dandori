@@ -1279,7 +1279,7 @@ func reminders(d DayView) templ.Component {
 				}
 				ctx = templ.InitializeContext(ctx)
 				for _, r := range d.PlanningReminders {
-					templ_7745c5c3_Err = planningReminderRow(r, d.canPlan(r)).Render(ctx, templ_7745c5c3_Buffer)
+					templ_7745c5c3_Err = planningReminderRow(r).Render(ctx, templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -1417,10 +1417,10 @@ func reminders(d DayView) templ.Component {
 
 // planningReminderRow says how planning `r`'s Cycle stands, linking to its Cycle page,
 // straight to the Plan Proposal when one is waiting. A failed one is urgent: the seal,
-// not the Plan page's icon, and a Void Stamp. With `canPlan`, its button plans the Cycle
-// again, or around its reported changes, at once, with no Planning Note: one is written
-// on the Cycle page.
-func planningReminderRow(r PlanningReminder, canPlan bool) templ.Component {
+// not the Plan page's icon, and a Void Stamp. With `r.CanPlan`, its button plans the
+// Cycle again, or around its reported changes, at once, with no Planning Note: one is
+// written on the Cycle page.
+func planningReminderRow(r planning.Reminder) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -1482,7 +1482,7 @@ func planningReminderRow(r PlanningReminder, canPlan bool) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			if r.PlanningStatus == planning.ChangesAwaiting {
+			if r.AwaitingChanges > 0 {
 				var templ_7745c5c3_Var65 string
 				templ_7745c5c3_Var65, templ_7745c5c3_Err = templ.JoinStringErrs(changesAwait(ctx, r))
 				if templ_7745c5c3_Err != nil {
@@ -1550,7 +1550,7 @@ func planningReminderRow(r PlanningReminder, canPlan bool) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			if canPlan && r.PlanningStatus == planning.ChangesAwaiting {
+			if r.CanPlan && r.AwaitingChanges > 0 {
 				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 67, "<form novalidate id=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
@@ -1612,7 +1612,7 @@ func planningReminderRow(r PlanningReminder, canPlan bool) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-			} else if canPlan {
+			} else if r.CanPlan {
 				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 71, "<form novalidate id=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
@@ -1687,7 +1687,7 @@ func planningReminderRow(r PlanningReminder, canPlan bool) templ.Component {
 
 // changesAwait says how many reported changes await a Plan Proposal of `r`'s Cycle,
 // naming the next one.
-func changesAwait(ctx context.Context, r PlanningReminder) string {
+func changesAwait(ctx context.Context, r planning.Reminder) string {
 	text := planning.ChangesAwaitText(ctx, r.AwaitingChanges)
 	if r.Upcoming {
 		return web.Tf(ctx, msgForTheNextCycle, text)
@@ -1697,7 +1697,7 @@ func changesAwait(ctx context.Context, r PlanningReminder) string {
 
 // planningReminderURL is the Cycle page of `r`'s Cycle, at its Plan Proposal when one
 // is waiting.
-func planningReminderURL(r PlanningReminder) templ.SafeURL {
+func planningReminderURL(r planning.Reminder) templ.SafeURL {
 	url := fmt.Sprintf("/plan/cycles/%d", r.CycleID)
 	if r.PlanningStatus == planning.ProposalWaiting {
 		url += "#" + planning.ProposalSectionID
