@@ -107,7 +107,9 @@ func planningStatus(pending, going, planned, failed, needsProposal, changesAwait
 }
 
 // PlanningStatus is how planning stands, as the Cycle page tags it.
-func (p CyclePlanning) PlanningStatus() PlanningStatus { return p.status }
+func (p CyclePlanning) PlanningStatus() PlanningStatus {
+	return planningStatus(p.PendingProposal != nil, p.GoingRunID != 0, p.Plan != nil, p.FailedRun != nil, p.NeedsProposal, p.AwaitingChanges > 0)
+}
 
 // RefusalToOpen is why the signed-in User can't open a Cycle at `now`, ErrNoTargets or
 // ErrUpcoming, or nil when they can.

@@ -133,8 +133,6 @@ type CyclePlanning struct {
 	// records it prepared, no more than domain.DeviationDays ago.
 	NotPrepared       []domain.PrepSession
 	CanLogNotPrepared map[int64]bool
-	// status is how planning stands, read with the rest.
-	status PlanningStatus
 }
 
 // CycleSlot is a Slot of a Cycle and how it stands for a Deviation.
@@ -173,7 +171,7 @@ func (s *Service) PlanningOf(ctx context.Context, c domain.Cycle, now time.Time)
 		if pending, recipeDrafts, err = loadPendingProposal(ctx, tx, cycleID, t.resolver, l, zone); err != nil {
 			return err
 		}
-		if pending == nil && len(t.own(cycleID)) == 0 {
+		if pending == nil && len(t.proposalsOf(cycleID)) == 0 {
 			return nil
 		}
 		p.Notes, err = loadNotes(ctx, tx, cycleID)
@@ -191,8 +189,7 @@ func (s *Service) PlanningOf(ctx context.Context, c domain.Cycle, now time.Time)
 	}
 	k := t.kitchen
 	times, deviations, portionIDByPlannedID := k.Times, k.Deviations, k.PortionIDByPlannedID
-	own := t.own(cycleID)
-	p.status = t.status[cycleID]
+	own := t.proposalsOf(cycleID)
 	p.NeedsProposal, p.AwaitingChanges = c.NeedsProposalAt(now, times), c.AwaitingChangesAt(now, times)
 	slots := c.Slots(times)
 	for _, slot := range slots {

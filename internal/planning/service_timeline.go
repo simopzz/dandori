@@ -23,8 +23,8 @@ import (
 // Plans. Its readers keep what falls in the time they look at. A User without a Cycle has
 // no more than that: they may have no Profile.
 //
-// It is the one snapshot of their planning at `now` every page reads: their `current` and
-// `upcoming` Cycles, nil when they have none, how planning each stands, by id, and the
+// It is the one snapshot of their planning at `now` every page reads: their current and
+// upcoming Cycles, nil when they have none, how planning each stands, by id, and the
 // approved Plan Proposals of any Cycle planning to seven days before the earliest
 // Delivery of those Cycles or later, oldest first, with the id of the Cycle each plans:
 // those days are the trailing days of a Plan Verdict.
@@ -38,8 +38,8 @@ type timeline struct {
 	resolver
 }
 
-// own are the approved Plan Proposals of `t`'s Cycle `cycleID`, oldest first.
-func (t timeline) own(cycleID int64) []domain.PlanProposal {
+// proposalsOf are the approved Plan Proposals of `t`'s Cycle `cycleID`, oldest first.
+func (t timeline) proposalsOf(cycleID int64) []domain.PlanProposal {
 	var own []domain.PlanProposal
 	for i, p := range t.approved {
 		if t.approvedCycleIDs[i] == cycleID {
@@ -97,7 +97,7 @@ func loadTimeline(ctx context.Context, q db.Querier, now time.Time) (t timeline,
 		}
 	}
 	for _, c := range kept {
-		own := t.own(c.ID)
+		own := t.proposalsOf(c.ID)
 		pc := domain.PlannedCycle{Cycle: c, Plan: c.Plan(own, t.kitchen.Times), HasPlan: len(own) > 0}
 		if c.Delivery.State != domain.Tentative {
 			fixed, err := loadGroceryLines(ctx, q, c.ID)

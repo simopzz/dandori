@@ -1417,9 +1417,9 @@ func reminders(d DayView) templ.Component {
 
 // planningReminderRow says how planning `r`'s Cycle stands, linking to its Cycle page,
 // straight to the Plan Proposal when one is waiting. A failed one is urgent: the seal,
-// not the Plan page's icon, and a Void Stamp. With r.CanPlan, its button plans the Cycle
-// again, or around its reported changes, at once, with no Planning Note: one is written
-// on the Cycle page.
+// not the Plan page's icon, and a Void Stamp. With `r.CanPlan`, its button plans the
+// Cycle again, or around its reported changes, at once, with no Planning Note: one is
+// written on the Cycle page.
 func planningReminderRow(r planning.Reminder) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context

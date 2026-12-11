@@ -165,11 +165,11 @@ func (s *Service) DeliveryPutAwayAt(ctx context.Context, now time.Time) (*Delive
 	if err != nil || p == nil {
 		return nil, err
 	}
-	return s.withKitchen(ctx, *p, now)
+	return s.shownPutAway(ctx, *p, now)
 }
 
-// withKitchen is `p` as Today shows it at `now`.
-func (s *Service) withKitchen(ctx context.Context, p planning.DeliveryPutAway, now time.Time) (shown *DeliveryPutAway, err error) {
+// shownPutAway is `p` as Today shows it at `now`.
+func (s *Service) shownPutAway(ctx context.Context, p planning.DeliveryPutAway, now time.Time) (shown *DeliveryPutAway, err error) {
 	shown = &DeliveryPutAway{DeliveryPutAway: p}
 	if p.Arrived {
 		shown.Kitchen, err = s.kitchen.Contents(ctx, now)
@@ -245,7 +245,7 @@ func (s *Service) DayViewAt(ctx context.Context, assumedSince, now time.Time) (D
 		}
 	}
 	if p.DeliveryPutAway != nil {
-		if d.DeliveryPutAway, err = s.withKitchen(ctx, *p.DeliveryPutAway, now); err != nil {
+		if d.DeliveryPutAway, err = s.shownPutAway(ctx, *p.DeliveryPutAway, now); err != nil {
 			return DayView{}, err
 		}
 	}
