@@ -1438,6 +1438,10 @@ html:has(dialog:modal) { overflow: hidden; }
 
 .panel-sheet:not([open]) > .sheet-head { display: none; }
 
+/* Opened as a sheet, Close stands at the end of the title its body begins with, on that
+   title's rule, as a SheetHead has it. */
+.panel-sheet[open] > .sheet-head { float: right; margin: calc(-1 * var(--space-1)) 0 0 var(--space-4); padding: 0; border: 0; }
+
 @media (min-width: 1440px) {
   .panel-sheet:not([open]) {
     display: block;
@@ -1728,7 +1732,13 @@ html:has(dialog:modal) { overflow: hidden; }
 
 .grid-soft { color: var(--color-text-soft); }
 
-.grid-chosen { outline: var(--rule) solid var(--color-rule); outline-offset: calc(-1 * var(--rule)); }
+/* The chosen day: one box round its column, its sides down every cell, its top on the
+   head and its foot on the last row, so no rule doubles between rows. */
+.grid-chosen { box-shadow: inset var(--rule) 0 var(--color-rule), inset calc(-1 * var(--rule)) 0 var(--color-rule); }
+
+.plan-grid thead .grid-chosen { box-shadow: inset var(--rule) 0 var(--color-rule), inset calc(-1 * var(--rule)) 0 var(--color-rule), inset 0 var(--rule) var(--color-rule); }
+
+.plan-grid > tbody:last-child > tr:last-child > .grid-chosen { box-shadow: inset var(--rule) 0 var(--color-rule), inset calc(-1 * var(--rule)) 0 var(--color-rule), inset 0 calc(-1 * var(--rule)) var(--color-rule); }
 
 /* A kind of Slot's head: its colour as a bar over its name. */
 .grid-slot { font-weight: 700; }
@@ -1740,7 +1750,10 @@ html:has(dialog:modal) { overflow: hidden; }
 @media (width < 640px) {
   .plan-grid-box { --slot-column: 5.25rem; }
 
-  .plan-grid .grid-slot { padding-inline: calc(var(--space-1) + var(--space-2)) var(--space-1); hyphens: auto; }
+  .plan-grid .grid-slot { padding-inline: calc(var(--space-1) + var(--space-2)) var(--space-1); }
+
+  /* Names break between words only, so a narrow day takes a line more. */
+  .grid-cell .grid-name { -webkit-line-clamp: 4; }
 
   .grid-slot-key { position: absolute; inset-block: 0; left: 0; width: var(--space-1); height: auto; margin: 0; }
 }
@@ -1765,6 +1778,9 @@ html:has(dialog:modal) { overflow: hidden; }
 
   .grid-today.grid-day { forced-color-adjust: none; background: CanvasText; color: Canvas; }
 
+  /* Forced colours drop box shadows: the chosen day is outlined cell by cell. */
+  .grid-chosen { outline: var(--rule) solid CanvasText; outline-offset: calc(-1 * var(--rule)); }
+
   .hatch-repeat { position: relative; }
 
   .hatch-repeat::after { content: ""; position: absolute; inset: auto 0 var(--space-1); border-top: 2px dotted CanvasText; }
@@ -1778,9 +1794,12 @@ html:has(dialog:modal) { overflow: hidden; }
    soft ink, or a dash for nothing planned; under it a line of marks, each a small icon
    (where the Portion comes from, a Prep Session cooked for later or not prepared), with
    a day or a word after it. Over hatching the words keep a ground of their own. */
-.grid-cell { height: 4.25rem; padding-inline: var(--space-1); }
+.grid-cell { position: relative; height: 4.25rem; padding-inline: var(--space-1); }
 
+/* The link's name is the Portion's, its target the whole cell. */
 .grid-cell .grid-link { display: block; color: inherit; text-decoration: none; }
+
+.grid-cell .grid-link::after { content: ""; position: absolute; inset: 0; }
 
 .grid-cell .grid-link:hover { text-decoration: underline; text-decoration-thickness: var(--underline); }
 
@@ -1790,7 +1809,6 @@ html:has(dialog:modal) { overflow: hidden; }
   -webkit-line-clamp: 3;
   overflow: hidden;
   overflow-wrap: break-word;
-  hyphens: auto;
 }
 
 .hatch-miss :is(.grid-name, .grid-mark, .grid-value, .grid-state, .grid-source) { background: var(--color-surface); box-decoration-break: clone; -webkit-box-decoration-break: clone; }

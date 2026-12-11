@@ -514,6 +514,29 @@ func TestBrowserOpensAPlansGridAtTheChosenDay(t *testing.T) {
 	if g, _ := gap.(float64); math.Abs(g) > 2 {
 		t.Errorf("the chosen day's column starts %vpx after the Slot column, want 0", gap)
 	}
+	// One box round the column: its sides down every cell, a top only on its head.
+	tops, err := b.Evaluate(`() => [...document.querySelectorAll("#plan-grid .grid-chosen")]
+		.filter(c => / 0px 2px /.test(getComputedStyle(c).boxShadow)).length`)
+	if err != nil {
+		t.Fatalf("read the chosen day's rules: %v", err)
+	}
+	if fmt.Sprint(tops) != "1" {
+		t.Errorf("%v of the chosen day's cells draw a rule along their top, want 1, its head", tops)
+	}
+	// The whole cell is its day's link, its foot as much as its name.
+	foot, err := b.Evaluate(`() => {
+		document.getElementById("plan-day").close();
+		const cell = document.querySelector("#plan-grid tbody .grid-cell.grid-chosen:has(.grid-name)");
+		cell.scrollIntoView({block: "center"});
+		const r = cell.getBoundingClientRect();
+		return document.elementFromPoint(r.left + r.width / 2, r.bottom - 3).closest("a")?.className ?? "";
+	}`)
+	if err != nil {
+		t.Fatalf("read what a cell's foot is: %v", err)
+	}
+	if foot != "grid-link" {
+		t.Errorf("a cell's foot is in %q, want its day's link", foot)
+	}
 }
 
 // Reported changes to the current Cycle wait while the upcoming Cycle's Plan Proposal is
