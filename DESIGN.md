@@ -314,9 +314,9 @@ Hanken Grotesk (variable 100–900, self-hosted, `font-display: optional`, prelo
 
 Sections are 2.5rem apart, and the page header ends 2.5rem above the first. Rows have 0.75rem vertical padding. A form's fields stack 1rem apart, with its actions 1.5rem below. Every target is at least 44px. On a phone a table's column gaps narrow to 8px so four figures fit in 360px.
 
-A wide table sits in a 2px ink box of its own that scrolls sideways, never the page: the Plan grid's box holds a sticky Slot column (6.25rem) at its start, days at 5.5rem, and from 900px a sticky Average column at its end, and it opens scrolled to today. It scrolls in its own box at every width, so on a long Cycle the last days sit under the Average column until scrolled: a known limit the User chose to keep. From 1200px the Plan widens past the measure into a board: the grid on the left and a standing day panel (18–22rem) one cell to its right.
+A wide table sits in a 2px ink box of its own that scrolls sideways, never the page: the Plan grid's box holds a sticky Slot column (6.25rem, 5.25rem on a phone with the Slot's colour down its start) at its start, days of at least 5.5rem sharing the room, and from 900px a sticky Average column at its end, blank beside the Slots, and it opens scrolled to the day asked for, or else today. While the days don't all fit, they widen so a whole number fills the room between the sticky columns, and the box comes to rest on a whole day, never one cut at an edge. From 1200px the Plan widens past the measure into a board: the grid on the left and a standing day panel (18–22rem) one cell to its right.
 
-Breakpoints: 640px (a component leaves its phone layout: board lines, a row's action, tables, cell labels, the Cycle links), 900px (rail and desktop grid, sticky Average column), 1200px (side column, standing PanelSheet).
+Breakpoints: 640px (a component leaves its phone layout: board lines, a row's action, tables, cell labels), 900px (rail and desktop grid, sticky Average column), 1200px (side column, standing PanelSheet).
 
 ## Elevation & Depth
 
@@ -359,7 +359,7 @@ Each form has one ink block. Every other action is underlined words.
 - **Style:** a 2px ink box, the label 4px above at 600 0.875rem, then a hint in soft ink, which carries the unit.
 - **Error:** the box turns red with a 1px inset line; the error line below is red, 600, 0.875rem, led by a bold "!".
 - **Search:** the same box with the square magnifier inside on the left.
-- **Segmented:** square toggles in one 2px ink box, split by 2px rules, the box's own ink in a rule-wide gap, so a set that wraps keeps its rules and each option grows to fill its line. An option not chosen underlines under the pointer. As links (the Cycle switcher), each keeps its dates and planning state visible and the set stacks into one column under 40rem.
+- **Segmented:** square toggles in one 2px ink box, split by 2px rules, the box's own ink in a rule-wide gap, so a set that wraps keeps its rules and each option grows to fill its line. An option not chosen underlines under the pointer.
 - **Check:** a 1.25rem checkbox, a square in 2px ink reversed with a white check when ticked (soft ink while disabled), before its label, the whole line its target. Checks fill as many 10rem columns as the width allows.
 - **Field row:** Fields side by side (at least 5.5rem each) share their label, control and error rows, so the controls line up when a label wraps.
 
@@ -389,7 +389,7 @@ A bar before what fills the Slot, with the Slot's name for a screen reader. A Sl
 - **Before a Plan:** "No Plan yet" at headline size, the next step as the one ink button, then what planning needs as rows of links.
 
 ### Plan
-- **Cycle head:** the Delivery's Stamp and line, then the Cycle's actions as text buttons on the same line while they fit, the last (Drop the Cycle, double-underlined) apart at the end.
+- **Cycle head:** the title Cycle, its dates beside it. Under it one line of how the Delivery and the Plan stand (each Stamp plain, DELIVERED included, then its words), then the Cycle's actions as text buttons on a line of their own, the link to the other Cycle ("Upcoming Cycle · dates →" with a Stamp of how planning it stands, or "← Current Cycle · dates") apart at the end. A day planned from a later Slot says "from lunch" in its head in the grid. Drop the Cycle (double-underlined) sits under the grid and what follows it, away from the decisions above.
 - **Plan grid:** the Cycle as one table, every cell ruled in 1px ink inside the 2px box. A column per day, its head the weekday at 700 over the date at 400, the whole head a link to the day's panel. Today's head is reversed in ink and its column runs between 2px rules; days past are soft ink; the chosen day's cells are outlined in a 2px ink rule. A row per kind of Slot, its head the Slot's colour as a bar over its name at 700, then each cell the Portion's name in at most two lines at 0.875rem, a grid mark under it (a 0.625rem square of the Slot colour before "prep" or "thawed" in soft ink, white in today's reversed column head), and CHANGED where a Plan Proposal changes it. Under a 2px rule, a row per Target: its name at 700 over its bounds in soft ink, each day's figure at 700 in tabular numerals, the average closing the row.
 - **Legend:** under the grid in soft ink at 0.875rem, each hatch as a small ruled swatch before its meaning.
 - **Proposal band:** a pending Plan Proposal reversed into an ink band above the grid: its title at 1.25rem with a WAITING FOR YOU Stamp on ink, "Read the planner's note" as a white text button, the note clamped to two lines until read whole, then Approve, the band's one primary button reversed again to a white block with ink text (grid-hairline grey under the pointer), and Reject as a white text button. The focus ring on the band is white.

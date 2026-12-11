@@ -765,8 +765,8 @@ func (s *Scenario) OpensCycle(c CycleFormValues) {
 func (s *Scenario) OpensUpcomingCycle() {
 	s.t.Helper()
 	s.Open("/plan")
-	if strings.Contains(Text(s.page.Body), "Upcoming · ") {
-		s.Follows("Upcoming · ")
+	if strings.Contains(Text(s.page.Body), "Upcoming Cycle · ") {
+		s.Follows("Upcoming Cycle · ")
 	}
 }
 

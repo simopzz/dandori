@@ -20,12 +20,13 @@ templ proposalPage(now time.Time, v cycleView) {
 	{{ c, p := *v.Cycle, *v.Planning.PendingProposal }}
 	{{ ds := proposalDays(c, p) }}
 	@cycleTop() {
-		@cycleHeader(now, v, ds, cycleActions(v))
+		@cycleHeader(now, v, cycleActions(v), nil)
 		@decisionAlert(v.Refusal)
 		@proposalBand(p, ds, v.Planning.Notes, v.Note, v.Note != "" || brokeRules(v.Refusal) || clashed(v.Refusal))
 	}
 	@planBoard(c, gridOf(c, p, v.Planning.Plan, v.Planning.Slots, now, v.Day), v.DayAsked) {
 		@otherMisses(p)
+		@dropLink(v)
 	}
 	if v.droppable() {
 		@web.SideSheet(dropSheetID, web.T(ctx, msgDropCycle))
@@ -33,14 +34,31 @@ templ proposalPage(now time.Time, v cycleView) {
 	@web.SideSheet(draftSheetID, web.T(ctx, msgNewRecipe))
 }
 
-// cycleHeader is the head of the Cycle page of `v`: the Cycle and its dates as the title,
-// its Delivery under it, and its `actions`, unless nil, under that.
-templ cycleHeader(now time.Time, v cycleView, ds []proposalDay, actions templ.Component) {
-	@web.PageHeader("献立", cycleTitle(ctx, *v.Cycle), now) {
+// cycleHeader is the head of the Cycle page of `v`: the Cycle as the title, its dates
+// beside it; under it a line of how its Delivery stands, then `status`, unless nil; then
+// a line of its `actions`, unless nil, ending in the link to the other Cycle, if any.
+templ cycleHeader(now time.Time, v cycleView, actions, status templ.Component) {
+	@web.PageHeaderBeside("献立", web.T(ctx, msgCycle), wholeDates(ctx, *v.Cycle), now) {
 		<div class="cycle-head">
-			@deliveryLine(now, *v.Cycle, ds)
-			if actions != nil {
-				@actions
+			<div class="cycle-status">
+				@deliveryLine(now, *v.Cycle)
+				if status != nil {
+					@status
+				}
+			</div>
+			if actions != nil || v.Links != nil {
+				<div class="cycle-actions">
+					@web.ActionsApart() {
+						<div class="actions">
+							if actions != nil {
+								@actions
+							}
+						</div>
+						if v.Links != nil {
+							@switchCycles(v.Cycle.ID, *v.Links)
+						}
+					}
+				</div>
 			}
 		</div>
 	}
@@ -48,13 +66,11 @@ templ cycleHeader(now time.Time, v cycleView, ds []proposalDay, actions templ.Co
 
 // deliveryLine is the line under the Cycle's title at `now`: its Delivery's stamp,
 // TENTATIVE or ORDERED, with its day and window until it arrives, then DELIVERED with the
-// day it came; NEVER MARKED ORDERED when so; and the Slot the first day is planned from
-// when it is planned only partly.
-templ deliveryLine(now time.Time, c domain.Cycle, ds []proposalDay) {
-	{{ arrived := c.Delivery.ArrivedBy(now) }}
+// day it came; and NEVER MARKED ORDERED when so.
+templ deliveryLine(now time.Time, c domain.Cycle) {
 	<p class="lede cycle-meta">
-		if arrived {
-			@web.Stamp(web.StampSucceeded) {
+		if c.Delivery.ArrivedBy(now) {
+			@web.Stamp(web.StampPlain) {
 				{ web.T(ctx, msgDeliveredStamp) }
 			}
 			{ " " + web.Tf(ctx, msgOnDay, web.ShortDate(ctx, c.Delivery.On)) }
@@ -75,11 +91,6 @@ templ deliveryLine(now time.Time, c domain.Cycle, ds []proposalDay) {
 			@web.Stamp(web.StampPlain) {
 				{ web.T(ctx, msgNeverOrderedTag) }
 			}
-		}
-		{{ first := partlyPlanned(ds) }}
-		if from, partly := first.plannedFrom(); partly {
-			{ " " }
-			<span class="cycle-from">{ web.Tf(ctx, msgPlannedFrom, web.ShortDate(ctx, first.On), web.T(ctx, web.SlotKindNames[from])) }</span>
 		}
 	</p>
 }
@@ -245,16 +256,6 @@ func proposalDays(c domain.Cycle, p PlanProposalView) []proposalDay {
 	out[0].freezerSplits, out[0].changedFreezerSplitIndexes, out[0].changesFreezerSplits = p.Plan.FreezerSplits, p.ChangedFreezerSplitIndexes, p.ChangesFreezerSplits
 	out[0].changed = out[0].changed || p.ChangesFreezerSplits
 	return out
-}
-
-// partlyPlanned is the one of `ds` planned only partly, or none.
-func partlyPlanned(ds []proposalDay) proposalDay {
-	for _, d := range ds {
-		if d.PartlyPlanned {
-			return d
-		}
-	}
-	return proposalDay{}
 }
 
 // plannedFrom is the Slot `d` is planned from, and whether `d` is planned only partly.

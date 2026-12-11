@@ -198,12 +198,11 @@ func TestBrowserShowsATenDayPlanProposalVerdictFirst(t *testing.T) {
 	b.Open(t, "/plan/cycles/2") // the upcoming Cycle; the two days' is current
 	b.SeesInTurn(t,
 		"Cycle · Thu, Nov 5 – Sat, Nov 14",
-		"TENTATIVE Delivery Thu, Nov 5, 10:00 am to 12:00 pm planned from lunch on Thu, Nov 5",
-		"Drop the Cycle",
+		"TENTATIVE Delivery Thu, Nov 5, 10:00 am to 12:00 pm",
 		"Plan Proposal WAITING FOR YOU",
 		tenDaySummary,
 		"Approve Reject with a note",
-		"Thu 5 Delivery",
+		"Thu 5 Delivery from lunch",
 		"Sat 14 Saturday, November 14 Average",
 		"Lunch lasagne thawed lasagne thawed Chicken with rice Lentil soup Chicken with rice eaten back to back",
 		"Calories, kcal 2024–2376 calories 1559 calories 1633 under",
@@ -211,6 +210,7 @@ func TestBrowserShowsATenDayPlanProposalVerdictFirst(t *testing.T) {
 		"sugar at least 52+ over",
 		"lasagne: 1 of 3 left unused, in the freezer",
 		"Pasta with chickpeas: 1 made for after the Cycle, in the freezer Chicken with rice: 1 made for after the Cycle, in the freezer",
+		"Drop the Cycle",
 		"Thursday, November 5, from lunch Slots lasagne",
 	)
 	hatched, err := b.Evaluate(`() => [...document.querySelectorAll(".grid-fit .hatch-miss")].map(td => td.innerText.replace(/\s+/g, " ").trim())`)
@@ -359,7 +359,7 @@ func TestBrowserShowsAnApprovedTenDayPlanFromToday(t *testing.T) {
 		t.Fatalf("read the grid's heads: %v", err)
 	}
 	saturday := "Sat 7 today Saturday, November 7"
-	want := map[string]any{"today": saturday, "chosen": saturday, "soft": []any{"Thu 5 Delivery Thursday, November 5", "Fri 6 Friday, November 6"}}
+	want := map[string]any{"today": saturday, "chosen": saturday, "soft": []any{"Thu 5 Delivery from lunch Thursday, November 5", "Fri 6 Friday, November 6"}}
 	if fmt.Sprint(heads) != fmt.Sprint(want) {
 		t.Errorf("the grid's heads are %v, want %v", heads, want)
 	}
@@ -409,9 +409,9 @@ func TestBrowserCountsTheDaysOutOfViewInAPlansGrid(t *testing.T) {
 		// What the bar says as it opens, then after each press.
 		desktop, phone, end string
 	}{
-		{"English", tenDays, "4 more days", "2 earlier days 6 more days", "4 earlier days"},
+		{"English", tenDays, "4 more days", "2 earlier days 5 more days", "4 earlier days"},
 		{"Italiano", apptest.CycleFormValues{DeliveryOn: "05/11/2026", DeliveryFrom: "10:00", DeliveryTo: "12:00", Ends: "14/11/2026"},
-			"altri 4 giorni", "2 giorni precedenti altri 6 giorni", "4 giorni precedenti"},
+			"altri 4 giorni", "2 giorni precedenti altri 5 giorni", "4 giorni precedenti"},
 	} {
 		t.Run(tt.language, func(t *testing.T) {
 			s := tenDayKitchen(t, "ada@example.com", tt.language)

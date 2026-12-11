@@ -29,7 +29,7 @@ func TestApprovingAPlanProposalShowsThePlanByDay(t *testing.T) {
 	s.Sees("Rice bowl 1.25× · 438 kcal · 9 g protein Lunch cooked")
 	s.Sees("Rice bowl 3 at 1.25× 25 min · 10 active")
 	s.Sees("Grocery List Ask for changes")
-	s.Sees("Ask for changes Drop the Cycle")
+	s.Sees("Drop the Cycle")
 	s.DoesNotSeeSection("Plan Proposal")
 	s.DoesNotSee("Rice bowls for Friday.")
 	s.DoesNotSee("Plan the Cycle")

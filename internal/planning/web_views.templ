@@ -80,30 +80,21 @@ const ProposalSectionID = "plan-proposal"
 // cycleURL is the Cycle page of the Cycle `id`.
 func cycleURL(id int64) templ.SafeURL { return templ.SafeURL(fmt.Sprintf("/plan/cycles/%d", id)) }
 
-// switcherID and cycleTopID are the ids of what stands above the Cycle's grid, which a
-// Deviation logged or removed refreshes: the links between the Cycles, and cycleTop.
-const (
-	switcherID = "cycle-links"
-	cycleTopID = "cycle-top"
-)
+// cycleTopID is the id of what stands above the Cycle's grid, which a Deviation logged or
+// removed refreshes.
+const cycleTopID = "cycle-top"
 
-// cycleTop is what the Cycle page shows between the links to the Cycles and the grid.
+// cycleTop is what the Cycle page shows above the grid.
 templ cycleTop() {
 	<div id={ cycleTopID }>
 		{ children... }
 	</div>
 }
 
-// cyclePage is the Cycle page: the Cycles it links above the title, if any; then, with a
-// Plan Proposal pending, the Plan Proposal verdict first; with a Plan approved, the Plan
-// from today; otherwise the Cycle as it stands.
+// cyclePage is the Cycle page: with a Plan Proposal pending, the Plan Proposal verdict
+// first; with a Plan approved, the Plan from today; otherwise the Cycle as it stands.
 templ cyclePage(now time.Time, v cycleView) {
 	@web.Layout(web.T(ctx, msgCycleTitle), web.PlanTab) {
-		<div id={ switcherID }>
-			if v.Links != nil {
-				@switchCycles(v.Cycle.ID, *v.Links)
-			}
-		</div>
 		if v.Cycle != nil && v.Planning.PendingProposal != nil {
 			@proposalPage(now, v)
 		} else if v.Cycle != nil && v.Planning.Plan != nil {
@@ -114,21 +105,25 @@ templ cyclePage(now time.Time, v cycleView) {
 	}
 }
 
-// switchCycles links the current and the upcoming Cycle of `l` by their dates, the one
-// `shown`, the Cycle shown, marked; the upcoming one says how planning it stands, so a
-// Plan Proposal waiting is never hidden behind the current Cycle.
+// switchCycles links, from the Cycle `shown`, the other of `l`'s current and upcoming
+// Cycles by its dates, at the end of the Cycle's actions; the upcoming one says how
+// planning it stands, so a Plan Proposal waiting is never hidden behind the
+// current Cycle.
 templ switchCycles(shown int64, l cycleLinks) {
-	<div class="cycle-switcher">
-		@web.SegmentedLinks(web.T(ctx, msgCycles)) {
-			@web.SegmentLink(shown == l.Current.ID, templ.Attributes{"href": string(cycleURL(l.Current.ID))}) {
+	<nav class="cycle-switch" aria-label={ web.T(ctx, msgCycles) }>
+		if shown == l.Upcoming.ID {
+			@web.TextLink(templ.Attributes{"href": string(cycleURL(l.Current.ID))}) {
+				@web.Icon("arrow-left")
 				{ web.Tf(ctx, msgCurrentDates, dates(ctx, l.Current)) }
 			}
-			@web.SegmentLink(shown == l.Upcoming.ID, templ.Attributes{"href": string(cycleURL(l.Upcoming.ID))}) {
+		} else {
+			@web.TextLink(templ.Attributes{"href": string(cycleURL(l.Upcoming.ID))}) {
 				{ web.Tf(ctx, msgUpcomingDates, dates(ctx, l.Upcoming)) }
-				@planningTag(l.Planning)
+				@web.Icon("arrow-right")
 			}
+			@planningTag(l.Planning)
 		}
-	</div>
+	</nav>
 }
 
 // planningTag is how planning stands as a Stamp after a Cycle's dates: a Plan Proposal

@@ -301,6 +301,9 @@ templ planGrid(c domain.Cycle, g cycleGrid) {
 								} else if d.delivery {
 									<span class="grid-date">{ web.T(ctx, msgDelivery) }</span>
 								}
+								if from, partly := d.plannedFrom(); partly {
+									<span class="grid-date">{ web.Tf(ctx, msgFromKind, web.T(ctx, web.SlotKindNames[from])) }</span>
+								}
 								<span class="sr-only">{ web.Date(ctx, d.On) }</span>
 							}
 							@freezerMark(d)
@@ -312,7 +315,7 @@ templ planGrid(c domain.Cycle, g cycleGrid) {
 				</tr>
 			</thead>
 			<tbody>
-				for _, k := range domain.SlotKinds {
+				for i, k := range domain.SlotKinds {
 					<tr>
 						<th scope="row" class={ "grid-slot", "slot-" + string(k) }>
 							<span class="grid-slot-key" aria-hidden="true"></span>
@@ -321,8 +324,8 @@ templ planGrid(c domain.Cycle, g cycleGrid) {
 						for _, d := range g.days {
 							@gridCellOf(c.ID, d, d.cells[k], g.chosen)
 						}
-						if g.average != nil {
-							<td class="grid-average"></td>
+						if g.average != nil && i == 0 {
+							<td class="grid-average" rowspan={ fmt.Sprint(len(domain.SlotKinds)) }></td>
 						}
 					</tr>
 				}
@@ -331,6 +334,7 @@ templ planGrid(c domain.Cycle, g cycleGrid) {
 				@gridFit(g)
 			}
 		</table>
+		@fitsWholeDays()
 		@scrollsToToday()
 		@countsHiddenDays()
 	</div>
@@ -362,13 +366,38 @@ templ gridFit(g cycleGrid) {
 	</tbody>
 }
 
-// scrollsToToday scrolls the grid's box, wider than the page, to today's column, as it
-// loads, so the days ahead are in view: CSS can't set where a box starts scrolled.
+// fitsWholeDays widens the grid's days, while they don't all fit its box, so a whole
+// number of them fills the room between the Slot column and the sticky Average: scrolled
+// to rest on a day, the box then cuts none at its far end. It fits them again as the box
+// changes width.
+templ fitsWholeDays() {
+	<script>
+		(() => {
+			const box = document.currentScript.parentElement;
+			const fit = () => {
+				box.style.removeProperty("--day-column");
+				const day = box.querySelector("thead .grid-day");
+				if (!day || box.querySelector("table").offsetWidth <= box.clientWidth + 1) return;
+				const average = box.querySelector("thead .grid-average");
+				const sticky = average && getComputedStyle(average).position === "sticky" ? 1 : 0;
+				const room = box.clientWidth - box.querySelector(".grid-corner").offsetWidth;
+				const shown = Math.max(1, Math.floor(room / day.offsetWidth) - sticky);
+				box.style.setProperty("--day-column", `${room / (shown + sticky)}px`);
+			};
+			fit();
+			new ResizeObserver(fit).observe(box);
+		})();
+	</script>
+}
+
+// scrollsToToday scrolls the grid's box, wider than the page, to the chosen day's column,
+// or else today's, as it loads, so the day asked for and those after it are in view: CSS
+// can't set where a box starts scrolled.
 templ scrollsToToday() {
 	<script>
 		(() => {
 			const box = document.currentScript.parentElement;
-			const today = box.querySelector("thead .grid-today");
+			const today = box.querySelector("thead .grid-chosen") ?? box.querySelector("thead .grid-today");
 			const toToday = () => {
 				const sticky = box.querySelector(".grid-corner").getBoundingClientRect().right;
 				if (today && box.scrollWidth > box.clientWidth) box.scrollBy({ left: today.getBoundingClientRect().left - sticky, behavior: "instant" });
@@ -589,7 +618,7 @@ templ dayPanel(cycleID int64, g cycleGrid, d gridDay) {
 			hx-select={ "#" + web.PanelSheetBodyID(daySheetID) }
 			hx-target={ "#" + web.SheetBodyID(daySheetID) }
 			hx-swap="innerMorph"
-			hx-select-oob={ "#" + gridID + ":outerMorph,#" + underGridID + ",#" + switcherID + ",#" + cycleTopID }
+			hx-select-oob={ "#" + gridID + ":outerMorph,#" + underGridID + ",#" + cycleTopID }
 		></div>
 		<h2 id={ daySheetID + "-title" }>
 			{ dayTitle(ctx, d.proposalDay) }
@@ -734,13 +763,12 @@ func unusedMisses(misses []domain.Miss) []domain.Miss {
 	return out
 }
 
-// cycleTitle is the Cycle page's title: the Cycle with its dates, each kept whole and the
-// dash kept with the first, so a narrow screen breaks the title after the dash, never
+// wholeDates are the Cycle `c`'s dates beside the Cycle page's title, each kept whole and
+// the dash kept with the first, so a narrow screen breaks them after the dash, never
 // inside a date.
-func cycleTitle(ctx context.Context, c domain.Cycle) string {
+func wholeDates(ctx context.Context, c domain.Cycle) string {
 	whole := func(day time.Time) string { return strings.ReplaceAll(web.ShortDate(ctx, day), " ", "\u00a0") }
-	ds := strings.Replace(web.Tf(ctx, msgDates, whole(c.Delivery.On), whole(c.Ends)), " –", "\u00a0–", 1)
-	return web.Tf(ctx, msgCycleDates, ds)
+	return strings.Replace(web.Tf(ctx, msgDates, whole(c.Delivery.On), whole(c.Ends)), " –", "\u00a0–", 1)
 }
 
 // withPrepSessionsStatus is `g` with each day's Prep Sessions as `p` has them stand for

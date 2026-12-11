@@ -365,9 +365,8 @@ under column heads (`appliance-grid-head`), or under it on a phone, where the
 heads are hidden and the note's placeholder, "Model (optional)", says on screen
 what it is, as a `SearchField`'s does, a hidden label naming it for a screen
 reader at every width. The note shows only while its kind is ticked; hidden, it
-still posts; the Recipe form (`ingredient-grid`, `ingredient-heads`, `ingredient-row`, `quantity-input`, `ingredient-details`, `draft-steps`), and `cycle-switcher`, which keeps the current and upcoming
-Cycle links compact on a page and stacks them into full-width touch targets on
-a phone; from 640px they wrap onto two lines only where a Stamp doesn't fit. Today adds four, its own: the `no-plan` heading, what is missing
+still posts; the Recipe form (`ingredient-grid`, `ingredient-heads`, `ingredient-row`, `quantity-input`, `ingredient-details`, `draft-steps`), and `cycle-switch`, the link from a Cycle to the other open one at the end of
+its actions, its Stamp wrapping under its dates where it doesn't fit. Today adds four, its own: the `no-plan` heading, what is missing
 while the User has no Plan, large over its next step; the `hero`, the next time monumental in
 orange (`hero-time`, the one display use, an "@" before it at 0.7 of its size, so it doesn't
 read as the time now; the line shrinks to fit a column narrower than it, its "am" or "pm" small after it), with what it is and when in

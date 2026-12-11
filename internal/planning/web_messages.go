@@ -147,8 +147,8 @@ var (
 // The Messages of the links between the current and the upcoming Cycle.
 var (
 	msgCycles             = web.Message{En: "Cycles", It: "Cicli"}
-	msgCurrentDates       = web.Message{En: "Current · %s", It: "In corso · %s"}
-	msgUpcomingDates      = web.Message{En: "Upcoming · %s", It: "Prossimo · %s"}
+	msgCurrentDates       = web.Message{En: "Current Cycle · %s", It: "Ciclo in corso · %s"}
+	msgUpcomingDates      = web.Message{En: "Upcoming Cycle · %s", It: "Prossimo ciclo · %s"}
 	msgProposalWaitingTag = web.Message{En: "Plan Proposal waiting", It: "Proposta di Piano in attesa"}
 	msgFailedTag          = web.Message{En: "Failed", It: "Fallita"} // as the Runs pages say it
 )
@@ -246,7 +246,6 @@ var cycleProblems = map[domain.Problem]web.Message{
 // rejecting, and the days.
 var (
 	msgDates         = web.Message{En: "%s – %s", It: "%s – %s"}
-	msgPlannedFrom   = web.Message{En: "planned from %[2]s on %[1]s", It: "pianificato da %[2]s di %[1]s"}
 	msgDays          = web.Message{En: "Days", It: "Giorni"}
 	msgEarlierDay    = web.Message{En: "%d earlier day", It: "%d giorno precedente"}
 	msgEarlierDays   = web.Message{En: "%d earlier days", It: "%d giorni precedenti"}
@@ -255,6 +254,8 @@ var (
 	msgEarlierNotes  = web.Message{En: "Earlier Planning Notes", It: "Note di pianificazione precedenti"}
 	msgRejectHint    = web.Message{En: "With a note, Dandori plans again. Without one, it only rejects.", It: "Con una nota, Dandori pianifica di nuovo. Senza, rifiuta soltanto."}
 	msgFromSlot      = web.Message{En: "%s, from %s", It: "%s, da %s in poi"}
+	msgFromKind      = web.Message{En: "from %s", It: "da %s"}
+	msgOnDay         = web.Message{En: "on %s", It: "il %s"}
 	msgInTheKitchen  = web.Message{En: "already in the kitchen", It: "già in cucina"}
 	msgCookedThatDay = web.Message{En: "cooked", It: "cucinata"}
 	msgCookedOn      = web.Message{En: "from %s, %s", It: "da %s, %s"}
@@ -277,7 +278,6 @@ var (
 
 // The Cycle's grid's and its day panel's Messages, and its Plan Proposal's band's.
 var (
-	msgCycleDates       = web.Message{En: "Cycle · %s", It: "Ciclo · %s"}
 	msgTodayWord        = web.Message{En: "today", It: "oggi"}
 	msgPrepMark         = web.Message{En: "prep", It: "prep."}
 	msgToFreezerCount   = web.Message{En: "%d to the freezer", It: "%d in congelatore"}
@@ -345,7 +345,6 @@ var (
 		It: "La Consegna è arrivata: la sua Lista della spesa resta com'è arrivata.",
 	}
 	msgDeliveredStamp   = web.Message{En: "Delivered", It: "Consegnata"}
-	msgOnDay            = web.Message{En: "on %s", It: "il %s"}
 	msgNeverOrderedTag  = web.Message{En: "Never marked ordered", It: "Mai segnata come ordinata"}
 	msgUndoOrderedFirst = web.Message{
 		En: "The Cycle's Delivery is marked ordered: undo that on its Grocery List to drop the Cycle.",
