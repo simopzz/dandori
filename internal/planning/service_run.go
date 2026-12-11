@@ -90,14 +90,19 @@ type endCause struct {
 }
 
 // deviationCause is a Deviation of Kind logged on Slot, or a discard from the Portion Lot
-// LotName, or Removed, ending a Plan Proposal or a planning Run.
+// LotName, or Removed, or a Count or move of Portions, ending a Plan Proposal or a
+// planning Run.
 type deviationCause struct {
 	Kind    domain.DeviationKind `json:"kind"`
 	Slot    domain.Slot          `json:"slot"`
 	Removed bool                 `json:"removed,omitempty"`
 	// LotName is the name of the Portion Lot a discard took from, on no Slot, or of the
-	// Portions of the Prep Session logged not prepared, at Slot.
+	// Portions of the Prep Session logged not prepared, at Slot, or counted or moved.
 	LotName string `json:"lot_name,omitempty"`
+	// Movement is, for no Kind, domain.Counted or domain.Moved: a Count of LotName at
+	// Location, or a move of it to Location, on Slot's day.
+	Movement domain.Cause           `json:"movement,omitempty"`
+	Location domain.StorageLocation `json:"location,omitempty"`
 }
 
 // cancelGoingRun cancels, in `tx`, the planning Run going for the Cycle `cycleID`, as

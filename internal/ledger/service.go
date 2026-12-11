@@ -41,6 +41,10 @@ func Write(ctx context.Context, q db.Querier, zone *time.Location, write func(do
 	}, write)
 }
 
+// Hold holds the signed-in User's kitchen until `q`'s transaction ends, as Write does,
+// for a write that reads before its first Write.
+func Hold(ctx context.Context, q db.Querier) error { return lock(ctx, q) }
+
 // WriteIngredient is Write for `write`s that read and write only the Ingredient `id`'s
 // Stock Items: it hands `write` the Ledger of that Ingredient's Movements alone, with the
 // latest Movement's time, and holds the kitchen the same way.

@@ -10,6 +10,7 @@ import (
 
 	"github.com/simopzz/dandori/internal/db"
 	"github.com/simopzz/dandori/internal/domain"
+	"github.com/simopzz/dandori/internal/kitchen"
 	"github.com/simopzz/dandori/internal/ledger"
 )
 
@@ -145,13 +146,8 @@ func canLogNotPrepared(kitchen domain.KitchenLedger, ps domain.PrepSession, now 
 // ErrNotPreparedYet, ErrSlotTooOld or ErrSwapAtePortion when the Prep Session can't be
 // logged not prepared.
 func (s *Service) LogNotPrepared(ctx context.Context, prepSessionID int64, posted map[domain.Slot]SlotDeviation) (ended EndedPlanning, problems map[domain.Slot]map[string]domain.Problem, err error) {
-	stop := func(context.Context) {}
-	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		if err := lockPlanning(ctx, tx); err != nil {
-			return err
-		}
-		now := s.clock.Now()
-		sh, err := loadPrepSessionStatus(ctx, tx, prepSessionID, now)
+	ended, err = s.changeKitchen(ctx, func(k *kitchenChange) error {
+		sh, err := loadPrepSessionStatus(ctx, k.tx, prepSessionID, k.now)
 		if err != nil || sh.Deviation != nil {
 			return err
 		}
@@ -162,38 +158,30 @@ func (s *Service) LogNotPrepared(ctx context.Context, prepSessionID int64, poste
 		if logged, problems = slotDeviationsOf(sh.Slots, posted); len(problems) > 0 {
 			return nil
 		}
-		t, err := loadTimeline(ctx, tx, now)
-		if err != nil {
-			return err
-		}
-		before := t.kitchen.Ledger.PortionLocationsAt(now)
 		for i, slot := range sh.Slots {
-			se, err := loadDeviationStatus(ctx, tx, slot, now)
+			se, err := loadDeviationStatus(ctx, k.tx, slot, k.now)
 			if err != nil {
 				return err
 			}
-			if _, err := kitchenWithDeviationChange(ctx, tx, t, deviationOnSlot{slot, se, &logged[i], nil}, now); err != nil {
+			if _, err := k.kitchenWithDeviationChange(ctx, deviationOnSlot{slot, se, &logged[i], nil}); err != nil {
 				return err
 			}
 		}
 		d := domain.Deviation{Kind: domain.NotPrepared, PrepSessionID: prepSessionID}
-		if d.ID, err = saveDeviation(ctx, tx, d, now); err != nil {
+		if d.ID, err = saveDeviation(ctx, k.tx, d, k.now); err != nil {
 			return err
 		}
-		err = ledger.Write(ctx, tx, now.Location(), func(l domain.KitchenLedger) ([]domain.Movement, error) {
-			portions, err := ledger.LoadPortions(ctx, tx)
-			return l.NotPreparedMovements(portions, prepSessionID, d.ID), err
+		err = k.write(ctx, func(h kitchen.Held) ([]domain.Movement, error) {
+			return h.Ledger.NotPreparedMovements(h.Portions, prepSessionID, d.ID), nil
 		})
 		if err != nil {
 			return err
 		}
-		ended, stop, err = s.notPreparedChanged(ctx, tx, t, sh, d.ID, before, false, now)
-		return err
+		return k.notPreparedChanged(ctx, sh, d.ID, false)
 	})
 	if err != nil || len(problems) > 0 {
 		return NothingEnded, problems, err
 	}
-	stop(ctx)
 	return ended, nil, nil
 }
 
@@ -227,14 +215,9 @@ func slotDeviationsOf(slots []domain.Slot, posted map[domain.Slot]SlotDeviation)
 // its Slots stay. It is what that `ended` (noSlotDeviationChanged). It is
 // ErrNotPreparedYet, ErrChangedSince once none stands, or `onlyID` no longer does, or
 // ErrSlotTooOld, removing nothing.
-func (s *Service) RemoveNotPrepared(ctx context.Context, prepSessionID, onlyID int64) (ended EndedPlanning, err error) {
-	stop := func(context.Context) {}
-	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		if err := lockPlanning(ctx, tx); err != nil {
-			return err
-		}
-		now := s.clock.Now()
-		sh, err := loadPrepSessionStatus(ctx, tx, prepSessionID, now)
+func (s *Service) RemoveNotPrepared(ctx context.Context, prepSessionID, onlyID int64) (EndedPlanning, error) {
+	return s.changeKitchen(ctx, func(k *kitchenChange) error {
+		sh, err := loadPrepSessionStatus(ctx, k.tx, prepSessionID, k.now)
 		switch {
 		case err != nil:
 			return err
@@ -244,41 +227,28 @@ func (s *Service) RemoveNotPrepared(ctx context.Context, prepSessionID, onlyID i
 		if err := sh.RefusalToRemove(); err != nil {
 			return err
 		}
-		t, err := loadTimeline(ctx, tx, now)
-		if err != nil {
+		if err := removeNotPrepared(ctx, k.tx, sh.Deviation.ID, k.now); err != nil {
 			return err
 		}
-		before := t.kitchen.Ledger.PortionLocationsAt(now)
-		if err := removeNotPrepared(ctx, tx, sh.Deviation.ID, now); err != nil {
-			return err
-		}
-		err = ledger.Write(ctx, tx, now.Location(), func(l domain.KitchenLedger) ([]domain.Movement, error) {
-			portions, err := ledger.LoadPortions(ctx, tx)
-			return l.Undo(portions, sh.Deviation.ID), err
+		err = k.write(ctx, func(h kitchen.Held) ([]domain.Movement, error) {
+			return h.Ledger.Undo(h.Portions, sh.Deviation.ID), nil
 		})
 		if err != nil {
 			return err
 		}
-		ended, stop, err = s.notPreparedChanged(ctx, tx, t, sh, sh.Deviation.ID, before, true, now)
-		return err
+		return k.notPreparedChanged(ctx, sh, sh.Deviation.ID, true)
 	})
-	if err != nil {
-		return NothingEnded, err
-	}
-	stop(ctx)
-	return ended, nil
 }
 
-// notPreparedChanged is what `sh`'s not prepared, the Deviation `deviationID`, logged in
-// `tx` at `now`, or `removed`, does to planning, `t` the timeline before it and `before`
-// where the kitchen held each Portion then (noSlotDeviationChanged).
-func (s *Service) notPreparedChanged(ctx context.Context, tx pgx.Tx, t timeline, sh PrepSessionStatus, deviationID int64, before map[int64]domain.StorageLocation, removed bool, now time.Time) (EndedPlanning, func(context.Context), error) {
-	movements, err := ledger.LoadMovements(ctx, tx, now.Location())
+// notPreparedChanged is what `sh`'s not prepared, the Deviation `deviationID`, logged by
+// `k`, or `removed`, does to planning (noSlotDeviationChanged).
+func (k *kitchenChange) notPreparedChanged(ctx context.Context, sh PrepSessionStatus, deviationID int64, removed bool) error {
+	movements, err := ledger.LoadMovements(ctx, k.tx, k.now.Location())
 	if err != nil {
-		return NothingEnded, func(context.Context) {}, err
+		return err
 	}
-	held := domain.NewLedger(movements).PortionLocationsAt(now)
+	before, held := k.before.kitchen.Ledger.PortionLocationsAt(k.now), domain.NewLedger(movements).PortionLocationsAt(k.now)
 	change := domain.DeviationChange{Removed: removed, PortionIDs: changedPortionIDs(before, held)}
 	why := deviationCause{Kind: domain.NotPrepared, Slot: sh.Slot, Removed: removed, LotName: sh.Name}
-	return s.noSlotDeviationChanged(ctx, tx, t, deviationID, change, why, now)
+	return k.noSlotDeviationChanged(ctx, deviationID, change, why)
 }

@@ -74,12 +74,12 @@ func twinStates(m CastMember, ids twinIDs) []State {
 // States are every State of the story, by CastMember.
 var States = concat(
 	twinStates(Regular, twinIDs{
-		currentCycleID: "7", nextCycleID: "10", discardID: "7", notPreparedSessionID: "168",
-		recipeDraftID: "1", recipeID: "3", chickenID: "6", riceID: "10", firstRunID: "1", rejectedRunID: "9", failedRunID: "5", nextCyclePlanRunID: "16",
+		currentCycleID: "7", nextCycleID: "11", discardID: "7", notPreparedSessionID: "168",
+		recipeDraftID: "1", recipeID: "3", chickenID: "6", riceID: "10", firstRunID: "1", rejectedRunID: "9", failedRunID: "5", nextCyclePlanRunID: "17",
 	}),
 	twinStates(Italian, twinIDs{
-		currentCycleID: "8", nextCycleID: "11", discardID: "8", notPreparedSessionID: "214",
-		recipeDraftID: "2", recipeID: "13", chickenID: "31", riceID: "35", firstRunID: "2", rejectedRunID: "11", failedRunID: "6", nextCyclePlanRunID: "17",
+		currentCycleID: "8", nextCycleID: "12", discardID: "8", notPreparedSessionID: "214",
+		recipeDraftID: "2", recipeID: "13", chickenID: "31", riceID: "35", firstRunID: "2", rejectedRunID: "11", failedRunID: "6", nextCyclePlanRunID: "18",
 	}),
 	[]State{
 		{JustDelivered, "/", "Put the Delivery away, with its lines; lunch being prepared now.", "Put the Delivery away", nil},
@@ -104,20 +104,23 @@ var States = concat(
 		{NeverSignedIn, "/language", "The Language choice their first sign-in lands on.", "", nil},
 
 		{Stress, "/", "Today, nothing planned for it.", "", nil},
-		{Stress, "/plan/cycles/12", "A pending Plan Proposal of small Portions, missing the Targets every day, planned from the Delivery's lunch, so its first day isn't judged; Tuesday's Slots each a Deviation's icon and name; 8 earlier Planning Notes, one a single unbroken 300-character line.", stressNotes[3], nil},
-		{Stress, "/plan/cycles/12?day=2026-12-01", "Tuesday open: a Deviation in every Slot.", "Skipped", nil},
-		{Stress, "/plan/cycles/12/grocery-list", "A long Grocery List.", "", nil},
+		{Stress, "/plan/cycles/13", "A pending Plan Proposal of small Portions, missing the Targets every day, planned from the Delivery's lunch, so its first day isn't judged; Tuesday's Slots each a Deviation's icon and name; 8 earlier Planning Notes, one a single unbroken 300-character line.", stressNotes[3], nil},
+		{Stress, "/plan/cycles/13?day=2026-12-01", "Tuesday open: a Deviation in every Slot.", "Skipped", nil},
+		{Stress, "/plan/cycles/13/grocery-list", "A long Grocery List.", "", nil},
 		{Stress, "/runs", "15 Runs: succeeded, failed, cancelled and one still going.", "", nil},
-		{Stress, "/runs/26", "A planning Run whose Plan Proposal a Meal Out replaced.", "", nil},
-		{Stress, "/runs/30", "A parse that failed.", "Failed", nil},
-		{Stress, "/runs/31", "A parse cancelled while it went.", "Cancelled", nil},
-		{Stress, "/runs/32", "A parse still going.", "Going", nil},
+		{Stress, "/runs/27", "A planning Run whose Plan Proposal a Meal Out replaced.", "replaced by the Meal Out", nil},
+		{Stress, "/runs/31", "A parse that failed.", "Failed", nil},
+		{Stress, "/runs/32", "A parse cancelled while it went.", "Cancelled", nil},
+		{Stress, "/runs/34", "A parse still going.", "Going", nil},
 		{Stress, "/recipes", "11 Recipes, one with a 70-character name.", "", nil},
-		{Stress, "/recipes/23", "That Recipe: 20 Ingredient rows, 15 steps.", stressRecipe().name.en, nil},
-		{Stress, "/recipes/23/edit", "Editing it.", "", nil},
+		{Stress, "/recipes/25", "That Recipe: 20 Ingredient rows, 15 steps.", stressRecipe().name.en, nil},
+		{Stress, "/recipes/25/edit", "Editing it.", "", nil},
 		{Stress, "/ingredients", "60 Ingredients, some with 40-character names.", "", nil},
 		{Stress, "/profile", "A long Planning Brief and Dietary Restrictions, every appliance with notes.", stressBrief, nil},
 		{Stress, "/kitchen", "The kitchen of 60 Ingredients.", "", nil},
+
+		{Recounted, "/runs/33", "A planning Run whose Plan Proposal a Count of Portions replaced.", "replaced by the Count of", nil},
+		{Recounted, "/", "The current Cycle's Plan to plan again, after the Count.", "plan the current Cycle again", nil},
 	},
 )
 

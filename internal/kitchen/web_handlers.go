@@ -219,7 +219,7 @@ func (h Handlers) AddPortions(w http.ResponseWriter, r *http.Request) {
 	}
 	web.Answer{
 		Trigger: MovementSaved + ", " + web.CloseSheet, RedirectTo: "/kitchen",
-		Notice: web.Tf(ctx, msgAddedPortions, p.Name, p.HowMany, web.T(ctx, toLocations[p.Location])),
+		Notice: web.Tf(ctx, msgAddedPortions, p.Name, p.HowMany, web.T(ctx, ToLocations[p.Location])),
 	}.Write(w, r, h.Log)
 }
 
@@ -302,18 +302,15 @@ func (h Handlers) ShowPortionCountSheet(w http.ResponseWriter, r *http.Request) 
 	}
 }
 
-// CountPortions saves a Count of a Portion Lot at the moment it arrives. Posted from the
-// sheet by htmx, it answers with the Count confirmed in a floating Notice, closing the
-// sheet and telling the page under it to list its stock again; or with the form as typed
-// with why it was refused. A plain post lands on the Kitchen page, confirming it. One
-// that recorded nothing confirms nothing.
-func (h Handlers) CountPortions(w http.ResponseWriter, r *http.Request) {
+// AnswerPortionCount answers a Count of the Portion Lot `key` names, posted as `r`, with
+// what it wrote, `rec`, or `err`; `ended` says what of planning it ended, "" for nothing.
+// planning saves it, as it does every Count of Portions. To htmx it answers with the
+// Count confirmed in a floating Notice, closing the sheet and telling the page under it
+// to list its stock again; or with the form as typed with why it was refused. A plain
+// post lands on the Kitchen page, confirming it. One that recorded nothing
+// confirms nothing.
+func (h Handlers) AnswerPortionCount(w http.ResponseWriter, r *http.Request, key domain.LotKey, rec *PortionLotWrite, err error, ended string) {
 	ctx, now := r.Context(), h.Clock.Now()
-	key, ok := askedLot(w, r, r.PostFormValue("portion"), r.PostFormValue("location"))
-	if !ok {
-		return
-	}
-	rec, err := h.Service.CountPortions(ctx, now, key, r.PostFormValue("stated"), r.PostFormValue("note"))
 	switch {
 	case err != nil:
 		httpx.ServerError(w, r, h.Log, "save a Count of Portions", err)
@@ -331,7 +328,7 @@ func (h Handlers) CountPortions(w http.ResponseWriter, r *http.Request) {
 	}
 	var notice string
 	if len(rec.Movement.PortionIDs) > 0 {
-		notice = web.Tf(ctx, msgCounted, rec.Lot.Name, web.Quantity(ctx, rec.Movement.Stated, domain.PortionUnit), web.T(ctx, web.InLocations[key.Location]))
+		notice = web.Tf(ctx, msgCounted, rec.Lot.Name, web.Quantity(ctx, rec.Movement.Stated, domain.PortionUnit), web.T(ctx, web.InLocations[key.Location])) + ended
 	}
 	web.Answer{Trigger: MovementSaved + ", " + web.CloseSheet, RedirectTo: "/kitchen", Notice: notice}.Write(w, r, h.Log)
 }
@@ -361,15 +358,10 @@ func (h Handlers) ShowPortionMoveSheet(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// MovePortions saves a move of a Portion Lot at the moment it arrives, answering as
-// Move does.
-func (h Handlers) MovePortions(w http.ResponseWriter, r *http.Request) {
+// AnswerPortionMove answers a move of the Portion Lot `key` names, posted as `r`, as
+// AnswerPortionCount does a Count.
+func (h Handlers) AnswerPortionMove(w http.ResponseWriter, r *http.Request, key domain.LotKey, rec *PortionLotWrite, err error, ended string) {
 	ctx, now := r.Context(), h.Clock.Now()
-	key, ok := askedLot(w, r, r.PostFormValue("portion"), r.PostFormValue("location"))
-	if !ok {
-		return
-	}
-	rec, err := h.Service.MovePortions(ctx, now, key, domain.StorageLocation(r.PostFormValue("to")), r.PostFormValue("quantity"), r.PostFormValue("note"))
 	switch {
 	case err != nil:
 		httpx.ServerError(w, r, h.Log, "save a move of Portions", err)
@@ -390,7 +382,7 @@ func (h Handlers) MovePortions(w http.ResponseWriter, r *http.Request) {
 	}
 	web.Answer{
 		Trigger: MovementSaved + ", " + web.CloseSheet, RedirectTo: "/kitchen",
-		Notice: web.Tf(ctx, msgMovedPortions, rec.Lot.Name, len(rec.Movement.PortionIDs), web.T(ctx, toLocations[rec.Movement.To])),
+		Notice: web.Tf(ctx, msgMovedPortions, rec.Lot.Name, len(rec.Movement.PortionIDs), web.T(ctx, ToLocations[rec.Movement.To])) + ended,
 	}.Write(w, r, h.Log)
 }
 
@@ -468,7 +460,7 @@ func (h Handlers) Move(w http.ResponseWriter, r *http.Request) {
 	}
 	web.Answer{
 		Trigger: MovementSaved + ", " + web.CloseSheet, RedirectTo: cmp.Or(string(backOf(r.PostForm)), "/kitchen"),
-		Notice: web.Tf(ctx, msgMoved, web.Quantity(ctx, rec.Movement.Change, ing.Unit), ing.Name, web.T(ctx, toLocations[rec.Movement.To])),
+		Notice: web.Tf(ctx, msgMoved, web.Quantity(ctx, rec.Movement.Change, ing.Unit), ing.Name, web.T(ctx, ToLocations[rec.Movement.To])),
 	}.Write(w, r, h.Log)
 }
 

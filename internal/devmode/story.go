@@ -1,12 +1,14 @@
 package devmode
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -49,10 +51,12 @@ var (
 		"Invited, never signed in: signing in leads to the Language choice."}
 	Stress = CastMember{"stress@example.com", "00000000-0000-4000-8000-000000000007", domain.English,
 		"Everything at its longest: 8 rejections, 2 Replaced Plan Proposals, a day of Deviations, 60 Ingredients, 15 Runs."}
+	Recounted = CastMember{"recounted@example.com", "00000000-0000-4000-8000-000000000008", domain.English,
+		"Their current Cycle half-way; counting down a Portion its Plan still needs replaced the next Cycle's Plan Proposal."}
 )
 
 // Cast is every CastMember, in the order they act at each moment of the story.
-var Cast = []CastMember{Regular, Italian, JustDelivered, ReadyToPlan, LanguageChosen, NeverSignedIn, Stress}
+var Cast = []CastMember{Regular, Italian, JustDelivered, ReadyToPlan, LanguageChosen, NeverSignedIn, Stress, Recounted}
 
 // storyLayout is how the story writes its moments, in the installation's zone.
 const storyLayout = "2006-01-02 15:04"
@@ -111,7 +115,7 @@ func PlayStory(ctx context.Context, st Stage) error {
 		return &actor{play: p, member: m, language: m.Language, browser: newVisitor(ctx, st.App, m.Email)}
 	}
 	regular, italian := cast(Regular), cast(Italian)
-	delivered, ready, chosen, stress := cast(JustDelivered), cast(ReadyToPlan), cast(LanguageChosen), cast(Stress)
+	delivered, ready, chosen, stress, recounted := cast(JustDelivered), cast(ReadyToPlan), cast(LanguageChosen), cast(Stress), cast(Recounted)
 	twins := []*actor{regular, italian}
 
 	p.at("2026-10-12 09:00")
@@ -166,6 +170,9 @@ func PlayStory(ctx context.Context, st Stage) error {
 	delivered.readiesKitchen()
 	deliveredCycle := delivered.plans("2026-11-24", "18:00", "20:00", "2026-11-30", "Rice bowls for the week, with oats every morning.", 1)
 	delivered.approves(deliveredCycle)
+	recounted.signsUp()
+	recounted.readiesKitchen()
+	recounted.approves(recounted.plans("2026-11-22", "10:00", "12:00", "2026-11-28", "Rice bowls for the week.", 1))
 	p.at("2026-11-20 18:00")
 	for _, a := range twins {
 		a.pastes(regularPaste.in(a.language))
@@ -195,6 +202,8 @@ func PlayStory(ctx context.Context, st Stage) error {
 	ready.readiesKitchen()
 	p.at("2026-11-25 11:30")
 	chosen.signsUp()
+	recounted.plans("2026-11-29", "10:00", "12:00", "2026-12-05", "The week after.", 1)
+	recounted.countsAFridgeLotToNothing()
 	p.at("2026-11-25 12:25")
 	stress.leavesARunGoing()
 	p.at(storyNow)
@@ -509,6 +518,34 @@ func (a *actor) discardsOne(name string) {
 			return fmt.Errorf("%s has no link to discard", lot)
 		}
 		_, err = a.browser.submit(links[0], "discard-form", url.Values{"quantity": {"1"}})
+		return err
+	})
+}
+
+// countsAFridgeLotToNothing counts the first Portion Lot in the fridge the Kitchen page
+// lists down to nothing, from its page.
+func (a *actor) countsAFridgeLotToNothing() {
+	a.do(func() error {
+		page, err := a.browser.get("/kitchen")
+		if err != nil {
+			return err
+		}
+		lots, err := htmlpage.FindHrefs(page, "/kitchen/portions/movements?")
+		if err != nil {
+			return err
+		}
+		i := slices.IndexFunc(lots, func(l string) bool { return strings.Contains(l, "location=fridge") })
+		if i < 0 {
+			return errors.New("the kitchen holds no Portion Lot in the fridge")
+		}
+		if page, err = a.browser.get(lots[i]); err != nil {
+			return err
+		}
+		links, err := htmlpage.FindHrefs(page, "/kitchen/portions/count?")
+		if err != nil || links == nil {
+			return cmp.Or(err, fmt.Errorf("%s has no link to count", lots[i]))
+		}
+		_, err = a.browser.submit(links[0], "count-form", url.Values{"stated": {"0"}})
 		return err
 	})
 }

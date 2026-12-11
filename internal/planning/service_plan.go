@@ -9,7 +9,6 @@ import (
 
 	"github.com/simopzz/dandori/internal/db"
 	"github.com/simopzz/dandori/internal/domain"
-	"github.com/simopzz/dandori/internal/kitchen"
 	"github.com/simopzz/dandori/internal/ledger"
 	"github.com/simopzz/dandori/internal/recipes"
 	"github.com/simopzz/dandori/internal/runs"
@@ -78,20 +77,16 @@ func groceryLinesOf(ingredients []domain.Ingredient, fixed map[int64]domain.Quan
 }
 
 // NextSlotByPortionID is the Slot after `now` each Portion the signed-in User's kitchen
-// may hold fills, with its time, by its id, in the approved Plans of their Cycles: the
-// earliest, for one filling more than one (domain.Plan.NextSlotByPortionID). The kitchen
-// feature, which this one depends on, reads it in its own transaction, and app wires it:
-// a read, made only of store reads.
-func NextSlotByPortionID(ctx context.Context, q db.Querier, now time.Time) (map[int64]kitchen.NextSlot, error) {
+// may hold fills, by its id, in the approved Plans of their Cycles: the earliest, for one
+// filling more than one (domain.Plan.NextSlotByPortionID). The kitchen feature, which
+// this one depends on, reads it in its own transaction, and app wires it: a read, made
+// only of store reads.
+func NextSlotByPortionID(ctx context.Context, q db.Querier, now time.Time) (map[int64]domain.Slot, error) {
 	t, err := loadTimeline(ctx, q, now)
 	if err != nil || len(t.cycles) == 0 {
 		return nil, err
 	}
-	slots := map[int64]kitchen.NextSlot{}
-	for id, s := range t.forecast().Plan().NextSlotByPortionID(t.kitchen.PortionIDByPlannedID, t.kitchen.Times, now) {
-		slots[id] = kitchen.NextSlot{Slot: s, At: s.At(t.kitchen.Times)}
-	}
-	return slots, nil
+	return t.forecast().Plan().NextSlotByPortionID(t.kitchen.PortionIDByPlannedID, t.kitchen.Times, now), nil
 }
 
 // PlanProposalView is a Plan Proposal as its Cycle page shows it, with the Portions
