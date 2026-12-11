@@ -6178,12 +6178,12 @@ func sheetLink(class, id string, href, src templ.SafeURL, attrs templ.Attributes
 	})
 }
 
-// PanelSheet is a sheet that stands open beside a page's main content from 1200px, a
+// PanelSheet is a sheet that stands open beside a page's main content from 1440px, a
 // panel of it, and below that is a SideSheet: closed until a link swaps its body, then
 // from the right, or from the bottom on a phone. The children are what its body starts
 // with, the one element a link selects from its page and swaps in (PanelSheetBodyID),
 // opening the sheet with PanelSheetOpens, holding an h2 with the id `id`-title, which
-// names it. `open` opens it as the page loads below 1200px, for a page that was asked for
+// names it. `open` opens it as the page loads below 1440px, for a page that was asked for
 // what it shows.
 func PanelSheet(id string, open bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
@@ -6298,7 +6298,7 @@ func PanelSheet(id string, open bool) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		if open {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 356, "<script>\n\t\t\tfor (const sheet of document.querySelectorAll(\".panel-sheet[data-open]\")) {\n\t\t\t\tif (!sheet.open && !matchMedia(\"(min-width: 1200px)\").matches) sheet.showModal();\n\t\t\t}\n\t\t</script>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 356, "<script>\n\t\t\tfor (const sheet of document.querySelectorAll(\".panel-sheet[data-open]\")) {\n\t\t\t\tif (!sheet.open && !matchMedia(\"(min-width: 1440px)\").matches) sheet.showModal();\n\t\t\t}\n\t\t</script>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -6309,11 +6309,11 @@ func PanelSheet(id string, open bool) templ.Component {
 
 // PanelSheetOpens are the attributes of a link swapping the body of the PanelSheet `id`
 // that open it as a sheet once the swap is done, below the width from which it stands
-// open, 1200px, as app.css has it.
+// open, 1440px, as app.css has it.
 func PanelSheetOpens(id string) templ.Attributes {
 	return templ.Attributes{
 		"data-sheet":            id,
-		"hx-on:htmx:after:swap": "const s = document.getElementById(this.dataset.sheet); if (!s.open && !matchMedia('(min-width: 1200px)').matches) s.showModal()",
+		"hx-on:htmx:after:swap": "const s = document.getElementById(this.dataset.sheet); if (!s.open && !matchMedia('(min-width: 1440px)').matches) s.showModal()",
 	}
 }
 

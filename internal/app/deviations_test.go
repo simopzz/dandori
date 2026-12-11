@@ -44,7 +44,7 @@ func TestAMealOutLoggedAheadEmptiesItsSlotAndThoseItsPrepSessionFilled(t *testin
 	s.IsAt("/plan/cycles/1")
 	s.Sees("Meal Out · 1000 kcal Dinner")
 	s.DoesNotSee("Rice bowl")
-	s.Sees("Calories, kcal 2024–2376 calories 1270") // three yogurts of 90 kcal, and the Meal Out
+	s.Sees("Calories, kcal 2024–2376 Average 633 under calories 1270") // three yogurts of 90 kcal, and the Meal Out
 
 	s.Open(cyclePath("2026-11-08"))
 	s.Sees("Nothing planned Lunch")
@@ -249,7 +249,7 @@ func TestADeviationLoggedBeforeTheCycleIsPlanned(t *testing.T) {
 	s.PlansCycle()
 	s.Open("/plan")
 	s.Sees("Yogurt over the weekend.")
-	s.Sees("Calories, kcal 2024–2376 calories 1270") // as judged: three yogurts of 90 kcal, and the Meal Out
+	s.Sees("Calories, kcal 2024–2376 Average 663 under calories 1270") // as judged: three yogurts of 90 kcal, and the Meal Out
 	s.Sees("Meal Out · 1000 kcal Dinner")
 	s.DoesNotSee("Dinner cooked")
 	s.Submits("approve")

@@ -88,7 +88,8 @@ sheet; `--icon` (20px) and `--icon-small` (12px) an icon; `--slot-key` the width
 a Slot key and its column.
 
 Breakpoints: a component leaves its phone layout at 640px, the shell at 900px, and
-a side column or a `PanelSheet` stands beside the page from 1200px. Write a new one
+a side column stands beside the page from 1200px, and the Plan's `PanelSheet` from
+1440px, where the grid beside it still holds a week. Write a new one
 `@media (width < 640px)` or `@media (width >= 640px)`, in px, with no fourth width.
 
 `themeColour` in `internal/web/web.go` and the manifest's colours repeat
@@ -389,10 +390,11 @@ Proposal ends with Plan again, a `TextButton` that starts planning at once, and 
 that reported changes await one with Plan around it.
 
 The Plan adds four of its own. The `plan-board` holds the Cycle's grid, its
-legend and what follows them beside the day panel, a `PanelSheet`, from 1200px,
-the page widened to hold both. The `plan-grid` is the Cycle as one table in a
+legend and what follows them beside the day panel, a `PanelSheet`, from 1440px,
+the page widened to hold both; below, the day panel is a sheet, and the grid has
+the measure to itself. The `plan-grid` is the Cycle as one table in a
 box of its own (`plan-grid-box`) that scrolls sideways when the days don't fit,
-starting at today, the Slot column sticky, and the average too from 900px. While
+starting at today, the Slot column sticky. While
 they don't, `grid-more` is a bar joined to the box's top, at every width: "2
 earlier days" at its start and "4 more days" at its end, a day cut at an edge
 counted, each a `TextButton` with an arrow that slides the grid to them, and gone
@@ -407,10 +409,11 @@ the weekday it was cooked for one kept from an earlier day, a snowflake for thaw
 crate for already in the kitchen; a flame and "cook" for a Prep Session cooked at the
 Slot for a later one, a struck flame and "Not prepared" for one logged so, and CHANGED
 for what a Plan Proposal changes, a 0.5rem strip hatched at 45° along the cell's foot when it is eaten back
-to back, which the legend's checkbox hides, the browser remembering it; then a row per Target, its head the unit over the bounds, each day's
+to back, which the legend's checkbox hides, the browser remembering it; then a row per Target, its head the unit over the bounds over "Average" and the
+average of the days judged, so it stays in view in the sticky column, each day's
 value through `Amount`, soft at 400 for a day planned from a later Slot (not judged),
-and the average after them, hatched at 135° with a down
-or up arrow icon when more than 25% off (the average when off at all). The
+hatched at 135° with a down or up arrow icon when more than 25% off (the average,
+the head's last line, when off at all). The
 `grid-legend` under it says what each hatching means, and each icon, a soft figure
 and a "+" when the grid shows one. A Slot with a Deviation shows its icon and kind
 in soft ink in the cell, and one a planned day lists with nothing planned a dash, and an unplanned Cycle has the grid without

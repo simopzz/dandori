@@ -640,6 +640,9 @@ func TestBrowserPlansACycleThroughTheKitchenCheck(t *testing.T) {
 	b.Sees(t, "Fri, Nov 6")
 	b.ShotPage(t, "plan-proposal")
 
+	if err := b.SetViewportSize(1440, 900); err != nil { // the day panel stands beside the grid
+		t.Fatalf("resize to 1440: %v", err)
+	}
 	b.Click(t, "Approve")
 	b.SeesNotice(t, "Plan approved.")
 	if err := playwright.NewPlaywrightAssertions().Locator(b.GetByText("90 kcal").First()).ToBeVisible(); err != nil {

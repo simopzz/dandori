@@ -36,12 +36,12 @@ func TestAPlanProposalShowsItsSoftMissesAndItsDays(t *testing.T) {
 }
 
 // fridayFit are the rows of fridayDraftPlan's Targets in its grid, under targets: each
-// names its Target's unit and bounds, then gives Friday's value and the average, each
-// more than 25% off marked.
-const fridayFit = "Calories, kcal 2024–2376 calories 1586 under calories 1586 under " +
-	"Protein, g ≥ at least 130 protein 65 under protein 65 under " +
-	"Fibre, g ≥ at least 30 fibre at least 4 + fibre at least 4 + " +
-	"Sugar, g ≤ at most 50 sugar at least 8 + sugar at least 8 +"
+// names its Target's unit, bounds and average, then gives Friday's value, each more than
+// 25% off marked.
+const fridayFit = "Calories, kcal 2024–2376 Average 1586 under calories 1586 under " +
+	"Protein, g ≥ at least 130 Average 65 under protein 65 under " +
+	"Fibre, g ≥ at least 30 Average at least 4 + fibre at least 4 + " +
+	"Sugar, g ≤ at most 50 Average at least 8 + sugar at least 8 +"
 
 // Changing the Targets once a Plan Proposal is made leaves what it shows unchanged: it
 // keeps the Targets it aimed at.
@@ -95,7 +95,7 @@ func TestADayALittleUnderATargetIsUnmarked(t *testing.T) {
 	plansFriday(t, s, "Friday.")
 
 	s.Open("/plan")
-	s.Sees("Calories, kcal 1520–1680 calories 1586 calories 1586 Protein, g ≥ at least 70 protein 65 protein 65 under")
+	s.Sees("Calories, kcal 1520–1680 Average 1586 calories 1586 Protein, g ≥ at least 70 Average 65 under protein 65 Fibre")
 	s.Sees("Against your Targets Calories, kcal 1520–1680 1586 Protein, g ≥ at least 70 65 Fibre")
 }
 
@@ -133,7 +133,7 @@ func TestAnApprovedPlansDaysFollowAnEditedRecipe(t *testing.T) {
 	halvesTheRiceBowl(s)
 
 	s.Open("/plan")
-	s.Sees("Calories, kcal 2024–2376 calories 1148 under calories 1148 under Protein, g ≥ at least 130 protein 55 under")
+	s.Sees("Calories, kcal 2024–2376 Average 1148 under calories 1148 under Protein, g ≥ at least 130 Average 55 under")
 }
 
 // A Plan whose first day another approved Plan fills from breakfast, it from lunch on,

@@ -1431,14 +1431,14 @@ html:has(dialog:modal) { overflow: hidden; }
   transition: none;
 }
 
-/* PanelSheet: from 1200px a panel standing open beside the page's main content, boxed in
+/* PanelSheet: from 1440px a panel standing open beside the page's main content, boxed in
    ink and in view while the page scrolls; below, a sheet like any other, closed until a
    link swaps its body. Without JS, a page asked for what it shows shows it in place. */
 .panel-sheet[data-open]:not([open]) { display: block; position: static; margin: var(--space-5) 0 0; width: auto; border: var(--rule) solid var(--color-rule); }
 
 .panel-sheet:not([open]) > .sheet-head { display: none; }
 
-@media (min-width: 1200px) {
+@media (min-width: 1440px) {
   .panel-sheet:not([open]) {
     display: block;
     position: sticky;
@@ -1625,10 +1625,11 @@ html:has(dialog:modal) { overflow: hidden; }
 .cycle-drop { margin: var(--space-5) 0 0; }
 
 /* The board: the Cycle's grid, its legend and what follows them, beside the day panel
-   from 1200px, the page widened to hold both. */
+   from 1440px, where the grid beside it still holds a week, the page widened to hold
+   both. */
 .page-header:has(.cycle-actions) { padding-bottom: var(--space-5); }
 
-@media (min-width: 1200px) {
+@media (min-width: 1440px) {
   .page:has(.plan-board) { max-width: none; }
 
   .plan-board { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem); column-gap: var(--grid); align-items: start; }
@@ -1639,7 +1640,7 @@ html:has(dialog:modal) { overflow: hidden; }
    Today's column runs between heavier rules under its reversed head; the chosen day's
    cells are outlined. */
 .plan-grid-box {
-  --slot-column: 6.25rem;
+  --slot-column: 7.5rem; /* wide enough for a Target's average on one line */
   --day-column: 5.5rem;
   position: relative; /* holds the sr-only words of its cells, which would widen the page */
   overflow-x: auto;
@@ -1830,24 +1831,11 @@ html:has(dialog:modal) { overflow: hidden; }
 .grid-value .icon,
 .fit-row .icon { width: var(--icon-small); height: var(--icon-small); margin-left: var(--space-1); vertical-align: -0.05em; }
 
-/* From 900px the average sticks at the box's end, as the Slot column does at its start,
-   so the days scrolled under it read as more days. */
-.plan-grid .grid-average { border-left: var(--rule) solid var(--color-rule); }
+/* A Target's average, in its head under the Target: the word, then the figure, hatched
+   as a day's is when it misses. */
+.grid-head-average { display: block; margin: var(--space-2) calc(-1 * var(--space-2)) calc(-1 * var(--space-2)); padding: var(--space-1) var(--space-2) var(--space-2); font-weight: 400; }
 
-@media (min-width: 900px) {
-  .plan-grid-box { scroll-padding-inline-end: var(--day-column); }
-
-  .plan-grid .grid-average {
-    position: sticky;
-    right: 0;
-    z-index: 1;
-    border-left: 0;
-    background-color: var(--color-surface);
-    box-shadow: inset var(--rule) 0 0 var(--color-rule);
-  }
-}
-
-.plan-grid tbody:not(.grid-fit) .grid-average { border-block: 0; }
+.grid-head-average .grid-figure { white-space: nowrap; }
 
 /* The legend under the grid: each hatching after a swatch of it. */
 .grid-legend { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); margin: var(--space-3) 0 var(--space-5); font-size: var(--text-sm); color: var(--color-text-soft); }

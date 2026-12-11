@@ -196,6 +196,9 @@ func TestBrowserShowsATenDayPlanProposalVerdictFirst(t *testing.T) {
 
 	b := s.Browser(t)
 	b.SignIn(t, "ada@example.com")
+	if err := b.SetViewportSize(1440, 900); err != nil { // the day panel stands beside the grid
+		t.Fatalf("resize to 1440: %v", err)
+	}
 	b.Open(t, "/plan/cycles/2") // the upcoming Cycle; the two days' is current
 	b.SeesInTurn(t,
 		"Cycle · Thu, Nov 5 – Sat, Nov 14",
@@ -204,11 +207,11 @@ func TestBrowserShowsATenDayPlanProposalVerdictFirst(t *testing.T) {
 		tenDaySummary,
 		"Approve Reject with a note",
 		"Thu 5 Delivery from lunch",
-		"Sat 14 Saturday, November 14 Average",
+		"Sat 14 Saturday, November 14",
 		"Lunch lasagne thawed, from the freezer lasagne thawed, from the freezer Chicken with rice Thu from Thu, Nov 5, in the fridge Lentil soup Fri from Fri, Nov 6, in the fridge Chicken with rice eaten back to back",
-		"Calories, kcal 2024–2376 calories 1559 not judged calories 1633 under",
-		"calories 1826 under Protein, g ≥ at least 130",
-		"sugar at least 52+ over",
+		"Calories, kcal 2024–2376 Average 1826 under calories 1559 not judged calories 1633 under",
+		"Protein, g ≥ at least 130 Average 99 under",
+		"Sugar, g ≤ at most 50 Average at least 52+ over",
 		"lasagne: 1 of 3 left unused, in the freezer",
 		"Pasta with chickpeas: 1 made for after the Cycle, in the freezer Chicken with rice: 1 made for after the Cycle, in the freezer",
 		"Drop the Cycle",
@@ -218,8 +221,8 @@ func TestBrowserShowsATenDayPlanProposalVerdictFirst(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read the hatched values: %v", err)
 	}
-	want := []any{"calories 1633 under", "calories 1826 under", "protein 82 under", "protein 73 under", "protein 74 under",
-		"protein 99 under", "sugar at least 52+ over"}
+	want := []any{"Average 1826 under", "calories 1633 under", "Average 99 under", "protein 82 under", "protein 73 under",
+		"protein 74 under", "Average at least 52+ over"}
 	if !slices.Equal(hatched.([]any), want) {
 		t.Errorf("the hatched values are %v, want %v", hatched, want)
 	}
@@ -338,6 +341,9 @@ func TestBrowserShowsAnApprovedTenDayPlanFromToday(t *testing.T) {
 
 	b := s.Browser(t)
 	b.SignIn(t, "ada@example.com")
+	if err := b.SetViewportSize(1440, 900); err != nil { // the day panel stands beside the grid
+		t.Fatalf("resize to 1440: %v", err)
+	}
 	b.Open(t, "/plan")
 	b.SeesInTurn(t,
 		"Cycle · Thu, Nov 5 – Sat, Nov 14",
@@ -345,8 +351,8 @@ func TestBrowserShowsAnApprovedTenDayPlanFromToday(t *testing.T) {
 		"Grocery List Ask for changes",
 		"Thu 5 Delivery",
 		"Sat 7 today",
-		"Calories, kcal 2024–2376 calories 1559 not judged calories 1633 under",
-		"calories 1826 under Protein, g ≥ at least 130",
+		"Calories, kcal 2024–2376 Average 1826 under calories 1559 not judged calories 1633 under",
+		"Protein, g ≥ at least 130 Average 99 under",
 		"lasagne: 1 of 3 left unused, in the freezer",
 		"Pasta with chickpeas: 1 made for after the Cycle, in the freezer Chicken with rice: 1 made for after the Cycle, in the freezer",
 		"Saturday, November 7 Slots",
@@ -410,9 +416,9 @@ func TestBrowserCountsTheDaysOutOfViewInAPlansGrid(t *testing.T) {
 		// What the bar says as it opens, then after each press.
 		desktop, phone, end string
 	}{
-		{"English", tenDays, "4 more days", "2 earlier days 5 more days", "4 earlier days"},
+		{"English", tenDays, "3 more days", "2 earlier days 5 more days", "3 earlier days"},
 		{"Italiano", apptest.CycleFormValues{DeliveryOn: "05/11/2026", DeliveryFrom: "10:00", DeliveryTo: "12:00", Ends: "14/11/2026"},
-			"altri 4 giorni", "2 giorni precedenti altri 5 giorni", "4 giorni precedenti"},
+			"altri 3 giorni", "2 giorni precedenti altri 5 giorni", "3 giorni precedenti"},
 	} {
 		t.Run(tt.language, func(t *testing.T) {
 			s := tenDayKitchen(t, "ada@example.com", tt.language)
@@ -479,7 +485,7 @@ func TestBrowserOpensAPlansGridAtTheChosenDay(t *testing.T) {
 		t.Fatalf("resize to 1280: %v", err)
 	}
 	b.Open(t, "/plan")
-	link, err := b.Locator("#plan-grid thead .grid-day a").Nth(4).GetAttribute("href")
+	link, err := b.Locator("#plan-grid thead .grid-day a").Nth(2).GetAttribute("href")
 	if err != nil {
 		t.Fatalf("read a later day's link: %v", err)
 	}

@@ -269,7 +269,7 @@ func dayURL(cycleID int64, on time.Time) string {
 }
 
 // planBoard is the Cycle `c`'s grid `g`, its legend and the children under it, beside its
-// day panel: from 1200px the panel stands beside them, open on the chosen day; below,
+// day panel: from 1440px the panel stands beside them, open on the chosen day; below,
 // choosing a day opens it as a sheet. `asked` says the page was asked for that day, so
 // the sheet opens with it. The sheet a Slot's row opens is the page's, over the panel.
 templ planBoard(c domain.Cycle, g cycleGrid, asked bool) {
@@ -410,15 +410,15 @@ templ moreDays() {
 // planGrid is the Cycle's grid `g` in its own box, which scrolls sideways when it is
 // wider than the page, under the count of the days out of view: a column per day, today's
 // reversed and the chosen one outlined, each its weekday and date linking its day panel;
-// a row per kind of Slot, its colour and name first; then a row per Target, each day's
-// value hatched when more than 25% off, and the average after them.
+// a row per kind of Slot, its colour and name first; then a row per Target, its head
+// holding the average beside the Target, each day's value hatched when more than 25% off.
 templ planGrid(c domain.Cycle, g cycleGrid) {
 	@moreDays()
 	<div class="plan-grid-box" role="region" aria-label={ web.T(ctx, msgDays) } tabindex="0">
 		<table
 			id={ gridID }
 			class="plan-grid"
-			style={ fmt.Sprintf("--days: %d", len(g.days)+boolInt(g.average != nil)) }
+			style={ fmt.Sprintf("--days: %d", len(g.days)) }
 		>
 			<thead>
 				<tr>
@@ -441,13 +441,10 @@ templ planGrid(c domain.Cycle, g cycleGrid) {
 							@freezerMark(d)
 						</th>
 					}
-					if g.average != nil {
-						<th scope="col" class="grid-average">{ web.T(ctx, msgAverage) }</th>
-					}
 				</tr>
 			</thead>
 			<tbody>
-				for i, k := range domain.SlotKinds {
+				for _, k := range domain.SlotKinds {
 					<tr>
 						<th scope="row" class={ "grid-slot", "slot-" + string(k) }>
 							<span class="grid-slot-key" aria-hidden="true"></span>
@@ -455,9 +452,6 @@ templ planGrid(c domain.Cycle, g cycleGrid) {
 						</th>
 						for _, d := range g.days {
 							@gridCellOf(c.ID, d, d.cells[k], g.chosen, k)
-						}
-						if g.average != nil && i == 0 {
-							<td class="grid-average" rowspan={ fmt.Sprint(len(domain.SlotKinds)) }></td>
 						}
 					</tr>
 				}
@@ -472,7 +466,9 @@ templ planGrid(c domain.Cycle, g cycleGrid) {
 	</div>
 }
 
-// gridFit is the grid `g`'s rows of its days' values, one per Target.
+// gridFit is the grid `g`'s rows of its days' values, one per Target, its head the Target
+// and the average of the days judged, hatched when it misses the Target at all: in the
+// sticky Slot column, so the average stays in view as the days scroll.
 templ gridFit(g cycleGrid) {
 	<tbody class="grid-fit">
 		for _, target := range domain.TargetKinds {
@@ -482,6 +478,9 @@ templ gridFit(g cycleGrid) {
 					<span class="grid-bounds">
 						@bounds(g.targets, target)
 					</span>
+					if g.average != nil {
+						@averageOf(*g.average, target, averageMissed(g.targets, *g.average))
+					}
 				</th>
 				for _, d := range g.days {
 					if d.FilledSlots > 0 {
@@ -490,18 +489,33 @@ templ gridFit(g cycleGrid) {
 						<td class={ dayClasses(d, g.chosen, "") }></td>
 					}
 				}
-				if g.average != nil {
-					@fitCell(gridDay{proposalDay: proposalDay{PlanDay: domain.PlanDay{Nutrition: *g.average}}}, target, averageMissed(g.targets, *g.average), time.Time{}, "grid-figure grid-average")
-				}
 			</tr>
 		}
 	</tbody>
 }
 
+// averageOf is the average `avg`'s value of `target` in a Target's head, hatched with its
+// arrow when `missed` says it misses it.
+templ averageOf(avg domain.NutritionWithFloors, target domain.TargetKind, missed func(domain.TargetKind) (bool, bool)) {
+	{{ a, floor := avg.Of(target) }}
+	{{ a.Value = math.Round(a.Value) }}
+	{{ off, under := missOf(missed, target) }}
+	<span class={ "grid-head-average", templ.KV("hatch-miss", off) }>
+		<span class="grid-value">
+			{ web.T(ctx, msgAverage) + " " }
+			<span class="grid-figure">
+				@web.Amount(a, floor, "")
+				if off {
+					@missMark(under)
+				}
+			</span>
+		</span>
+	</span>
+}
+
 // fitsWholeDays widens the grid's days, while they don't all fit its box, so a whole
-// number of them fills the room between the Slot column and the sticky Average: scrolled
-// to rest on a day, the box then cuts none at its far end. It fits them again as the box
-// changes width.
+// number of them fills the room after the Slot column: scrolled to rest on a day, the box
+// then cuts none at its far end. It fits them again as the box changes width.
 templ fitsWholeDays() {
 	<script>
 		(() => {
@@ -510,11 +524,9 @@ templ fitsWholeDays() {
 				box.style.removeProperty("--day-column");
 				const day = box.querySelector("thead .grid-day");
 				if (!day || box.querySelector("table").offsetWidth <= box.clientWidth + 1) return;
-				const average = box.querySelector("thead .grid-average");
-				const sticky = average && getComputedStyle(average).position === "sticky" ? 1 : 0;
 				const room = box.clientWidth - box.querySelector(".grid-corner").offsetWidth;
-				const shown = Math.max(1, Math.floor(room / day.offsetWidth) - sticky);
-				box.style.setProperty("--day-column", `${room / (shown + sticky)}px`);
+				const shown = Math.max(1, Math.floor(room / day.offsetWidth));
+				box.style.setProperty("--day-column", `${room / shown}px`);
 			};
 			fit();
 			new ResizeObserver(fit).observe(box);
@@ -553,11 +565,8 @@ templ countsHiddenDays() {
 			const [earlier, more] = bar.children;
 			const read = () => {
 				const days = [...box.querySelectorAll("thead .grid-day")].map((th) => th.getBoundingClientRect());
-				const average = box.querySelector("thead .grid-average");
 				const start = box.querySelector(".grid-corner").getBoundingClientRect().right;
-				const end = average && getComputedStyle(average).position === "sticky"
-					? average.getBoundingClientRect().left
-					: box.getBoundingClientRect().left + box.clientLeft + box.clientWidth;
+				const end = box.getBoundingClientRect().left + box.clientLeft + box.clientWidth;
 				return {
 					days, start, room: end - start,
 					before: days.filter((d) => d.left < start - 1),
@@ -590,14 +599,6 @@ templ countsHiddenDays() {
 			count();
 		})();
 	</script>
-}
-
-// boolInt is 1 for true and 0 for false.
-func boolInt(b bool) int {
-	if b {
-		return 1
-	}
-	return 0
 }
 
 // dayClasses are the classes of a cell of the day `d`'s column, starting with `class`:
