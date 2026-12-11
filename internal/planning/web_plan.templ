@@ -2,7 +2,6 @@ package planning
 
 import (
 	"context"
-	"errors"
 	"time"
 
 	"github.com/simopzz/dandori/internal/web"
@@ -108,10 +107,8 @@ templ cycleActions(v cycleView) {
 
 // noteError is why `err` refused a Planning Note on its field, or "".
 func noteError(ctx context.Context, err error) string {
-	if errors.Is(err, ErrNoNote) {
-		return web.T(ctx, msgNoNote)
-	}
-	return ""
+	rf, _ := refusalIn(cycleRefusals, err)
+	return rf.fieldErrs(ctx)["note"]
 }
 
 // askForChanges is Ask for changes to the Plan of the Cycle `cycleID`, a TextButtonFold

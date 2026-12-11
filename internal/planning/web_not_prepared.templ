@@ -3,7 +3,6 @@ package planning
 import (
 	"cmp"
 	"context"
-	"errors"
 	"strconv"
 	"time"
 
@@ -105,7 +104,7 @@ templ notPreparedSheetBody(f notPreparedForm) {
 // what happened at each Slot that ate one of its Portions.
 templ notPreparedBody(f notPreparedForm) {
 	<div class="stack">
-		if msg, ok := notPreparedRefusalOf(cmp.Or(f.Refusal, f.RefusalToLog(), f.RefusalToRemove())); ok {
+		if msg, ok := alertOf(notPreparedRefusals, cmp.Or(f.Refusal, f.RefusalToLog(), f.RefusalToRemove())); ok {
 			@web.Alert() {
 				<p>{ web.T(ctx, msg) }</p>
 			}
@@ -181,17 +180,4 @@ templ postNotPrepared(id string, f notPreparedForm, then string) {
 	>
 		{ children... }
 	</form>
-}
-
-// notPreparedRefusalOf says why `err` refused not prepared, `ok` false when it didn't.
-func notPreparedRefusalOf(err error) (msg web.Message, ok bool) {
-	switch {
-	case errors.Is(err, ErrSlotTooOld):
-		return msgNotPreparedTooOld, true
-	case errors.Is(err, ErrSwapAtePortion):
-		return msgNotPreparedSwapAte, true
-	case errors.Is(err, ErrChangedSince):
-		return msgNotPreparedRemovedAlready, true
-	}
-	return web.Message{}, false
 }

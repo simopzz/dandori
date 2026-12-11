@@ -2,7 +2,6 @@ package planning
 
 import (
 	"context"
-	"errors"
 	"net/url"
 	"strconv"
 	"strings"
@@ -221,7 +220,7 @@ templ deviationSheetBody(f deviationForm) {
 // logging another, so Remove never ends up under them; or else those forms.
 templ deviationBody(f deviationForm) {
 	<div class="stack">
-		if msg, ok := deviationRefusalOf(f.Refusal); ok {
+		if msg, ok := alertOf(deviationRefusals, f.Refusal); ok {
 			@web.Alert() {
 				<p>{ web.T(ctx, msg) }</p>
 			}
@@ -396,19 +395,3 @@ templ postDeviation(id string, f deviationForm, then string, kind domain.Deviati
 // slotName is `s` by its kind and day.
 func slotName(ctx context.Context, s domain.Slot) string { return eatenAt(ctx, &s) }
 
-// deviationRefusalOf says why `err` refused a Deviation, `ok` false when it didn't.
-func deviationRefusalOf(err error) (msg web.Message, ok bool) {
-	switch {
-	case errors.Is(err, ErrSlotTooOld):
-		return msgSlotTooOld, true
-	case errors.Is(err, ErrLoggedAhead):
-		return msgLoggedAhead, true
-	case errors.Is(err, ErrOutsideOpenCycle):
-		return msgOutsideOpenCycle, true
-	case errors.Is(err, ErrSwapAhead):
-		return msgSwapAhead, true
-	case errors.Is(err, ErrChangedSince):
-		return msgChangedSince, true
-	}
-	return web.Message{}, false
-}

@@ -14,13 +14,9 @@ import (
 	"github.com/simopzz/dandori/internal/web"
 )
 
-// Why not prepared is refused.
-const (
-	refusedNotPrepared       httpx.Refusal = "not prepared refused"
-	refusedNotPreparedTooOld httpx.Refusal = "the Prep Session is too old"
-	refusedNotPreparedSwap   httpx.Refusal = "a swap ate one of its Portions"
-	refusedNotPreparedGone   httpx.Refusal = "not prepared was removed since"
-)
+// refusedNotPrepared is why the app refuses not prepared's values; notPreparedRefusals
+// holds the rest.
+const refusedNotPrepared httpx.Refusal = "not prepared refused"
 
 // notPreparedTriggers is what an answer to not prepared logged or removed triggers: the
 // page lists the Plan and the kitchen again.
@@ -166,17 +162,12 @@ func (h Handlers) notPreparedSaved(w http.ResponseWriter, r *http.Request, f not
 // Slot's Deviation did when nil: its sheet, or its page, saying why.
 func (h Handlers) notPreparedRefused(w http.ResponseWriter, r *http.Request, f notPreparedForm, err error) {
 	refusal := refusedNotPrepared
-	switch {
-	case err == nil:
-	case errors.Is(err, ErrSlotTooOld):
-		refusal = refusedNotPreparedTooOld
-	case errors.Is(err, ErrSwapAtePortion):
-		refusal = refusedNotPreparedSwap
-	case errors.Is(err, ErrChangedSince):
-		refusal = refusedNotPreparedGone
-	default:
-		httpx.ServerError(w, r, h.Log, "log a Prep Session not prepared", err)
-		return
+	if err != nil {
+		rf, ok := h.refusalOf(w, r, notPreparedRefusals, err, "log a Prep Session not prepared")
+		if !ok {
+			return
+		}
+		refusal = rf.reason
 	}
 	f.Refusal = err
 	errs := map[string]string{}
