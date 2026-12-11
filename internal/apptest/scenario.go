@@ -7,6 +7,9 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/simopzz/dandori/internal/agent"
+	"github.com/simopzz/dandori/internal/agent/fakellm"
 )
 
 // Scenario is a test told as Given/When/Then over the app's clock: it moves the clock
@@ -821,4 +824,43 @@ func (s *Scenario) StartsPlanning() {
 	form := Form(s.t, s.page.Body, "plan-cycle")
 	s.page = s.PostForm(s.t, form.Action, form.Values)
 	s.record(fmt.Sprintf("plans the Cycle: %d %s", s.page.StatusCode, s.page.Path))
+}
+
+// DraftsPlan scripts the model of the next planning Run: it checks `plan`, its names
+// turned into the ids the Run's prompt gives them, submits it as the Plan Proposal and
+// sums it up as `summary`. A draft the Plan Verdict refuses fails the test with what
+// it breaks.
+func (s *Scenario) DraftsPlan(plan Plan, summary string) {
+	s.t.Helper()
+	t := s.t
+	s.Model.Script(
+		fakellm.Then(func(req agent.Request) fakellm.Step { return fakellm.CallTool("check_plan", plan.Draft(t, req)) }),
+		fakellm.Then(func(req agent.Request) fakellm.Step {
+			if verdict := lastToolResult(req); !strings.Contains(verdict, "keeps every hard rule") {
+				t.Errorf("the Plan Verdict refuses the Plan %s:\n%s", plan, verdict) // not Fatalf: this runs in the Run's goroutine
+			}
+			return fakellm.CallTool("submit_plan", map[string]any{"draft_id": 1})
+		}),
+		fakellm.Reply(summary),
+	)
+	s.record("the planner will draft " + plan.String())
+}
+
+// ApprovesPlanProposal approves the pending Plan Proposal on the upcoming Cycle's page,
+// or on the Plan page's with none, as a browser without htmx.
+func (s *Scenario) ApprovesPlanProposal() {
+	s.t.Helper()
+	s.OpensUpcomingCycle()
+	s.Submits("approve")
+	s.SeesNotice("Plan approved.")
+}
+
+// ApprovesPlan opens `c`, plans it through its Kitchen Check into a Plan Proposal of
+// `plan`, as DraftsPlan drafts it, and approves it.
+func (s *Scenario) ApprovesPlan(c CycleFormValues, plan Plan) {
+	s.t.Helper()
+	s.DraftsPlan(plan, "A Plan.")
+	s.OpensCycle(c)
+	s.PlansCycle()
+	s.ApprovesPlanProposal()
 }

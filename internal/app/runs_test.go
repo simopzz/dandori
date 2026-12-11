@@ -313,7 +313,7 @@ func TestAPlanningRunOfADroppedCycleIsTitledByItsKind(t *testing.T) {
 // without htmx a search opens the page searched.
 func TestTheRunsPageSearchesByRecipeOrCycleAndByKind(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
-	plansFriday(t, s, "Friday.")
+	plansFriday(s, "Friday.")
 	s.Model.Script(fakellm.CallTool("submit_recipe", submittedLasagne()), fakellm.Reply("Parsed the lasagne."))
 	s.PastesRecipe(pastedLasagne)
 	s.Model.Script(fakellm.Reply("Not a recipe."))

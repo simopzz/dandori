@@ -598,7 +598,7 @@ func TestDeletingAnIngredient(t *testing.T) {
 // saying a Plan uses it, not that Movements refer to it.
 func TestDeletingAnIngredientAPendingPlanProposalSetsOutIsRefused(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
-	plansFriday(t, s, "Rice bowls for Friday.")
+	plansFriday(s, "Rice bowls for Friday.")
 
 	s.Open("/ingredients")
 	s.DeletesIngredient("yogurt")
@@ -613,7 +613,7 @@ func TestDeletingAnIngredientAPendingPlanProposalSetsOutIsRefused(t *testing.T) 
 // the database refuses it as well.
 func TestDeletingAnIngredientAnApprovedPlansFreezerSplitUsesIsRefused(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
-	plansFridayWithFreezerSplit(t, s)
+	plansFridayWithFreezerSplit(s)
 	s.Open("/plan")
 	s.Submits("approve")
 	s.SeesNotice("Plan approved.")
@@ -638,7 +638,7 @@ func withUnit(ing apptest.IngredientFormValues, unit string) apptest.IngredientF
 func TestTheUnitOfAnIngredientAPlanSetsOutIsFixed(t *testing.T) {
 	opt, spans := withSpans(t)
 	s := plannerWithKitchen(t, "ada@example.com", opt)
-	plansFriday(t, s, "Rice bowls for Friday.")
+	plansFriday(s, "Rice bowls for Friday.")
 	s.Open("/plan")
 	s.Submits("approve")
 	s.SeesNotice("Plan approved.")
@@ -667,7 +667,7 @@ func TestTheUnitOfAnIngredientAPlanSetsOutIsFixed(t *testing.T) {
 func TestTheUnitOfAnIngredientOnlyAFreezerSplitUsesIsFixed(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	s.AddsIngredient(egg)
-	plansFridayWithFreezerSplit(t, s)
+	plansFridayWithFreezerSplit(s)
 
 	s.Open("/ingredients")
 	s.EditsIngredient("chicken breast", withUnit(chicken, "piece"))
@@ -687,11 +687,11 @@ func TestTheUnitOfAnIngredientOnlyAFixedGroceryListBuysIsFixed(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	s.AddsIngredient(oil)
 	s.WritesRecipe(oiledRice())
-	plansFriday(t, s, "Rice bowls for Friday.")
+	plansFriday(s, "Rice bowls for Friday.")
 	s.Open("/plan")
 	s.Submits("approve")
 	s.At("Thu 20:00")
-	scriptsPlanProposal(t, s, sundayDraftPlan(1.5), "Oiled rice for Sunday.")
+	s.DraftsPlan(sundayPlan(1.5), "Oiled rice for Sunday.")
 	s.OpensCycle(sunday)
 	s.PlansCycle()
 	s.Follows("Plan Proposal")
@@ -724,7 +724,7 @@ func TestTheUnitOfAnIngredientOnlyAFixedGroceryListBuysIsFixed(t *testing.T) {
 func TestTheUnitOfAnIngredientARejectedPlanProposalUsesIsFixed(t *testing.T) {
 	t.Run("rejected by the User", func(t *testing.T) {
 		s := plannerWithKitchen(t, "ada@example.com")
-		plansFriday(t, s, "Rice bowls for Friday.")
+		plansFriday(s, "Rice bowls for Friday.")
 		s.Open("/plan")
 		s.RejectsPlanProposal("")
 		s.SeesNotice("Plan Proposal rejected.")
@@ -736,7 +736,7 @@ func TestTheUnitOfAnIngredientARejectedPlanProposalUsesIsFixed(t *testing.T) {
 	})
 	t.Run("its Cycle closed", func(t *testing.T) {
 		s := plannerWithKitchen(t, "ada@example.com")
-		plansFriday(t, s, "Rice bowls for Friday.")
+		plansFriday(s, "Rice bowls for Friday.")
 		s.At("Thu 20:00")
 		s.OpensCycle(saturday)
 		s.At("Fri 12:00")
@@ -759,7 +759,7 @@ func TestTheUnitOfAnIngredientAPlanUsesIsFixedInItalian(t *testing.T) {
 	s.Open("/profile")
 	s.ChangesLanguage("Italiano")
 	stockKitchen(s)
-	scriptsPlanProposal(t, s, fridayDraftPlan, "Riso per venerdì.")
+	s.DraftsPlan(fridayPlan, "Riso per venerdì.")
 	s.OpensCycle(apptest.CycleFormValues{DeliveryOn: "05/11/2026", DeliveryFrom: "18:00", DeliveryTo: "20:00", Ends: "06/11/2026"}) // friday, as Italian is written
 	s.PlansCycle()
 	s.Settle()

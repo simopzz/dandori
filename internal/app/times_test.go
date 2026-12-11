@@ -6,7 +6,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/simopzz/dandori/internal/agent"
 	"github.com/simopzz/dandori/internal/apptest"
 )
 
@@ -133,9 +132,7 @@ func TestLunchMovedLaterAfterItHappenedStaysPassed(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesFriday(t, s)
 	s.At("Thu 20:00")
-	approvesPlanProposal(t, s, func(t *testing.T, req agent.Request) map[string]any {
-		return map[string]any{"prep_sessions": yogurtSetOut(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-07", "2026-11-08"})}
-	}, func() { s.OpensCycle(afterFriday); s.PlansCycle() })
+	s.ApprovesPlan(afterFriday, apptest.Plan{PrepSessions: yogurtSetOut([]string{"2026-11-07", "2026-11-08"})})
 	s.At("Fri 13:05")
 	s.Open("/kitchen")
 	s.Sees("rice 425 g")

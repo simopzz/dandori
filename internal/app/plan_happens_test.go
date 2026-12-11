@@ -3,21 +3,15 @@ package app_test
 import (
 	"testing"
 
-	"github.com/simopzz/dandori/internal/agent"
 	"github.com/simopzz/dandori/internal/apptest"
 	"github.com/simopzz/dandori/internal/domain"
 )
 
-// approvesFriday plans friday as plansFriday does and approves it: yogurt set out at
-// breakfast, a Rice bowl prepared at lunch for three Portions at 1.25×, eaten at lunch
-// and dinner with the third frozen, and a Portion of lasagne at the snack. Its Delivery,
-// on Thursday evening, brings the yogurt.
+// approvesFriday opens friday and approves a Plan of it, fridayPlan. Its Delivery, on
+// Thursday evening, brings the yogurt.
 func approvesFriday(t *testing.T, s *apptest.Scenario) {
 	t.Helper()
-	plansFriday(t, s, "Rice bowls for Friday.")
-	s.Open("/plan")
-	s.Submits("approve")
-	s.SeesNotice("Plan approved.")
+	s.ApprovesPlan(friday, fridayPlan)
 }
 
 // countMovements is how many Movements of `cause` the kitchen of `s` holds, for a check
@@ -112,38 +106,20 @@ func TestAPrepSessionAfterACountThatRacedTheBeat(t *testing.T) {
 // that ends on Sunday 8: its Slots are Friday's, Saturday's and Sunday's.
 var weekend = apptest.CycleFormValues{DeliveryOn: "11/05/2026", DeliveryFrom: "6pm", DeliveryTo: "8pm", Ends: "11/08/2026"}
 
-// weekendDraftPlan is a draft Plan of weekend, read from the prompt of `req`: a Rice bowl
-// prepared at Friday's dinner for three Portions, eaten then and at Sunday's lunch, with
-// the third frozen, and yogurt set out at every other Slot.
-func weekendDraftPlan(t *testing.T, req agent.Request) map[string]any {
-	t.Helper()
-	bowl := idIn(t, req, `Recipe (\d+): Rice bowl`)
-	pot := idIn(t, req, `Ingredient (\d+): yogurt`)
-	sessions := []map[string]any{
-		{"on": "2026-11-06", "kind": "dinner", "recipe_id": bowl, "size": 1, "portions": []map[string]any{
-			{"location": "fridge", "eat_on": "2026-11-06", "eat_kind": "dinner"},
-			{"location": "fridge", "eat_on": "2026-11-08", "eat_kind": "lunch"},
-			{"location": "freezer"},
-		}},
-	}
-	for _, day := range []string{"2026-11-06", "2026-11-07", "2026-11-08"} {
-		for _, kind := range []string{"breakfast", "lunch", "snack", "dinner"} {
-			if (day == "2026-11-06" && kind == "dinner") || (day == "2026-11-08" && kind == "lunch") {
-				continue
-			}
-			sessions = append(sessions, map[string]any{"on": day, "kind": kind, "ingredient_id": pot, "quantity": 150, "portions": []map[string]any{
-				{"location": "fridge", "eat_on": day, "eat_kind": kind},
-			}})
-		}
-	}
-	return map[string]any{"prep_sessions": sessions}
-}
+// weekendPlan is a Plan of weekend: a Rice bowl prepared at Friday's dinner for three
+// Portions, eaten then and at Sunday's lunch, with the third frozen, and yogurt set out
+// at every other Slot.
+var weekendPlan = apptest.Plan{PrepSessions: append([]apptest.PrepSession{
+	{At: "2026-11-06 dinner", Recipe: "Rice bowl", Size: 1, Portions: []apptest.PlannedPortion{
+		portion("fridge", "2026-11-06 dinner"), portion("fridge", "2026-11-08 lunch"), portion("freezer", ""),
+	}},
+}, yogurtSetOut([]string{"2026-11-06", "2026-11-07", "2026-11-08"}, "2026-11-06 dinner", "2026-11-08 lunch")...)}
 
 // A dinner Prep Session's second Portion, planned for lunch two days later, is eaten
 // then, and the third stays in the freezer.
 func TestADinnersSecondPortionIsEatenTwoDaysLater(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
-	scriptsPlanProposal(t, s, weekendDraftPlan, "Rice bowls over the weekend.")
+	s.DraftsPlan(weekendPlan, "Rice bowls over the weekend.")
 	s.OpensCycle(weekend)
 	s.PlansCycle()
 	s.Sees("Status Succeeded")

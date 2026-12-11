@@ -156,7 +156,7 @@ func TestTodaySaysHowPlanningTheNextCycleStands(t *testing.T) {
 			s.OpensCycle(friday)
 			s.PlansCycle()
 		}, "Planning the next Cycle Failed", "Planning the next Cycle", "/plan/cycles/2"},
-		{"a Plan Proposal waiting", func(t *testing.T, s *apptest.Scenario) { plansFriday(t, s, "Rice bowls for Friday.") }, "A Plan Proposal for the next Cycle is waiting", "", "/plan/cycles/2#plan-proposal"},
+		{"a Plan Proposal waiting", func(t *testing.T, s *apptest.Scenario) { plansFriday(s, "Rice bowls for Friday.") }, "A Plan Proposal for the next Cycle is waiting", "", "/plan/cycles/2#plan-proposal"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -187,7 +187,7 @@ func TestTodaySaysNothingOfAPlannedNextCycle(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	s.OpensCycle(twoDays)
 	s.At("Mon 20:00")
-	plansFriday(t, s, "Rice bowls for Friday.")
+	plansFriday(s, "Rice bowls for Friday.")
 	s.OpensUpcomingCycle()
 	s.Submits("approve")
 	s.Open("/")

@@ -3,6 +3,7 @@ package app_test
 import (
 	"net/http"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -53,7 +54,8 @@ func firstTurn(req agent.Request) string {
 }
 
 // idIn is the id `pattern`'s group finds in what the first request of the Run `req`
-// belongs to was told.
+// belongs to was told, for a test about what the planner is told or answers: a test that
+// needs a Plan names it in an apptest.Plan.
 func idIn(t *testing.T, req agent.Request, pattern string) int64 {
 	t.Helper()
 	prompt := firstTurn(req)
@@ -66,85 +68,48 @@ func idIn(t *testing.T, req agent.Request, pattern string) int64 {
 	return id
 }
 
-// idsIn are the ids `pattern`'s group finds in the prompt of the first request of the Run
-// `req` belongs to.
-func idsIn(t *testing.T, req agent.Request, pattern string) []int64 {
-	t.Helper()
-	var ids []int64
-	for _, m := range regexp.MustCompile(pattern).FindAllStringSubmatch(firstTurn(req), -1) {
-		id, _ := strconv.ParseInt(m[1], 10, 64)
-		ids = append(ids, id)
-	}
-	return ids
+// portion is a Portion its Prep Session keeps at `location`, eaten at the Slot `eat`, or
+// kept without a Slot when "".
+func portion(location, eat string) apptest.PlannedPortion {
+	return apptest.PlannedPortion{Location: location, Eat: eat}
 }
 
-// fridayDraftPlan is a draft Plan of friday, read from the prompt of `req`: yogurt at
-// breakfast, a Rice bowl prepared at lunch for three Portions at 1.25×, eaten at lunch
-// and dinner with the third frozen, and a Portion of lasagne at the snack.
-func fridayDraftPlan(t *testing.T, req agent.Request) map[string]any {
-	t.Helper()
-	bowl := idIn(t, req, `Recipe (\d+): Rice bowl`)
-	pot := idIn(t, req, `Ingredient (\d+): yogurt`)
-	lasagne := idIn(t, req, `Portion (\d+): lasagne`)
-	return map[string]any{
-		"prep_sessions": []map[string]any{
-			{"on": "2026-11-06", "kind": "breakfast", "ingredient_id": pot, "quantity": 150, "portions": []map[string]any{
-				{"location": "fridge", "eat_on": "2026-11-06", "eat_kind": "breakfast"},
-			}},
-			{"on": "2026-11-06", "kind": "lunch", "recipe_id": bowl, "size": 1.25, "portions": []map[string]any{
-				{"location": "fridge", "eat_on": "2026-11-06", "eat_kind": "lunch"},
-				{"location": "fridge", "eat_on": "2026-11-06", "eat_kind": "dinner"},
-				{"location": "freezer"},
-			}},
-		},
-		"unslotted_portions": []map[string]any{{"portion_id": lasagne, "on": "2026-11-06", "kind": "snack"}},
-	}
+// fridayPlan is a Plan of friday: yogurt at breakfast, a Rice bowl prepared at lunch for
+// three Portions at 1.25×, eaten at lunch and dinner with the third frozen, and a Portion
+// of lasagne at the snack.
+var fridayPlan = apptest.Plan{
+	PrepSessions: []apptest.PrepSession{
+		{At: "2026-11-06 breakfast", Ingredient: "yogurt", Quantity: 150, Portions: []apptest.PlannedPortion{portion("fridge", "2026-11-06 breakfast")}},
+		{At: "2026-11-06 lunch", Recipe: "Rice bowl", Size: 1.25, Portions: []apptest.PlannedPortion{
+			portion("fridge", "2026-11-06 lunch"), portion("fridge", "2026-11-06 dinner"), portion("freezer", ""),
+		}},
+	},
+	Portions: []apptest.PortionInSlot{{Portion: "lasagne", At: "2026-11-06 snack"}},
 }
 
-// fridayFromTheFreezer is a draft Plan of friday, read from the prompt of `req`, needing
-// nothing the Delivery brings: frozen lasagne at breakfast and snack, a Rice bowl
+// fridayFromTheFreezer is a Plan of friday needing nothing the Delivery brings: frozen
+// lasagne at breakfast and snack, a Rice bowl prepared at lunch for lunch and dinner.
+var fridayFromTheFreezer = apptest.Plan{
+	PrepSessions: []apptest.PrepSession{
+		{At: "2026-11-06 lunch", Recipe: "Rice bowl", Size: 1, Portions: []apptest.PlannedPortion{
+			portion("fridge", "2026-11-06 lunch"), portion("fridge", "2026-11-06 dinner"),
+		}},
+	},
+	Portions: []apptest.PortionInSlot{{Portion: "lasagne", At: "2026-11-06 breakfast"}, {Portion: "lasagne", At: "2026-11-06 snack"}},
+}
+
+// fridayFromTheFridge is a Plan of friday needing neither the Delivery nor the freezer:
+// 150 g of yogurt twice at breakfast, eaten then and at the snack, and a Rice bowl
 // prepared at lunch for lunch and dinner.
-func fridayFromTheFreezer(t *testing.T, req agent.Request) map[string]any {
-	t.Helper()
-	bowl := idIn(t, req, `Recipe (\d+): Rice bowl`)
-	lasagne := idsIn(t, req, `Portion (\d+): lasagne`)
-	if len(lasagne) < 2 { // not Fatalf: this runs in the Run's goroutine
-		t.Errorf("the prompt has %d Portions of lasagne, want at least 2", len(lasagne))
-		return nil
-	}
-	return map[string]any{
-		"prep_sessions": []map[string]any{
-			{"on": "2026-11-06", "kind": "lunch", "recipe_id": bowl, "size": 1, "portions": []map[string]any{
-				{"location": "fridge", "eat_on": "2026-11-06", "eat_kind": "lunch"},
-				{"location": "fridge", "eat_on": "2026-11-06", "eat_kind": "dinner"},
-			}},
-		},
-		"unslotted_portions": []map[string]any{
-			{"portion_id": lasagne[0], "on": "2026-11-06", "kind": "breakfast"},
-			{"portion_id": lasagne[1], "on": "2026-11-06", "kind": "snack"},
-		},
-	}
-}
-
-// fridayFromTheFridge is a draft Plan of friday, read from the prompt of `req`, needing
-// neither the Delivery nor the freezer: 150 g of yogurt twice at breakfast, eaten then
-// and at the snack, and a Rice bowl prepared at lunch for lunch and dinner.
-func fridayFromTheFridge(t *testing.T, req agent.Request) map[string]any {
-	t.Helper()
-	bowl := idIn(t, req, `Recipe (\d+): Rice bowl`)
-	pot := idIn(t, req, `Ingredient (\d+): yogurt`)
-	return map[string]any{
-		"prep_sessions": []map[string]any{
-			{"on": "2026-11-06", "kind": "breakfast", "ingredient_id": pot, "quantity": 150, "portions": []map[string]any{
-				{"location": "fridge", "eat_on": "2026-11-06", "eat_kind": "breakfast"},
-				{"location": "fridge", "eat_on": "2026-11-06", "eat_kind": "snack"},
-			}},
-			{"on": "2026-11-06", "kind": "lunch", "recipe_id": bowl, "size": 1, "portions": []map[string]any{
-				{"location": "fridge", "eat_on": "2026-11-06", "eat_kind": "lunch"},
-				{"location": "fridge", "eat_on": "2026-11-06", "eat_kind": "dinner"},
-			}},
-		},
-	}
+var fridayFromTheFridge = apptest.Plan{
+	PrepSessions: []apptest.PrepSession{
+		{At: "2026-11-06 breakfast", Ingredient: "yogurt", Quantity: 150, Portions: []apptest.PlannedPortion{
+			portion("fridge", "2026-11-06 breakfast"), portion("fridge", "2026-11-06 snack"),
+		}},
+		{At: "2026-11-06 lunch", Recipe: "Rice bowl", Size: 1, Portions: []apptest.PlannedPortion{
+			portion("fridge", "2026-11-06 lunch"), portion("fridge", "2026-11-06 dinner"),
+		}},
+	},
 }
 
 // Opening a Cycle lands on the Kitchen Check, listing what the kitchen holds with a Count
@@ -154,7 +119,7 @@ func fridayFromTheFridge(t *testing.T, req agent.Request) map[string]any {
 // each Portion goes, and the planner's summary.
 func TestPlanningACycleEndsInAPendingPlanProposal(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
-	scriptsPlanProposal(t, s, fridayDraftPlan, "Rice bowls for Friday, with yogurt and the lasagne.")
+	s.DraftsPlan(fridayPlan, "Rice bowls for Friday, with yogurt and the lasagne.")
 
 	s.OpensCycle(friday)
 	s.SeesNotice("Cycle opened.")
@@ -182,6 +147,21 @@ func TestPlanningACycleEndsInAPendingPlanProposal(t *testing.T) {
 	s.DoesNotSee("yogurt 150 g")
 }
 
+// A Plan a test names by its Recipes, Ingredients and Portions is drafted through the
+// planner's tools and approved: the Plan page shows it, each Slot as named.
+func TestAPlanNamedByItsRecipesAndPortionsIsApproved(t *testing.T) {
+	s := plannerWithKitchen(t, "ada@example.com")
+	s.ApprovesPlan(friday, fridayPlan)
+
+	s.Open("/plan")
+	s.Sees("Ask for changes") // approved, not pending
+	s.Sees("Breakfast yogurt Lunch Rice bowl")
+	s.Sees("yogurt 90 kcal · 15 g protein Breakfast in the fridge")
+	s.Sees("Rice bowl 1.25× · 438 kcal · 9 g protein Lunch cooked")
+	s.Sees("lasagne 620 kcal · 32 g protein Snack already in the kitchen")
+	s.Sees("Rice bowl 1.25× · 438 kcal · 9 g protein Dinner cooked")
+}
+
 // firstPrompt is what the planning Run `s` started first was told, its stable
 // block included.
 func firstPrompt(t *testing.T, s *apptest.Scenario) string {
@@ -205,50 +185,30 @@ func firstPromptHolds(t *testing.T, s *apptest.Scenario, want ...string) {
 	}
 }
 
-// scriptsPlanProposal scripts the model's next planning Run: it checks the draft Plan
-// `draftPlan` reads from the Run's prompt, submits it as a Plan Proposal, and sums it up
-// as `summary`.
-func scriptsPlanProposal(t *testing.T, s *apptest.Scenario, draftPlan func(*testing.T, agent.Request) map[string]any, summary string) {
-	t.Helper()
-	s.Model.Script(
-		fakellm.Then(func(req agent.Request) fakellm.Step { return fakellm.CallTool("check_plan", draftPlan(t, req)) }),
-		fakellm.CallTool("submit_plan", map[string]any{"draft_id": 1}),
-		fakellm.Reply(summary),
-	)
-}
-
 // plansFriday opens friday and plans it, through the Kitchen Check, into a pending Plan
-// Proposal of fridayDraftPlan summed up as `summary`.
-func plansFriday(t *testing.T, s *apptest.Scenario, summary string) {
-	t.Helper()
-	scriptsPlanProposal(t, s, fridayDraftPlan, summary)
+// Proposal of fridayPlan summed up as `summary`.
+func plansFriday(s *apptest.Scenario, summary string) {
+	s.DraftsPlan(fridayPlan, summary)
 	s.OpensCycle(friday)
 	s.PlansCycle()
 	s.Sees("Status Succeeded")
 }
 
-// approvesPlanProposal scripts a planning Run into a Plan Proposal of what `draftPlan`
-// reads from the prompt, which `startPlanning` starts, and approves it on its Cycle's
-// page: the upcoming Cycle's, or the Plan page's with none.
-func approvesPlanProposal(t *testing.T, s *apptest.Scenario, draftPlan func(*testing.T, agent.Request) map[string]any, startPlanning func()) {
-	t.Helper()
-	scriptsPlanProposal(t, s, draftPlan, "A Plan.")
-	startPlanning()
-	s.OpensUpcomingCycle()
-	s.Submits("approve")
-	s.SeesNotice("Plan approved.")
+// fridayWithFreezerSplit is fridayPlan with 400 g of chicken breast split to the freezer.
+var fridayWithFreezerSplit = withFreezerSplit(fridayPlan, "chicken breast", 400)
+
+// withFreezerSplit is `plan` with `quantity` of the Ingredient named `name` split to
+// the freezer.
+func withFreezerSplit(plan apptest.Plan, name string, quantity float64) apptest.Plan {
+	plan.FreezerSplits = append(slices.Clone(plan.FreezerSplits), apptest.FreezerSplit{Ingredient: name, Quantity: quantity})
+	return plan
 }
 
 // plansFridayWithFreezerSplit plans friday as plansFriday does, with chicken breast,
 // which it adds, split 400 g to the freezer.
-func plansFridayWithFreezerSplit(t *testing.T, s *apptest.Scenario) {
-	t.Helper()
+func plansFridayWithFreezerSplit(s *apptest.Scenario) {
 	s.AddsIngredient(chicken)
-	scriptsPlanProposal(t, s, func(t *testing.T, req agent.Request) map[string]any {
-		d := fridayDraftPlan(t, req)
-		d["freezer_splits"] = []map[string]any{{"ingredient_id": idIn(t, req, `Ingredient (\d+): chicken breast`), "quantity": 400}}
-		return d
-	}, "Rice bowls, and chicken frozen for later.")
+	s.DraftsPlan(fridayWithFreezerSplit, "Rice bowls, and chicken frozen for later.")
 	s.OpensCycle(friday)
 	s.PlansCycle()
 }
@@ -257,7 +217,7 @@ func plansFridayWithFreezerSplit(t *testing.T, s *apptest.Scenario) {
 // listed in that day's panel, on the Plan Proposal and on the Plan once approved.
 func TestFreezerSplitsShowUnderTheDeliverysDay(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
-	plansFridayWithFreezerSplit(t, s)
+	plansFridayWithFreezerSplit(s)
 
 	s.Open("/plan?day=2026-11-05")
 	s.Sees("Thu 5 Delivery Thursday, November 5 1 to the freezer Fri 6")
@@ -361,7 +321,7 @@ func TestAnItalianUsersPlannerIsAskedForItsSummaryInItalian(t *testing.T) {
 	s.SavesAppliances([]string{"hob", "oven", "microwave"}, nil)
 	stockKitchen(s)
 	s.Model.Script(
-		fakellm.Then(func(req agent.Request) fakellm.Step { return fakellm.CallTool("check_plan", fridayDraftPlan(t, req)) }),
+		fakellm.Then(func(req agent.Request) fakellm.Step { return fakellm.CallTool("check_plan", fridayPlan.Draft(t, req)) }),
 		fakellm.CallTool("submit_plan", map[string]any{"draft_id": 1}),
 		fakellm.Then(func(req agent.Request) fakellm.Step {
 			if got := lastToolResult(req).Text; !strings.Contains(got, "in Italian") {
@@ -468,7 +428,7 @@ func TestAPlanningRunEndingWithoutAPlanProposalFailsWithTheModelsLastMessage(t *
 // submit_plan still stores.
 func TestCheckPlanReportsAPlanVerdictAndItsCallsRunOut(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com", apptest.WithConfig(func(c *app.Config) { c.PlanChecks = 2 }))
-	check := fakellm.Then(func(req agent.Request) fakellm.Step { return fakellm.CallTool("check_plan", fridayDraftPlan(t, req)) })
+	check := fakellm.Then(func(req agent.Request) fakellm.Step { return fakellm.CallTool("check_plan", fridayPlan.Draft(t, req)) })
 	s.Model.Script(check, check, check, fakellm.CallTool("submit_plan", map[string]any{"draft_id": 2}), fakellm.Reply("Friday."))
 	s.OpensCycle(friday)
 	s.PlansCycle()
@@ -520,7 +480,7 @@ func TestASecondPlanningRunIsRefusedWhileOneIsGoingOrAPlanProposalIsPending(t *t
 	}
 
 	s.Model.Script(
-		fakellm.Then(func(req agent.Request) fakellm.Step { return fakellm.CallTool("check_plan", fridayDraftPlan(t, req)) }),
+		fakellm.Then(func(req agent.Request) fakellm.Step { return fakellm.CallTool("check_plan", fridayPlan.Draft(t, req)) }),
 		fakellm.CallTool("submit_plan", map[string]any{"draft_id": 1}),
 		fakellm.Reply("Friday."),
 	)
@@ -540,7 +500,7 @@ func TestASecondPlanningRunIsRefusedWhileOneIsGoingOrAPlanProposalIsPending(t *t
 // doesn't keep the other from planning.
 func TestUsersSeeOnlyTheirOwnPlanProposals(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
-	plansFriday(t, s, "Ada's Friday.")
+	plansFriday(s, "Ada's Friday.")
 
 	s.Invite("bea@example.com")
 	s.SwitchesTo("bea@example.com")
@@ -552,7 +512,7 @@ func TestUsersSeeOnlyTheirOwnPlanProposals(t *testing.T) {
 	s.Open("/profile")
 	s.SavesAppliances([]string{"hob", "oven", "microwave"}, nil)
 	stockKitchen(s)
-	plansFriday(t, s, "Bea's Friday.")
+	plansFriday(s, "Bea's Friday.")
 	s.Open("/plan")
 	s.Sees("Plan Proposal")
 	s.Sees("Bea's Friday.")
@@ -605,16 +565,14 @@ func TestBrowserPlansACycleThroughTheKitchenCheck(t *testing.T) {
 	}
 	b.SeesNotice(t, "Added yogurt.")
 
-	eaten := func(kind string) map[string]any {
-		return map[string]any{"location": "fridge", "eat_on": "2026-11-06", "eat_kind": kind}
-	}
+	eaten := func(kind string) apptest.PlannedPortion { return portion("fridge", "2026-11-06 "+kind) }
 	release := make(chan struct{})
 	h.Model.Script(
 		fakellm.Then(func(req agent.Request) fakellm.Step {
-			return fakellm.CallTool("check_plan", map[string]any{"prep_sessions": []map[string]any{{
-				"on": "2026-11-06", "kind": "breakfast", "ingredient_id": idIn(t, req, `Ingredient (\d+): yogurt`), "quantity": 150,
-				"portions": []map[string]any{eaten("breakfast"), eaten("lunch"), eaten("snack"), eaten("dinner")},
-			}}})
+			return fakellm.CallTool("check_plan", apptest.Plan{PrepSessions: []apptest.PrepSession{{
+				At: "2026-11-06 breakfast", Ingredient: "yogurt", Quantity: 150,
+				Portions: []apptest.PlannedPortion{eaten("breakfast"), eaten("lunch"), eaten("snack"), eaten("dinner")},
+			}}}.Draft(t, req))
 		}),
 		fakellm.CallTool("submit_plan", map[string]any{"draft_id": 1}).After(release),
 		fakellm.Reply("Yogurt all Friday."),
@@ -657,7 +615,7 @@ func TestCancellingAPlanningRunAfterItsSubmitLeavesNoPlanProposal(t *testing.T) 
 	s := plannerWithKitchen(t, "ada@example.com")
 	asked := make(chan struct{})
 	s.Model.Script(
-		fakellm.Then(func(req agent.Request) fakellm.Step { return fakellm.CallTool("check_plan", fridayDraftPlan(t, req)) }),
+		fakellm.Then(func(req agent.Request) fakellm.Step { return fakellm.CallTool("check_plan", fridayPlan.Draft(t, req)) }),
 		fakellm.CallTool("submit_plan", map[string]any{"draft_id": 1}),
 		asksAgain(asked, fakellm.Hang()),
 	)
@@ -680,7 +638,7 @@ func TestDroppingACycleCancelsItsPlanningRun(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	release := make(chan struct{})
 	s.Model.Script(
-		fakellm.Then(func(req agent.Request) fakellm.Step { return fakellm.CallTool("check_plan", fridayDraftPlan(t, req)) }),
+		fakellm.Then(func(req agent.Request) fakellm.Step { return fakellm.CallTool("check_plan", fridayPlan.Draft(t, req)) }),
 		fakellm.CallTool("submit_plan", map[string]any{"draft_id": 1}),
 		fakellm.Reply("Friday.").After(release),
 	)

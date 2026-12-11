@@ -31,15 +31,15 @@ func misoSalmon() map[string]any {
 	}
 }
 
-// fridayDinnerDraftPlan is fridayDraftPlan with Friday's dinner a Portion of the Recipe
-// Draft `recipeDraftID`, prepared then, the Rice bowl yielding only lunch and the
+// fridayDinnerDraftPlan is fridayPlan with Friday's dinner a Portion of the Recipe Draft
+// `recipeDraftID`, prepared then, the Rice bowl yielding only lunch and the
 // frozen Portion.
 func fridayDinnerDraftPlan(t *testing.T, req agent.Request, recipeDraftID int64) map[string]any {
 	t.Helper()
-	d := fridayDraftPlan(t, req)
+	d := fridayPlan.Draft(t, req)
 	sessions, ok := d["prep_sessions"].([]map[string]any)
 	if !ok { // not Fatalf: this runs in the Run's goroutine
-		t.Errorf("fridayDraftPlan has no Prep Sessions to add the dinner to: %v", d)
+		t.Errorf("fridayPlan has no Prep Sessions to add the dinner to: %v", d)
 		return d
 	}
 	sessions[1]["portions"] = []map[string]any{
@@ -187,7 +187,7 @@ func TestDraftRecipeProblemsGoBackToTheModel(t *testing.T) {
 // saying why, as a plain post and from its sheet; the Recipe stays in the Recipe Library.
 func TestDeletingARecipeInAPlanIsRefused(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
-	plansFriday(t, s, "Rice bowls for Friday.")
+	plansFriday(s, "Rice bowls for Friday.")
 	refused := func() {
 		t.Helper()
 		s.Open("/recipes")
@@ -238,7 +238,7 @@ func TestApprovingIsRefusedWhenARecipeDraftClashes(t *testing.T) {
 // rejected Plan Proposal keeps its Prep Sessions, and they keep their Recipe.
 func TestDeletingARecipeOnlyARejectedPlanProposalPreparesIsRefused(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
-	plansFriday(t, s, "Rice bowls for Friday.")
+	plansFriday(s, "Rice bowls for Friday.")
 	s.Open("/plan")
 	s.Submits("reject")
 	s.SeesNotice("Plan Proposal rejected.")

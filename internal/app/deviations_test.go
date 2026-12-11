@@ -18,10 +18,10 @@ const (
 	sundaysLunch  = "/plan/slots/2026-11-08/lunch/deviation"
 )
 
-// approvesWeekend plans weekend as weekendDraftPlan does and approves it.
+// approvesWeekend opens weekend and approves a Plan of it, weekendPlan.
 func approvesWeekend(t *testing.T, s *apptest.Scenario) {
 	t.Helper()
-	approvesPlanProposal(t, s, weekendDraftPlan, func() { s.OpensCycle(weekend); s.PlansCycle() })
+	s.ApprovesPlan(weekend, weekendPlan)
 }
 
 // cyclePath is the page of the User's first Cycle, the day `day` open in its day panel.
@@ -244,7 +244,7 @@ func TestADeviationLoggedBeforeTheCycleIsPlanned(t *testing.T) {
 	s.Open("/plan")
 	s.Sees("Meal Out · 1000 kcal Dinner")
 
-	scriptsPlanProposal(t, s, weekendYogurt("2026-11-06 dinner"), "Yogurt over the weekend.")
+	s.DraftsPlan(weekendYogurt("2026-11-06 dinner"), "Yogurt over the weekend.")
 	s.Follows("Plan the Cycle")
 	s.PlansCycle()
 	s.Open("/plan")

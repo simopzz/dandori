@@ -69,7 +69,7 @@ func TestDiscardingAPortionTheUpcomingPlanPutsInASlotMarksIt(t *testing.T) {
 	s.Counts("yogurt", "", "5000", "")
 	approvesWeekend(t, s)
 	s.At("Sat 19:00")
-	approvesPlanProposal(t, s, afterWeekendDraftPlan, func() { s.OpensCycle(afterWeekend); s.PlansCycle() })
+	s.ApprovesPlan(afterWeekend, afterWeekendPlan)
 	s.Open("/")
 	s.Sees("Order the next Delivery")
 
@@ -84,7 +84,7 @@ func TestDiscardingAPortionTheUpcomingPlanPutsInASlotMarksIt(t *testing.T) {
 // A discard replaces the Plan Proposal waiting, which names it.
 func TestADiscardReplacesThePendingPlanProposal(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
-	plansFriday(t, s, "Rice bowls for Friday.")
+	plansFriday(s, "Rice bowls for Friday.")
 	s.Discards("Discard lasagne in the freezer", "1", "")
 	s.SeesNotice("Discarded lasagne × 1. The Plan Proposal waiting for you was replaced.")
 	s.Open("/runs/1")

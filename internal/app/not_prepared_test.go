@@ -2,11 +2,9 @@ package app_test
 
 import (
 	"net/http"
-	"slices"
 	"strings"
 	"testing"
 
-	"github.com/simopzz/dandori/internal/agent"
 	"github.com/simopzz/dandori/internal/apptest"
 )
 
@@ -106,14 +104,10 @@ func TestNotPreparedOnAPrepSessionTheUpcomingPlanCountsOnMarksIt(t *testing.T) {
 	s.Counts("yogurt", "", "5000", "")
 	approvesWeekend(t, s)
 	s.At("Sat 19:00")
-	frozenBowl := func(t *testing.T, req agent.Request) map[string]any {
-		t.Helper()
-		return map[string]any{
-			"prep_sessions":      yogurtSetOut(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-09", "2026-11-10"}, "2026-11-10 dinner"),
-			"unslotted_portions": []map[string]any{{"portion_id": idIn(t, req, `Portion (-?\d+): Rice bowl, freezer`), "on": "2026-11-10", "kind": "dinner"}},
-		}
-	}
-	approvesPlanProposal(t, s, frozenBowl, func() { s.OpensCycle(afterWeekend); s.PlansCycle() })
+	s.ApprovesPlan(afterWeekend, apptest.Plan{
+		PrepSessions: yogurtSetOut([]string{"2026-11-09", "2026-11-10"}, "2026-11-10 dinner"),
+		Portions:     []apptest.PortionInSlot{{Portion: "Rice bowl, freezer", At: "2026-11-10 dinner"}},
+	})
 	s.Open("/")
 	s.DoesNotSee("What carries over changed")
 
@@ -209,7 +203,7 @@ func TestNotPreparedReplacesThePendingPlanProposalByItsName(t *testing.T) {
 	s.Counts("yogurt", "", "5000", "")
 	approvesWeekend(t, s)
 	s.At("Sat 19:00")
-	scriptsPlanProposal(t, s, afterWeekendDraftPlan, "A Plan.")
+	s.DraftsPlan(afterWeekendPlan, "A Plan.")
 	s.OpensCycle(afterWeekend)
 	s.PlansCycle()
 
@@ -228,7 +222,7 @@ func TestNotPreparedThatTakesNothingAwayMarksNoPlan(t *testing.T) {
 	s.Counts("yogurt", "", "5000", "")
 	approvesWeekend(t, s)
 	s.At("Sat 19:00")
-	approvesPlanProposal(t, s, afterWeekendDraftPlan, func() { s.OpensCycle(afterWeekend); s.PlansCycle() })
+	s.ApprovesPlan(afterWeekend, afterWeekendPlan)
 
 	s.Open(cyclePath("2026-11-06"))
 	s.Follows("yogurt Breakfast Not prepared…")
@@ -239,17 +233,14 @@ func TestNotPreparedThatTakesNothingAwayMarksNoPlan(t *testing.T) {
 	s.DoesNotSee("What carries over changed")
 }
 
-// weekendEatingEveryBowl is weekendDraftPlan with the Rice bowl's third Portion eaten at
+// weekendEatingEveryBowl is weekendPlan with the Rice bowl's third Portion eaten at
 // Sunday's dinner, in place of its yogurt, rather than frozen: none is left after
 // the weekend.
-func weekendEatingEveryBowl(t *testing.T, req agent.Request) map[string]any {
-	t.Helper()
-	d := weekendDraftPlan(t, req)
-	sessions := d["prep_sessions"].([]map[string]any)
-	sessions[0]["portions"].([]map[string]any)[2] = map[string]any{"location": "fridge", "eat_on": "2026-11-08", "eat_kind": "dinner"}
-	d["prep_sessions"] = slices.DeleteFunc(sessions, func(s map[string]any) bool { return s["on"] == "2026-11-08" && s["kind"] == "dinner" })
-	return d
-}
+var weekendEatingEveryBowl = apptest.Plan{PrepSessions: append([]apptest.PrepSession{
+	{At: "2026-11-06 dinner", Recipe: "Rice bowl", Size: 1, Portions: []apptest.PlannedPortion{
+		portion("fridge", "2026-11-06 dinner"), portion("fridge", "2026-11-08 lunch"), portion("fridge", "2026-11-08 dinner"),
+	}},
+}, yogurtSetOut([]string{"2026-11-06", "2026-11-07", "2026-11-08"}, "2026-11-06 dinner", "2026-11-08 lunch", "2026-11-08 dinner")...)}
 
 // The weekend eats every Rice bowl, the last at Sunday's dinner: logged not prepared on
 // Saturday, the bowls Sunday counted on are taken away, which awaits a Plan Proposal, but
@@ -257,9 +248,9 @@ func weekendEatingEveryBowl(t *testing.T, req agent.Request) map[string]any {
 func TestNotPreparedThatTakesAwayNothingCarriedOverLeavesTheUpcomingPlan(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	s.Counts("yogurt", "", "5000", "")
-	approvesPlanProposal(t, s, weekendEatingEveryBowl, func() { s.OpensCycle(weekend); s.PlansCycle() })
+	s.ApprovesPlan(weekend, weekendEatingEveryBowl)
 	s.At("Sat 19:00")
-	approvesPlanProposal(t, s, afterWeekendDraftPlan, func() { s.OpensCycle(afterWeekend); s.PlansCycle() })
+	s.ApprovesPlan(afterWeekend, afterWeekendPlan)
 
 	s.Open(strings.TrimSuffix(fridaysBowlSheet, "/sheet"))
 	s.SubmitsWith("log-not-prepared", map[string]string{fridaysBowlKind: "skipped"})

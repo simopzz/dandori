@@ -4,22 +4,20 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/simopzz/dandori/internal/agent"
+	"github.com/simopzz/dandori/internal/apptest"
 )
 
-// yogurtSetOut is Prep Sessions of 150 g of the yogurt Ingredient `yogurtID`, set out at
-// each Slot of `days` except those in `except`, written as "2026-11-07 lunch", each eaten
-// at its Slot.
-func yogurtSetOut(yogurtID int64, days []string, except ...string) []map[string]any {
-	var sessions []map[string]any
+// yogurtSetOut is Prep Sessions of 150 g of yogurt, set out at each Slot of `days` except
+// those in `except`, written as "2026-11-07 lunch", each eaten at its Slot.
+func yogurtSetOut(days []string, except ...string) []apptest.PrepSession {
+	var sessions []apptest.PrepSession
 	for _, day := range days {
 		for _, kind := range []string{"breakfast", "lunch", "snack", "dinner"} {
-			if slices.Contains(except, day+" "+kind) {
+			at := day + " " + kind
+			if slices.Contains(except, at) {
 				continue
 			}
-			sessions = append(sessions, map[string]any{"on": day, "kind": kind, "ingredient_id": yogurtID, "quantity": 150, "portions": []map[string]any{
-				{"location": "fridge", "eat_on": day, "eat_kind": kind},
-			}})
+			sessions = append(sessions, apptest.PrepSession{At: at, Ingredient: "yogurt", Quantity: 150, Portions: []apptest.PlannedPortion{portion("fridge", at)}})
 		}
 	}
 	return sessions
@@ -44,10 +42,8 @@ func TestCountingPortionsDownKeepsTheOneFillingASlot(t *testing.T) {
 // one the snack eats.
 func TestCountingPortionsDownKeepsTheOneFillingASlotWithAFreezerSplit(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
-	plansFridayWithFreezerSplit(t, s)
-	s.Open("/plan")
-	s.Submits("approve")
-	s.SeesNotice("Plan approved.")
+	plansFridayWithFreezerSplit(s)
+	s.ApprovesPlanProposal()
 
 	s.CountsPortions(countLasagne, "1", "")
 	s.SeesNotice("Counted lasagne: 1 in the freezer.")
@@ -61,17 +57,12 @@ func TestCountingPortionsDownKeepsTheOneFillingASlotWithAFreezerSplit(t *testing
 // dinner's, so by the snack none is left.
 func TestCountingPortionsDownTakesTheLatestSlot(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
-	approvesPlanProposal(t, s, func(t *testing.T, req agent.Request) map[string]any {
-		lasagne := idsIn(t, req, `Portion (\d+): lasagne`)
-		var kept []map[string]any
-		for i, kind := range []string{"lunch", "snack", "dinner"} {
-			kept = append(kept, map[string]any{"portion_id": lasagne[i], "on": "2026-11-06", "kind": kind})
-		}
-		return map[string]any{
-			"prep_sessions":      yogurtSetOut(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-06"}, "2026-11-06 lunch", "2026-11-06 snack", "2026-11-06 dinner"),
-			"unslotted_portions": kept,
-		}
-	}, func() { s.OpensCycle(friday); s.PlansCycle() })
+	s.ApprovesPlan(friday, apptest.Plan{
+		PrepSessions: yogurtSetOut([]string{"2026-11-06"}, "2026-11-06 lunch", "2026-11-06 snack", "2026-11-06 dinner"),
+		Portions: []apptest.PortionInSlot{
+			{Portion: "lasagne", At: "2026-11-06 lunch"}, {Portion: "lasagne", At: "2026-11-06 snack"}, {Portion: "lasagne", At: "2026-11-06 dinner"},
+		},
+	})
 
 	s.CountsPortions(countLasagne, "2", "")
 	s.SeesNotice("Counted lasagne: 2 in the freezer.")
@@ -87,12 +78,7 @@ func TestCountingPortionsDownKeepsTheOneTheUpcomingPlanPlaces(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesFriday(t, s)
 	s.At("Thu 20:00")
-	approvesPlanProposal(t, s, func(t *testing.T, req agent.Request) map[string]any {
-		return map[string]any{
-			"prep_sessions":      yogurtSetOut(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-07", "2026-11-08"}, "2026-11-07 lunch"),
-			"unslotted_portions": []map[string]any{{"portion_id": idIn(t, req, `Portion (\d+): lasagne`), "on": "2026-11-07", "kind": "lunch"}},
-		}
-	}, func() { s.OpensCycle(afterFriday); s.PlansCycle() })
+	s.ApprovesPlan(afterFriday, saturdaysLasagne)
 
 	s.At("Fri 18:00")
 	s.CountsPortions(countLasagne, "1", "")
@@ -107,17 +93,17 @@ func TestCountingPortionsDownKeepsTheOneTheUpcomingPlanPlaces(t *testing.T) {
 // to Sunday's dinner, is still in the fridge after lunch and eaten at dinner.
 func TestAPortionAReplanMovesIsEatenAtItsNewSlot(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
-	approvesPlanProposal(t, s, weekendDraftPlan, func() { s.OpensCycle(weekend); s.PlansCycle() })
+	s.ApprovesPlan(weekend, weekendPlan)
 
 	s.At("Sat 10:00")
 	s.Open("/plan")
-	approvesPlanProposal(t, s, func(t *testing.T, req agent.Request) map[string]any {
-		sessions := yogurtSetOut(idIn(t, req, `Ingredient (\d+): yogurt`), []string{"2026-11-07", "2026-11-08"}, "2026-11-07 breakfast", "2026-11-08 dinner")
-		return map[string]any{
-			"prep_sessions":      sessions,
-			"unslotted_portions": []map[string]any{{"portion_id": idIn(t, req, `Portion (-\d+): Rice bowl, fridge`), "on": "2026-11-08", "kind": "dinner"}},
-		}
-	}, func() { s.AsksForChanges("The Rice bowl at Sunday's dinner."); s.Settle() })
+	s.DraftsPlan(apptest.Plan{
+		PrepSessions: yogurtSetOut([]string{"2026-11-07", "2026-11-08"}, "2026-11-07 breakfast", "2026-11-08 dinner"),
+		Portions:     []apptest.PortionInSlot{{Portion: "Rice bowl, fridge", At: "2026-11-08 dinner"}},
+	}, "A Plan.")
+	s.AsksForChanges("The Rice bowl at Sunday's dinner.")
+	s.Settle()
+	s.ApprovesPlanProposal()
 
 	s.At("Sun 13:05")
 	s.Open("/kitchen")
