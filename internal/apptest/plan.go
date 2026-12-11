@@ -52,8 +52,9 @@ type FreezerSplit struct {
 	Quantity   float64
 }
 
-// The lines of a planning Run's prompt naming what a draft Plan refers to by id. They are
-// the only test code that knows the prompt's wording.
+// The lines of a planning Run's prompt naming what a draft Plan refers to by id. With the
+// Plan Verdict's "keeps every hard rule" in DraftsPlan, they are the only test code that
+// knows the planner's wording.
 var (
 	recipeLine     = regexp.MustCompile(`(?m)^- Recipe (-?\d+): (.+?), \d+ Portions? as written`)
 	ingredientLine = regexp.MustCompile(`(?m)^- Ingredient (\d+): (.+?), in `)
@@ -65,13 +66,13 @@ type promptIDs struct {
 	prompt      string
 	recipes     map[string]int64
 	ingredients map[string]int64
-	portions    []portionID // in the prompt's order
+	portions    []promptPortion // in the prompt's order
 }
 
-type portionID struct {
+type promptPortion struct {
 	id          int64
 	name, where string // "lasagne", "lasagne, freezer"
-	put         bool
+	taken       bool
 }
 
 // idsOf reads the ids from `prompt`.
@@ -84,7 +85,7 @@ func idsOf(prompt string) *promptIDs {
 		p.ingredients[m[2]] = atoi(m[1])
 	}
 	for _, m := range portionLine.FindAllStringSubmatch(prompt, -1) {
-		p.portions = append(p.portions, portionID{id: atoi(m[1]), name: m[2], where: m[2] + ", " + m[3]})
+		p.portions = append(p.portions, promptPortion{id: atoi(m[1]), name: m[2], where: m[2] + ", " + m[3]})
 	}
 	return p
 }
@@ -141,14 +142,14 @@ func (plan Plan) Draft(t testing.TB, req agent.Request) map[string]any {
 	}
 	var slotted []map[string]any
 	for _, p := range plan.Portions {
-		i := slices.IndexFunc(ids.portions, func(id portionID) bool {
-			return !id.put && (id.name == p.Portion || id.where == p.Portion)
+		i := slices.IndexFunc(ids.portions, func(id promptPortion) bool {
+			return !id.taken && (id.name == p.Portion || id.where == p.Portion)
 		})
 		if i < 0 {
 			missing("Portion without a Slot", p.Portion)
 			continue
 		}
-		ids.portions[i].put = true
+		ids.portions[i].taken = true
 		on, kind := slot(t, p.At)
 		slotted = append(slotted, map[string]any{"portion_id": ids.portions[i].id, "on": on, "kind": kind})
 	}
