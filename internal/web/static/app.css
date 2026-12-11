@@ -1723,7 +1723,8 @@ html:has(dialog:modal) { overflow: hidden; }
 
 .grid-today.grid-day > .grid-mark { color: var(--color-on-fill); }
 
-.grid-today { border-inline: var(--rule) solid var(--color-rule); }
+/* As specific as the cell rule it thickens, so it isn't lost to it. */
+.plan-grid :is(th, td).grid-today { border-inline: var(--rule) solid var(--color-rule); }
 
 .grid-soft { color: var(--color-text-soft); }
 

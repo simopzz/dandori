@@ -370,6 +370,13 @@ func TestBrowserShowsAnApprovedTenDayPlanFromToday(t *testing.T) {
 	if fmt.Sprint(heads) != fmt.Sprint(want) {
 		t.Errorf("the grid's heads are %v, want %v", heads, want)
 	}
+	rules, err := b.Evaluate(`() => [...document.querySelectorAll("#plan-grid tbody .grid-today")].every(td => {
+		const style = getComputedStyle(td);
+		return style.borderLeftWidth === "2px" && style.borderRightWidth === "2px";
+	})`)
+	if err != nil || rules != true {
+		t.Errorf("today's column doesn't run between 2px rules (%v)", err)
+	}
 	text := b.Shown(t)
 	if strings.Contains(text, "Approve") || strings.Contains(text, "Plan Proposal") {
 		t.Errorf("an approved Plan still reads as a Plan Proposal: %s", text)
