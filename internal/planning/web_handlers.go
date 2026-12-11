@@ -257,9 +257,12 @@ func (h Handlers) refused(w http.ResponseWriter, r *http.Request, id int64, what
 		httpx.Refused(r, refusedBroken, nil)
 	case clashed(err):
 		httpx.Refused(r, refusedClash, nil)
-	case !refusing(r, cycleRefusals, err):
-		httpx.ServerError(w, r, h.Log, what, err)
-		return
+	default:
+		rf, ok := h.refusalOf(w, r, cycleRefusals, err, what)
+		if !ok {
+			return
+		}
+		httpx.Refused(r, rf.reason, rf.fieldErrs(r.Context()))
 	}
 	h.cycle(w, r, http.StatusUnprocessableEntity, id, err)
 }
@@ -336,8 +339,11 @@ func (h Handlers) ConfirmKitchenCheck(w http.ResponseWriter, r *http.Request) {
 	}
 	runID, err := h.Service.StartPlanning(r.Context(), id, h.Clock.Now())
 	switch {
-	case errors.Is(err, ErrBusy) && refusing(r, cycleRefusals, err):
-		h.kitchenCheck(w, r, http.StatusUnprocessableEntity, err)
+	case errors.Is(err, ErrBusy):
+		if rf, ok := h.refusalOf(w, r, cycleRefusals, err, "start planning the Cycle"); ok {
+			httpx.Refused(r, rf.reason, nil)
+			h.kitchenCheck(w, r, http.StatusUnprocessableEntity, err)
+		}
 	case err != nil:
 		h.refused(w, r, id, "start planning the Cycle", err)
 	default:
@@ -381,10 +387,12 @@ func (h Handlers) Open(w http.ResponseWriter, r *http.Request) {
 	id, problems, err := h.Service.Open(ctx, web.LanguageOf(ctx), typed, now)
 	form := OpenForm{Values: typed, Errs: map[string]string{}, Refusal: err}
 	switch {
-	case refusing(r, cycleRefusals, err):
 	case err != nil:
-		httpx.ServerError(w, r, h.Log, "open a Cycle", err)
-		return
+		rf, ok := h.refusalOf(w, r, cycleRefusals, err, "open a Cycle")
+		if !ok {
+			return
+		}
+		httpx.Refused(r, rf.reason, nil)
 	case len(problems) == 0:
 		web.Answer{Notice: web.T(ctx, msgOpened), RedirectTo: string(kitchenCheckURL(id))}.Write(w, r, h.Log)
 		return
@@ -509,9 +517,10 @@ func (h Handlers) ordering(w http.ResponseWriter, r *http.Request, do func(conte
 		http.NotFound(w, r)
 	case err == nil:
 		web.Answer{Notice: web.T(r.Context(), done), RedirectTo: string(groceryURL(id))}.Write(w, r, h.Log)
-	case refusing(r, cycleRefusals, err):
-		h.groceryList(w, r, http.StatusUnprocessableEntity, id, err)
 	default:
-		httpx.ServerError(w, r, h.Log, what, err)
+		if rf, ok := h.refusalOf(w, r, cycleRefusals, err, what); ok {
+			httpx.Refused(r, rf.reason, nil)
+			h.groceryList(w, r, http.StatusUnprocessableEntity, id, err)
+		}
 	}
 }

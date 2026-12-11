@@ -68,14 +68,14 @@ func refusalIn(refusals []refusal, err error) (_ refusal, ok bool) {
 	return refusal{}, false
 }
 
-// refusing records on `r`'s span why `err` refuses it, and is true, when `refusals` holds
-// it; else it records nothing and is false.
-func refusing(r *http.Request, refusals []refusal, err error) bool {
+// refusalOf is the refusal of `refusals` that `err` is. When `err` is none of them, it
+// answers `r` with a server error, doing `what`, and `ok` is false.
+func (h Handlers) refusalOf(w http.ResponseWriter, r *http.Request, refusals []refusal, err error, what string) (_ refusal, ok bool) {
 	rf, ok := refusalIn(refusals, err)
-	if ok {
-		httpx.Refused(r, rf.reason, rf.fieldErrs(r.Context()))
+	if !ok {
+		httpx.ServerError(w, r, h.Log, what, err)
 	}
-	return ok
+	return rf, ok
 }
 
 // fieldErrs is `rf`'s Message on its field, or nil when it has none.

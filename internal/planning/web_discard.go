@@ -172,12 +172,12 @@ func (h Handlers) RemoveDiscard(w http.ResponseWriter, r *http.Request) {
 	case errors.Is(err, ErrNoDiscard):
 		http.NotFound(w, r)
 		return
-	case refusing(r, discardRefusals, err):
-		now := h.Clock.Now()
-		web.Answer{Status: http.StatusUnprocessableEntity, Page: discardPage(now, d, err), Fragment: discardSheetBody(now, d, err)}.Write(w, r, h.Log)
-		return
 	case err != nil:
-		httpx.ServerError(w, r, h.Log, "remove a discard", err)
+		if rf, ok := h.refusalOf(w, r, discardRefusals, err, "remove a discard"); ok {
+			httpx.Refused(r, rf.reason, nil)
+			now := h.Clock.Now()
+			web.Answer{Status: http.StatusUnprocessableEntity, Page: discardPage(now, d, err), Fragment: discardSheetBody(now, d, err)}.Write(w, r, h.Log)
+		}
 		return
 	}
 	a := web.Answer{Trigger: discardSaved, Notice: web.Tf(ctx, msgDiscardRemoved, d.LotName), RedirectTo: "/kitchen"}

@@ -163,9 +163,8 @@ func (h Handlers) notPreparedSaved(w http.ResponseWriter, r *http.Request, f not
 func (h Handlers) notPreparedRefused(w http.ResponseWriter, r *http.Request, f notPreparedForm, err error) {
 	refusal := refusedNotPrepared
 	if err != nil {
-		rf, ok := refusalIn(notPreparedRefusals, err)
+		rf, ok := h.refusalOf(w, r, notPreparedRefusals, err, "log a Prep Session not prepared")
 		if !ok {
-			httpx.ServerError(w, r, h.Log, "log a Prep Session not prepared", err)
 			return
 		}
 		refusal = rf.reason

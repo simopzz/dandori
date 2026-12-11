@@ -296,9 +296,8 @@ func (h Handlers) deviationSaved(w http.ResponseWriter, r *http.Request, slot do
 // saying why, with what `typed`, unless nil, gives it back.
 func (h Handlers) deviationRefused(w http.ResponseWriter, r *http.Request, slot domain.Slot, what string, err error, refusal httpx.Refusal, typed func(*deviationForm)) {
 	if err != nil {
-		rf, ok := refusalIn(deviationRefusals, err)
+		rf, ok := h.refusalOf(w, r, deviationRefusals, err, what)
 		if !ok {
-			httpx.ServerError(w, r, h.Log, what, err)
 			return
 		}
 		refusal = rf.reason
