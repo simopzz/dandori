@@ -14,6 +14,7 @@ import (
 	"golang.org/x/text/message"
 
 	"github.com/simopzz/dandori/internal/clock"
+	"github.com/simopzz/dandori/internal/domain"
 	"github.com/simopzz/dandori/internal/httpx"
 	"github.com/simopzz/dandori/internal/ingredients"
 	"github.com/simopzz/dandori/internal/runs"
@@ -38,21 +39,20 @@ type Handlers struct {
 	Log     *slog.Logger
 }
 
-// Library is the Recipe Library page, searched for its query q, among the Recipes listing
-// its Ingredient, ingredient, if it has one.
+// Library is the Recipe Library page, searched as its query says (librarySearch).
 func (h Handlers) Library(w http.ResponseWriter, r *http.Request) {
-	ctx, q := r.Context(), r.URL.Query().Get("q")
+	ctx := r.Context()
 	drafts, err := h.Service.PastedRecipeDrafts(ctx)
 	if err != nil {
 		httpx.ServerError(w, r, h.Log, "list the Recipe Drafts", err)
 		return
 	}
-	recipes, filter, err := h.Service.Search(ctx, q, filterIngredientID(r))
+	search, recipes, err := h.search(r)
 	if err != nil {
 		httpx.ServerError(w, r, h.Log, "search the Recipes", err)
 		return
 	}
-	httpx.Render(w, r, h.Log, http.StatusOK, library(h.Clock.Now(), drafts, recipes, q, filter))
+	httpx.Render(w, r, h.Log, http.StatusOK, library(h.Clock.Now(), drafts, recipes, search))
 }
 
 // ShowPaste is the paste form as a page of its own.
@@ -244,24 +244,30 @@ func (h Handlers) recipeDraftURLOf(ctx context.Context, runID int64) (string, er
 	return recipeDraftURL(id), nil
 }
 
-// ShowList is the list of Recipes alone, searched for its query q among the Recipes
-// listing its Ingredient, ingredient, if it has one, which the search swaps in as the
-// User types.
+// ShowList is the list of Recipes alone, searched as its query says (search), which the
+// search swaps in as the User types.
 func (h Handlers) ShowList(w http.ResponseWriter, r *http.Request) {
-	q := r.URL.Query().Get("q")
-	recipes, filter, err := h.Service.Search(r.Context(), q, filterIngredientID(r))
+	search, recipes, err := h.search(r)
 	if err != nil {
 		httpx.ServerError(w, r, h.Log, "search the Recipes", err)
 		return
 	}
-	httpx.Render(w, r, h.Log, http.StatusOK, recipeList(recipes, q, filter))
+	httpx.Render(w, r, h.Log, http.StatusOK, recipeList(recipes, search))
 }
 
-// filterIngredientID is the id of the Ingredient the Library is filtered by, in `r`'s
-// query, or 0 for none: one that isn't a number filters nothing, like an unknown one.
-func filterIngredientID(r *http.Request) int64 {
-	id, _ := strconv.ParseInt(r.URL.Query().Get("ingredient"), 10, 64)
-	return id
+// search is the LibrarySearch `r`'s query asks for, its q and the id of its Ingredient,
+// ingredient, and the Recipes it finds. An id that isn't one of the User's Ingredients,
+// or isn't a number, filters nothing.
+func (h Handlers) search(r *http.Request) (LibrarySearch, []domain.Recipe, error) {
+	ctx, query := r.Context(), r.URL.Query()
+	id, _ := strconv.ParseInt(query.Get("ingredient"), 10, 64)
+	ing, err := h.Service.FindIngredient(ctx, id)
+	if err != nil {
+		return LibrarySearch{}, nil, err
+	}
+	search := LibrarySearch{Query: query.Get("q"), Ingredient: ing}
+	recipes, err := h.Service.Search(ctx, search)
+	return search, recipes, err
 }
 
 // Show is the Recipe's own page.
