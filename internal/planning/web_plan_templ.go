@@ -181,7 +181,7 @@ func planStatus(v cycleView) templ.Component {
 					}
 				} else {
 					var templ_7745c5c3_Var7 string
-					templ_7745c5c3_Var7, templ_7745c5c3_Err = templ.JoinStringErrs(" " + ChangesAwaitText(ctx, p.AwaitingChanges) + ".")
+					templ_7745c5c3_Var7, templ_7745c5c3_Err = templ.JoinStringErrs(" " + changesAwaitText(ctx, p.AwaitingChanges) + ".")
 					if templ_7745c5c3_Err != nil {
 						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_plan.templ`, Line: 54, Col: 59}
 					}
@@ -411,7 +411,7 @@ func askForChanges(cycleID int64, notes []string, note, err string, open bool) t
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = noteForm("ask-for-changes", string(ChangesURL(cycleID)), msgAskHint, msgAskForChanges, note, true, err).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = noteForm("ask-for-changes", string(changesURL(cycleID)), msgAskHint, msgAskForChanges, note, true, err).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -464,13 +464,13 @@ func planAroundIt(cycleID int64, notes []string, note string, open bool) templ.C
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = noteForm("plan-around-it", string(ChangesURL(cycleID)), msgPlanAroundItHint, msgPlanAroundIt, note, false, "").Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = noteForm("plan-around-it", string(changesURL(cycleID)), msgPlanAroundItHint, msgPlanAroundIt, note, false, "").Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = web.ButtonFold(PlanAroundItText(ctx), open).Render(templ.WithChildren(ctx, templ_7745c5c3_Var17), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = web.ButtonFold(planAroundItText(ctx), open).Render(templ.WithChildren(ctx, templ_7745c5c3_Var17), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

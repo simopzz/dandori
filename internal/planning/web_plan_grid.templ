@@ -797,7 +797,7 @@ templ fitRow(t domain.Targets, d gridDay, target domain.TargetKind) {
 // Planning Notes, newest first, and `note` the one typed; rejecting is open when `reject`
 // says to.
 templ proposalBand(p PlanProposalView, ds []proposalDay, notes []string, note string, reject bool) {
-	<section id={ ProposalSectionID } class="proposal-band" aria-labelledby="proposal-title">
+	<section id={ proposalSectionID } class="proposal-band" aria-labelledby="proposal-title">
 		<div class="band-text">
 			<div class="band-head">
 				<h2 id="proposal-title">

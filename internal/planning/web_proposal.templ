@@ -328,7 +328,7 @@ func (d gridDay) listed(ps domain.PrepSession) bool {
 // set-out's Slot, and `meta`.
 templ notPreparedRow(ps domain.PrepSession, meta string) {
 	@web.LineRow() {
-		@web.SheetRowLink("row-static", notPreparedSheetID, notPreparedURL(ps.ID, "", FromPlan), notPreparedURL(ps.ID, "/sheet", FromPlan)) {
+		@web.SheetRowLink("row-static", notPreparedSheetID, notPreparedURL(ps.ID, "", fromPlan), notPreparedURL(ps.ID, "/sheet", fromPlan)) {
 			<span class="row-title">{ ps.Name() }</span>
 			if !ofRecipe(ps) {
 				<span class="row-figure">{ web.Capitalised(web.T(ctx, web.SlotKindNames[ps.Slot.Kind])) }</span>
@@ -378,7 +378,7 @@ templ recipePrepSessionRow(ps domain.PrepSession, changed, canLogNotPrepared boo
 			}
 		}
 		if canLogNotPrepared {
-			@NotPreparedLink(ps.ID, FromPlan) {
+			@notPreparedLink(ps.ID, fromPlan) {
 				{ web.T(ctx, msgNotPreparedOpen) }
 			}
 		}

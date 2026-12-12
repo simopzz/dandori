@@ -1322,7 +1322,7 @@ func notPreparedRow(ps domain.PrepSession, meta string) templ.Component {
 				}
 				return nil
 			})
-			templ_7745c5c3_Err = web.SheetRowLink("row-static", notPreparedSheetID, notPreparedURL(ps.ID, "", FromPlan), notPreparedURL(ps.ID, "/sheet", FromPlan)).Render(templ.WithChildren(ctx, templ_7745c5c3_Var53), templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = web.SheetRowLink("row-static", notPreparedSheetID, notPreparedURL(ps.ID, "", fromPlan), notPreparedURL(ps.ID, "/sheet", fromPlan)).Render(templ.WithChildren(ctx, templ_7745c5c3_Var53), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1503,7 +1503,7 @@ func recipePrepSessionRow(ps domain.PrepSession, changed, canLogNotPrepared bool
 					}
 					return nil
 				})
-				templ_7745c5c3_Err = NotPreparedLink(ps.ID, FromPlan).Render(templ.WithChildren(ctx, templ_7745c5c3_Var63), templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = notPreparedLink(ps.ID, fromPlan).Render(templ.WithChildren(ctx, templ_7745c5c3_Var63), templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
