@@ -278,6 +278,13 @@ func (e *Engine) CancelIn(ctx context.Context, tx pgx.Tx, id int64, cancelledBy 
 	}, nil
 }
 
+// LockGoingIn locks the Run `id` in the caller's transaction `q` while it is going, so a
+// cancel lands before or after what the caller stores for it, never between. `going` is
+// false once the Run has ended.
+func (e *Engine) LockGoingIn(ctx context.Context, q db.Querier, id int64) (going bool, err error) {
+	return lockGoing(ctx, q, id)
+}
+
 // cancelWait bounds how long Cancel waits for a cancelled Run to record its end.
 const cancelWait = 2 * time.Second
 

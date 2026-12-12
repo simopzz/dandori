@@ -25,14 +25,27 @@ func (s *Service) StartParse(ctx context.Context, l domain.Language, text string
 	return s.runs.Start(ctx, parseKind, text, s.parseBrief(l, text, known), nil)
 }
 
+// errRunEnded is a Recipe Draft its Run stores once it is no longer going, say cancelled.
+var errRunEnded = errors.New("the Run has ended")
+
 // saveRecipeDraft stores `p` as the Recipe Draft of the Run `runID`, replacing any
-// earlier one.
+// earlier one, while the Run is going: locking it, so a cancel lands before or after,
+// never between.
 func (s *Service) saveRecipeDraft(ctx context.Context, runID int64, p unresolvedRecipe) error {
 	doc, err := json.Marshal(p)
 	if err != nil {
 		return err
 	}
-	return db.AsUser(ctx, s.pool, func(tx pgx.Tx) error { return storeRecipeDraft(ctx, tx, runID, doc) })
+	return db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
+		going, err := s.runs.LockGoingIn(ctx, tx, runID)
+		if err != nil {
+			return err
+		}
+		if !going {
+			return errRunEnded
+		}
+		return storeRecipeDraft(ctx, tx, runID, doc)
+	})
 }
 
 // RecipeDraftIDOf is the id of the Recipe Draft the signed-in User's parse Run `runID`

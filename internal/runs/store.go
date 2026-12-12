@@ -25,6 +25,15 @@ func setStatus(ctx context.Context, q db.Querier, id int64, status Status, ended
 	return tag.RowsAffected() == 1, err
 }
 
+// lockGoing locks the Run `id` while it is going, `going` false once it has ended.
+func lockGoing(ctx context.Context, q db.Querier, id int64) (going bool, err error) {
+	err = q.QueryRow(ctx, `SELECT true FROM run WHERE id = $1 AND status = $2 FOR UPDATE`, id, Going).Scan(&going)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	return going, err
+}
+
 // setCancelledBy stores `cancelledBy` as what cancelled the Run `id`.
 func setCancelledBy(ctx context.Context, q db.Querier, id int64, cancelledBy json.RawMessage) error {
 	_, err := q.Exec(ctx, `UPDATE run SET cause = $2 WHERE id = $1`, id, cancelledBy)
