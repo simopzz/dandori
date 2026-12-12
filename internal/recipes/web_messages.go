@@ -13,6 +13,9 @@ var (
 	msgNoRecipes    = web.Message{En: "No Recipes yet.", It: "Ancora nessuna Ricetta."}
 	msgSearch       = web.Message{En: "Search", It: "Cerca"}
 	msgNoMatch      = web.Message{En: "No Recipe is like %s.", It: "Nessuna Ricetta somiglia a %s."}
+	msgWith         = web.Message{En: "With %s", It: "Con %s"}
+	msgShowAll      = web.Message{En: "Show every Recipe", It: "Mostra tutte le Ricette"}
+	msgNoneLists    = web.Message{En: "No Recipe lists %s.", It: "Nessuna Ricetta usa %s."}
 	msgWrite        = web.Message{En: "Write a Recipe", It: "Scrivi una Ricetta"}
 	msgWriteTitle   = web.Message{En: "Write a Recipe · Dandori", It: "Scrivi una Ricetta · Dandori"}
 	msgRecipeTitle  = web.Message{En: "%s · Dandori", It: "%s · Dandori"}

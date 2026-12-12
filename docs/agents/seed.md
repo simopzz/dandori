@@ -69,6 +69,7 @@ Each page and sheet the screenshot tour visits, as its User sees it at "now". A 
 | `/ingredients` | 25 Ingredients: three Staples, frozen peas used from frozen. |
 | `/ingredients/6` | The chicken breast, editable. |
 | `/recipes` | The Recipe Library: 10 Recipes, and a pasted Recipe Draft pending. |
+| `/recipes?ingredient=10` | The Recipe Library filtered by the basmati rice: the two Recipes listing it, under its chip. |
 | `/recipes/3` | A Recipe of the Library. |
 | `/recipes/3/edit` | Editing it. |
 | `/recipe-drafts/1` | The pasted Recipe Draft, pending: its new Ingredients to confirm. |
@@ -105,6 +106,7 @@ Each page and sheet the screenshot tour visits, as its User sees it at "now". A 
 | `/ingredients` | 25 Ingredients: three Staples, frozen peas used from frozen. |
 | `/ingredients/31` | The chicken breast, editable. |
 | `/recipes` | The Recipe Library: 10 Recipes, and a pasted Recipe Draft pending. |
+| `/recipes?ingredient=35` | The Recipe Library filtered by the basmati rice: the two Recipes listing it, under its chip. |
 | `/recipes/13` | A Recipe of the Library. |
 | `/recipes/13/edit` | Editing it. |
 | `/recipe-drafts/2` | The pasted Recipe Draft, pending: its new Ingredients to confirm. |

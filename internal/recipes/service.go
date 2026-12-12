@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -137,9 +138,17 @@ func saveIngredients(ctx context.Context, q db.Querier, l domain.Language, id in
 	return saveRecipeIngredients(ctx, q, id, rec)
 }
 
-// Search is the signed-in User's Recipes whose names a search for `query` finds, most
-// alike first, or all of them by name for a blank `query`.
-func (s *Service) Search(ctx context.Context, query string) ([]domain.Recipe, error) {
+// LibrarySearch is what the Recipe Library is searched for: the Recipes whose names Query
+// finds, among those listing Ingredient, unless it is nil.
+type LibrarySearch struct {
+	Query      string
+	Ingredient *domain.Ingredient
+}
+
+// Search is the signed-in User's Recipes whose names a search for `search.Query` finds,
+// most alike first, or all of them by name for a blank one, among those listing
+// `search.Ingredient`, unless it is nil.
+func (s *Service) Search(ctx context.Context, search LibrarySearch) ([]domain.Recipe, error) {
 	var recipes []domain.Recipe
 	err := db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
 		recipes, err = loadRecipes(ctx, tx, nil)
@@ -148,15 +157,40 @@ func (s *Service) Search(ctx context.Context, query string) ([]domain.Recipe, er
 	if err != nil {
 		return nil, err
 	}
+	if ing := search.Ingredient; ing != nil {
+		recipes = slices.DeleteFunc(recipes, func(r domain.Recipe) bool {
+			return !slices.ContainsFunc(r.Ingredients, func(ri domain.RecipeIngredient) bool { return ri.Ingredient.ID == ing.ID })
+		})
+	}
 	names := make([]string, len(recipes))
 	for i, rec := range recipes {
 		names[i] = rec.Name
 	}
 	found := []domain.Recipe{}
-	for _, i := range domain.SearchNames(query, names) {
+	for _, i := range domain.SearchNames(search.Query, names) {
 		found = append(found, recipes[i])
 	}
 	return found, nil
+}
+
+// FindIngredient is the signed-in User's Ingredient `id`, or nil if they have none of
+// that id, 0 included.
+func (s *Service) FindIngredient(ctx context.Context, id int64) (*domain.Ingredient, error) {
+	if id == 0 {
+		return nil, nil
+	}
+	var (
+		ing domain.Ingredient
+		ok  bool
+	)
+	err := db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
+		ing, ok, err = ingredients.LoadIngredient(ctx, tx, id)
+		return err
+	})
+	if err != nil || !ok {
+		return nil, err
+	}
+	return &ing, nil
 }
 
 // Find is the signed-in User's Recipe `id`, or ErrNoRecipe.

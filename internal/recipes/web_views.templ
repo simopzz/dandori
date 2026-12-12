@@ -17,9 +17,10 @@ import (
 const pasteSheetID = "paste"
 
 // library is the Recipe Library page: the Recipe Drafts to check, and the User's Recipes
-// a search for `q` found, with the search once there is something to search. Its primary
-// action pastes a recipe, in a sheet, or writes one, on a page of its own.
-templ library(now time.Time, drafts []PastedRecipeDraft, recipes []domain.Recipe, q string) {
+// `search` found, with the search once there is something to search; filtered by an
+// Ingredient, under a chip naming it that clears it. Its primary action pastes a recipe,
+// in a sheet, or writes one, on a page of its own.
+templ library(now time.Time, drafts []PastedRecipeDraft, recipes []domain.Recipe, search LibrarySearch) {
 	@web.Layout(web.T(ctx, msgRecipesTitle), web.RecipesTab) {
 		@web.PageHeader("レシピ", web.T(ctx, msgRecipes), now)
 		if len(drafts) > 0 {
@@ -42,11 +43,14 @@ templ library(now time.Time, drafts []PastedRecipeDraft, recipes []domain.Recipe
 		}
 		// The Recipes follow the Recipe Drafts to check, if there are any.
 		@web.Section(web.T(ctx, msgRecipes)) {
-			if q != "" || len(recipes) > 0 {
-				@searchForm(q)
+			if search.Ingredient != nil {
+				@web.FilterChip(web.Tf(ctx, msgWith, search.Ingredient.Name), web.T(ctx, msgShowAll), "/recipes")
+			}
+			if search.Query != "" || len(recipes) > 0 {
+				@searchForm(search)
 			}
 			<div id={ listID }>
-				@recipeList(recipes, q)
+				@recipeList(recipes, search)
 			</div>
 		}
 		@web.AddButton([]web.AddChoice{
@@ -71,22 +75,28 @@ templ pastePage(now time.Time, f PasteForm) {
 // listID is the id of the list a search swaps.
 const listID = "recipe-list"
 
-// searchForm searches the User's Recipes as they type, swapping the list alone when htmx
-// sends it, so the field keeps its focus; without htmx it opens the page searched.
-templ searchForm(q string) {
+// searchForm searches the User's Recipes for `search` as they type, keeping its
+// Ingredient, swapping the list alone when htmx sends it, so the field keeps its focus;
+// without htmx it opens the page searched.
+templ searchForm(search LibrarySearch) {
 	@web.ListSearch("recipe-search", "/recipes", "/recipes/list", listID, web.T(ctx, msgSearch)) {
-		<input type="search" name="q" value={ q } placeholder={ web.T(ctx, msgSearch) } autocomplete="off"/>
+		<input type="search" name="q" value={ search.Query } placeholder={ web.T(ctx, msgSearch) } autocomplete="off"/>
+		if search.Ingredient != nil {
+			<input type="hidden" name="ingredient" value={ strconv.FormatInt(search.Ingredient.ID, 10) }/>
+		}
 	}
 }
 
-// recipeList is the User's Recipes a search for `q` found, or why there are none.
-templ recipeList(recipes []domain.Recipe, q string) {
+// recipeList is the User's Recipes `search` found, or why there are none.
+templ recipeList(recipes []domain.Recipe, search LibrarySearch) {
 	if len(recipes) == 0 {
 		@web.Empty() {
-			if q == "" {
+			if search.Query == "" && search.Ingredient != nil {
+				{ web.Tf(ctx, msgNoneLists, search.Ingredient.Name) }
+			} else if search.Query == "" {
 				{ web.T(ctx, msgNoRecipes) }
 			} else {
-				{ web.Tf(ctx, msgNoMatch, q) }
+				{ web.Tf(ctx, msgNoMatch, search.Query) }
 			}
 		}
 	} else {

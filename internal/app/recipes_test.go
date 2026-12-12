@@ -885,6 +885,59 @@ func TestTheRecipeLibrarysSearchFindsARecipeThroughATypo(t *testing.T) {
 	}
 }
 
+// The Library filtered by an Ingredient lists exactly the Recipes listing it, under a
+// chip naming it, whose clear link returns the whole Library; its search searches within
+// the filter. An Ingredient no Recipe lists says so, and an unknown one leaves the
+// Library unfiltered.
+func TestTheRecipeLibraryFiltersByIngredient(t *testing.T) {
+	s := kitchenWith(t, rice, egg, salt)
+	friedRice := riceBowl()
+	friedRice.Name = "Egg fried rice"
+	friedRice.Ingredients = append(friedRice.Ingredients, apptest.RecipeIngredientFormValues{IngredientFormValues: apptest.IngredientFormValues{Name: "egg"}, Quantity: "2"})
+	omelette := riceBowl()
+	omelette.Name = "Omelette"
+	omelette.Ingredients = []apptest.RecipeIngredientFormValues{{IngredientFormValues: apptest.IngredientFormValues{Name: "egg"}, Quantity: "3"}}
+	for _, r := range []apptest.RecipeFormValues{riceBowl(), friedRice, omelette} {
+		s.WritesRecipe(r)
+	}
+
+	riceID := ingredientID(t, s, "rice")
+	s.Open("/recipes?ingredient=" + riceID)
+	s.Sees("With rice")
+	s.Sees("Egg fried rice")
+	s.Sees("Rice bowl")
+	s.DoesNotSee("Omelette")
+
+	s.SearchesRecipes("egg")
+	s.Sees("Egg fried rice")
+	s.DoesNotSee("Rice bowl")
+	s.DoesNotSee("Omelette")
+
+	list := s.HTMXGet(t, "/recipes/list?q=&ingredient="+riceID)
+	if shown := apptest.Text(list.Body); !strings.Contains(shown, "Rice bowl") || strings.Contains(shown, "Omelette") {
+		t.Errorf("the filtered search swapped in %s", list.Body)
+	}
+
+	s.Open("/recipes?ingredient=" + riceID)
+	s.Follows("Show every Recipe")
+	s.IsAt("/recipes")
+	s.Sees("Omelette")
+	s.Sees("Rice bowl")
+	s.DoesNotSee("With rice")
+
+	s.Open("/recipes?ingredient=" + ingredientID(t, s, "salt"))
+	s.Sees("With salt")
+	s.Sees("No Recipe lists salt.")
+	s.DoesNotSee("Rice bowl")
+
+	for _, unknown := range []string{"999999", "rice"} {
+		s.Open("/recipes?ingredient=" + unknown)
+		s.Sees("Omelette")
+		s.Sees("Rice bowl")
+		s.DoesNotSee("With rice")
+	}
+}
+
 // In a browser, the Library's search swaps the list as the User types, keeping focus, and
 // the edit form's Delete opens a sheet asking first: closed, it leaves the Recipe, and
 // confirmed, it lands on the Library saying so.

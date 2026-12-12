@@ -312,6 +312,22 @@ code { font-family: var(--font-mono); font-size: var(--text-sm); }
 
 .stamp-void { background: var(--color-void); border-color: var(--color-void); color: var(--color-on-fill); }
 
+/* The filter chip: what a list is narrowed by, in a 2px ink square like a stamp's but in
+   plain words, and a cross that clears it. */
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-block-end: var(--space-3);
+  padding-inline-start: var(--space-2);
+  border: var(--rule) solid var(--color-text);
+  background: var(--color-surface);
+}
+
+.filter-chip-clear { display: inline-flex; align-items: center; justify-content: center; min-width: var(--tap); min-height: var(--tap); color: var(--color-text); }
+
+.filter-chip-clear:hover { background: var(--color-fill); color: var(--color-on-fill); }
+
 /* The seal: a square of red before an urgent row's title, its text saying why. */
 .seal { display: inline-block; width: 0.75rem; height: 0.75rem; flex: none; align-self: center; background: var(--color-void); }
 

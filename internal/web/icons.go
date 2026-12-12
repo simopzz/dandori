@@ -78,6 +78,8 @@ var icons = map[string]string{
 	// A day more than 25% off its Targets: a beam tipped on its post.
 	"scale": "M10 5v12 M6 17h8 M3 9l14-5 M2 13h4 M14 9h4",
 	"plus":  "M10 3v14 M3 10h14",
+	// Clearing a filter: a cross.
+	"x": "M4 4l12 12 M16 4L4 16",
 	// A search: a square glass and its handle.
 	"search": "M3 3h9v9H3z M12 12l5 5",
 	// Profile: a head over shoulders.
