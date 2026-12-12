@@ -335,9 +335,21 @@ templ editForm(ing domain.Ingredient, f EditForm, q string, hasMovements, inShee
 				}
 			}
 			@web.FieldError(f.DeleteErr)
+			if f.RecipesListIt {
+				@web.TextLink(templ.Attributes{"href": recipesWithURL(ing.ID)}) {
+					{ web.T(ctx, msgSeeRecipes) }
+				}
+			}
 		</div>
 	</form>
 }
+
+// recipesWithPrefix is the Recipe Library filtered to the Ingredient whose id follows it,
+// which the recipes feature serves.
+const recipesWithPrefix = "/recipes?ingredient="
+
+// recipesWithURL is the Recipe Library filtered to the Ingredient `id`.
+func recipesWithURL(id int64) string { return recipesWithPrefix + strconv.FormatInt(id, 10) }
 
 // deleteURL is the step asking before deleting the Ingredient `id`, searched for `q`,
 // then `rest`: "" for its page, "/sheet" for its sheet's body, opened `overPage`, over

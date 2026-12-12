@@ -35,6 +35,9 @@ type EditForm struct {
 	ID int64
 	AddForm
 	DeleteErr string
+	// RecipesListIt says it was refused because Recipes list it, so the form links
+	// to them.
+	RecipesListIt bool
 }
 
 // editFormOf is the edit form of `ing` as it is, before anything is typed.
