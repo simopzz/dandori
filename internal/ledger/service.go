@@ -31,11 +31,12 @@ func New(pool *pgxpool.Pool) *Service {
 
 // Write holds the signed-in User's kitchen until `q`'s transaction ends, hands `write`
 // the Kitchen Ledger as it then stands, its Slots' days in `zone`, and saves the
-// Movements `write` makes of it, unless it fails. Every write of Movements goes through
-// it or WriteIngredient, so none is checked against a Ledger another write has
+// Movements `write` makes of it, unless it fails, each of an Ingredient in its unit in
+// `units`, by Ingredient id, read once `write` returns. Every write of Movements goes
+// through it or WriteIngredient, so none is checked against a Ledger another write has
 // since changed.
-func Write(ctx context.Context, q db.Querier, zone *time.Location, write func(domain.KitchenLedger) ([]domain.Movement, error)) error {
-	return writeWith(ctx, q, func() (domain.KitchenLedger, error) {
+func Write(ctx context.Context, q db.Querier, units map[int64]domain.Unit, zone *time.Location, write func(domain.KitchenLedger) ([]domain.Movement, error)) error {
+	return writeWith(ctx, q, units, func() (domain.KitchenLedger, error) {
 		movements, err := LoadMovements(ctx, q, zone)
 		return domain.NewLedger(movements), err
 	}, write)
@@ -48,13 +49,13 @@ func Hold(ctx context.Context, q db.Querier) error { return lock(ctx, q) }
 // WriteIngredient is Write for `write`s that read and write only the Ingredient `id`'s
 // Stock Items: it hands `write` the Ledger of that Ingredient's Movements alone, with the
 // latest Movement's time, and holds the kitchen the same way.
-func WriteIngredient(ctx context.Context, q db.Querier, id int64, zone *time.Location, write func(domain.KitchenLedger) ([]domain.Movement, error)) error {
-	return writeWith(ctx, q, func() (domain.KitchenLedger, error) { return LoadIngredientLedger(ctx, q, id, zone) }, write)
+func WriteIngredient(ctx context.Context, q db.Querier, id int64, units map[int64]domain.Unit, zone *time.Location, write func(domain.KitchenLedger) ([]domain.Movement, error)) error {
+	return writeWith(ctx, q, units, func() (domain.KitchenLedger, error) { return LoadIngredientLedger(ctx, q, id, zone) }, write)
 }
 
 // writeWith holds the kitchen, hands `write` the Ledger `load` reads, and saves what
-// `write` makes of it.
-func writeWith(ctx context.Context, q db.Querier, load func() (domain.KitchenLedger, error), write func(domain.KitchenLedger) ([]domain.Movement, error)) error {
+// `write` makes of it, in `units`.
+func writeWith(ctx context.Context, q db.Querier, units map[int64]domain.Unit, load func() (domain.KitchenLedger, error), write func(domain.KitchenLedger) ([]domain.Movement, error)) error {
 	if err := lock(ctx, q); err != nil {
 		return err
 	}
@@ -67,7 +68,7 @@ func writeWith(ctx context.Context, q db.Querier, load func() (domain.KitchenLed
 		return err
 	}
 	for _, m := range written {
-		if err := saveMovement(ctx, q, m); err != nil {
+		if err := saveMovement(ctx, q, m, units); err != nil {
 			return err
 		}
 	}
@@ -77,10 +78,10 @@ func writeWith(ctx context.Context, q db.Querier, load func() (domain.KitchenLed
 // CountToNothing counts each Stock Item of the signed-in User's Ingredient `ingredientID`
 // holding some of it to nothing at `now`, as marking it a Staple does, in `q`'s
 // transaction, and is the Movements written, in Storage Location order, each with what
-// its Stock Item held. It holds the kitchen, as a Count does, so no Count or move of it
-// slips in before `q`'s transaction ends.
-func CountToNothing(ctx context.Context, q db.Querier, now time.Time, ingredientID int64) (counted []domain.Movement, err error) {
-	err = WriteIngredient(ctx, q, ingredientID, now.Location(), func(l domain.KitchenLedger) ([]domain.Movement, error) {
+// its Stock Item held, in `unit`. It holds the kitchen, as a Count does, so no Count or
+// move of it slips in before `q`'s transaction ends.
+func CountToNothing(ctx context.Context, q db.Querier, now time.Time, ingredientID int64, unit domain.Unit) (counted []domain.Movement, err error) {
+	err = WriteIngredient(ctx, q, ingredientID, map[int64]domain.Unit{ingredientID: unit}, now.Location(), func(l domain.KitchenLedger) ([]domain.Movement, error) {
 		counted = l.CountToNothing(now, ingredientID)
 		return counted, nil
 	})
@@ -144,15 +145,4 @@ func (s *Service) LastBeat(ctx context.Context) (at time.Time, ok bool, err erro
 		return err
 	})
 	return at, ok, err
-}
-
-// HasMovements says whether any Movement of the signed-in User's refers to the Ingredient
-// `ingredientID`, for the Ingredients, whose unit is then fixed. It holds the kitchen
-// first, as a Count or move does, so none of them writes a Movement of it until `q`'s
-// transaction ends.
-func HasMovements(ctx context.Context, q db.Querier, ingredientID int64) (bool, error) {
-	if err := lock(ctx, q); err != nil {
-		return false, err
-	}
-	return ReadHasMovements(ctx, q, ingredientID)
 }

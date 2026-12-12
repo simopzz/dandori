@@ -263,11 +263,13 @@ type StockItemWrite struct {
 // such Ingredient. Counting a Staple is ErrStaple, with what was read.
 func (s *Service) Count(ctx context.Context, now time.Time, ingredientID int64, location domain.StorageLocation, stated, note string) (rec *StockItemWrite, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		return ledger.WriteIngredient(ctx, tx, ingredientID, now.Location(), func(l domain.KitchenLedger) ([]domain.Movement, error) {
+		units := map[int64]domain.Unit{}
+		return ledger.WriteIngredient(ctx, tx, ingredientID, units, now.Location(), func(l domain.KitchenLedger) ([]domain.Movement, error) {
 			stock, err := loadIngredientStock(ctx, tx, l, now, ingredientID)
 			if err != nil || stock == nil {
 				return nil, err
 			}
+			units[ingredientID] = stock.Ingredient.Unit
 			rec = &StockItemWrite{IngredientStock: *stock}
 			q, problems := domain.ParseCount(stock.Ingredient.Unit, location, stated)
 			rec.Problems = problems
@@ -293,7 +295,7 @@ func (s *Service) AddPortions(ctx context.Context, now time.Time, typed map[stri
 		return p, problems, nil
 	}
 	err := db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		return ledger.Write(ctx, tx, now.Location(), func(l domain.KitchenLedger) ([]domain.Movement, error) {
+		return ledger.Write(ctx, tx, nil, now.Location(), func(l domain.KitchenLedger) ([]domain.Movement, error) { // Portions alone: no unit
 			portions, err := ledger.LoadPortions(ctx, tx)
 			if err != nil {
 				return nil, err
@@ -460,11 +462,13 @@ func MovePortions(w LedgerWrite, key domain.LotKey, to domain.StorageLocation, m
 // nil if the signed-in User has no such Ingredient.
 func (s *Service) Move(ctx context.Context, now time.Time, ingredientID int64, from, to domain.StorageLocation, moved, note string) (rec *StockItemWrite, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		return ledger.WriteIngredient(ctx, tx, ingredientID, now.Location(), func(l domain.KitchenLedger) ([]domain.Movement, error) {
+		units := map[int64]domain.Unit{}
+		return ledger.WriteIngredient(ctx, tx, ingredientID, units, now.Location(), func(l domain.KitchenLedger) ([]domain.Movement, error) {
 			stock, err := loadIngredientStock(ctx, tx, l, now, ingredientID)
 			if err != nil || stock == nil {
 				return nil, err
 			}
+			units[ingredientID] = stock.Ingredient.Unit
 			rec = &StockItemWrite{IngredientStock: *stock}
 			q, problems := domain.ParseMove(stock.Ingredient.Unit, from, to, moved)
 			if rec.Problems = problems; len(problems) > 0 {

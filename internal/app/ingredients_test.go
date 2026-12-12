@@ -532,7 +532,8 @@ func editFormID(t *testing.T, page, name string) string {
 
 // The unit changes while no Movement refers to the Ingredient. Once one does, it is
 // refused on the unit, saying the Movements are recorded in it, even with the Stock Item
-// counted to nothing; the rest of the edit is not saved either.
+// counted to nothing; the rest of the edit is not saved either, and the database refuses
+// it as well.
 func TestTheUnitIsFixedOnceStockIsCounted(t *testing.T) {
 	s := kitchenWith(t, rice)
 	inPieces := rice
@@ -555,6 +556,8 @@ func TestTheUnitIsFixedOnceStockIsCounted(t *testing.T) {
 	}
 	s.Open("/ingredients")
 	s.Sees("rice 350 kcal per 100 g Pantry")
+
+	s.Refuses(t, foreignKeyViolation, `UPDATE ingredient SET unit = 'piece' WHERE name = 'rice'`)
 }
 
 // Editing nutrition, or renaming, changes no Movement: the Kitchen page holds what it

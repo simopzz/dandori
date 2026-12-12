@@ -57,7 +57,7 @@ func (s *Service) changeKitchen(ctx context.Context, step func(*kitchenChange) e
 // write writes to the Kitchen Ledger the Movements `written` makes of the kitchen as it
 // is held now, which reads it after the writes before it.
 func (k *kitchenChange) write(ctx context.Context, written func(kitchen.LedgerWrite) ([]domain.Movement, error)) error {
-	return ledger.Write(ctx, k.tx, k.now.Location(), func(l domain.KitchenLedger) ([]domain.Movement, error) {
+	return ledger.Write(ctx, k.tx, k.before.units(), k.now.Location(), func(l domain.KitchenLedger) ([]domain.Movement, error) {
 		portions, err := ledger.LoadPortions(ctx, k.tx)
 		if err != nil {
 			return nil, err
