@@ -151,10 +151,12 @@ func AddIn(ctx context.Context, q db.Querier, l domain.Language, ing domain.Ingr
 // transaction, and `counted` is the Movement of each Stock Item that held some; unmarking
 // it starts it from nothing. A name that normalises as another's is a *NameTakenError. A
 // new name only close to another's is a *CloseNameError, unless `confirmed` says the User
-// meant the name typed. A unit changed once Movements refer to the Ingredient is a
-// *UnitFixedError, an *InRecipeError once a Recipe lists it, or ErrInPlan once a Plan or
-// a Plan Proposal uses it, and one they haven't got is ErrNoIngredient.
+// meant the name typed. A unit changed once a Recipe lists the Ingredient is an
+// *InRecipeError, once a Plan or a Plan Proposal uses it ErrInPlan, and otherwise, once
+// Movements refer to it, which the database refuses at commit, a *UnitFixedError; one
+// they haven't got is ErrNoIngredient.
 func (s *Service) Edit(ctx context.Context, l domain.Language, now time.Time, id int64, ing domain.Ingredient, confirmed bool) (counted []domain.Movement, err error) {
+	var was domain.Unit
 	normalised := domain.NormaliseIngredientName(l, ing.Name)
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
 		current, ok, err := LoadIngredient(ctx, tx, id)
@@ -181,14 +183,8 @@ func (s *Service) Edit(ctx context.Context, l domain.Language, now time.Time, id
 				return &CloseNameError{Closest: closest}
 			}
 		}
+		was = current.Unit
 		if ing.Unit != current.Unit {
-			moved, err := ledger.HasMovements(ctx, tx, id)
-			if err != nil {
-				return err
-			}
-			if moved {
-				return &UnitFixedError{Unit: current.Unit}
-			}
 			if err := s.checkNotInRecipe(ctx, tx, id); err != nil {
 				return err
 			}
@@ -197,32 +193,55 @@ func (s *Service) Edit(ctx context.Context, l domain.Language, now time.Time, id
 			}
 		}
 		if ing.Staple && !current.Staple {
-			if counted, err = ledger.CountToNothing(ctx, tx, now, id); err != nil {
+			if counted, err = ledger.CountToNothing(ctx, tx, now, id, current.Unit); err != nil {
 				return err
 			}
 		}
 		return updateIngredient(ctx, tx, id, ing, normalised)
 	})
+	if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == foreignKeyViolation && pgErr.ConstraintName == movementIngredientFkey {
+		return nil, &UnitFixedError{Unit: was}
+	}
 	if err != nil {
 		return nil, err
 	}
 	return counted, nil
 }
 
-// Delete deletes the signed-in User's Ingredient `id`, and is its name. One that
-// Movements refer to is ErrHasMovements, one a Recipe lists an *InRecipeError and one a
-// Plan or a Plan Proposal uses ErrInPlan, all of which the database also holds to, and
-// one they haven't got is ErrNoIngredient.
+// Delete deletes the signed-in User's Ingredient `id`, and is its name. One a Recipe
+// lists is an *InRecipeError, one a Plan or a Plan Proposal uses ErrInPlan, which the
+// database also holds to, and otherwise one that Movements refer to, which the database
+// refuses at commit, ErrHasMovements; one they haven't got is ErrNoIngredient.
 func (s *Service) Delete(ctx context.Context, id int64) (string, error) {
 	name, err := s.delete(ctx, id)
-	if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == foreignKeyViolation {
-		return s.delete(ctx, id) // something came to refer to it meanwhile: now a check finds it
+	if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == foreignKeyViolation && deleteRefusal(err) == nil {
+		name, err = s.delete(ctx, id) // a Recipe or a Plan came to refer to it meanwhile: now a check finds it
+	}
+	if refusal := deleteRefusal(err); refusal != nil {
+		return "", refusal
 	}
 	return name, err
 }
 
-// delete is Delete without the retry: a row that comes to refer to the Ingredient while
-// it runs is the commit's foreign-key violation, returned as it is.
+// movementIngredientFkey is the foreign key of a Movement into its Ingredient and unit,
+// named in migration 00050_movement_unit.
+const movementIngredientFkey = "movement_ingredient_fkey"
+
+// deleteRefusals are the refusals of an Ingredient's delete, by the name of the foreign
+// key the commit violates.
+var deleteRefusals = map[string]error{movementIngredientFkey: ErrHasMovements}
+
+// deleteRefusal is the refusal of a delete that `err`, the commit's foreign-key
+// violation, stands for, or nil if it stands for none.
+func deleteRefusal(err error) error {
+	if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == foreignKeyViolation {
+		return deleteRefusals[pgErr.ConstraintName]
+	}
+	return nil
+}
+
+// delete is Delete without the retry: a row that refers to the Ingredient, or comes to
+// while it runs, is the commit's foreign-key violation, returned as it is.
 func (s *Service) delete(ctx context.Context, id int64) (name string, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
 		ing, ok, err := LoadIngredient(ctx, tx, id)
@@ -231,13 +250,6 @@ func (s *Service) delete(ctx context.Context, id int64) (name string, err error)
 		}
 		if !ok {
 			return ErrNoIngredient
-		}
-		moved, err := ledger.HasMovements(ctx, tx, id)
-		if err != nil {
-			return err
-		}
-		if moved {
-			return ErrHasMovements
 		}
 		if err := s.checkNotInRecipe(ctx, tx, id); err != nil {
 			return err

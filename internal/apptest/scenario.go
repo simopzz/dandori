@@ -443,9 +443,9 @@ func (s *Scenario) CountsAgainASecondAhead() {
 	s.t.Helper()
 	s.Exec(s.t, `
 		INSERT INTO movement (user_id, happened_at, ingredient_id, storage_location, change,
-			cause_kind, believed, stated, assumed)
+			cause_kind, believed, stated, assumed, unit)
 		SELECT user_id, happened_at + interval '1 second', ingredient_id, storage_location, 0,
-			'counted', stated, stated, false
+			'counted', stated, stated, false, unit
 		FROM movement`)
 	s.record("counts again, a second ahead")
 }

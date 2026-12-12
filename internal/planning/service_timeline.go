@@ -38,6 +38,16 @@ type timeline struct {
 	resolver
 }
 
+// units are the units of `t`'s Ingredients, by id, which the Movements written of them
+// are in.
+func (t timeline) units() map[int64]domain.Unit {
+	units := make(map[int64]domain.Unit, len(t.ingredients))
+	for _, ing := range t.ingredients {
+		units[ing.ID] = ing.Unit
+	}
+	return units
+}
+
 // proposalsOf are the approved Plan Proposals of `t`'s Cycle `cycleID`, oldest first.
 func (t timeline) proposalsOf(cycleID int64) []domain.PlanProposal {
 	var own []domain.PlanProposal

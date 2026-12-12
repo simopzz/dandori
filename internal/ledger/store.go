@@ -3,6 +3,7 @@ package ledger
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -125,8 +126,17 @@ func loadMovements(ctx context.Context, q db.Querier, zone *time.Location, where
 
 // saveMovement appends `m` to the signed-in User's Kitchen Ledger, with the Portions it
 // touches. Only a Count keeps what was believed and stated, and a blank Storage Location
-// to or note, no Ingredient, Prep Session or Deviation, or a zero Slot, is none.
-func saveMovement(ctx context.Context, q db.Querier, m domain.Movement) error {
+// to or note, no Ingredient, Prep Session or Deviation, or a zero Slot, is none. A
+// Movement of an Ingredient is in its unit in `units`, by Ingredient id.
+func saveMovement(ctx context.Context, q db.Querier, m domain.Movement, units map[int64]domain.Unit) error {
+	var unit *string
+	if id := m.StockKey.IngredientID; id != 0 {
+		u, ok := units[id]
+		if !ok {
+			return fmt.Errorf("no unit for the Movement of Ingredient %d", id)
+		}
+		unit = (*string)(&u)
+	}
 	var believed, stated *float64
 	if m.Cause.StatesHeld() {
 		b, s := m.Believed.Number(), m.Stated.Number()
@@ -140,11 +150,11 @@ func saveMovement(ctx context.Context, q db.Querier, m domain.Movement) error {
 	var id int64
 	err := q.QueryRow(ctx, `
 		INSERT INTO movement (happened_at, ingredient_id, storage_location, moved_to, change, cause_kind, believed, stated, note,
-			cause_ref, slot_on, slot_kind, assumed)
-		VALUES ($1, NULLIF($2::bigint, 0), $3, NULLIF($4, ''), $5, $6, $7, $8, NULLIF($9, ''), NULLIF($10::bigint, 0), $11, $12, $13)
+			cause_ref, slot_on, slot_kind, assumed, unit)
+		VALUES ($1, NULLIF($2::bigint, 0), $3, NULLIF($4, ''), $5, $6, $7, $8, NULLIF($9, ''), NULLIF($10::bigint, 0), $11, $12, $13, $14)
 		RETURNING id`,
 		m.At, m.StockKey.IngredientID, string(m.StockKey.Location), string(m.To), m.Change.Number(), string(m.Cause),
-		believed, stated, m.Note, max(m.PrepSessionID, m.DeviationID), slotOn, slotKind, m.Assumed()).Scan(&id)
+		believed, stated, m.Note, max(m.PrepSessionID, m.DeviationID), slotOn, slotKind, m.Assumed(), unit).Scan(&id)
 	if err != nil || len(m.PortionIDs) == 0 {
 		return err
 	}
@@ -249,8 +259,9 @@ func CountPortions(ctx context.Context, q db.Querier) (int, error) {
 	return n, err
 }
 
-// ReadHasMovements is HasMovements without holding the kitchen, for a page that only
-// shows it, such as the Ingredient's sheet linking to its Movements.
+// ReadHasMovements says whether any Movement of the signed-in User's refers to the
+// Ingredient `ingredientID`, for a page that only shows it, such as the Ingredient's
+// sheet linking to its Movements.
 func ReadHasMovements(ctx context.Context, q db.Querier, ingredientID int64) (bool, error) {
 	var has bool
 	err := q.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM movement WHERE ingredient_id = $1)`, ingredientID).Scan(&has)

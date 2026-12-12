@@ -71,7 +71,7 @@ func (s *Service) upToNow(ctx context.Context, now time.Time, beat bool) error {
 			return err
 		}
 		if due || passed {
-			err := ledger.Write(ctx, tx, now.Location(), func(l domain.KitchenLedger) ([]domain.Movement, error) {
+			err := ledger.Write(ctx, tx, t.units(), now.Location(), func(l domain.KitchenLedger) ([]domain.Movement, error) {
 				k := t.kitchen
 				k.Ledger = l
 				w := domain.Forecast(k).Through(now)
