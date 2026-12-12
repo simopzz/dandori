@@ -50,16 +50,6 @@ var readable = map[string]string{
 	"run": "a feature's run-linked tables (cycle_run, recipe_draft) key on runs' Runs and filter on their status",
 }
 
-// allowedForeignReads are the store functions, as feature.function, allowed to read
-// tables another feature owns, never lock or write them, each for the reason given: a
-// single allowance.
-var allowedForeignReads = map[string]struct {
-	tables []string
-	why    string
-}{
-	"planning.loadDeviations": {[]string{"movement", "movement_portion", "portion"}, "it joins the Movements a Deviation logged; removed by \"planning reads Deviations through a ledger loader\""},
-}
-
 // cascade is a foreign key from one table to another that cascades on delete.
 type cascade struct{ from, to string }
 
@@ -188,8 +178,7 @@ func TestNoCascadeCrossesFeatures(t *testing.T) {
 
 // A feature's store names only tables the feature owns: the target of an INSERT, UPDATE
 // or DELETE and every table in a FROM or JOIN (ADR-0006). It may read, never lock or
-// write, a readable table, and in a function allowedForeignReads lists, the tables
-// it gives.
+// write, a readable table.
 //
 // shortcut: a regexp over the SQL literals, so a table name built at run time slips past,
 // and so does the second table of FROM a, b (readFrom); parse the SQL if one ever does.
@@ -198,7 +187,6 @@ func TestStoresNameOnlyTheirOwnTables(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	used := map[string]bool{}
 	for _, path := range paths {
 		feature := filepath.Base(filepath.Dir(path))
 		tier, _ := fileTier(filepath.Base(path))
@@ -226,17 +214,8 @@ func TestStoresNameOnlyTheirOwnTables(t *testing.T) {
 				if _, ok := readable[table]; ok {
 					continue
 				}
-				if a, ok := allowedForeignReads[s.function]; ok && slices.Contains(a.tables, table) {
-					used[s.function] = true
-					continue
-				}
 				t.Errorf("%s: %s reads %s, which %s owns: load it through %s's exported loader (ADR-0006)", s.where, s.function, table, owner, owner)
 			}
-		}
-	}
-	for function := range allowedForeignReads {
-		if !used[function] {
-			t.Errorf("%s's foreign reads are allowed but match nothing any more: remove the allowance", function)
 		}
 	}
 }

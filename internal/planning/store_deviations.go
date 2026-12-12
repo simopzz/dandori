@@ -3,7 +3,6 @@ package planning
 import (
 	"context"
 	"slices"
-	"strconv"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -11,6 +10,7 @@ import (
 
 	"github.com/simopzz/dandori/internal/db"
 	"github.com/simopzz/dandori/internal/domain"
+	"github.com/simopzz/dandori/internal/ledger"
 )
 
 // LoadDeviations reads the signed-in User's Deviations standing, in the order of their
@@ -24,21 +24,17 @@ func LoadDeviations(ctx context.Context, q db.Querier, zone *time.Location) ([]d
 // loadDeviations reads the signed-in User's Deviations `where` picks, with its `args`,
 // as LoadDeviations.
 func loadDeviations(ctx context.Context, q db.Querier, zone *time.Location, where string, args ...any) ([]domain.Deviation, error) {
-	discarded := "$" + strconv.Itoa(len(args)+1) // the Cause of a discard's Movement
 	rows, _ := q.Query(ctx, `
 		SELECT d.id, d.slot_on, coalesce(d.slot_kind, ''), d.kind, d.kcal, d.protein, d.carbs, d.fat, d.fibre, d.sugar, d.fibre_floor, d.sugar_floor, d.logged_ahead,
-			d.logged_at, coalesce(d.awaits_cycle_id, 0), coalesce(p.id, 0), coalesce(p.name, ''), coalesce(d.prep_session_id, 0),
-			ARRAY(SELECT mp.portion_id FROM movement m JOIN movement_portion mp ON mp.movement_id = m.id
-				WHERE m.cause_kind = `+discarded+` AND m.cause_ref = d.id ORDER BY mp.portion_id)
-		FROM deviation d LEFT JOIN portion p ON p.id = d.swap_portion_id
-		WHERE `+where+` ORDER BY d.slot_on, d.id`, append(slices.Clone(args), domain.PortionDiscarded)...)
+			d.logged_at, coalesce(d.awaits_cycle_id, 0), coalesce(d.swap_portion_id, 0), coalesce(d.prep_session_id, 0)
+		FROM deviation d
+		WHERE `+where+` ORDER BY d.slot_on, d.id`, args...)
 	deviations, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (e domain.Deviation, err error) {
 		var kcal, protein, carbs, fat, fibre, sugar pgtype.Int4
 		var swapID int64
-		var swapName string
 		var on *time.Time
 		err = row.Scan(&e.ID, &on, &e.Slot.Kind, &e.Kind, &kcal, &protein, &carbs, &fat, &fibre, &sugar, &e.Nutrition.FibreFloor, &e.Nutrition.SugarFloor, &e.LoggedAhead,
-			&e.LoggedAt, &e.AwaitsCycleID, &swapID, &swapName, &e.PrepSessionID, &e.DiscardedPortionIDs)
+			&e.LoggedAt, &e.AwaitsCycleID, &swapID, &e.PrepSessionID)
 		amount := func(v pgtype.Int4) domain.Amount {
 			if !v.Valid {
 				return domain.Unknown
@@ -54,12 +50,44 @@ func loadDeviations(ctx context.Context, q db.Querier, zone *time.Location, wher
 			Fat: amount(fat), Fibre: amount(fibre), Sugar: amount(sugar),
 		}
 		if swapID != 0 {
-			e.SwapPortion = &domain.Portion{ID: swapID, Name: swapName, Nutrition: e.Nutrition.Nutrition}
+			e.SwapPortion = &domain.Portion{ID: swapID, Nutrition: e.Nutrition.Nutrition}
 		}
 		return e, err
 	})
-	if err != nil || !slices.ContainsFunc(deviations, func(d domain.Deviation) bool { return d.Kind == domain.Swapped }) {
-		return deviations, err
+	if err != nil {
+		return nil, err
+	}
+	var discards, swapPortions []int64
+	for _, d := range deviations {
+		if d.Kind == domain.Discarded {
+			discards = append(discards, d.ID)
+		}
+		if d.SwapPortion != nil {
+			swapPortions = append(swapPortions, d.SwapPortion.ID)
+		}
+	}
+	if len(discards) > 0 {
+		took, err := ledger.LoadDiscardedPortionIDs(ctx, q, discards)
+		if err != nil {
+			return nil, err
+		}
+		for i, d := range deviations {
+			deviations[i].DiscardedPortionIDs = took[d.ID]
+		}
+	}
+	if len(swapPortions) > 0 {
+		names, err := ledger.LoadPortionNames(ctx, q, swapPortions)
+		if err != nil {
+			return nil, err
+		}
+		for _, d := range deviations {
+			if d.SwapPortion != nil {
+				d.SwapPortion.Name = names[d.SwapPortion.ID]
+			}
+		}
+	}
+	if !slices.ContainsFunc(deviations, func(d domain.Deviation) bool { return d.Kind == domain.Swapped }) {
+		return deviations, nil
 	}
 	rows, _ = q.Query(ctx, `
 		SELECT i.deviation_id, coalesce(i.ingredient_id, 0), i.name, i.unit, i.quantity
