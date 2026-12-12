@@ -1,6 +1,7 @@
 package app_test
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -331,8 +332,9 @@ func TestAnIngredientAddedToCountOpensItsCount(t *testing.T) {
 	s.SeesNotice("Added rice.")
 }
 
-// Posted from the sheet by htmx, an add to count answers with the Count sheet's body,
-// retargeted there, leaving the Ingredients sheet's own swap for every other add.
+// Posted from the sheet by htmx, an add to count answers with an HX-Location to the Count
+// sheet kitchen serves, swapped into its body without a history entry, leaving the
+// Ingredients sheet's own swap for every other add.
 func TestAnIngredientAddedToCountSwapsTheCountSheet(t *testing.T) {
 	s := kitchenWith(t)
 	form := apptest.Form(t, s.HTMXGet(t, "/ingredients/sheet?name=salmon&counting=1").Body, "ingredient-add")
@@ -340,18 +342,22 @@ func TestAnIngredientAddedToCountSwapsTheCountSheet(t *testing.T) {
 	salmon.Fill(form)
 
 	added := s.HTMXPostForm(t, form.Action, form.Values)
-	if added.StatusCode != http.StatusOK || strings.Contains(added.Body, "<html") {
-		t.Fatalf("adding to count answered %d, want 200 and a fragment:\n%s", added.StatusCode, added.Body)
+	var location struct{ Path, Target, Swap, Push string }
+	if err := json.Unmarshal([]byte(added.Header.Get("HX-Location")), &location); err != nil {
+		t.Fatalf("adding to count answered %d with HX-Location %q, want one: %v", added.StatusCode, added.Header.Get("HX-Location"), err)
 	}
-	if got := added.Header.Get("HX-Retarget"); got != "#count-body" {
-		t.Errorf("adding to count retargets %q, want the Count sheet's body", got)
+	if location.Target != "#count-body" || location.Swap != "innerHTML" || location.Push != "false" {
+		t.Errorf("adding to count goes to %+v, want the Count sheet's body, swapped in, not pushed", location)
 	}
-	apptest.Form(t, added.Body, "count-form")
+	sheet := s.HTMXGet(t, location.Path)
+	if got := apptest.Form(t, sheet.Body, "count-form").Get("location"); got != "fridge" {
+		t.Errorf("the new Ingredient's Count sheet holds Storage Location %q, want its usual fridge", got)
+	}
 
 	plain := apptest.Form(t, s.HTMXGet(t, "/ingredients/sheet").Body, "ingredient-add")
 	rice.Fill(plain)
-	if got := s.HTMXPostForm(t, plain.Action, plain.Values).Header.Get("HX-Retarget"); got != "" {
-		t.Errorf("an ordinary add retargets %q, want no retarget", got)
+	if got := s.HTMXPostForm(t, plain.Action, plain.Values).Header.Get("HX-Location"); got != "" {
+		t.Errorf("an ordinary add goes to %q, want no HX-Location", got)
 	}
 }
 

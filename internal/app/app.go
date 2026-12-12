@@ -146,10 +146,10 @@ func (a *App) Schedule(ctx context.Context) {
 func (a *App) Handler() http.Handler {
 	signIn := auth.Handlers{Service: a.auth, Clock: a.clock, Log: a.log}
 	prof := profile.Handlers{Service: a.profile, Clock: a.clock, Log: a.log, Email: a.auth.Email}
-	kit := kitchen.Handlers{Service: a.kitchen, Clock: a.clock, Log: a.log, DiscardLink: planning.DiscardLink}
-	ings := ingredients.Handlers{Service: a.ingredients, Clock: a.clock, Log: a.log, CountNew: kit.CountAddedIngredient}
+	kit := kitchen.Handlers{Service: a.kitchen, Clock: a.clock, Log: a.log}
+	ings := ingredients.Handlers{Service: a.ingredients, Clock: a.clock, Log: a.log}
 	recs := recipes.Handlers{Service: a.recipes, Clock: a.clock, Log: a.log}
-	plan := planning.Handlers{Service: a.planning, Kitchen: a.kitchen, KitchenPages: kit, Clock: a.clock, Log: a.log}
+	plan := planning.Handlers{Service: a.planning, Kitchen: a.kitchen, Clock: a.clock, Log: a.log}
 	run := runs.Handlers{
 		Engine: a.runs,
 		Kinds:  []runs.KindPage{recs.RunPage(), plan.RunPage()},

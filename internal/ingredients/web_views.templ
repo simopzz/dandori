@@ -395,9 +395,8 @@ func ingredientURL(id int64, rest string) string {
 func editFormID(id int64) string { return "ingredient-edit-" + strconv.FormatInt(id, 10) }
 
 // addForm adds an Ingredient, swapping the side sheet's body when htmx posts it. Added to
-// count, the answer swaps the sheet under this one instead, leaving this form in place
-// for htmx to tell, which is the one time it does: it closes its sheet and hands the
-// focus to the sheet left open.
+// count, the answer is an HX-Location to the count sheet under this one: the form closes
+// its sheet, and the count sheet's body, swapped, takes the focus.
 templ addForm(f AddForm) {
 	<form
 		novalidate
@@ -408,7 +407,7 @@ templ addForm(f AddForm) {
 		hx-target={ "#" + web.SheetBodyID(SheetID) }
 		hx-swap="innerHTML"
 		if f.Counting {
-			hx-on:htmx:after:swap="if (event.target !== this) return; this.closest('.sheet')?.close(); document.querySelector('.sheet:modal [autofocus]')?.focus()"
+			hx-on:htmx:after:request="if (event.target === this && event.detail.ctx.hx.location) this.closest('.sheet')?.close()"
 		}
 	>
 		if f.Counting {

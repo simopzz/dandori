@@ -12,8 +12,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/a-h/templ"
-
 	"github.com/simopzz/dandori/internal/clock"
 	"github.com/simopzz/dandori/internal/domain"
 	"github.com/simopzz/dandori/internal/httpx"
@@ -38,13 +36,7 @@ type Handlers struct {
 	Service *Service
 	Clock   clock.Clock
 	Log     *slog.Logger
-	// DiscardLink links to discarding from a Portion Lot, in DiscardSheetID: planning
-	// owns discards and depends on this feature, so app wires it. Nil leaves it out.
-	DiscardLink DiscardLink
 }
-
-// DiscardLink opens the discard sheet on `lot`, which holds one Portion at least.
-type DiscardLink func(lot domain.PortionLot) templ.Component
 
 // Show is the Kitchen page.
 func (h Handlers) Show(w http.ResponseWriter, r *http.Request) {
@@ -257,14 +249,14 @@ func (h Handlers) lotMovements(w http.ResponseWriter, r *http.Request) *LotMovem
 // without htmx.
 func (h Handlers) ShowLotMovements(w http.ResponseWriter, r *http.Request) {
 	if item := h.lotMovements(w, r); item != nil {
-		httpx.Render(w, r, h.Log, http.StatusOK, lotMovementsPage(h.Clock.Now(), *item, h.DiscardLink))
+		httpx.Render(w, r, h.Log, http.StatusOK, lotMovementsPage(h.Clock.Now(), *item))
 	}
 }
 
 // ShowLotMovementsSheet is the Movements sheet's body: a Portion Lot's Movements.
 func (h Handlers) ShowLotMovementsSheet(w http.ResponseWriter, r *http.Request) {
 	if item := h.lotMovements(w, r); item != nil {
-		httpx.Render(w, r, h.Log, http.StatusOK, lotMovementsBody(h.Clock.Now(), *item, true, h.DiscardLink))
+		httpx.Render(w, r, h.Log, http.StatusOK, lotMovementsBody(h.Clock.Now(), *item, true))
 	}
 }
 
@@ -462,26 +454,6 @@ func (h Handlers) Move(w http.ResponseWriter, r *http.Request) {
 		Trigger: MovementSaved + ", " + web.CloseSheet, RedirectTo: cmp.Or(string(backOf(r.PostForm)), "/kitchen"),
 		Notice: web.Tf(ctx, msgMoved, web.Quantity(ctx, rec.Movement.Change, ing.Unit), ing.Name, web.T(ctx, ToLocations[rec.Movement.To])),
 	}.Write(w, r, h.Log)
-}
-
-// CountAddedIngredient answers an add the User made to count the Ingredient `id`: its
-// Count form, in the sheet under the Ingredients sheet when htmx sent the add, else on
-// the Count page.
-func (h Handlers) CountAddedIngredient(w http.ResponseWriter, r *http.Request, id int64) {
-	chosen := url.Values{"ingredient": {strconv.FormatInt(id, 10)}}
-	if !httpx.IsPartial(r) {
-		http.Redirect(w, r, "/kitchen/count?"+chosen.Encode(), http.StatusSeeOther)
-		return
-	}
-	now := h.Clock.Now()
-	f, err := h.startCount(r.Context(), now, chosen)
-	if err != nil {
-		httpx.ServerError(w, r, h.Log, "start a Count", err)
-		return
-	}
-	w.Header().Set("HX-Retarget", "#"+web.SheetBodyID(countSheetID))
-	w.Header().Set("HX-Reswap", "innerHTML")
-	web.Answer{Fragment: countBody(f)}.Write(w, r, h.Log)
 }
 
 // startCount is the Count form as `query` asks for it: its Ingredient `ingredient`

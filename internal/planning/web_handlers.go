@@ -39,10 +39,13 @@ var cycleFields = []string{domain.CycleDelivery, domain.CycleFrom, domain.CycleT
 type Handlers struct {
 	Service *Service
 	Kitchen *kitchen.Service
-	// KitchenPages answer the Counts and moves of Portions this feature saves.
-	KitchenPages kitchen.Handlers
-	Clock        clock.Clock
-	Log          *slog.Logger
+	Clock   clock.Clock
+	Log     *slog.Logger
+}
+
+// kitchenPages answer the Counts and moves of Portions this feature saves.
+func (h Handlers) kitchenPages() kitchen.Handlers {
+	return kitchen.Handlers{Service: h.Kitchen, Clock: h.Clock, Log: h.Log}
 }
 
 // RunPage is what the Runs pages tell of a planning Run: a succeeded one left a Plan
