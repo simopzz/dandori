@@ -1809,14 +1809,14 @@ func portionSourceText(ctx context.Context, f FilledSlot) string {
 // removed refreshes.
 const assumedListID = "today-assumed"
 
-// Assumed is `a`, what Dandori assumed since the User last looked at Today, by day,
+// AssumedList is `a`, what Dandori assumed since the User last looked at Today, by day,
 // oldest first: a row per Slot summing up its Movements, and the evening's thaws in a row
 // of their own, each opening to its Movements, each a link to the Stock Item or Portion
 // Lot it touched, and to log a Deviation on the Slot, and each Prep Session it prepared
 // not prepared, unless it is too old at `now`, each Slot at its time by `times`. It is
 // loaded again once one is logged or removed, as TodayPlan is, but on its own: there may
 // be no Plan.
-func Assumed(now time.Time, times domain.SlotTimesByDay, a AssumedMovements) templ.Component {
+func AssumedList(now time.Time, times domain.SlotTimesByDay, a AssumedMovements) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {

@@ -558,7 +558,7 @@ var notPreparedCauses = causeMessages{
 	web.Message{En: "by removing not prepared from %s on %s", It: "togliendo non preparato da %s di %s"},
 }
 
-// Messages of what Today shows of planning: TodayPlan, Reminders and Assumed.
+// Messages of what Today shows of planning: TodayPlan, Reminders and AssumedList.
 var (
 	msgAssumed             = web.Message{En: "assumed", It: "presunto"}
 	msgCookedThen          = web.Message{En: "cooked then", It: "cucinata al momento"}

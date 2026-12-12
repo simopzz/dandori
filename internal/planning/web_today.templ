@@ -538,14 +538,14 @@ func portionSourceText(ctx context.Context, f FilledSlot) string {
 // removed refreshes.
 const assumedListID = "today-assumed"
 
-// Assumed is `a`, what Dandori assumed since the User last looked at Today, by day,
+// AssumedList is `a`, what Dandori assumed since the User last looked at Today, by day,
 // oldest first: a row per Slot summing up its Movements, and the evening's thaws in a row
 // of their own, each opening to its Movements, each a link to the Stock Item or Portion
 // Lot it touched, and to log a Deviation on the Slot, and each Prep Session it prepared
 // not prepared, unless it is too old at `now`, each Slot at its time by `times`. It is
 // loaded again once one is logged or removed, as TodayPlan is, but on its own: there may
 // be no Plan.
-templ Assumed(now time.Time, times domain.SlotTimesByDay, a AssumedMovements) {
+templ AssumedList(now time.Time, times domain.SlotTimesByDay, a AssumedMovements) {
 	<div
 		id={ assumedListID }
 		hx-get={ todayURL(a.Since) }

@@ -29,7 +29,7 @@ templ page(now time.Time, d DayView) {
 			@deliveryPutAway(d.DeliveryPutAway)
 		}
 		if len(d.AssumedMovements.Days) > 0 {
-			@planning.Assumed(now, d.Plan.SlotTimes, d.AssumedMovements)
+			@planning.AssumedList(now, d.Plan.SlotTimes, d.AssumedMovements)
 		}
 		if d.HasPlan || len(d.AssumedMovements.Days) > 0 {
 			@planning.DeviationSheet()

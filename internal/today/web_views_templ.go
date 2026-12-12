@@ -95,7 +95,7 @@ func page(now time.Time, d DayView) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			if len(d.AssumedMovements.Days) > 0 {
-				templ_7745c5c3_Err = planning.Assumed(now, d.Plan.SlotTimes, d.AssumedMovements).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = planning.AssumedList(now, d.Plan.SlotTimes, d.AssumedMovements).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
