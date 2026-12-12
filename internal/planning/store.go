@@ -548,14 +548,6 @@ func cycleOfPending(ctx context.Context, q db.Querier, proposalID int64, zone *t
 	return cycleID, first, last, err
 }
 
-// PlanProposalPrepares reports whether a Plan Proposal of the signed-in User's, whatever
-// its status, prepares the Recipe `recipeID`, which its Prep Sessions keep. The recipes
-// feature, which this one depends on, reads it, and app wires it.
-func PlanProposalPrepares(ctx context.Context, q db.Querier, recipeID int64) (prepared bool, err error) {
-	err = q.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM prep_session WHERE recipe_id = $1)`, recipeID).Scan(&prepared)
-	return prepared, err
-}
-
 // HasCycle reports whether the signed-in User has a Cycle. The profile feature, which
 // this one depends on, reads it, and app wires it.
 func HasCycle(ctx context.Context, q db.Querier) (bool, error) {

@@ -51,7 +51,7 @@ jq -r '.log.entries[] | "\(.startedDateTime)  \(.response.status) \(.request.met
 
 `internal/domain/*_test.go`, once v2 has a domain core. Pure functions called directly, usually table-driven. No database, no clock: the time a rule needs is passed in.
 
-One Seam-2 test reads the schema instead: `internal/ingredients/refusals_test.go` reads `pg_constraint` in a migrated database (`apptest.Start`) and fails when a foreign key into `ingredient` that refuses a delete (`NO ACTION` or `RESTRICT`) has no refusal in `ingredients`' `refusals`, the table from constraint name to what the User is told. A new table referring to an Ingredient names its foreign key in its migration and adds it there. One that sets null or cascades refuses nothing and needs none.
+Two Seam-2 tests read the schema instead: `internal/ingredients/refusals_test.go` and `internal/recipes/refusals_test.go` read `pg_constraint` in a migrated database (`apptest.Start`) and fail when a foreign key into `ingredient` or `recipe` that refuses a delete (`NO ACTION` or `RESTRICT`) has no refusal in its feature's `refusals`, the table from constraint name to what the User is told. A new table referring to an Ingredient or a Recipe names its foreign key in its migration and adds it there. One that sets null or cascades refuses nothing and needs none.
 
 ## Guardrails
 

@@ -5,6 +5,7 @@ package db
 import (
 	"context"
 	"embed"
+	"errors"
 	"fmt"
 	"io/fs"
 	"time"
@@ -67,4 +68,16 @@ func mustSub(fsys fs.FS, dir string) fs.FS {
 		panic(err)
 	}
 	return sub
+}
+
+// ForeignKeyViolation is Postgres's code for a row deleted while another refers to it.
+const ForeignKeyViolation = "23503"
+
+// RefusalOf is the refusal in `refusals`, by the name of the foreign key violated, that
+// `err`, a commit's foreign-key violation, stands for, or nil if it stands for none.
+func RefusalOf(err error, refusals map[string]error) error {
+	if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == ForeignKeyViolation {
+		return refusals[pgErr.ConstraintName]
+	}
+	return nil
 }

@@ -12,7 +12,6 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/simopzz/dandori/internal/db"
@@ -147,7 +146,7 @@ func (s *Service) Edit(ctx context.Context, l domain.Language, now time.Time, id
 		}
 		return updateIngredient(ctx, tx, id, ing, normalised)
 	})
-	if refusal := refusalOf(err); errors.Is(refusal, ErrHasMovements) {
+	if refusal := db.RefusalOf(err, refusals); errors.Is(refusal, ErrHasMovements) {
 		return nil, &UnitFixedError{Unit: wasUnit}
 	} else if refusal != nil {
 		return nil, refusal
@@ -174,7 +173,7 @@ func (s *Service) Delete(ctx context.Context, id int64) (name string, err error)
 		name = ing.Name
 		return deleteIngredient(ctx, tx, id)
 	})
-	if refusal := refusalOf(err); refusal != nil {
+	if refusal := db.RefusalOf(err, refusals); refusal != nil {
 		return "", refusal
 	}
 	if err != nil {
@@ -194,18 +193,6 @@ var refusals = map[string]error{
 	"grocery_line_ingredient_fkey":      ErrInPlan,
 	"movement_ingredient_fkey":          ErrHasMovements,
 }
-
-// refusalOf is the refusal `err`, the commit's foreign-key violation, stands for, or nil
-// if it stands for none.
-func refusalOf(err error) error {
-	if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == foreignKeyViolation {
-		return refusals[pgErr.ConstraintName]
-	}
-	return nil
-}
-
-// foreignKeyViolation is Postgres's code for a row deleted while another refers to it.
-const foreignKeyViolation = "23503"
 
 // Suggest is the name of the signed-in User's Ingredient that `name` is close to, which
 // they may have meant, or "" if there is none.

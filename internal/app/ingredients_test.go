@@ -10,6 +10,7 @@ import (
 	"github.com/mxschmitt/playwright-go"
 
 	"github.com/simopzz/dandori/internal/apptest"
+	"github.com/simopzz/dandori/internal/db"
 )
 
 // egg is an Ingredient whose fibre and sugar the User couldn't find.
@@ -506,9 +507,6 @@ func TestARenameToAnotherIngredientIsRefused(t *testing.T) {
 	s.DoesNotSee("rice")
 }
 
-// foreignKeyViolation is Postgres's code for a row deleted while another refers to it.
-const foreignKeyViolation = "23503"
-
 // wantIngredientValues opens the Ingredient named `name` from the Ingredients page and
 // fails for each of `want`'s fields its edit form doesn't hold as given there.
 func wantIngredientValues(t *testing.T, s *apptest.Scenario, name string, want map[string]string) {
@@ -557,7 +555,7 @@ func TestTheUnitIsFixedOnceStockIsCounted(t *testing.T) {
 	s.Open("/ingredients")
 	s.Sees("rice 350 kcal per 100 g Pantry")
 
-	s.Refuses(t, foreignKeyViolation, `UPDATE ingredient SET unit = 'piece' WHERE name = 'rice'`)
+	s.Refuses(t, db.ForeignKeyViolation, `UPDATE ingredient SET unit = 'piece' WHERE name = 'rice'`)
 }
 
 // Editing nutrition, or renaming, changes no Movement: the Kitchen page holds what it
@@ -594,7 +592,7 @@ func TestDeletingAnIngredient(t *testing.T) {
 	s.Open("/ingredients")
 	s.Sees("rice 350 kcal per 100 g Pantry")
 
-	s.Refuses(t, foreignKeyViolation, `DELETE FROM ingredient WHERE name = 'rice'`)
+	s.Refuses(t, db.ForeignKeyViolation, `DELETE FROM ingredient WHERE name = 'rice'`)
 }
 
 // An Ingredient a pending Plan Proposal sets out in a Prep Session is refused deletion,
@@ -627,7 +625,7 @@ func TestDeletingAnIngredientAnApprovedPlansFreezerSplitUsesIsRefused(t *testing
 	s.IsRefused()
 	s.Sees("It's in a Plan or a Plan Proposal, so it can't be deleted.")
 
-	s.Refuses(t, foreignKeyViolation, `DELETE FROM ingredient WHERE name = 'chicken breast'`)
+	s.Refuses(t, db.ForeignKeyViolation, `DELETE FROM ingredient WHERE name = 'chicken breast'`)
 }
 
 // withUnit is `ing` counted in `unit`.
