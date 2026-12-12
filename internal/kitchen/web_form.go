@@ -55,15 +55,15 @@ type Back string
 const (
 	// BackToKitchen lands it where the Kitchen page's own Count and move do.
 	BackToKitchen Back = ""
-	// BackToToday lands it on Today.
-	BackToToday Back = "/"
+	// backToToday lands it on Today.
+	backToToday Back = "/"
 )
 
-// backOf is the Back the form `values` came with: BackToToday when they ask for it, and
+// backOf is the Back the form `values` came with: backToToday when they ask for it, and
 // BackToKitchen whatever else they say, so no other page can be landed on.
 func backOf(values url.Values) Back {
-	if Back(values.Get("back")) == BackToToday {
-		return BackToToday
+	if Back(values.Get("back")) == backToToday {
+		return backToToday
 	}
 	return BackToKitchen
 }

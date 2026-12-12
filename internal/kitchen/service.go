@@ -108,6 +108,30 @@ func (c Contents) Holds(key domain.StockKey) bool {
 	})
 }
 
+// PutAway is where a Delivery's lines go, as the kitchen shows them: whether the Delivery
+// has arrived, and, once it has, what the kitchen holds, as a line's Stock Item holding
+// nothing can't be moved.
+type PutAway struct {
+	Lines   []domain.PutAwayLine
+	Arrived bool
+	Kitchen Contents
+}
+
+// MovementNames are the names of what Movements touched, by id: the Ingredients, and the
+// Portions' names.
+type MovementNames struct {
+	Ingredients  map[int64]domain.Ingredient
+	PortionNames map[int64]string
+}
+
+// NameOf is the name of what `m` touched: its first Portion's, or its Ingredient's.
+func (t MovementNames) NameOf(m domain.Movement) string {
+	if len(m.PortionIDs) > 0 {
+		return t.PortionNames[m.PortionIDs[0]]
+	}
+	return t.Ingredients[m.StockKey.IngredientID].Name
+}
+
 // Contents is what the signed-in User's Kitchen Ledger adds up to at `now`, without the
 // Slot each Portion fills: Searched has them, for a page listing Portion Lots.
 func (s *Service) Contents(ctx context.Context, now time.Time) (Contents, error) {

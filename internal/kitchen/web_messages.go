@@ -171,14 +171,23 @@ var (
 	msgTheDiscard = web.Message{En: "The discard", It: "Lo scarto"}
 )
 
-// CauseName tells the cause `c` of a Movement.
-func CauseName(ctx context.Context, c domain.Cause) string { return web.T(ctx, causeNames[c]) }
+// Today's put-away list.
+var (
+	msgPutAway      = web.Message{En: "Put the Delivery away", It: "Metti via la spesa"}
+	msgPutAwayLater = web.Message{
+		En: "Count and Move open once the Delivery arrives, to fix what came otherwise.",
+		It: "Conta e Sposta si aprono quando arriva la spesa, per correggere ciò che è arrivato diverso.",
+	}
+)
+
+// causeName tells the cause `c` of a Movement.
+func causeName(ctx context.Context, c domain.Cause) string { return web.T(ctx, causeNames[c]) }
 
 // causeText tells the cause of `m` as a Movement of the Stock Item in `location`.
 func causeText(ctx context.Context, m domain.MovementAndHeld, location domain.StorageLocation) string {
 	switch {
 	case m.Cause != domain.Moved:
-		return CauseName(ctx, m.Cause)
+		return causeName(ctx, m.Cause)
 	case m.To == location:
 		return web.T(ctx, movedFromLocations[m.StockKey.Location])
 	}

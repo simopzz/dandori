@@ -15,13 +15,8 @@ var (
 	msgOpenCycle     = web.Message{En: "Open a Cycle", It: "Apri un Ciclo"}
 	msgOpenUpcoming  = web.Message{En: "Open the next Cycle", It: "Apri il prossimo Ciclo"}
 	msgNeedsTargets  = web.Message{En: "Planning needs your Targets.", It: "Per pianificare servono i tuoi Obiettivi."}
-	msgPutAway       = web.Message{En: "Put the Delivery away", It: "Metti via la spesa"}
 	msgDeliveryToday = web.Message{En: "Delivery today, %s to %s", It: "Consegna oggi, dalle %s alle %s"}
 	msgNotOrderedYet = web.Message{En: "not marked ordered yet", It: "non ancora segnata come ordinata"}
-	msgPutAwayLater  = web.Message{
-		En: "Count and Move open once the Delivery arrives, to fix what came otherwise.",
-		It: "Conta e Sposta si aprono quando arriva la spesa, per correggere ciò che è arrivato diverso.",
-	}
 )
 
 // offers are what Today says of each OpenCycleOffer about opening a Cycle, where it links

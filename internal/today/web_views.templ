@@ -115,33 +115,15 @@ const putAwayID = "put-away"
 // Ledger and each Deviation logged. The sheets its Counts and moves open are the page's,
 // outside it so a swap leaves an open one be. It is a Section itself, so it keeps a
 // Section's air after the board.
-templ deliveryPutAway(p *DeliveryPutAway) {
+templ deliveryPutAway(p *kitchen.PutAway) {
 	<div id={ putAwayID } class="section" hx-get="/today/put-away" hx-trigger={ kitchen.MovementSaved + " from:body, " + planning.DeviationSaved + " from:body" }>
 		@deliveryPutAwayList(p)
 	</div>
 }
 
-// deliveryPutAwayList is where each line of `p`'s Delivery goes, a freezer split as two,
-// each with the Count and move of its Stock Item, which land back on Today: unavailable
-// until the Delivery arrives, and a move while the Stock Item holds nothing. With no `p`,
-// it is nothing.
-templ deliveryPutAwayList(p *DeliveryPutAway) {
+// deliveryPutAwayList is kitchen's put-away section for `p`, and nothing with no `p`.
+templ deliveryPutAwayList(p *kitchen.PutAway) {
 	if p != nil {
-		@web.Section(web.T(ctx, msgPutAway)) {
-			if !p.Arrived {
-				@web.Hint() {
-					{ web.T(ctx, msgPutAwayLater) }
-				}
-			}
-			@web.Rows() {
-				for _, l := range p.Lines {
-					@web.Row() {
-						@web.IngredientLine(l.Ingredient, l.Quantity, false)
-						<span class="row-meta">{ web.T(ctx, web.InLocations[l.Location]) }</span>
-						@kitchen.StockItemActions(l.Ingredient, l.Location, kitchen.BackToToday, p.Arrived, p.Kitchen.Holds(l.Key()))
-					}
-				}
-			}
-		}
+		@kitchen.PutAwaySection(*p)
 	}
 }
