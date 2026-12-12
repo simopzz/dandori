@@ -21,21 +21,6 @@ func CountRecipes(ctx context.Context, q db.Querier) (int, error) {
 	return n, err
 }
 
-// RecipesUsing is the `first` by name of the signed-in User's Recipes that list the
-// Ingredient `id`, or "" if none does, and how many `others` do, which ingredients is
-// given by app since this feature depends on it.
-func RecipesUsing(ctx context.Context, q db.Querier, id int64) (first string, others int, err error) {
-	err = q.QueryRow(ctx, `
-		SELECT r.name, count(*) OVER () - 1
-		FROM recipe_ingredient ri JOIN recipe r ON r.id = ri.recipe_id
-		WHERE ri.ingredient_id = $1
-		ORDER BY r.normalised_name LIMIT 1`, id).Scan(&first, &others)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return "", 0, nil
-	}
-	return first, others, err
-}
-
 // kindsIn is the kinds of `all` whose codes are in `codes`, in `all`'s order, each once.
 func kindsIn[K ~string](all []K, codes []string) []K {
 	var in []K
@@ -96,8 +81,8 @@ func deleteRecipe(ctx context.Context, q db.Querier, id int64) (name string, err
 func saveRecipeIngredients(ctx context.Context, q db.Querier, id int64, rec domain.Recipe) error {
 	for i, ri := range rec.Ingredients {
 		if _, err := q.Exec(ctx, `
-			INSERT INTO recipe_ingredient (recipe_id, position, ingredient_id, quantity) VALUES ($1, $2, $3, $4)`,
-			id, i, ri.Ingredient.ID, ri.Quantity.Number()); err != nil {
+			INSERT INTO recipe_ingredient (recipe_id, position, ingredient_id, unit, quantity) VALUES ($1, $2, $3, $4, $5)`,
+			id, i, ri.Ingredient.ID, ri.Ingredient.Unit, ri.Quantity.Number()); err != nil {
 			return err
 		}
 	}

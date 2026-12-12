@@ -608,6 +608,7 @@ func TestDeletingAnIngredientAPendingPlanProposalSetsOutIsRefused(t *testing.T) 
 	s.IsRefused()
 	s.Sees("It's in a Plan or a Plan Proposal, so it can't be deleted.")
 	s.DoesNotSee("It has Movements")
+	s.DoesNotSee("See those Recipes")
 	s.Open("/ingredients")
 	s.Sees("yogurt 60 kcal per 100 g Fridge")
 }

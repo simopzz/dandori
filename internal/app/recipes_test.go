@@ -251,40 +251,37 @@ func TestARecipesKindsOfApplianceAreShownInTheUsersLanguage(t *testing.T) {
 	s.Sees("Elettrodomestici (facoltativi) forno piano cottura microonde friggitrice ad aria")
 }
 
-// An Ingredient a Recipe lists refuses deletion and a change of unit, naming the Recipe.
+// An Ingredient a Recipe lists refuses deletion and a change of unit, linking to the
+// Recipes that list it.
 func TestAnIngredientInARecipeRefusesDeletionAndAChangeOfUnit(t *testing.T) {
-	s := kitchenWith(t, rice)
+	s := kitchenWith(t, rice, egg)
 	s.WritesRecipe(riceBowl())
+	omelette := riceBowl()
+	omelette.Name = "Omelette"
+	omelette.Ingredients = []apptest.RecipeIngredientFormValues{{IngredientFormValues: apptest.IngredientFormValues{Name: "egg"}, Quantity: "3"}}
+	s.WritesRecipe(omelette)
 
 	s.Open("/ingredients")
 	s.DeletesIngredient("rice")
 	s.IsRefused()
-	s.Sees("Used by Rice bowl, so it can't be deleted.")
+	s.Sees("Recipes list it, so it can't be deleted.")
+	s.Follows("See those Recipes")
+	s.Sees("With rice")
+	s.Sees("Rice bowl")
+	s.DoesNotSee("Omelette")
 
 	s.Open("/ingredients")
 	changed := rice
 	changed.Unit = "ml"
 	s.EditsIngredient("rice", changed)
 	s.IsRefused()
-	s.Sees("Used by Rice bowl, so its unit stays.")
+	s.Sees("Recipes list it, so its unit stays.")
+	s.Follows("See those Recipes")
+	s.Sees("With rice")
 
 	s.Open("/ingredients")
 	s.EditsIngredient("rice", rice)
 	s.IsAt("/ingredients")
-}
-
-// More than one Recipe listing it are counted after the first by name.
-func TestAnIngredientInSeveralRecipesCountsTheOthers(t *testing.T) {
-	s := kitchenWith(t, rice)
-	for _, name := range []string{"Rice bowl", "Arancini", "Risotto"} {
-		r := riceBowl()
-		r.Name = name
-		s.WritesRecipe(r)
-	}
-	s.Open("/ingredients")
-	s.DeletesIngredient("rice")
-	s.IsRefused()
-	s.Sees("Used by Arancini and 2 more Recipes, so it can't be deleted.")
 }
 
 // Two Users never see each other's Recipes, even by address.

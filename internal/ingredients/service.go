@@ -44,16 +44,9 @@ func (e *UnitFixedError) Error() string {
 	return fmt.Sprintf("the Ingredient's Movements are recorded in %s", e.Unit)
 }
 
-// InRecipeError is an Ingredient not deleted, or its unit not changed, because Recipes
-// list it in quantities of its unit: Recipe, the first of them by name, and Others more.
-type InRecipeError struct {
-	Recipe string
-	Others int
-}
-
-func (e *InRecipeError) Error() string {
-	return fmt.Sprintf("the Recipe %q and %d more list the Ingredient", e.Recipe, e.Others)
-}
+// ErrInRecipe is an Ingredient not deleted, or whose unit stays, because Recipes list it
+// in quantities of its unit.
+var ErrInRecipe = errors.New("recipes list the Ingredient")
 
 // ErrHasMovements is an Ingredient not deleted because Movements refer to it: deleting it
 // would take part of the Kitchen Ledger's history with it.
@@ -66,48 +59,11 @@ var ErrInPlan = errors.New("a Plan or a Plan Proposal uses the Ingredient")
 // ErrNoIngredient is an Ingredient the signed-in User hasn't got.
 var ErrNoIngredient = errors.New("the User has no such Ingredient")
 
-// RecipesUsing is the first by name of the signed-in User's Recipes that list the
-// Ingredient id, or "" if none does, and how many others do. The recipes feature, which
-// depends on this one, reads it, and app wires it.
-type RecipesUsing func(ctx context.Context, q db.Querier, id int64) (first string, others int, err error)
-
-// CycleUses reports whether a Plan or a Plan Proposal of the signed-in User's uses the
-// Ingredient `ingredientID`. The planning feature, which depends on this one, reads it,
-// and app wires it.
-type CycleUses func(ctx context.Context, q db.Querier, ingredientID int64) (bool, error)
-
 // Service is the signed-in User's Ingredients.
-type Service struct {
-	pool         *pgxpool.Pool
-	recipesUsing RecipesUsing
-	cycleUses    CycleUses
-}
+type Service struct{ pool *pgxpool.Pool }
 
 // New creates the Service.
-func New(pool *pgxpool.Pool, recipesUsing RecipesUsing, cycleUses CycleUses) *Service {
-	return &Service{pool: pool, recipesUsing: recipesUsing, cycleUses: cycleUses}
-}
-
-// checkNotInPlan is ErrInPlan if a Plan or a Plan Proposal uses the Ingredient `id`.
-func (s *Service) checkNotInPlan(ctx context.Context, q db.Querier, id int64) error {
-	planned, err := s.cycleUses(ctx, q, id)
-	if err == nil && planned {
-		return ErrInPlan
-	}
-	return err
-}
-
-// checkNotInRecipe is an *InRecipeError if a Recipe lists the Ingredient `id`.
-func (s *Service) checkNotInRecipe(ctx context.Context, q db.Querier, id int64) error {
-	first, others, err := s.recipesUsing(ctx, q, id)
-	if err != nil {
-		return err
-	}
-	if first != "" {
-		return &InRecipeError{Recipe: first, Others: others}
-	}
-	return nil
-}
+func New(pool *pgxpool.Pool) *Service { return &Service{pool: pool} }
 
 // Add adds `ing`, which has no Problems, for the signed-in User, whose Language is `l`,
 // and is its `id`. One whose name normalises as another's is a *NameTakenError. One whose
@@ -151,10 +107,10 @@ func AddIn(ctx context.Context, q db.Querier, l domain.Language, ing domain.Ingr
 // transaction, and `counted` is the Movement of each Stock Item that held some; unmarking
 // it starts it from nothing. A name that normalises as another's is a *NameTakenError. A
 // new name only close to another's is a *CloseNameError, unless `confirmed` says the User
-// meant the name typed. A unit changed once a Recipe lists the Ingredient is an
-// *InRecipeError, once a Plan or a Plan Proposal uses it ErrInPlan, and otherwise, once
-// Movements refer to it, which the database refuses at commit, a *UnitFixedError; one
-// they haven't got is ErrNoIngredient.
+// meant the name typed. A unit changed once a Recipe lists the Ingredient is ErrInRecipe,
+// once a Plan or a Plan Proposal uses it ErrInPlan, and once Movements refer to it a
+// *UnitFixedError, all refused by the database at commit; one they haven't got
+// is ErrNoIngredient.
 func (s *Service) Edit(ctx context.Context, l domain.Language, now time.Time, id int64, ing domain.Ingredient, confirmed bool) (counted []domain.Movement, err error) {
 	var wasUnit domain.Unit
 	normalised := domain.NormaliseIngredientName(l, ing.Name)
@@ -184,14 +140,6 @@ func (s *Service) Edit(ctx context.Context, l domain.Language, now time.Time, id
 			}
 		}
 		wasUnit = current.Unit
-		if ing.Unit != current.Unit {
-			if err := s.checkNotInRecipe(ctx, tx, id); err != nil {
-				return err
-			}
-			if err := s.checkNotInPlan(ctx, tx, id); err != nil {
-				return err
-			}
-		}
 		if ing.Staple && !current.Staple {
 			if counted, err = ledger.CountToNothing(ctx, tx, now, id, current.Unit); err != nil {
 				return err
@@ -199,8 +147,10 @@ func (s *Service) Edit(ctx context.Context, l domain.Language, now time.Time, id
 		}
 		return updateIngredient(ctx, tx, id, ing, normalised)
 	})
-	if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == foreignKeyViolation && pgErr.ConstraintName == movementIngredientFkey {
+	if refusal := refusalOf(err); errors.Is(refusal, ErrHasMovements) {
 		return nil, &UnitFixedError{Unit: wasUnit}
+	} else if refusal != nil {
+		return nil, refusal
 	}
 	if err != nil {
 		return nil, err
@@ -209,40 +159,10 @@ func (s *Service) Edit(ctx context.Context, l domain.Language, now time.Time, id
 }
 
 // Delete deletes the signed-in User's Ingredient `id`, and is its name. One a Recipe
-// lists is an *InRecipeError, one a Plan or a Plan Proposal uses ErrInPlan, which the
-// database also holds to, and otherwise one that Movements refer to, which the database
-// refuses at commit, ErrHasMovements; one they haven't got is ErrNoIngredient.
-func (s *Service) Delete(ctx context.Context, id int64) (string, error) {
-	name, err := s.delete(ctx, id)
-	if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == foreignKeyViolation && deleteRefusals[pgErr.ConstraintName] == nil {
-		name, err = s.delete(ctx, id) // a Recipe or a Plan came to refer to it meanwhile: now a check finds it
-	}
-	if refusal := deleteRefusal(err); refusal != nil {
-		return "", refusal
-	}
-	return name, err
-}
-
-// movementIngredientFkey is the foreign key of a Movement into its Ingredient and unit,
-// named in migration 00050_movement_unit.
-const movementIngredientFkey = "movement_ingredient_fkey"
-
-// deleteRefusals are the refusals of an Ingredient's delete, by the name of the foreign
-// key the commit violates.
-var deleteRefusals = map[string]error{movementIngredientFkey: ErrHasMovements}
-
-// deleteRefusal is the refusal of a delete that `err`, the commit's foreign-key
-// violation, stands for, or nil if it stands for none.
-func deleteRefusal(err error) error {
-	if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == foreignKeyViolation {
-		return deleteRefusals[pgErr.ConstraintName]
-	}
-	return nil
-}
-
-// delete is Delete without the retry: a row that refers to the Ingredient, or comes to
-// while it runs, is the commit's foreign-key violation, returned as it is.
-func (s *Service) delete(ctx context.Context, id int64) (name string, err error) {
+// lists is ErrInRecipe, one a Plan or a Plan Proposal uses ErrInPlan and one Movements
+// refer to ErrHasMovements, all refused by the database at commit; one they haven't got
+// is ErrNoIngredient.
+func (s *Service) Delete(ctx context.Context, id int64) (name string, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
 		ing, ok, err := LoadIngredient(ctx, tx, id)
 		if err != nil {
@@ -251,16 +171,37 @@ func (s *Service) delete(ctx context.Context, id int64) (name string, err error)
 		if !ok {
 			return ErrNoIngredient
 		}
-		if err := s.checkNotInRecipe(ctx, tx, id); err != nil {
-			return err
-		}
-		if err := s.checkNotInPlan(ctx, tx, id); err != nil {
-			return err
-		}
 		name = ing.Name
 		return deleteIngredient(ctx, tx, id)
 	})
-	return name, err
+	if refusal := refusalOf(err); refusal != nil {
+		return "", refusal
+	}
+	if err != nil {
+		return "", err
+	}
+	return name, nil
+}
+
+// refusals are the refusals of an Ingredient's delete or change of unit, by the name of
+// the foreign key into ingredient the commit violates, each named in its migration:
+// 00050_movement_unit and 00051_ingredient_use_unit. A test holds that every foreign key
+// that can refuse is here.
+var refusals = map[string]error{
+	"recipe_ingredient_ingredient_fkey": ErrInRecipe,
+	"prep_session_ingredient_fkey":      ErrInPlan,
+	"freezer_split_ingredient_fkey":     ErrInPlan,
+	"grocery_line_ingredient_fkey":      ErrInPlan,
+	"movement_ingredient_fkey":          ErrHasMovements,
+}
+
+// refusalOf is the refusal `err`, the commit's foreign-key violation, stands for, or nil
+// if it stands for none.
+func refusalOf(err error) error {
+	if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == foreignKeyViolation {
+		return refusals[pgErr.ConstraintName]
+	}
+	return nil
 }
 
 // foreignKeyViolation is Postgres's code for a row deleted while another refers to it.

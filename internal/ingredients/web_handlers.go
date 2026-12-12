@@ -242,8 +242,8 @@ func (h Handlers) Edit(w http.ResponseWriter, r *http.Request) {
 		refuse()
 		return
 	}
-	if inRecipe, ok := errors.AsType[*InRecipeError](err); ok {
-		edit.Errs["unit"] = web.Tf(ctx, msgUnitInRecipe, recipesNamed(ctx, inRecipe))
+	if errors.Is(err, ErrInRecipe) {
+		edit.Errs["unit"], edit.InRecipes = web.T(ctx, msgUnitInRecipe), true
 		httpx.Refused(r, refusedUnitInRecipe, nil)
 		refuse()
 		return
@@ -334,9 +334,9 @@ func (h Handlers) Delete(w http.ResponseWriter, r *http.Request) {
 		h.showIngredient(w, r, id, EditForm{DeleteErr: web.T(ctx, msgHasMovements)}, q, web.Answer{Status: http.StatusUnprocessableEntity, Trigger: web.CloseSheet})
 		return
 	}
-	if inRecipe, ok := errors.AsType[*InRecipeError](err); ok {
+	if errors.Is(err, ErrInRecipe) {
 		httpx.Refused(r, refusedInRecipe, nil)
-		h.showIngredient(w, r, id, EditForm{DeleteErr: web.Tf(ctx, msgDeleteInRecipe, recipesNamed(ctx, inRecipe))}, q, web.Answer{Status: http.StatusUnprocessableEntity, Trigger: web.CloseSheet})
+		h.showIngredient(w, r, id, EditForm{DeleteErr: web.T(ctx, msgDeleteInRecipe), InRecipes: true}, q, web.Answer{Status: http.StatusUnprocessableEntity, Trigger: web.CloseSheet})
 		return
 	}
 	if errors.Is(err, ErrInPlan) {
@@ -353,18 +353,6 @@ func (h Handlers) Delete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.answerWrite(w, r, web.Answer{Notice: web.Tf(ctx, msgDeleted, name), Trigger: web.CloseSheet, RedirectTo: searchURL(q)}, sheetView{Q: q})
-}
-
-// recipesNamed names the Recipes `e` says list an Ingredient: the first, and how
-// many more.
-func recipesNamed(ctx context.Context, e *InRecipeError) string {
-	switch e.Others {
-	case 0:
-		return e.Recipe
-	case 1:
-		return web.Tf(ctx, msgOneMoreRecipe, e.Recipe)
-	}
-	return web.Tf(ctx, msgMoreRecipes, e.Recipe, e.Others)
 }
 
 // searchURL is the Ingredients page searched for `q`, where a plain post lands.

@@ -141,8 +141,8 @@ func putAway(ctx context.Context, q db.Querier, cycleID int64, at time.Time, lin
 // as `lines`.
 func saveGroceryLines(ctx context.Context, q db.Querier, cycleID int64, lines []domain.GroceryLine) error {
 	for _, l := range lines {
-		_, err := q.Exec(ctx, `INSERT INTO grocery_line (cycle_id, ingredient_id, quantity) VALUES ($1, $2, $3)`,
-			cycleID, l.Ingredient.ID, l.Quantity.Number())
+		_, err := q.Exec(ctx, `INSERT INTO grocery_line (cycle_id, ingredient_id, unit, quantity) VALUES ($1, $2, $3, $4)`,
+			cycleID, l.Ingredient.ID, l.Ingredient.Unit, l.Quantity.Number())
 		if err != nil {
 			return err
 		}
@@ -260,6 +260,7 @@ func saveProposal(ctx context.Context, q db.Querier, runID int64, last domain.Sl
 	for _, ps := range plan.PrepSessions {
 		var recipe, draft, ingredient *int64
 		var size, quantity *float64
+		var unit *domain.Unit
 		switch {
 		case ps.Recipe != nil && ps.Recipe.IsDraft():
 			if _, ok := saved[ps.Recipe]; !ok {
@@ -277,14 +278,14 @@ func saveProposal(ctx context.Context, q db.Querier, runID int64, last domain.Sl
 			recipe, size = &ps.Recipe.ID, &ps.Size
 		default:
 			q := ps.Quantity.Number()
-			ingredient, quantity = &ps.Ingredient.ID, &q
+			ingredient, unit, quantity = &ps.Ingredient.ID, &ps.Ingredient.Unit, &q
 		}
 		on, kind := day(&ps.Slot)
 		var sessionID int64
 		err := q.QueryRow(ctx, `
-			INSERT INTO prep_session (plan_proposal_id, prepared_on, prepared_kind, recipe_id, draft_id, size, ingredient_id, quantity)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
-			proposalID, on, kind, recipe, draft, size, ingredient, quantity).Scan(&sessionID)
+			INSERT INTO prep_session (plan_proposal_id, prepared_on, prepared_kind, recipe_id, draft_id, size, ingredient_id, unit, quantity)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
+			proposalID, on, kind, recipe, draft, size, ingredient, unit, quantity).Scan(&sessionID)
 		if err != nil {
 			return err
 		}
@@ -312,8 +313,8 @@ func saveProposal(ctx context.Context, q db.Querier, runID int64, last domain.Sl
 		}
 	}
 	for i, fs := range plan.FreezerSplits {
-		_, err := q.Exec(ctx, `INSERT INTO freezer_split (plan_proposal_id, position, ingredient_id, quantity) VALUES ($1, $2, $3, $4)`,
-			proposalID, i, fs.Ingredient.ID, fs.Quantity.Number())
+		_, err := q.Exec(ctx, `INSERT INTO freezer_split (plan_proposal_id, position, ingredient_id, unit, quantity) VALUES ($1, $2, $3, $4, $5)`,
+			proposalID, i, fs.Ingredient.ID, fs.Ingredient.Unit, fs.Quantity.Number())
 		if err != nil {
 			return err
 		}
@@ -561,17 +562,6 @@ func HasCycle(ctx context.Context, q db.Querier) (bool, error) {
 	var exists bool
 	err := q.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM cycle)`).Scan(&exists)
 	return exists, err
-}
-
-// CycleUses reports whether a Plan Proposal of the signed-in User's, whatever its status,
-// uses the Ingredient `ingredientID`, which its Prep Sessions and freezer splits keep, or
-// a fixed Grocery List buys it. The ingredients feature, which this one depends on, reads
-// it, and app wires it.
-func CycleUses(ctx context.Context, q db.Querier, ingredientID int64) (used bool, err error) {
-	err = q.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM prep_session WHERE ingredient_id = $1)
-		OR EXISTS (SELECT 1 FROM freezer_split WHERE ingredient_id = $1)
-		OR EXISTS (SELECT 1 FROM grocery_line WHERE ingredient_id = $1)`, ingredientID).Scan(&used)
-	return used, err
 }
 
 // prepareAccepted has the Prep Sessions of the Recipe Draft `draftID` prepare the Recipe
