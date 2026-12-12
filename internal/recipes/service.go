@@ -10,7 +10,6 @@ import (
 	"slices"
 
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/simopzz/dandori/internal/db"
@@ -110,8 +109,8 @@ func (s *Service) Delete(ctx context.Context, id int64) (name string, err error)
 		name, err = deleteRecipe(ctx, tx, id)
 		return err
 	})
-	if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == foreignKeyViolation && refusals[pgErr.ConstraintName] != nil {
-		return name, refusals[pgErr.ConstraintName]
+	if refusal := db.RefusalOf(err, refusals); refusal != nil {
+		return name, refusal
 	}
 	return name, err
 }
@@ -121,9 +120,6 @@ func (s *Service) Delete(ctx context.Context, id int64) (name string, err error)
 // 00052_prep_session_recipe_fkey. A test holds that every foreign key that can refuse
 // is here.
 var refusals = map[string]error{"prep_session_recipe_fkey": ErrInPlan}
-
-// foreignKeyViolation is Postgres's code for a row deleted while another refers to it.
-const foreignKeyViolation = "23503"
 
 // saveIngredients adds `rec`'s new Ingredients for a User speaking `l`, in the caller's
 // transaction, and lists all of them on the Recipe `id`.
