@@ -24,7 +24,7 @@ Single-context: one `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agen
 
 ### Code layout
 
-Code is grouped by feature, each with handlers, a `Service` and a store. See `docs/adr/0006-package-by-feature-with-a-service-per-feature.md` before adding or moving code.
+Code is grouped by feature, each with handlers, a `Service` and a store, in an order `internal/web/order_test.go` holds. See `docs/adr/0006-package-by-feature-with-a-service-per-feature.md` before adding or moving code.
 
 ### Tests
 

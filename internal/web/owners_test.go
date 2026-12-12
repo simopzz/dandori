@@ -44,17 +44,24 @@ var owners = map[string]string{
 	"deviation_stock_item":  "planning",
 }
 
-// storeCrossing is a store's function, as feature.function, writing or locking a table
-// another feature owns.
-type storeCrossing struct{ function, table string }
+// readable are the tables any feature's SQL may read in its joins, never lock or write,
+// each for the reason given (ADR-0006).
+var readable = map[string]string{
+	"run": "a feature's run-linked tables (cycle_run, recipe_draft) key on runs' Runs and filter on their status",
+}
+
+// allowedForeignReads are the store functions, as feature.function, allowed to read
+// tables another feature owns, never lock or write them, each for the reason given: a
+// single allowance.
+var allowedForeignReads = map[string]struct {
+	tables []string
+	why    string
+}{
+	"planning.loadDeviations": {[]string{"movement", "movement_portion", "portion"}, "it joins the Movements a Deviation logged; removed by \"planning reads Deviations through a ledger loader\""},
+}
 
 // cascade is a foreign key from one table to another that cascades on delete.
 type cascade struct{ from, to string }
-
-// allowedStoreCrossings are the store crossings allowed, each for the reason given.
-var allowedStoreCrossings = map[storeCrossing]string{
-	{"recipes.storeRecipeDraft", "run"}: "it locks the Run, so a cancel lands before or after a Recipe Draft is stored, never between; doing it through runs' API is a follow-up (#287)",
-}
 
 // allowedCascades are the cascades from one feature's table to another's allowed, each
 // for the reason given.
@@ -80,7 +87,7 @@ var (
 	notWritten = regexp.MustCompile(`(?i)\b(?:DO|THEN|FOR|FOR\s+NO\s+KEY)\s+UPDATE\b`)
 	locks      = regexp.MustCompile(`(?i)\bFOR\s+(?:UPDATE|NO\s+KEY\s+UPDATE|SHARE|KEY\s+SHARE)\b`)
 	// shortcut: readFrom takes the first table of a FROM, so FROM a, b misses b; match
-	// the whole list if a locking statement ever joins with a comma.
+	// the whole list if a store ever joins with a comma.
 	readFrom = regexp.MustCompile(`(?i)\b(?:FROM|JOIN)\s+` + table)
 )
 
@@ -179,15 +186,19 @@ func TestNoCascadeCrossesFeatures(t *testing.T) {
 	checkAllowedUsed(t, allowedCascades, used)
 }
 
-// A feature's store writes and locks only tables the feature owns: the target of an
-// INSERT, UPDATE or DELETE, and every table in the FROM or JOIN of a statement locking
-// rows. Reads of another feature's tables are not checked.
-func TestStoresWriteAndLockOnlyTheirOwnTables(t *testing.T) {
+// A feature's store names only tables the feature owns: the target of an INSERT, UPDATE
+// or DELETE and every table in a FROM or JOIN (ADR-0006). It may read, never lock or
+// write, a readable table, and in a function allowedForeignReads lists, the tables
+// it gives.
+//
+// shortcut: a regexp over the SQL literals, so a table name built at run time slips past,
+// and so does the second table of FROM a, b (readFrom); parse the SQL if one ever does.
+func TestStoresNameOnlyTheirOwnTables(t *testing.T) {
 	paths, err := filepath.Glob("../*/*.go")
 	if err != nil {
 		t.Fatal(err)
 	}
-	used := map[storeCrossing]bool{}
+	used := map[string]bool{}
 	for _, path := range paths {
 		feature := filepath.Base(filepath.Dir(path))
 		tier, _ := fileTier(filepath.Base(path))
@@ -195,25 +206,39 @@ func TestStoresWriteAndLockOnlyTheirOwnTables(t *testing.T) {
 			continue
 		}
 		for _, s := range storeSQL(t, feature, path) {
-			for _, table := range touched(s.sql) {
-				owner, ok := owners[table]
-				if !ok {
+			writes := touched(s.sql)
+			for _, table := range writes {
+				if _, ok := owners[table]; !ok {
 					t.Errorf("%s: %s writes or locks %s, which owners gives no feature: a table it lacks, or SQL this test misreads", s.where, s.function, table)
+				}
+			}
+			named := append(read(s.sql), writes...)
+			slices.Sort(named)
+			for _, table := range slices.Compact(named) {
+				owner, ok := owners[table]
+				if !ok || owner == feature {
+					continue // a name owners lacks is no table: a CTE, a function, EXTRACT's FROM
+				}
+				if slices.Contains(writes, table) {
+					t.Errorf("%s: %s writes or locks %s, which %s owns (ADR-0006)", s.where, s.function, table, owner)
 					continue
 				}
-				if owner == feature {
+				if _, ok := readable[table]; ok {
 					continue
 				}
-				c := storeCrossing{s.function, table}
-				if _, ok := allowedStoreCrossings[c]; ok {
-					used[c] = true
+				if a, ok := allowedForeignReads[s.function]; ok && slices.Contains(a.tables, table) {
+					used[s.function] = true
 					continue
 				}
-				t.Errorf("%s: %s writes or locks %s, which %s owns (ADR-0006)", s.where, s.function, table, owner)
+				t.Errorf("%s: %s reads %s, which %s owns: load it through %s's exported loader (ADR-0006)", s.where, s.function, table, owner, owner)
 			}
 		}
 	}
-	checkAllowedUsed(t, allowedStoreCrossings, used)
+	for function := range allowedForeignReads {
+		if !used[function] {
+			t.Errorf("%s's foreign reads are allowed but match nothing any more: remove the allowance", function)
+		}
+	}
 }
 
 // storeSQL is the SQL of each database call in the functions of `feature`'s Go file at
@@ -265,9 +290,15 @@ func touched(sql string) (tables []string) {
 		tables = append(tables, tableName(m[1]))
 	}
 	if locks.MatchString(sql) {
-		for _, m := range readFrom.FindAllStringSubmatch(sql, -1) {
-			tables = append(tables, tableName(m[1]))
-		}
+		tables = append(tables, read(sql)...)
+	}
+	return tables
+}
+
+// read are the tables `sql` reads from: the first of each FROM and JOIN.
+func read(sql string) (tables []string) {
+	for _, m := range readFrom.FindAllStringSubmatch(sql, -1) {
+		tables = append(tables, tableName(m[1]))
 	}
 	return tables
 }

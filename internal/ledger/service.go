@@ -145,3 +145,14 @@ func (s *Service) LastBeat(ctx context.Context) (at time.Time, ok bool, err erro
 	})
 	return at, ok, err
 }
+
+// HasMovements says whether any Movement of the signed-in User's refers to the Ingredient
+// `ingredientID`, for the Ingredients, whose unit is then fixed. It holds the kitchen
+// first, as a Count or move does, so none of them writes a Movement of it until `q`'s
+// transaction ends.
+func HasMovements(ctx context.Context, q db.Querier, ingredientID int64) (bool, error) {
+	if err := lock(ctx, q); err != nil {
+		return false, err
+	}
+	return ReadHasMovements(ctx, q, ingredientID)
+}

@@ -172,20 +172,12 @@ func loadRecipes(ctx context.Context, q db.Querier, onlyID *int64) ([]domain.Rec
 	return recipes, err
 }
 
-// errRunEnded is a Recipe Draft its Run stores once it is no longer going, say cancelled.
-var errRunEnded = errors.New("the Run has ended")
-
 // storeRecipeDraft stores `doc` as the Recipe Draft of the Run `runID`, replacing any
-// earlier one, while the Run is going: locking it, so a cancel lands before or after,
-// never between.
+// earlier one.
 func storeRecipeDraft(ctx context.Context, q db.Querier, runID int64, doc []byte) error {
-	tag, err := q.Exec(ctx, `
-		INSERT INTO recipe_draft (run_id, document)
-		SELECT id, $2 FROM run WHERE id = $1 AND status = $3 FOR UPDATE
-		ON CONFLICT (run_id) DO UPDATE SET document = excluded.document`, runID, doc, runs.Going)
-	if err == nil && tag.RowsAffected() == 0 {
-		return errRunEnded
-	}
+	_, err := q.Exec(ctx, `
+		INSERT INTO recipe_draft (run_id, document) VALUES ($1, $2)
+		ON CONFLICT (run_id) DO UPDATE SET document = excluded.document`, runID, doc)
 	return err
 }
 

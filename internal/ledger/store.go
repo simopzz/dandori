@@ -249,17 +249,6 @@ func CountPortions(ctx context.Context, q db.Querier) (int, error) {
 	return n, err
 }
 
-// HasMovements says whether any Movement of the signed-in User's refers to the Ingredient
-// `ingredientID`, for the Ingredients, whose unit is then fixed. It holds the kitchen
-// first, as a Count or move does, so none of them writes a Movement of it until `q`'s
-// transaction ends.
-func HasMovements(ctx context.Context, q db.Querier, ingredientID int64) (bool, error) {
-	if err := lock(ctx, q); err != nil {
-		return false, err
-	}
-	return ReadHasMovements(ctx, q, ingredientID)
-}
-
 // ReadHasMovements is HasMovements without holding the kitchen, for a page that only
 // shows it, such as the Ingredient's sheet linking to its Movements.
 func ReadHasMovements(ctx context.Context, q db.Querier, ingredientID int64) (bool, error) {

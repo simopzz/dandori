@@ -63,11 +63,17 @@ func TestFeatureFilesKeepToTheirTier(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		fset := token.NewFileSet()
+		var stores []*ast.File
 		for _, path := range files {
-			if !strings.HasSuffix(path, "_test.go") {
-				checkTier(t, path)
+			if strings.HasSuffix(path, "_test.go") {
+				continue
+			}
+			if f := checkTier(t, fset, path); f != nil {
+				stores = append(stores, f)
 			}
 		}
+		checkExportsRead(t, fset, stores)
 	}
 }
 
@@ -122,14 +128,14 @@ func TestStoresCallNoServiceOrHandler(t *testing.T) {
 	}
 }
 
-// checkTier reports where the file at `path` breaks its tier's rules.
-func checkTier(t *testing.T, path string) {
+// checkTier reports where the file at `path` breaks its tier's rules, and is the file,
+// parsed into `fset`, if it is a store's.
+func checkTier(t *testing.T, fset *token.FileSet, path string) (store *ast.File) {
 	tier, ok := fileTier(filepath.Base(path))
 	if !ok {
 		t.Errorf("%s: a feature's file is named by its tier: web_*, service.go, service_*, store.go or store_* (ADR-0006)", path)
-		return
+		return nil
 	}
-	fset := token.NewFileSet()
 	f, err := parser.ParseFile(fset, path, nil, parser.SkipObjectResolution)
 	if err != nil {
 		t.Fatal(err)
@@ -142,42 +148,57 @@ func checkTier(t *testing.T, path string) {
 		}
 	}
 	if tier == tierStore {
-		checkExportsRead(t, fset, f)
-	} else {
-		ast.Inspect(f, func(n ast.Node) bool {
-			call, ok := n.(*ast.CallExpr)
-			if !ok || len(call.Args) == 0 {
-				return true
-			}
-			if sel, ok := call.Fun.(*ast.SelectorExpr); ok && slices.Contains(sqlCalls, sel.Sel.Name) {
-				t.Errorf("%s: calls %s, which only a store file does (ADR-0006)", fset.Position(call.Pos()), sel.Sel.Name)
-			}
-			return true
-		})
+		return f
 	}
+	ast.Inspect(f, func(n ast.Node) bool {
+		call, ok := n.(*ast.CallExpr)
+		if !ok || len(call.Args) == 0 {
+			return true
+		}
+		if sel, ok := call.Fun.(*ast.SelectorExpr); ok && slices.Contains(sqlCalls, sel.Sel.Name) {
+			t.Errorf("%s: calls %s, which only a store file does (ADR-0006)", fset.Position(call.Pos()), sel.Sel.Name)
+		}
+		return true
+	})
+	return nil
 }
 
-// checkExportsRead reports an exported function of a store file whose SQL writes or
-// locks: another feature, or app's wiring, calls it, and a write it may call belongs in a
+// checkExportsRead reports an exported function of a package's `stores` whose SQL writes
+// or locks, its own or that of an unexported function of `stores` it calls, however deep:
+// another feature, or app's wiring, calls it, and a write it may call belongs in a
 // service file, holding every rule its owner holds for it.
 //
-// shortcut: it reads only the string literals in the function's own body, not a helper it
-// calls (HasMovements locks through lock) nor a package-level const; follow those if an
-// exported write slips past.
-func checkExportsRead(t *testing.T, fset *token.FileSet, f *ast.File) {
-	for _, d := range f.Decls {
-		fn, ok := d.(*ast.FuncDecl)
-		if !ok || fn.Recv != nil || !fn.Name.IsExported() || fn.Body == nil {
+// shortcut: it reads string literals in function bodies, not a package-level const;
+// follow those if an exported write slips past.
+func checkExportsRead(t *testing.T, fset *token.FileSet, stores []*ast.File) {
+	funcs := map[string]*ast.FuncDecl{}
+	for _, f := range stores {
+		for _, d := range f.Decls {
+			if fn, ok := d.(*ast.FuncDecl); ok && fn.Recv == nil && fn.Body != nil {
+				funcs[fn.Name.Name] = fn
+			}
+		}
+	}
+	for name, fn := range funcs {
+		if !fn.Name.IsExported() {
 			continue
 		}
-		ast.Inspect(fn.Body, func(n ast.Node) bool {
-			lit, ok := n.(*ast.BasicLit)
-			if ok && lit.Kind == token.STRING {
-				if w := sqlWrite.FindString(lit.Value); w != "" {
-					t.Errorf("%s: %s's SQL says %s, but an exported store function is a read: a write another feature may call lives in a service file, beside the rules it must hold (ADR-0006)", fset.Position(lit.Pos()), fn.Name.Name, w)
+		seen := map[string]bool{name: true}
+		for todo := []*ast.FuncDecl{fn}; len(todo) > 0; todo = todo[1:] {
+			ast.Inspect(todo[0].Body, func(n ast.Node) bool {
+				switch n := n.(type) {
+				case *ast.BasicLit:
+					if w := sqlWrite.FindString(n.Value); n.Kind == token.STRING && w != "" {
+						t.Errorf("%s: %s's SQL says %s, through %s, but an exported store function is a read: a write another feature may call lives in a service file, beside the rules it must hold (ADR-0006)", fset.Position(n.Pos()), name, w, todo[0].Name.Name)
+					}
+				case *ast.Ident:
+					if callee, ok := funcs[n.Name]; ok && !seen[n.Name] && !callee.Name.IsExported() {
+						seen[n.Name] = true
+						todo = append(todo, callee)
+					}
 				}
-			}
-			return true
-		})
+				return true
+			})
+		}
 	}
 }

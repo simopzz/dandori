@@ -94,7 +94,8 @@ Rules code review checks against. Each says what it protects.
   `service` or `store`, as ADR-0006 states. `internal/web/tiers_test.go`
   enforces the prefixes, that only a `web_` file imports `internal/web` or
   `internal/httpx`, that only a `store` file calls the database, and that a
-  `store` file's exported functions are reads: a write another feature may
+  `store` file's exported functions are reads, with the unexported functions
+  they call: a write another feature may
   call lives in a `service` file, beside the rules it must hold. The flow
   runs handlers to Service to store, never back: a `store` file calls no
   function its package declares in a `service` or `web_` file, so it loads
@@ -103,6 +104,25 @@ Rules code review checks against. Each says what it protects.
   stays the bottom of its feature.*
 - **A file is named for the main concept it holds**, after its tier
   prefix. *Protects: the file a concept lives in is found by its name.*
+
+## Features
+
+ADR-0006's feature order and each table's owner are held by
+`internal/web/order_test.go` and `internal/web/owners_test.go` in CI. Review
+holds what a parser would check badly:
+
+- **A page shows another feature's view as a whole section**, the one that
+  feature exports taking its read model, not assembled from that feature's
+  parts. *Protects: the feature that owns what a view shows owns the view,
+  and every page showing it shows the same.*
+- **A URL into a feature above is an unexported constant whose comment
+  names the feature that serves it**, and a Seam-1 test follows it and
+  checks the page it reaches answers. *Protects: an untyped link up the
+  order still breaks a test, not a User, when its route moves.*
+- **An upward read is a function type its consumer declares beside its
+  constructor**, with a comment naming the feature that provides it, wired
+  in `app`. A third such read is a change to ADR-0006. *Protects: the links
+  up the order stay few and are found where the consumer is built.*
 
 ## Names
 
