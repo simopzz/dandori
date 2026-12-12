@@ -1531,7 +1531,7 @@ func editForm(ing domain.Ingredient, f EditForm, q string, hasMovements, inSheet
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		if f.InRecipes {
+		if f.RecipesListIt {
 			templ_7745c5c3_Var70 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 				templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 				templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
@@ -1568,12 +1568,12 @@ func editForm(ing domain.Ingredient, f EditForm, q string, hasMovements, inSheet
 	})
 }
 
-// recipesWithPath is the Recipe Library filtered to the Ingredient whose id follows it,
+// recipesWithPrefix is the Recipe Library filtered to the Ingredient whose id follows it,
 // which the recipes feature serves.
-const recipesWithPath = "/recipes?ingredient="
+const recipesWithPrefix = "/recipes?ingredient="
 
 // recipesWithURL is the Recipe Library filtered to the Ingredient `id`.
-func recipesWithURL(id int64) string { return recipesWithPath + strconv.FormatInt(id, 10) }
+func recipesWithURL(id int64) string { return recipesWithPrefix + strconv.FormatInt(id, 10) }
 
 // deleteURL is the step asking before deleting the Ingredient `id`, searched for `q`,
 // then `rest`: "" for its page, "/sheet" for its sheet's body, opened `overPage`, over

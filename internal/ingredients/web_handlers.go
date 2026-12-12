@@ -243,7 +243,7 @@ func (h Handlers) Edit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if errors.Is(err, ErrInRecipe) {
-		edit.Errs["unit"], edit.InRecipes = web.T(ctx, msgUnitInRecipe), true
+		edit.Errs["unit"], edit.RecipesListIt = web.T(ctx, msgUnitInRecipe), true
 		httpx.Refused(r, refusedUnitInRecipe, nil)
 		refuse()
 		return
@@ -336,7 +336,7 @@ func (h Handlers) Delete(w http.ResponseWriter, r *http.Request) {
 	}
 	if errors.Is(err, ErrInRecipe) {
 		httpx.Refused(r, refusedInRecipe, nil)
-		h.showIngredient(w, r, id, EditForm{DeleteErr: web.T(ctx, msgDeleteInRecipe), InRecipes: true}, q, web.Answer{Status: http.StatusUnprocessableEntity, Trigger: web.CloseSheet})
+		h.showIngredient(w, r, id, EditForm{DeleteErr: web.T(ctx, msgDeleteInRecipe), RecipesListIt: true}, q, web.Answer{Status: http.StatusUnprocessableEntity, Trigger: web.CloseSheet})
 		return
 	}
 	if errors.Is(err, ErrInPlan) {
