@@ -301,12 +301,12 @@ func loadAssumedMovements(ctx context.Context, q db.Querier, loc *time.Location,
 	})
 }
 
-// LoadDiscardedPortionIDs is the Portions each of the signed-in User's discards `ids`
-// took, by discard, each discard's in order of id.
-func LoadDiscardedPortionIDs(ctx context.Context, q db.Querier, ids []int64) (map[int64][]int64, error) {
+// LoadDiscardedPortionIDs is the Portions each of the signed-in User's discards
+// `deviationIDs` took, by discard, those of one in order of id.
+func LoadDiscardedPortionIDs(ctx context.Context, q db.Querier, deviationIDs []int64) (map[int64][]int64, error) {
 	rows, err := q.Query(ctx, `
 		SELECT m.cause_ref, mp.portion_id FROM movement m JOIN movement_portion mp ON mp.movement_id = m.id
-		WHERE m.cause_kind = $1 AND m.cause_ref = ANY($2) ORDER BY mp.portion_id`, domain.PortionDiscarded, ids)
+		WHERE m.cause_kind = $1 AND m.cause_ref = ANY($2) ORDER BY mp.portion_id`, domain.PortionDiscarded, deviationIDs)
 	if err != nil {
 		return nil, err
 	}

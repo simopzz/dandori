@@ -80,9 +80,9 @@ func loadDeviations(ctx context.Context, q db.Querier, zone *time.Location, wher
 		if err != nil {
 			return nil, err
 		}
-		for _, d := range deviations {
+		for i, d := range deviations {
 			if d.SwapPortion != nil {
-				d.SwapPortion.Name = names[d.SwapPortion.ID]
+				deviations[i].SwapPortion.Name = names[d.SwapPortion.ID]
 			}
 		}
 	}
