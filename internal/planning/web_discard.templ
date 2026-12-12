@@ -2,7 +2,6 @@ package planning
 
 import (
 	"cmp"
-	"net/url"
 	"strconv"
 	"time"
 
@@ -19,25 +18,9 @@ type discardForm struct {
 	Errs          map[string]string
 }
 
-// lotDiscardURL is the form discarding from `lot`, with `then` after its path.
-func lotDiscardURL(lot domain.PortionLot, then string) templ.SafeURL {
-	query := url.Values{"portion": {strconv.FormatInt(lot.Key().PortionID, 10)}, "location": {string(lot.Location)}}
-	return templ.SafeURL("/kitchen/portions/discard" + then + "?" + query.Encode())
-}
-
 // discardURL is the discard `id`'s page, with `then` after its path.
 func discardURL(id int64, then string) templ.SafeURL {
 	return templ.SafeURL("/kitchen/discards/" + strconv.FormatInt(id, 10) + then)
-}
-
-// DiscardLink opens, in the Kitchen page's discard sheet, the form discarding Portions
-// from `lot`, which holds one at least: app wires it into a Portion Lot's sheet, beside
-// its Count and its move.
-templ DiscardLink(lot domain.PortionLot) {
-	@web.SideSheetLink(kitchen.DiscardSheetID, lotDiscardURL(lot, ""), lotDiscardURL(lot, "/sheet")) {
-		{ web.T(ctx, msgDiscard) }
-		<span class="sr-only">{ lot.Name } { web.T(ctx, web.InLocations[lot.Location]) }</span>
-	}
 }
 
 // discardFormPage is the form discarding from `f`'s Lot as a page of its own, for a

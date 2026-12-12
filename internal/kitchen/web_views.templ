@@ -24,6 +24,10 @@ const moveSheetID = "move"
 // showing a discard, which planning fills.
 const DiscardSheetID = "discard"
 
+// discardURL is the form discarding Portions from a Portion Lot, which planning serves:
+// as a page, and after "/sheet" as DiscardSheetID's body.
+const discardURL = "/kitchen/portions/discard"
+
 // portionsSheetID is the Add Portions sheet's id.
 const portionsSheetID = "portions"
 
@@ -673,20 +677,19 @@ func movementsURL(m domain.Movement) func(suffix string) templ.SafeURL {
 // lotMovementsPage is a Lot's sheet as a page of its own, for a browser without htmx and
 // a reload or a link: the sheet's body, under the page's header, with the sheets its
 // Count, move and discard open.
-templ lotMovementsPage(now time.Time, item LotMovements, discard DiscardLink) {
+templ lotMovementsPage(now time.Time, item LotMovements) {
 	@web.Layout(web.T(ctx, msgMovementsTitle), web.KitchenTab) {
 		@web.PageHeader("台所", web.T(ctx, msgMovements), now)
-		@lotMovementsBody(now, item, false, discard)
+		@lotMovementsBody(now, item, false)
 		@StockItemSheets()
 	}
 }
 
 // lotMovementsBody is a Lot's sheet: how many it holds and what each is, its Count, its
-// move and its discard, which `discard` links to unless nil, and its Movements, newest
-// first, to read: a mistake in one is corrected by another Count, never here. In the
-// sheet, `inSheet`, it is listed again after each write to the Kitchen Ledger, while the
-// sheet is open.
-templ lotMovementsBody(now time.Time, item LotMovements, inSheet bool, discard DiscardLink) {
+// move and its discard, and its Movements, newest first, to read: a mistake in one is
+// corrected by another Count, never here. In the sheet, `inSheet`, it is listed again
+// after each write to the Kitchen Ledger, while the sheet is open.
+templ lotMovementsBody(now time.Time, item LotMovements, inSheet bool) {
 	@itemFrame(web.Tf(ctx, msgHeldIn, item.Lot.Name, web.T(ctx, ingredients.StorageLocationNames[item.Lot.Location])), inSheet, portionURL("/kitchen/portions/movements/sheet", item.Key.PortionID, item.Key.Location)) {
 		<p class="item-held">{ web.Tf(ctx, web.TimesCount, item.Lot.Count()) }</p>
 		<p class="item-facts">
@@ -707,9 +710,12 @@ templ lotMovementsBody(now time.Time, item LotMovements, inSheet bool, discard D
 					{ web.T(ctx, msgMove) }
 				}
 			}
-			if discard != nil && item.Lot.Count() > 0 {
-				@discard(item.Lot)
-			} else if discard != nil {
+			if item.Lot.Count() > 0 {
+				@web.SideSheetLink(DiscardSheetID, lotURL(discardURL, item.Lot), lotURL(discardURL+"/sheet", item.Lot)) {
+					{ web.T(ctx, msgDiscard) }
+					<span class="sr-only">{ item.Lot.Name } { web.T(ctx, web.InLocations[item.Lot.Location]) }</span>
+				}
+			} else {
 				@web.TextButton(templ.Attributes{"type": "button", "disabled": true, "aria-disabled": "true"}) {
 					{ web.T(ctx, msgDiscard) }
 				}

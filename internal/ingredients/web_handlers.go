@@ -2,11 +2,13 @@ package ingredients
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"log/slog"
 	"net/http"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/simopzz/dandori/internal/clock"
@@ -34,10 +36,14 @@ type Handlers struct {
 	Service *Service
 	Clock   clock.Clock
 	Log     *slog.Logger
-	// CountNew answers an add the User made to count the Ingredient id, which app wires
-	// to the kitchen, since that feature depends on this one.
-	CountNew func(w http.ResponseWriter, r *http.Request, id int64)
 }
+
+// countURL is the Count of an Ingredient, which kitchen serves: as a page, and as the
+// body of its count sheet, countSheetBody, after "/sheet".
+const (
+	countURL       = "/kitchen/count"
+	countSheetBody = "#count-body"
+)
 
 // IngredientSaved is the event an edit triggers, with HX-Trigger, so a page showing Stock
 // Items lists them again: marking a Staple counts its stock to nothing, and a
@@ -186,10 +192,26 @@ func (h Handlers) Add(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if f.Counting && !ing.Staple {
-		h.CountNew(w, r, id)
+		h.countAdded(w, r, id)
 		return
 	}
 	h.answerWrite(w, r, web.Answer{Notice: web.Tf(r.Context(), msgAdded, ing.Name), RedirectTo: "/ingredients"}, sheetView{})
+}
+
+// countAdded answers an add the User made to count the Ingredient `id`: its Count, in the
+// count sheet under the Ingredients sheet when htmx sent the add, else on the Count page.
+func (h Handlers) countAdded(w http.ResponseWriter, r *http.Request, id int64) {
+	query := "?" + url.Values{"ingredient": {strconv.FormatInt(id, 10)}}.Encode()
+	if !httpx.IsPartial(r) {
+		http.Redirect(w, r, countURL+query, http.StatusSeeOther)
+		return
+	}
+	location, err := json.Marshal(map[string]string{"path": countURL + "/sheet" + query, "target": countSheetBody, "swap": "innerHTML", "push": "false"})
+	if err != nil {
+		httpx.ServerError(w, r, h.Log, "go to the Count", err)
+		return
+	}
+	w.Header().Set("HX-Location", string(location))
 }
 
 // refuseAdd answers an add refused, `f` as typed with why: as the sheet's body, or as the
