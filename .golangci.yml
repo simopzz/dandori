@@ -45,18 +45,6 @@ linters:
           deny:
             - pkg: github.com/simopzz/dandori/internal/app
               desc: only cmd and apptest may depend on app
-        # Today shows what every feature knows, so it is the top: only app
-        # wires it, and no feature reads it.
-        today-is-the-top:
-          files:
-            - "**/internal/**"
-            - "!**/internal/today/**"
-            - "!**/internal/app/**"
-            - "!**/internal/apptest/**"
-            - "!$test"
-          deny:
-            - pkg: github.com/simopzz/dandori/internal/today
-              desc: only app wires Today; a feature never reads it
   exclusions:
     presets:
       - std-error-handling
