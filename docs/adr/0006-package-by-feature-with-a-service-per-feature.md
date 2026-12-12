@@ -45,7 +45,7 @@ The features stand in one order, each importing only those before it: `ledger`, 
 
 ### `runs` and stores
 
-- `runs` sits below the features, so its API sharing a transaction with the caller is a write down the order: `Engine.CancelIn` cancels a Run in it, `Engine.LockGoingIn` locks a going Run so a cancel lands before or after what the caller stores for it, `Engine.Start` runs the caller's link to the new Run in the transaction recording it, and `Engine.LeaveOnSuccess` stores what a Run leaves in the one recording its success.
+- `runs` sits below the features, so its API sharing a transaction with the caller is a write down the order: `Engine.CancelIn` cancels a Run in it, `Engine.LockRunIfGoingIn` locks a going Run so a cancel lands before or after what the caller stores for it, `Engine.Start` runs the caller's link to the new Run in the transaction recording it, and `Engine.LeaveOnSuccess` stores what a Run leaves in the one recording its success.
 - Stores are concrete and not behind interfaces; tests hit a real Postgres through `apptest`. Interfaces are kept for external, non-deterministic dependencies (`agent.LLM`, the Playwright MCP client).
 
 ### Enforcement

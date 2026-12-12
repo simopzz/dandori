@@ -37,7 +37,7 @@ func (s *Service) saveRecipeDraft(ctx context.Context, runID int64, p unresolved
 		return err
 	}
 	return db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		going, err := s.runs.LockGoingIn(ctx, tx, runID)
+		going, err := s.runs.LockRunIfGoingIn(ctx, tx, runID)
 		if err != nil {
 			return err
 		}
