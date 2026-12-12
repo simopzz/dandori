@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -138,25 +139,39 @@ func saveIngredients(ctx context.Context, q db.Querier, l domain.Language, id in
 }
 
 // Search is the signed-in User's Recipes whose names a search for `query` finds, most
-// alike first, or all of them by name for a blank `query`.
-func (s *Service) Search(ctx context.Context, query string) ([]domain.Recipe, error) {
+// alike first, or all of them by name for a blank `query`. Given the id of one of the
+// User's Ingredients, `ingredientID`, it finds only the Recipes listing it, and gives the
+// Ingredient as `filter`; an id of none, 0 included, filters nothing and gives
+// no `filter`.
+func (s *Service) Search(ctx context.Context, query string, ingredientID int64) (found []domain.Recipe, filter *domain.Ingredient, err error) {
 	var recipes []domain.Recipe
-	err := db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
-		recipes, err = loadRecipes(ctx, tx, nil)
+	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
+		if recipes, err = loadRecipes(ctx, tx, nil); err != nil {
+			return err
+		}
+		ing, ok, err := ingredients.LoadIngredient(ctx, tx, ingredientID)
+		if ok {
+			filter = &ing
+		}
 		return err
 	})
 	if err != nil {
-		return nil, err
+		return nil, nil, err
+	}
+	if filter != nil {
+		recipes = slices.DeleteFunc(recipes, func(r domain.Recipe) bool {
+			return !slices.ContainsFunc(r.Ingredients, func(ri domain.RecipeIngredient) bool { return ri.Ingredient.ID == filter.ID })
+		})
 	}
 	names := make([]string, len(recipes))
 	for i, rec := range recipes {
 		names[i] = rec.Name
 	}
-	found := []domain.Recipe{}
+	found = []domain.Recipe{}
 	for _, i := range domain.SearchNames(query, names) {
 		found = append(found, recipes[i])
 	}
-	return found, nil
+	return found, filter, nil
 }
 
 // Find is the signed-in User's Recipe `id`, or ErrNoRecipe.

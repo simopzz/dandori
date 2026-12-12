@@ -214,5 +214,6 @@ var (
 	seenNotPrepared = words{"Not prepared", "Non preparato"}
 	seenThawed      = words{"Thawed", "Scongelato"}
 	seenFailed      = words{"Failed", "Fallita"}
+	seenWithRice    = words{"With basmati rice", "Con riso basmati"}
 	seenPastedName  = words{"Banana bread", "Pane alla banana"}
 )

@@ -58,6 +58,7 @@ func twinStates(m CastMember, ids twinIDs) []State {
 		{m, "/ingredients", "25 Ingredients: three Staples, frozen peas used from frozen.", "", nil},
 		{m, "/ingredients/" + ids.chickenID, "The chicken breast, editable.", "", nil},
 		{m, "/recipes", "The Recipe Library: 10 Recipes, and a pasted Recipe Draft pending.", in(regularRecipes[0].name), nil},
+		{m, "/recipes?ingredient=" + ids.riceID, "The Recipe Library filtered by the basmati rice: the two Recipes listing it, under its chip.", in(seenWithRice), nil},
 		{m, "/recipes/" + ids.recipeID, "A Recipe of the Library.", "", nil},
 		{m, "/recipes/" + ids.recipeID + "/edit", "Editing it.", "", nil},
 		{m, "/recipe-drafts/" + ids.recipeDraftID, "The pasted Recipe Draft, pending: its new Ingredients to confirm.", in(seenPastedName), nil},

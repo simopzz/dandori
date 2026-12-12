@@ -38,7 +38,8 @@ type Handlers struct {
 	Log     *slog.Logger
 }
 
-// Library is the Recipe Library page, searched for its query q.
+// Library is the Recipe Library page, searched for its query q, among the Recipes listing
+// its Ingredient, ingredient, if it has one.
 func (h Handlers) Library(w http.ResponseWriter, r *http.Request) {
 	ctx, q := r.Context(), r.URL.Query().Get("q")
 	drafts, err := h.Service.PastedRecipeDrafts(ctx)
@@ -46,12 +47,12 @@ func (h Handlers) Library(w http.ResponseWriter, r *http.Request) {
 		httpx.ServerError(w, r, h.Log, "list the Recipe Drafts", err)
 		return
 	}
-	recipes, err := h.Service.Search(ctx, q)
+	recipes, filter, err := h.Service.Search(ctx, q, filterID(r))
 	if err != nil {
 		httpx.ServerError(w, r, h.Log, "search the Recipes", err)
 		return
 	}
-	httpx.Render(w, r, h.Log, http.StatusOK, library(h.Clock.Now(), drafts, recipes, q))
+	httpx.Render(w, r, h.Log, http.StatusOK, library(h.Clock.Now(), drafts, recipes, q, filter))
 }
 
 // ShowPaste is the paste form as a page of its own.
@@ -243,16 +244,24 @@ func (h Handlers) recipeDraftURLOf(ctx context.Context, runID int64) (string, er
 	return recipeDraftURL(id), nil
 }
 
-// ShowList is the list of Recipes alone, searched for its query q, which the search swaps
-// in as the User types.
+// ShowList is the list of Recipes alone, searched for its query q among the Recipes
+// listing its Ingredient, ingredient, if it has one, which the search swaps in as the
+// User types.
 func (h Handlers) ShowList(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query().Get("q")
-	recipes, err := h.Service.Search(r.Context(), q)
+	recipes, filter, err := h.Service.Search(r.Context(), q, filterID(r))
 	if err != nil {
 		httpx.ServerError(w, r, h.Log, "search the Recipes", err)
 		return
 	}
-	httpx.Render(w, r, h.Log, http.StatusOK, recipeList(recipes, q))
+	httpx.Render(w, r, h.Log, http.StatusOK, recipeList(recipes, q, filter))
+}
+
+// filterID is the id of the Ingredient the Library is filtered by, in `r`'s query, or 0
+// for none: one that isn't a number filters nothing, like an unknown one.
+func filterID(r *http.Request) int64 {
+	id, _ := strconv.ParseInt(r.URL.Query().Get("ingredient"), 10, 64)
+	return id
 }
 
 // Show is the Recipe's own page.

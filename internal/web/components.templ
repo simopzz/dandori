@@ -237,6 +237,18 @@ templ Stamp(kind StampKind) {
 	</span>
 }
 
+// FilterChip is the filter a list is narrowed by, `label` naming it, beside a link to
+// `clear`, the list unfiltered, which a screen reader reads as `clearLabel`.
+templ FilterChip(label, clearLabel string, clear templ.SafeURL) {
+	<p class="filter-chip">
+		<span>{ label }</span>
+		<a class="filter-chip-clear" href={ clear }>
+			@Icon("x")
+			<span class="sr-only">{ clearLabel }</span>
+		</a>
+	</p>
+}
+
 // SlotKey is a Slot of `kind`'s colour, a bar, with its name for a screen reader: the
 // same colour on every page, so a Slot is known before it is read.
 templ SlotKey(kind domain.SlotKind) {
