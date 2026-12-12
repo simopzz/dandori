@@ -324,7 +324,7 @@ code { font-family: var(--font-mono); font-size: var(--text-sm); }
   background: var(--color-surface);
 }
 
-.filter-chip-clear { display: inline-flex; padding: var(--space-1); color: var(--color-text); }
+.filter-chip-clear { display: inline-flex; align-items: center; justify-content: center; min-width: var(--tap); min-height: var(--tap); color: var(--color-text); }
 
 .filter-chip-clear:hover { background: var(--color-fill); color: var(--color-on-fill); }
 

@@ -47,7 +47,7 @@ func (h Handlers) Library(w http.ResponseWriter, r *http.Request) {
 		httpx.ServerError(w, r, h.Log, "list the Recipe Drafts", err)
 		return
 	}
-	recipes, filter, err := h.Service.Search(ctx, q, filterID(r))
+	recipes, filter, err := h.Service.Search(ctx, q, filterIngredientID(r))
 	if err != nil {
 		httpx.ServerError(w, r, h.Log, "search the Recipes", err)
 		return
@@ -249,7 +249,7 @@ func (h Handlers) recipeDraftURLOf(ctx context.Context, runID int64) (string, er
 // User types.
 func (h Handlers) ShowList(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query().Get("q")
-	recipes, filter, err := h.Service.Search(r.Context(), q, filterID(r))
+	recipes, filter, err := h.Service.Search(r.Context(), q, filterIngredientID(r))
 	if err != nil {
 		httpx.ServerError(w, r, h.Log, "search the Recipes", err)
 		return
@@ -257,9 +257,9 @@ func (h Handlers) ShowList(w http.ResponseWriter, r *http.Request) {
 	httpx.Render(w, r, h.Log, http.StatusOK, recipeList(recipes, q, filter))
 }
 
-// filterID is the id of the Ingredient the Library is filtered by, in `r`'s query, or 0
-// for none: one that isn't a number filters nothing, like an unknown one.
-func filterID(r *http.Request) int64 {
+// filterIngredientID is the id of the Ingredient the Library is filtered by, in `r`'s
+// query, or 0 for none: one that isn't a number filters nothing, like an unknown one.
+func filterIngredientID(r *http.Request) int64 {
 	id, _ := strconv.ParseInt(r.URL.Query().Get("ingredient"), 10, 64)
 	return id
 }

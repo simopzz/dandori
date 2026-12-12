@@ -149,6 +149,9 @@ func (s *Service) Search(ctx context.Context, query string, ingredientID int64) 
 		if recipes, err = loadRecipes(ctx, tx, nil); err != nil {
 			return err
 		}
+		if ingredientID == 0 {
+			return nil
+		}
 		ing, ok, err := ingredients.LoadIngredient(ctx, tx, ingredientID)
 		if ok {
 			filter = &ing

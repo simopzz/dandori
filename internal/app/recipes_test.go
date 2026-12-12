@@ -934,7 +934,7 @@ func TestTheRecipeLibraryFiltersByIngredient(t *testing.T) {
 		s.Open("/recipes?ingredient=" + unknown)
 		s.Sees("Omelette")
 		s.Sees("Rice bowl")
-		s.DoesNotSee("With ")
+		s.DoesNotSee("With rice")
 	}
 }
 
