@@ -3,10 +3,11 @@ package today
 import (
 	"log/slog"
 	"net/http"
+	"strconv"
+	"time"
 
 	"github.com/simopzz/dandori/internal/clock"
 	"github.com/simopzz/dandori/internal/httpx"
-	"github.com/simopzz/dandori/internal/planning"
 )
 
 // Handlers serve Today.
@@ -16,11 +17,19 @@ type Handlers struct {
 	Log     *slog.Logger
 }
 
+// assumedSinceParam is the query parameter of Today that holds since when it lists what
+// Dandori assumed: `planning` links here with it, so the list keeps what it showed.
+const assumedSinceParam = "since"
+
 // Show is Today at the clock's now, listing what Dandori assumed since the moment its URL
-// names, if any (planning.TodayURL).
+// names, if any.
 func (h Handlers) Show(w http.ResponseWriter, r *http.Request) {
 	now := h.Clock.Now()
-	day, err := h.Service.DayViewAt(r.Context(), planning.AssumedSinceOf(r), now)
+	var since time.Time
+	if seconds, err := strconv.ParseInt(r.URL.Query().Get(assumedSinceParam), 10, 64); err == nil {
+		since = time.Unix(seconds, 0)
+	}
+	day, err := h.Service.DayViewAt(r.Context(), since, now)
 	if err != nil {
 		httpx.ServerError(w, r, h.Log, "load Today", err)
 		return

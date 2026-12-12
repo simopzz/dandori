@@ -44,17 +44,17 @@ func idOr404(w http.ResponseWriter, r *http.Request, v string) (id int64, ok boo
 	return id, true
 }
 
-// originOf is the DeviationOrigin `r`'s URL names: Today, or FromPlan whatever else
+// originOf is the deviationOrigin `r`'s URL names: Today, or fromPlan whatever else
 // it says.
-func originOf(r *http.Request) DeviationOrigin {
+func originOf(r *http.Request) deviationOrigin {
 	if r.URL.Query().Get("from") != "today" {
-		return FromPlan
+		return fromPlan
 	}
-	return FromToday(AssumedSinceOf(r))
+	return fromToday(assumedSinceOf(r))
 }
 
-// AssumedSinceOf is the moment TodayURL gave the URL of `r`, zero for none.
-func AssumedSinceOf(r *http.Request) time.Time {
+// assumedSinceOf is the moment todayURL gave the URL of `r`, zero for none.
+func assumedSinceOf(r *http.Request) time.Time {
 	seconds, err := strconv.ParseInt(r.URL.Query().Get(assumedSinceParam), 10, 64)
 	if err != nil {
 		return time.Time{}
@@ -65,7 +65,7 @@ func AssumedSinceOf(r *http.Request) time.Time {
 // deviationFormOf is the sheet of `slot`, opened from `from`: its Meal Out form holds the
 // values of the Meal Out standing on it, or else the Profile's estimate, and it says why
 // no Deviation can be logged on it, if none can.
-func (h Handlers) deviationFormOf(ctx context.Context, slot domain.Slot, from DeviationOrigin) (deviationForm, error) {
+func (h Handlers) deviationFormOf(ctx context.Context, slot domain.Slot, from deviationOrigin) (deviationForm, error) {
 	f := deviationForm{Slot: slot, From: from}
 	var err error
 	if f.DeviationStatus, err = h.Service.DeviationStatusAt(ctx, slot, h.Clock.Now()); err != nil {
@@ -335,10 +335,10 @@ func (h Handlers) ShowDeviationOf(w http.ResponseWriter, r *http.Request) {
 		httpx.ServerError(w, r, h.Log, "load a Deviation", err)
 		return
 	}
-	to := deviationURL(d.Slot, "", FromPlan)
+	to := deviationURL(d.Slot, "", fromPlan)
 	switch d.Kind {
 	case domain.NotPrepared:
-		to = notPreparedURL(d.PrepSessionID, "", FromPlan)
+		to = notPreparedURL(d.PrepSessionID, "", fromPlan)
 	case domain.Discarded:
 		to = discardURL(d.ID, "")
 	}

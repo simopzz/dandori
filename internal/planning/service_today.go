@@ -8,6 +8,34 @@ import (
 	"github.com/simopzz/dandori/internal/domain"
 )
 
+// TodayDay is the day TodayPlan shows: its Slots by the Profile's times of day, those
+// before Slots.First as the Plan fills them, PassedSlots, then Slots.First and each of
+// Slots.Later, FilledSlots, and what tonight takes out of the freezer.
+type TodayDay struct {
+	Slots                    domain.DaySlots
+	SlotTimes                domain.SlotTimesByDay
+	PassedSlots, FilledSlots []FilledSlot
+	Thaws                    []domain.Thaw
+}
+
+// AssumedMovements is what Dandori assumed since the User's visit to Today before, or
+// since the start of the day if that is earlier, with what it touched by id.
+type AssumedMovements struct {
+	Days []domain.AssumedMovementsDay
+	// Since is since when, zero for the start of the day: reporting a change keeps it.
+	Since        time.Time
+	Ingredients  map[int64]domain.Ingredient
+	PortionNames map[int64]string
+	// Deviations are those standing.
+	Deviations []domain.Deviation
+}
+
+// LoggedNotPrepared is whether the Prep Session `prepSessionID` stands logged not
+// prepared in `a`.
+func (a AssumedMovements) LoggedNotPrepared(prepSessionID int64) bool {
+	return domain.NotPreparedOf(a.Deviations, prepSessionID) != nil
+}
+
 // FilledSlot is a Slot as the Plan fills it, for Today.
 type FilledSlot struct {
 	Slot domain.Slot

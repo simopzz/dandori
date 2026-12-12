@@ -30,7 +30,7 @@ type notPreparedForm struct {
 	PrepSessionStatus
 	SlotDeviations map[domain.Slot]slotDeviationForm
 	Refusal        error
-	From           DeviationOrigin
+	From           deviationOrigin
 }
 
 // slotDeviationForm is the Deviation of one of a not-prepared sheet's Slots as shown: its
@@ -46,19 +46,19 @@ func slotFieldPrefix(s domain.Slot) string { return dayKey(s.On) + "_" + string(
 
 // notPreparedURL is the not-prepared page of the Prep Session `id`, with `then` after its
 // path, opened from `from`.
-func notPreparedURL(id int64, then string, from DeviationOrigin) templ.SafeURL {
+func notPreparedURL(id int64, then string, from deviationOrigin) templ.SafeURL {
 	return from.url("/plan/prep-sessions/" + strconv.FormatInt(id, 10) + "/not-prepared" + then)
 }
 
 // backURL is the page `f` was opened from.
 func (f notPreparedForm) backURL() string {
 	if f.From.today {
-		return TodayURL(f.From.assumedSince)
+		return todayURL(f.From.assumedSince)
 	}
 	return "/plan"
 }
 
-// NotPreparedSheet is the sheet a NotPreparedLink opens, named after its Prep Session.
+// NotPreparedSheet is the sheet a notPreparedLink opens, named after its Prep Session.
 func NotPreparedSheet() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -88,9 +88,9 @@ func NotPreparedSheet() templ.Component {
 	})
 }
 
-// NotPreparedLink opens, from the page `from`, the not-prepared sheet of the Prep Session
+// notPreparedLink opens, from the page `from`, the not-prepared sheet of the Prep Session
 // `id`, which the kitchen records prepared.
-func NotPreparedLink(id int64, from DeviationOrigin) templ.Component {
+func notPreparedLink(id int64, from deviationOrigin) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -137,8 +137,8 @@ func NotPreparedLink(id int64, from DeviationOrigin) templ.Component {
 	})
 }
 
-// NotPreparedText is a Prep Session logged not prepared, named `name`, as its line reads.
-func NotPreparedText(ctx context.Context, name string) string {
+// notPreparedText is a Prep Session logged not prepared, named `name`, as its line reads.
+func notPreparedText(ctx context.Context, name string) string {
 	return web.Tf(ctx, msgNameNotPrepared, name)
 }
 

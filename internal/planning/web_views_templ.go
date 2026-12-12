@@ -81,9 +81,9 @@ type cycleLinks struct {
 	Planning          CyclePlanning
 }
 
-// ProposalSectionID is the id of the Cycle page's Section 01, its pending Plan Proposal,
+// proposalSectionID is the id of the Cycle page's Section 01, its pending Plan Proposal,
 // which Today links straight to.
-const ProposalSectionID = "plan-proposal"
+const proposalSectionID = "plan-proposal"
 
 // cycleURL is the Cycle page of the Cycle `id`.
 func cycleURL(id int64) templ.SafeURL { return templ.SafeURL(fmt.Sprintf("/plan/cycles/%d", id)) }
@@ -549,19 +549,19 @@ func changesStamp() templ.Component {
 	})
 }
 
-// ChangesAwaitText is that `n` reported changes await a Plan Proposal.
-func ChangesAwaitText(ctx context.Context, n int) string {
+// changesAwaitText is that `n` reported changes await a Plan Proposal.
+func changesAwaitText(ctx context.Context, n int) string {
 	if n == 1 {
 		return web.T(ctx, msgOneChangeAwaits)
 	}
 	return web.Tf(ctx, msgChangesAwait, n)
 }
 
-// PlanAroundItText names the action planning a Cycle around its reported changes.
-func PlanAroundItText(ctx context.Context) string { return web.T(ctx, msgPlanAroundIt) }
+// planAroundItText names the action planning a Cycle around its reported changes.
+func planAroundItText(ctx context.Context) string { return web.T(ctx, msgPlanAroundIt) }
 
-// ChangesURL is where a Cycle `cycleID`'s Ask for changes and Plan around it post.
-func ChangesURL(cycleID int64) templ.SafeURL {
+// changesURL is where a Cycle `cycleID`'s Ask for changes and Plan around it post.
+func changesURL(cycleID int64) templ.SafeURL {
 	return templ.SafeURL(fmt.Sprintf("/plan/cycles/%d/changes", cycleID))
 }
 

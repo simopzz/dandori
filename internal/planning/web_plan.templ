@@ -51,7 +51,7 @@ templ planStatus(v cycleView) {
 						{ " " + web.Tf(ctx, msgChangesWaitOn, p.AwaitingChanges) }
 					}
 				} else {
-					{ " " + ChangesAwaitText(ctx, p.AwaitingChanges) + "." }
+					{ " " + changesAwaitText(ctx, p.AwaitingChanges) + "." }
 				}
 			</p>
 		}
@@ -118,15 +118,15 @@ func noteError(ctx context.Context, err error) string {
 templ askForChanges(cycleID int64, notes []string, note, err string, open bool) {
 	@web.TextButtonFold(web.T(ctx, msgAskForChanges), open) {
 		@earlierNotes(notes)
-		@noteForm("ask-for-changes", string(ChangesURL(cycleID)), msgAskHint, msgAskForChanges, note, true, err)
+		@noteForm("ask-for-changes", string(changesURL(cycleID)), msgAskHint, msgAskForChanges, note, true, err)
 	}
 }
 
 // planAroundIt is Plan around it, the step forward while reported changes await a Plan
 // Proposal of the Cycle `cycleID`: askForChanges as a ButtonFold, its `note` optional.
 templ planAroundIt(cycleID int64, notes []string, note string, open bool) {
-	@web.ButtonFold(PlanAroundItText(ctx), open) {
+	@web.ButtonFold(planAroundItText(ctx), open) {
 		@earlierNotes(notes)
-		@noteForm("plan-around-it", string(ChangesURL(cycleID)), msgPlanAroundItHint, msgPlanAroundIt, note, false, "")
+		@noteForm("plan-around-it", string(changesURL(cycleID)), msgPlanAroundItHint, msgPlanAroundIt, note, false, "")
 	}
 }

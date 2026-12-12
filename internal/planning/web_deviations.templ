@@ -20,33 +20,37 @@ const DeviationSaved = "deviation-saved"
 // deviationSheetID is the id of the sheet a Slot opens in, to log a Deviation on it.
 const deviationSheetID = "slot-deviation"
 
-// DeviationOrigin is the page a Slot's sheet was opened from, where logging a Deviation
+// deviationOrigin is the page a Slot's sheet was opened from, where logging a Deviation
 // lands a browser without htmx.
-type DeviationOrigin struct {
+type deviationOrigin struct {
 	today        bool
 	assumedSince time.Time
 }
 
-// FromPlan is the Slot's day on its Cycle's page.
-var FromPlan = DeviationOrigin{}
+// fromPlan is the Slot's day on its Cycle's page.
+var fromPlan = deviationOrigin{}
 
-// FromToday is Today listing what Dandori assumed since `assumedSince`, which landing
+// fromToday is Today listing what Dandori assumed since `assumedSince`, which landing
 // back on it keeps: opening Today counts as a visit, so it would list less. Zero
 // keeps nothing.
-func FromToday(assumedSince time.Time) DeviationOrigin {
-	return DeviationOrigin{today: true, assumedSince: assumedSince}
+func fromToday(assumedSince time.Time) deviationOrigin {
+	return deviationOrigin{today: true, assumedSince: assumedSince}
 }
 
+// todayPath is Today, which `today`, a feature above, serves:
+// TestCorrectingADayKeepsWhatTodayListsAsAssumed follows it.
+const todayPath = "/"
+
 // assumedSinceParam is the query parameter of Today, and of a sheet opened from it, that
-// holds since when it lists what Dandori assumed.
+// holds since when it lists what Dandori assumed; `today` reads it as its own.
 const assumedSinceParam = "since"
 
-// TodayURL is Today listing what Dandori assumed since `assumedSince`, unless zero.
-func TodayURL(assumedSince time.Time) string {
+// todayURL is Today listing what Dandori assumed since `assumedSince`, unless zero.
+func todayURL(assumedSince time.Time) string {
 	if assumedSince.IsZero() {
-		return "/"
+		return todayPath
 	}
-	return "/?" + url.Values{assumedSinceParam: {strconv.FormatInt(assumedSince.Unix(), 10)}}.Encode()
+	return todayPath + "?" + url.Values{assumedSinceParam: {strconv.FormatInt(assumedSince.Unix(), 10)}}.Encode()
 }
 
 // deviationForm is the sheet of a Slot as shown: how the Slot stands, the Meal Out form's
@@ -58,7 +62,7 @@ type deviationForm struct {
 	MealOut profile.MealOutForm
 	Swap    swapForm
 	Refusal error
-	From    DeviationOrigin
+	From    deviationOrigin
 }
 
 // swapForm is a past Slot's swap forms as shown: the Portion Lots and the Ingredients
@@ -77,7 +81,7 @@ type swapForm struct {
 func (f deviationForm) backURL() string {
 	switch {
 	case f.From.today:
-		return TodayURL(f.From.assumedSince)
+		return todayURL(f.From.assumedSince)
 	case f.OpenCycleID != 0:
 		return dayURL(f.OpenCycleID, f.Slot.On)
 	}
@@ -86,13 +90,13 @@ func (f deviationForm) backURL() string {
 
 // deviationURL is the page of the Slot `s`'s Deviation, with `then` after its path,
 // opened from `from`.
-func deviationURL(s domain.Slot, then string, from DeviationOrigin) templ.SafeURL {
+func deviationURL(s domain.Slot, then string, from deviationOrigin) templ.SafeURL {
 	return from.url("/plan/slots/" + dayKey(s.On) + "/" + string(s.Kind) + "/deviation" + then)
 }
 
 // url is the page at `path`, opened from `from`: from Today, with what Dandori assumed
 // since when that is open.
-func (from DeviationOrigin) url(path string) templ.SafeURL {
+func (from deviationOrigin) url(path string) templ.SafeURL {
 	if from.today {
 		q := url.Values{"from": {"today"}}
 		if !from.assumedSince.IsZero() {
@@ -103,9 +107,9 @@ func (from DeviationOrigin) url(path string) templ.SafeURL {
 	return templ.SafeURL(path)
 }
 
-// DeviationText is `e` as its Slot's row reads it: "Meal Out · 1000 kcal", "Skipped", or
+// deviationText is `e` as its Slot's row reads it: "Meal Out · 1000 kcal", "Skipped", or
 // "Swapped for Chili", a swap of Stock Items naming its Ingredients in turn.
-func DeviationText(ctx context.Context, e domain.Deviation) string {
+func deviationText(ctx context.Context, e domain.Deviation) string {
 	switch {
 	case e.Kind == domain.MealOut:
 		return web.Tf(ctx, msgMealOutKcal, whole(ctx, e.Nutrition.Kcal.Value))
@@ -121,24 +125,24 @@ func DeviationText(ctx context.Context, e domain.Deviation) string {
 	return web.T(ctx, deviationNames[e.Kind])
 }
 
-// DeviationSheet is the sheet a Slot's DeviationLink or DeviationRowLink opens, named
+// DeviationSheet is the sheet a Slot's deviationLink or deviationRowLink opens, named
 // after the Slot.
 templ DeviationSheet() {
 	@web.TitledSideSheet(deviationSheetID)
 }
 
-// DeviationLink opens the Slot `s`'s sheet from the page `from`, to log a Deviation
+// deviationLink opens the Slot `s`'s sheet from the page `from`, to log a Deviation
 // on it.
-templ DeviationLink(s domain.Slot, from DeviationOrigin) {
+templ deviationLink(s domain.Slot, from deviationOrigin) {
 	@web.SheetTextLink(deviationSheetID, deviationURL(s, "", from), deviationURL(s, "/sheet", from)) {
 		{ children... }
 	}
 }
 
-// DeviationRowLink is the Slot `s`'s whole row, laid out by `class`, opening its sheet
+// deviationRowLink is the Slot `s`'s whole row, laid out by `class`, opening its sheet
 // from the page `from`: the children, then a pencil and, for a screen reader, what
 // opening it does, `standing` being whether it holds a Deviation.
-templ DeviationRowLink(class string, s domain.Slot, from DeviationOrigin, standing bool) {
+templ deviationRowLink(class string, s domain.Slot, from deviationOrigin, standing bool) {
 	@web.SheetRowLink(class, deviationSheetID, deviationURL(s, "", from), deviationURL(s, "/sheet", from)) {
 		{ children... }
 		<span class="row-edit">
@@ -160,7 +164,7 @@ templ DeviationRowLink(class string, s domain.Slot, from DeviationOrigin, standi
 templ daySlotRow(s daySlot, on time.Time) {
 	if s.Opens() {
 		@web.LineRow() {
-			@DeviationRowLink("row-static slot-link", s.Slot, FromPlan, s.Deviation != nil) {
+			@deviationRowLink("row-static slot-link", s.Slot, fromPlan, s.Deviation != nil) {
 				@daySlotLine(s, on)
 			}
 		}
@@ -176,7 +180,7 @@ templ daySlotLine(s daySlot, on time.Time) {
 	if f := s.filled; f != nil {
 		@web.SlotLine(f.kind, "", f.portionName, f.changed, sizeOrBlank(ctx, f.size), kcalProtein(f.nutrition), source(ctx, *f, on))
 	} else if s.Deviation != nil {
-		@emptySlotLine(s.Kind, "row-title", DeviationText(ctx, *s.Deviation))
+		@emptySlotLine(s.Kind, "row-title", deviationText(ctx, *s.Deviation))
 	} else {
 		@emptySlotLine(s.Kind, "row-title slot-unplanned", web.T(ctx, msgNothingPlanned))
 	}
@@ -227,7 +231,7 @@ templ deviationBody(f deviationForm) {
 		}
 		if f.Deviation != nil {
 			<div>
-				<p class="item-held">{ DeviationText(ctx, *f.Deviation) }</p>
+				<p class="item-held">{ deviationText(ctx, *f.Deviation) }</p>
 				if f.Opens() {
 					@web.Actions() {
 						if f.RefusalToRemove() == nil {

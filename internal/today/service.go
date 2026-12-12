@@ -15,7 +15,6 @@ import (
 
 	"github.com/simopzz/dandori/internal/db"
 	"github.com/simopzz/dandori/internal/domain"
-	"github.com/simopzz/dandori/internal/ingredients"
 	"github.com/simopzz/dandori/internal/kitchen"
 	"github.com/simopzz/dandori/internal/ledger"
 	"github.com/simopzz/dandori/internal/planning"
@@ -38,12 +37,7 @@ func New(pool *pgxpool.Pool, profile *profile.Service, ledger *ledger.Service, p
 
 // DayView is what Today shows at a moment.
 type DayView struct {
-	Slots     domain.DaySlots
-	SlotTimes domain.SlotTimesByDay
-	// FilledSlots are Slots.First, then each of Slots.Later, as the Plan fills them;
-	// PassedSlots are the day's Slots before Slots.First, as it filled them.
-	FilledSlots []planning.FilledSlot
-	PassedSlots []planning.FilledSlot
+	Plan planning.TodayDay
 	// HasPlan is whether the current or upcoming Cycle has a Plan, or one fills any of
 	// the Slots Today shows or thaws anything tonight (planning.Today).
 	HasPlan bool
@@ -59,79 +53,33 @@ type DayView struct {
 	// DeliveryPutAway is where a Delivery's lines go, while Today shows them, and
 	// nil otherwise.
 	DeliveryPutAway *DeliveryPutAway
-	// Thaws are what tonight takes out of the freezer, the evening before the next
-	// day's Slots.
-	Thaws []domain.Thaw
 	// DeliveryDueCycle is the upcoming Cycle on its Delivery's day until the Delivery
 	// arrives, and nil otherwise.
 	DeliveryDueCycle *domain.Cycle
 	// AssumedMovements is what Dandori assumed since the User last looked.
-	AssumedMovements AssumedMovements
-}
-
-// AssumedMovements is what Dandori assumed since the User's visit to Today before, or
-// since the start of the day if that is earlier, with what it touched by id.
-type AssumedMovements struct {
-	Days []domain.AssumedMovementsDay
-	// Since is since when, zero for the start of the day: reporting a change keeps it.
-	Since        time.Time
-	Ingredients  map[int64]domain.Ingredient
-	PortionNames map[int64]string
-	// Deviations are those standing.
-	Deviations []domain.Deviation
-}
-
-// LoggedNotPrepared is whether the Prep Session `prepSessionID` stands logged not
-// prepared in `a`.
-func (a AssumedMovements) LoggedNotPrepared(prepSessionID int64) bool {
-	return domain.NotPreparedOf(a.Deviations, prepSessionID) != nil
+	AssumedMovements planning.AssumedMovements
 }
 
 // recordVisitAndAssumedMovements records the signed-in User's visit to Today at `now`,
 // and is what Dandori assumed since the visit before, or `assumedSince` if that is
 // earlier and not zero, and at least since the start of `now`'s day.
-func (s *Service) recordVisitAndAssumedMovements(ctx context.Context, assumedSince, now time.Time) (a AssumedMovements, err error) {
+func (s *Service) recordVisitAndAssumedMovements(ctx context.Context, assumedSince, now time.Time) (a planning.AssumedMovements, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
 		previousVisit, ok, err := recordVisit(ctx, tx, now)
 		if err != nil {
 			return err
 		}
 		y, m, d := now.Date()
-		since := time.Date(y, m, d, 0, 0, 0, 0, now.Location())
+		since, kept := time.Date(y, m, d, 0, 0, 0, 0, now.Location()), time.Time{}
 		if ok && previousVisit.Before(since) {
-			since, a.Since = previousVisit, previousVisit
+			since, kept = previousVisit, previousVisit
 		}
 		if !assumedSince.IsZero() && assumedSince.Before(since) {
-			since, a.Since = assumedSince, assumedSince
+			since, kept = assumedSince, assumedSince
 		}
-		movements, err := ledger.LoadAssumedMovements(ctx, tx, since, now)
-		if err != nil {
-			return err
-		}
-		deviations, err := planning.LoadDeviations(ctx, tx, now.Location())
-		if err != nil {
-			return err
-		}
-		if a.Days = domain.AssumedMovementsByDay(movements, deviations); len(a.Days) == 0 {
-			return nil
-		}
-		a.Deviations = deviations
-		ings, err := ingredients.LoadIngredients(ctx, tx)
-		if err != nil {
-			return err
-		}
-		portions, err := ledger.LoadPortions(ctx, tx)
-		if err != nil {
-			return err
-		}
-		a.Ingredients, a.PortionNames = make(map[int64]domain.Ingredient, len(ings)), make(map[int64]string, len(portions))
-		for _, ing := range ings {
-			a.Ingredients[ing.ID] = ing
-		}
-		for _, p := range portions {
-			a.PortionNames[p.ID] = p.Name
-		}
-		return nil
+		a, err = planning.LoadAssumedMovements(ctx, tx, since, now)
+		a.Since = kept
+		return err
 	})
 	return a, err
 }
@@ -230,8 +178,11 @@ func (s *Service) DayViewAt(ctx context.Context, assumedSince, now time.Time) (D
 		return DayView{}, err
 	}
 	d := DayView{
-		Slots: slots, SlotTimes: times, LastBeat: beat, EverBeaten: beaten,
-		PassedSlots: p.Filled[:len(passed)], FilledSlots: p.Filled[len(passed):], Thaws: p.Thaws, HasPlan: p.HasPlan,
+		Plan: planning.TodayDay{
+			Slots: slots, SlotTimes: times,
+			PassedSlots: p.Filled[:len(passed)], FilledSlots: p.Filled[len(passed):], Thaws: p.Thaws,
+		},
+		LastBeat: beat, EverBeaten: beaten, HasPlan: p.HasPlan,
 		PlanningReminders: p.Reminders, CycleToOrderID: p.CycleToOrderID, DeliveryDueCycle: p.DeliveryDue,
 		OpenCycleOffer: openCycleOffer(p.Current, p.Upcoming, now),
 	}
