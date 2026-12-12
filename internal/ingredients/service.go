@@ -156,7 +156,7 @@ func AddIn(ctx context.Context, q db.Querier, l domain.Language, ing domain.Ingr
 // Movements refer to it, which the database refuses at commit, a *UnitFixedError; one
 // they haven't got is ErrNoIngredient.
 func (s *Service) Edit(ctx context.Context, l domain.Language, now time.Time, id int64, ing domain.Ingredient, confirmed bool) (counted []domain.Movement, err error) {
-	var was domain.Unit
+	var wasUnit domain.Unit
 	normalised := domain.NormaliseIngredientName(l, ing.Name)
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
 		current, ok, err := LoadIngredient(ctx, tx, id)
@@ -183,7 +183,7 @@ func (s *Service) Edit(ctx context.Context, l domain.Language, now time.Time, id
 				return &CloseNameError{Closest: closest}
 			}
 		}
-		was = current.Unit
+		wasUnit = current.Unit
 		if ing.Unit != current.Unit {
 			if err := s.checkNotInRecipe(ctx, tx, id); err != nil {
 				return err
@@ -200,7 +200,7 @@ func (s *Service) Edit(ctx context.Context, l domain.Language, now time.Time, id
 		return updateIngredient(ctx, tx, id, ing, normalised)
 	})
 	if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == foreignKeyViolation && pgErr.ConstraintName == movementIngredientFkey {
-		return nil, &UnitFixedError{Unit: was}
+		return nil, &UnitFixedError{Unit: wasUnit}
 	}
 	if err != nil {
 		return nil, err
@@ -214,7 +214,7 @@ func (s *Service) Edit(ctx context.Context, l domain.Language, now time.Time, id
 // refuses at commit, ErrHasMovements; one they haven't got is ErrNoIngredient.
 func (s *Service) Delete(ctx context.Context, id int64) (string, error) {
 	name, err := s.delete(ctx, id)
-	if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == foreignKeyViolation && deleteRefusal(err) == nil {
+	if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == foreignKeyViolation && deleteRefusals[pgErr.ConstraintName] == nil {
 		name, err = s.delete(ctx, id) // a Recipe or a Plan came to refer to it meanwhile: now a check finds it
 	}
 	if refusal := deleteRefusal(err); refusal != nil {
