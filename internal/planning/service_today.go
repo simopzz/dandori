@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/simopzz/dandori/internal/domain"
+	"github.com/simopzz/dandori/internal/kitchen"
 )
 
 // TodayDay is the day TodayPlan shows: its Slots by the Profile's times of day, those
@@ -23,9 +24,8 @@ type TodayDay struct {
 type AssumedMovements struct {
 	Days []domain.AssumedMovementsDay
 	// Since is since when, zero for the start of the day: reporting a change keeps it.
-	Since        time.Time
-	Ingredients  map[int64]domain.Ingredient
-	PortionNames map[int64]string
+	Since time.Time
+	kitchen.MovementNames
 	// Deviations are those standing.
 	Deviations []domain.Deviation
 }

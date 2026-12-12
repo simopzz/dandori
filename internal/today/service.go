@@ -52,7 +52,7 @@ type DayView struct {
 	OpenCycleOffer OpenCycleOffer
 	// DeliveryPutAway is where a Delivery's lines go, while Today shows them, and
 	// nil otherwise.
-	DeliveryPutAway *DeliveryPutAway
+	DeliveryPutAway *kitchen.PutAway
 	// DeliveryDueCycle is the upcoming Cycle on its Delivery's day until the Delivery
 	// arrives, and nil otherwise.
 	DeliveryDueCycle *domain.Cycle
@@ -100,15 +100,8 @@ func passedSlots(now time.Time, first domain.Slot) []domain.Slot {
 	return passed
 }
 
-// DeliveryPutAway is where a Delivery's lines go, and, once it has arrived, what the
-// kitchen holds: a line's Stock Item holding nothing can't be moved.
-type DeliveryPutAway struct {
-	planning.DeliveryPutAway
-	Kitchen kitchen.Contents
-}
-
-// DeliveryPutAwayAt is the DeliveryPutAway Today shows at `now`, nil while it shows none.
-func (s *Service) DeliveryPutAwayAt(ctx context.Context, now time.Time) (*DeliveryPutAway, error) {
+// DeliveryPutAwayAt is the put-away list Today shows at `now`, nil while it shows none.
+func (s *Service) DeliveryPutAwayAt(ctx context.Context, now time.Time) (*kitchen.PutAway, error) {
 	p, err := s.planning.DeliveryPutAwayAt(ctx, now)
 	if err != nil || p == nil {
 		return nil, err
@@ -117,8 +110,8 @@ func (s *Service) DeliveryPutAwayAt(ctx context.Context, now time.Time) (*Delive
 }
 
 // shownPutAway is `p` as Today shows it at `now`.
-func (s *Service) shownPutAway(ctx context.Context, p planning.DeliveryPutAway, now time.Time) (shown *DeliveryPutAway, err error) {
-	shown = &DeliveryPutAway{DeliveryPutAway: p}
+func (s *Service) shownPutAway(ctx context.Context, p planning.DeliveryPutAway, now time.Time) (shown *kitchen.PutAway, err error) {
+	shown = &kitchen.PutAway{Lines: p.Lines, Arrived: p.Arrived}
 	if p.Arrived {
 		shown.Kitchen, err = s.kitchen.Contents(ctx, now)
 	}

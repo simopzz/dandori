@@ -104,8 +104,8 @@ templ CheckList(now time.Time, contents Contents) {
 	@StockItemSheets()
 }
 
-// StockItemSheets are the sheets StockItemActions and a Stock Item's or a Portion Lot's
-// sheet open, for a page other than the Kitchen page.
+// StockItemSheets are the sheets PutAwaySection, MovementRows and a Stock Item's or a
+// Portion Lot's sheet open, for a page other than the Kitchen page.
 templ StockItemSheets() {
 	@web.SideSheet(countSheetID, web.T(ctx, msgCount))
 	@web.TitledSideSheet(movementsSheetID)
@@ -113,10 +113,33 @@ templ StockItemSheets() {
 	@web.TitledSideSheet(DiscardSheetID)
 }
 
-// StockItemActions are a row-action with the Count and the move of the Stock Item of
+// PutAwaySection is where each line of `p`'s Delivery goes, a freezer split as two, each
+// with the Count and move of its Stock Item, which land back on Today: unavailable until
+// the Delivery arrives, and a move while the Stock Item holds nothing. The sheets they
+// open are StockItemSheets.
+templ PutAwaySection(p PutAway) {
+	@web.Section(web.T(ctx, msgPutAway)) {
+		if !p.Arrived {
+			@web.Hint() {
+				{ web.T(ctx, msgPutAwayLater) }
+			}
+		}
+		@web.Rows() {
+			for _, l := range p.Lines {
+				@web.Row() {
+					@web.IngredientLine(l.Ingredient, l.Quantity, false)
+					<span class="row-meta">{ web.T(ctx, web.InLocations[l.Location]) }</span>
+					@stockItemActions(l.Ingredient, l.Location, backToToday, p.Arrived, p.Kitchen.Holds(l.Key()))
+				}
+			}
+		}
+	}
+}
+
+// stockItemActions are a row-action with the Count and the move of the Stock Item of
 // `ing` in `location`, each opening its sheet, and landing on `back` once posted without
 // htmx. Each is a link while `count` or `move` allows it, and shown unavailable when not.
-templ StockItemActions(ing domain.Ingredient, location domain.StorageLocation, back Back, count, move bool) {
+templ stockItemActions(ing domain.Ingredient, location domain.StorageLocation, back Back, count, move bool) {
 	<span class="row-action">
 		@stockItemAction(countSheetID, "/kitchen/count", ing, location, back, count) {
 			{ web.T(ctx, msgCount) }
@@ -650,18 +673,46 @@ func portionURL(path string, portionID int64, location domain.StorageLocation) t
 	return templ.SafeURL(path + "?" + query.Encode())
 }
 
-// MovementsLink opens, in the sheet StockItemSheets holds, the Movements of what `m`
+// MovementRows are `ms`, what each touched by `t` as a link to its Movements, in the
+// sheet StockItemSheets holds, how much, its cause and where it left it. With no `ms`,
+// they are nothing.
+templ MovementRows(ms []domain.Movement, t MovementNames) {
+	if len(ms) > 0 {
+		@web.Rows() {
+			for _, m := range ms {
+				@web.Row() {
+					<span class="row-title">
+						@movementsOfLink(m) {
+							{ t.NameOf(m) }
+						}
+					</span>
+					if len(m.PortionIDs) > 0 {
+						<span class="row-figure">{ web.Tf(ctx, web.TimesCount, len(m.PortionIDs)) }</span>
+					} else {
+						@web.QuantityFigure(max(m.Change, -m.Change), t.Ingredients[m.StockKey.IngredientID].Unit)
+					}
+					<span class="row-meta">
+						<span>{ causeName(ctx, m.Cause) }</span>
+						<span>{ web.T(ctx, web.InLocations[m.LocationAfter()]) }</span>
+					</span>
+				}
+			}
+		}
+	}
+}
+
+// movementsOfLink opens, in the sheet StockItemSheets holds, the Movements of what `m`
 // touched where it left it, its To for a move: the Portion Lot of its first Portion, or
 // its Stock Item.
-templ MovementsLink(m domain.Movement) {
+templ movementsOfLink(m domain.Movement) {
 	{{ url := movementsURL(m) }}
 	@web.SideSheetLink(movementsSheetID, url(""), url("/sheet")) {
 		{ children... }
 	}
 }
 
-// movementsURL is the Movements of what `m` touched, as MovementsLink opens them, by the
-// suffix to their path: "" for the page, "/sheet" for the sheet's body.
+// movementsURL is the Movements of what `m` touched, as movementsOfLink opens them, by
+// the suffix to their path: "" for the page, "/sheet" for the sheet's body.
 func movementsURL(m domain.Movement) func(suffix string) templ.SafeURL {
 	location := m.LocationAfter()
 	if len(m.PortionIDs) > 0 {
