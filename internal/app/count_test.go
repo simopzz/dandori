@@ -680,6 +680,35 @@ func TestBrowserAddsAnIngredientFromTheCountSheet(t *testing.T) {
 	b.SeesNotice(t, "Counted salmon: 300 g in the pantry.")
 }
 
+// A Staple added from the Count's offer isn't counted: the Ingredients sheet stays on the
+// Ingredients, and the Count's list under it says why the Staple isn't offered.
+func TestBrowserAStapleAddedFromTheCountSheetIsNotOffered(t *testing.T) {
+	b := signedUpBrowser(t)
+	b.Open(t, "/kitchen")
+	expect := playwright.NewPlaywrightAssertions()
+	if err := b.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Count"}).First().Click(); err != nil {
+		t.Fatalf("open the Count sheet: %v", err)
+	}
+	count := b.GetByRole("dialog", playwright.PageGetByRoleOptions{Name: "Count"})
+	if err := count.GetByRole("searchbox").Fill("salt"); err != nil {
+		t.Fatalf("search: %v", err)
+	}
+	if err := count.GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "Add salt as a new Ingredient"}).Click(); err != nil {
+		t.Fatalf("offer to add salt: %v", err)
+	}
+	ings := b.GetByRole("dialog", playwright.PageGetByRoleOptions{Name: "Ingredients"})
+	opensAddForm(t, ings)
+	if err := ings.Locator("#ingredient-add").GetByRole("checkbox", playwright.LocatorGetByRoleOptions{Name: "Staple"}).Check(); err != nil {
+		t.Fatalf("mark salt a Staple: %v", err)
+	}
+	fillsIngredient(t, ings, "salt")
+	b.SeesNotice(t, "Added salt.")
+
+	if err := expect.Locator(count).ToContainText("salt is a Staple: it is never counted."); err != nil {
+		t.Errorf("the Count's list doesn't say salt is a Staple: %v", err)
+	}
+}
+
 // A Count's floating Notice shows over the Count sheet, which stays open with its form
 // where it was, newest first over the one before. It stops its time while hovered or
 // focused, goes when its time runs out, which the test runs out without waiting, and

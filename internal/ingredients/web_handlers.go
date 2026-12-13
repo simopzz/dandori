@@ -45,9 +45,9 @@ const (
 	countSheetBody = "#count-body"
 )
 
-// IngredientSaved is the event an edit triggers, with HX-Trigger, so a page showing Stock
-// Items lists them again: marking a Staple counts its stock to nothing, and a
-// rename shows.
+// IngredientSaved is the event an add, an edit and a delete trigger, with HX-Trigger, so
+// a page under the Ingredients sheet lists again what it shows: marking a Staple counts
+// its stock to nothing, a rename shows, and a Count's search finds what was added.
 const IngredientSaved = "ingredient-saved"
 
 // Show is the Ingredients page, searched for its query q, or for the Ingredient just
@@ -195,7 +195,7 @@ func (h Handlers) Add(w http.ResponseWriter, r *http.Request) {
 		h.countAdded(w, r, id)
 		return
 	}
-	h.answerWrite(w, r, web.Answer{Notice: web.Tf(r.Context(), msgAdded, ing.Name), RedirectTo: "/ingredients"}, sheetView{})
+	h.answerWrite(w, r, web.Answer{Notice: web.Tf(r.Context(), msgAdded, ing.Name), Trigger: IngredientSaved, RedirectTo: "/ingredients"}, sheetView{})
 }
 
 // countAdded answers an add the User made to count the Ingredient `id`: its Count, in the
@@ -374,7 +374,7 @@ func (h Handlers) Delete(w http.ResponseWriter, r *http.Request) {
 		httpx.ServerError(w, r, h.Log, "delete an Ingredient", err)
 		return
 	}
-	h.answerWrite(w, r, web.Answer{Notice: web.Tf(ctx, msgDeleted, name), Trigger: web.CloseSheet, RedirectTo: searchURL(q)}, sheetView{Q: q})
+	h.answerWrite(w, r, web.Answer{Notice: web.Tf(ctx, msgDeleted, name), Trigger: IngredientSaved + ", " + web.CloseSheet, RedirectTo: searchURL(q)}, sheetView{Q: q})
 }
 
 // searchURL is the Ingredients page searched for `q`, where a plain post lands.
