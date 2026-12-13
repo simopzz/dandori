@@ -47,7 +47,7 @@ const (
 
 // IngredientSaved is the event an add, an edit and a delete trigger, with HX-Trigger, so
 // a page under the Ingredients sheet lists again what it shows: marking a Staple counts
-// its stock to nothing, a rename shows, and a Count's search finds what was added.
+// its stock to nothing, a rename shows, and a search finds what was added.
 const IngredientSaved = "ingredient-saved"
 
 // Show is the Ingredients page, searched for its query q, or for the Ingredient just
@@ -160,12 +160,12 @@ func (h Handlers) ShowSuggestion(w http.ResponseWriter, r *http.Request) {
 }
 
 // Add adds an Ingredient. Posted from the side sheet by htmx, it answers with the sheet's
-// body, so the page under it stays: the add form cleared once it is added, or as typed
-// with why it was refused. A plain post lands on the Ingredients page, or refused on the
-// add page. A name close to an Ingredient's is refused with that one suggested, unless
-// the suggestion was already shown for this name, which confirms it: pressing Add past
-// one means the name typed. One added to count, unless it is a Staple, which is never
-// counted, goes on to its Count.
+// body, so the page under it stays: the add form cleared once it is added, triggering
+// IngredientSaved, or as typed with why it was refused. A plain post lands on the
+// Ingredients page, or refused on the add page. A name close to an Ingredient's is
+// refused with that one suggested, unless the suggestion was already shown for this name,
+// which confirms it: pressing Add past one means the name typed. One added to count,
+// unless it is a Staple, which is never counted, goes on to its Count.
 func (h Handlers) Add(w http.ResponseWriter, r *http.Request) {
 	ing, f := parseAddForm(r)
 	if len(f.Errs) > 0 {
@@ -340,9 +340,10 @@ func (h Handlers) showDelete(w http.ResponseWriter, r *http.Request, sheet bool)
 }
 
 // Delete deletes the Ingredient id, answering with the Ingredients' body, searched as it
-// was, and closes the sheet that asked first. One Movements refer to, a Recipe lists or a
-// Plan uses is refused, answering with its sheet's body, saying why. A plain post lands
-// on the Ingredients page, or refused on the Ingredient's page.
+// was, triggers IngredientSaved and closes the sheet that asked first. One Movements
+// refer to, a Recipe lists or a Plan uses is refused, answering with its sheet's body,
+// saying why. A plain post lands on the Ingredients page, or refused on the
+// Ingredient's page.
 func (h Handlers) Delete(w http.ResponseWriter, r *http.Request) {
 	id, ok := httpx.PathID(w, r)
 	if !ok {
