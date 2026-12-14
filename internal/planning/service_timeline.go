@@ -27,8 +27,8 @@ import (
 // upcoming Cycles, nil when they have none, how planning each stands, by id, and the
 // approved Plan Proposals of any Cycle planning to seven days before the earliest
 // Delivery of those Cycles or later, oldest first, with the id of the Cycle each plans:
-// those days hold what the Slots before a first one to plan eat, and Portions
-// carried over.
+// enough to hold the three days a planning Run is told of (eatenBefore) and the Cycle
+// before, whose Portions carry over.
 type timeline struct {
 	cycles            []domain.Cycle
 	current, upcoming *domain.Cycle
@@ -60,21 +60,15 @@ func (t timeline) proposalsOf(cycleID int64) []domain.PlanProposal {
 	return own
 }
 
-// approvedFrom is what `t`'s approved Plan Proposals planning to the day `from` or later
-// plan together (domain.ApprovedPlan), each as far as its Cycle lasts: Until the next
-// Cycle's Delivery arrives. `from` is no earlier than seven days before a Delivery
-// of `t`'s.
-func (t timeline) approvedFrom(from time.Time) domain.Plan {
-	var approved []domain.PlanProposal
-	for i, p := range t.approved {
-		if p.LastSlot.On.Before(from) {
-			continue
-		}
+// approvedPlan is what `t`'s approved Plan Proposals plan together (domain.ApprovedPlan),
+// each as far as its Cycle lasts: Until the next Cycle's Delivery arrives.
+func (t timeline) approvedPlan() domain.Plan {
+	approved := slices.Clone(t.approved)
+	for i := range approved {
 		ofCycle := func(c domain.Cycle) bool { return c.ID == t.approvedCycleIDs[i] }
 		if j := slices.IndexFunc(t.cycles, ofCycle); j >= 0 && !t.cycles[j].Until.IsZero() {
-			p.Plan = p.Plan.Until(t.cycles[j].Until, t.kitchen.Times)
+			approved[i].Plan = approved[i].Plan.Until(t.cycles[j].Until, t.kitchen.Times)
 		}
-		approved = append(approved, p)
 	}
 	return domain.ApprovedPlan(approved)
 }

@@ -86,29 +86,52 @@ func TestTheUpcomingPlanPutsAPlannedPortionInASlot(t *testing.T) {
 
 // The planner is told by name a Portion carried over from a Cycle long closed, put in a
 // Slot while still a Planned Portion: the Rice bowl Friday's lunch freezes, eaten at the
-// next Cycle's last dinner, nine days later. It is told nothing more than three days
-// before its first Slot's day.
+// next Cycle's last dinner, nine days later. One discarded before then isn't named. It is
+// so planning the Cycle after that before its Delivery, or late, when the Cycle that ate
+// it has closed too. It is told nothing more than three days before its first Slot's day.
 func TestThePlannerIsToldByNameAPortionCarriedOverFromAnEarlierCycle(t *testing.T) {
-	s := plannerWithKitchen(t, "ada@example.com")
-	s.Counts("yogurt", "", "20000", "")
-	approvesFriday(t, s)
-	s.At("Thu 20:00")
-	var days []string
-	for d := 7; d <= 15; d++ {
-		days = append(days, fmt.Sprintf("2026-11-%02d", d))
+	const bowl = "- dinner on Sun 15 Nov: Rice bowl"
+	for _, tt := range []struct {
+		name, at, firstDay, dayBefore string
+		discarded                     bool
+	}{
+		{"before the Delivery", "2026-11-15 12:00", "Fri 13 Nov", "Thu 12 Nov", false},
+		{"before the Delivery, discarded", "2026-11-15 12:00", "Fri 13 Nov", "Thu 12 Nov", true},
+		{"late", "2026-11-17 09:00", "Sat 14 Nov", "Fri 13 Nov", false},
+		{"late, discarded", "2026-11-17 09:00", "Sat 14 Nov", "Fri 13 Nov", true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			s := plannerWithKitchen(t, "ada@example.com")
+			s.Counts("yogurt", "", "20000", "")
+			approvesFriday(t, s)
+			s.At("Thu 20:00")
+			var days []string
+			for d := 7; d <= 15; d++ {
+				days = append(days, fmt.Sprintf("2026-11-%02d", d))
+			}
+			s.ApprovesPlan(apptest.CycleFormValues{DeliveryOn: "11/06/2026", DeliveryFrom: "9pm", DeliveryTo: "10pm", Ends: "11/15/2026"}, apptest.Plan{
+				PrepSessions: yogurtSetOut(days, "2026-11-15 dinner"),
+				Portions:     []apptest.PortionInSlot{{Portion: "Rice bowl, freezer", At: "2026-11-15 dinner"}},
+			})
+			if tt.discarded {
+				s.At("2026-11-08 12:00")
+				s.Discards("Discard Rice bowl in the freezer", "1", "")
+			}
+			s.At("2026-11-15 11:00")
+			s.OpensCycle(apptest.CycleFormValues{DeliveryOn: "11/15/2026", DeliveryFrom: "9pm", DeliveryTo: "10pm", Ends: "11/18/2026"})
+			s.At(tt.at)
+			s.Model.Script(fakellm.Hang())
+			s.Open("/plan/cycles/3/check")
+			s.StartsPlanning()
+			want, absent := []string{"some maybe still to come:\n- breakfast on " + tt.firstDay + ": yogurt\n"}, []string{"on " + tt.dayBefore + ":"}
+			if tt.discarded {
+				absent = append(absent, bowl)
+			} else {
+				want = append(want, bowl)
+			}
+			lastPromptHolds(t, s, want, absent...)
+		})
 	}
-	s.ApprovesPlan(apptest.CycleFormValues{DeliveryOn: "11/06/2026", DeliveryFrom: "9pm", DeliveryTo: "10pm", Ends: "11/15/2026"}, apptest.Plan{
-		PrepSessions: yogurtSetOut(days, "2026-11-15 dinner"),
-		Portions:     []apptest.PortionInSlot{{Portion: "Rice bowl, freezer", At: "2026-11-15 dinner"}},
-	})
-	s.At("2026-11-15 12:00")
-	s.Model.Script(fakellm.Hang())
-	s.OpensCycle(apptest.CycleFormValues{DeliveryOn: "11/15/2026", DeliveryFrom: "9pm", DeliveryTo: "10pm", Ends: "11/17/2026"})
-	s.StartsPlanning()
-	lastPromptHolds(t, s, []string{
-		"some maybe still to come:\n- breakfast on Fri 13 Nov: yogurt\n",
-		"- dinner on Sun 15 Nov: Rice bowl",
-	}, "on Thu 12 Nov:")
 }
 
 // A Cycle closed early by the next Delivery eats nothing after it: planning that next

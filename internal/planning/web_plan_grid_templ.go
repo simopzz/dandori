@@ -1134,7 +1134,7 @@ func averageOf(avg domain.NutritionWithFloors, target domain.TargetKind, missed 
 		ctx = templ.ClearChildren(ctx)
 		a, floor := avg.Of(target)
 		a.Value = math.Round(a.Value)
-		off, under := missOf(missed, target)
+		off, under := missed(target)
 		var templ_7745c5c3_Var38 = []any{"grid-head-average", templ.KV("hatch-miss", off)}
 		templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_Var38...)
 		if templ_7745c5c3_Err != nil {
@@ -1556,7 +1556,7 @@ func fitCell(d gridDay, target domain.TargetKind, missed func(domain.TargetKind)
 		ctx = templ.ClearChildren(ctx)
 		a, floor := d.Nutrition.Of(target)
 		a.Value = math.Round(a.Value)
-		off, under := missOf(missed, target)
+		off, under := missed(target)
 		cls := dayClasses(d, chosen, class)
 		if off {
 			cls += " hatch-miss"
@@ -2236,7 +2236,7 @@ func fitRow(t domain.Targets, d gridDay, target domain.TargetKind) templ.Compone
 		ctx = templ.ClearChildren(ctx)
 		a, floor := d.Nutrition.Of(target)
 		a.Value = math.Round(a.Value)
-		off, under := missOf(dayMissed(t, d.PlanDay), target)
+		off, under := dayMissed(t, d.PlanDay)(target)
 		var templ_7745c5c3_Var89 = []any{"row", "row-static", "fit-row", templ.KV("hatch-miss", off)}
 		templ_7745c5c3_Err = templ.RenderCSSItems(ctx, templ_7745c5c3_Buffer, templ_7745c5c3_Var89...)
 		if templ_7745c5c3_Err != nil {

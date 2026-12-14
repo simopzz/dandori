@@ -309,9 +309,9 @@ func eatenBefore(first domain.Slot, k cycleKitchen) []string {
 	return eats
 }
 
-// portionName is the name of the Portion filling `slot`, "" when `k` holds none such. A
-// Planned Portion of a Cycle too old for `k`'s approved Plans is the Portion it was
-// prepared as.
+// portionName is the name of the Portion filling `slot`, "" when nothing is known of it.
+// A Planned Portion of a Cycle too old for `k`'s approved Plans is the Portion it was
+// prepared as, if the Kitchen Ledger has it eaten there: a Deviation may have taken it.
 func (k cycleKitchen) portionName(slot domain.PlannedSlot) string {
 	if slot.PrepSession != nil {
 		return slot.PrepSession.Name()
@@ -319,6 +319,9 @@ func (k cycleKitchen) portionName(slot domain.PlannedSlot) string {
 	id := slot.PortionID
 	if slot.PlannedPortion != nil {
 		id = k.portionIDByPlannedID[slot.PlannedPortion.ID]
+		if !k.ledger.EatenPortionIDs(slot.Slot)[id] {
+			return ""
+		}
 	}
 	if i := slices.IndexFunc(k.portions, func(p domain.Portion) bool { return p.ID == id }); i >= 0 {
 		return k.portions[i].Name
@@ -330,7 +333,7 @@ func (k cycleKitchen) portionName(slot domain.PlannedSlot) string {
 const longDate = "Monday 2 January 2006"
 
 // describeDay is `n`'s values of what the Targets aim at, as the planner reads them,
-// those missed marked, if `missed` says.
+// those `missed` says are missed marked.
 func describeDay(n domain.NutritionWithFloors, missed func(domain.TargetKind) (missed, under bool)) string {
 	parts := make([]string, len(domain.TargetKinds))
 	for i, target := range domain.TargetKinds {
@@ -348,7 +351,7 @@ func describeDay(n domain.NutritionWithFloors, missed func(domain.TargetKind) (m
 		if floor {
 			parts[i] = "at least " + parts[i]
 		}
-		if off, _ := missOf(missed, target); off {
+		if off, _ := missed(target); off {
 			parts[i] += " (missed)"
 		}
 	}
@@ -371,15 +374,6 @@ func averageMissed(t domain.Targets, avg domain.NutritionWithFloors) func(domain
 		lo, _ := t.Bounds(target)
 		return t.Missed(target, avg), math.Round(a.Value) < lo
 	}
-}
-
-// missOf is whether `missed` says `target` is missed, and if so whether `under` it;
-// nothing is missed when `missed` is nil.
-func missOf(missed func(domain.TargetKind) (bool, bool), target domain.TargetKind) (off, under bool) {
-	if missed == nil {
-		return false, false
-	}
-	return missed(target)
 }
 
 // describeNutrition is `n` as the planner reads it, a floor said "at least".

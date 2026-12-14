@@ -14,13 +14,15 @@ import (
 )
 
 // cycleKitchen is what planning a Cycle reads of the kitchen at a Slot: the resolver of
-// its Plans, the Portions, what every approved Plan Proposal plans together, the Cycle's
-// own Plan, the Deviations standing laid over both, what its Delivery brings once
-// ordered, put away, and the Kitchen Forecast at that Slot
-// (domain.KitchenForecast.AtSlot): its stock and its Portion Lots. `deviations` are those
-// standing, and `portionIDByPlannedID` the Portion each Planned Portion was prepared as.
+// its Plans, the Kitchen Ledger, the Portions, what the approved Plan Proposals plan
+// together (timeline.approvedPlan), the Cycle's own Plan, the Deviations standing laid
+// over both, what its Delivery brings once ordered, put away, and the Kitchen Forecast at
+// that Slot (domain.KitchenForecast.AtSlot): its stock and its Portion Lots. `deviations`
+// are those standing, and `portionIDByPlannedID` the Portion each Planned Portion was
+// prepared as.
 type cycleKitchen struct {
 	resolver
+	ledger               domain.KitchenLedger
 	portions             []domain.Portion
 	portionIDByPlannedID map[int64]int64
 	approved, cyclePlan  domain.Plan
@@ -46,9 +48,9 @@ func kitchenIn(ctx context.Context, q db.Querier, c domain.Cycle, first domain.S
 	if err != nil {
 		return k, err
 	}
-	k.resolver, k.portions, k.deviations = t.resolver, t.kitchen.Portions, t.kitchen.Deviations
+	k.resolver, k.ledger, k.portions, k.deviations = t.resolver, t.kitchen.Ledger, t.kitchen.Portions, t.kitchen.Deviations
 	k.portionIDByPlannedID = t.kitchen.PortionIDByPlannedID
-	k.approved = domain.WithDeviations(t.kitchen.Deviations, t.kitchen.PortionIDByPlannedID, t.approvedFrom(first.On.AddDate(0, 0, -7)))[0]
+	k.approved = domain.WithDeviations(t.kitchen.Deviations, t.kitchen.PortionIDByPlannedID, t.approvedPlan())[0]
 	f := t.forecast()
 	fc := f.CycleForecast(c.ID)
 	k.cyclePlan = fc.Plan
@@ -202,11 +204,7 @@ func (s *Service) PlanningOf(ctx context.Context, c domain.Cycle, now time.Time)
 	// Recipe changes only what is yet to be recorded.
 	approved := c.Plan(own, times)
 	p.NotPrepared, p.CanLogNotPrepared = prepSessionsStatus(approved, deviations, k.Ledger, now)
-	first := pending
-	if len(own) > 0 {
-		first = &own[0]
-	}
-	before := t.approvedFrom(first.FirstSlot.On.AddDate(0, 0, -7))
+	before := t.approvedPlan()
 	// Every approved Plan's Planned Portions too: the forecast carry-over a Plan puts
 	// in Slots.
 	named := slices.Concat(k.Portions, approved.PlannedPortions(), before.PlannedPortions())

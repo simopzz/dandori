@@ -301,10 +301,10 @@ func chiliEaten(at ...*domain.Slot) domain.PrepSession {
 	return ps
 }
 
-// A Plan's days are shown beside the seven before them, as earlier Plans fill them; a
-// first day it fills only partly shows what earlier Plans put in its other Slots, and is
-// marked so; what earlier Plans put from its first Slot on is the Plan's to replace.
-func TestAPlansDaysBesideTheSevenBefore(t *testing.T) {
+// A Plan's days are those from its first Slot to its last: a first day it fills only
+// partly shows what earlier Plans put in its other Slots, and is marked so; what earlier
+// Plans put from its first Slot on is the Plan's to replace.
+func TestAPlansDaysKeepWhatEarlierPlansPutBeforeItsFirstSlot(t *testing.T) {
 	n := values(500, 30, g(5), g(5), false, false)
 	earlier := []domain.SlotNutrition{
 		{Slot: slot(1, domain.Dinner), Nutrition: n},
