@@ -8,7 +8,6 @@ import (
 
 	"github.com/simopzz/dandori/internal/domain"
 	"github.com/simopzz/dandori/internal/httpx"
-	"github.com/simopzz/dandori/internal/ingredients"
 	"github.com/simopzz/dandori/internal/kitchen"
 	"github.com/simopzz/dandori/internal/profile"
 	"github.com/simopzz/dandori/internal/web"
@@ -41,9 +40,7 @@ func (h Handlers) notPreparedFormOf(w http.ResponseWriter, r *http.Request) (f n
 	}
 	f = notPreparedForm{PrepSessionStatus: sh, From: originOf(r), SlotDeviations: map[domain.Slot]slotDeviationForm{}}
 	for _, s := range sh.Slots {
-		f.SlotDeviations[s] = slotDeviationForm{Kind: domain.MealOut, MealOut: profile.MealOutForm{
-			NutritionValues: ingredients.NutritionFormValues(sh.MealOut), Prefix: slotFieldPrefix(s),
-		}}
+		f.SlotDeviations[s] = slotDeviationForm{Kind: domain.MealOut, MealOut: profile.MealOutFormOf(sh.MealOut, slotFieldPrefix(s))}
 	}
 	return f, true
 }
@@ -85,9 +82,10 @@ func (h Handlers) LogNotPrepared(w http.ResponseWriter, r *http.Request) {
 	posted := map[domain.Slot]SlotDeviation{}
 	for _, s := range f.Slots {
 		prefix := slotFieldPrefix(s)
-		p := SlotDeviation{Kind: domain.DeviationKind(r.PostFormValue(prefix + kindField)), Typed: ingredients.PostedNutritionWithPrefix(r, prefix)}
+		mealOut := profile.PostedMealOut(r, prefix)
+		p := SlotDeviation{Kind: domain.DeviationKind(r.PostFormValue(prefix + kindField)), Typed: mealOut.NutritionValues}
 		posted[s] = p
-		f.SlotDeviations[s] = slotDeviationForm{Kind: p.Kind, MealOut: profile.MealOutForm{NutritionValues: p.Typed, Prefix: prefix}}
+		f.SlotDeviations[s] = slotDeviationForm{Kind: p.Kind, MealOut: mealOut}
 	}
 	ended, problems, err := h.Service.LogNotPrepared(ctx, f.PrepSessionID, posted)
 	if err != nil || len(problems) > 0 {

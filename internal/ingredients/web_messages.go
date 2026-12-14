@@ -35,10 +35,10 @@ var (
 	msgSugar                 = web.Message{En: "Sugar", It: "Zuccheri"}
 	msgKcalUnit              = web.Message{En: "kcal", It: "kcal"}
 	msgGramsUnit             = web.Message{En: "g", It: "g"}
-	// FibreHint and SugarHint are fibre's and sugar's units, saying they may be left
-	// blank, wherever they are typed.
-	FibreHint       = web.Message{En: "g, optional", It: "g, facoltative"}
-	SugarHint       = web.Message{En: "g, optional", It: "g, facoltativi"}
+	// msgFibreHint and msgSugarHint are fibre's and sugar's units, saying they may be
+	// left blank, wherever they are typed.
+	msgFibreHint    = web.Message{En: "g, optional", It: "g, facoltative"}
+	msgSugarHint    = web.Message{En: "g, optional", It: "g, facoltativi"}
 	msgValuesPer    = web.Message{En: "%s, as on the label.", It: "%s, come in etichetta."}
 	msgStaple       = web.Message{En: "Staple", It: "Base"}
 	msgStapleHint   = web.Message{En: "always there, never counted", It: "sempre in casa, mai contata"}

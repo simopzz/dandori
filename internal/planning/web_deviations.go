@@ -11,7 +11,6 @@ import (
 
 	"github.com/simopzz/dandori/internal/domain"
 	"github.com/simopzz/dandori/internal/httpx"
-	"github.com/simopzz/dandori/internal/ingredients"
 	"github.com/simopzz/dandori/internal/profile"
 	"github.com/simopzz/dandori/internal/web"
 )
@@ -78,7 +77,7 @@ func (h Handlers) deviationFormOf(ctx context.Context, slot domain.Slot, from de
 	if err != nil {
 		return f, err
 	}
-	f.MealOut.NutritionValues = ingredients.NutritionFormValues(n)
+	f.MealOut = profile.MealOutFormOf(n, "")
 	if !f.Passed {
 		return f, nil
 	}
@@ -162,11 +161,12 @@ func (h Handlers) LogDeviation(w http.ResponseWriter, r *http.Request) {
 		h.logSwap(w, r, slot)
 		return
 	}
-	typed := ingredients.PostedNutrition(r)
-	ended, problems, err := h.Service.LogDeviation(r.Context(), slot, kind, typed)
+	typed := profile.PostedMealOut(r, "")
+	ended, problems, err := h.Service.LogDeviation(r.Context(), slot, kind, typed.NutritionValues)
 	if err != nil || len(problems) > 0 {
 		h.deviationRefused(w, r, slot, "log a Deviation", err, refusedMealOut, func(f *deviationForm) {
-			f.MealOut = profile.MealOutForm{NutritionValues: typed, Problems: problems}
+			typed.Problems = problems
+			f.MealOut = typed
 		})
 		return
 	}

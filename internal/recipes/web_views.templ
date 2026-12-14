@@ -317,7 +317,7 @@ templ recipeForm(f RecipeForm) {
 						// the Recipe Draft is quick to check; one refused or to
 						// confirm opens.
 						@web.Rows() {
-							@web.EditRow(len(row.Errs) > 0 || row.Confirming, ingredientRowSummary(row)) {
+							@web.EditRow(row.refused() || row.Confirming, ingredientRowSummary(row)) {
 								@ingredientRow(i, row)
 							}
 						}

@@ -205,7 +205,7 @@ func (h Handlers) AddPortions(w http.ResponseWriter, r *http.Request) {
 	}
 	if len(problems) > 0 {
 		f := refusedPortionsForm(ctx, typed, problems)
-		httpx.Refused(r, refusedPortions, f.Errs)
+		httpx.Refused(r, refusedPortions, f.refusedErrs())
 		web.Answer{Status: http.StatusUnprocessableEntity, Page: portionsPage(now, f), Fragment: portionsForm(f, true)}.Write(w, r, h.Log)
 		return
 	}

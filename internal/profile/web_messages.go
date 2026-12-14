@@ -72,6 +72,10 @@ var (
 	msgFat      = web.Message{En: "Fat", It: "Grassi"}
 	msgKcalUnit = web.Message{En: "kcal", It: "kcal"}
 	msgGrams    = web.Message{En: "g", It: "g"}
+	// msgFibreHint and msgSugarHint are fibre's and sugar's units, saying they may be
+	// left blank.
+	msgFibreHint = web.Message{En: "g, optional", It: "g, facoltative"}
+	msgSugarHint = web.Message{En: "g, optional", It: "g, facoltativi"}
 	// Each "optional" agrees with its field's label in Italian.
 	msgExclusionsHint          = web.Message{En: "optional", It: "facoltativo"}
 	msgAllergiesHint           = web.Message{En: "optional", It: "facoltative"}

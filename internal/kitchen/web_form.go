@@ -2,6 +2,7 @@ package kitchen
 
 import (
 	"context"
+	"maps"
 	"net/http"
 	"net/url"
 	"strings"
@@ -141,12 +142,14 @@ func postedLotForm(r *http.Request, portionID int64, lot domain.PortionLot, fiel
 type PortionsForm struct {
 	Name, HowMany, Note string
 	Location            domain.StorageLocation
-	TypedFields, Errs   map[string]string
+	Nutrition           ingredients.NutritionForm
+	// Errs are why the name, how many and location are refused.
+	Errs map[string]string
 }
 
 // postedPortions is the Add Portions form posted in `r`, as typed, by field.
 func postedPortions(r *http.Request) map[string]string {
-	typed := ingredients.PostedNutrition(r)
+	typed := ingredients.PostedNutrition(r).Values
 	for _, field := range []string{"name", "how_many", "note"} {
 		typed[field] = strings.TrimSpace(r.PostFormValue(field))
 	}
@@ -159,7 +162,7 @@ func postedPortions(r *http.Request) map[string]string {
 func refusedPortionsForm(ctx context.Context, typed map[string]string, problems map[string]domain.Problem) PortionsForm {
 	f := PortionsForm{
 		Name: typed["name"], HowMany: typed["how_many"], Note: typed["note"], Location: domain.StorageLocation(typed["location"]),
-		TypedFields: typed, Errs: ingredients.NutritionErrs(ctx, problems),
+		Nutrition: ingredients.NutritionForm{Values: typed}.Refuse(ctx, problems), Errs: map[string]string{},
 	}
 	if _, refused := problems["name"]; refused {
 		f.Errs["name"] = web.T(ctx, msgPortionNameRequired)
@@ -185,5 +188,12 @@ func (f PortionsForm) refusedFields(ctx context.Context) []web.RefusedField {
 	refuse("name", msgPortionName)
 	refuse("how_many", msgHowMany)
 	refuse("location", msgPortionWhere)
-	return append(refusedFields, ingredients.RefusedFields(ctx, func(field string) string { return field }, f.Errs)...)
+	return append(refusedFields, f.Nutrition.RefusedFields(ctx, func(field string) string { return field })...)
+}
+
+// refusedErrs are why each field of `f` was refused, by field, its values' included.
+func (f PortionsForm) refusedErrs() map[string]string {
+	errs := maps.Clone(f.Errs)
+	maps.Copy(errs, f.Nutrition.Errs)
+	return errs
 }

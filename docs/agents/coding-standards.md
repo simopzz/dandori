@@ -115,7 +115,10 @@ holds what a parser would check badly:
   feature exports taking its read model, not assembled from that feature's
   parts. Besides its sections it takes only that feature's read-model types
   and addresses: URL functions, the htmx events its views reload on, the ids
-  of sheets on its pages. *Protects: the feature that owns what a view shows
+  of sheets on its pages. A fieldset is a section of a form when it is
+  exported with its parser and its problem messages: the form takes its
+  type, posted, refused and shown whole (`ingredients.NutritionForm`,
+  `profile.MealOutForm`). *Protects: the feature that owns what a view shows
   owns the view, and every page showing it shows the same.*
 - **A URL into a feature above is an unexported constant whose comment
   names the feature that serves it**, and a Seam-1 test follows it and
