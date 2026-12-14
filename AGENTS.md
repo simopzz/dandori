@@ -30,6 +30,10 @@ Code is grouped by feature, each with handlers, a `Service` and a store, in an o
 
 Tests sit at the two seams issues name, Seam-1 (the app over HTTP) and Seam-2 (the domain core). See `docs/agents/testing.md` before writing one.
 
+### Comments
+
+Write a comment only for what the code can't show: a why, a contract, a trap or a limit. Most functions, types and tests need none, exported ones included, even where the code around them has one. See Comments in `docs/agents/coding-standards.md` before writing one.
+
 ### UI
 
 Any UI work follows the design system in `docs/design.md`: build pages from the shared templ components in `internal/web` and style with the tokens in `app.css`. The rules code review checks are in `docs/agents/coding-standards.md`. Load the `htmx-guidance` skill before writing htmx markup: the vendored htmx is version 4.

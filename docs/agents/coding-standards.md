@@ -171,6 +171,29 @@ parameter or result named just a glossary term. Code review checks the rest.
 
 ## Comments
 
+These hold for every hand-written language; the last two are for Go and templ.
+
+- **A comment says what the code can't show**: a why, a contract, a trap or a
+  limit. A *why* is a reason or constraint; a *contract* is what a caller can't
+  see from the signature ("0 when none is", what it locks, what an error leaves
+  unwritten); a *trap* is what looks wrong and is deliberate; a *limit* is a
+  `shortcut:`. Everything else goes uncommented, exported names and types too:
+  `// Role is who said a Message.` over `type Role string` says nothing new. A
+  package comment stays, as what the package owns. Where only a comment makes a
+  name clear, rename it ([Names](#names)). *Protects: a comment that is there
+  is worth reading.*
+- **A comment is about the code under it, as it is now.** Who calls it, the
+  issue that brought it and what it replaced are found by search and
+  `git blame`. Two pointers elsewhere stay: the feature named at a link up the
+  order ([Features](#features)), and the ADR behind something surprising.
+  *Protects: a comment goes stale only when its own code changes.*
+- **A test's comment explains its scenario**: the worked example, or why its
+  numbers are what they are. What is checked is the test's name. *Protects: a
+  test's claim is written once.*
+- **A comment is three lines at most**, unless it is a contract that can't be
+  split. Design reasoning goes in an ADR, and how a page behaves in
+  [`docs/design.md`](../design.md). *Protects: reasoning is found where
+  decisions are kept.*
 - **Go comments fill each line** up to the width `TestCommentsWrap` enforces,
   in `scripts/wrap`: it fails a line that stops while the next one's first
   word would still fit, and `mise run wrap` fills it. Its lone-word rule: when
