@@ -25,36 +25,6 @@ func TestStartupMigratesTheDatabaseBeforeServing(t *testing.T) {
 	h.Exec(t, "SELECT '[1,2,3]'::vector")
 }
 
-// The first deploy of the baseline finds a database that ran the 52 migrations it
-// replaced (#540): it records the baseline alone, or goose would take the next 00002 as
-// applied. A database at any other version keeps its own.
-func TestStartupRecordsTheBaselineAlone(t *testing.T) {
-	for _, tt := range []struct {
-		name          string
-		lastVersion   int
-		recordedCount int
-	}{
-		{"after the 52 migrations", 52, 1},
-		{"after a migration since", 2, 2},
-	} {
-		t.Run(tt.name, func(t *testing.T) {
-			h := apptest.Start(t)
-			h.Exec(t, "INSERT INTO goose_db_version (version_id, is_applied) SELECT v, true FROM generate_series(2, $1::int) v", tt.lastVersion)
-
-			h.Restart(t)
-			h.Restart(t)
-
-			var recordedCount int
-			h.Scan(t, &recordedCount, "SELECT count(*) FROM goose_db_version WHERE version_id > 0")
-			if recordedCount != tt.recordedCount {
-				t.Errorf("%d migrations recorded, want %d", recordedCount, tt.recordedCount)
-			}
-			h.Invite("ada@example.com")
-			h.SignUp(t, "ada@example.com")
-		})
-	}
-}
-
 // The app does not start on a database it can't reach: Docker Compose restarts it, and a
 // deploy that never comes up healthy fails.
 func TestStartupFailsWhenTheDatabaseIsUnreachable(t *testing.T) {

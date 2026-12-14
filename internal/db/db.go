@@ -47,27 +47,11 @@ func Open(ctx context.Context, url string, tp trace.TracerProvider) (*pgxpool.Po
 	return pgxpool.NewWithConfig(ctx, cfg)
 }
 
-// squash records the baseline alone on a database that ran the 52 migrations it replaced
-// (#540), which would otherwise skip a new migration numbered as one of them. One at any
-// other version it leaves as it is.
-//
-// shortcut: it can't tell the old 52 from a new one; delete it, with its test, once
-// production and the dev databases have run it.
-const squash = `DO $$ BEGIN
-    IF to_regclass('goose_db_version') IS NOT NULL THEN
-        DELETE FROM goose_db_version
-        WHERE version_id > 1 AND (SELECT max(version_id) FROM goose_db_version) = 52;
-    END IF;
-END $$`
-
 // Migrate applies every pending migration.
 func Migrate(ctx context.Context, pool *pgxpool.Pool) error {
 	sqlDB := stdlib.OpenDBFromPool(pool)
 	defer sqlDB.Close()
 
-	if _, err := sqlDB.ExecContext(ctx, squash); err != nil {
-		return fmt.Errorf("record the baseline: %w", err)
-	}
 	provider, err := goose.NewProvider(goose.DialectPostgres, sqlDB, mustSub(migrations, "migrations"))
 	if err != nil {
 		return fmt.Errorf("load migrations: %w", err)
