@@ -434,7 +434,8 @@ and the Kitchen for what was cooked instead, with Remove. The
 `proposal-band` is a pending Plan Proposal in an ink band above the grid: its
 title with WAITING FOR YOU and "Read the planner's note" in one row, the note
 clamped to two lines until read whole, which days it changes and its Recipe
-Drafts, then Approve, a white block on the ink, and Reject with a note.
+Drafts, then Approve, a white block on the ink, and Reject with a note. From 900px
+the decision sits beside the text, and moves below the note while the rejection is open.
 
 A Plan that needs a new Plan Proposal is OUT OF DATE, a plain `Stamp`, since nothing
 failed: on the link to its Cycle, then leading a line that says why above its grid, and

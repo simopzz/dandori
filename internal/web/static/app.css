@@ -1923,6 +1923,9 @@ html:has(dialog:modal) { overflow: hidden; }
 
 @media (min-width: 900px) {
   .proposal-band { grid-template-columns: minmax(0, 1fr) auto; padding: var(--space-3) var(--space-5); }
+
+  /* Rejecting open, the decision goes below: beside the text, its form would squash it. */
+  .proposal-band:has(.band-actions details[open]) { grid-template-columns: minmax(0, 1fr); }
 }
 
 .band-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-5); }
