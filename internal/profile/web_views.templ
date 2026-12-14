@@ -326,7 +326,7 @@ templ MealOutFields(f MealOutForm) {
 // from 0, labelled `label` with its unit in `hint`, which says so when it may be
 // left blank.
 templ mealOutEstimateField(label, hint web.Message, field string, f MealOutForm) {
-	{{ err := mealOutErrs(ctx, f.Problems)[field] }}
+	{{ err := mealOutErr(ctx, f.Problems[field]) }}
 	@web.Field(web.T(ctx, label), web.T(ctx, hint), err) {
 		<input
 			type="number"

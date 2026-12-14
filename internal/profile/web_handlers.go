@@ -302,9 +302,18 @@ func (h Handlers) SaveMealOutEstimate(w http.ResponseWriter, r *http.Request) {
 func mealOutErrs(ctx context.Context, problems map[string]domain.Problem) map[string]string {
 	errs := map[string]string{}
 	for field, problem := range problems {
-		errs[field] = web.T(ctx, web.ProblemMessage(problem, numberProblems))
+		errs[field] = mealOutErr(ctx, problem)
 	}
 	return errs
+}
+
+// mealOutErr is why a value of a Meal Out is refused, `problem`, in the User's Language,
+// or "" with no Problem.
+func mealOutErr(ctx context.Context, problem domain.Problem) string {
+	if problem == "" {
+		return ""
+	}
+	return web.T(ctx, web.ProblemMessage(problem, numberProblems))
 }
 
 // SaveDietaryRestrictions saves the Dietary Restrictions posted, answering with their
