@@ -137,7 +137,7 @@ instead. A new kind of line gets its own icon here before it lands on a page.
   dateline on the right, and a bottom
   tab bar, each tab an icon over its name, the current one reversed the same
   way. Before the Language is chosen there are no tabs: a phone shows no bar,
-  desktop the rail's head, over the Language switch before signing in. Tabs are Today, Plan, Recipes, Kitchen and
+  desktop the rail's head, over the Language switch before signing in. Tabs are Today, Cycle, Recipes, Kitchen and
   Profile. Runs is secondary: at the rail's foot on desktop, and on a phone not
   a tab but a link on the Profile. A page passes its `Tab` to `Layout`, which
   marks it `aria-current="page"`.

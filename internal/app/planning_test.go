@@ -148,7 +148,7 @@ func TestPlanningACycleEndsInAPendingPlanProposal(t *testing.T) {
 }
 
 // A Plan a test names by its Recipes, Ingredients and Portions is drafted through the
-// planner's tools and approved: the Plan page shows it, each Slot as named.
+// planner's tools and approved: the Cycle page shows it, each Slot as named.
 func TestAPlanNamedByItsRecipesAndPortionsIsApproved(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	s.ApprovesPlan(friday, fridayPlan)
@@ -409,7 +409,7 @@ func TestThreeSubmitsBreakingHardRulesFailThePlanningRun(t *testing.T) {
 
 // A planning Run whose model ends without submitting a Plan fails, its last message as
 // the reason: on the Run's page, the message just above the failure, which doesn't repeat
-// it; on the Plan page, both together.
+// it; on the Cycle page, both together.
 func TestAPlanningRunEndingWithoutAPlanProposalFailsWithTheModelsLastMessage(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	s.Model.Script(fakellm.Reply("The kitchen is empty; I can't plan this."))

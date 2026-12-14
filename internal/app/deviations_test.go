@@ -28,8 +28,8 @@ func approvesWeekend(t *testing.T, s *apptest.Scenario) {
 func cyclePath(day string) string { return "/plan/cycles/1?day=" + day }
 
 // A Meal Out logged ahead on the Slot that cooks empties it and the later Slot its Prep
-// Session filled, on the Plan page and on Today, and counts in its day's values; once the
-// Slot's time passes the kitchen holds nothing prepared, used up or eaten for it.
+// Session filled, on the Cycle page and on Today, and counts in its day's values; once
+// the Slot's time passes the kitchen holds nothing prepared, used up or eaten for it.
 func TestAMealOutLoggedAheadEmptiesItsSlotAndThoseItsPrepSessionFilled(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesWeekend(t, s)
@@ -257,7 +257,7 @@ func TestADeviationLoggedBeforeTheCycleIsPlanned(t *testing.T) {
 	s.DoesNotSee("Dinner cooked")
 }
 
-// In a browser, logging a Meal Out from the Plan page's day panel and from Today closes
+// In a browser, logging a Meal Out from the Cycle page's day panel and from Today closes
 // the sheet and shows it in place, and removing it gives the Slot back.
 func TestBrowserLogsADeviationFromThePlanPageAndToday(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")

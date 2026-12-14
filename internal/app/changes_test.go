@@ -194,9 +194,9 @@ func TestAskForChangesIsAbsentWhileAnythingIsPendingOrGoing(t *testing.T) {
 	s.DoesNotSee("Ask for changes")
 }
 
-// While asking for changes plans the Cycle again, the Plan page says it is being planned,
-// linking to the Run; once that Run fails, it says why, links to its Trace and offers
-// Plan again in place of Ask for changes, which plans again from the same Slot.
+// While asking for changes plans the Cycle again, the Cycle page says it is being
+// planned, linking to the Run; once that Run fails, it says why, links to its Trace and
+// offers Plan again in place of Ask for changes, which plans again from the same Slot.
 func TestThePlanPageShowsAReplanGoingOrFailed(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesFriday(t, s)

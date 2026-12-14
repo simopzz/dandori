@@ -53,7 +53,7 @@ func (h Handlers) kitchenPages() kitchen.Handlers {
 func (h Handlers) RunPage() runs.KindPage {
 	return runs.KindPage{
 		Kind:      planningKind,
-		Tab:       web.PlanTab,
+		Tab:       web.CycleTab,
 		About:     h.about,
 		Name:      msgPlanningKind,
 		Opening:   msgPlanningOpening,

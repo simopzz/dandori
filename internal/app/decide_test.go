@@ -393,8 +393,8 @@ func TestOpeningACycleIsAButton(t *testing.T) {
 	}
 }
 
-// Through a browser, a planning Run's page marks the Plan tab as current.
-func TestBrowserMarksThePlanTabOnAPlanningRun(t *testing.T) {
+// Through a browser, a planning Run's page marks the Cycle tab as current.
+func TestBrowserMarksTheCycleTabOnAPlanningRun(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	s.Model.Script(fakellm.Reply("The kitchen is empty."))
 	s.OpensCycle(friday)
@@ -406,8 +406,8 @@ func TestBrowserMarksThePlanTabOnAPlanningRun(t *testing.T) {
 	b.Open(t, "/runs/1")
 	b.Sees(t, "Planning the Cycle of Thu, Nov 5 – Fri, Nov 6")
 	got, err := b.Locator("a[aria-current=page] span").First().InnerText()
-	if err != nil || got != "Plan" {
-		t.Errorf("the current tab on a planning Run is %q (%v), want Plan", got, err)
+	if err != nil || got != "Cycle" {
+		t.Errorf("the current tab on a planning Run is %q (%v), want Cycle", got, err)
 	}
 }
 

@@ -518,7 +518,6 @@ var (
 	msgNotPreparedPageTitle = web.Message{En: "Not prepared · Dandori", It: "Non preparato · Dandori"}
 	msgNotPrepared          = web.Message{En: "Not prepared", It: "Non preparato"}
 	msgNotPreparedOpen      = web.Message{En: "Not prepared…", It: "Non preparato…"}
-	msgBackToThePlan        = web.Message{En: "Back to the Plan", It: "Torna al Piano"}
 	msgNotPreparedFacts     = web.Message{
 		En: "What it used up is back in the kitchen, and its Portions are gone.",
 		It: "Ciò che ha usato è di nuovo in cucina, e le sue Porzioni non ci sono più.",

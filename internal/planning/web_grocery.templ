@@ -36,7 +36,7 @@ func tentativeURL(cycleID int64) templ.SafeURL {
 templ groceryPage(now time.Time, c domain.Cycle, list *domain.GroceryList, refusal error) {
 	{{ arrived := c.Delivery.ArrivedBy(now) }}
 	{{ tentative := !arrived && c.Delivery.State == domain.Tentative }}
-	@web.Layout(web.T(ctx, msgGroceryListTitle), web.PlanTab) {
+	@web.Layout(web.T(ctx, msgGroceryListTitle), web.CycleTab) {
 		@web.PageHeaderBeside("献立", web.T(ctx, msgGroceryList), dates(ctx, c), now) {
 			<div class="cycle-head">
 				@deliveryLine(now, c)
