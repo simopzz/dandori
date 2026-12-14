@@ -147,22 +147,24 @@ type PortionsForm struct {
 	Errs map[string]string
 }
 
-// postedPortions is the Add Portions form posted in `r`, as typed, by field.
-func postedPortions(r *http.Request) map[string]string {
-	typed := ingredients.PostedNutrition(r).Values
+// postedPortions is the Add Portions form posted in `r`, as typed: its fields by field,
+// the values' included for domain.ParsePortions, and the values' section.
+func postedPortions(r *http.Request) (map[string]string, ingredients.NutritionForm) {
+	nutrition := ingredients.PostedNutrition(r)
+	typed := maps.Clone(nutrition.Values)
 	for _, field := range []string{"name", "how_many", "note"} {
 		typed[field] = strings.TrimSpace(r.PostFormValue(field))
 	}
 	typed["location"] = r.PostFormValue("location")
-	return typed
+	return typed, nutrition
 }
 
-// refusedPortionsForm is the Add Portions form as `typed`, with why each field was
-// refused, by `problems`.
-func refusedPortionsForm(ctx context.Context, typed map[string]string, problems map[string]domain.Problem) PortionsForm {
+// refusedPortionsForm is the Add Portions form as `typed`, its values' section
+// `nutrition`, with why each field was refused, by `problems`.
+func refusedPortionsForm(ctx context.Context, typed map[string]string, nutrition ingredients.NutritionForm, problems map[string]domain.Problem) PortionsForm {
 	f := PortionsForm{
 		Name: typed["name"], HowMany: typed["how_many"], Note: typed["note"], Location: domain.StorageLocation(typed["location"]),
-		Nutrition: ingredients.NutritionForm{Values: typed}.Refuse(ctx, problems), Errs: map[string]string{},
+		Nutrition: nutrition.Refuse(ctx, problems), Errs: map[string]string{},
 	}
 	if _, refused := problems["name"]; refused {
 		f.Errs["name"] = web.T(ctx, msgPortionNameRequired)

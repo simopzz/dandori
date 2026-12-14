@@ -298,14 +298,19 @@ func (h Handlers) SaveMealOutEstimate(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// mealOutAmounts are `n`'s amounts by the field of MealOutFields each is typed in.
+func mealOutAmounts(n domain.Nutrition) map[string]domain.Amount {
+	return map[string]domain.Amount{
+		domain.MealOutKcal: n.Kcal, domain.MealOutProtein: n.Protein, domain.MealOutCarbs: n.Carbs,
+		domain.MealOutFat: n.Fat, domain.MealOutFibre: n.Fibre, domain.MealOutSugar: n.Sugar,
+	}
+}
+
 // MealOutFormOf is the section MealOutFields holding `n`, its fields named with `prefix`
 // before them, nothing refused.
 func MealOutFormOf(n domain.Nutrition, prefix string) MealOutForm {
 	values := map[string]string{}
-	for field, a := range map[string]domain.Amount{
-		domain.MealOutKcal: n.Kcal, domain.MealOutProtein: n.Protein, domain.MealOutCarbs: n.Carbs,
-		domain.MealOutFat: n.Fat, domain.MealOutFibre: n.Fibre, domain.MealOutSugar: n.Sugar,
-	} {
+	for field, a := range mealOutAmounts(n) {
 		if a.Known {
 			values[field] = strconv.FormatFloat(a.Value, 'f', -1, 64)
 		}
@@ -318,7 +323,7 @@ func MealOutFormOf(n domain.Nutrition, prefix string) MealOutForm {
 // its NutritionValues.
 func PostedMealOut(r *http.Request, prefix string) MealOutForm {
 	values := map[string]string{}
-	for _, field := range []string{domain.MealOutKcal, domain.MealOutProtein, domain.MealOutCarbs, domain.MealOutFat, domain.MealOutFibre, domain.MealOutSugar} {
+	for field := range mealOutAmounts(domain.Nutrition{}) {
 		values[field] = strings.TrimSpace(r.PostFormValue(prefix + field))
 	}
 	return MealOutForm{NutritionValues: values, Prefix: prefix}

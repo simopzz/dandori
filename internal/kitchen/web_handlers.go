@@ -197,14 +197,14 @@ func (h Handlers) ShowPortionsSheet(w http.ResponseWriter, r *http.Request) {
 // it was refused. A plain post lands on the Kitchen page, confirming it.
 func (h Handlers) AddPortions(w http.ResponseWriter, r *http.Request) {
 	ctx, now := r.Context(), h.Clock.Now()
-	typed := postedPortions(r)
+	typed, nutrition := postedPortions(r)
 	p, problems, err := h.Service.AddPortions(ctx, now, typed)
 	if err != nil {
 		httpx.ServerError(w, r, h.Log, "add Portions", err)
 		return
 	}
 	if len(problems) > 0 {
-		f := refusedPortionsForm(ctx, typed, problems)
+		f := refusedPortionsForm(ctx, typed, nutrition, problems)
 		httpx.Refused(r, refusedPortions, f.refusedErrs())
 		web.Answer{Status: http.StatusUnprocessableEntity, Page: portionsPage(now, f), Fragment: portionsForm(f, true)}.Write(w, r, h.Log)
 		return
