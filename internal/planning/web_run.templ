@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/simopzz/dandori/internal/domain"
-	"github.com/simopzz/dandori/internal/kitchen"
 	"github.com/simopzz/dandori/internal/recipes"
 	"github.com/simopzz/dandori/internal/runs"
 	"github.com/simopzz/dandori/internal/web"
@@ -69,7 +68,7 @@ func reportedChangeText(ctx context.Context, d reportedChange) string {
 	case d.Cause == domain.Counted:
 		return web.Tf(ctx, msgCountCause, d.LotName, web.T(ctx, web.InLocations[d.Location]), web.ShortDate(ctx, d.On))
 	case d.Cause == domain.Moved:
-		return web.Tf(ctx, msgMoveCause, d.LotName, web.T(ctx, kitchen.ToLocations[d.Location]), web.ShortDate(ctx, d.On))
+		return web.Tf(ctx, msgMoveCause, d.LotName, web.T(ctx, web.ToLocations[d.Location]), web.ShortDate(ctx, d.On))
 	}
 	switch d.Kind {
 	case domain.NotPrepared:
@@ -98,7 +97,7 @@ var proposalStamps = map[domain.PlanProposalStatus]proposalStamp{
 // model sent and what check, submit and draftRecipe said back: draft_recipe takes a
 // Recipe as submit_recipe does.
 var runTools = map[string]runs.ToolLines{
-	"draft_recipe": recipes.RecipeToolLines(msgAsksDraftRecipe, msgSavedAsRecipeDraft),
+	"draft_recipe": recipes.DraftRecipeToolLines,
 	"check_plan":   {Asks: asksCheckPlan, Answers: answersCheckPlan},
 	"submit_plan":  {Asks: asksSubmitPlan, Answers: answersSubmitPlan},
 }

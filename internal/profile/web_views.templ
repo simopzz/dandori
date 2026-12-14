@@ -79,12 +79,13 @@ type SlotTimesForm struct {
 }
 
 // MealOutForm is the Meal Out estimate, or a Meal Out's own values, as shown, by field:
-// as saved or as typed, with why each field was refused. An unknown fibre or sugar is
-// blank, never 0. Prefix goes before each field's name, for one of several Meal Outs in
-// a form.
+// as saved or as typed, with the Problem of each field refused, as domain.ParseMealOut
+// gives them. An unknown fibre or sugar is blank, never 0. Prefix goes before each
+// field's name, for one of several Meal Outs in a form.
 type MealOutForm struct {
-	NutritionValues, Errs map[string]string
-	Prefix                string
+	NutritionValues map[string]string
+	Problems        map[string]domain.Problem
+	Prefix          string
 }
 
 // DietaryRestrictionsForm is the Dietary Restrictions as saved, each normalised.
@@ -325,7 +326,8 @@ templ MealOutFields(f MealOutForm) {
 // from 0, labelled `label` with its unit in `hint`, which says so when it may be
 // left blank.
 templ mealOutEstimateField(label, hint web.Message, field string, f MealOutForm) {
-	@web.Field(web.T(ctx, label), web.T(ctx, hint), f.Errs[field]) {
+	{{ err := mealOutErr(ctx, f.Problems[field]) }}
+	@web.Field(web.T(ctx, label), web.T(ctx, hint), err) {
 		<input
 			type="number"
 			inputmode="numeric"
@@ -335,7 +337,7 @@ templ mealOutEstimateField(label, hint web.Message, field string, f MealOutForm)
 			value={ f.NutritionValues[field] }
 			required?={ domain.MealOutRequired(field) }
 			autocomplete="off"
-			if f.Errs[field] != "" {
+			if err != "" {
 				aria-invalid="true"
 			}
 		/>

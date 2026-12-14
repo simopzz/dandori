@@ -158,19 +158,21 @@ var parseReasons = map[agent.FailureReason]web.Message{
 }
 
 // A parse Run's page: its opening, what it made, and submit_recipe's exchange in plain
-// words, which the planner's draft_recipe shares.
+// words, which the planner's draft_recipe shares with words of its own.
 var (
-	msgParseOpening   = web.Message{En: "Read this recipe. I sent what you pasted and the Ingredients you have.", It: "Leggi questa ricetta. Ho inviato quello che hai incollato e i tuoi Ingredienti."}
-	msgARecipeDraft   = web.Message{En: "a Recipe Draft", It: "una Bozza di Ricetta"}
-	msgWaitingForYou  = web.Message{En: "Waiting for you", It: "Ti aspetta"}
-	msgAddedWord      = web.Message{En: "Added", It: "Aggiunta"}
-	msgDiscardedWord  = web.Message{En: "Discarded", It: "Scartata"}
-	msgAsksRecipe     = web.Message{En: "Here is the Recipe:", It: "Ecco la Ricetta:"}
-	msgRecipeFacts    = web.Message{En: "%d Portions, %d min active.", It: "%d Porzioni, %d min di lavoro."}
-	msgDraftedWord    = web.Message{En: "Drafted", It: "In bozza"}
-	msgSavedToCheck   = web.Message{En: "Saved as a Recipe Draft for you to check.", It: "Salvata come Bozza di Ricetta da controllare."}
-	msgSentBackWord   = web.Message{En: "Sent back", It: "Rimandata"}
-	msgRecipeOneToFix = web.Message{En: "It can't be saved yet: 1 thing to fix.", It: "Non si può ancora salvare: 1 cosa da sistemare."}
-	msgRecipeToFix    = web.Message{En: "It can't be saved yet: %d things to fix.", It: "Non si può ancora salvare: %d cose da sistemare."}
-	msgRecipeUnread   = web.Message{En: "It can't be saved as it is.", It: "Così com'è non si può salvare."}
+	msgParseOpening       = web.Message{En: "Read this recipe. I sent what you pasted and the Ingredients you have.", It: "Leggi questa ricetta. Ho inviato quello che hai incollato e i tuoi Ingredienti."}
+	msgARecipeDraft       = web.Message{En: "a Recipe Draft", It: "una Bozza di Ricetta"}
+	msgWaitingForYou      = web.Message{En: "Waiting for you", It: "Ti aspetta"}
+	msgAddedWord          = web.Message{En: "Added", It: "Aggiunta"}
+	msgDiscardedWord      = web.Message{En: "Discarded", It: "Scartata"}
+	msgAsksRecipe         = web.Message{En: "Here is the Recipe:", It: "Ecco la Ricetta:"}
+	msgRecipeFacts        = web.Message{En: "%d Portions, %d min active.", It: "%d Porzioni, %d min di lavoro."}
+	msgDraftedWord        = web.Message{En: "Drafted", It: "In bozza"}
+	msgSavedToCheck       = web.Message{En: "Saved as a Recipe Draft for you to check.", It: "Salvata come Bozza di Ricetta da controllare."}
+	msgAsksDraftRecipe    = web.Message{En: "Draft a new Recipe:", It: "Scrivi in bozza una nuova Ricetta:"}
+	msgSavedAsRecipeDraft = web.Message{En: "Saved as a Recipe Draft.", It: "Salvata come Bozza di Ricetta."}
+	msgSentBackWord       = web.Message{En: "Sent back", It: "Rimandata"}
+	msgRecipeOneToFix     = web.Message{En: "It can't be saved yet: 1 thing to fix.", It: "Non si può ancora salvare: 1 cosa da sistemare."}
+	msgRecipeToFix        = web.Message{En: "It can't be saved yet: %d things to fix.", It: "Non si può ancora salvare: %d cose da sistemare."}
+	msgRecipeUnread       = web.Message{En: "It can't be saved as it is.", It: "Così com'è non si può salvare."}
 )

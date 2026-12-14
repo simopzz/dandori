@@ -48,10 +48,14 @@ func (h Handlers) describeRuns(ctx context.Context, list []runs.Run) (map[int64]
 	return about, nil
 }
 
-// RecipeToolLines tell an exchange with a tool taking a Recipe as submit_recipe does: the
+// DraftRecipeToolLines tell an exchange with the planner's draft_recipe, which takes a
+// Recipe as submit_recipe does, for a planning Run's page.
+var DraftRecipeToolLines = recipeToolLines(msgAsksDraftRecipe, msgSavedAsRecipeDraft)
+
+// recipeToolLines tell an exchange with a tool taking a Recipe as submit_recipe does: the
 // model's request led by `asks`, then the Recipe's name, its Portions and active minutes;
 // Dandori's answer `saved`, or sent back with how many things to fix.
-func RecipeToolLines(asks, saved web.Message) runs.ToolLines {
+func recipeToolLines(asks, saved web.Message) runs.ToolLines {
 	return runs.ToolLines{
 		Asks: func(input string) templ.Component { return asksRecipe(asks, input) },
 		Answers: func(answer string, refused bool) runs.ToolAnswer {

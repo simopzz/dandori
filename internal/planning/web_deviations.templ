@@ -242,7 +242,7 @@ templ deviationBody(f deviationForm) {
 							}
 						}
 						if f.RefusalToLog() == nil {
-							@web.TextButtonFold(web.T(ctx, msgChangeDeviation), len(f.MealOut.Errs) > 0 || f.Swap.Open) {
+							@web.TextButtonFold(web.T(ctx, msgChangeDeviation), len(f.MealOut.Problems) > 0 || f.Swap.Open) {
 								@logForms(f)
 							}
 						}

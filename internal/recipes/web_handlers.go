@@ -224,7 +224,7 @@ func (h Handlers) RunPage() runs.KindPage {
 		Name:        msgParseKind,
 		Opening:     msgParseOpening,
 		Describe:    h.describeRuns,
-		Tools:       map[string]runs.ToolLines{"submit_recipe": RecipeToolLines(msgAsksRecipe, msgSavedToCheck)},
+		Tools:       map[string]runs.ToolLines{"submit_recipe": recipeToolLines(msgAsksRecipe, msgSavedToCheck)},
 		ResultURL:   h.recipeDraftURLOf,
 		TryAgainURL: "/recipes/paste",
 		Reasons:     parseReasons,

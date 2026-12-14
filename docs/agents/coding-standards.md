@@ -113,8 +113,10 @@ holds what a parser would check badly:
 
 - **A page shows another feature's view as a whole section**, the one that
   feature exports taking its read model, not assembled from that feature's
-  parts. *Protects: the feature that owns what a view shows owns the view,
-  and every page showing it shows the same.*
+  parts. Besides its sections it takes only that feature's read-model types
+  and addresses: URL functions, the htmx events its views reload on, the ids
+  of sheets on its pages. *Protects: the feature that owns what a view shows
+  owns the view, and every page showing it shows the same.*
 - **A URL into a feature above is an unexported constant whose comment
   names the feature that serves it**, and a Seam-1 test follows it and
   checks the page it reaches answers. *Protects: an untyped link up the

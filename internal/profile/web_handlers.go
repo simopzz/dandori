@@ -291,21 +291,29 @@ func (h Handlers) SaveMealOutEstimate(w http.ResponseWriter, r *http.Request) {
 		h.answerSaved(w, r, mealOutEstimateForm(MealOutForm{NutritionValues: ingredients.NutritionFormValues(n)}))
 		return
 	}
-	errs := MealOutErrs(ctx, problems)
-	h.answerRefused(w, r, refusedMealOut, errs, func(f *profileForms) templ.Component {
-		f.MealOutEstimate = MealOutForm{NutritionValues: typed, Errs: errs}
+	h.answerRefused(w, r, refusedMealOut, mealOutErrs(ctx, problems), func(f *profileForms) templ.Component {
+		f.MealOutEstimate = MealOutForm{NutritionValues: typed, Problems: problems}
 		return mealOutEstimateForm(f.MealOutEstimate)
 	})
 }
 
-// MealOutErrs is why each value of a Meal Out is refused, by field, from `problems`, in
+// mealOutErrs is why each value of a Meal Out is refused, by field, from `problems`, in
 // the User's Language.
-func MealOutErrs(ctx context.Context, problems map[string]domain.Problem) map[string]string {
+func mealOutErrs(ctx context.Context, problems map[string]domain.Problem) map[string]string {
 	errs := map[string]string{}
 	for field, problem := range problems {
-		errs[field] = web.T(ctx, web.ProblemMessage(problem, numberProblems))
+		errs[field] = mealOutErr(ctx, problem)
 	}
 	return errs
+}
+
+// mealOutErr is why a value of a Meal Out is refused, `problem`, in the User's Language,
+// or "" with no Problem.
+func mealOutErr(ctx context.Context, problem domain.Problem) string {
+	if problem == "" {
+		return ""
+	}
+	return web.T(ctx, web.ProblemMessage(problem, numberProblems))
 }
 
 // SaveDietaryRestrictions saves the Dietary Restrictions posted, answering with their

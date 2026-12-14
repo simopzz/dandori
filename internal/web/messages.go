@@ -140,6 +140,14 @@ var InLocations = map[domain.StorageLocation]Message{
 	domain.Freezer: {En: "in the freezer", It: "nel congelatore"},
 }
 
+// ToLocations say where a move went, as Italian takes each Storage Location with its
+// own preposition.
+var ToLocations = map[domain.StorageLocation]Message{
+	domain.Pantry:  {En: "to the pantry", It: "in dispensa"},
+	domain.Fridge:  {En: "to the fridge", It: "in frigo"},
+	domain.Freezer: {En: "to the freezer", It: "nel congelatore"},
+}
+
 // unitQuantities write a quantity of each Unit.
 var unitQuantities = map[domain.Unit]Message{
 	domain.Grams:       {En: "%s g", It: "%s g"},
