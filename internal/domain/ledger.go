@@ -9,8 +9,8 @@ import (
 	"time"
 )
 
-// Quantity is in tenths of an Ingredient's Unit, which add up exactly, as the floats a
-// piece's decimal place would be don't. A Movement's change may be below nothing.
+// Quantity is in tenths of an Ingredient's Unit, which add up exactly where floats
+// wouldn't. A Movement's change may be below nothing.
 type Quantity int64
 
 const tenths = 10
@@ -79,8 +79,8 @@ const (
 	PortionNotPrepared Cause = "not_prepared"
 )
 
-// assumed says whether Dandori takes it to have happened as planned, unless a Deviation
-// reports it.
+// assumed says whether Dandori takes a Movement of `c` to have happened as planned,
+// unless a Deviation reports it.
 func (c Cause) assumed() bool {
 	return c == Delivered || c == UsedUp || c == Prepared || c == PortionEaten || c == Thawed
 }
@@ -204,8 +204,8 @@ func (m Movement) after(key StockKey, held Quantity) (_ Quantity, touches bool) 
 }
 
 // KitchenLedger has its Movements in the order they happened, those of one moment in the
-// order they were recorded. Its latest is of any Ingredient's, which the movements of one
-// alone may not hold.
+// order they were recorded. latest is the time of the last one of any Ingredient, even
+// when it has one Ingredient's alone.
 type KitchenLedger struct {
 	movements []Movement
 	latest    time.Time
@@ -436,8 +436,8 @@ func (l KitchenLedger) MovePortions(now time.Time, lot, target PortionLot, moved
 	}, ""
 }
 
-// LotMovements starts when the oldest Portion `key`'s Lot holds now arrived there; for
-// one holding none, when it last went from none to some.
+// LotMovements starts when the first to arrive of the Portions `key`'s Lot holds now did;
+// for one holding none, when it last went from none to some.
 func (l KitchenLedger) LotMovements(portions []Portion, key LotKey) []MovementAndHeld {
 	alike := map[int64]bool{}
 	if i := slices.IndexFunc(portions, func(p Portion) bool { return p.ID == key.PortionID }); i >= 0 {

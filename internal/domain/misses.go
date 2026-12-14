@@ -60,8 +60,8 @@ func Days(slotNutrition []SlotNutrition, first, last time.Time) []PlanDay {
 }
 
 // sum is Unknown, never 0, where none of `ns` knows a value, and a floor where one
-// doesn't or knows only a floor. Calories and protein every food knows, so they are
-// never floors.
+// doesn't or knows only a floor. Only fibre and sugar may be floors: every food knows
+// the rest.
 func sum(ns []NutritionWithFloors) NutritionWithFloors {
 	add := func(value func(NutritionWithFloors) (Amount, bool)) (Amount, bool) {
 		var total float64
@@ -249,8 +249,8 @@ func (t Targets) Misses(days []PlanDay) []Miss {
 	return ms
 }
 
-// DayOff is how far `d` is off `target`, and whether that is past maxOff, or can be known
-// to be.
+// DayOff is the miss of a day more than maxOff off `target`; false, with no Miss, when it
+// isn't, can't be known to be, or is PartlyPlanned.
 func (t Targets) DayOff(target TargetKind, d PlanDay) (Miss, bool) {
 	a, floor := d.Nutrition.Of(target)
 	if !a.Known || d.PartlyPlanned {
@@ -326,8 +326,8 @@ type eating struct {
 	Placed bool
 }
 
-// backToBack is one miss at most, with each day of every two Portions eaten within two
-// days of each other, one at least Placed.
+// backToBack is one miss at most, with each day of every two Portions eaten on one day or
+// the next, one at least Placed.
 func backToBack(name string, eats []eating) []Miss {
 	slices.SortFunc(eats, func(a, b eating) int { return a.On.Compare(b.On) })
 	var close []time.Time

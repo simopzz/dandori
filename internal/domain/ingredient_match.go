@@ -73,8 +73,9 @@ func oneSlipApart(typed, known string) bool {
 }
 
 // SearchNames are the indices of the `names` that contain `query` or are spelt alike,
-// whole or in a run of their words, most alike first. Of those alike in a run, the
-// nearest as a whole comes first, so milk leads coconut milk.
+// whole or in a run of their words, all of them for a blank `query`. The most alike in a
+// run come first, then the nearest as a whole, so milk leads coconut milk, then in the
+// order given.
 func SearchNames(query string, names []string) []int {
 	query = fold(query)
 	var found []int

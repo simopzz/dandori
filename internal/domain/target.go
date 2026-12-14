@@ -16,7 +16,7 @@ const (
 	MaxTolerance = 20
 )
 
-// TargetKind is named as its field is typed.
+// TargetKind is the name of its form field.
 type TargetKind string
 
 const (

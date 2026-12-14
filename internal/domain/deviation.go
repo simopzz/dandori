@@ -137,7 +137,7 @@ type DeviationChange struct {
 // relies on `ch` at `now`, so that `ch` awaits a Plan Proposal. For a closed Cycle's
 // Slot, `p` is the current Cycle's Plan: only `ch`'s Portions count.
 func (p Plan) ReliesOn(ch DeviationChange, portionIDByPlannedID map[int64]int64, times SlotTimesByDay, now time.Time) bool {
-	// A discard's removal gives the Plan back what the discard took.
+	// Removing a discard, or one not prepared, gives the Plan back what it took.
 	if ch.Slot.On.IsZero() && ch.Removed {
 		return false
 	}
@@ -170,8 +170,10 @@ func DeviationAt(deviations []Deviation, s Slot) *Deviation {
 }
 
 // WithDeviations lays `deviations` over `plans` together: a Slot with one is empty and
-// the Prep Sessions at it are gone, so every Slot their Portions filled, in whichever of
-// `plans`, holds nothing. `plans` are left as they were.
+// the Prep Sessions at it not yet prepared are gone, so every Slot their Portions filled,
+// in whichever of `plans`, holds nothing. A Portion swapped or discarded leaves its Slot
+// too. It sets each Planned Portion's PortionID and Freed, and leaves `plans` as
+// they were.
 func WithDeviations(deviations []Deviation, portionIDByPlannedID map[int64]int64, plans ...Plan) []Plan {
 	marked := func(s Slot) bool { return DeviationAt(deviations, s) != nil }
 	swapped := map[int64]bool{} // the Portions swaps ate and discards took, by id
@@ -288,8 +290,8 @@ func (l KitchenLedger) PutBackEaten(portions []Portion, s Slot, deviationID int6
 }
 
 // LedgerBeforeSwap is `l` as a swap logged on `s` finds the kitchen: the Movements of the
-// Deviation `standingID`, 0 for none, undone, and each Portion assumed eaten at `s`
-// held again.
+// Deviation `standingID`, 0 for none, undone, and each Portion assumed eaten at `s` held
+// again. `portions` holds every Portion `l` lists.
 func (l KitchenLedger) LedgerBeforeSwap(portions []Portion, s Slot, standingID int64) KitchenLedger {
 	if standingID != 0 {
 		l = l.withPast(l.Undo(portions, standingID))

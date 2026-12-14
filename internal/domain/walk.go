@@ -39,9 +39,10 @@ type happening struct {
 	slot    Slot
 }
 
-// MovementsUpTo brings `l` up to `to` from just after `from`. The Portions `prepared` are
-// listed in the Movements by PlannedID until they are stored. An arrival after `to`
-// doesn't happen, but an evening's thaw counts it held.
+// MovementsUpTo brings `l` up to `to` from just after `from`, each Movement dated at its
+// time or later (writeAt). Those of the Portions `prepared` list them by PlannedID until
+// they are stored. An arrival after `to` doesn't happen, but an evening's thaw counts
+// it held.
 func (l KitchenLedger) MovementsUpTo(p Plan, portionIDByPlannedID map[int64]int64, arrivals []Arrival, times SlotTimesByDay, from, to time.Time) (written []Movement, prepared []Portion) {
 	w := l.walk(p, portionIDByPlannedID, arrivals, times, from, to)
 	return w.Written, w.Prepared
@@ -181,7 +182,7 @@ func (l KitchenLedger) with(ms []Movement) KitchenLedger {
 	return KitchenLedger{movements: append(slices.Clip(l.movements), ms...), latest: ms[len(ms)-1].At}
 }
 
-// usesUp goes only as far as the kitchen holds each Ingredient.
+// usesUp goes only as far as the stock that needs no thawing (usesFrom).
 func (l KitchenLedger) usesUp(now time.Time, ps PrepSession) []Movement {
 	at := l.writeAt(now)
 	stock := l.stock(at)

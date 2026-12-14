@@ -147,8 +147,9 @@ func take(stock map[StockKey]Quantity, key StockKey, need Quantity) Quantity {
 }
 
 // NoEveningToThaw are the violations of `p`'s frozen food needed on a day already begun
-// at `now`. `frozen` is by Portion id. What `p` thaws of `stock` counts only once the
-// Delivery arriving at `arrives` has: until then it brings it fresh.
+// at `now`, or frozen and eaten the same day. `frozen` is by Portion id. What `p` thaws
+// of `stock` counts only once the Delivery arriving at `arrives` has: until then it
+// comes fresh.
 func NoEveningToThaw(p Plan, frozen map[int64]bool, stock map[StockKey]Quantity, now, arrives time.Time) []Violation {
 	var vs []Violation
 	add := func(format string, args ...any) {

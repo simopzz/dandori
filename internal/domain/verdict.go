@@ -15,9 +15,9 @@ type PlanVerdict struct {
 }
 
 // Judge judges `plan`, a draft of `cycle`'s Slots from `from` on, as replacing `current`
-// at `now`. `unslottedLots` are the Portion Lots held without a Slot, `stock` what the
-// kitchen holds, or will as an ordered Delivery arrives, and `earlierSlotNutrition` what
-// approved Plans put in Slots before.
+// at `now`. `unslottedLots` and `stock` are what the kitchen will hold as `from` comes,
+// an ordered Delivery's lines included: the Portion Lots without a Slot, and each Stock
+// Item. `earlierSlotNutrition` is what approved Plans put in Slots before.
 func Judge(plan Plan, cycle Cycle, from Slot, profile Profile, current Plan, deviations []Deviation, unslottedLots []PortionLot, stock map[StockKey]Quantity, earlierSlotNutrition []SlotNutrition, now time.Time) PlanVerdict {
 	var slots []Slot
 	for _, s := range cycle.Slots(profile.SlotTimes) {

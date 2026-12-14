@@ -53,7 +53,8 @@ func Forecast(k KitchenNow) KitchenForecast {
 	return f
 }
 
-// Plan is every Cycle's Plan together, their Deviations laid over them.
+// Plan is every Cycle's Plan together, their Deviations laid over them, without their
+// freezer splits.
 func (f KitchenForecast) Plan() Plan { return f.plan }
 
 // CycleForecast's PutAwayLines are List's, by Plan's freezer splits.

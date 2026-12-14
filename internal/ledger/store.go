@@ -22,8 +22,8 @@ func saveBroughtUpTo(ctx context.Context, q db.Querier, now time.Time) error {
 	return err
 }
 
-// LoadBroughtUpTo is `now` when the kitchen never was, or has been brought further. It
-// has no WHERE on purpose, as loadBeat.
+// LoadBroughtUpTo is `now` when the kitchen was never brought up to now, or has been
+// brought further. It has no WHERE on purpose, as loadBeat.
 func LoadBroughtUpTo(ctx context.Context, q db.Querier, now time.Time) (time.Time, error) {
 	var upTo time.Time
 	err := q.QueryRow(ctx, `SELECT up_to FROM kitchen`).Scan(&upTo)
@@ -70,8 +70,8 @@ func LoadMovements(ctx context.Context, q db.Querier, zone *time.Location) ([]do
 	return loadMovements(ctx, q, zone, `TRUE`)
 }
 
-// LoadIngredientLedger has the time of the latest Movement of any Ingredient. Its max has
-// no WHERE on purpose, as LoadMovements.
+// LoadIngredientLedger has the time of the latest Movement of any Ingredient, and each
+// Slot's day in `zone`. Its max has no WHERE on purpose, as LoadMovements.
 func LoadIngredientLedger(ctx context.Context, q db.Querier, id int64, zone *time.Location) (domain.KitchenLedger, error) {
 	movements, err := loadMovements(ctx, q, zone, `ingredient_id = $1`, id)
 	if err != nil {
@@ -241,14 +241,15 @@ func CountPortions(ctx context.Context, q db.Querier) (int, error) {
 	return n, err
 }
 
+// ReadHasMovements holds nothing: it is for showing, not for guarding a write.
 func ReadHasMovements(ctx context.Context, q db.Querier, ingredientID int64) (bool, error) {
 	var has bool
 	err := q.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM movement WHERE ingredient_id = $1)`, ingredientID).Scan(&has)
 	return has, err
 }
 
-// LoadAssumedMovements are those at a Slot after `since` and up to `now`, in the order
-// they happened.
+// LoadAssumedMovements are those with a Slot that happened after `since` and up to `now`,
+// in the order they happened.
 func LoadAssumedMovements(ctx context.Context, q db.Querier, since, now time.Time) ([]domain.Movement, error) {
 	return loadAssumedMovements(ctx, q, now.Location(), `assumed AND slot_on IS NOT NULL AND happened_at > $1 AND happened_at <= $2`, since, now)
 }
@@ -277,7 +278,7 @@ func loadAssumedMovements(ctx context.Context, q db.Querier, loc *time.Location,
 	})
 }
 
-// LoadDiscardedPortionIDs is by discard.
+// LoadDiscardedPortionIDs is by discard, each one's in order of id.
 func LoadDiscardedPortionIDs(ctx context.Context, q db.Querier, deviationIDs []int64) (map[int64][]int64, error) {
 	rows, err := q.Query(ctx, `
 		SELECT m.cause_ref, mp.portion_id FROM movement m JOIN movement_portion mp ON mp.movement_id = m.id

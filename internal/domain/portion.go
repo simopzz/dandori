@@ -131,7 +131,7 @@ func (k LotKey) String() string {
 	return strconv.FormatInt(k.PortionID, 10) + ":" + string(k.Location)
 }
 
-// ParseLotKey reads what String writes, and anything else as no Portion.
+// ParseLotKey reads what String writes. PortionID is 0 when `value` starts with no id.
 func ParseLotKey(value string) LotKey {
 	id, location, _ := strings.Cut(value, ":")
 	portionID, _ := strconv.ParseInt(id, 10, 64)

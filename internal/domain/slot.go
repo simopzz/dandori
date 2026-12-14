@@ -110,8 +110,8 @@ type DaySlots struct {
 }
 
 // DaySlotsAt takes a Slot as now up to and including SlotNowFor after its time, to the
-// minute, so a dinner whose hour runs past midnight is still now after it. Once dinner's
-// hour is past, First is tomorrow's breakfast.
+// minute, even past midnight, and the latest such as First. Once dinner's hour is past,
+// First is tomorrow's breakfast.
 func DaySlotsAt(now time.Time, times SlotTimesByDay) DaySlots {
 	y, m, d := now.Date()
 	today := time.Date(y, m, d, 0, 0, 0, 0, now.Location())

@@ -1,6 +1,6 @@
 package domain
 
-// Language is of a User's pages and Food Terms (ADR-0015), as an ISO 639-1 code.
+// Language is what a User's pages and Food Terms are in (ADR-0015), as an ISO 639-1 code.
 type Language string
 
 const (

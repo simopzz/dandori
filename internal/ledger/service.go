@@ -24,10 +24,11 @@ func New(pool *pgxpool.Pool) *Service {
 	return &Service{pool: pool}
 }
 
-// Write holds the signed-in User's kitchen until `q`'s transaction ends, and saves the
-// Movements `write` makes of the Kitchen Ledger as it then stands. `units`, by Ingredient
-// id, are read once `write` returns. Every write of Movements goes through it or
-// WriteIngredient, so none is checked against a Ledger another write has since changed.
+// Write holds the signed-in User's kitchen until `q`'s transaction ends, hands `write`
+// the Kitchen Ledger, its Slots' days in `zone`, and saves the Movements it makes, none
+// if it fails. `units`, by Ingredient id, are read once `write` returns. Every write of
+// Movements goes through it or WriteIngredient, so none is checked against a Ledger
+// another has since changed.
 func Write(ctx context.Context, q db.Querier, units map[int64]domain.Unit, zone *time.Location, write func(domain.KitchenLedger) ([]domain.Movement, error)) error {
 	return writeWith(ctx, q, units, func() (domain.KitchenLedger, error) {
 		movements, err := LoadMovements(ctx, q, zone)
@@ -86,8 +87,7 @@ func SavePortions(ctx context.Context, q db.Querier, p domain.AddedPortions) ([]
 
 // SaveBroughtUpTo records the kitchen as brought up to `now`, and the scheduler's `beat`
 // (ADR-0021), and is how far it had been: `now` when it never was, or was further, so
-// nothing before is recorded. Neither moves back. It makes the User's `kitchen` row, and
-// holds it until `q`'s transaction ends.
+// nothing before is recorded. It holds the kitchen until `q`'s transaction ends.
 func SaveBroughtUpTo(ctx context.Context, q db.Querier, now time.Time, beat bool) (from time.Time, err error) {
 	from, err = LoadBroughtUpTo(ctx, q, now)
 	if err != nil {
@@ -96,6 +96,7 @@ func SaveBroughtUpTo(ctx context.Context, q db.Querier, now time.Time, beat bool
 	if err := saveBroughtUpTo(ctx, q, now); err != nil {
 		return from, err
 	}
+	// lock needs the `kitchen` row saveBroughtUpTo makes.
 	if err := lock(ctx, q); err != nil || !beat {
 		return from, err
 	}
