@@ -290,7 +290,7 @@ func TestThePlannerIsToldTheProfileTheLibraryTheBriefTheKitchenAndTheLanguage(t 
 			t.Errorf("%q is not in the stable block alone:\n%s\n---\n%s", w, stable, perRun)
 		}
 	}
-	for _, w := range []string{"Plan the Cycle", "Today is", "The user's Language is English.", "<brief>", "- Portion 1: lasagne", "- 800 g rice", "seven days before"} {
+	for _, w := range []string{"Plan the Cycle", "Today is", "The user's Language is English.", "<brief>", "- Portion 1: lasagne", "- 800 g rice"} {
 		if !strings.Contains(perRun, w) || strings.Contains(stable, w) {
 			t.Errorf("%q is not in the prompt alone:\n%s\n---\n%s", w, stable, perRun)
 		}

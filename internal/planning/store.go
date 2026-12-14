@@ -243,9 +243,9 @@ func saveProposal(ctx context.Context, q db.Querier, runID int64, last domain.Sl
 		}
 	}
 	err := q.QueryRow(ctx, `
-		INSERT INTO plan_proposal (run_id, status, summary, targets, misses, days_before, days, recipe_draft_names, last_on, last_kind)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id`,
-		runID, domain.Pending, summary, targets, misses, v.TrailingDays, v.Days, names, last.On.Format(time.DateOnly), last.Kind).Scan(&proposalID)
+		INSERT INTO plan_proposal (run_id, status, summary, targets, misses, days, recipe_draft_names, last_on, last_kind)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
+		runID, domain.Pending, summary, targets, misses, v.Days, names, last.On.Format(time.DateOnly), last.Kind).Scan(&proposalID)
 	if err != nil {
 		return err
 	}
@@ -347,12 +347,12 @@ type storedSession struct {
 }
 
 // proposalColumns are what scanProposal reads of a plan_proposal pp and its cycle_run cr.
-const proposalColumns = `pp.id, pp.status, pp.summary, cr.first_on, cr.first_kind, pp.last_on, pp.last_kind, pp.targets, pp.misses, pp.days_before, pp.days, pp.decided_at`
+const proposalColumns = `pp.id, pp.status, pp.summary, cr.first_on, cr.first_kind, pp.last_on, pp.last_kind, pp.targets, pp.misses, pp.days, pp.decided_at`
 
 // scanProposal reads proposalColumns of `row`, its days in `zone`, without its Plan.
 func scanProposal(row pgx.Row, zone *time.Location) (p domain.PlanProposal, err error) {
 	var decided *time.Time
-	err = row.Scan(&p.ID, &p.Status, &p.Summary, &p.FirstSlot.On, &p.FirstSlot.Kind, &p.LastSlot.On, &p.LastSlot.Kind, &p.Targets, &p.Verdict.Misses, &p.Verdict.TrailingDays, &p.Verdict.Days, &decided)
+	err = row.Scan(&p.ID, &p.Status, &p.Summary, &p.FirstSlot.On, &p.FirstSlot.Kind, &p.LastSlot.On, &p.LastSlot.Kind, &p.Targets, &p.Verdict.Misses, &p.Verdict.Days, &decided)
 	if err != nil {
 		return p, err
 	}
@@ -360,10 +360,8 @@ func scanProposal(row pgx.Row, zone *time.Location) (p domain.PlanProposal, err 
 		p.DecidedAt = *decided
 	}
 	p.FirstSlot.On, p.LastSlot.On = inZone(p.FirstSlot.On, zone), inZone(p.LastSlot.On, zone)
-	for _, d := range [][]domain.PlanDay{p.Verdict.TrailingDays, p.Verdict.Days} {
-		for i := range d {
-			d[i].On = inZone(d[i].On, zone)
-		}
+	for i := range p.Verdict.Days {
+		p.Verdict.Days[i].On = inZone(p.Verdict.Days[i].On, zone)
 	}
 	return p, nil
 }

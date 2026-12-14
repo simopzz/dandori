@@ -45,7 +45,7 @@ func TestAskingForChangesReplansFromTheFirstSlotNotYetPrepared(t *testing.T) {
 		"This Cycle is current: its Delivery has arrived",
 		"The Cycle has a Plan, which this Plan Proposal replaces from snack on Fri 6 Nov on",
 		"- snack on Fri 6 Nov: Portion 1, lasagne\n- dinner on Fri 6 Nov: Rice bowl at 1.25×, prepared at lunch on Fri 6 Nov",
-	}, "breakfast on Fri 6 Nov: 150 g yogurt", "lunch on Fri 6 Nov: Rice bowl")
+	}, "breakfast on Fri 6 Nov: 150 g yogurt", "lunch on Fri 6 Nov: Rice bowl at 1.25×")
 
 	s.Open("/plan")
 	s.Sees("Plan Proposal")

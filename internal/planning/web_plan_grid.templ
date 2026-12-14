@@ -450,7 +450,7 @@ templ gridFit(g cycleGrid) {
 templ averageOf(avg domain.NutritionWithFloors, target domain.TargetKind, missed func(domain.TargetKind) (bool, bool)) {
 	{{ a, floor := avg.Of(target) }}
 	{{ a.Value = math.Round(a.Value) }}
-	{{ off, under := missOf(missed, target) }}
+	{{ off, under := missed(target) }}
 	<span class={ "grid-head-average", templ.KV("hatch-miss", off) }>
 		<span class="grid-value">
 			{ web.T(ctx, msgAverage) + " " }
@@ -622,7 +622,7 @@ templ gridCellOf(cycleID int64, d gridDay, cell gridCell, chosen time.Time) {
 templ fitCell(d gridDay, target domain.TargetKind, missed func(domain.TargetKind) (bool, bool), chosen time.Time, class string) {
 	{{ a, floor := d.Nutrition.Of(target) }}
 	{{ a.Value = math.Round(a.Value) }}
-	{{ off, under := missOf(missed, target) }}
+	{{ off, under := missed(target) }}
 	{{ cls := dayClasses(d, chosen, class) }}
 	if off {
 		{{ cls += " hatch-miss" }}
@@ -771,7 +771,7 @@ templ dayPanel(cycleID int64, g cycleGrid, d gridDay) {
 templ fitRow(t domain.Targets, d gridDay, target domain.TargetKind) {
 	{{ a, floor := d.Nutrition.Of(target) }}
 	{{ a.Value = math.Round(a.Value) }}
-	{{ off, under := missOf(dayMissed(t, d.PlanDay), target) }}
+	{{ off, under := dayMissed(t, d.PlanDay)(target) }}
 	<li
 		class={ "row", "row-static", "fit-row", templ.KV("hatch-miss", off) }
 	>

@@ -177,7 +177,6 @@ func (s *Service) start(ctx context.Context, c domain.Cycle, from domain.Slot, n
 	}
 	library, ingredients, portions, cyclePlan := k.library, k.ingredients, k.portions, k.cyclePlan
 	earlier := k.approved.SlotNutrition(portions)
-	trailing, _ := domain.PlanDays(earlier, nil, k.deviations, slots[0], slots[0])
 	if note != "" {
 		notes = append([]string{note}, notes...)
 	}
@@ -193,7 +192,7 @@ func (s *Service) start(ctx context.Context, c domain.Cycle, from domain.Slot, n
 	}
 	told := k
 	_, told.lots = cyclePlan.KeptAndFreed(slots[0], slots[len(slots)-1], k.lots)
-	prompt := planPrompt(c, p, slots, brief, notes, now, told, trailing)
+	prompt := planPrompt(c, p, slots, brief, notes, now, told)
 	asked, _, _ := strings.Cut(prompt, "\n")
 	return s.runs.Start(ctx, planningKind, asked, pr.brief(p.Language, stablePrompt(p, library, ingredients), prompt), func(tx pgx.Tx, runID int64) error {
 		// The planning lock first, as in Drop, so a reject and a drop never deadlock.

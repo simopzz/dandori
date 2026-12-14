@@ -388,11 +388,11 @@ func (p Plan) LotsForAfterCycle() []PortionLot {
 	return made
 }
 
-// PlanDays are a Plan's `days` from its `first` Slot to its `last`, beside the seven days
-// before them: what earlier Plans put in Slots before `first`, `earlier`, what the Plan
-// puts in its own, `planned`, and what those of `deviations` up to `last` count
-// (SlotNutritionOf). A first day it fills only from lunch on is PartlyPlanned.
-func PlanDays(earlier, planned []SlotNutrition, deviations []Deviation, first, last Slot) (trailing, days []PlanDay) {
+// PlanDays are a Plan's days from its `first` Slot to its `last`: what earlier Plans put
+// in Slots before `first`, `earlier`, what the Plan puts in its own, `planned`, and what
+// those of `deviations` up to `last` count (SlotNutritionOf). A first day it fills only
+// from lunch on is PartlyPlanned.
+func PlanDays(earlier, planned []SlotNutrition, deviations []Deviation, first, last Slot) []PlanDay {
 	all := slices.Clone(planned)
 	for _, e := range earlier {
 		if e.Slot.Before(first) {
@@ -404,10 +404,9 @@ func PlanDays(earlier, planned []SlotNutrition, deviations []Deviation, first, l
 			all = append(all, e)
 		}
 	}
-	trailing = Days(all, first.On.AddDate(0, 0, -7), first.On.AddDate(0, 0, -1))
-	days = Days(all, first.On, last.On)
+	days := Days(all, first.On, last.On)
 	if first.Kind != SlotKinds[0] && len(days) > 0 {
 		days[0].PartlyPlanned = true
 	}
-	return trailing, days
+	return days
 }

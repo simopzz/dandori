@@ -1,9 +1,9 @@
 package app_test
 
 import (
-	"strings"
 	"testing"
 
+	"github.com/simopzz/dandori/internal/agent/fakellm"
 	"github.com/simopzz/dandori/internal/apptest"
 )
 
@@ -59,33 +59,23 @@ func TestChangingTheTargetsLeavesAPlanProposalUnchanged(t *testing.T) {
 	s.Sees(fridayFit)
 }
 
-// The planner is told the seven days before a Plan Proposal, with what an approved Plan
-// put in them.
-func TestTheSevenDaysBeforeAPlanProposalShowTheApprovedPlan(t *testing.T) {
+// Planning the upcoming Cycle while the current one still runs, the planner is told by
+// name what the current Plan's Slots still to come eat, without their values: nothing
+// makes up for them. A day nothing is known of is left out.
+func TestThePlannerIsToldByNameWhatTheDaysBeforeEat(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
-	plansFriday(s, "Friday.")
-	s.Open("/plan")
-	s.Submits("approve")
+	approvesFriday(t, s)
 	s.At("Thu 21:00")
-
-	var portions []apptest.PlannedPortion
-	for _, kind := range []string{"breakfast", "lunch", "snack", "dinner"} {
-		portions = append(portions, portion("fridge", "2026-11-07 "+kind))
-	}
-	s.DraftsPlan(apptest.Plan{PrepSessions: []apptest.PrepSession{
-		{At: "2026-11-07 breakfast", Ingredient: "yogurt", Quantity: 150, Portions: portions},
-	}}, "Saturday.")
-	s.OpensCycle(apptest.CycleFormValues{DeliveryOn: "11/06/2026", DeliveryFrom: "6pm", DeliveryTo: "8pm", Ends: "11/07/2026"})
-	s.PlansCycle()
-	s.Sees("Status Succeeded")
-	reqs := s.Model.Requests()
-	if p := firstTurn(reqs[len(reqs)-3]); !strings.Contains(p, "- Fri 6 Nov: 1586 kcal, 65 g protein, at least 4 g fibre, at least 8 g sugar") ||
-		!strings.Contains(p, "- Thu 5 Nov: no Plan") {
-		t.Errorf("the planner isn't told the seven days before:\n%s", p)
-	}
-
-	s.OpensUpcomingCycle()
-	s.Sees("Saturday, November 7 Slots yogurt")
+	s.Model.Script(fakellm.Hang())
+	s.OpensCycle(afterFriday)
+	s.StartsPlanning()
+	lastPromptHolds(t, s, []string{
+		"What the Slots before the first one to plan eat, from three days before its day, some maybe still to come:\n" +
+			"- breakfast on Fri 6 Nov: yogurt\n" +
+			"- lunch on Fri 6 Nov: Rice bowl\n" +
+			"- snack on Fri 6 Nov: lasagne\n" +
+			"- dinner on Fri 6 Nov: Rice bowl",
+	}, "1586 kcal", "on Thu 5 Nov:", "seven days before", "made up for")
 }
 
 // A day a little under a Target is no soft miss, so its row leaves it unmarked; the

@@ -14,13 +14,15 @@ import (
 )
 
 // cycleKitchen is what planning a Cycle reads of the kitchen at a Slot: the resolver of
-// its Plans, the Portions, what every approved Plan Proposal plans together, the Cycle's
-// own Plan, the Deviations standing laid over both, what its Delivery brings once
-// ordered, put away, and the Kitchen Forecast at that Slot
-// (domain.KitchenForecast.AtSlot): its stock and its Portion Lots. `deviations` are those
-// standing, and `portionIDByPlannedID` the Portion each Planned Portion was prepared as.
+// its Plans, the Kitchen Ledger, the Portions, what the approved Plan Proposals plan
+// together (timeline.approvedPlan), the Cycle's own Plan, the Deviations standing laid
+// over both, what its Delivery brings once ordered, put away, and the Kitchen Forecast at
+// that Slot (domain.KitchenForecast.AtSlot): its stock and its Portion Lots. `deviations`
+// are those standing, and `portionIDByPlannedID` the Portion each Planned Portion was
+// prepared as.
 type cycleKitchen struct {
 	resolver
+	ledger               domain.KitchenLedger
 	portions             []domain.Portion
 	portionIDByPlannedID map[int64]int64
 	approved, cyclePlan  domain.Plan
@@ -46,9 +48,9 @@ func kitchenIn(ctx context.Context, q db.Querier, c domain.Cycle, first domain.S
 	if err != nil {
 		return k, err
 	}
-	k.resolver, k.portions, k.deviations = t.resolver, t.kitchen.Portions, t.kitchen.Deviations
+	k.resolver, k.ledger, k.portions, k.deviations = t.resolver, t.kitchen.Ledger, t.kitchen.Portions, t.kitchen.Deviations
 	k.portionIDByPlannedID = t.kitchen.PortionIDByPlannedID
-	k.approved = domain.WithDeviations(t.kitchen.Deviations, t.kitchen.PortionIDByPlannedID, t.approvedFrom(first.On.AddDate(0, 0, -7)))[0]
+	k.approved = domain.WithDeviations(t.kitchen.Deviations, t.kitchen.PortionIDByPlannedID, t.approvedPlan())[0]
 	f := t.forecast()
 	fc := f.CycleForecast(c.ID)
 	k.cyclePlan = fc.Plan
@@ -86,17 +88,17 @@ func NextSlotByPortionID(ctx context.Context, q db.Querier, now time.Time) (map[
 
 // PlanProposalView is a Plan Proposal as its Cycle page shows it, with the Portions
 // without a Slot it puts in Slots by id, and the Recipe Drafts it prepares, while
-// pending. Its Plan Verdict's days are its day table: the days it plans and, for a
-// pending one, the seven days before its first Slot; as judged while pending, worked out
-// from today's Recipes once approved. Pending with the Cycle's Plan to replace, it has
-// what it changes of that Plan: the Slots it fills with other food, and the indexes of
-// its Prep Sessions the Plan has none alike of; and before the Delivery, the indexes of
-// its freezer splits the Plan has none alike of, and whether it changes the Plan's
-// freezer splits at all. Thaws are what its evenings take out of the freezer for the next
-// day, in the order they happen, an evening's Ingredients first: for a pending one,
-// worked out on the kitchen the forecast holds as the evening before its first day comes;
-// for the Plan, those recorded already or walked. The Deviations standing are laid over
-// its Plan (domain.WithDeviations), and a Meal Out counts in the values of its day.
+// pending. Its Plan Verdict's days are its day table, the days it plans: as judged while
+// pending, worked out from today's Recipes once approved. Pending with the Cycle's Plan
+// to replace, it has what it changes of that Plan: the Slots it fills with other food,
+// and the indexes of its Prep Sessions the Plan has none alike of; and before the
+// Delivery, the indexes of its freezer splits the Plan has none alike of, and whether it
+// changes the Plan's freezer splits at all. Thaws are what its evenings take out of the
+// freezer for the next day, in the order they happen, an evening's Ingredients first: for
+// a pending one, worked out on the kitchen the forecast holds as the evening before its
+// first day comes; for the Plan, those recorded already or walked. The Deviations
+// standing are laid over its Plan (domain.WithDeviations), and a Meal Out counts in the
+// values of its day.
 type PlanProposalView struct {
 	domain.PlanProposal
 	UnslottedPortionByID       map[int64]domain.Portion
@@ -202,11 +204,7 @@ func (s *Service) PlanningOf(ctx context.Context, c domain.Cycle, now time.Time)
 	// Recipe changes only what is yet to be recorded.
 	approved := c.Plan(own, times)
 	p.NotPrepared, p.CanLogNotPrepared = prepSessionsStatus(approved, deviations, k.Ledger, now)
-	first := pending
-	if len(own) > 0 {
-		first = &own[0]
-	}
-	before := t.approvedFrom(first.FirstSlot.On.AddDate(0, 0, -7))
+	before := t.approvedPlan()
 	// Every approved Plan's Planned Portions too: the forecast carry-over a Plan puts
 	// in Slots.
 	named := slices.Concat(k.Portions, approved.PlannedPortions(), before.PlannedPortions())
@@ -235,7 +233,7 @@ func (s *Service) PlanningOf(ctx context.Context, c domain.Cycle, now time.Time)
 		first := own[0].FirstSlot
 		proposal := &PlanProposalView{PlanProposal: own[len(own)-1], UnslottedPortionByID: unslottedPortionByID(plan.UnslottedPortions, named)}
 		proposal.Plan, proposal.FirstSlot = plan, first
-		_, proposal.Verdict.Days = domain.PlanDays(laidOver[0].SlotNutrition(named), plan.SlotNutrition(named), deviations, first, lastPlannedSlot(own, slots))
+		proposal.Verdict.Days = domain.PlanDays(laidOver[0].SlotNutrition(named), plan.SlotNutrition(named), deviations, first, lastPlannedSlot(own, slots))
 		proposal.Thaws = planThaws(t, c)
 		p.Plan = proposal
 	}
