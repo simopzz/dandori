@@ -196,7 +196,7 @@ func chromium(t testing.TB) playwright.Browser {
 		}
 	})
 	if shared.err != nil {
-		notInstalled(t, shared.err)
+		NotInstalled(t, shared.err)
 	}
 	return shared.browser
 }
@@ -240,9 +240,9 @@ func failOnPageErrors(t testing.TB, page playwright.Page) {
 	})
 }
 
-// notInstalled skips the test when `err`, a browser failing to start, is likely one not
+// NotInstalled skips the test when `err`, a browser failing to start, is likely one not
 // installed here, and fails it in CI, which installs one.
-func notInstalled(t testing.TB, err error) {
+func NotInstalled(t testing.TB, err error) {
 	t.Helper()
 	if os.Getenv("CI") == "" {
 		t.Skipf("%v (run `mise run browsers`)", err)

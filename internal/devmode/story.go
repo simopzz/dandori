@@ -53,10 +53,12 @@ var (
 		"Everything at its longest: 8 rejections, 2 Replaced Plan Proposals, a day of Deviations, 60 Ingredients, 15 Runs."}
 	Recounted = CastMember{"recounted@example.com", "00000000-0000-4000-8000-000000000008", domain.English,
 		"Their current Cycle half-way; counting down a Portion its Plan still needs replaced the next Cycle's Plan Proposal."}
+	Noted = CastMember{"notes@example.com", "00000000-0000-4000-8000-000000000009", domain.English,
+		"Two Cycles, each Plan approved after 8 rejections with a Planning Note; a Meal Out logged ahead on the current one."}
 )
 
 // Cast is every CastMember, in the order they act at each moment of the story.
-var Cast = []CastMember{Regular, Italian, JustDelivered, ReadyToPlan, LanguageChosen, NeverSignedIn, Stress, Recounted}
+var Cast = []CastMember{Regular, Italian, JustDelivered, ReadyToPlan, LanguageChosen, NeverSignedIn, Stress, Recounted, Noted}
 
 // storyLayout is how the story writes its moments, in the installation's zone.
 const storyLayout = "2006-01-02 15:04"
@@ -116,6 +118,7 @@ func PlayStory(ctx context.Context, st Stage) error {
 	}
 	regular, italian := cast(Regular), cast(Italian)
 	delivered, ready, chosen, stress, recounted := cast(JustDelivered), cast(ReadyToPlan), cast(LanguageChosen), cast(Stress), cast(Recounted)
+	noted := cast(Noted)
 	twins := []*actor{regular, italian}
 
 	p.at("2026-10-12 09:00")
@@ -173,6 +176,11 @@ func PlayStory(ctx context.Context, st Stage) error {
 	recounted.signsUp()
 	recounted.readiesKitchen()
 	recounted.approves(recounted.plans("2026-11-22", "10:00", "12:00", "2026-11-28", "Rice bowls for the week.", 1))
+	noted.signsUp()
+	noted.readiesKitchen()
+	notedCurrent := noted.plans("2026-11-22", "10:00", "12:00", "2026-11-28", "A first go at your week.", 1)
+	noted.rejectsAtLength(notedCurrent)
+	noted.approves(notedCurrent)
 	p.at("2026-11-20 18:00")
 	for _, a := range twins {
 		a.pastes(regularPaste.in(a.language))
@@ -204,6 +212,12 @@ func PlayStory(ctx context.Context, st Stage) error {
 	chosen.signsUp()
 	recounted.plans("2026-11-29", "10:00", "12:00", "2026-12-05", "The week after.", 1)
 	recounted.countsAFridgeLotToNothing()
+	notedUpcoming := noted.plans("2026-11-29", "10:00", "12:00", "2026-12-05", "A first go at the week after.", 1)
+	noted.rejectsAtLength(notedUpcoming)
+	noted.approves(notedUpcoming)
+	// A breakfast: a lunch's or a dinner's would change what carries over, and the
+	// upcoming Cycle's Plan would need a new Plan Proposal.
+	noted.logs("2026-11-27", "breakfast", "log-meal-out")
 	p.at("2026-11-25 12:25")
 	stress.leavesARunGoing()
 	p.at(storyNow)
@@ -595,15 +609,21 @@ func (a *actor) signsUpStressed() {
 	a.writesRecipes(append([]storyRecipe{stressRecipe()}, regularRecipes...), stressIngredients())
 }
 
+// rejectsAtLength rejects the Plan Proposals of the Cycle `cycleID` 8 times, each with a
+// Planning Note, and leaves the ninth pending.
+func (a *actor) rejectsAtLength(cycleID string) {
+	for i, note := range stressNotes {
+		a.rejects(cycleID, note, fmt.Sprintf("Draft %d, as your notes ask.", i+2), 1)
+	}
+}
+
 // plansAndRejectsAtLength plans the next Cycle and rejects its Plan Proposals 8 times,
 // each with a Planning Note, then logs a Meal Out that replaces the ninth, plans it
 // again, and fills a whole day with Deviations, the first replacing the tenth. The last
 // Plan Proposal is of small Portions, which miss the Targets every day.
 func (a *actor) plansAndRejectsAtLength() {
 	id := a.plans("2026-11-29", "10:00", "12:00", "2026-12-05", "A first go at your week.", 1)
-	for i, note := range stressNotes {
-		a.rejects(id, note, fmt.Sprintf("Draft %d, as your notes ask.", i+2), 1)
-	}
+	a.rejectsAtLength(id)
 	a.logs("2026-11-30", "dinner", "log-meal-out")
 	a.do(func() error { return a.plansFromCheck(id, "Around the Meal Out on Monday.", 1) })
 	a.logs("2026-12-01", "breakfast", "log-skipped")
@@ -611,7 +631,7 @@ func (a *actor) plansAndRejectsAtLength() {
 	a.logs("2026-12-01", "snack", "log-skipped")
 	a.logs("2026-12-01", "dinner", "log-meal-out")
 	a.do(func() error {
-		return a.plansFromCheck(id, "Small Portions all week, around Tuesday's Deviations.", 0.75)
+		return a.plansFromCheck(id, stressSummary, 0.75)
 	})
 	a.pastes("Overnight oats\n\nOats, milk, a spoon of honey. Leave overnight.")
 	a.pastesFailing("Something unreadable")
