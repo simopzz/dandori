@@ -30,12 +30,6 @@ type AssumedMovements struct {
 	Deviations []domain.Deviation
 }
 
-// LoggedNotPrepared is whether the Prep Session `prepSessionID` stands logged not
-// prepared in `a`.
-func (a AssumedMovements) LoggedNotPrepared(prepSessionID int64) bool {
-	return domain.NotPreparedOf(a.Deviations, prepSessionID) != nil
-}
-
 // FilledSlot is a Slot as the Plan fills it, for Today.
 type FilledSlot struct {
 	Slot domain.Slot
@@ -66,7 +60,7 @@ type TodayPrepSession struct {
 	domain.PrepSession
 	TakesFrom map[int64][]domain.StorageLocation
 	// LoggedNotPrepared is whether it was logged not prepared, and CanLogNotPrepared
-	// whether it can be (canLogNotPrepared).
+	// whether it can be (canLogNotPrepared), false once it was.
 	LoggedNotPrepared, CanLogNotPrepared bool
 }
 
@@ -96,7 +90,7 @@ func (t timeline) prepSessionsAt(slot domain.Slot, plan domain.Plan, w domain.Wa
 	for _, c := range k.Cycles {
 		for _, ps := range c.Plan.PrepSessions {
 			if ps.Slot.Equal(slot) && domain.NotPreparedOf(k.Deviations, ps.ID) != nil {
-				sessions = append(sessions, TodayPrepSession{PrepSession: ps, LoggedNotPrepared: true, CanLogNotPrepared: canLogNotPrepared(k.Ledger, ps, now)})
+				sessions = append(sessions, TodayPrepSession{PrepSession: ps, LoggedNotPrepared: true})
 			}
 		}
 	}

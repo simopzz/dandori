@@ -91,19 +91,19 @@ type endCause struct {
 
 // reportedChange is a change to what Dandori takes to happen that the User reported,
 // ending a Plan Proposal or a planning Run: a Deviation of Kind logged on Slot, or a
-// discard from the Portion Lot LotName, or Removed; or, for no Kind, a Movement of Cause
-// domain.Counted or domain.Moved recorded On a day: a Count of LotName at Location, or a
-// move of it to Location.
+// discard of PortionName, or Removed; or, for no Kind, a Movement of Cause domain.Counted
+// or domain.Moved recorded On a day: a Count of PortionName at Location, or a move of it
+// to Location.
 type reportedChange struct {
 	Kind    domain.DeviationKind `json:"kind"`
 	Slot    domain.Slot          `json:"slot"`
 	Removed bool                 `json:"removed,omitempty"`
-	// LotName is the name of the Portion Lot a discard took from, on no Slot, or of the
-	// Portions of the Prep Session logged not prepared, at Slot, or counted or moved.
-	LotName  string                 `json:"lot_name,omitempty"`
-	Cause    domain.Cause           `json:"cause,omitempty"`
-	On       time.Time              `json:"on,omitzero"`
-	Location domain.StorageLocation `json:"location,omitempty"`
+	// PortionName is the name of the Portions discarded, on no Slot, or of those of the
+	// Prep Session logged not prepared, at Slot, or of those counted or moved.
+	PortionName string                 `json:"portion_name,omitempty"`
+	Cause       domain.Cause           `json:"cause,omitempty"`
+	On          time.Time              `json:"on,omitzero"`
+	Location    domain.StorageLocation `json:"location,omitempty"`
 }
 
 // cancelGoingRun cancels, in `tx`, the planning Run going for the Cycle `cycleID`, as

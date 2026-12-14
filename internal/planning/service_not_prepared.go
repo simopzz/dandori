@@ -37,8 +37,6 @@ type PrepSessionStatus struct {
 	Slots []domain.Slot
 	// SwapSlot is the Slot whose swap ate one of its Portions, zero for none.
 	SwapSlot domain.Slot
-	// MealOut is the values each of Slots' Meal Out starts from: the Profile's estimate.
-	MealOut domain.Nutrition
 	// TooOld is whether its Slot was more than domain.DeviationDays ago.
 	TooOld bool
 }
@@ -80,20 +78,15 @@ type SlotDeviation struct {
 // PrepSessionStatus is how stands, for logging it not prepared, the signed-in User's Prep
 // Session `prepSessionID`, or ErrNotPreparedYet.
 func (s *Service) PrepSessionStatus(ctx context.Context, prepSessionID int64) (sh PrepSessionStatus, err error) {
-	if sh.MealOut, err = s.mealOutStart(ctx, nil); err != nil {
-		return sh, err
-	}
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		estimate := sh.MealOut
 		sh, err = loadPrepSessionStatus(ctx, tx, prepSessionID, s.clock.Now())
-		sh.MealOut = estimate
 		return err
 	})
 	return sh, err
 }
 
 // loadPrepSessionStatus is how stands the signed-in User's Prep Session `prepSessionID`
-// at `now`, read in `q`, without its Meal Out's values, or ErrNotPreparedYet.
+// at `now`, read in `q`, or ErrNotPreparedYet.
 func loadPrepSessionStatus(ctx context.Context, q db.Querier, prepSessionID int64, now time.Time) (PrepSessionStatus, error) {
 	sh := PrepSessionStatus{PrepSessionID: prepSessionID}
 	movements, err := ledger.LoadMovements(ctx, q, now.Location())
@@ -249,6 +242,6 @@ func (k *kitchenChange) notPreparedChanged(ctx context.Context, sh PrepSessionSt
 	}
 	before, held := k.before.kitchen.Ledger.PortionLocationsAt(k.now), domain.NewLedger(movements).PortionLocationsAt(k.now)
 	change := domain.DeviationChange{Removed: removed, PortionIDs: changedPortionIDs(before, held)}
-	why := reportedChange{Kind: domain.NotPrepared, Slot: sh.Slot, Removed: removed, LotName: sh.Name}
+	why := reportedChange{Kind: domain.NotPrepared, Slot: sh.Slot, Removed: removed, PortionName: sh.Name}
 	return k.noSlotDeviationChanged(ctx, deviationID, change, why)
 }

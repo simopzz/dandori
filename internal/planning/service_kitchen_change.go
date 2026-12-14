@@ -174,7 +174,7 @@ func (s *Service) CountPortions(ctx context.Context, key domain.LotKey, stated, 
 		if err != nil || len(rec.Movements()) == 0 {
 			return err
 		}
-		why := reportedChange{Cause: domain.Counted, On: k.now, LotName: rec.Lot.Name, Location: key.Location}
+		why := reportedChange{Cause: domain.Counted, On: k.now, PortionName: rec.Lot.Name, Location: key.Location}
 		return k.portionsChanged(ctx, rec.Movement.PortionIDs, why)
 	})
 	return rec, ended, err
@@ -192,7 +192,7 @@ func (s *Service) MovePortions(ctx context.Context, key domain.LotKey, to domain
 		if err != nil || len(rec.Movements()) == 0 {
 			return err
 		}
-		why := reportedChange{Cause: domain.Moved, On: k.now, LotName: rec.Lot.Name, Location: to}
+		why := reportedChange{Cause: domain.Moved, On: k.now, PortionName: rec.Lot.Name, Location: to}
 		return k.portionsChanged(ctx, rec.Movement.PortionIDs, why)
 	})
 	return rec, ended, err

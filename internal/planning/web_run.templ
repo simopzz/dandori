@@ -66,15 +66,15 @@ func (h Handlers) describeRuns(ctx context.Context, list []runs.Run) (map[int64]
 func reportedChangeText(ctx context.Context, d reportedChange) string {
 	switch {
 	case d.Cause == domain.Counted:
-		return web.Tf(ctx, msgCountCause, d.LotName, web.T(ctx, web.InLocations[d.Location]), web.ShortDate(ctx, d.On))
+		return web.Tf(ctx, msgCountCause, d.PortionName, web.T(ctx, web.InLocations[d.Location]), web.ShortDate(ctx, d.On))
 	case d.Cause == domain.Moved:
-		return web.Tf(ctx, msgMoveCause, d.LotName, web.T(ctx, web.ToLocations[d.Location]), web.ShortDate(ctx, d.On))
+		return web.Tf(ctx, msgMoveCause, d.PortionName, web.T(ctx, web.ToLocations[d.Location]), web.ShortDate(ctx, d.On))
 	}
 	switch d.Kind {
 	case domain.NotPrepared:
-		return web.Tf(ctx, notPreparedCauses.of(d.Removed), d.LotName, web.ShortDate(ctx, d.Slot.On))
+		return web.Tf(ctx, notPreparedCauses.of(d.Removed), d.PortionName, web.ShortDate(ctx, d.Slot.On))
 	case domain.Discarded:
-		return web.Tf(ctx, discardCauses.of(d.Removed), d.LotName)
+		return web.Tf(ctx, discardCauses.of(d.Removed), d.PortionName)
 	}
 	return web.Tf(ctx, deviationCauses[d.Kind].of(d.Removed), web.ShortDate(ctx, d.Slot.On), web.T(ctx, web.SlotKindNames[d.Slot.Kind]))
 }
