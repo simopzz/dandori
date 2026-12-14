@@ -86,17 +86,17 @@ func NextSlotByPortionID(ctx context.Context, q db.Querier, now time.Time) (map[
 
 // PlanProposalView is a Plan Proposal as its Cycle page shows it, with the Portions
 // without a Slot it puts in Slots by id, and the Recipe Drafts it prepares, while
-// pending. Its Plan Verdict's days are its day table: the days it plans and, for a
-// pending one, the seven days before its first Slot; as judged while pending, worked out
-// from today's Recipes once approved. Pending with the Cycle's Plan to replace, it has
-// what it changes of that Plan: the Slots it fills with other food, and the indexes of
-// its Prep Sessions the Plan has none alike of; and before the Delivery, the indexes of
-// its freezer splits the Plan has none alike of, and whether it changes the Plan's
-// freezer splits at all. Thaws are what its evenings take out of the freezer for the next
-// day, in the order they happen, an evening's Ingredients first: for a pending one,
-// worked out on the kitchen the forecast holds as the evening before its first day comes;
-// for the Plan, those recorded already or walked. The Deviations standing are laid over
-// its Plan (domain.WithDeviations), and a Meal Out counts in the values of its day.
+// pending. Its Plan Verdict's days are its day table, the days it plans: as judged while
+// pending, worked out from today's Recipes once approved. Pending with the Cycle's Plan
+// to replace, it has what it changes of that Plan: the Slots it fills with other food,
+// and the indexes of its Prep Sessions the Plan has none alike of; and before the
+// Delivery, the indexes of its freezer splits the Plan has none alike of, and whether it
+// changes the Plan's freezer splits at all. Thaws are what its evenings take out of the
+// freezer for the next day, in the order they happen, an evening's Ingredients first: for
+// a pending one, worked out on the kitchen the forecast holds as the evening before its
+// first day comes; for the Plan, those recorded already or walked. The Deviations
+// standing are laid over its Plan (domain.WithDeviations), and a Meal Out counts in the
+// values of its day.
 type PlanProposalView struct {
 	domain.PlanProposal
 	UnslottedPortionByID       map[int64]domain.Portion
@@ -235,7 +235,7 @@ func (s *Service) PlanningOf(ctx context.Context, c domain.Cycle, now time.Time)
 		first := own[0].FirstSlot
 		proposal := &PlanProposalView{PlanProposal: own[len(own)-1], UnslottedPortionByID: unslottedPortionByID(plan.UnslottedPortions, named)}
 		proposal.Plan, proposal.FirstSlot = plan, first
-		_, proposal.Verdict.Days = domain.PlanDays(laidOver[0].SlotNutrition(named), plan.SlotNutrition(named), deviations, first, lastPlannedSlot(own, slots))
+		proposal.Verdict.Days = domain.PlanDays(laidOver[0].SlotNutrition(named), plan.SlotNutrition(named), deviations, first, lastPlannedSlot(own, slots))
 		proposal.Thaws = planThaws(t, c)
 		p.Plan = proposal
 	}

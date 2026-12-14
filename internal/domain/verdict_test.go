@@ -224,25 +224,24 @@ func TestJudgeGivesTheHardRulesADraftBreaks(t *testing.T) {
 	}
 }
 
-// Judge gives the days a draft plans beside the seven before, as approved Plans fill
-// them: what they put from its first Slot on is the draft's to replace, and a first day
-// it plans only from lunch on is partly planned, eating what they put at its breakfast.
-func TestJudgeGivesADraftsDaysAndTheSevenBefore(t *testing.T) {
+// Judge gives the days a draft plans: what approved Plans put from its first Slot on is
+// the draft's to replace, and a first day it plans only from lunch on is partly planned,
+// eating what they put at its breakfast.
+func TestJudgeGivesADraftsDays(t *testing.T) {
 	n := values(500, 30, g(5), g(5), false, false)
 	earlier := []domain.SlotNutrition{{Slot: slot(5, domain.Dinner), Nutrition: n}, {Slot: slot(6, domain.Breakfast), Nutrition: n}}
 	tests := []struct {
-		name     string
-		change   func(*judging)
-		trailing []int
-		filled   int
-		kcal     float64
-		partly   bool
+		name   string
+		change func(*judging)
+		filled int
+		kcal   float64
+		partly bool
 	}{
-		{"from breakfast", func(*judging) {}, []int{0, 0, 0, 0, 0, 0, 1}, 4, 1586, false},
+		{"from breakfast", func(*judging) {}, 4, 1586, false},
 		{"from lunch", func(j *judging) {
 			j.from = slot(6, domain.Lunch)
 			j.plan.PrepSessions = j.plan.PrepSessions[1:]
-		}, []int{0, 0, 0, 0, 0, 0, 1}, 4, 1996, true},
+		}, 4, 1996, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -250,13 +249,6 @@ func TestJudgeGivesADraftsDaysAndTheSevenBefore(t *testing.T) {
 			j.earlier = earlier
 			tt.change(&j)
 			v := j.judge()
-			var trailing []int
-			for _, d := range v.TrailingDays {
-				trailing = append(trailing, d.FilledSlots)
-			}
-			if !slices.Equal(trailing, tt.trailing) || !v.TrailingDays[0].On.Equal(time.Date(2026, time.October, 30, 0, 0, 0, 0, rome)) {
-				t.Errorf("the seven days before filled %v from %v, want %v from Fri 30 Oct", trailing, v.TrailingDays[0].On, tt.trailing)
-			}
 			if len(v.Days) != 1 || !v.Days[0].On.Equal(day(6)) {
 				t.Fatalf("Judge() planned %+v, want Friday alone", v.Days)
 			}
@@ -307,33 +299,32 @@ func TestJudgeGivesTheTargetsAndSoftRulesADraftMisses(t *testing.T) {
 }
 
 // A Meal Out counts toward its day and its Misses with the values it was logged with, on
-// a day the draft plans, before its first Slot or in the trailing seven days, and a
-// skipped Slot counts as nothing: a day skipped whole eats 0. Friday's draft without its
-// lasagne eats 966 kcal.
+// a day the draft plans, before its first Slot too, and on no other day; a skipped Slot
+// counts as nothing: a day skipped whole eats 0. Friday's draft without its lasagne eats
+// 966 kcal.
 func TestJudgeCountsDeviationsTowardTheirDays(t *testing.T) {
 	noLasagne := func(j *judging) { j.plan.UnslottedPortions = nil }
 	tests := []struct {
 		name       string
 		deviations []domain.Deviation
 		change     func(*judging)
-		thursday   domain.Amount
 		friday     float64
 		filled     int
 		misses     []string
 	}{
-		{"a Meal Out on a day planned", []domain.Deviation{mealOut(slot(6, domain.Snack))}, noLasagne, domain.Unknown, 1966, 4,
+		{"a Meal Out on a day planned", []domain.Deviation{mealOut(slot(6, domain.Snack))}, noLasagne, 1966, 4,
 			[]string{"Calories average 1966 a day against 2024–2376", "Protein averages 73 g a day against 130 g", "Fri 6 Nov: 44% under protein"}},
-		{"a skipped Slot", skips(slot(6, domain.Snack)), noLasagne, domain.Unknown, 966, 3,
+		{"a skipped Slot", skips(slot(6, domain.Snack)), noLasagne, 966, 3,
 			[]string{"Calories average 966 a day against 2024–2376", "Protein averages 33 g a day against 130 g", "Fri 6 Nov: 56% under kcal", "Fri 6 Nov: 75% under protein"}},
-		{"a day skipped whole", skips(fridaySlots...), func(j *judging) { j.plan = domain.Plan{} }, domain.Unknown, 0, 4,
+		{"a day skipped whole", skips(fridaySlots...), func(j *judging) { j.plan = domain.Plan{} }, 0, 4,
 			[]string{"Calories average 0 a day against 2024–2376", "Protein averages 0 g a day against 130 g", "Fibre averages 0 g a day against 30 g",
 				"Fri 6 Nov: 100% under kcal", "Fri 6 Nov: 100% under protein", "Fri 6 Nov: 100% under fibre"}},
-		{"a Meal Out the day before, never made up", []domain.Deviation{mealOut(slot(5, domain.Dinner))}, func(*judging) {}, domain.Known(1000), 1586, 4,
+		{"a Meal Out the day before, never made up", []domain.Deviation{mealOut(slot(5, domain.Dinner))}, func(*judging) {}, 1586, 4,
 			[]string{"Calories average 1586 a day against 2024–2376", "Protein averages 65 g a day against 130 g", "Fri 6 Nov: 28% under kcal", "Fri 6 Nov: 50% under protein"}},
 		{"a Meal Out before its first Slot, the same day", []domain.Deviation{mealOut(slot(6, domain.Breakfast))}, func(j *judging) {
 			j.from, j.plan.PrepSessions = slot(6, domain.Lunch), j.plan.PrepSessions[1:]
-		}, domain.Unknown, 2496, 4, nil},
-		{"a Meal Out after its last day", []domain.Deviation{mealOut(slot(7, domain.Breakfast))}, func(*judging) {}, domain.Unknown, 1586, 4,
+		}, 2496, 4, nil},
+		{"a Meal Out after its last day", []domain.Deviation{mealOut(slot(7, domain.Breakfast))}, func(*judging) {}, 1586, 4,
 			[]string{"Calories average 1586 a day against 2024–2376", "Protein averages 65 g a day against 130 g", "Fri 6 Nov: 28% under kcal", "Fri 6 Nov: 50% under protein"}},
 	}
 	for _, tt := range tests {
@@ -342,9 +333,6 @@ func TestJudgeCountsDeviationsTowardTheirDays(t *testing.T) {
 			j.deviations = tt.deviations
 			tt.change(&j)
 			v := j.judge()
-			if got := v.TrailingDays[6].Nutrition.Kcal; got != tt.thursday {
-				t.Errorf("Thursday eats %+v kcal, want %+v", got, tt.thursday)
-			}
 			if d := v.Days[0]; !d.Nutrition.Kcal.Known || d.Nutrition.Kcal.Value != tt.friday || d.FilledSlots != tt.filled {
 				t.Errorf("Friday eats %+v kcal in %d Slots, want %v in %d", d.Nutrition.Kcal, d.FilledSlots, tt.friday, tt.filled)
 			}

@@ -1,6 +1,7 @@
 package app_test
 
 import (
+	"fmt"
 	"net/http"
 	"strings"
 	"testing"
@@ -81,6 +82,49 @@ func TestTheUpcomingPlanPutsAPlannedPortionInASlot(t *testing.T) {
 	s.At("Sat 20:05")
 	s.Open("/kitchen")
 	s.DoesNotSee("Rice bowl")
+}
+
+// The planner is told by name a Portion carried over from a Cycle long closed, put in a
+// Slot while still a Planned Portion: the Rice bowl Friday's lunch freezes, eaten at the
+// next Cycle's last dinner, nine days later. It is told nothing more than three days
+// before its first Slot's day.
+func TestThePlannerIsToldByNameAPortionCarriedOverFromAnEarlierCycle(t *testing.T) {
+	s := plannerWithKitchen(t, "ada@example.com")
+	s.Counts("yogurt", "", "20000", "")
+	approvesFriday(t, s)
+	s.At("Thu 20:00")
+	var days []string
+	for d := 7; d <= 15; d++ {
+		days = append(days, fmt.Sprintf("2026-11-%02d", d))
+	}
+	s.ApprovesPlan(apptest.CycleFormValues{DeliveryOn: "11/06/2026", DeliveryFrom: "9pm", DeliveryTo: "10pm", Ends: "11/15/2026"}, apptest.Plan{
+		PrepSessions: yogurtSetOut(days, "2026-11-15 dinner"),
+		Portions:     []apptest.PortionInSlot{{Portion: "Rice bowl, freezer", At: "2026-11-15 dinner"}},
+	})
+	s.At("2026-11-15 12:00")
+	s.Model.Script(fakellm.Hang())
+	s.OpensCycle(apptest.CycleFormValues{DeliveryOn: "11/15/2026", DeliveryFrom: "9pm", DeliveryTo: "10pm", Ends: "11/17/2026"})
+	s.StartsPlanning()
+	lastPromptHolds(t, s, []string{
+		"some maybe still to come:\n- breakfast on Fri 13 Nov: yogurt\n",
+		"- dinner on Sun 15 Nov: Rice bowl",
+	}, "on Thu 12 Nov:")
+}
+
+// A Cycle closed early by the next Delivery eats nothing after it: planning that next
+// Cycle late, the planner isn't told the closed Plan's Slots since the Delivery as eaten.
+func TestThePlannerIsntToldWhatAClosedPlanHadAfterTheNextDelivery(t *testing.T) {
+	s := plannerWithKitchen(t, "ada@example.com")
+	s.Counts("yogurt", "", "5000", "")
+	approvesWeekend(t, s)
+	s.At("Fri 21:00")
+	s.OpensCycle(closesWeekend)
+	s.At("Sun 09:00")
+	s.Model.Script(fakellm.Hang())
+	s.Open("/plan/cycles/2/check")
+	s.StartsPlanning()
+	lastPromptHolds(t, s, []string{"- dinner on Fri 6 Nov: Rice bowl\n- breakfast on Sat 7 Nov: yogurt"},
+		"- lunch on Sat 7 Nov: yogurt", "- dinner on Sat 7 Nov: yogurt", "- breakfast on Sun 8 Nov: yogurt")
 }
 
 // The upcoming Cycle waits its turn: while the current Cycle's Plan Proposal is pending,

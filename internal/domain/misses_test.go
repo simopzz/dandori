@@ -313,28 +313,25 @@ func TestAPlansDaysBesideTheSevenBefore(t *testing.T) {
 	}
 	planned := []domain.SlotNutrition{{Slot: slot(6, domain.Lunch), Nutrition: n}, {Slot: slot(7, domain.Lunch), Nutrition: n}}
 	tests := []struct {
-		name             string
-		first            domain.Slot
-		trailing, filled []int
-		partly           bool
+		name   string
+		first  domain.Slot
+		filled []int
+		partly bool
 	}{
-		{"from breakfast", slot(6, domain.Breakfast), []int{0, 0, 1, 0, 0, 0, 0}, []int{1, 1}, false},
-		{"from lunch", slot(6, domain.Lunch), []int{0, 0, 1, 0, 0, 0, 0}, []int{2, 1}, true},
-		{"the next day", slot(8, domain.Breakfast), []int{1, 0, 0, 0, 0, 3, 1}, []int{0}, false},
+		{"from breakfast", slot(6, domain.Breakfast), []int{1, 1}, false},
+		{"from lunch", slot(6, domain.Lunch), []int{2, 1}, true},
+		{"the next day", slot(8, domain.Breakfast), []int{0}, false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			last := domain.Slot{On: tt.first.On.AddDate(0, 0, len(tt.filled)-1), Kind: domain.Dinner}
-			trailing, days := domain.PlanDays(earlier, planned, nil, tt.first, last)
+			days := domain.PlanDays(earlier, planned, nil, tt.first, last)
 			filled := func(days []domain.PlanDay) []int {
 				var out []int
 				for _, d := range days {
 					out = append(out, d.FilledSlots)
 				}
 				return out
-			}
-			if got := filled(trailing); !slices.Equal(got, tt.trailing) || !trailing[0].On.Equal(tt.first.On.AddDate(0, 0, -7)) {
-				t.Errorf("trailing filled %v from %v, want %v", got, trailing[0].On, tt.trailing)
 			}
 			if got := filled(days); !slices.Equal(got, tt.filled) {
 				t.Errorf("days filled %v, want %v", got, tt.filled)

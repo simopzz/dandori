@@ -62,23 +62,32 @@ func TestThePlannerIsToldTheDeviationsAndCantFillTheirSlots(t *testing.T) {
 	s.Sees("- Sun 8 Nov: 270 kcal")
 }
 
-// A planning Run is told the Deviations before its first Slot too, a Meal Out counted in
-// its day, and the Portion a Deviation freed, to put in a Slot again.
+// Replanned mid-day, a planning Run is told what the Slots before its first one eat, that
+// day's too: a Deviation wins over what the Plan had there, a swap naming what it ate. It
+// is told the Portion a Deviation freed, to put in a Slot again.
 func TestThePlannerIsToldPastDeviationsAndTheFreedPortion(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	s.Counts("yogurt", "", "5000", "")
 	approvesWeekend(t, s)
 	s.Open("/plan/slots/2026-11-06/lunch/deviation")
 	s.Submits("log-meal-out")
+	skips(s, "/plan/slots/2026-11-06/snack/deviation")
 	skips(s, sundaysLunch)
+	s.At("Fri 20:30")
+	s.Open("/plan/slots/2026-11-06/breakfast/deviation")
+	s.SubmitsWith("log-swap-stock", map[string]string{"ing_0": optionFor(t, s.Page().Body, "ing_0", "rice (g)"), "qty_0": "100"})
 	s.At("Sat 09:00")
 	plan := weekendYogurt("2026-11-06 breakfast", "2026-11-06 lunch", "2026-11-06 snack", "2026-11-06 dinner", "2026-11-07 breakfast", "2026-11-07 dinner", "2026-11-08 lunch")
 	plan.Portions = []apptest.PortionInSlot{{Portion: "Rice bowl, fridge", At: "2026-11-07 dinner"}}
 	plansAround(s, plan)
 	lastPromptHolds(t, s, []string{
-		"- Fri 6 Nov: 1530 kcal", // two yogurts of 90 kcal, the Rice bowl's 350 and the Meal Out
-		"Deviations before the first Slot to plan, counted in their days already:\n- lunch on Fri 6 Nov: Meal Out, 1000 kcal, ",
-	})
+		"some maybe still to come:\n" +
+			"- breakfast on Fri 6 Nov: swapped for 100 g rice\n" +
+			"- lunch on Fri 6 Nov: Meal Out\n" +
+			"- snack on Fri 6 Nov: skipped\n" +
+			"- dinner on Fri 6 Nov: Rice bowl\n" +
+			"- breakfast on Sat 7 Nov: yogurt",
+	}, "Deviations before")
 	s.Submits("approve")
 	s.SeesNotice("Plan approved.")
 	s.At("Sat 20:05")

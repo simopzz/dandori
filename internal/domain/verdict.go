@@ -6,14 +6,13 @@ import (
 )
 
 // PlanVerdict is what a draft Plan breaks and misses against the rules of the model: the
-// hard rules it breaks (Violations), the seven days before its first Slot (TrailingDays)
-// and the Days it plans, the Targets and soft rules it Misses, and the Portions it makes
-// for after the Cycle (LotsForAfterCycle).
+// hard rules it breaks (Violations), the Days it plans, the Targets and soft rules it
+// Misses, and the Portions it makes for after the Cycle (LotsForAfterCycle).
 type PlanVerdict struct {
-	Violations         []Violation
-	TrailingDays, Days []PlanDay
-	Misses             []Miss
-	LotsForAfterCycle  []PortionLot
+	Violations        []Violation
+	Days              []PlanDay
+	Misses            []Miss
+	LotsForAfterCycle []PortionLot
 }
 
 // Judge is the PlanVerdict on `plan`, a draft of `cycle`'s Slots by `profile`'s Slot
@@ -56,7 +55,7 @@ func Judge(plan Plan, cycle Cycle, from Slot, profile Profile, current Plan, dev
 		v.Violations = append(v.Violations, SplitsAfterPutAway(plan)...)
 	}
 	v.Violations = append(v.Violations, StartsInThePast(from, last, deviations, profile.SlotTimes, now)...)
-	v.TrailingDays, v.Days = PlanDays(earlierSlotNutrition, plan.SlotNutrition(unslotted), deviations, from, last)
+	v.Days = PlanDays(earlierSlotNutrition, plan.SlotNutrition(unslotted), deviations, from, last)
 	v.Misses = append(profile.Targets.Misses(v.Days), plan.SoftMisses(free, kept)...)
 	v.LotsForAfterCycle = plan.LotsForAfterCycle()
 	return v
