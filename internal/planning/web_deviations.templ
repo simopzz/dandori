@@ -197,7 +197,7 @@ templ emptySlotLine(kind domain.SlotKind, class, text string) {
 // deviationPage is the Slot of `f`'s sheet as a page of its own, for a browser without
 // htmx, with a link back to where it was opened from.
 templ deviationPage(now time.Time, f deviationForm) {
-	@web.Layout(web.T(ctx, msgDeviationTitle), web.PlanTab) {
+	@web.Layout(web.T(ctx, msgDeviationTitle), web.CycleTab) {
 		@web.PageHeaderBeside("献立", web.T(ctx, msgDeviation), slotName(ctx, f.Slot), now) {
 			@web.TextLink(templ.Attributes{"href": f.backURL()}) {
 				if f.From.today {

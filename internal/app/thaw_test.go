@@ -93,8 +93,8 @@ func TestThePlanListsEachEveningsThaws(t *testing.T) {
 }
 
 // The current Cycle's last day lists what its evening thaws for the upcoming Cycle's
-// first: friday's Plan page shows Friday evening's thaw of the lasagne afterFriday's Plan
-// keeps for Saturday's lunch.
+// first: friday's Cycle page shows Friday evening's thaw of the lasagne afterFriday's
+// Plan keeps for Saturday's lunch.
 func TestThePlansLastDayListsTheUpcomingCyclesThaws(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesFriday(t, s)

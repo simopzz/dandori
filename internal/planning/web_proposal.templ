@@ -139,7 +139,7 @@ func newIngredients(ctx context.Context, rec domain.Recipe) string {
 // without htmx: the sheet's body, under the page's header, with a link back to the Cycle
 // `cycleID` its Plan Proposal plans.
 templ draftPage(now time.Time, rec domain.Recipe, cycleID int64) {
-	@web.Layout(web.T(ctx, msgNewRecipe), web.PlanTab) {
+	@web.Layout(web.T(ctx, msgNewRecipe), web.CycleTab) {
 		@web.PageHeader("献立", web.T(ctx, msgNewRecipe), now) {
 			<p class="lede">
 				@web.TextLink(templ.Attributes{"href": string(cycleURL(cycleID))}) {

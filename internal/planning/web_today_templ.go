@@ -701,7 +701,7 @@ func Reminders(rs []Reminder, cycleToOrderID int64, more bool) templ.Component {
 
 // planningReminderRow says how planning `r`'s Cycle stands, linking to its Cycle page,
 // straight to the Plan Proposal when one is waiting. A failed one is urgent: the seal,
-// not the Plan page's icon, and a Void Stamp. With `r.CanPlan`, its button plans the
+// not the Cycle page's icon, and a Void Stamp. With `r.CanPlan`, its button plans the
 // Cycle again, or around its reported changes, at once, with no Planning Note: one is
 // written on the Cycle page.
 func planningReminderRow(r Reminder) templ.Component {

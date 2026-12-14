@@ -34,7 +34,7 @@ var icons = map[string]string{
 	"book-open": "M2 4h7v13H2z M11 4h7v13h-7z",
 	// A floating Notice: done as asked.
 	"check": "M4 10l4 4 8-8",
-	// Plan: a calendar page.
+	// Cycle: a calendar page.
 	"calendar": "M3 5h14v12H3z M3 9h14 M7 3v2 M13 3v2",
 	// Today: a day's page, one cell marked.
 	"calendar-day": "M3 5h14v12H3z M3 9h14 M7 3v2 M13 3v2 M7 12h2v2H7z",

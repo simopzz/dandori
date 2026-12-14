@@ -97,8 +97,8 @@ func TestNotPreparedUndoneFromItsNotice(t *testing.T) {
 }
 
 // The Plan of the Cycle after the weekend puts the frozen Rice bowl in Tuesday's dinner:
-// logged not prepared from the Plan page, the bowl won't carry over, so that Plan needs a
-// new Plan Proposal.
+// logged not prepared from the Cycle page, the bowl won't carry over, so that Plan needs
+// a new Plan Proposal.
 func TestNotPreparedOnAPrepSessionTheUpcomingPlanCountsOnMarksIt(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	s.Counts("yogurt", "", "5000", "")
@@ -158,9 +158,9 @@ func TestNotPreparedIsRefusedWhileASwapAteOneOfItsPortions(t *testing.T) {
 	s.Sees("Log not prepared")
 }
 
-// Friday breakfast's yogurt, set out, wasn't: its row on the Plan page logs it not
+// Friday breakfast's yogurt, set out, wasn't: its row on the Cycle page logs it not
 // prepared, as a Prep Session of a Recipe's does.
-func TestASetOutNotPreparedFromThePlanPage(t *testing.T) {
+func TestASetOutNotPreparedFromTheCyclePage(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	s.Counts("yogurt", "", "5000", "")
 	approvesWeekend(t, s)

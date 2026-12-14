@@ -22,7 +22,7 @@ type Tab string
 const (
 	SignedOut  Tab = "signed-out"
 	TodayTab   Tab = "/"
-	PlanTab    Tab = "/plan"
+	CycleTab   Tab = "/plan"
 	RecipesTab Tab = "/recipes"
 	KitchenTab Tab = "/kitchen"
 	ProfileTab Tab = "/profile"
@@ -227,7 +227,7 @@ func Layout(title string, current Tab) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = tabLink(PlanTab, current, "calendar", T(ctx, msgPlan), false).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = tabLink(CycleTab, current, "calendar", T(ctx, msgCycle), false).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

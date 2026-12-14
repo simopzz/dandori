@@ -21,8 +21,8 @@ func weekendYogurt(except ...string) apptest.Plan {
 	return apptest.Plan{PrepSessions: yogurtSetOut([]string{"2026-11-06", "2026-11-07", "2026-11-08"}, except...)}
 }
 
-// plansAround submits Plan around it on the Plan page, with the model scripted to propose
-// `plan`, and waits for its planning Run.
+// plansAround submits Plan around it on the Cycle page, with the model scripted to
+// propose `plan`, and waits for its planning Run.
 func plansAround(s *apptest.Scenario, plan apptest.Plan) {
 	s.DraftsPlan(plan, "Around it.")
 	s.Open("/plan")

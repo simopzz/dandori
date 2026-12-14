@@ -119,7 +119,7 @@ Kitchen searched for it, `snowflake` for one
 made for after the Cycle and for the freezer splits at put-away, `scale` for the
 days more than 25% off a Target, `book-open` for a new Recipe, and `list` for
 the Grocery List. A reminder on Today leads with the icon of the page it links
-to, its tab's: `calendar` (Plan) for opening a Cycle and for how planning one
+to, its tab's: `calendar` (Cycle) for opening a Cycle and for how planning one
 stands, `list` for ordering the next Delivery from its Grocery List, `user`
 (Profile) for the Targets planning needs; a failed one, urgent, has the `Seal`
 instead. A new kind of line gets its own icon here before it lands on a page.
@@ -137,7 +137,7 @@ instead. A new kind of line gets its own icon here before it lands on a page.
   dateline on the right, and a bottom
   tab bar, each tab an icon over its name, the current one reversed the same
   way. Before the Language is chosen there are no tabs: a phone shows no bar,
-  desktop the rail's head, over the Language switch before signing in. Tabs are Today, Plan, Recipes, Kitchen and
+  desktop the rail's head, over the Language switch before signing in. Tabs are Today, Cycle, Recipes, Kitchen and
   Profile. Runs is secondary: at the rail's foot on desktop, and on a phone not
   a tab but a link on the Profile. A page passes its `Tab` to `Layout`, which
   marks it `aria-current="page"`.

@@ -515,7 +515,7 @@ func TestBrowserOpensAPlansGridAtTheChosenDay(t *testing.T) {
 }
 
 // Reported changes to the current Cycle wait while the upcoming Cycle's Plan Proposal is
-// pending, and its Plan page says so, in place of Plan around it.
+// pending, and the current Cycle's page says so, in place of Plan around it.
 func TestReportedChangesSayTheyWaitOnTheUpcomingCyclesPlanProposal(t *testing.T) {
 	s := tenDayKitchen(t, "ada@example.com", "English")
 	approvesTwoDays(t, s, twoDays)
