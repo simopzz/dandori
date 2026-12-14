@@ -2,12 +2,9 @@ package domain
 
 import "slices"
 
-// Changes are what `p`, a Plan Proposal's Plan, changes of `current`, the Plan it
-// replaces from the Slot `from` on: each Slot from `from` on the two fill with other
-// food, by its name and values per Portion, in order, and the index of each of `p`'s Prep
-// Sessions `current` has none alike, at the same Slot, preparing the same at the same
-// size or quantity, its Portions kept in the same Storage Locations and eaten at the same
-// Slots. `portions` name the Portions without a Slot either puts in Slots.
+// Changes are the Slots from `from` on that `p` and `current` fill with other food, in
+// order, and the index of each of `p`'s Prep Sessions `current` has none alike.
+// `portions` name the Portions without a Slot either Plan puts in one.
 func (p Plan) Changes(current Plan, from Slot, portions []Portion) (slots []Slot, changedPrepSessions []int) {
 	mine, theirs := p.fills(portions), current.fills(portions)
 	for key, f := range mine {
@@ -34,9 +31,8 @@ func (p Plan) Changes(current Plan, from Slot, portions []Portion) (slots []Slot
 	return slots, changedPrepSessions
 }
 
-// SplitChanges are the indexes of `p`'s freezer splits `current` has none alike of, the
-// same Ingredient at the same quantity, and whether `p` changes `current`'s freezer
-// splits at all: one of them is changed, or `current` has one `p` has none alike of.
+// SplitChanges are the indexes of `p`'s freezer splits `current` has none alike, and
+// whether the two differ at all: `changed` is true too when `p` only drops one.
 func (p Plan) SplitChanges(current Plan) (changedSplits []int, changed bool) {
 	alike := func(a FreezerSplit) func(FreezerSplit) bool {
 		return func(b FreezerSplit) bool { return a.Ingredient.ID == b.Ingredient.ID && a.Quantity == b.Quantity }
@@ -52,15 +48,13 @@ func (p Plan) SplitChanges(current Plan) (changedSplits []int, changed bool) {
 	return changedSplits, len(changedSplits) > 0 || dropped
 }
 
-// fill is what fills a Slot at: a Portion's name and values.
 type fill struct {
 	slot      Slot
 	name      string
 	nutrition Nutrition
 }
 
-// fills is what `p` puts in each Slot, by Slot.key, `portions` naming the Portions
-// without a Slot it puts in them.
+// fills is by Slot.key.
 func (p Plan) fills(portions []Portion) map[string]fill {
 	out := map[string]fill{}
 	for _, ps := range p.PrepSessions {
@@ -78,15 +72,12 @@ func (p Plan) fills(portions []Portion) map[string]fill {
 	return out
 }
 
-// alike reports whether `a` and `b` prepare the same at the same Slot: the same food at
-// the same size or quantity, their Portions kept in the same Storage Locations and eaten
-// at the same Slots, in whatever order.
 func alike(a, b PrepSession) bool {
 	return a.Slot.Equal(b.Slot) && a.Name() == b.Name() && a.Size == b.Size && a.Quantity == b.Quantity &&
 		slices.Equal(portionKeys(a), portionKeys(b))
 }
 
-// portionKeys are where each of `ps`'s Portions is kept and eaten, sorted.
+// portionKeys is sorted, so the order Portions are listed in doesn't count.
 func portionKeys(ps PrepSession) []string {
 	keys := make([]string, len(ps.Portions))
 	for i, pp := range ps.Portions {

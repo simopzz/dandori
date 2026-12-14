@@ -5,9 +5,8 @@ import (
 	"time"
 )
 
-// PlanVerdict is what a draft Plan breaks and misses against the rules of the model: the
-// hard rules it breaks (Violations), the Days it plans, the Targets and soft rules it
-// Misses, and the Portions it makes for after the Cycle (LotsForAfterCycle).
+// PlanVerdict has the hard rules a draft Plan breaks as Violations, and the Targets and
+// soft rules it misses as Misses.
 type PlanVerdict struct {
 	Violations        []Violation
 	Days              []PlanDay
@@ -15,16 +14,10 @@ type PlanVerdict struct {
 	LotsForAfterCycle []PortionLot
 }
 
-// Judge is the PlanVerdict on `plan`, a draft of `cycle`'s Slots by `profile`'s Slot
-// times from the Slot `from` on, replacing `current`, the Cycle's Plan if it has one, at
-// `now`: `unslottedLots` are the Portion Lots the kitchen holds without a Slot, `stock`
-// what it holds of each Stock Item, and `earlierSlotNutrition` what approved Plans put in
-// Slots before. `deviations` leave their Slots empty, and count toward their days. The
-// Portions it may put in Slots are those `current.KeptAndFreed` frees, and the Prep
-// Sessions it keeps count towards back to back. On a current Cycle, no Delivery brings
-// what the kitchen doesn't hold, and its Delivery is put away, splitting nothing more. On
-// an upcoming Cycle whose Delivery is ordered, it brings only what `stock` holds already,
-// but its freezer splits may still change.
+// Judge judges `plan`, a draft of `cycle`'s Slots from `from` on, as replacing `current`
+// at `now`. `unslottedLots` are the Portion Lots held without a Slot, `stock` what the
+// kitchen holds, or will as an ordered Delivery arrives, and `earlierSlotNutrition` what
+// approved Plans put in Slots before.
 func Judge(plan Plan, cycle Cycle, from Slot, profile Profile, current Plan, deviations []Deviation, unslottedLots []PortionLot, stock map[StockKey]Quantity, earlierSlotNutrition []SlotNutrition, now time.Time) PlanVerdict {
 	var slots []Slot
 	for _, s := range cycle.Slots(profile.SlotTimes) {
@@ -48,6 +41,7 @@ func Judge(plan Plan, cycle Cycle, from Slot, profile Profile, current Plan, dev
 	var v PlanVerdict
 	v.Violations = append(SlotViolations(plan, slots, deviations, unslotted), RecipesUnfit(plan, profile.Appliances)...)
 	v.Violations = append(v.Violations, NoEveningToThaw(plan, frozen, stock, now, cycle.Delivery.Arrives())...)
+	// No Delivery brings more than `stock` any more.
 	if cycle.Delivery.ArrivedBy(now) || cycle.Delivery.State == Ordered {
 		v.Violations = append(v.Violations, NeedsMoreThanHeld(plan, stock)...)
 	}
@@ -61,12 +55,10 @@ func Judge(plan Plan, cycle Cycle, from Slot, profile Profile, current Plan, dev
 	return v
 }
 
-// RuleSplitAfterPutAway is a freezer split in a Plan of the current Cycle: its Delivery
-// is already put away.
 const RuleSplitAfterPutAway Rule = "split-after-put-away"
 
-// SplitsAfterPutAway are the violations of `p`'s freezer splits, `p` being a Plan of the
-// current Cycle.
+// SplitsAfterPutAway takes `p` as a Plan of the current Cycle: each split breaks
+// the rule.
 func SplitsAfterPutAway(p Plan) []Violation {
 	var vs []Violation
 	for _, fs := range p.FreezerSplits {

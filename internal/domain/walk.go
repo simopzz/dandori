@@ -7,18 +7,18 @@ import (
 	"time"
 )
 
-// Arrival is a Delivery taken as arrived At the end of its window, putting PutAwayLines
-// away, and whether it is Ordered: an evening's thaw counts one still to come as held.
+// Arrival is a Delivery taken as arrived At the end of its window. An evening's thaw
+// counts one Ordered and still to come as held.
 type Arrival struct {
 	At           time.Time
 	PutAwayLines []PutAwayLine
 	Ordered      bool
-	// arrive, when set, is what it puts away instead of PutAwayLines, given the stock the
-	// kitchen holds as it arrives: a tentative Delivery's Grocery List as it stands then.
+	// arrive, when set, is what it puts away instead of PutAwayLines, given the stock
+	// held as it arrives: a tentative Delivery's Grocery List as it stands then.
 	arrive func(stock map[StockKey]Quantity) []PutAwayLine
 }
 
-// step is what happens at a moment, in the order steps at one moment happen.
+// step is in the order steps at one moment happen.
 type step int
 
 const (
@@ -29,8 +29,7 @@ const (
 	thaws
 )
 
-// happening is a step at a moment: a Delivery's arrival, a Prep Session's, a Slot's, or
-// an evening's thaw for the day `day`.
+// happening's day is the one an evening's thaw is for.
 type happening struct {
 	day     time.Time
 	at      time.Time
@@ -40,21 +39,16 @@ type happening struct {
 	slot    Slot
 }
 
-// MovementsUpTo is what bringing the kitchen `l` up to `to` from just after `from`
-// records of the Plan `p` by `times` and of `arrivals`: the Movements, in the order they
-// happen, and the Portions its Prep Sessions prepare, listed in those Movements by
-// PlannedID until they are stored. `portionIDByPlannedID` gives the Portion each Planned
-// Portion was prepared as. Slots and arrivals go in time order, at one moment arrival,
-// used up, prepared, eaten, and at dinner's time of day the thaw for the next day of `p`
-// (thaw). An arrival after `to` doesn't happen: an evening's thaw counts it held. Each
-// Movement is dated at its time, or the latest Movement's if that is later (writeAt).
+// MovementsUpTo brings `l` up to `to` from just after `from`. The Portions `prepared` are
+// listed in the Movements by PlannedID until they are stored. An arrival after `to`
+// doesn't happen, but an evening's thaw counts it held.
 func (l KitchenLedger) MovementsUpTo(p Plan, portionIDByPlannedID map[int64]int64, arrivals []Arrival, times SlotTimesByDay, from, to time.Time) (written []Movement, prepared []Portion) {
 	w := l.walk(p, portionIDByPlannedID, arrivals, times, from, to)
 	return w.Written, w.Prepared
 }
 
 // walk is MovementsUpTo, with the KitchenLedger it leaves and where each Prep Session it
-// walks takes its Ingredients from (TakesFrom), by the Prep Session's id.
+// walks takes its Ingredients from, by its id.
 func (l KitchenLedger) walk(p Plan, portionIDByPlannedID map[int64]int64, arrivals []Arrival, times SlotTimesByDay, from, to time.Time) (w Walk) {
 	w.takes = map[int64]map[int64][]StorageLocation{}
 	in := func(s Slot) bool { t := s.At(times); return t.After(from) && !t.After(to) }
@@ -128,12 +122,9 @@ func (l KitchenLedger) walk(p Plan, portionIDByPlannedID map[int64]int64, arriva
 	return w
 }
 
-// thaw is the Movements, written at `now`, of the evening's thaw into the fridge for the
-// day `day` of `p` by `times`, `prepared` giving each Planned Portion's Portion: what the
-// day's Prep Sessions thaw (Plan.Thaws), one Movement each per Ingredient, with each of
-// `arrivals` still to come, Ordered and due before the day's first Slot, held where it is
-// put away, and every frozen Portion filling one of its Slots. A freezer split of an
-// Ingredient not used from frozen isn't held: there is no evening left to thaw it.
+// thaw is the evening's, written at `now`, for the Slots of the day `day`. It counts each
+// of `arrivals` still to come, Ordered and due before the day's first Slot, as held where
+// it is put away.
 func (l KitchenLedger) thaw(now time.Time, p Plan, day time.Time, arrivals []Arrival, prepared map[int64]int64, times SlotTimesByDay) []Movement {
 	at := l.writeAt(now)
 	var sessions []PrepSession
@@ -162,6 +153,8 @@ func (l KitchenLedger) thaw(now time.Time, p Plan, day time.Time, arrivals []Arr
 			continue
 		}
 		for _, put := range a.PutAwayLines {
+			// A split of an Ingredient not used from frozen isn't held: no evening is
+			// left to thaw it.
 			if put.Location != Freezer || put.Ingredient.UseFromFrozen {
 				stock[StockKey{IngredientID: put.Ingredient.ID, Location: put.Location}] += put.Quantity
 			}
@@ -180,7 +173,7 @@ func (l KitchenLedger) thaw(now time.Time, p Plan, day time.Time, arrivals []Arr
 	return ms
 }
 
-// with is `l` once `ms`, written after it, are.
+// with is `l` with `ms`, all written after it (withPast).
 func (l KitchenLedger) with(ms []Movement) KitchenLedger {
 	if len(ms) == 0 {
 		return l
@@ -188,8 +181,7 @@ func (l KitchenLedger) with(ms []Movement) KitchenLedger {
 	return KitchenLedger{movements: append(slices.Clip(l.movements), ms...), latest: ms[len(ms)-1].At}
 }
 
-// usesUp is the Movements, written at `now`, of `ps` using up each of its Ingredients but
-// a Staple, as far as the kitchen holds it.
+// usesUp goes only as far as the kitchen holds each Ingredient.
 func (l KitchenLedger) usesUp(now time.Time, ps PrepSession) []Movement {
 	at := l.writeAt(now)
 	stock := l.stock(at)
@@ -205,10 +197,9 @@ func (l KitchenLedger) usesUp(now time.Time, ps PrepSession) []Movement {
 	return used
 }
 
-// TakesFrom is where each of `sessions`, in turn, would take each of its Ingredients
-// from, using them up at `at`, by Ingredient id: the Storage Locations of the Stock Items
-// it takes from, in order, none for one the kitchen holds none of once the sessions
-// before it took their share. A Staple has no entry.
+// TakesFrom is where each of `sessions`, in turn, takes each Ingredient from, by its id:
+// none for one the kitchen holds none of once those before it took their share. A Staple
+// has no entry.
 func (l KitchenLedger) TakesFrom(at time.Time, sessions []PrepSession) []map[int64][]StorageLocation {
 	stock := l.stock(at)
 	out := make([]map[int64][]StorageLocation, len(sessions))
@@ -227,7 +218,6 @@ func (l KitchenLedger) TakesFrom(at time.Time, sessions []PrepSession) []map[int
 	return out
 }
 
-// stock is what each Stock Item of `l` holds at `at`.
 func (l KitchenLedger) stock(at time.Time) map[StockKey]Quantity {
 	stock := map[StockKey]Quantity{}
 	for key, item := range l.StockItemsAt(at) {
@@ -236,8 +226,7 @@ func (l KitchenLedger) stock(at time.Time) map[StockKey]Quantity {
 	return stock
 }
 
-// prepares is the Movements, written at `now`, of `ps` preparing its Portions, one per
-// Storage Location, and those Portions, each with its Planned Portion's PlannedID as id.
+// prepares writes one Movement per Storage Location, its Portions by PlannedID.
 func (l KitchenLedger) prepares(now time.Time, ps PrepSession) (ms []Movement, made []Portion) {
 	at := l.writeAt(now)
 	name, n := ps.Name(), ps.NutritionPerPortion().Nutrition
@@ -256,9 +245,7 @@ func (l KitchenLedger) prepares(now time.Time, ps PrepSession) (ms []Movement, m
 	return ms, made
 }
 
-// eats is the Movement, written at `now`, of the Portion filling the Slot `s` of `p`
-// eaten from wherever the kitchen holds it, `prepared` giving each Planned Portion's
-// Portion. A Portion the kitchen doesn't hold writes nothing.
+// eats writes nothing for a Portion the kitchen doesn't hold.
 func (l KitchenLedger) eats(now time.Time, p Plan, s Slot, prepared map[int64]int64) []Movement {
 	at := l.writeAt(now)
 	id, ok := p.FillingPortionID(s, prepared)

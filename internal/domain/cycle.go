@@ -5,14 +5,14 @@ import (
 	"time"
 )
 
-// The lengths of a Cycle in days after its Delivery's date: its end date unless the User
-// types one, and the longest a planning Run plans in one go.
+// In days after the Delivery's date: a Cycle's end unless the User types one, and the
+// longest a planning Run plans in one go.
 const (
 	DefaultCycleDays = 10
 	MaxCycleDays     = 14
 )
 
-// The fields of opening a Cycle, as typed.
+// The fields of opening a Cycle.
 const (
 	CycleDelivery = "delivery"
 	CycleFrom     = "from"
@@ -22,45 +22,37 @@ const (
 
 // Why opening a Cycle is refused on a field.
 const (
-	// NotAfterFrom is a Delivery window ending before it starts, or as it starts.
 	NotAfterFrom Problem = "not after from"
-	// AlreadyEnded is a Delivery window that has already ended, on its date when that was
+	// AlreadyEnded is of the Delivery's window, refused on its date when that is
 	// before today.
-	AlreadyEnded Problem = "already ended"
-	// NotAfterDelivery is an end date on or before the Delivery's date.
+	AlreadyEnded     Problem = "already ended"
 	NotAfterDelivery Problem = "not after the delivery"
-	// TooLong is an end date more than MaxCycleDays after the Delivery's date.
-	TooLong Problem = "too long"
+	TooLong          Problem = "too long"
 )
 
-// Delivery is one supermarket delivery: its day, at midnight in the clock's zone, its
-// time window on that day, and where it is.
+// Delivery's On is its day, at midnight in the clock's zone.
 type Delivery struct {
 	On       time.Time
 	From, To TimeOfDay
-	// State is never stored with the Delivery a planning Run names: it had arrived.
-	// Whether it has arrived is ArrivedBy, by the clock: Arrived only records it
-	// put away.
+	// State is Arrived once it is put away: whether it has arrived is ArrivedBy, by the
+	// clock. The Delivery a planning Run names is stored without it: it had arrived.
 	State DeliveryState `json:"-"`
-	// OrderedAt is when the User marked it ordered: zero while it never was.
+	// OrderedAt is zero while the User never marked it ordered.
 	OrderedAt time.Time `json:"-"`
 }
 
-// NeverOrdered reports whether `d` has arrived by `now` without the User marking it
-// ordered: its Grocery List is fixed at arrival.
 func (d Delivery) NeverOrdered(now time.Time) bool { return d.ArrivedBy(now) && d.OrderedAt.IsZero() }
 
-// ArrivedBy reports whether `d` has arrived by `now`: its window has ended. It may not be
-// put away yet, its State not Arrived, until the kitchen is brought up to now.
+// ArrivedBy goes by the clock: `d` may not be put away yet, its State not Arrived, until
+// the kitchen is brought up to now.
 func (d Delivery) ArrivedBy(now time.Time) bool { return !d.Arrives().After(now) }
 
-// SetsSplits reports whether a Plan of `d`'s Cycle decided at `decided` sets the freezer
-// splits `d` is put away by: one decided before `d` arrives does. One decided after keeps
-// the splits of the Plan as it stood when `d` arrived.
+// SetsSplits reports whether a Plan decided at `decided` sets the freezer splits `d` is
+// put away by. One decided once `d` has arrived keeps those of the Plan as it stood then.
 func (d Delivery) SetsSplits(decided time.Time) bool { return !d.ArrivedBy(decided) }
 
-// DeliveryState is where a Delivery is: tentative until the User marks it ordered, which
-// they can undo, and arrived, neither, once it is put away.
+// DeliveryState is Tentative until the User marks it ordered, which they can undo, and
+// Arrived for good once it is put away.
 type DeliveryState string
 
 const (
@@ -69,26 +61,23 @@ const (
 	Arrived   DeliveryState = "arrived"
 )
 
-// Starts is when `d`'s window starts.
 func (d Delivery) Starts() time.Time { return d.at(d.From) }
 
 // Arrives is when `d` is taken to have arrived: the end of its window.
 func (d Delivery) Arrives() time.Time { return d.at(d.To) }
 
-// PutAwayEnds is when Today stops showing where `d`'s lines go: the end of the day after
-// its day, so a Delivery unpacked the next morning still has them.
+// PutAwayEnds is when Today stops showing where `d`'s lines go: the end of the next day,
+// so a Delivery unpacked the next morning still has them.
 func (d Delivery) PutAwayEnds() time.Time { return d.On.AddDate(0, 0, 2) }
 
-// at is `t` on `d`'s day.
 func (d Delivery) at(t TimeOfDay) time.Time {
 	y, m, day := d.On.Date()
 	return time.Date(y, m, day, int(t/60), int(t%60), 0, 0, d.On.Location())
 }
 
-// Cycle is the stretch one Delivery has to last, to its end date: a day at midnight in
-// the clock's zone.
+// Cycle's Ends is its last day, at midnight in the clock's zone.
 type Cycle struct {
-	// ID is the Cycle's id, 0 for one not stored yet.
+	// ID is 0 for one not stored yet.
 	ID       int64
 	Delivery Delivery
 	Ends     time.Time
@@ -103,17 +92,14 @@ type Cycle struct {
 	AwaitingChanges int
 }
 
-// NeedsProposal reports whether `c`'s Plan needs a new Plan Proposal.
 func (c Cycle) NeedsProposal() bool { return !c.NeedsProposalSince.IsZero() }
 
-// NeedsProposalAt reports whether `c`'s Plan needs a new Plan Proposal at `now`, with a
-// Slot by `times` still to come for one to plan.
+// NeedsProposalAt is false once no Slot is still to come for a Plan Proposal to plan.
 func (c Cycle) NeedsProposalAt(now time.Time, times SlotTimesByDay) bool {
 	return c.NeedsProposal() && c.hasSlotToCome(now, times)
 }
 
-// AwaitingChangesAt is `c`'s AwaitingChanges at `now`, 0 with no Slot by `times` still to
-// come for a Plan Proposal to plan.
+// AwaitingChangesAt is 0 once no Slot is still to come for a Plan Proposal to plan.
 func (c Cycle) AwaitingChangesAt(now time.Time, times SlotTimesByDay) int {
 	if !c.hasSlotToCome(now, times) {
 		return 0
@@ -121,12 +107,10 @@ func (c Cycle) AwaitingChangesAt(now time.Time, times SlotTimesByDay) int {
 	return c.AwaitingChanges
 }
 
-// hasSlotToCome reports whether a Slot of `c` by `times` is still to come at `now`.
 func (c Cycle) hasSlotToCome(now time.Time, times SlotTimesByDay) bool {
 	return slices.ContainsFunc(c.Slots(times), func(s Slot) bool { return s.At(times).After(now) })
 }
 
-// CycleStatus is where a Cycle is in its life.
 type CycleStatus string
 
 const (
@@ -135,9 +119,8 @@ const (
 	Closed   CycleStatus = "closed"
 )
 
-// ParseCycle reads a Cycle opened at `now` as `typed`, by field, in `l`'s order of day
-// and month, with a problem per field refused. A blank end date is DefaultCycleDays after
-// the Delivery's date.
+// ParseCycle gives a problem per field refused. A blank end date is DefaultCycleDays
+// after the Delivery's.
 func ParseCycle(l Language, typed map[string]string, now time.Time) (Cycle, map[string]Problem) {
 	problems := map[string]Problem{}
 	y, m, d := now.Date()
@@ -188,9 +171,8 @@ func ParseCycle(l Language, typed map[string]string, now time.Time) (Cycle, map[
 	return c, nil
 }
 
-// CycleStatuses are the status at `now` of each of `cycles`, in the order of their
-// Deliveries: upcoming until its Delivery arrives, current until the next one's does,
-// then closed.
+// CycleStatuses takes `cycles` in the order of their Deliveries: each is Current from its
+// Delivery's arrival until the next one's.
 func CycleStatuses(cycles []Cycle, now time.Time) []CycleStatus {
 	statuses := make([]CycleStatus, len(cycles))
 	for i, c := range cycles {
@@ -206,8 +188,8 @@ func CycleStatuses(cycles []Cycle, now time.Time) []CycleStatus {
 	return statuses
 }
 
-// Slots are `c`'s Slots by `times`, from the first after its Delivery arrives to the last
-// of its end date, or the last before Until, every kind every day.
+// Slots are from the first after the Delivery arrives to the last of the end date, or of
+// those not after Until.
 func (c Cycle) Slots(times SlotTimesByDay) []Slot {
 	var slots []Slot
 	for on := c.Delivery.On; !on.After(c.Ends); on = on.AddDate(0, 0, 1) {

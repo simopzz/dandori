@@ -5,24 +5,20 @@ import (
 	"strings"
 )
 
-// GroceryList is what a Plan needs beyond what the kitchen will hold: a line for each
-// Ingredient short, and the Staples it uses, which the kitchen always holds.
+// GroceryList's Staples are those the Plan uses, never Lines: the kitchen always
+// holds them.
 type GroceryList struct {
 	Lines   []GroceryLine
 	Staples []Ingredient
 }
 
-// GroceryLine is how much of an Ingredient a Grocery List buys, in its Unit.
 type GroceryLine struct {
 	Ingredient Ingredient
 	Quantity   Quantity
 }
 
-// GroceryList is the Grocery List of `p` against `stock`, the Kitchen Forecast as its
-// Delivery arrives: what its Prep Sessions need of each Ingredient minus what `stock`
-// holds of it in every Storage Location, rounded up to a whole unit, listed only above
-// zero, in name order. A Staple is never a line: those `p` uses are named apart, in
-// name order.
+// GroceryList is what `p` needs beyond `stock`, the Kitchen Forecast as its Delivery
+// arrives, rounded up to a whole unit, in name order.
 func (p Plan) GroceryList(stock map[StockKey]Quantity) GroceryList {
 	var list GroceryList
 	need := map[int64]Quantity{}
@@ -52,30 +48,26 @@ func (p Plan) GroceryList(stock map[StockKey]Quantity) GroceryList {
 	return list
 }
 
-// FreezerSplit is how much of an Ingredient a Delivery brings that the Plan sends to the
-// freezer when it is put away, instead of the Ingredient's usual Storage Location.
-// Unneeded is how much of it was for Prep Sessions a Deviation emptied (WithDeviations).
+// FreezerSplit is how much of an Ingredient a Delivery sends to the freezer instead of
+// its usual Storage Location. Unneeded is how much of it was for Prep Sessions a
+// Deviation emptied (WithDeviations).
 type FreezerSplit struct {
 	Ingredient Ingredient
 	Quantity   Quantity
 	Unneeded   Quantity
 }
 
-// PutAwayLine is how much of a Grocery List line goes in one Storage Location when its
-// Delivery is put away: that Location's share of the line.
+// PutAwayLine is one Storage Location's share of a GroceryLine.
 type PutAwayLine struct {
 	Ingredient Ingredient
 	Quantity   Quantity
 	Location   StorageLocation
 }
 
-// Key is the Stock Item `l` goes to.
 func (l PutAwayLine) Key() StockKey {
 	return StockKey{IngredientID: l.Ingredient.ID, Location: l.Location}
 }
 
-// NeededSplits are `p`'s freezer splits without what is Unneeded, those left with nothing
-// left out.
 func (p Plan) NeededSplits() []FreezerSplit {
 	var needed []FreezerSplit
 	for _, s := range p.FreezerSplits {
@@ -86,12 +78,9 @@ func (p Plan) NeededSplits() []FreezerSplit {
 	return needed
 }
 
-// PutAway is where the Delivery bringing `lines` puts them, by `p`'s freezer splits: each
-// line in its Ingredient's usual Storage Location, but for what a split sends to the
-// freezer, never more than the line brings. What is Unneeded of a split goes there only
-// as far as the line brings more than `p`'s Prep Sessions need, as one ordered before the
-// Deviation does. A split of an Ingredient no line buys puts nothing away: stock already
-// in the kitchen stays where it is.
+// PutAway puts each of `lines` in its usual Storage Location, but for what a freezer
+// split sends to the freezer, never more than the line brings. A split of an Ingredient
+// no line buys puts nothing away: stock already in the kitchen stays where it is.
 func (p Plan) PutAway(lines []GroceryLine) []PutAwayLine {
 	var put []PutAwayLine
 	for _, l := range lines {
@@ -101,6 +90,8 @@ func (p Plan) PutAway(lines []GroceryLine) []PutAwayLine {
 				frozen, unneeded = frozen+s.Quantity, unneeded+s.Unneeded
 			}
 		}
+		// What is Unneeded goes there only as far as the line brings more than `p` needs,
+		// as one ordered before the Deviation does.
 		if unneeded > 0 {
 			beyond := max(0, l.Quantity-neededBy(p.PrepSessions, l.Ingredient.ID))
 			frozen -= max(0, unneeded-beyond)
@@ -119,8 +110,6 @@ func (p Plan) PutAway(lines []GroceryLine) []PutAwayLine {
 	return put
 }
 
-// neededBy is how much of the Ingredient `ingredientID` the Prep Sessions
-// `sessions` need.
 func neededBy(sessions []PrepSession, ingredientID int64) Quantity {
 	var needed Quantity
 	for _, ps := range sessions {
