@@ -116,9 +116,8 @@ func (s *Service) Delete(ctx context.Context, id int64) (name string, err error)
 }
 
 // refusals are the refusals of a Recipe's delete, by the name of the foreign key into
-// recipe the commit violates, each named in its migration:
-// 00052_prep_session_recipe_fkey. A test holds that every foreign key that can refuse
-// is here.
+// recipe the commit violates, each named in its migration. A test holds that every
+// foreign key that can refuse is here.
 var refusals = map[string]error{"prep_session_recipe_fkey": ErrInPlan}
 
 // saveIngredients adds `rec`'s new Ingredients for a User speaking `l`, in the caller's
