@@ -438,7 +438,7 @@ templ countBody(f CountForm) {
 		<div
 			id="count-list"
 			hx-get="/kitchen/count/list"
-			hx-trigger={ "close from:#" + ingredients.SheetID }
+			hx-trigger={ ingredients.IngredientSaved + " from:body" }
 			hx-include="#count-search"
 		>
 			@foundList(f.Found, f.Staple, f.Query)

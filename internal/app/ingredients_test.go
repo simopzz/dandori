@@ -252,6 +252,9 @@ func TestTheIngredientsSheetAddsInPlace(t *testing.T) {
 	if notices := apptest.Notices(t, added.Body); !slices.Equal(notices, []string{"Added egg."}) {
 		t.Errorf("adding egg from the sheet confirms %q", notices)
 	}
+	if got := added.Header.Get("HX-Trigger"); got != "ingredient-saved" {
+		t.Errorf("adding egg triggers %q, want a page under the sheet to list again", got)
+	}
 	if got := apptest.Form(t, added.Body, "ingredient-add").Get("name"); got != "" {
 		t.Errorf("the add form after adding holds name %q, want it cleared", got)
 	}
@@ -836,8 +839,8 @@ func TestTheIngredientsSheetEditsAndDeletesInPlace(t *testing.T) {
 	if notices := apptest.Notices(t, deleted.Body); !slices.Equal(notices, []string{"Deleted egg."}) {
 		t.Errorf("deleting egg from the sheet confirms %q", notices)
 	}
-	if got := deleted.Header.Get("HX-Trigger"); got != "close-sheet" {
-		t.Errorf("deleting egg triggers %q, want the step's sheet closed", got)
+	if got := deleted.Header.Get("HX-Trigger"); got != "ingredient-saved, close-sheet" {
+		t.Errorf("deleting egg triggers %q, want a page under the sheet to list again and the step's sheet closed", got)
 	}
 }
 

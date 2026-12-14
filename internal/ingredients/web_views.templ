@@ -12,15 +12,14 @@ import (
 	"github.com/simopzz/dandori/internal/web"
 )
 
-// SheetID is the Ingredients side sheet's id, which a page refreshing what it shows when
-// the sheet closes listens on.
-const SheetID = "ingredients"
+// sheetID is the Ingredients side sheet's id.
+const sheetID = "ingredients"
 
 // Sheet is the Ingredients side sheet, closed and empty until a SheetLink opens it, with
 // the sheet of each Ingredient its lines open over it, and the one asking before deleting
 // one. A page that shows a SheetLink renders it once.
 templ Sheet() {
-	@web.SideSheet(SheetID, web.T(ctx, msgIngredients))
+	@web.SideSheet(sheetID, web.T(ctx, msgIngredients))
 	@ingredientSheets()
 }
 
@@ -92,7 +91,7 @@ func deleteAttrs(id int64, overPage bool) templ.Attributes {
 func deleteSwap(id int64) templ.Attributes {
 	return templ.Attributes{
 		"hx-post":               ingredientURL(id, "/delete"),
-		"hx-target":             "#" + web.SheetBodyID(SheetID),
+		"hx-target":             "#" + web.SheetBodyID(sheetID),
 		"hx-swap":               "innerHTML",
 		"hx-status:422":         "target:#" + web.SheetBodyID(ingredientSheetID) + " swap:innerHTML",
 		"hx-on:htmx:after:swap": deletedFocus,
@@ -102,7 +101,7 @@ func deleteSwap(id int64) templ.Attributes {
 // SheetLink opens the Ingredients side sheet; without htmx it goes to the
 // Ingredients page.
 templ SheetLink() {
-	@web.SideSheetLink(SheetID, "/ingredients", "/ingredients/sheet") {
+	@web.SideSheetLink(sheetID, "/ingredients", "/ingredients/sheet") {
 		{ web.T(ctx, msgIngredients) }
 	}
 }
@@ -111,7 +110,7 @@ templ SheetLink() {
 // started on `name`, which a search found nothing for, or blank; without htmx it goes to
 // the add page.
 templ AddLink(name string) {
-	@web.SideSheetLink(SheetID, templ.SafeURL("/ingredients/new?counting=1&name="+url.QueryEscape(name)), templ.SafeURL("/ingredients/sheet?counting=1&name="+url.QueryEscape(name))) {
+	@web.SideSheetLink(sheetID, templ.SafeURL("/ingredients/new?counting=1&name="+url.QueryEscape(name)), templ.SafeURL("/ingredients/sheet?counting=1&name="+url.QueryEscape(name))) {
 		if name == "" {
 			{ web.T(ctx, msgAddIngredient) }
 		} else {
@@ -125,7 +124,7 @@ templ AddLink(name string) {
 templ page(today time.Time, ings []domain.Ingredient, view sheetView) {
 	@web.Layout(web.T(ctx, msgIngredientsTitle), web.KitchenTab) {
 		@web.PageHeader("食材", web.T(ctx, msgIngredients), today)
-		<div id={ web.SheetBodyID(SheetID) }>
+		<div id={ web.SheetBodyID(sheetID) }>
 			@listing(ings, view)
 		</div>
 		@web.AddButton([]web.AddChoice{{Title: web.T(ctx, msgAddIngredient), Href: "/ingredients/new"}})
@@ -157,7 +156,7 @@ templ ingredientBody(ing domain.Ingredient, f EditForm, q string, hasMovements b
 templ addPage(today time.Time, f AddForm) {
 	@web.Layout(web.T(ctx, msgAddTitle), web.KitchenTab) {
 		@web.PageHeader("食材", web.T(ctx, msgAddIngredient), today)
-		<div id={ web.SheetBodyID(SheetID) }>
+		<div id={ web.SheetBodyID(sheetID) }>
 			@addForm(f)
 		</div>
 	}
@@ -404,7 +403,7 @@ templ addForm(f AddForm) {
 		method="post"
 		action="/ingredients"
 		hx-post="/ingredients"
-		hx-target={ "#" + web.SheetBodyID(SheetID) }
+		hx-target={ "#" + web.SheetBodyID(sheetID) }
 		hx-swap="innerHTML"
 		if f.Counting {
 			hx-on:htmx:after:request="if (event.target === this && event.detail.ctx.hx.location) this.closest('.sheet')?.close()"
@@ -593,7 +592,7 @@ func pickLink(name string) templ.Attributes {
 	return templ.Attributes{
 		"href":      "/ingredients" + picked,
 		"hx-get":    "/ingredients/sheet" + picked,
-		"hx-target": "#" + web.SheetBodyID(SheetID),
+		"hx-target": "#" + web.SheetBodyID(sheetID),
 		"hx-swap":   "innerHTML",
 	}
 }
