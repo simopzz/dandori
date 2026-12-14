@@ -211,7 +211,7 @@ func (h Handlers) AddPortions(w http.ResponseWriter, r *http.Request) {
 	}
 	web.Answer{
 		Trigger: MovementSaved + ", " + web.CloseSheet, RedirectTo: "/kitchen",
-		Notice: web.Tf(ctx, msgAddedPortions, p.Name, p.HowMany, web.T(ctx, ToLocations[p.Location])),
+		Notice: web.Tf(ctx, msgAddedPortions, p.Name, p.HowMany, web.T(ctx, web.ToLocations[p.Location])),
 	}.Write(w, r, h.Log)
 }
 
@@ -374,7 +374,7 @@ func (h Handlers) AnswerPortionMove(w http.ResponseWriter, r *http.Request, key 
 	}
 	web.Answer{
 		Trigger: MovementSaved + ", " + web.CloseSheet, RedirectTo: "/kitchen",
-		Notice: web.Tf(ctx, msgMovedPortions, rec.Lot.Name, len(rec.Movement.PortionIDs), web.T(ctx, ToLocations[rec.Movement.To])) + ended,
+		Notice: web.Tf(ctx, msgMovedPortions, rec.Lot.Name, len(rec.Movement.PortionIDs), web.T(ctx, web.ToLocations[rec.Movement.To])) + ended,
 	}.Write(w, r, h.Log)
 }
 
@@ -452,7 +452,7 @@ func (h Handlers) Move(w http.ResponseWriter, r *http.Request) {
 	}
 	web.Answer{
 		Trigger: MovementSaved + ", " + web.CloseSheet, RedirectTo: cmp.Or(string(backOf(r.PostForm)), "/kitchen"),
-		Notice: web.Tf(ctx, msgMoved, web.Quantity(ctx, rec.Movement.Change, ing.Unit), ing.Name, web.T(ctx, ToLocations[rec.Movement.To])),
+		Notice: web.Tf(ctx, msgMoved, web.Quantity(ctx, rec.Movement.Change, ing.Unit), ing.Name, web.T(ctx, web.ToLocations[rec.Movement.To])),
 	}.Write(w, r, h.Log)
 }
 

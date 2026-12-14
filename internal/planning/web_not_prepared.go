@@ -96,7 +96,7 @@ func (h Handlers) LogNotPrepared(w http.ResponseWriter, r *http.Request) {
 			if refused[kindField] != "" {
 				sf.KindErr = web.T(ctx, msgSayWhatHappened)
 			} else {
-				sf.MealOut.Errs = profile.MealOutErrs(ctx, refused)
+				sf.MealOut.Problems = refused
 			}
 			f.SlotDeviations[s] = sf
 		}
@@ -175,8 +175,8 @@ func (h Handlers) notPreparedRefused(w http.ResponseWriter, r *http.Request, f n
 		if sf.KindErr != "" {
 			errs[slotFieldPrefix(s)+kindField] = sf.KindErr
 		}
-		for field, msg := range sf.MealOut.Errs {
-			errs[slotFieldPrefix(s)+field] = msg
+		for field, p := range sf.MealOut.Problems {
+			errs[slotFieldPrefix(s)+field] = string(p)
 		}
 	}
 	httpx.Refused(r, refusal, errs)

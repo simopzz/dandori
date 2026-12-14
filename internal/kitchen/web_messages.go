@@ -125,8 +125,8 @@ var portionMoveProblemMessages = map[domain.Problem]web.Message{
 }
 
 // movedToLocations and movedFromLocations tell a move's cause on the Stock Item it left
-// and the one it reached, and ToLocations where a move went, as Italian takes each
-// Storage Location with its own preposition.
+// and the one it reached, as Italian takes each Storage Location with its
+// own preposition.
 var (
 	movedToLocations = map[domain.StorageLocation]web.Message{
 		domain.Pantry:  {En: "Moved to the pantry", It: "Spostato in dispensa"},
@@ -137,11 +137,6 @@ var (
 		domain.Pantry:  {En: "Moved from the pantry", It: "Spostato dalla dispensa"},
 		domain.Fridge:  {En: "Moved from the fridge", It: "Spostato dal frigo"},
 		domain.Freezer: {En: "Moved from the freezer", It: "Spostato dal congelatore"},
-	}
-	ToLocations = map[domain.StorageLocation]web.Message{
-		domain.Pantry:  {En: "to the pantry", It: "in dispensa"},
-		domain.Fridge:  {En: "to the fridge", It: "in frigo"},
-		domain.Freezer: {En: "to the freezer", It: "nel congelatore"},
 	}
 )
 

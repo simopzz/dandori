@@ -385,8 +385,6 @@ var (
 	msgApprovedWord            = web.Message{En: "Approved", It: "Approvata"}
 	msgRejectedWord            = web.Message{En: "Rejected", It: "Rifiutata"}
 	msgReplacedWord            = web.Message{En: "Replaced", It: "Sostituita"}
-	msgAsksDraftRecipe         = web.Message{En: "Draft a new Recipe:", It: "Scrivi in bozza una nuova Ricetta:"}
-	msgSavedAsRecipeDraft      = web.Message{En: "Saved as a Recipe Draft.", It: "Salvata come Bozza di Ricetta."}
 	msgSentBackWord            = web.Message{En: "Sent back", It: "Rimandato"}
 	msgAsksCheckPlan           = web.Message{En: "Check this draft Plan.", It: "Controlla questa bozza di Piano."}
 	msgAsksCheckOne            = web.Message{En: "Check this draft Plan: 1 Prep Session, on %s.", It: "Controlla questa bozza di Piano: 1 Sessione di preparazione, %s."}

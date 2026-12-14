@@ -166,7 +166,7 @@ func (h Handlers) LogDeviation(w http.ResponseWriter, r *http.Request) {
 	ended, problems, err := h.Service.LogDeviation(r.Context(), slot, kind, typed)
 	if err != nil || len(problems) > 0 {
 		h.deviationRefused(w, r, slot, "log a Deviation", err, refusedMealOut, func(f *deviationForm) {
-			f.MealOut = profile.MealOutForm{NutritionValues: typed, Errs: profile.MealOutErrs(r.Context(), problems)}
+			f.MealOut = profile.MealOutForm{NutritionValues: typed, Problems: problems}
 		})
 		return
 	}
@@ -311,9 +311,12 @@ func (h Handlers) deviationRefused(w http.ResponseWriter, r *http.Request, slot 
 	if typed != nil {
 		typed(&f)
 	}
-	errs := f.MealOut.Errs
-	if len(f.Swap.Errs) > 0 {
-		errs = f.Swap.Errs
+	errs := f.Swap.Errs
+	if len(errs) == 0 {
+		errs = map[string]string{}
+		for field, p := range f.MealOut.Problems {
+			errs[field] = string(p)
+		}
 	}
 	httpx.Refused(r, refusal, errs)
 	web.Answer{Status: http.StatusUnprocessableEntity, Page: deviationPage(h.Clock.Now(), f), Fragment: deviationSheetBody(f)}.Write(w, r, h.Log)
