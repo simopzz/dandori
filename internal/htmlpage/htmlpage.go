@@ -71,6 +71,21 @@ func FindHrefs(page, prefix string) ([]string, error) {
 	return hrefs, nil
 }
 
+// FindFold is the text of the first fold, a <details>, on `page` whose summary shows
+// `summary`, whether open or closed.
+func FindFold(page, summary string) (text string, found bool, err error) {
+	doc, err := html.Parse(strings.NewReader(page))
+	if err != nil {
+		return "", false, err
+	}
+	for n := range doc.Descendants() {
+		if n.Type == html.ElementNode && n.Data == "summary" && n.Parent.Data == "details" && ShownText(n) == summary {
+			return ShownText(n.Parent), true, nil
+		}
+	}
+	return "", false, nil
+}
+
 // ReadForm is what `form` submits, as a browser would.
 func ReadForm(form *html.Node) Form {
 	f := Form{Action: Attr(form, "action"), Values: url.Values{}}

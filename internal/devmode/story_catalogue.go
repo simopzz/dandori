@@ -196,6 +196,7 @@ var (
 		"Never repeat the same dinner two days running, and keep breakfasts under ten minutes."
 	stressExclusions = "cream, mushrooms, coriander, blue cheese, anchovies, liver, kidney, tripe, olives, capers, aubergine, celery"
 	stressAllergies  = "peanuts, tree nuts, sesame, shellfish, mustard"
+	stressSummary    = "Small Portions all week, around Tuesday's Deviations."
 	stressNotes      = []string{
 		"Fewer lunches from the freezer. They taste tired by the third day.",
 		"Too much rice. Swap some of it for potatoes. Keep the portions as they are.",
@@ -215,5 +216,5 @@ var (
 	seenThawed      = words{"Thawed", "Scongelato"}
 	seenFailed      = words{"Failed", "Fallita"}
 	seenWithRice    = words{"With basmati rice", "Con riso basmati"}
-	seenPastedName  = words{"Banana bread", "Pane alla banana"}
+	seenNewInDraft  = words{"dried pasta", "pasta secca"}
 )

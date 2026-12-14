@@ -136,7 +136,7 @@ var index = template.Must(template.New("index").Funcs(template.FuncMap{
 {{range .Entries}}
 <article class="entry" id="e{{.N}}">
 <header>
-  <div><span class="who">{{.State.User.Email}}</span> ({{language .State.User.Language}}) · <code>{{.State.Path}}</code>{{range $i, $o := .State.Openers}}{{if $i}} and{{else}}, opened from{{end}} <code>{{$o}}</code>{{end}} · #{{.N}}</div>
+  <div><span class="who">{{.State.User.Email}}</span> ({{language .State.User.Language}}) · <code>{{.State.Path}}</code>{{range $i, $o := .State.Openers}}{{if $i}} and{{else}}, opened from{{end}} <code>{{$o}}</code>{{end}}{{with .State.Fold}}, “{{.}}” opened{{end}} · #{{.N}}</div>
   <div>{{.State.Shows}}</div>
   <div class="verdict">{{if .Problems}}<span class="bad">Not as the table says: {{range $i, $p := .Problems}}{{if $i}}; {{end}}{{$p}}{{end}}</span>{{else if .IsChecked}}<span class="ok">Shows “{{.State.Sees}}”.</span>{{else}}<span class="unchecked">Not checked: the table gives no text to look for.</span>{{end}}</div>
 </header>

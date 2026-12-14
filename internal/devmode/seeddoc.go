@@ -38,7 +38,7 @@ In a browser, the dev panel at the corner of every page signs in as any User of 
 
 ## The screenshot tour
 
-` + "`mise run tour`" + `, against the seeded server just started, screenshots every entry of the states table below as its User, at desktop (1280px) and phone (390px) width, in a headless Chromium: ` + "`mise run browsers`" + ` installs it. It writes ` + "`.tour/`" + `, which git ignores: the screenshots, named by number, User, page and width, and ` + "`index.html`" + `, which groups them by page to compare across Users, each with the state the table says, and lists first every entry that didn't show it. An entry with no text to look for is marked not checked, to judge by eye. The tour refuses a server whose clock isn't the story's "now", and fails, after writing everything, when an entry didn't show its state.
+` + "`mise run tour`" + `, against the seeded server just started, screenshots every entry of the states table below as its User, at desktop (1280px) and phone (390px) width, in a headless Chromium: ` + "`mise run browsers`" + ` installs it. It writes ` + "`.tour/`" + `, which git ignores: the screenshots, named by number, User, page and width, and ` + "`index.html`" + `, which groups them by page to compare across Users, each with the state the table says, and lists first every entry that didn't show it. An entry shows its state when the text to look for is visible: one inside a closed fold doesn't count. An entry with no text to look for is marked not checked, to judge by eye. The tour refuses a server whose clock isn't the story's "now", and fails, after writing everything, when an entry didn't show its state.
 
 It changes nothing it doesn't have to: it signs in through ` + "`/_test/as`" + ` without opening Today, posts no form, and loads each page once, the phone width replaying what the desktop width got. Opening Today still moves "Since you last looked", so a second tour of the same run sees Today a visit later: restart the seed before it. ` + "`-url`" + ` points it at another server (` + "`mise run tour -- -url http://127.0.0.1:8081`" + `), ` + "`-out`" + ` at another folder.
 
@@ -54,7 +54,7 @@ It changes nothing it doesn't have to: it signs in through ` + "`/_test/as`" + `
 	b.WriteString(`
 ## The states
 
-Each page and sheet the screenshot tour visits, as its User sees it at "now". A path ending in ` + "`/sheet`" + ` is a sheet's body, as htmx loads it over the page and any sheet named beside it, which the tour opens it from, a link at a time. An issue that adds a page, a sheet or a new state of one adds it to the story and to this table (` + "`internal/devmode/states.go`" + `).
+Each page and sheet the screenshot tour visits, as its User sees it at "now". A path ending in ` + "`/sheet`" + ` is a sheet's body, as htmx loads it over the page and any sheet named beside it, which the tour opens it from, a link at a time. A page with a fold named beside it is shown with that fold opened, by its summary: when what a row shows is inside a fold, the row names the fold, beside the row of the page as the User lands on it. An issue that adds a page, a sheet or a new state of one adds it to the story and to this table (` + "`internal/devmode/states.go`" + `).
 `)
 	var user string
 	for _, s := range States {
@@ -70,6 +70,9 @@ Each page and sheet the screenshot tour visits, as its User sees it at "now". A 
 				page += " and"
 			}
 			page += " `" + on + "`"
+		}
+		if s.Fold != "" {
+			page += ", \"" + s.Fold + "\" opened"
 		}
 		fmt.Fprintf(&b, "| %s | %s |\n", page, s.Shows)
 	}

@@ -6,6 +6,8 @@ import (
 	"html"
 	"net/http"
 	"strings"
+
+	"github.com/simopzz/dandori/internal/htmlpage"
 )
 
 // State is a page or sheet of the app as a CastMember sees it at StoryNow: what the
@@ -23,6 +25,10 @@ type State struct {
 	// Openers are what a User opens a sheet from: a page, then any sheet that holds its
 	// link, each opened by a link on the one before. None for a page.
 	Openers []string
+	// Fold is the summary, in User's Language, of a fold on the page that a User opens to
+	// see what it Shows, which then holds the text it Sees: "" when no fold hides it. An
+	// open fold is a State of its own, beside the page as the User lands on it.
+	Fold string
 }
 
 // twinIDs are the ids of what the regular User's story makes, for one of the twins.
@@ -37,91 +43,96 @@ type twinIDs struct {
 func twinStates(m CastMember, ids twinIDs) []State {
 	in := func(w words) string { return w.in(m.Language) }
 	return []State{
-		{m, "/", "Today at lunch, which is now; dinner later. Tuesday's breakfast logged not prepared; reported changes await a Plan Proposal; the next Cycle's Plan Proposal waits.", "", nil},
-		{m, "/plan", "The current Cycle half-way: delivered on Sunday and planned from its lunch, so Sunday's figures are soft and not judged; a Meal Out on Monday's dinner, Tuesday's breakfast skipped and not prepared, Thursday's lunch a dash with nothing planned; a flame on each Slot that cooks; the chicken with rice of Sunday's lunch, Sunday's dinner and Monday's lunch eaten back to back, a strip at each cell's foot; Misses in the grid, Portion Lots left unused.", in(seenMealOut), nil},
-		{m, "/plan/cycles/" + ids.currentCycleID + "?day=2026-11-23", "Monday open in the day panel: its dinner a Meal Out.", in(seenMealOut), nil},
-		{m, "/plan/cycles/" + ids.currentCycleID + "?day=2026-11-24", "Tuesday open in the day panel: its breakfast's Prep Session not prepared.", in(seenNotPrepared), nil},
-		{m, "/plan/cycles/" + ids.currentCycleID + "/grocery-list", "The current Cycle's Grocery List, ordered and delivered.", "", nil},
-		{m, "/plan/cycles/" + ids.nextCycleID, "The next Cycle, its Delivery tentative, with a pending Plan Proposal: Approve, Reject with a note.", in(regularSummaries[5]), nil},
-		{m, "/plan/cycles/" + ids.nextCycleID + "/grocery-list", "The next Cycle's Grocery List, to mark ordered.", "", nil},
-		{m, "/plan/slots/2026-11-23/dinner/deviation", "Monday's dinner, its Meal Out logged ahead.", "", nil},
-		{m, "/plan/slots/2026-11-26/dinner/deviation/sheet", "The sheet reporting a change to Thursday's dinner, still to come.", "", []string{"/plan/cycles/" + ids.currentCycleID + "?day=2026-11-26"}},
-		{m, "/plan/prep-sessions/" + ids.notPreparedSessionID + "/not-prepared", "Tuesday's breakfast, logged not prepared.", "", nil},
-		{m, "/kitchen", "Pantry, fridge and freezer: Stock Items, some counted, and Portion Lots in the freezer.", "", nil},
-		{m, "/kitchen/movements?ingredient=" + ids.chickenID + "&location=fridge", "Chicken in the fridge: Counted, Moved to the freezer, Thawed, Delivered, Used up.", in(seenThawed), nil},
-		{m, "/kitchen/movements?ingredient=" + ids.chickenID + "&location=freezer", "Chicken in the freezer: moved in, thawed out.", "", nil},
-		{m, "/kitchen/count?ingredient=" + ids.riceID + "&location=pantry", "The Count of the rice in the pantry.", "", nil},
-		{m, "/kitchen/move/sheet?ingredient=" + ids.chickenID + "&location=freezer", "The sheet moving chicken out of the freezer.", "", []string{"/kitchen", "/kitchen/movements/sheet?ingredient=" + ids.chickenID + "&location=freezer"}},
-		{m, "/kitchen/move/sheet?ingredient=" + ids.chickenID + "&location=freezer", "The sheet moving chicken out of the freezer, opened over its Movements as a page of their own.", "", []string{"/kitchen/movements?ingredient=" + ids.chickenID + "&location=freezer"}},
-		{m, "/kitchen/portions", "Add Portions.", "", nil},
-		{m, "/kitchen/discards/" + ids.discardID, "The Portion of lasagne discarded this morning.", in(regularLasagne), nil},
-		{m, "/ingredients", "25 Ingredients: three Staples, frozen peas used from frozen.", "", nil},
-		{m, "/ingredients/" + ids.chickenID, "The chicken breast, editable.", "", nil},
-		{m, "/recipes", "The Recipe Library: 10 Recipes, and a pasted Recipe Draft pending.", in(regularRecipes[0].name), nil},
-		{m, "/recipes?ingredient=" + ids.riceID, "The Recipe Library filtered by the basmati rice: the two Recipes listing it, under its chip.", in(seenWithRice), nil},
-		{m, "/recipes/" + ids.recipeID, "A Recipe of the Library.", "", nil},
-		{m, "/recipes/" + ids.recipeID + "/edit", "Editing it.", "", nil},
-		{m, "/recipe-drafts/" + ids.recipeDraftID, "The pasted Recipe Draft, pending: its new Ingredients to confirm.", in(seenPastedName), nil},
-		{m, "/recipes/paste", "Pasting a recipe.", "", nil},
-		{m, "/runs", "Every Run: planning Runs and parses, one failed.", "", nil},
-		{m, "/runs/" + ids.firstRunID, "The planning Run of the first Cycle, three weeks ago.", "", nil},
-		{m, "/runs/" + ids.rejectedRunID, "The planning Run whose Plan Proposal was rejected with a Planning Note.", "", nil},
-		{m, "/runs/" + ids.failedRunID, "A parse that failed, the model unreachable.", in(seenFailed), nil},
-		{m, "/runs/" + ids.nextCyclePlanRunID, "The planning Run of the next Cycle's pending Plan Proposal.", "", nil},
-		{m, "/profile", "Every form filled: Targets, appliances, foods, the Meal Out estimate, Slot times, the Planning Brief.", in(regularBrief), nil},
+		{m, "/", "Today at lunch, which is now; dinner later. Tuesday's breakfast logged not prepared; reported changes await a Plan Proposal; the next Cycle's Plan Proposal waits.", "", nil, ""},
+		{m, "/plan", "The current Cycle half-way: delivered on Sunday and planned from its lunch, so Sunday's figures are soft and not judged; a Meal Out on Monday's dinner, Tuesday's breakfast skipped and not prepared, Thursday's lunch a dash with nothing planned; a flame on each Slot that cooks; the chicken with rice of Sunday's lunch, Sunday's dinner and Monday's lunch eaten back to back, a strip at each cell's foot; Misses in the grid, Portion Lots left unused.", in(seenMealOut), nil, ""},
+		{m, "/plan/cycles/" + ids.currentCycleID + "?day=2026-11-23", "Monday open in the day panel: its dinner a Meal Out.", in(seenMealOut), nil, ""},
+		{m, "/plan/cycles/" + ids.currentCycleID + "?day=2026-11-24", "Tuesday open in the day panel: its breakfast's Prep Session not prepared.", in(seenNotPrepared), nil, ""},
+		{m, "/plan/cycles/" + ids.currentCycleID + "/grocery-list", "The current Cycle's Grocery List, ordered and delivered.", "", nil, ""},
+		{m, "/plan/cycles/" + ids.nextCycleID, "The next Cycle, its Delivery tentative, with a pending Plan Proposal: Approve, Reject with a note.", in(regularSummaries[5]), nil, ""},
+		{m, "/plan/cycles/" + ids.nextCycleID + "/grocery-list", "The next Cycle's Grocery List, to mark ordered.", "", nil, ""},
+		{m, "/plan/slots/2026-11-23/dinner/deviation", "Monday's dinner, its Meal Out logged ahead.", "", nil, ""},
+		{m, "/plan/slots/2026-11-26/dinner/deviation/sheet", "The sheet reporting a change to Thursday's dinner, still to come.", "", []string{"/plan/cycles/" + ids.currentCycleID + "?day=2026-11-26"}, ""},
+		{m, "/plan/prep-sessions/" + ids.notPreparedSessionID + "/not-prepared", "Tuesday's breakfast, logged not prepared.", "", nil, ""},
+		{m, "/kitchen", "Pantry, fridge and freezer: Stock Items, some counted, and Portion Lots in the freezer.", "", nil, ""},
+		{m, "/kitchen/movements?ingredient=" + ids.chickenID + "&location=fridge", "Chicken in the fridge: Counted, Moved to the freezer, Thawed, Delivered, Used up.", in(seenThawed), nil, ""},
+		{m, "/kitchen/movements?ingredient=" + ids.chickenID + "&location=freezer", "Chicken in the freezer: moved in, thawed out.", "", nil, ""},
+		{m, "/kitchen/count?ingredient=" + ids.riceID + "&location=pantry", "The Count of the rice in the pantry.", "", nil, ""},
+		{m, "/kitchen/move/sheet?ingredient=" + ids.chickenID + "&location=freezer", "The sheet moving chicken out of the freezer.", "", []string{"/kitchen", "/kitchen/movements/sheet?ingredient=" + ids.chickenID + "&location=freezer"}, ""},
+		{m, "/kitchen/move/sheet?ingredient=" + ids.chickenID + "&location=freezer", "The sheet moving chicken out of the freezer, opened over its Movements as a page of their own.", "", []string{"/kitchen/movements?ingredient=" + ids.chickenID + "&location=freezer"}, ""},
+		{m, "/kitchen/portions", "Add Portions.", "", nil, ""},
+		{m, "/kitchen/discards/" + ids.discardID, "The Portion of lasagne discarded this morning.", in(regularLasagne), nil, ""},
+		{m, "/ingredients", "25 Ingredients: three Staples, frozen peas used from frozen.", "", nil, ""},
+		{m, "/ingredients/" + ids.chickenID, "The chicken breast, editable.", "", nil, ""},
+		{m, "/recipes", "The Recipe Library: 10 Recipes, and a pasted Recipe Draft pending.", in(regularRecipes[0].name), nil, ""},
+		{m, "/recipes?ingredient=" + ids.riceID, "The Recipe Library filtered by the basmati rice: the two Recipes listing it, under its chip.", in(seenWithRice), nil, ""},
+		{m, "/recipes/" + ids.recipeID, "A Recipe of the Library.", "", nil, ""},
+		{m, "/recipes/" + ids.recipeID + "/edit", "Editing it.", "", nil, ""},
+		{m, "/recipe-drafts/" + ids.recipeDraftID, "The pasted Recipe Draft, pending: its new Ingredients to confirm.", in(seenNewInDraft), nil, ""},
+		{m, "/recipes/paste", "Pasting a recipe.", "", nil, ""},
+		{m, "/runs", "Every Run: planning Runs and parses, one failed.", "", nil, ""},
+		{m, "/runs/" + ids.firstRunID, "The planning Run of the first Cycle, three weeks ago.", "", nil, ""},
+		{m, "/runs/" + ids.rejectedRunID, "The planning Run whose Plan Proposal was rejected with a Planning Note.", "", nil, ""},
+		{m, "/runs/" + ids.failedRunID, "A parse that failed, the model unreachable.", in(seenFailed), nil, ""},
+		{m, "/runs/" + ids.nextCyclePlanRunID, "The planning Run of the next Cycle's pending Plan Proposal.", "", nil, ""},
+		{m, "/profile", "Every form filled: Targets, appliances, foods, the Meal Out estimate, Slot times, the Planning Brief.", in(regularBrief), nil, ""},
 	}
 }
 
 // States are every State of the story, by CastMember.
 var States = concat(
 	twinStates(Regular, twinIDs{
-		currentCycleID: "7", nextCycleID: "11", discardID: "7", notPreparedSessionID: "168",
-		recipeDraftID: "1", recipeID: "3", chickenID: "6", riceID: "10", firstRunID: "1", rejectedRunID: "9", failedRunID: "5", nextCyclePlanRunID: "17",
+		currentCycleID: "7", nextCycleID: "12", discardID: "7", notPreparedSessionID: "168",
+		recipeDraftID: "1", recipeID: "3", chickenID: "6", riceID: "10", firstRunID: "1", rejectedRunID: "9", failedRunID: "5", nextCyclePlanRunID: "26",
 	}),
 	twinStates(Italian, twinIDs{
-		currentCycleID: "8", nextCycleID: "12", discardID: "8", notPreparedSessionID: "214",
-		recipeDraftID: "2", recipeID: "13", chickenID: "31", riceID: "35", firstRunID: "2", rejectedRunID: "11", failedRunID: "6", nextCyclePlanRunID: "18",
+		currentCycleID: "8", nextCycleID: "13", discardID: "8", notPreparedSessionID: "214",
+		recipeDraftID: "2", recipeID: "13", chickenID: "31", riceID: "35", firstRunID: "2", rejectedRunID: "11", failedRunID: "6", nextCyclePlanRunID: "27",
 	}),
 	[]State{
-		{JustDelivered, "/", "Put the Delivery away, with its lines; lunch being prepared now.", "Put the Delivery away", nil},
-		{JustDelivered, "/today/put-away", "The Delivery's lines, to put away.", "", nil},
-		{JustDelivered, "/plan", "The current Cycle, delivered yesterday, its Plan approved: a flame on each Slot that cooks, a lunch eaten back to back with the next day's.", "", nil},
-		{JustDelivered, "/kitchen", "The kitchen with the Delivery in it.", "", nil},
+		{JustDelivered, "/", "Put the Delivery away, with its lines; lunch being prepared now.", "Put the Delivery away", nil, ""},
+		{JustDelivered, "/today/put-away", "The Delivery's lines, to put away.", "", nil, ""},
+		{JustDelivered, "/plan", "The current Cycle, delivered yesterday, its Plan approved: a flame on each Slot that cooks, a lunch eaten back to back with the next day's.", "", nil, ""},
+		{JustDelivered, "/kitchen", "The kitchen with the Delivery in it.", "", nil, ""},
 
-		{ReadyToPlan, "/", "Today with no Cycle.", "", nil},
-		{ReadyToPlan, "/plan", "No Cycle yet: open one.", "", nil},
-		{ReadyToPlan, "/plan/open", "Opening a first Cycle.", "", nil},
-		{ReadyToPlan, "/kitchen", "Rice and oats counted.", "", nil},
-		{ReadyToPlan, "/ingredients", "Five Ingredients.", "", nil},
-		{ReadyToPlan, "/recipes", "Two Recipes.", "", nil},
-		{ReadyToPlan, "/profile", "Targets and appliances set.", "", nil},
+		{ReadyToPlan, "/", "Today with no Cycle.", "", nil, ""},
+		{ReadyToPlan, "/plan", "No Cycle yet: open one.", "", nil, ""},
+		{ReadyToPlan, "/plan/open", "Opening a first Cycle.", "", nil, ""},
+		{ReadyToPlan, "/kitchen", "Rice and oats counted.", "", nil, ""},
+		{ReadyToPlan, "/ingredients", "Five Ingredients.", "", nil, ""},
+		{ReadyToPlan, "/recipes", "Two Recipes.", "", nil, ""},
+		{ReadyToPlan, "/profile", "Targets and appliances set.", "", nil, ""},
 
-		{LanguageChosen, "/", "An empty Today.", "", nil},
-		{LanguageChosen, "/plan", "No Cycle, nothing to plan from.", "", nil},
-		{LanguageChosen, "/kitchen", "An empty kitchen.", "", nil},
-		{LanguageChosen, "/ingredients", "No Ingredients.", "", nil},
-		{LanguageChosen, "/recipes", "An empty Recipe Library.", "", nil},
+		{LanguageChosen, "/", "An empty Today.", "", nil, ""},
+		{LanguageChosen, "/plan", "No Cycle, nothing to plan from.", "", nil, ""},
+		{LanguageChosen, "/kitchen", "An empty kitchen.", "", nil, ""},
+		{LanguageChosen, "/ingredients", "No Ingredients.", "", nil, ""},
+		{LanguageChosen, "/recipes", "An empty Recipe Library.", "", nil, ""},
 
-		{NeverSignedIn, "/language", "The Language choice their first sign-in lands on.", "", nil},
+		{NeverSignedIn, "/language", "The Language choice their first sign-in lands on.", "", nil, ""},
 
-		{Stress, "/", "Today, nothing planned for it.", "", nil},
-		{Stress, "/plan/cycles/13", "A pending Plan Proposal of small Portions, missing the Targets every day, planned from the Delivery's lunch, so its first day isn't judged; Tuesday's Slots each a Deviation's icon and name; 8 earlier Planning Notes, one a single unbroken 300-character line.", stressNotes[3], nil},
-		{Stress, "/plan/cycles/13?day=2026-12-01", "Tuesday open: a Deviation in every Slot.", "Skipped", nil},
-		{Stress, "/plan/cycles/13/grocery-list", "A long Grocery List.", "", nil},
-		{Stress, "/runs", "15 Runs: succeeded, failed, cancelled and one still going.", "", nil},
-		{Stress, "/runs/27", "A planning Run whose Plan Proposal a Meal Out replaced.", "replaced by the Meal Out", nil},
-		{Stress, "/runs/31", "A parse that failed.", "Failed", nil},
-		{Stress, "/runs/32", "A parse cancelled while it went.", "Cancelled", nil},
-		{Stress, "/runs/34", "A parse still going.", "Going", nil},
-		{Stress, "/recipes", "11 Recipes, one with a 70-character name.", "", nil},
-		{Stress, "/recipes/25", "That Recipe: 20 Ingredient rows, 15 steps.", stressRecipe().name.en, nil},
-		{Stress, "/recipes/25/edit", "Editing it.", "", nil},
-		{Stress, "/ingredients", "60 Ingredients, some with 40-character names.", "", nil},
-		{Stress, "/profile", "A long Planning Brief and Dietary Restrictions, every appliance with notes.", stressBrief, nil},
-		{Stress, "/kitchen", "The kitchen of 60 Ingredients.", "", nil},
+		{Stress, "/", "Today, nothing planned for it.", "", nil, ""},
+		{Stress, "/plan/cycles/14", "A pending Plan Proposal of small Portions, missing the Targets every day, planned from the Delivery's lunch, so its first day isn't judged; Tuesday's Slots each a Deviation's icon and name.", stressSummary, nil, ""},
+		{Stress, "/plan/cycles/14", "8 earlier Planning Notes, one a single unbroken 300-character line, over the form rejecting the Plan Proposal.", stressNotes[3], nil, "Reject with a note"},
+		{Stress, "/plan/cycles/14?day=2026-12-01", "Tuesday open: a Deviation in every Slot.", "Skipped", nil, ""},
+		{Stress, "/plan/cycles/14/grocery-list", "A long Grocery List.", "", nil, ""},
+		{Stress, "/runs", "15 Runs: succeeded, failed, cancelled and one still going.", "", nil, ""},
+		{Stress, "/runs/36", "A planning Run whose Plan Proposal a Meal Out replaced.", "replaced by the Meal Out", nil, ""},
+		{Stress, "/runs/40", "A parse that failed.", "Failed", nil, ""},
+		{Stress, "/runs/41", "A parse cancelled while it went.", "Cancelled", nil, ""},
+		{Stress, "/runs/52", "A parse still going.", "Going", nil, ""},
+		{Stress, "/recipes", "11 Recipes, one with a 70-character name.", "", nil, ""},
+		{Stress, "/recipes/27", "That Recipe: 20 Ingredient rows, 15 steps.", stressRecipe().name.en, nil, ""},
+		{Stress, "/recipes/27/edit", "Editing it.", "", nil, ""},
+		{Stress, "/ingredients", "60 Ingredients, some with 40-character names.", "", nil, ""},
+		{Stress, "/profile", "A long Planning Brief and Dietary Restrictions, every appliance with notes.", stressBrief, nil, ""},
+		{Stress, "/kitchen", "The kitchen of 60 Ingredients.", "", nil, ""},
 
-		{Recounted, "/runs/33", "A planning Run whose Plan Proposal a Count of Portions replaced.", "replaced by the Count of", nil},
-		{Recounted, "/", "The current Cycle's Plan to plan again, after the Count.", "plan the current Cycle again", nil},
+		{Recounted, "/runs/42", "A planning Run whose Plan Proposal a Count of Portions replaced.", "replaced by the Count of", nil, ""},
+		{Recounted, "/", "The current Cycle's Plan to plan again, after the Count.", "plan the current Cycle again", nil, ""},
+
+		{Noted, "/plan/cycles/11", "The current Cycle, a Meal Out logged ahead on Friday's breakfast: the reported change awaits a Plan Proposal.", "Plan around it", nil, ""},
+		{Noted, "/plan/cycles/11", "8 earlier Planning Notes, one a single unbroken 300-character line, over the form planning around the Meal Out.", stressNotes[3], nil, "Plan around it"},
+		{Noted, "/plan/cycles/16", "The upcoming Cycle, its Plan approved: 8 earlier Planning Notes, one a single unbroken 300-character line, over the form asking for changes.", stressNotes[3], nil, "Ask for changes"},
 	},
 )
 
@@ -148,6 +159,26 @@ func (s State) Taps() []Tap {
 	return taps
 }
 
+// check fails when `page` doesn't show what `s` Sees, or has no Fold of its that does.
+func (s State) check(page string) error {
+	if s.Fold == "" {
+		if !strings.Contains(pageText(page), s.Sees) {
+			return fmt.Errorf("doesn't show %q", s.Sees)
+		}
+		return nil
+	}
+	text, found, err := htmlpage.FindFold(page, s.Fold)
+	switch {
+	case err != nil:
+		return err
+	case !found:
+		return fmt.Errorf("has no fold %q", s.Fold)
+	case !strings.Contains(text, s.Sees):
+		return fmt.Errorf("doesn't show %q in its fold %q", s.Sees, s.Fold)
+	}
+	return nil
+}
+
 func concat(lists ...[]State) []State {
 	var all []State
 	for _, l := range lists {
@@ -157,10 +188,10 @@ func concat(lists ...[]State) []State {
 }
 
 // CheckStates signs each CastMember in on `st` and opens every page of States as them,
-// failing with every one that doesn't answer 200 or doesn't show what it Sees, and every
-// sheet with one of its Taps on a page or sheet that doesn't answer 200 or has no link
-// that opens the next. Signing in for the first time, a User who never had lands on the
-// Language choice.
+// failing with every one that doesn't answer 200 or doesn't show what it Sees, in its
+// Fold when it names one, and every sheet with one of its Taps on a page or sheet that
+// doesn't answer 200 or has no link that opens the next. Signing in for the first time, a
+// User who never had lands on the Language choice.
 func CheckStates(ctx context.Context, st Stage) error {
 	visitors := map[string]*visitor{}
 	var failed []string
@@ -177,8 +208,10 @@ func CheckStates(ctx context.Context, st Stage) error {
 		switch {
 		case rec.Code != http.StatusOK:
 			failed = append(failed, fmt.Sprintf("%s: GET %s answered %d", s.User.Email, s.Path, rec.Code))
-		case !strings.Contains(pageText(rec.Body.String()), s.Sees):
-			failed = append(failed, fmt.Sprintf("%s: GET %s doesn't show %q", s.User.Email, s.Path, s.Sees))
+		default:
+			if err := s.check(rec.Body.String()); err != nil {
+				failed = append(failed, fmt.Sprintf("%s: GET %s %v", s.User.Email, s.Path, err))
+			}
 		}
 		for _, tap := range s.Taps() {
 			rec := v.do(http.MethodGet, tap.On, nil)

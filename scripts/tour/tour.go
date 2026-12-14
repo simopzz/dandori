@@ -212,10 +212,8 @@ func visit(ctx playwright.BrowserContext, base string, s devmode.State, desktopF
 		problem(p)
 	}
 	if s.Sees != "" && len(p) == 0 {
-		// Its text, not as rendered, as CheckStates reads it: a textarea's and an
-		// uppercased label's are there as written.
-		shown, err := page.Locator(shownIn).First().TextContent(playwright.LocatorTextContentOptions{Timeout: patience})
-		if err != nil || !strings.Contains(strings.Join(strings.Fields(shown), " "), s.Sees) {
+		shown, err := visibleText(page.Locator(shownIn).First())
+		if err != nil || !strings.Contains(shown, s.Sees) {
 			problem(fmt.Sprintf("doesn't show %q", s.Sees))
 		}
 	}
@@ -253,13 +251,31 @@ func visit(ctx playwright.BrowserContext, base string, s devmode.State, desktopF
 	return slices.Clone(problems)
 }
 
-// show brings `page`, loaded, to what `s` shows: a sheet opened as the User opens it, by
-// each of its Taps in turn. `shownIn` is the element whose text holds what `s` Sees: the
-// sheet, or the page's main content. Problems are why it couldn't.
-func show(page playwright.Page, s devmode.State) (shownIn string, problems []string) {
-	if !s.IsSheet() {
-		return "main", nil
+// visibleText is the text of `l` a User can see, its whitespace collapsed: what a closed
+// fold hides is left out. It is as written, not as rendered, as CheckStates reads it: a
+// textarea's and an uppercased label's are there.
+func visibleText(l playwright.Locator) (string, error) {
+	text, err := l.Evaluate(`e => {
+		const nodes = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+		let text = "";
+		while (nodes.nextNode()) {
+			if (nodes.currentNode.parentElement.checkVisibility()) text += nodes.currentNode.data;
+		}
+		return text;
+	}`, nil, playwright.LocatorEvaluateOptions{Timeout: patience})
+	if err != nil {
+		return "", err
 	}
+	s, _ := text.(string)
+	return strings.Join(strings.Fields(s), " "), nil
+}
+
+// show brings `page`, loaded, to what `s` shows: a sheet opened as the User opens it, by
+// each of its Taps in turn, then its Fold opened. `shownIn` is the element whose text
+// holds what `s` Sees: the sheet, or the page's main content. Problems are why
+// it couldn't.
+func show(page playwright.Page, s devmode.State) (shownIn string, problems []string) {
+	shownIn = "main"
 	// It lies over the page, and on a phone over what a User taps.
 	if _, err := page.Evaluate(`document.getElementById("dev-panel")?.remove()`); err != nil {
 		return "", []string{err.Error()}
@@ -283,6 +299,15 @@ func show(page playwright.Page, s devmode.State) (shownIn string, problems []str
 		}
 		if err := page.Locator(shownIn + "[open]").WaitFor(playwright.LocatorWaitForOptions{Timeout: patience}); err != nil {
 			return "", []string{fmt.Sprintf("the sheet %s didn't open over %s", tap.Opens, tap.On)}
+		}
+	}
+	if s.Fold != "" {
+		summary := playwright.LocatorFilterOptions{HasText: regexp.MustCompile(`^\s*` + regexp.QuoteMeta(s.Fold) + `\s*$`)}
+		if err := page.Locator(shownIn + " details > summary").Filter(summary).First().Click(playwright.LocatorClickOptions{Timeout: patience}); err != nil {
+			return "", []string{fmt.Sprintf("no fold %q to open", s.Fold)}
+		}
+		if err := page.Locator(shownIn + " details[open] > summary").Filter(summary).First().WaitFor(playwright.LocatorWaitForOptions{Timeout: patience}); err != nil {
+			return "", []string{fmt.Sprintf("the fold %q didn't open", s.Fold)}
 		}
 	}
 	return shownIn, nil
