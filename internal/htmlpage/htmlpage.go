@@ -1,6 +1,6 @@
 // Package htmlpage reads a page the app served as a browser without JavaScript does: the
-// values a form submits and where a link leads. Tests read pages with it, and so does the
-// dev seed, which drives the app's own forms.
+// values a form submits, where a link leads and what a fold holds. Tests read pages with
+// it, and so does the dev seed, which drives the app's own forms.
 package htmlpage
 
 import (
@@ -71,9 +71,9 @@ func FindHrefs(page, prefix string) ([]string, error) {
 	return hrefs, nil
 }
 
-// FindFold is the text of the first fold, a <details>, on `page` whose summary shows
+// FindFoldText is the text of the first fold, a <details>, on `page` whose summary shows
 // `summary`, whether open or closed.
-func FindFold(page, summary string) (text string, found bool, err error) {
+func FindFoldText(page, summary string) (text string, found bool, err error) {
 	doc, err := html.Parse(strings.NewReader(page))
 	if err != nil {
 		return "", false, err

@@ -10,6 +10,7 @@ import (
 
 	"github.com/mxschmitt/playwright-go"
 
+	"github.com/simopzz/dandori/internal/apptest"
 	"github.com/simopzz/dandori/internal/devmode"
 )
 
@@ -18,12 +19,12 @@ import (
 func TestBrowserAnEntryShowsWhatAFoldHidesOnlyByOpeningIt(t *testing.T) {
 	pw, err := playwright.Run(&playwright.RunOptions{Verbose: false})
 	if err != nil {
-		notInstalled(t, err)
+		apptest.NotInstalled(t, err)
 	}
 	defer func() { _ = pw.Stop() }()
 	browser, err := pw.Chromium.Launch()
 	if err != nil {
-		notInstalled(t, err)
+		apptest.NotInstalled(t, err)
 	}
 	ctx, err := browser.NewContext()
 	if err != nil {
@@ -61,14 +62,4 @@ func TestBrowserAnEntryShowsWhatAFoldHidesOnlyByOpeningIt(t *testing.T) {
 			}
 		}
 	}
-}
-
-// notInstalled skips the test when Chromium isn't installed here, and fails it in CI,
-// which installs it.
-func notInstalled(t *testing.T, err error) {
-	t.Helper()
-	if os.Getenv("CI") == "" {
-		t.Skipf("%v (run `mise run browsers`)", err)
-	}
-	t.Fatal(err)
 }

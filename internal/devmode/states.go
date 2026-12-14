@@ -130,7 +130,7 @@ var States = concat(
 		{Recounted, "/runs/42", "A planning Run whose Plan Proposal a Count of Portions replaced.", "replaced by the Count of", nil, ""},
 		{Recounted, "/", "The current Cycle's Plan to plan again, after the Count.", "plan the current Cycle again", nil, ""},
 
-		{Noted, "/plan/cycles/11", "The current Cycle, a Meal Out logged ahead on Friday's breakfast: the reported change awaits a Plan Proposal.", "Plan around it", nil, ""},
+		{Noted, "/plan/cycles/11", "The current Cycle, a Meal Out logged ahead on Friday's breakfast: the reported change awaits a Plan Proposal.", "1 reported change awaits a Plan Proposal", nil, ""},
 		{Noted, "/plan/cycles/11", "8 earlier Planning Notes, one a single unbroken 300-character line, over the form planning around the Meal Out.", stressNotes[3], nil, "Plan around it"},
 		{Noted, "/plan/cycles/16", "The upcoming Cycle, its Plan approved: 8 earlier Planning Notes, one a single unbroken 300-character line, over the form asking for changes.", stressNotes[3], nil, "Ask for changes"},
 	},
@@ -159,7 +159,8 @@ func (s State) Taps() []Tap {
 	return taps
 }
 
-// check fails when `page` doesn't show what `s` Sees, or has no Fold of its that does.
+// check fails when `page` doesn't show what `s` Sees, or, when it names a Fold, has none
+// that does.
 func (s State) check(page string) error {
 	if s.Fold == "" {
 		if !strings.Contains(pageText(page), s.Sees) {
@@ -167,7 +168,7 @@ func (s State) check(page string) error {
 		}
 		return nil
 	}
-	text, found, err := htmlpage.FindFold(page, s.Fold)
+	text, found, err := htmlpage.FindFoldText(page, s.Fold)
 	switch {
 	case err != nil:
 		return err
