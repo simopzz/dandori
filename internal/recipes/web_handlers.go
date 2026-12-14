@@ -444,11 +444,13 @@ func (h Handlers) save(w http.ResponseWriter, r *http.Request, id, recipeDraftID
 		if reason == refusedRecipe {
 			errs = maps.Clone(f.Errs)
 			for _, row := range f.Ingredients {
-				for field := range row.Errs {
-					if errs == nil {
-						errs = map[string]string{}
+				for _, rowErrs := range []map[string]string{row.Errs, row.Ingredient.Errs, row.Ingredient.Nutrition.Errs} {
+					for field := range rowErrs {
+						if errs == nil {
+							errs = map[string]string{}
+						}
+						errs["ingredient "+field] = ""
 					}
-					errs["ingredient "+field] = ""
 				}
 			}
 			if len(errs) == 0 { // nothing wrong: a new Ingredient's row asks to be confirmed
@@ -516,7 +518,8 @@ func withStep(f RecipeForm) RecipeForm {
 func unrefused(f RecipeForm) RecipeForm {
 	f.Errs, f.Confirm = map[string]string{}, false
 	for i := range f.Ingredients {
-		f.Ingredients[i].Errs = nil
+		row := &f.Ingredients[i]
+		row.Errs, row.Ingredient.Errs, row.Ingredient.Nutrition.Errs = nil, nil, nil
 	}
 	return f
 }

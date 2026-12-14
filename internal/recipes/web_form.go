@@ -18,15 +18,16 @@ import (
 // IngredientRow is one row of the Recipe form as shown: what was typed, and for an
 // Ingredient not known the rest of what makes it one, to confirm.
 type IngredientRow struct {
-	Name, Quantity, Unit, UsualLocation string
-	NutritionValues                     map[string]string
-	UseFromFrozen, Staple               bool
+	Name, Quantity, Unit string
+	// Ingredient is a new Ingredient's fields, its unit the row's.
+	Ingredient ingredients.NewIngredientForm
 	// NewIngredient says the name is no Ingredient of the User's. Confirming says its
 	// fields are only now shown, so nothing about them is refused yet.
 	NewIngredient, Confirming bool
 	// Focus says the row takes focus as it arrives.
 	Focus bool
-	Errs  map[string]string
+	// Errs are why the name and quantity are refused.
+	Errs map[string]string
 	// SuggestedName is the known Ingredient a new one's name is close to.
 	// UnitChangedMessage says why the quantity was cleared: the row became a known
 	// Ingredient in another unit.
@@ -78,8 +79,7 @@ func formOf(ctx context.Context, rec domain.Recipe, known []domain.Ingredient) R
 			Name: ri.Ingredient.Name, Quantity: web.Number(ctx, ri.Quantity.Number()), Unit: string(ri.Ingredient.Unit),
 		}
 		if ri.Ingredient.IsNew() { // a Recipe Draft's new Ingredient, its proposed values shown to confirm
-			row.NewIngredient, row.UsualLocation, row.UseFromFrozen, row.Staple = true, string(ri.Ingredient.UsualLocation), ri.Ingredient.UseFromFrozen, ri.Ingredient.Staple
-			row.NutritionValues = ingredients.NutritionFormValues(ri.Ingredient.Nutrition)
+			row.NewIngredient, row.Ingredient = true, ingredients.NewIngredientFormOf(ri.Ingredient)
 			row.SuggestedName, _ = domain.ClosestIngredientName(web.LanguageOf(ctx), ri.Ingredient.Name, namesOf(known))
 		} else if ri.Quantity == 0 { // a Recipe Draft's row known since in another unit
 			row.Quantity, row.UnitChangedMessage = "", unitChangedMessage(ctx, ri.Ingredient.Unit)
@@ -172,20 +172,8 @@ func readRow(ctx context.Context, form url.Values, i int, known map[string]domai
 	}
 	row.NewIngredient, row.Confirming = true, seen != "true"
 	row.SuggestedName, _ = domain.ClosestIngredientName(l, row.Name, names)
-	row.Unit, row.UsualLocation, row.Staple = in("unit"), in("usual"), in("staple") != ""
-	row.UseFromFrozen = in("use_from_frozen") != "" && row.UsualLocation == string(domain.Freezer)
-	row.NutritionValues = map[string]string{}
-	for _, field := range []string{"kcal", "protein", "carbs", "fat", "fibre", "sugar"} {
-		row.NutritionValues[field] = in(field)
-	}
-	nutrition, problems := domain.ParseNutrition(row.NutritionValues)
-	ing = domain.Ingredient{
-		Name: row.Name, Unit: domain.Unit(row.Unit), UsualLocation: domain.StorageLocation(row.UsualLocation), UseFromFrozen: row.UseFromFrozen, Staple: row.Staple,
-		Nutrition: nutrition,
-	}
-	if !row.Confirming {
-		row.Errs = ingredients.NutritionErrs(ctx, problems)
-	}
+	ing, row.Ingredient = ingredients.PostedNewIngredient(row.Name, in)
+	row.Unit = row.Ingredient.Unit
 	return ing, row, !row.Confirming
 }
 
@@ -246,14 +234,16 @@ func readForm(ctx context.Context, form url.Values, id, recipeDraftID int64, kno
 	}
 	ok := true
 	for i, problems := range rowProblems {
-		for field, problem := range problems {
-			own := field == "name" || field == "quantity"
-			if _, refused := rows[i].Errs[field]; refused || (!own && (rows[i].Confirming || rows[i].Name == "")) {
-				continue
+		row := &rows[i]
+		for _, field := range []string{"name", "quantity"} {
+			if _, refused := row.Errs[field]; !refused && problems[field] != "" {
+				row.Errs[field] = rowProblem(ctx, field, problems[field])
 			}
-			rows[i].Errs[field] = rowProblem(ctx, field, problem)
 		}
-		ok = ok && len(rows[i].Errs) == 0 && rows[i].UnitChangedMessage == ""
+		if !row.Confirming && row.Name != "" {
+			row.Ingredient = row.Ingredient.Refuse(ctx, problems)
+		}
+		ok = ok && !row.refused() && row.UnitChangedMessage == ""
 	}
 	f.Ingredients = rows
 	f = newForm(f)
@@ -282,28 +272,27 @@ func (f RecipeForm) refusedFields(ctx context.Context) []web.RefusedField {
 	for i, row := range f.Ingredients {
 		refuse(rowField("name", i), msgIngredient, row.Errs["name"])
 		refuse(rowField("quantity", i), msgQuantity, cmp.Or(row.UnitChangedMessage, row.Errs["quantity"]))
-		refusedFields = append(refusedFields, ingredients.RefusedFields(ctx, func(field string) string { return rowField(field, i) }, row.Errs)...)
+		refusedFields = append(refusedFields, row.Ingredient.RefusedFields(ctx, func(field string) string { return rowField(field, i) })...)
 	}
 	return refusedFields
 }
 
-// rowProblem says why `field` of a row is refused.
+// rowProblem says why `field` of a row, its name or quantity, is refused.
 func rowProblem(ctx context.Context, field string, problem domain.Problem) string {
-	switch field {
-	case "name":
+	if field == "name" {
 		return web.T(ctx, web.ProblemMessage(problem, rowNameMessages))
-	case "quantity":
-		return web.T(ctx, web.ProblemMessage(problem, quantityMessages))
 	}
-	return web.T(ctx, ingredients.ProblemMessage(field, problem))
+	return web.T(ctx, web.ProblemMessage(problem, quantityMessages))
 }
 
+// refused says some field of `row` is refused.
+func (row IngredientRow) refused() bool { return len(row.Errs) > 0 || row.Ingredient.Refused() }
+
 // typed is `row` as the fields confirming its new Ingredient show it.
-func (row IngredientRow) typed() ingredients.TypedIngredient {
-	return ingredients.TypedIngredient{
-		Unit: row.Unit, UsualLocation: row.UsualLocation, UseFromFrozen: row.UseFromFrozen, Staple: row.Staple, NutritionValues: row.NutritionValues, Errs: row.Errs, Focus: row.Confirming,
-		UnitAttrs: followRow(), UsualLocationAttrs: followUsualLocationRow(),
-	}
+func (row IngredientRow) typed() ingredients.NewIngredientForm {
+	ing := row.Ingredient
+	ing.Focus, ing.UnitAttrs, ing.UsualLocationAttrs = row.Confirming, followRow(), followUsualLocationRow()
+	return ing
 }
 
 // nonBlank is `lines` trimmed, without the blank ones.

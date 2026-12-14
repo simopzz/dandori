@@ -459,7 +459,7 @@ templ ingredientFields(f AddForm) {
 	@web.Hint() {
 		{ web.T(ctx, msgNutritionHint) }
 	}
-	@NutritionFields(f.NutritionValues, f.Errs, false)
+	@NutritionFields(NutritionForm{Values: f.NutritionValues, Errs: f.Errs}, false)
 }
 
 // unitChoices are the Units an Ingredient is told in, each named.
@@ -497,30 +497,18 @@ func withAttrs(id string, confirm bool, more templ.Attributes) templ.Attributes 
 	return a
 }
 
-// NutritionFields are the six nutritional value fields, with the `values` as typed and
-// why each was refused, by field. Fibre and sugar may be left blank. `withIDs` gives each
-// control its name as its id, for an ErrorSummary to link to, where no other form on the
-// page has the same names.
-templ NutritionFields(values, errs map[string]string, withIDs bool) {
-	@nutritionFields(func(field string) string { return field }, withIDs, values, errs)
-}
-
-// TypedIngredient is a new Ingredient's fields as typed, with why each was refused. Focus
-// marks them as those a refused form hands the focus to.
-type TypedIngredient struct {
-	Unit, UsualLocation   string
-	NutritionValues       map[string]string
-	UseFromFrozen, Staple bool
-	Errs                  map[string]string
-	Focus                 bool
-	// UnitAttrs go on the unit's control, for the form to follow the unit chosen.
-	UnitAttrs, UsualLocationAttrs templ.Attributes
+// NutritionFields are the section `f`, the six nutritional value fields as typed with why
+// each was refused. Fibre and sugar may be left blank. `withIDs` gives each control its
+// name as its id, for an ErrorSummary to link to, where no other form on the page has the
+// same names.
+templ NutritionFields(f NutritionForm, withIDs bool) {
+	@nutritionFields(func(field string) string { return field }, withIDs, f)
 }
 
 // NewIngredientFields confirm a new Ingredient inside another form, whose field names are
 // `named` gives them, as are their ids: its unit, usual Storage Location, Staple flag and
 // values, and what the values are per, for the unit chosen.
-templ NewIngredientFields(named func(string) string, ing TypedIngredient) {
+templ NewIngredientFields(named func(string) string, ing NewIngredientForm) {
 	@web.FieldRow() {
 		@web.Field(web.T(ctx, msgUnit), "", ing.Errs["unit"]) {
 			@web.Select(named("unit"), web.T(ctx, msgChoose), unitChoices(ctx), ing.Unit, ing.Errs["unit"], withAttrs(named("unit"), ing.Focus, ing.UnitAttrs))
@@ -539,18 +527,18 @@ templ NewIngredientFields(named func(string) string, ing TypedIngredient) {
 			{ web.T(ctx, msgNutritionHint) }
 		}
 	}
-	@nutritionFields(named, true, ing.NutritionValues, ing.Errs)
+	@nutritionFields(named, true, ing.Nutrition)
 	@web.Check(web.T(ctx, msgStaple), web.T(ctx, msgStapleHint)) {
 		<input type="checkbox" name={ named("staple") } value="on" checked?={ ing.Staple }/>
 	}
 }
 
-// nutritionFields are the six fields as NutritionFields has them, named as `named` says,
-// and with `withIDs`, their names as ids.
-templ nutritionFields(named func(string) string, withIDs bool, values, errs map[string]string) {
+// nutritionFields are the six fields of `f` as NutritionFields has them, named as `named`
+// says, and with `withIDs`, their names as ids.
+templ nutritionFields(named func(string) string, withIDs bool, f NutritionForm) {
 	@web.FieldRow() {
 		for _, n := range nutrients {
-			@web.Field(web.T(ctx, nutrientNames[n]), web.T(ctx, nutrientHints[n]), errs[n]) {
+			@web.Field(web.T(ctx, nutrientNames[n]), web.T(ctx, nutrientHints[n]), f.Errs[n]) {
 				<input
 					type="number"
 					inputmode="decimal"
@@ -560,9 +548,9 @@ templ nutritionFields(named func(string) string, withIDs bool, values, errs map[
 					if withIDs {
 						id={ named(n) }
 					}
-					value={ values[n] }
+					value={ f.Values[n] }
 					required?={ n != "fibre" && n != "sugar" }
-					{ web.InvalidAttrs(errs[n])... }
+					{ web.InvalidAttrs(f.Errs[n])... }
 				/>
 			}
 		}
@@ -605,7 +593,7 @@ var nutrientNames = map[string]web.Message{
 // nutrientHints give each nutritional value's unit, and say which may be left blank.
 var nutrientHints = map[string]web.Message{
 	"kcal": msgKcalUnit, "protein": msgGramsUnit, "carbs": msgGramsUnit, "fat": msgGramsUnit,
-	"fibre": FibreHint, "sugar": SugarHint,
+	"fibre": msgFibreHint, "sugar": msgSugarHint,
 }
 
 // IngredientNutritionFacts are `ing`'s nutritional values, per what they are given for,

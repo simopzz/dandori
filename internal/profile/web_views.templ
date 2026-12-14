@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/simopzz/dandori/internal/domain"
-	"github.com/simopzz/dandori/internal/ingredients"
 	"github.com/simopzz/dandori/internal/web"
 )
 
@@ -317,8 +316,8 @@ templ MealOutFields(f MealOutForm) {
 	}
 	@web.FieldRow() {
 		@mealOutEstimateField(msgFat, msgGrams, domain.MealOutFat, f)
-		@mealOutEstimateField(msgFibre, ingredients.FibreHint, domain.MealOutFibre, f)
-		@mealOutEstimateField(msgSugar, ingredients.SugarHint, domain.MealOutSugar, f)
+		@mealOutEstimateField(msgFibre, msgFibreHint, domain.MealOutFibre, f)
+		@mealOutEstimateField(msgSugar, msgSugarHint, domain.MealOutSugar, f)
 	}
 }
 

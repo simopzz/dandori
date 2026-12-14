@@ -1618,7 +1618,7 @@ func recipeForm(f RecipeForm) templ.Component {
 							}
 							return nil
 						})
-						templ_7745c5c3_Err = web.EditRow(len(row.Errs) > 0 || row.Confirming, ingredientRowSummary(row)).Render(templ.WithChildren(ctx, templ_7745c5c3_Var74), templ_7745c5c3_Buffer)
+						templ_7745c5c3_Err = web.EditRow(row.refused() || row.Confirming, ingredientRowSummary(row)).Render(templ.WithChildren(ctx, templ_7745c5c3_Var74), templ_7745c5c3_Buffer)
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}

@@ -6,13 +6,13 @@ import (
 	"log/slog"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/a-h/templ"
 
 	"github.com/simopzz/dandori/internal/clock"
 	"github.com/simopzz/dandori/internal/domain"
 	"github.com/simopzz/dandori/internal/httpx"
-	"github.com/simopzz/dandori/internal/ingredients"
 	"github.com/simopzz/dandori/internal/web"
 )
 
@@ -160,7 +160,7 @@ func (h Handlers) savedForms(ctx context.Context) (f profileForms, err error) {
 	}
 	f.SlotTimes = shownSlotTimes(ctx, p.SlotTimes.After, changeWaits)
 	f.Targets = shownTargets(p.Targets)
-	f.MealOutEstimate = MealOutForm{NutritionValues: ingredients.NutritionFormValues(p.MealOutEstimate)}
+	f.MealOutEstimate = MealOutFormOf(p.MealOutEstimate, "")
 	f.DietaryRestrictions.Exclusions, f.DietaryRestrictions.Allergies = p.Exclusions, p.Allergies
 	f.Appliances = p.Appliances
 	f.PlanningBrief, err = h.Service.PlanningBrief(ctx)
@@ -281,20 +281,52 @@ func (h Handlers) SaveSlotTimes(w http.ResponseWriter, r *http.Request) {
 // estimate section saved or refused as typed; a plain post lands on the Profile page.
 func (h Handlers) SaveMealOutEstimate(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	typed := ingredients.PostedNutrition(r)
-	n, problems, err := h.Service.SetMealOutEstimate(ctx, typed)
+	typed := PostedMealOut(r, "")
+	n, problems, err := h.Service.SetMealOutEstimate(ctx, typed.NutritionValues)
 	if err != nil {
 		httpx.ServerError(w, r, h.Log, "save the User's Meal Out estimate", err)
 		return
 	}
 	if len(problems) == 0 {
-		h.answerSaved(w, r, mealOutEstimateForm(MealOutForm{NutritionValues: ingredients.NutritionFormValues(n)}))
+		h.answerSaved(w, r, mealOutEstimateForm(MealOutFormOf(n, "")))
 		return
 	}
 	h.answerRefused(w, r, refusedMealOut, mealOutErrs(ctx, problems), func(f *profileForms) templ.Component {
-		f.MealOutEstimate = MealOutForm{NutritionValues: typed, Problems: problems}
+		typed.Problems = problems
+		f.MealOutEstimate = typed
 		return mealOutEstimateForm(f.MealOutEstimate)
 	})
+}
+
+// mealOutAmounts are `n`'s amounts by the field of MealOutFields each is typed in.
+func mealOutAmounts(n domain.Nutrition) map[string]domain.Amount {
+	return map[string]domain.Amount{
+		domain.MealOutKcal: n.Kcal, domain.MealOutProtein: n.Protein, domain.MealOutCarbs: n.Carbs,
+		domain.MealOutFat: n.Fat, domain.MealOutFibre: n.Fibre, domain.MealOutSugar: n.Sugar,
+	}
+}
+
+// MealOutFormOf is the section MealOutFields holding `n`, its fields named with `prefix`
+// before them, nothing refused.
+func MealOutFormOf(n domain.Nutrition, prefix string) MealOutForm {
+	values := map[string]string{}
+	for field, a := range mealOutAmounts(n) {
+		if a.Known {
+			values[field] = strconv.FormatFloat(a.Value, 'f', -1, 64)
+		}
+	}
+	return MealOutForm{NutritionValues: values, Prefix: prefix}
+}
+
+// PostedMealOut is the section MealOutFields as posted in `r`, its fields named with
+// `prefix` before them, as typed, nothing refused yet: domain.ParseMealOut reads
+// its NutritionValues.
+func PostedMealOut(r *http.Request, prefix string) MealOutForm {
+	values := map[string]string{}
+	for field := range mealOutAmounts(domain.Nutrition{}) {
+		values[field] = strings.TrimSpace(r.PostFormValue(prefix + field))
+	}
+	return MealOutForm{NutritionValues: values, Prefix: prefix}
 }
 
 // mealOutErrs is why each value of a Meal Out is refused, by field, from `problems`, in

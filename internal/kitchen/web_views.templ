@@ -638,7 +638,7 @@ templ portionsForm(f PortionsForm, inSheet bool) {
 			@web.Hint() {
 				{ web.T(ctx, msgPortionValuesHint) }
 			}
-			@ingredients.NutritionFields(f.TypedFields, f.Errs, true)
+			@ingredients.NutritionFields(f.Nutrition, true)
 			@web.Field(web.T(ctx, msgNote), web.T(ctx, msgOptional), "") {
 				<input name="note" value={ f.Note } autocomplete="off"/>
 			}
