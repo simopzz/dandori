@@ -155,7 +155,7 @@ func (s *Service) RemoveDiscard(ctx context.Context, id int64) (d Discard, ended
 // planning (noSlotDeviationChanged).
 func (k *kitchenChange) discardChanged(ctx context.Context, d Discard, removed bool) error {
 	change := domain.DeviationChange{Removed: removed, PortionIDs: d.Movement.PortionIDs}
-	why := reportedChange{Kind: domain.Discarded, Removed: removed, LotName: d.LotName}
+	why := reportedChange{Kind: domain.Discarded, Removed: removed, PortionName: d.LotName}
 	return k.noSlotDeviationChanged(ctx, d.Deviation.ID, change, why)
 }
 

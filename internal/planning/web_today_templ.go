@@ -2067,7 +2067,7 @@ func assumedTitle(ctx context.Context, a AssumedMovements, r domain.AssumedMovem
 	}
 	for _, p := range r.Portions() {
 		name := a.PortionNames[p.PortionID]
-		if a.LoggedNotPrepared(p.PrepSessionID) {
+		if domain.NotPreparedOf(a.Deviations, p.PrepSessionID) != nil {
 			parts = append(parts, notPreparedText(ctx, name))
 			continue
 		}

@@ -38,9 +38,14 @@ func (h Handlers) notPreparedFormOf(w http.ResponseWriter, r *http.Request) (f n
 		httpx.ServerError(w, r, h.Log, "load a Prep Session", err)
 		return f, false
 	}
+	estimate, err := h.Service.mealOutStart(r.Context(), nil)
+	if err != nil {
+		httpx.ServerError(w, r, h.Log, "load the Meal Out estimate", err)
+		return f, false
+	}
 	f = notPreparedForm{PrepSessionStatus: sh, From: originOf(r), SlotDeviations: map[domain.Slot]slotDeviationForm{}}
 	for _, s := range sh.Slots {
-		f.SlotDeviations[s] = slotDeviationForm{Kind: domain.MealOut, MealOut: profile.MealOutFormOf(sh.MealOut, slotFieldPrefix(s))}
+		f.SlotDeviations[s] = slotDeviationForm{Kind: domain.MealOut, MealOut: profile.MealOutFormOf(estimate, slotFieldPrefix(s))}
 	}
 	return f, true
 }
