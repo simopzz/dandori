@@ -259,7 +259,7 @@ func TestADeviationLoggedBeforeTheCycleIsPlanned(t *testing.T) {
 
 // In a browser, logging a Meal Out from the Cycle page's day panel and from Today closes
 // the sheet and shows it in place, and removing it gives the Slot back.
-func TestBrowserLogsADeviationFromThePlanPageAndToday(t *testing.T) {
+func TestBrowserLogsADeviationFromTheCyclePageAndToday(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesWeekend(t, s)
 	s.At("Fri 12:00")

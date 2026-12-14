@@ -119,7 +119,7 @@ Kitchen searched for it, `snowflake` for one
 made for after the Cycle and for the freezer splits at put-away, `scale` for the
 days more than 25% off a Target, `book-open` for a new Recipe, and `list` for
 the Grocery List. A reminder on Today leads with the icon of the page it links
-to, its tab's: `calendar` (Plan) for opening a Cycle and for how planning one
+to, its tab's: `calendar` (Cycle) for opening a Cycle and for how planning one
 stands, `list` for ordering the next Delivery from its Grocery List, `user`
 (Profile) for the Targets planning needs; a failed one, urgent, has the `Seal`
 instead. A new kind of line gets its own icon here before it lands on a page.

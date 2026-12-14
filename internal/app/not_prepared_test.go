@@ -160,7 +160,7 @@ func TestNotPreparedIsRefusedWhileASwapAteOneOfItsPortions(t *testing.T) {
 
 // Friday breakfast's yogurt, set out, wasn't: its row on the Cycle page logs it not
 // prepared, as a Prep Session of a Recipe's does.
-func TestASetOutNotPreparedFromThePlanPage(t *testing.T) {
+func TestASetOutNotPreparedFromTheCyclePage(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	s.Counts("yogurt", "", "5000", "")
 	approvesWeekend(t, s)

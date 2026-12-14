@@ -499,7 +499,7 @@
       "kind": "nav",
       "refersTo": "tab-current",
       "description": "The desktop rail: 段取り, tabs as words, the current one reversed in ink, a 2px ink edge.",
-      "html": "<nav class=\"ds-rail\"><a class=\"ds-wm\" href=\"#\">段取り</a><a class=\"ds-tab\" aria-current=\"page\" href=\"#\">Today</a><a class=\"ds-tab\" href=\"#\">Plan</a><a class=\"ds-tab\" href=\"#\">Recipes</a><a class=\"ds-tab\" href=\"#\">Kitchen</a><a class=\"ds-tab\" href=\"#\">Profile</a></nav>",
+      "html": "<nav class=\"ds-rail\"><a class=\"ds-wm\" href=\"#\">段取り</a><a class=\"ds-tab\" aria-current=\"page\" href=\"#\">Today</a><a class=\"ds-tab\" href=\"#\">Cycle</a><a class=\"ds-tab\" href=\"#\">Recipes</a><a class=\"ds-tab\" href=\"#\">Kitchen</a><a class=\"ds-tab\" href=\"#\">Profile</a></nav>",
       "css": ".ds-rail{display:flex;flex-direction:column;width:12.5rem;background:var(--color-bg,#fff);border-right:2px solid var(--color-rule,#111);font-family: var(--font-body);}.ds-wm{display:flex;align-items:center;height:7.5rem;padding:0 1.5rem;font-size:1.5rem;font-weight:700;color:var(--color-text,#111);text-decoration:none}.ds-tab{display:flex;align-items:center;min-height:2.75rem;padding:0 1.5rem;font-weight:600;color:var(--color-text,#111);text-decoration:none}.ds-tab:hover{text-decoration:underline}.ds-tab:focus-visible{outline:3px solid var(--color-text,#111);outline-offset:2px}.ds-tab[aria-current=page]{background:var(--color-fill,#111);color:var(--color-on-fill,#fff);text-decoration:none}"
     },
     {

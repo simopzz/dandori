@@ -847,7 +847,7 @@ func (s *Scenario) DraftsPlan(plan Plan, summary string) {
 }
 
 // ApprovesPlanProposal approves the pending Plan Proposal on the upcoming Cycle's page,
-// or on the Cycle page's with none, as a browser without htmx.
+// or on the Cycle page with none upcoming, as a browser without htmx.
 func (s *Scenario) ApprovesPlanProposal() {
 	s.t.Helper()
 	s.OpensUpcomingCycle()
