@@ -30,23 +30,24 @@ func TestStartupMigratesTheDatabaseBeforeServing(t *testing.T) {
 // applied. A database at any other version keeps its own.
 func TestStartupRecordsTheBaselineAlone(t *testing.T) {
 	for _, tt := range []struct {
-		name         string
-		at, recorded int
+		name          string
+		lastVersion   int
+		recordedCount int
 	}{
 		{"after the 52 migrations", 52, 1},
 		{"after a migration since", 2, 2},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			h := apptest.Start(t)
-			h.Exec(t, "INSERT INTO goose_db_version (version_id, is_applied) SELECT v, true FROM generate_series(2, $1::int) v", tt.at)
+			h.Exec(t, "INSERT INTO goose_db_version (version_id, is_applied) SELECT v, true FROM generate_series(2, $1::int) v", tt.lastVersion)
 
 			h.Restart(t)
 			h.Restart(t)
 
-			var recorded int
-			h.Scan(t, &recorded, "SELECT count(*) FROM goose_db_version WHERE version_id > 0")
-			if recorded != tt.recorded {
-				t.Errorf("%d migrations recorded, want %d", recorded, tt.recorded)
+			var recordedCount int
+			h.Scan(t, &recordedCount, "SELECT count(*) FROM goose_db_version WHERE version_id > 0")
+			if recordedCount != tt.recordedCount {
+				t.Errorf("%d migrations recorded, want %d", recordedCount, tt.recordedCount)
 			}
 			h.Invite("ada@example.com")
 			h.SignUp(t, "ada@example.com")

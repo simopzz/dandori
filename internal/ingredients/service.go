@@ -183,9 +183,8 @@ func (s *Service) Delete(ctx context.Context, id int64) (name string, err error)
 }
 
 // refusals are the refusals of an Ingredient's delete or change of unit, by the name of
-// the foreign key into ingredient the commit violates, each named in its migration:
-// 00050_movement_unit and 00051_ingredient_use_unit. A test holds that every foreign key
-// that can refuse is here.
+// the foreign key into ingredient the commit violates, each named in its migration. A
+// test holds that every foreign key that can refuse is here.
 var refusals = map[string]error{
 	"recipe_ingredient_ingredient_fkey": ErrInRecipe,
 	"prep_session_ingredient_fkey":      ErrInPlan,

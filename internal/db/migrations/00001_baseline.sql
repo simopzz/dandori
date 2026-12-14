@@ -109,7 +109,7 @@ CREATE POLICY own_rows ON profile
 
 -- How far each User's kitchen has been brought up to now (ADR-0013): up_to is the moment
 -- the step last brought it to, on a request or a beat, and beaten_at the scheduler's last
--- beat for them, which Home shows. Neither moves back, so the step run again for a moment
+-- beat for them, which Today shows. Neither moves back, so the step run again for a moment
 -- it has reached changes nothing.
 CREATE TABLE kitchen (
     user_id   uuid PRIMARY KEY DEFAULT current_user_id() REFERENCES "user" (id) ON DELETE CASCADE,
@@ -226,8 +226,8 @@ CREATE POLICY own_rows ON recipe_ingredient
 
 -- A User's Runs. asked is what the Run was asked, such as the pasted recipe text. cause is
 -- what cancelled it when the User didn't, as a document its kind's page tells: the Delivery
--- that closed a planning Run's Cycle, or the Cycle dropped. It is null when the User
--- cancelled it, and while it isn't cancelled.
+-- that closed a planning Run's Cycle, the Cycle dropped, or a change the User reported. It
+-- is null when the User cancelled it, and while it isn't cancelled.
 CREATE TABLE run (
     id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     user_id    uuid NOT NULL DEFAULT current_user_id() REFERENCES "user" (id) ON DELETE CASCADE,
@@ -374,8 +374,8 @@ CREATE TABLE plan_proposal (
     -- domain.Day. Its pending page shows them as judged, whatever its Recipes become.
     days_before        jsonb NOT NULL,
     days               jsonb NOT NULL,
-    -- What ended it when the User didn't decide on it: the Delivery that closed its Cycle.
-    -- Null for one pending or decided by the User.
+    -- What ended it when the User didn't decide on it: the Delivery that closed its Cycle, or
+    -- a change the User reported. Null for one pending or decided by the User.
     ended_by           jsonb,
     -- The names of the Recipe Drafts it prepares, in the order stored, which its Run's page
     -- names once it is decided and the drafts are gone.
