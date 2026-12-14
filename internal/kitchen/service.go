@@ -246,7 +246,7 @@ func loadIngredientStock(ctx context.Context, q db.Querier, l domain.KitchenLedg
 	if err != nil || !ok {
 		return nil, err
 	}
-	return &IngredientStock{Ingredient: ing, QuantityByLocation: l.IngredientHeldAt(l.WriteAt(now), ingredientID)}, nil
+	return &IngredientStock{Ingredient: ing, QuantityByLocation: l.IngredientHeldAtWrite(now, ingredientID)}, nil
 }
 
 // CountableIngredients is the signed-in User's Ingredients a search for `query` finds,
@@ -324,7 +324,7 @@ func (s *Service) AddPortions(ctx context.Context, now time.Time, typed map[stri
 			if err != nil {
 				return nil, err
 			}
-			lot := domain.LotLike(portions, l.PortionLocationsAt(l.WriteAt(now)), domain.Portion{Name: p.Name, Nutrition: p.Nutrition}, p.Location)
+			lot := domain.LotLike(portions, l.PortionLocationsAtWrite(now), domain.Portion{Name: p.Name, Nutrition: p.Nutrition}, p.Location)
 			if problem := lot.CheckFits(p.HowMany); problem != "" {
 				problems["how_many"] = problem
 				return nil, nil
@@ -346,7 +346,7 @@ func loadLot(ctx context.Context, q db.Querier, l domain.KitchenLedger, now time
 	if err != nil {
 		return nil, nil, err
 	}
-	lot, ok := domain.LotOf(portions, l.PortionLocationsAt(l.WriteAt(now)), key)
+	lot, ok := domain.LotOf(portions, l.PortionLocationsAtWrite(now), key)
 	if !ok {
 		return nil, nil, nil
 	}
@@ -429,7 +429,7 @@ func (rec *PortionLotWrite) Movements() []domain.Movement {
 // writeLot reads in `w` the Portion Lot `key` names, and has `write` fill in the Movement
 // to record of it, if any. It is nil if the signed-in User has no such Portion.
 func writeLot(w LedgerWrite, key domain.LotKey, write func(*PortionLotWrite) error) (*PortionLotWrite, error) {
-	lot, ok := domain.LotOf(w.Portions, w.Ledger.PortionLocationsAt(w.Ledger.WriteAt(w.Now)), key)
+	lot, ok := domain.LotOf(w.Portions, w.Ledger.PortionLocationsAtWrite(w.Now), key)
 	if !ok {
 		return nil, nil
 	}
@@ -470,7 +470,7 @@ func MovePortions(w LedgerWrite, key domain.LotKey, to domain.StorageLocation, m
 			return nil
 		}
 		like := domain.Portion{Name: rec.Lot.Name, Nutrition: rec.Lot.Nutrition}
-		target := domain.LotLike(w.Portions, w.Ledger.PortionLocationsAt(w.Ledger.WriteAt(w.Now)), like, to)
+		target := domain.LotLike(w.Portions, w.Ledger.PortionLocationsAtWrite(w.Now), like, to)
 		var problem domain.Problem
 		if rec.Movement, problem = w.Ledger.MovePortions(w.Now, rec.Lot, target, q, strings.TrimSpace(note)); problem != "" {
 			rec.Problems["quantity"] = problem

@@ -433,6 +433,30 @@ func TestTheLedgerWritesAMovement(t *testing.T) {
 	})
 }
 
+// A Movement written with a clock behind the latest one's happens at that one's time, so
+// what the kitchen holds for it is read there too.
+func TestWhatTheKitchenHoldsForAWrite(t *testing.T) {
+	t.Run("a Portion is where a later Movement took it", func(t *testing.T) {
+		fridge := domain.StockKey{Location: domain.Fridge}
+		l := domain.NewLedger([]domain.Movement{
+			{At: onMonday(9), StockKey: fridge, PortionIDs: []int64{1, 2}, Change: domain.QuantityOf(2), Cause: domain.Added},
+			{At: onMonday(11), StockKey: fridge, To: domain.Freezer, PortionIDs: []int64{1}, Change: domain.QuantityOf(1), Cause: domain.Moved},
+		})
+		want := map[int64]domain.StorageLocation{1: domain.Freezer, 2: domain.Fridge}
+		if got := l.PortionLocationsAtWrite(onMonday(10)); !reflect.DeepEqual(got, want) {
+			t.Errorf("the Portions are in %v, want %v", got, want)
+		}
+	})
+
+	t.Run("an Ingredient is held as a later Movement left it", func(t *testing.T) {
+		l := domain.NewLedger([]domain.Movement{counted(9, riceFridge, 0, 8000), moved(11, riceFridge, domain.Freezer, 3000)})
+		want := map[domain.StorageLocation]domain.Quantity{domain.Fridge: 5000, domain.Freezer: 3000}
+		if got := l.IngredientHeldAtWrite(onMonday(10), 1); !reflect.DeepEqual(got, want) {
+			t.Errorf("rice is held %v, want %v", got, want)
+		}
+	})
+}
+
 // A Count is refused unless it says where, in a Storage Location, and how much is there.
 func TestParseCount(t *testing.T) {
 	cases := []struct {

@@ -47,7 +47,7 @@ type happening struct {
 // Portion was prepared as. Slots and arrivals go in time order, at one moment arrival,
 // used up, prepared, eaten, and at dinner's time of day the thaw for the next day of `p`
 // (thaw). An arrival after `to` doesn't happen: an evening's thaw counts it held. Each
-// Movement is dated at its time, or the latest Movement's if that is later (WriteAt).
+// Movement is dated at its time, or the latest Movement's if that is later (writeAt).
 func (l KitchenLedger) MovementsUpTo(p Plan, portionIDByPlannedID map[int64]int64, arrivals []Arrival, times SlotTimesByDay, from, to time.Time) (written []Movement, prepared []Portion) {
 	w := l.walk(p, portionIDByPlannedID, arrivals, times, from, to)
 	return w.Written, w.Prepared
@@ -103,11 +103,11 @@ func (l KitchenLedger) walk(p Plan, portionIDByPlannedID map[int64]int64, arriva
 		case arrives:
 			put := e.arrival.PutAwayLines
 			if e.arrival.arrive != nil {
-				put = e.arrival.arrive(l.stock(l.WriteAt(e.at)))
+				put = e.arrival.arrive(l.stock(l.writeAt(e.at)))
 			}
 			ms = l.Deliver(e.at, put)
 		case usesUp:
-			w.takes[e.session.ID] = l.TakesFrom(l.WriteAt(e.at), []PrepSession{e.session})[0]
+			w.takes[e.session.ID] = l.TakesFrom(l.writeAt(e.at), []PrepSession{e.session})[0]
 			ms = l.usesUp(e.at, e.session)
 		case prepares:
 			var portions []Portion
@@ -135,7 +135,7 @@ func (l KitchenLedger) walk(p Plan, portionIDByPlannedID map[int64]int64, arriva
 // put away, and every frozen Portion filling one of its Slots. A freezer split of an
 // Ingredient not used from frozen isn't held: there is no evening left to thaw it.
 func (l KitchenLedger) thaw(now time.Time, p Plan, day time.Time, arrivals []Arrival, prepared map[int64]int64, times SlotTimesByDay) []Movement {
-	at := l.WriteAt(now)
+	at := l.writeAt(now)
 	var sessions []PrepSession
 	var slots []Slot
 	for _, ps := range p.PrepSessions {
@@ -191,7 +191,7 @@ func (l KitchenLedger) with(ms []Movement) KitchenLedger {
 // usesUp is the Movements, written at `now`, of `ps` using up each of its Ingredients but
 // a Staple, as far as the kitchen holds it.
 func (l KitchenLedger) usesUp(now time.Time, ps PrepSession) []Movement {
-	at := l.WriteAt(now)
+	at := l.writeAt(now)
 	stock := l.stock(at)
 	var used []Movement
 	for _, ri := range ps.Ingredients() {
@@ -239,7 +239,7 @@ func (l KitchenLedger) stock(at time.Time) map[StockKey]Quantity {
 // prepares is the Movements, written at `now`, of `ps` preparing its Portions, one per
 // Storage Location, and those Portions, each with its Planned Portion's PlannedID as id.
 func (l KitchenLedger) prepares(now time.Time, ps PrepSession) (ms []Movement, made []Portion) {
-	at := l.WriteAt(now)
+	at := l.writeAt(now)
 	name, n := ps.Name(), ps.NutritionPerPortion().Nutrition
 	for _, location := range StorageLocations {
 		var ids []int64
@@ -260,7 +260,7 @@ func (l KitchenLedger) prepares(now time.Time, ps PrepSession) (ms []Movement, m
 // eaten from wherever the kitchen holds it, `prepared` giving each Planned Portion's
 // Portion. A Portion the kitchen doesn't hold writes nothing.
 func (l KitchenLedger) eats(now time.Time, p Plan, s Slot, prepared map[int64]int64) []Movement {
-	at := l.WriteAt(now)
+	at := l.writeAt(now)
 	id, ok := p.FillingPortionID(s, prepared)
 	location, held := l.PortionLocationsAt(at)[id]
 	if !ok || !held {

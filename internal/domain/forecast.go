@@ -107,7 +107,7 @@ func (f KitchenForecast) AtSlot(s Slot) (map[StockKey]Quantity, []PortionLot) {
 		}
 	}
 	w := f.walk(s.At(f.k.Times).Add(-time.Nanosecond), ownCycleID)
-	end := w.ledger.WriteAt(s.At(f.k.Times))
+	end := w.ledger.writeAt(s.At(f.k.Times))
 	return w.ledger.stock(end), PortionLots(w.portions, w.ledger.PortionLocationsAt(end))
 }
 
