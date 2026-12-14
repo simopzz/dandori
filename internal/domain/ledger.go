@@ -140,7 +140,7 @@ type Movement struct {
 	// PrepSessionID is the id of the Prep Session an assumed Movement comes from, 0 for
 	// none, and DeviationID that of the Deviation a reported one comes from, 0 for none.
 	// Slot is the Slot it is assumed at, or its Deviation's, zero for none: its time may
-	// be later (WriteAt).
+	// be later (writeAt).
 	PrepSessionID, DeviationID int64
 	Slot                       Slot
 }
@@ -299,6 +299,12 @@ func (l KitchenLedger) PortionLocationsAt(at time.Time) map[int64]StorageLocatio
 	return held.where
 }
 
+// PortionLocationsAtWrite is where each Portion the kitchen holds is, by its id, as a
+// Movement written at `now` finds it.
+func (l KitchenLedger) PortionLocationsAtWrite(now time.Time) map[int64]StorageLocation {
+	return l.PortionLocationsAt(l.writeAt(now))
+}
+
 // EatenPortionIDs are the ids of the Portions the Kitchen Ledger assumes eaten at the
 // Slot `s`, but for those a Deviation standing says weren't. What a swap ate there isn't
 // among them.
@@ -380,6 +386,12 @@ func (l KitchenLedger) IngredientHeldAt(at time.Time, ingredientID int64) map[St
 	return held
 }
 
+// IngredientHeldAtWrite is what each Storage Location holds of the Ingredient
+// `ingredientID`, as a Movement written at `now` finds it.
+func (l KitchenLedger) IngredientHeldAtWrite(now time.Time, ingredientID int64) map[StorageLocation]Quantity {
+	return l.IngredientHeldAt(l.writeAt(now), ingredientID)
+}
+
 // Movements is every Movement that touched the Stock Item `key`, in the order they
 // happened, with what it held before and after each. A Count, and a Staple's Count to
 // nothing, shows what it believed before it.
@@ -403,11 +415,11 @@ func (l KitchenLedger) Movements(key StockKey) []MovementAndHeld {
 	return touched
 }
 
-// WriteAt is when a Movement written at `now`, with the kitchen held, happens: `now`, or
+// writeAt is when a Movement written at `now`, with the kitchen held, happens: `now`, or
 // the last Movement's time if that is later, as when one that overlapped it took hold of
 // the kitchen first with a clock ahead. So it is checked against the whole Kitchen
 // Ledger, and comes after it.
-func (l KitchenLedger) WriteAt(now time.Time) time.Time {
+func (l KitchenLedger) writeAt(now time.Time) time.Time {
 	if l.latest.After(now) {
 		return l.latest
 	}
@@ -418,7 +430,7 @@ func (l KitchenLedger) WriteAt(now time.Time) time.Time {
 // the User's `note`: a Movement of the difference from what the Kitchen Ledger believes,
 // which keeps both. One that changes nothing is a Count like any other.
 func (l KitchenLedger) Count(now time.Time, key StockKey, stated Quantity, note string) Movement {
-	at := l.WriteAt(now)
+	at := l.writeAt(now)
 	believed := l.StockItemsAt(at)[key].Held
 	return Movement{At: at, StockKey: key, Change: stated - believed, Cause: Counted, Believed: believed, Stated: stated, Note: note}
 }
@@ -426,7 +438,7 @@ func (l KitchenLedger) Count(now time.Time, key StockKey, stated Quantity, note 
 // Deliver is the Movements, written at `now`, of putting a Delivery away as `put`: each
 // adds its line to its Stock Item.
 func (l KitchenLedger) Deliver(now time.Time, put []PutAwayLine) []Movement {
-	at := l.WriteAt(now)
+	at := l.writeAt(now)
 	delivered := make([]Movement, len(put))
 	for i, p := range put {
 		delivered[i] = Movement{At: at, StockKey: StockKey{IngredientID: p.Ingredient.ID, Location: p.Location}, Change: p.Quantity, Cause: Delivered}
@@ -438,7 +450,7 @@ func (l KitchenLedger) Deliver(now time.Time, put []PutAwayLine) []Movement {
 // to `location`, with the User's `note`.
 func (l KitchenLedger) AddPortions(now time.Time, location StorageLocation, portionIDs []int64, note string) Movement {
 	return Movement{
-		At: l.WriteAt(now), StockKey: StockKey{Location: location}, PortionIDs: portionIDs,
+		At: l.writeAt(now), StockKey: StockKey{Location: location}, PortionIDs: portionIDs,
 		Change: QuantityOf(float64(len(portionIDs))), Cause: Added, Note: note,
 	}
 }
@@ -457,7 +469,7 @@ func (l KitchenLedger) CountPortions(now time.Time, lot PortionLot, stated Quant
 		listed = lot.takes(int((-change).Number()), slotTimes)
 	}
 	return Movement{
-		At: l.WriteAt(now), StockKey: StockKey{Location: lot.Location}, PortionIDs: listed,
+		At: l.writeAt(now), StockKey: StockKey{Location: lot.Location}, PortionIDs: listed,
 		Change: stated - lot.held(), Cause: Counted, Believed: lot.held(), Stated: stated, Note: note,
 	}
 }
@@ -475,7 +487,7 @@ func (l KitchenLedger) MovePortions(now time.Time, lot, target PortionLot, moved
 		return Movement{}, problem
 	}
 	return Movement{
-		At: l.WriteAt(now), StockKey: StockKey{Location: lot.Location}, To: target.Location, PortionIDs: lot.IDs[:n],
+		At: l.writeAt(now), StockKey: StockKey{Location: lot.Location}, To: target.Location, PortionIDs: lot.IDs[:n],
 		Change: moved, Cause: Moved, Note: note,
 	}, ""
 }
@@ -538,7 +550,7 @@ func (l KitchenLedger) LotMovements(portions []Portion, key LotKey) []MovementAn
 // Location `to`, with the User's `note`. When CheckMove refuses it against what `key`
 // holds then, `problem` says why and there is no move.
 func (l KitchenLedger) Move(now time.Time, key StockKey, to StorageLocation, moved Quantity, note string) (_ Movement, problem Problem) {
-	at := l.WriteAt(now)
+	at := l.writeAt(now)
 	if problem = CheckMove(l.StockItemsAt(at)[key].Held, moved); problem != "" {
 		return Movement{}, problem
 	}
@@ -549,7 +561,7 @@ func (l KitchenLedger) Move(now time.Time, key StockKey, to StorageLocation, mov
 // `ingredientID` a Staple makes of each Stock Item holding some of it, in Storage
 // Location order: each keeps what it believed and states nothing.
 func (l KitchenLedger) CountToNothing(now time.Time, ingredientID int64) []Movement {
-	at := l.WriteAt(now)
+	at := l.writeAt(now)
 	items := l.StockItemsAt(at)
 	var counted []Movement
 	for _, location := range StorageLocations {

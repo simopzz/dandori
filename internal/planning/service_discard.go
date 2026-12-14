@@ -97,7 +97,7 @@ func (s *Service) LogDiscard(ctx context.Context, key domain.LotKey, typed, note
 	}
 	ended, err = s.changeKitchen(ctx, func(k *kitchenChange) error {
 		err := k.write(ctx, func(w kitchen.LedgerWrite) ([]domain.Movement, error) {
-			lot, ok := domain.LotOf(w.Portions, w.Ledger.PortionLocationsAt(w.Ledger.WriteAt(w.Now)), key)
+			lot, ok := domain.LotOf(w.Portions, w.Ledger.PortionLocationsAtWrite(w.Now), key)
 			if !ok {
 				return nil, ErrNoDiscard
 			}

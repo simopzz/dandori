@@ -362,7 +362,7 @@ func (l KitchenLedger) Discard(now time.Time, lot PortionLot, many Quantity, slo
 		return Movement{}, problem
 	}
 	return Movement{
-		At: l.WriteAt(now), StockKey: StockKey{Location: lot.Location}, PortionIDs: lot.takes(int(many.Number()), slotTimes),
+		At: l.writeAt(now), StockKey: StockKey{Location: lot.Location}, PortionIDs: lot.takes(int(many.Number()), slotTimes),
 		Change: -many, Cause: PortionDiscarded, DeviationID: deviationID, Note: note,
 	}, ""
 }
