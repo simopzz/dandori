@@ -99,7 +99,8 @@ func firstTurn(req agent.Request) string {
 	return strings.Join(texts, "\n\n")
 }
 
-// Draft fails `t` for a name the prompt lacks.
+// Draft is `plan` as check_plan takes it, its names turned into ids; a name the prompt
+// lacks fails `t`.
 func (plan Plan) Draft(t testing.TB, req agent.Request) map[string]any {
 	ids := idsOf(firstTurn(req))
 	missing := func(what, name string) {

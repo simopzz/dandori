@@ -10,7 +10,8 @@ import (
 	"github.com/simopzz/dandori/internal/apptest"
 )
 
-// appliancesOnForm are by code, each with its note.
+// appliancesOnForm are the kinds ticked on the form of their section on `page`, by code,
+// each with its note.
 func appliancesOnForm(t *testing.T, page string) map[string]string {
 	t.Helper()
 	f := apptest.Form(t, page, "profile-appliances")

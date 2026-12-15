@@ -94,8 +94,9 @@ func WithClockAt(at time.Time) Option {
 	return func(s *settings) { s.startsAt = at }
 }
 
-// Start runs the test in parallel. A failed test's database is kept for inspection, and
-// the test prints the requests its app served, in order, then what the app logged.
+// Start runs the test in parallel, tearing everything down when it ends. A failed test's
+// database is kept for inspection, and the test prints the requests its app served, in
+// order, then what the app logged.
 func Start(t testing.TB, opts ...Option) *Harness {
 	t.Helper()
 	// Each test has its own app, database and clock, so every one runs in parallel.
@@ -285,8 +286,8 @@ func (h *Harness) Exec(t testing.TB, sql string, args ...any) {
 	}
 }
 
-// Refuses is for a test of what the database itself holds to: a typo in `sql` fails
-// it too.
+// Refuses checks the database refuses `sql` with the SQLSTATE `code`, for a test of what
+// the database itself holds to: a typo in `sql` fails it.
 func (h *Harness) Refuses(t testing.TB, code, sql string, args ...any) {
 	t.Helper()
 	ctx := context.Background()
@@ -301,7 +302,8 @@ func (h *Harness) Refuses(t testing.TB, code, sql string, args ...any) {
 	}
 }
 
-// Scan reads as the admin role, for a test checking what no page shows yet.
+// Scan reads the one row `sql` gives as the admin role, for a test checking what no page
+// shows yet.
 func (h *Harness) Scan(t testing.TB, dest any, sql string, args ...any) {
 	t.Helper()
 	ctx := context.Background()

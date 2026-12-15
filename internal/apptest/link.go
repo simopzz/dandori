@@ -108,8 +108,8 @@ func SheetSource(t testing.TB, page, text string) string {
 	return ""
 }
 
-// CurrentLink is the one shown of those a page switches between. A tab, marked "page",
-// isn't one.
+// CurrentLink is the text of the link marked aria-current="true", the one shown of those
+// a page switches between. A tab, marked "page", isn't one.
 func CurrentLink(t testing.TB, page string) string {
 	t.Helper()
 	doc, err := html.Parse(strings.NewReader(page))

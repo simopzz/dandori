@@ -842,7 +842,8 @@ func TestTheIngredientsSheetEditsAndDeletesInPlace(t *testing.T) {
 	}
 }
 
-// deleteStep is as the sheet its Delete on `page` opens has it.
+// deleteStep is the form of the step asking before deleting the Ingredient `name`, in the
+// sheet its Delete on `page` opens.
 func deleteStep(t *testing.T, s *apptest.Scenario, page, name string) apptest.FormData {
 	t.Helper()
 	_, src := apptest.IngredientDeleteLink(t, page, name)

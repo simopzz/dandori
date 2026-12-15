@@ -25,7 +25,7 @@ func Form(t testing.TB, page, id string) FormData {
 	return f
 }
 
-// noticeForm is nil when none does.
+// noticeForm is nil when no floating Notice offers a form.
 func noticeForm(t testing.TB, page string) *html.Node {
 	t.Helper()
 	doc, err := html.Parse(strings.NewReader(page))
@@ -122,7 +122,8 @@ func HasIngredientEditForm(t testing.TB, page, name string) bool {
 	return id != ""
 }
 
-// findIngredientEditForm is "" for none, with the names the edit forms hold.
+// findIngredientEditForm is the id of the Ingredient, or "" for none, with the names the
+// edit forms hold.
 func findIngredientEditForm(t testing.TB, page, name string) (string, []string) {
 	t.Helper()
 	doc, err := html.Parse(strings.NewReader(page))

@@ -51,8 +51,9 @@ func firstTurn(req agent.Request) string {
 	return strings.Join(texts, "\n\n")
 }
 
-// idIn is for a test about what the planner is told or answers: a test that needs a Plan
-// names it in an apptest.Plan.
+// idIn is the id `pattern`'s group finds in what the Run's first request was told, for a
+// test about what the planner is told or answers: a test that needs a Plan names it in
+// an apptest.Plan.
 func idIn(t *testing.T, req agent.Request, pattern string) int64 {
 	t.Helper()
 	prompt := firstTurn(req)
@@ -195,7 +196,8 @@ func withFreezerSplit(plan apptest.Plan, name string, quantity float64) apptest.
 	return plan
 }
 
-// plansFridayWithFreezerSplit adds chicken breast.
+// plansFridayWithFreezerSplit plans friday as plansFriday does, with chicken breast,
+// which it adds, split 400 g to the freezer.
 func plansFridayWithFreezerSplit(s *apptest.Scenario) {
 	s.AddsIngredient(chicken)
 	s.DraftsPlan(fridayWithFreezerSplit, "Rice bowls, and chicken frozen for later.")

@@ -26,7 +26,8 @@ import (
 	"github.com/simopzz/dandori/internal/telemetry"
 )
 
-// startWithSpans describes the spans by the resource production's are.
+// startWithSpans sends the app's spans to an in-memory exporter, in place of Grafana
+// Cloud, under the resource production's spans have.
 func startWithSpans(t *testing.T) (*apptest.Harness, *recordedSpans) {
 	t.Helper()
 	opt, spans := withSpans(t)

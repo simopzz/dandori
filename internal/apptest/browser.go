@@ -291,7 +291,7 @@ func (b *Browser) Hold(t testing.TB, path string) *HeldRequests {
 // Release lets any made after through too.
 func (h *HeldRequests) Release() { h.once.Do(func() { close(h.release) }) }
 
-// Fail drops them as a lost connection would.
+// Fail drops them, and any made after, as a lost connection would.
 func (h *HeldRequests) Fail() {
 	h.fail.Store(true)
 	h.Release()
@@ -311,7 +311,8 @@ func (b *Browser) Open(t testing.TB, path string) {
 	}
 }
 
-// SignIn lands on Today, or at a first sign-in on the Language choice.
+// SignIn signs the invited `email` in, landing on Today, or at a first sign-in on the
+// Language choice.
 func (b *Browser) SignIn(t testing.TB, email string) {
 	t.Helper()
 	b.Open(t, "/sign-in")
@@ -330,7 +331,8 @@ func (b *Browser) SignIn(t testing.TB, email string) {
 	}
 }
 
-// SignUp chooses English, landing on Today.
+// SignUp signs the invited `email` in for the first time and chooses English, landing
+// on Today.
 func (b *Browser) SignUp(t testing.TB, email string) {
 	t.Helper()
 	b.SignIn(t, email)

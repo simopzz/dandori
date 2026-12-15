@@ -712,7 +712,8 @@ func TestBrowserANoticeOverTheCountSheet(t *testing.T) {
 	addsRiceInTheBrowser(t, b)
 	expect := playwright.NewPlaywrightAssertions()
 	sheet := b.GetByRole("dialog", playwright.PageGetByRoleOptions{Name: "Count"})
-	// top tells what the sheet was then, for a failure to tell why it moved.
+	// top is the top of the Count sheet's body, and what the sheet was then, for a
+	// failure to tell why it moved.
 	top := func() (float64, string) {
 		t.Helper()
 		box, err := sheet.Locator(".sheet-body > :first-child").BoundingBox()
@@ -873,7 +874,8 @@ func TestACountHappensAfterAnotherIngredientsMovementItWaitedBehind(t *testing.T
 	recordedAtTheLatest(t, s, 2)
 }
 
-// recordedAtTheLatest checks what no page shows to the second.
+// recordedAtTheLatest checks the last `want` Movements share the ledger's latest time,
+// which no page shows to the second.
 func recordedAtTheLatest(t *testing.T, s *apptest.Scenario, want int) {
 	t.Helper()
 	var n int
