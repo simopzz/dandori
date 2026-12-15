@@ -97,7 +97,7 @@ func TestACallCutOffAtItsTokenCeilingFailsItsRun(t *testing.T) {
 
 	s.PastesRecipe(pastedLasagne)
 	s.Sees("Status Failed")
-	s.Sees("The model thought for longer than it's allowed. This is rare and not your doing: start it again.")
+	s.Sees("The model thought too long. This is rare: try again.")
 	if n := len(s.Model.Requests()); n != 1 {
 		t.Errorf("the model was asked %d times, want 1", n)
 	}
