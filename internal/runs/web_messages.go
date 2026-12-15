@@ -5,8 +5,6 @@ import (
 	"github.com/simopzz/dandori/internal/web"
 )
 
-// The Runs' Messages: the Runs page, a Run's page and every fixed line of its
-// conversation, in each Language.
 var (
 	msgRunTitle = web.Message{En: "%s · Dandori", It: "%s · Dandori"}
 	msgRuns     = web.Message{En: "Runs", It: "Run"}
@@ -17,10 +15,9 @@ var (
 	msgAllKinds = web.Message{En: "All", It: "Tutte"}
 	msgCancel   = web.Message{En: "Cancel", It: "Annulla"}
 	msgTryAgain = web.Message{En: "Try again", It: "Riprova"}
-	// msgSeeFurther opens a Run's page again, further along, without JavaScript.
+	// msgSeeFurther is for a browser without JavaScript.
 	msgSeeFurther = web.Message{En: "See how it's going", It: "Guarda a che punto è"}
 
-	// A Run's facts, over its conversation.
 	msgStatus      = web.Message{En: "Status", It: "Stato"}
 	msgStartedAt   = web.Message{En: "Started", It: "Iniziata"}
 	msgTook        = web.Message{En: "Took", It: "Durata"}
@@ -60,13 +57,11 @@ var (
 	msgAnsweredWord = web.Message{En: "Answered", It: "Risposto"}
 	msgRefused      = web.Message{En: "Dandori sends it back.", It: "Dandori lo rimanda indietro."}
 	msgSentBack     = web.Message{En: "Sent back", It: "Rimandato"}
-	// A Run's own lines, across the conversation.
-	msgRetrying = web.Message{En: "Asking the model again (%d of %d), after waiting %s", It: "Chiedo di nuovo al modello (%d di %d), dopo un'attesa di %s"}
-	msgWaitedMs = web.Message{En: "%d ms", It: "%d ms"}
-	msgEndedAt  = web.Message{En: "Ended at %s", It: "Finita alle %s"}
+	msgRetrying     = web.Message{En: "Asking the model again (%d of %d), after waiting %s", It: "Chiedo di nuovo al modello (%d di %d), dopo un'attesa di %s"}
+	msgWaitedMs     = web.Message{En: "%d ms", It: "%d ms"}
+	msgEndedAt      = web.Message{En: "Ended at %s", It: "Finita alle %s"}
 )
 
-// statusNames are each status of a Run.
 var statusNames = map[Status]web.Message{
 	Going:     {En: "Going", It: "In corso"},
 	Succeeded: {En: "Succeeded", It: "Riuscita"},
@@ -83,7 +78,7 @@ var statusStamps = map[Status]web.StampKind{
 	Cancelled: web.StampPlain,
 }
 
-// reasonNames are why a Run fails; %s is what was said more, verbatim.
+// reasonNames' %s is what was said more, verbatim.
 var reasonNames = map[agent.FailureReason]web.Message{
 	agent.TurnLimit:            {En: "The model did not finish within %s turns.", It: "Il modello non ha finito in %s turni."},
 	agent.ModelRefused:         {En: "The model declined to go on.", It: "Il modello si è rifiutato di continuare."},

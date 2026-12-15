@@ -10,14 +10,13 @@ import (
 	"github.com/simopzz/dandori/internal/domain"
 )
 
-// Group is a page of the app and every entry that showed it, one per User and state, to
-// compare across Users.
+// Group is one per page, to compare its entries across Users.
 type Group struct {
 	Page    string
 	Entries []Entry
 }
 
-// groups are `entries` by the page each shows, in the order the pages first come.
+// groups keep the order the pages first come.
 func groups(entries []Entry) []Group {
 	var gs []Group
 	at := map[string]int{}
@@ -39,8 +38,7 @@ var (
 	day = regexp.MustCompile(`^[0-9]{4}-[0-9]{2}-[0-9]{2}$`)
 )
 
-// pagePattern is the page `path` shows, whatever its User: each id is {id} and each day
-// {day}, in the path and the query.
+// pagePattern writes each id as {id} and each day as {day}, in the path and the query.
 func pagePattern(path string) string {
 	general := func(s string) string {
 		switch {
@@ -70,8 +68,7 @@ func pagePattern(path string) string {
 	return p + "?" + strings.Join(params, "&")
 }
 
-// writeIndex writes `t` as the HTML page `file`: the entries that didn't show their state
-// first, then every page with its entries.
+// writeIndex puts the entries that didn't show their state first.
 func writeIndex(file string, t Tour) error {
 	f, err := os.Create(file)
 	if err != nil {

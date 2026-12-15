@@ -16,8 +16,8 @@ import (
 	"github.com/simopzz/dandori/internal/recipes"
 )
 
-// loadLanguage reads the signed-in User's Language, if they have chosen one. It has no
-// WHERE on purpose: run in db.AsUser, row-level security leaves only their row.
+// loadLanguage's bool is false until the User has chosen one. It has no WHERE on purpose:
+// run in db.AsUser, row-level security leaves only their row.
 func loadLanguage(ctx context.Context, q db.Querier) (domain.Language, bool, error) {
 	var code string
 	err := q.QueryRow(ctx, `SELECT language FROM profile`).Scan(&code)
@@ -30,9 +30,8 @@ func loadLanguage(ctx context.Context, q db.Querier) (domain.Language, bool, err
 	return domain.Language(code), true, nil
 }
 
-// LoadSlotTimesChange reads the signed-in User's times of day of each kind of Slot across
-// their last change: the defaults until they set theirs. It has no WHERE on purpose: run
-// in db.AsUser, row-level security leaves only their row.
+// LoadSlotTimesChange is the defaults until the User sets theirs. It has no WHERE on
+// purpose: run in db.AsUser, row-level security leaves only their row.
 func LoadSlotTimesChange(ctx context.Context, q db.Querier) (domain.SlotTimesChange, error) {
 	var now, was [4]pgtype.Time
 	var from pgtype.Date
@@ -46,8 +45,7 @@ func LoadSlotTimesChange(ctx context.Context, q db.Querier) (domain.SlotTimesCha
 	return domain.SlotTimesChange{Before: slotTimes(was), After: slotTimes(now), From: from.Time}, nil
 }
 
-// slotTimes is `t`, the times of day as stored in the order of a day: the defaults
-// when null.
+// slotTimes reads `t` in the order of a day, the defaults when null.
 func slotTimes(t [4]pgtype.Time) domain.SlotTimes {
 	if !t[0].Valid {
 		return maps.Clone(domain.DefaultSlotTimes)
@@ -59,10 +57,9 @@ func slotTimes(t [4]pgtype.Time) domain.SlotTimes {
 	return times
 }
 
-// saveSlotTimes sets the signed-in User's times of day of each kind of Slot to `t`: at
-// once when `atOnce`, otherwise from the day after `today`, the times in force on `today`
-// kept until then. A second change on the same day replaces the first, which hasn't
-// taken effect.
+// saveSlotTimes applies `t` at once when `atOnce`, otherwise from the day after `today`,
+// the times in force on `today` kept until then. A second change on the same day replaces
+// the first, which hasn't taken effect.
 func saveSlotTimes(ctx context.Context, q db.Querier, t domain.SlotTimes, today time.Time, atOnce bool) error {
 	on := domain.DateOf(today)
 	from := pgtype.Date{Time: on.AddDate(0, 0, 1), Valid: !atOnce}
@@ -78,14 +75,12 @@ func saveSlotTimes(ctx context.Context, q db.Querier, t domain.SlotTimes, today 
 	return err
 }
 
-// timeOfDay is `t` to the minute.
 func timeOfDay(t pgtype.Time) domain.TimeOfDay {
 	return domain.TimeOfDay(time.Duration(t.Microseconds) * time.Microsecond / time.Minute)
 }
 
-// LoadTargets reads the signed-in User's Targets: only the tolerance until they save
-// theirs (Targets.Saved). It has no WHERE on purpose: run in db.AsUser, row-level
-// security leaves only their row.
+// LoadTargets is only the tolerance until the User saves theirs. It has no WHERE on
+// purpose: run in db.AsUser, row-level security leaves only their row.
 func LoadTargets(ctx context.Context, q db.Querier) (t domain.Targets, err error) {
 	var kcal, protein, fibre, sugar pgtype.Int4
 	err = q.QueryRow(ctx, `SELECT target_kcal, target_protein, target_fibre, target_sugar, kcal_tolerance FROM profile`).
@@ -97,7 +92,6 @@ func LoadTargets(ctx context.Context, q db.Querier) (t domain.Targets, err error
 	return t, nil
 }
 
-// saveTargets sets the signed-in User's Targets to `t`.
 func saveTargets(ctx context.Context, q db.Querier, t domain.Targets) error {
 	_, err := q.Exec(ctx, `
 		UPDATE profile SET target_kcal = $1, target_protein = $2, target_fibre = $3, target_sugar = $4, kcal_tolerance = $5`,
@@ -105,9 +99,8 @@ func saveTargets(ctx context.Context, q db.Querier, t domain.Targets) error {
 	return err
 }
 
-// loadMealOutEstimate reads the signed-in User's Meal Out estimate: the default until
-// they set theirs. It has no WHERE on purpose: run in db.AsUser, row-level security
-// leaves only their row.
+// loadMealOutEstimate is the default until the User sets theirs. It has no WHERE on
+// purpose: run in db.AsUser, row-level security leaves only their row.
 func loadMealOutEstimate(ctx context.Context, q db.Querier) (domain.Nutrition, error) {
 	var kcal, protein, carbs, fat, fibre, sugar pgtype.Int4
 	err := q.QueryRow(ctx, `
@@ -128,8 +121,7 @@ func loadMealOutEstimate(ctx context.Context, q db.Querier) (domain.Nutrition, e
 	}, nil
 }
 
-// saveMealOutEstimate sets the signed-in User's Meal Out estimate to `n`, its values
-// whole numbers; an Unknown one is saved as null.
+// saveMealOutEstimate saves an Unknown value as null.
 func saveMealOutEstimate(ctx context.Context, q db.Querier, n domain.Nutrition) error {
 	whole := func(a domain.Amount) pgtype.Int4 { return pgtype.Int4{Int32: int32(a.Value), Valid: a.Known} }
 	_, err := q.Exec(ctx, `
@@ -139,51 +131,43 @@ func saveMealOutEstimate(ctx context.Context, q db.Querier, n domain.Nutrition) 
 	return err
 }
 
-// loadDietaryRestrictions reads the signed-in User's `exclusions` and `allergies`, each
-// normalised. It has no WHERE on purpose: run in db.AsUser, row-level security leaves
-// only their row.
+// loadDietaryRestrictions has no WHERE on purpose: run in db.AsUser, row-level security
+// leaves only their row.
 func loadDietaryRestrictions(ctx context.Context, q db.Querier) (exclusions, allergies []string, err error) {
 	err = q.QueryRow(ctx, `SELECT exclusions, allergies FROM profile`).Scan(&exclusions, &allergies)
 	return exclusions, allergies, err
 }
 
-// saveDietaryRestrictions sets the signed-in User's `exclusions` and `allergies`,
-// each normalised.
 func saveDietaryRestrictions(ctx context.Context, q db.Querier, exclusions, allergies []string) error {
 	_, err := q.Exec(ctx, `UPDATE profile SET exclusions = $1, allergies = $2`, exclusions, allergies)
 	return err
 }
 
-// loadPlanningBrief reads the signed-in User's Planning Brief, empty until they write
-// one. It has no WHERE on purpose: run in db.AsUser, row-level security leaves only
-// their row.
+// loadPlanningBrief is empty until the User writes one. It has no WHERE on purpose: run
+// in db.AsUser, row-level security leaves only their row.
 func loadPlanningBrief(ctx context.Context, q db.Querier) (brief string, err error) {
 	err = q.QueryRow(ctx, `SELECT planning_brief FROM profile`).Scan(&brief)
 	return brief, err
 }
 
-// savePlanningBrief sets the signed-in User's Planning Brief to `brief`.
 func savePlanningBrief(ctx context.Context, q db.Querier, brief string) error {
 	_, err := q.Exec(ctx, `UPDATE profile SET planning_brief = $1`, brief)
 	return err
 }
 
-// loadAppliances reads the kinds of appliance the signed-in User owns, each with its
-// note. It has no WHERE on purpose: run in db.AsUser, row-level security leaves only
-// their row.
+// loadAppliances has no WHERE on purpose: run in db.AsUser, row-level security leaves
+// only their row.
 func loadAppliances(ctx context.Context, q db.Querier) (owned domain.Appliances, err error) {
 	err = q.QueryRow(ctx, `SELECT appliances FROM profile`).Scan(&owned)
 	return owned, err
 }
 
-// saveAppliances sets the kinds of appliance the signed-in User owns, each with its note.
 func saveAppliances(ctx context.Context, q db.Querier, owned domain.Appliances) error {
 	_, err := q.Exec(ctx, `UPDATE profile SET appliances = $1`, owned)
 	return err
 }
 
-// saveLanguage creates the signed-in User's Profile with Language `l`, or changes the
-// Language of the one they have.
+// saveLanguage creates the User's Profile if they have none.
 func saveLanguage(ctx context.Context, q db.Querier, l domain.Language) error {
 	_, err := q.Exec(ctx, `
 		INSERT INTO profile (language) VALUES ($1)
@@ -192,13 +176,10 @@ func saveLanguage(ctx context.Context, q db.Querier, l domain.Language) error {
 	return err
 }
 
-// countParseRunsGoing is how many parse Runs the signed-in User has going.
 func countParseRunsGoing(ctx context.Context, q db.Querier) (int, error) {
 	return recipes.CountParseRunsGoing(ctx, q)
 }
 
-// loadFoodTerms is the signed-in User's Food Terms: Ingredients, Portions, Recipes,
-// Recipe Drafts, and the Profile's Dietary Restrictions.
 func loadFoodTerms(ctx context.Context, q db.Querier) (domain.FoodTerms, error) {
 	ings, err := ingredients.CountIngredients(ctx, q)
 	if err != nil {

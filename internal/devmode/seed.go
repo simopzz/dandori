@@ -6,13 +6,12 @@ import (
 	"net/url"
 )
 
-// seedIngredient is an Ingredient the seed adds, counted to `stated` in its usual Storage
-// Location unless `stated` is "".
+// seedIngredient isn't counted when `stated` is "".
 type seedIngredient struct {
 	name, usual, kcal, protein, carbs, fat, stated string
 }
 
-// The seed's kitchen, in whole numbers, which every Language's forms read the same.
+// The seed's kitchen is in whole numbers, which every Language's forms read the same.
 var (
 	seedIngredients = []seedIngredient{
 		{"rice", "pantry", "350", "7", "78", "1", "800"},
@@ -29,9 +28,7 @@ var (
 	}
 )
 
-// recipe is the Recipe form for two Portions of `name`, eaten at `slots`, of
-// `ingredientQuantities`, each an Ingredient's name then its quantity, made with `steps`
-// on the hob.
+// recipe's `ingredientQuantities` are each an Ingredient's name then its quantity.
 func recipe(name string, slots, ingredientQuantities []string, steps ...string) url.Values {
 	f := url.Values{
 		"name": {name}, "portions": {"2"}, "active": {"15"}, "total": {"30"},
@@ -44,11 +41,10 @@ func recipe(name string, slots, ingredientQuantities []string, steps ...string) 
 	return f
 }
 
-// Seed gives the signed-in User a kitchen ready to plan: Targets, appliances, the
-// Ingredients above with rice and oats counted, and two Recipes. It posts the app's own
-// forms to `next`, as the User, so what it writes is what they would have typed. It
-// answers 204, 409 before the User has signed in and chosen a Language, and 422 naming
-// the first post the app refused, such as an Ingredient they already have.
+// Seed posts the app's own forms to `next`, as the User, so what it writes is what they
+// would have typed. It answers 204, 409 before the User has signed in and chosen a
+// Language, and 422 naming the first post the app refused, such as an Ingredient they
+// already have.
 func Seed(next http.Handler) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		v := newVisitor(r.Context(), next, "the signed-in User")

@@ -25,12 +25,10 @@ var (
 	promptSetOut   = regexp.MustCompile(`(?m)^- Ingredient (\d+): .+?, in (\w+), usually in the fridge`)
 )
 
-// deviationsHeading opens the list of the Slots to plan that have a Deviation.
 const deviationsHeading = "Deviations on the Slots to plan:"
 
-// PlanningTurns are the turns of a planning Run the seed scripts: check_plan with what
-// draftPlan builds from the Run's prompt, its Recipes at `size`, then submit_plan,
-// then `summary`.
+// PlanningTurns call check_plan with what draftPlan builds from the Run's prompt, then
+// submit_plan, then say `summary`.
 func PlanningTurns(summary string, size float64) []fakellm.Step {
 	return []fakellm.Step{
 		fakellm.Then(func(req agent.Request) fakellm.Step {
@@ -45,8 +43,7 @@ func PlanningTurns(summary string, size float64) []fakellm.Step {
 	}
 }
 
-// firstTurnOf is everything the first turn of the Run `req` belongs to tells the model: a
-// planning Run's stable block, then its prompt.
+// firstTurnOf is a planning Run's stable block, then its prompt.
 func firstTurnOf(req agent.Request) string {
 	var texts []string
 	for _, b := range req.Messages[0].Content {
@@ -55,11 +52,10 @@ func firstTurnOf(req agent.Request) string {
 	return strings.Join(texts, "\n\n")
 }
 
-// draftPlan is a draft Plan of the Slots `prompt` asks for, as check_plan takes it,
-// rotating the Recipe Library's Recipes through them, each prepared at `size`: breakfast
-// and the snack prepare one Portion eaten then, and dinner a batch of two, the second
-// eaten again at lunch three days later, clear of back to back as the planner is told to
-// keep it (three, not two, so the story's Monday Meal Out empties Thursday's lunch, not
+// draftPlan rotates the Recipe Library's Recipes through the Slots: breakfast and the
+// snack prepare one Portion eaten then, and dinner a batch of two, the second eaten again
+// at lunch three days later, clear of back to back as the planner is told to keep it
+// (three, not two, so the story's Monday Meal Out empties Thursday's lunch, not
 // Wednesday's, which is now), or kept in the freezer when that lunch isn't planned. The
 // first dinner's second Portion is eaten at the next day's lunch instead, back to back,
 // so each Plan shows that soft miss once. A lunch no dinner fills prepares its own, and a
@@ -152,8 +148,8 @@ func draftPlan(prompt string, size float64) (map[string]any, error) {
 	return map[string]any{"prep_sessions": sessions}, nil
 }
 
-// slotsToPlan are the Slots `prompt` asks to plan, in order: every Slot from the first it
-// names to the Cycle's last, but for those it lists with a Deviation.
+// slotsToPlan are every Slot from the first `prompt` names to the Cycle's last, but for
+// those it lists with a Deviation.
 func slotsToPlan(prompt string) ([]domain.Slot, error) {
 	ends := promptEnds.FindStringSubmatch(prompt)
 	from := promptFrom.FindStringSubmatch(prompt)

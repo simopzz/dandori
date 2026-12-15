@@ -13,8 +13,7 @@ import (
 	"github.com/simopzz/dandori/internal/agent"
 )
 
-// LLM answers requests from its script, in order. It is safe to script more steps while a
-// Run is using it.
+// It is safe to script more steps while a Run is using LLM.
 type LLM struct {
 	mu       sync.Mutex
 	steps    []Step
@@ -23,26 +22,23 @@ type LLM struct {
 	asked    chan struct{} // closed once a request takes the last step scripted
 }
 
-// New returns a fake LLM that answers with `steps`.
 func New(steps ...Step) *LLM { return &LLM{steps: steps} }
 
-// Script adds `steps` to the end of the script.
 func (f *LLM) Script(steps ...Step) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.steps = append(f.steps, steps...)
 }
 
-// Requests returns every request the model was sent, in order.
 func (f *LLM) Requests() []agent.Request {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return slices.Clone(f.requests)
 }
 
-// RequestsOnceScripted returns every request the model was sent, once one has taken each
-// step scripted: a Run asks its model after the request that started it has been
-// answered. After five seconds it returns those sent so far.
+// RequestsOnceScripted waits until one request has taken each step scripted: a Run asks
+// its model after the request that started it has been answered. After five seconds it
+// returns those sent so far.
 func (f *LLM) RequestsOnceScripted() []agent.Request {
 	f.mu.Lock()
 	if len(f.steps) > 0 && f.asked == nil {
@@ -59,7 +55,6 @@ func (f *LLM) RequestsOnceScripted() []agent.Request {
 	return f.Requests()
 }
 
-// Step is one scripted answer of the model.
 type Step struct {
 	then  func(req agent.Request) Step
 	turn  func(f *LLM) agent.Response
@@ -69,7 +64,6 @@ type Step struct {
 	wait  time.Duration
 }
 
-// Reply ends the model's turn with `text`.
 func Reply(text string) Step {
 	return Step{turn: func(*LLM) agent.Response {
 		return agent.Response{
@@ -79,13 +73,12 @@ func Reply(text string) Step {
 	}}
 }
 
-// Call is one tool call the model makes.
 type Call struct {
 	Tool  string
 	Input any
 }
 
-// CallTools has the model call tools, saying `text` first if it isn't empty.
+// CallTools says `text` first if it isn't empty.
 func CallTools(text string, calls ...Call) Step {
 	return Step{turn: func(f *LLM) agent.Response {
 		var content []agent.Block
@@ -109,27 +102,24 @@ func CallTools(text string, calls ...Call) Step {
 	}}
 }
 
-// CallTool has the model call one `tool`.
 func CallTool(tool string, input any) Step { return CallTools("", Call{tool, input}) }
 
-// Respond answers with `resp` as given, e.g. to script an unusual stop reason.
 func Respond(resp agent.Response) Step {
 	return Step{turn: func(*LLM) agent.Response { return resp }}
 }
 
-// Then answers with the step `next` makes from the request, as a model reads what its
-// tools returned, such as the id of what one stored.
+// Then makes the step from the request, as a model reads what its tools returned, such as
+// the id of what one stored.
 func Then(next func(req agent.Request) Step) Step { return Step{then: next} }
 
-// Fail makes the request fail with `err`.
 func Fail(err error) Step { return Step{err: err} }
 
-// Overloaded makes the request fail in a way worth retrying.
+// Overloaded fails in a way worth retrying.
 func Overloaded() Step {
 	return Fail(&agent.RetryableError{Err: fmt.Errorf("overloaded (529)")})
 }
 
-// Hang never answers: the request blocks until its context is cancelled.
+// Hang blocks until the request's context is cancelled.
 func Hang() Step { return Step{hang: true} }
 
 // After holds the answer back until `ch` is closed, so a test can act while the model
@@ -139,13 +129,11 @@ func (s Step) After(ch <-chan struct{}) Step {
 	return s
 }
 
-// Wait has the model take `d` to answer, as a real one does.
 func (s Step) Wait(d time.Duration) Step {
 	s.wait = d
 	return s
 }
 
-// Send implements agent.LLM.
 func (f *LLM) Send(ctx context.Context, req agent.Request) (agent.Response, error) {
 	f.mu.Lock()
 	req.Messages = slices.Clone(req.Messages)

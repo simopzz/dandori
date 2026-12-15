@@ -17,16 +17,14 @@ import (
 )
 
 // Handlers serve the Language choice at the first sign-in and the Profile page, and keep
-// every other page for Users who have chosen.
+// every other page for Users who have chosen their Language.
 type Handlers struct {
 	Service *Service
 	Clock   clock.Clock
 	Log     *slog.Logger
-	// Email is the signed-in User's email, which the Profile shows.
-	Email func(context.Context) (string, error)
+	Email   func(context.Context) (string, error)
 }
 
-// Why a Language is refused.
 const (
 	refusedNoLanguage    httpx.Refusal = "no Language chosen"
 	refusedLanguageStays httpx.Refusal = "Language stays: the User has written Food Terms in it"
@@ -36,8 +34,7 @@ const (
 	refusedMealOut       httpx.Refusal = "Meal Out estimate refused"
 )
 
-// LanguageChosen serves `next` in the signed-in User's Language, once they have chosen
-// one; until then every page asks for it first.
+// LanguageChosen asks for the Language first on every page until the User has chosen one.
 func (h Handlers) LanguageChosen(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		l, ok, err := h.Service.Language(r.Context())
@@ -53,8 +50,8 @@ func (h Handlers) LanguageChosen(next http.Handler) http.Handler {
 	})
 }
 
-// ShowLanguageChoice asks a signed-in User for their Language, with the one the pages
-// were switched to chosen. One who has chosen goes to Today.
+// ShowLanguageChoice has the Language the pages were switched to chosen. One who has
+// chosen goes to Today.
 func (h Handlers) ShowLanguageChoice(w http.ResponseWriter, r *http.Request) {
 	if h.goneToTodayIfChosen(w, r) {
 		return
@@ -105,8 +102,7 @@ func (h Handlers) ChangeLanguage(w http.ResponseWriter, r *http.Request) {
 	web.Answer{RedirectTo: "/profile", Notice: web.T(web.WithLanguage(r.Context(), l), msgSaved)}.Write(w, r, h.Log)
 }
 
-// goneToTodayIfChosen sends a User who has chosen their Language to Today, and reports
-// whether it did, or answered with an error.
+// goneToTodayIfChosen reports whether it went to Today, or answered with an error.
 func (h Handlers) goneToTodayIfChosen(w http.ResponseWriter, r *http.Request) bool {
 	_, ok, err := h.Service.Language(r.Context())
 	if err != nil {
@@ -139,7 +135,6 @@ func (h Handlers) setLanguage(w http.ResponseWriter, r *http.Request, l domain.L
 	return true
 }
 
-// refuseLanguage refuses a change of Language, keeping the User's, and says `why`.
 func (h Handlers) refuseLanguage(w http.ResponseWriter, r *http.Request, why httpx.Refusal, msg web.Message) {
 	h.answerRefused(w, r, why, nil, func(f *profileForms) templ.Component {
 		f.Language.Err = msg
@@ -147,7 +142,6 @@ func (h Handlers) refuseLanguage(w http.ResponseWriter, r *http.Request, why htt
 	})
 }
 
-// savedForms is each section of the Profile page as saved, in the Language of the page.
 func (h Handlers) savedForms(ctx context.Context) (f profileForms, err error) {
 	f.Language = LanguageForm{Language: web.LanguageOf(ctx)}
 	p, err := h.Service.Profile(ctx)
@@ -167,22 +161,18 @@ func (h Handlers) savedForms(ctx context.Context) (f profileForms, err error) {
 	return f, err
 }
 
-// page is the Profile page showing `forms`.
 func (h Handlers) page(ctx context.Context, forms profileForms) (templ.Component, error) {
 	email, err := h.Email(ctx)
 	return profilePage(h.Clock.Now(), email, forms), err
 }
 
-// answerSaved answers a `section` saved, with a Notice: as htmx the `section`, shown as
-// saved, and as a plain post the Profile page it lands on.
 func (h Handlers) answerSaved(w http.ResponseWriter, r *http.Request, section templ.Component) {
 	web.Answer{RedirectTo: "/profile", Notice: web.T(r.Context(), msgSaved), Fragment: section}.Write(w, r, h.Log)
 }
 
-// answerRefused answers a section refused, which saved nothing, with 422 and `why`, by
-// field in `errs`: the Profile page with each section as saved but the one `show` sets as
-// typed, or as htmx the section `show` returns. The Language has no section of its own to
-// swap, so a refused one answers with the page.
+// answerRefused answers 422: the Profile page with each section as saved but the one
+// `show` sets as typed, or as htmx the section `show` returns. The Language has no
+// section of its own to swap, so a refused one answers with the page.
 func (h Handlers) answerRefused(w http.ResponseWriter, r *http.Request, why httpx.Refusal, errs map[string]string, show func(*profileForms) templ.Component) {
 	httpx.Refused(r, why, errs)
 	forms, err := h.savedForms(r.Context())
@@ -199,7 +189,7 @@ func (h Handlers) answerRefused(w http.ResponseWriter, r *http.Request, why http
 	web.Answer{Status: http.StatusUnprocessableEntity, Page: page, Fragment: section}.Write(w, r, h.Log)
 }
 
-// shownTargets is `t` as the Targets form shows it, only its tolerance until it is saved.
+// shownTargets shows only the tolerance until the Targets are saved.
 func shownTargets(t domain.Targets) TargetsForm {
 	f := TargetsForm{Saved: t.Saved(), Values: map[string]string{}}
 	for field, n := range t.ByField() {
@@ -210,8 +200,6 @@ func shownTargets(t domain.Targets) TargetsForm {
 	return f
 }
 
-// SaveTargets saves the Targets posted, answering with the Targets section saved or
-// refused as typed; a plain post lands on the Profile page.
 func (h Handlers) SaveTargets(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	typed := map[string]string{}
@@ -237,8 +225,6 @@ func (h Handlers) SaveTargets(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// shownSlotTimes is `t` as the times-of-day form shows it, as the Language writes a time,
-// and whether a change waits for tomorrow, `changeWaits`.
 func shownSlotTimes(ctx context.Context, t domain.SlotTimes, changeWaits bool) SlotTimesForm {
 	f := SlotTimesForm{Values: map[string]string{}, ChangeWaits: changeWaits}
 	for k, at := range t {
@@ -247,8 +233,6 @@ func shownSlotTimes(ctx context.Context, t domain.SlotTimes, changeWaits bool) S
 	return f
 }
 
-// SaveSlotTimes saves the times of day posted, answering with the times-of-day section
-// saved or refused as typed; a plain post lands on the Profile page.
 func (h Handlers) SaveSlotTimes(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	typed := map[string]string{}
@@ -277,8 +261,6 @@ func (h Handlers) SaveSlotTimes(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// SaveMealOutEstimate saves the Meal Out estimate posted, answering with the Meal Out
-// estimate section saved or refused as typed; a plain post lands on the Profile page.
 func (h Handlers) SaveMealOutEstimate(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	typed := PostedMealOut(r, "")
@@ -298,7 +280,6 @@ func (h Handlers) SaveMealOutEstimate(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// mealOutAmounts are `n`'s amounts by the field of MealOutFields each is typed in.
 func mealOutAmounts(n domain.Nutrition) map[string]domain.Amount {
 	return map[string]domain.Amount{
 		domain.MealOutKcal: n.Kcal, domain.MealOutProtein: n.Protein, domain.MealOutCarbs: n.Carbs,
@@ -306,8 +287,6 @@ func mealOutAmounts(n domain.Nutrition) map[string]domain.Amount {
 	}
 }
 
-// MealOutFormOf is the section MealOutFields holding `n`, its fields named with `prefix`
-// before them, nothing refused.
 func MealOutFormOf(n domain.Nutrition, prefix string) MealOutForm {
 	values := map[string]string{}
 	for field, a := range mealOutAmounts(n) {
@@ -318,9 +297,7 @@ func MealOutFormOf(n domain.Nutrition, prefix string) MealOutForm {
 	return MealOutForm{NutritionValues: values, Prefix: prefix}
 }
 
-// PostedMealOut is the section MealOutFields as posted in `r`, its fields named with
-// `prefix` before them, as typed, nothing refused yet: domain.ParseMealOut reads
-// its NutritionValues.
+// PostedMealOut refuses nothing yet: domain.ParseMealOut reads its NutritionValues.
 func PostedMealOut(r *http.Request, prefix string) MealOutForm {
 	values := map[string]string{}
 	for field := range mealOutAmounts(domain.Nutrition{}) {
@@ -329,8 +306,6 @@ func PostedMealOut(r *http.Request, prefix string) MealOutForm {
 	return MealOutForm{NutritionValues: values, Prefix: prefix}
 }
 
-// mealOutErrs is why each value of a Meal Out is refused, by field, from `problems`, in
-// the User's Language.
 func mealOutErrs(ctx context.Context, problems map[string]domain.Problem) map[string]string {
 	errs := map[string]string{}
 	for field, problem := range problems {
@@ -339,8 +314,7 @@ func mealOutErrs(ctx context.Context, problems map[string]domain.Problem) map[st
 	return errs
 }
 
-// mealOutErr is why a value of a Meal Out is refused, `problem`, in the User's Language,
-// or "" with no Problem.
+// mealOutErr is "" with no Problem.
 func mealOutErr(ctx context.Context, problem domain.Problem) string {
 	if problem == "" {
 		return ""
@@ -348,8 +322,6 @@ func mealOutErr(ctx context.Context, problem domain.Problem) string {
 	return web.T(ctx, web.ProblemMessage(problem, numberProblems))
 }
 
-// SaveDietaryRestrictions saves the Dietary Restrictions posted, answering with their
-// section as saved, normalised; a plain post lands on the Profile page.
 func (h Handlers) SaveDietaryRestrictions(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	exclusions, allergies, err := h.Service.SetDietaryRestrictions(ctx, r.PostFormValue("exclusions"), r.PostFormValue("allergies"))
@@ -360,8 +332,6 @@ func (h Handlers) SaveDietaryRestrictions(w http.ResponseWriter, r *http.Request
 	h.answerSaved(w, r, dietaryRestrictionsForm(DietaryRestrictionsForm{Exclusions: exclusions, Allergies: allergies}))
 }
 
-// SaveAppliances saves the kinds of appliance ticked, each with its note, answering with
-// their section as saved; a plain post lands on the Profile page.
 func (h Handlers) SaveAppliances(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	if err := r.ParseForm(); err != nil {
@@ -380,8 +350,6 @@ func (h Handlers) SaveAppliances(w http.ResponseWriter, r *http.Request) {
 	h.answerSaved(w, r, appliancesForm(owned))
 }
 
-// SavePlanningBrief saves the Planning Brief posted, answering with its section as saved;
-// a plain post lands on the Profile page.
 func (h Handlers) SavePlanningBrief(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	brief, err := h.Service.SetPlanningBrief(ctx, r.PostFormValue("brief"))

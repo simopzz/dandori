@@ -10,7 +10,6 @@ import (
 	"github.com/simopzz/dandori/internal/httpx"
 )
 
-// Handlers serve Today.
 type Handlers struct {
 	Service *Service
 	Clock   clock.Clock
@@ -21,8 +20,7 @@ type Handlers struct {
 // Dandori assumed: `planning` links here with it, so the list keeps what it showed.
 const assumedSinceParam = "since"
 
-// Show is Today at the clock's now, listing what Dandori assumed since the moment its URL
-// names, if any.
+// Show lists what Dandori assumed since the moment its URL names, if any.
 func (h Handlers) Show(w http.ResponseWriter, r *http.Request) {
 	now := h.Clock.Now()
 	var since time.Time
@@ -37,8 +35,7 @@ func (h Handlers) Show(w http.ResponseWriter, r *http.Request) {
 	httpx.Render(w, r, h.Log, http.StatusOK, page(now, day))
 }
 
-// ShowDeliveryPutAway is Today's put-away list alone, which Today swaps in after each
-// write to the Kitchen Ledger: nothing once Today shows none.
+// ShowDeliveryPutAway is nothing once Today shows none.
 func (h Handlers) ShowDeliveryPutAway(w http.ResponseWriter, r *http.Request) {
 	p, err := h.Service.DeliveryPutAwayAt(r.Context(), h.Clock.Now())
 	if err != nil {

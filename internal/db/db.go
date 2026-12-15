@@ -22,19 +22,17 @@ import (
 //go:embed migrations/*.sql
 var migrations embed.FS
 
-// Migrations exposes the embedded migration files, e.g. to fingerprint them.
 func Migrations() embed.FS { return migrations }
 
-// Querier runs queries on the pool or within a transaction, so stores can take part in a
-// transaction their caller started.
+// Querier lets stores take part in a transaction their caller started.
 type Querier interface {
 	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
-// Open creates a connection pool without connecting; the first query connects. Every
-// query is a span from `tp`, with its SQL but not its arguments: they hold Users' data.
+// Open doesn't connect: the first query does. Every query is a span from `tp`, with its
+// SQL but not its arguments: they hold Users' data.
 func Open(ctx context.Context, url string, tp trace.TracerProvider) (*pgxpool.Pool, error) {
 	cfg, err := pgxpool.ParseConfig(url)
 	if err != nil {
@@ -47,7 +45,6 @@ func Open(ctx context.Context, url string, tp trace.TracerProvider) (*pgxpool.Po
 	return pgxpool.NewWithConfig(ctx, cfg)
 }
 
-// Migrate applies every pending migration.
 func Migrate(ctx context.Context, pool *pgxpool.Pool) error {
 	sqlDB := stdlib.OpenDBFromPool(pool)
 	defer sqlDB.Close()
@@ -70,11 +67,10 @@ func mustSub(fsys fs.FS, dir string) fs.FS {
 	return sub
 }
 
-// ForeignKeyViolation is Postgres's code for a row deleted while another refers to it.
 const ForeignKeyViolation = "23503"
 
-// RefusalOf is the refusal in `refusals`, by the name of the foreign key violated, that
-// `err`, a commit's foreign-key violation, stands for, or nil if it stands for none.
+// RefusalOf is nil when `err` stands for none of `refusals`, by the name of the foreign
+// key violated.
 func RefusalOf(err error, refusals map[string]error) error {
 	if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == ForeignKeyViolation {
 		return refusals[pgErr.ConstraintName]

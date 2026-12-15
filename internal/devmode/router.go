@@ -10,9 +10,8 @@ import (
 	"github.com/simopzz/dandori/internal/db"
 )
 
-// Router is the dev server's model: the turns a seed queued for a User answer that User's
-// Runs first, in order, and every other request goes to the configured model, so planning
-// still works after seeding.
+// Router lets planning still work after seeding: requests nothing was queued for go to
+// the configured model.
 type Router struct {
 	configured agent.LLM
 
@@ -20,13 +19,12 @@ type Router struct {
 	queued map[string][]agent.LLM // by User id, each answering one request
 }
 
-// NewRouter is a Router sending what nothing was queued for to `configured`, which may be
-// nil when the dev server has no model.
+// NewRouter's `configured` may be nil when the dev server has no model.
 func NewRouter(configured agent.LLM) *Router {
 	return &Router{configured: configured, queued: map[string][]agent.LLM{}}
 }
 
-// Queue queues `steps` for the User `userID`, each answering one request of theirs.
+// Queue's steps each answer one request of the User's.
 func (r *Router) Queue(userID string, steps ...fakellm.Step) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -35,7 +33,6 @@ func (r *Router) Queue(userID string, steps ...fakellm.Step) {
 	}
 }
 
-// QueueModel queues `turns` requests of the User `userID` to be answered by `m`.
 func (r *Router) QueueModel(userID string, m agent.LLM, turns int) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -44,15 +41,14 @@ func (r *Router) QueueModel(userID string, m agent.LLM, turns int) {
 	}
 }
 
-// Forget drops the turns still queued for the User `userID`, as a Run that ended early
-// left them, so the configured model answers their next Run.
+// Forget drops what a Run that ended early left queued, so the configured model answers
+// the User's next Run.
 func (r *Router) Forget(userID string) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	delete(r.queued, userID)
 }
 
-// Send implements agent.LLM.
 func (r *Router) Send(ctx context.Context, req agent.Request) (agent.Response, error) {
 	userID, _ := db.UserID(ctx)
 	r.mu.Lock()

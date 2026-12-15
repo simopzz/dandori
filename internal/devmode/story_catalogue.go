@@ -8,10 +8,8 @@ import (
 	"github.com/simopzz/dandori/internal/domain"
 )
 
-// words is a text of the story in each Language, by code.
 type words struct{ en, it string }
 
-// in is `w` in `language`.
 func (w words) in(language domain.Language) string {
 	if language == domain.Italian {
 		return w.it
@@ -19,20 +17,18 @@ func (w words) in(language domain.Language) string {
 	return w.en
 }
 
-// storyIngredient is an Ingredient of the story's catalogue, its values per 100 g or ml,
-// or per piece, in whole numbers, which every Language's forms read the same.
+// storyIngredient's values are per 100 g or ml, or per piece, in whole numbers, which
+// every Language's forms read the same.
 type storyIngredient struct {
 	name                                    words
 	unit                                    domain.Unit
 	usual                                   domain.StorageLocation
 	kcal, protein, carbs, fat, fibre, sugar string
 	staple, frozen                          bool
-	// counted is how much a Count finds of it in its usual Storage Location when the User
-	// adds it, "" for none.
+	// counted is found in its usual Storage Location when the User adds it, "" for none.
 	counted string
 }
 
-// form is `ing` as the add form takes it, in `language`, counting it when it is counted.
 func (ing storyIngredient) form(language domain.Language) url.Values {
 	l := language
 	f := url.Values{
@@ -54,11 +50,9 @@ func (ing storyIngredient) form(language domain.Language) url.Values {
 	return f
 }
 
-// recipeRow is an Ingredient row of a storyRecipe: the Ingredient's English name and
-// its quantity.
+// recipeRow's ingredient is the English name.
 type recipeRow struct{ ingredient, quantity string }
 
-// storyRecipe is a Recipe of the story's catalogue.
 type storyRecipe struct {
 	name                    words
 	portions, active, total string
@@ -67,8 +61,6 @@ type storyRecipe struct {
 	steps                   []words
 }
 
-// form is `r` as the Recipe form takes it, in `language`, its Ingredients named
-// from `ingredients`.
 func (r storyRecipe) form(language domain.Language, ingredients []storyIngredient) url.Values {
 	l := language
 	f := url.Values{
@@ -85,7 +77,6 @@ func (r storyRecipe) form(language domain.Language, ingredients []storyIngredien
 	return f
 }
 
-// ingredientNamed is the Ingredient of `ingredients` whose English name is `en`.
 func ingredientNamed(ingredients []storyIngredient, en string) storyIngredient {
 	for _, ing := range ingredients {
 		if ing.name.en == en {
@@ -158,7 +149,6 @@ var (
 	}
 )
 
-// The regular User's texts.
 var (
 	regularBrief = words{
 		"Batch-cook dinners and eat them again at lunch the next day. Fish once a week. Quick breakfasts.",

@@ -10,8 +10,7 @@ import (
 	"github.com/simopzz/dandori/internal/db"
 )
 
-// saveUser creates the User at their first sign-in, and keeps their `email` as Supabase
-// has it at each one after.
+// saveUser keeps `email` as Supabase has it at each sign-in after the first.
 func saveUser(ctx context.Context, q db.Querier, userID, email string, now time.Time) error {
 	_, err := q.Exec(ctx, `
 		INSERT INTO "user" (id, email, created_at) VALUES ($1, $2, $3)

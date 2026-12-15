@@ -8,9 +8,8 @@ import (
 	"github.com/simopzz/dandori/internal/domain"
 )
 
-// SeedDoc is docs/agents/seed.md: how to start the seeded dev server, the cast, and
-// States, by CastMember. `mise run seed-doc` writes it, and TestTheSeedDocIsUpToDate
-// fails when it is stale.
+// SeedDoc is docs/agents/seed.md. `mise run seed-doc` writes it, and
+// TestTheSeedDocIsUpToDate fails when it is stale.
 func SeedDoc() string {
 	var b strings.Builder
 	b.WriteString(`<!-- Generated from internal/devmode/states.go by mise run seed-doc: edit there, not here. -->

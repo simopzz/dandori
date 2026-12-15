@@ -24,14 +24,12 @@ var (
 	phone   = playwright.Size{Width: 390, Height: 844}
 )
 
-// Tour is what a tour saw: the server's clock as it began, and an Entry for each State.
 type Tour struct {
 	Base, Clock string
 	Entries     []Entry
 }
 
-// Entry is a State as the tour saw it: its two screenshots, by file name, and what it
-// didn't show of what the states table says.
+// Entry's screenshots are by file name.
 type Entry struct {
 	N              int
 	State          devmode.State
@@ -45,7 +43,6 @@ type Entry struct {
 // it Sees.
 func (e Entry) IsChecked() bool { return e.State.Sees != "" }
 
-// missedEntries are the entries with a problem.
 func (t Tour) missedEntries() []Entry {
 	var m []Entry
 	for _, e := range t.Entries {
@@ -56,9 +53,8 @@ func (t Tour) missedEntries() []Entry {
 	return m
 }
 
-// tour opens every State on the server at `base` as its User, in a headless Chromium, and
-// saves its screenshots in `out`. It fails before a screenshot when the server's clock
-// isn't the story's "now": the table tells the pages at that time.
+// tour fails before a screenshot when the server's clock isn't the story's "now": the
+// table tells the pages at that time.
 func tour(base, out string) (Tour, error) {
 	t := Tour{Base: base}
 	pw, err := playwright.Run(&playwright.RunOptions{Verbose: false})
@@ -112,14 +108,11 @@ func tour(base, out string) (Tour, error) {
 	return t, nil
 }
 
-// patience is how long, in milliseconds, the tour waits for a page to show what it
-// looks for.
+// patience is in milliseconds.
 var patience = playwright.Float(5000)
 
-// panelTime is how the dev panel shows the clock.
 const panelTime = "Mon 2 Jan 2006, 15:04"
 
-// readClock is the server's clock as the dev panel of its sign-in page shows it.
 func readClock(browser playwright.Browser, base string) (string, error) {
 	page, err := browser.NewPage()
 	if err != nil {
@@ -136,8 +129,8 @@ func readClock(browser playwright.Browser, base string) (string, error) {
 	return strings.TrimSpace(now), nil
 }
 
-// signIn is a browser of its own for the User `email`, signed in through the dev switch
-// without following its redirect, so it doesn't open Today before the tour does.
+// signIn doesn't follow the dev switch's redirect, so it doesn't open Today before the
+// tour does.
 func signIn(browser playwright.Browser, base, email string) (playwright.BrowserContext, error) {
 	ctx, err := browser.NewContext(playwright.BrowserNewContextOptions{Viewport: &desktop})
 	if err != nil {
@@ -156,10 +149,9 @@ func signIn(browser playwright.Browser, base, email string) (playwright.BrowserC
 	return ctx, nil
 }
 
-// visit opens `s` in `ctx` at desktop width and saves it to `desktopFile`, then loads the
-// same document again at phone width and saves it to `phoneFile`: the server is asked for
-// the page once, so a page a visit changes, as Today is, is the same in both. Problems
-// are why it isn't the state `s` says, a visit that failed included.
+// visit loads the same document at phone width after desktop: the server is asked for the
+// page once, so a page a visit changes, as Today is, is the same in both. Problems are
+// why it isn't the state `s` says, a visit that failed included.
 func visit(ctx playwright.BrowserContext, base string, s devmode.State, desktopFile, phoneFile string) []string {
 	var (
 		mu       sync.Mutex
@@ -251,9 +243,8 @@ func visit(ctx playwright.BrowserContext, base string, s devmode.State, desktopF
 	return slices.Clone(problems)
 }
 
-// visibleText is the text of `l` a User can see, its whitespace collapsed: what a closed
-// fold hides is left out. It is as written, not as rendered, as CheckStates reads it: a
-// textarea's and an uppercased label's are there.
+// visibleText leaves out what a closed fold hides. It is as written, not as rendered, as
+// CheckStates reads it: a textarea's and an uppercased label's are there.
 func visibleText(l playwright.Locator) (string, error) {
 	text, err := l.Evaluate(`e => {
 		const nodes = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
@@ -270,10 +261,9 @@ func visibleText(l playwright.Locator) (string, error) {
 	return strings.Join(strings.Fields(s), " "), nil
 }
 
-// show brings `page`, loaded, to what `s` shows: a sheet opened as the User opens it, by
-// each of its Taps in turn, then its Fold opened. `shownIn` is the element whose text
-// holds what `s` Sees: the sheet, or the page's main content. Problems are why
-// it couldn't.
+// show opens a sheet as the User does, by each of its Taps in turn, then its Fold.
+// `shownIn` is the element whose text holds what `s` Sees: the sheet, or the page's
+// main content.
 func show(page playwright.Page, s devmode.State) (shownIn string, problems []string) {
 	shownIn = "main"
 	// It lies over the page, and on a phone over what a User taps.
@@ -313,11 +303,11 @@ func show(page playwright.Page, s devmode.State) (shownIn string, problems []str
 	return shownIn, nil
 }
 
-// screenshot saves `page` to `file`, without the dev panel, once its fonts have loaded
-// and its animations that end have ended: a Run going spins for ever. When `whole`, it is
-// all of the page, shot in a window as tall as the page, so what is fixed to the window's
-// bottom, as the phone's tabs are, is at the page's; else it is the window, which is all
-// an open sheet is drawn over. A page taller than tallest is cut there, a `problem`.
+// screenshot waits for fonts and for the animations that end: a Run going spins for ever.
+// When `whole`, it is all of the page, shot in a window as tall as the page, so what is
+// fixed to the window's bottom, as the phone's tabs are, is at the page's; else it is the
+// window, which is all an open sheet is drawn over. A page taller than tallest is cut
+// there, a `problem`.
 func screenshot(page playwright.Page, file string, whole bool, problem func(string)) error {
 	if whole {
 		size := page.ViewportSize()
@@ -361,7 +351,7 @@ func screenshot(page playwright.Page, file string, whole bool, problem func(stri
 // tallest is the tallest screenshot, in pixels: Chromium draws no taller.
 const tallest = 16000
 
-// pathAndQuery is `raw`'s path and query, as the states table writes them.
+// pathAndQuery is as the states table writes it.
 func pathAndQuery(raw string) string {
 	u, err := url.Parse(raw)
 	if err != nil {
@@ -372,7 +362,7 @@ func pathAndQuery(raw string) string {
 
 var notWord = regexp.MustCompile(`[^a-z0-9]+`)
 
-// slug is `path` as a file name: "today" for Today's.
+// slug is "today" for Today's.
 func slug(path string) string {
 	s := strings.Trim(notWord.ReplaceAllString(strings.ToLower(path), "-"), "-")
 	if s == "" {

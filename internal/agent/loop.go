@@ -8,21 +8,19 @@ import (
 	"time"
 )
 
-// Loop runs Briefs against the model.
 type Loop struct {
 	LLM   LLM
 	Model string
-	// Retries is how many times a failed request to the model is retried when the failure
-	// is worth retrying; Backoff is the first wait, doubled on every retry.
+	// Retries are only of failures worth retrying; Backoff is the first wait, doubled on
+	// every retry.
 	Retries int
 	Backoff time.Duration
-	// MaxTurns bounds the requests to the model in one Run, so a model that keeps calling
-	// tools can't run forever.
+	// MaxTurns stops a model that keeps calling tools from running forever.
 	MaxTurns int
 }
 
-// Run carries out `b`, emitting every step to `tr`, until the model ends its turn without
-// calling a tool. It fails with a *Failure, or `ctx`'s error once `ctx` is cancelled.
+// Run ends when the model ends its turn without calling a tool. It fails with a *Failure,
+// or `ctx`'s error once `ctx` is cancelled.
 func (l Loop) Run(ctx context.Context, b Brief, tr Trace) error {
 	tools := map[string]Tool{}
 	specs := make([]ToolSpec, 0, len(b.Tools))
@@ -91,7 +89,6 @@ func (l Loop) Run(ctx context.Context, b Brief, tr Trace) error {
 	}
 }
 
-// send asks the model, retrying failures worth retrying with a growing wait.
 func (l Loop) send(ctx context.Context, req Request, tr Trace) (Response, error) {
 	wait := l.Backoff
 	for attempt := 1; ; attempt++ {
@@ -117,9 +114,8 @@ func (l Loop) send(ctx context.Context, req Request, tr Trace) (Response, error)
 	}
 }
 
-// runTools runs the tool `calls` of the model's turn, in order, and returns their
-// results. A failing tool is reported to the model, not fatal, unless it fails with a
-// *Failure, which fails the Run.
+// runTools reports a failing tool to the model, unless it fails with a *Failure, which
+// fails the Run.
 func runTools(ctx context.Context, tools map[string]Tool, calls []Block, tr Trace) ([]Block, error) {
 	var results []Block
 	for _, call := range calls {
@@ -155,8 +151,7 @@ func runTools(ctx context.Context, tools map[string]Tool, calls []Block, tr Trac
 	return results, nil
 }
 
-// outOfTokens is why a Run fails when the model used its whole token budget: it says so
-// when the budget went on thinking, as nothing was then cut off.
+// outOfTokens says when the budget went on thinking, as nothing was then cut off.
 func outOfTokens(content []Block) error {
 	for _, b := range content {
 		if b.Type != BlockOther {

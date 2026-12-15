@@ -49,21 +49,18 @@ func FromEnv(getenv func(string) string, loc *time.Location, beatInterval time.D
 	return dev, nil
 }
 
-// Route is the model the app's Runs ask in dev mode: the turns the story queued for a
-// User answer first, and `configured` the rest.
+// Route answers the turns the story queued for a User first, and `configured` the rest.
 func (d *Dev) Route(configured agent.LLM) agent.LLM {
 	d.model = NewRouter(configured)
 	return d.model
 }
 
-// PlaysStory is whether the dev server plays the story once serving.
 func (d *Dev) PlaysStory() bool { return d.playsStory }
 
 // SeedStory plays the story in the background on `app`, the handler without the dev
-// routes, when the environment asked for it, and logs to `log` when it is seeded or
-// failed. `settle` waits for every Run going to end, and `reader` reads the recipes the
-// story pastes. Call it once serving, after Route: the story signs its cast in through
-// the fake Auth the server serves.
+// routes, and logs when it is seeded or failed. `settle` waits for every Run going to
+// end, and `reader` reads the recipes the story pastes. Call it once serving, after
+// Route: the story signs its cast in through the fake Auth the server serves.
 func (d *Dev) SeedStory(ctx context.Context, app http.Handler, settle func(), reader agent.LLM, log *slog.Logger) {
 	if !d.playsStory {
 		return

@@ -90,7 +90,6 @@ func run(log *slog.Logger, args []string) error {
 		}
 		required := map[string]string{"DANDORI_DATABASE_URL": cfg.DatabaseURL}
 		if dev == nil {
-			// The fake Supabase Auth stands in for the real one in dev mode.
 			required["DANDORI_SUPABASE_URL"] = cfg.Auth.SupabaseURL
 			required["DANDORI_SUPABASE_PUBLISHABLE_KEY"] = cfg.Auth.PublishableKey
 		}
@@ -120,8 +119,6 @@ func run(log *slog.Logger, args []string) error {
 	}
 }
 
-// serve runs the app on `addr`, on the machine's time and the real Supabase Auth, or, in
-// dev mode, on a manual clock and a fake Supabase Auth.
 func serve(ctx context.Context, log *slog.Logger, cfg app.Config, addr string, devMode *devmode.Dev) error {
 	ln, err := net.Listen("tcp", addr)
 	if err != nil {
@@ -169,8 +166,7 @@ func serve(ctx context.Context, log *slog.Logger, cfg app.Config, addr string, d
 	}
 }
 
-// healthcheck fails unless the app on `addr` answers its health check with 200: serving,
-// with its database reachable.
+// healthcheck fails unless the app answers 200: serving, with its database reachable.
 func healthcheck(ctx context.Context, addr string) error {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
@@ -200,8 +196,7 @@ func envOr(key, fallback string) string {
 	return fallback
 }
 
-// handler is the app's handler, with the dev routes mounted when the dev mode is on:
-// production has none.
+// handler mounts the dev routes only in dev mode: production has none.
 func handler(next http.Handler, devMode *devmode.Dev) http.Handler {
 	if devMode == nil {
 		return next
@@ -209,8 +204,6 @@ func handler(next http.Handler, devMode *devmode.Dev) http.Handler {
 	return devMode.Handler(next)
 }
 
-// baseURL is the address the app serves on, as a browser reaches it: the listener's, with
-// a wildcard host turned into the loopback one.
 func baseURL(addr net.Addr) string {
 	host, port, err := net.SplitHostPort(addr.String())
 	if err != nil {
@@ -219,8 +212,8 @@ func baseURL(addr net.Addr) string {
 	return "http://" + net.JoinHostPort(reachable(host), port)
 }
 
-// reachable is `host` as a client on this machine reaches it: a wildcard one, which a
-// server listens on but no one dials, becomes the loopback address.
+// reachable turns a wildcard `host`, which a server listens on but no one dials, into the
+// loopback address.
 func reachable(host string) string {
 	switch host {
 	case "", "0.0.0.0", "::":
