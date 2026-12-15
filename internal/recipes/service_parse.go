@@ -16,15 +16,12 @@ import (
 	"github.com/simopzz/dandori/internal/runs"
 )
 
-// parseKind is the kind of Run that reads pasted text into a Recipe Draft.
 const parseKind runs.Kind = "parse"
 
-// parseEffort is how hard the model thinks reading a recipe.
 const parseEffort = agent.EffortMedium
 
-// unresolvedRecipe is a Recipe as the model submits it, in a parse Run or drafted by the
-// planner, and as its Recipe Draft is stored: its Ingredients named, not yet resolved to
-// the User's, with values proposed for those that aren't known.
+// unresolvedRecipe is how a Recipe Draft is stored, from a parse Run or the planner: its
+// Ingredients named, not yet resolved to the User's.
 type unresolvedRecipe struct {
 	Name          string                 `json:"name"`
 	Portions      int                    `json:"portions"`
@@ -44,7 +41,7 @@ type unresolvedIngredient struct {
 	New *proposedIngredient `json:"new,omitempty"`
 }
 
-// proposedIngredient is a new Ingredient's values; nil is unknown, never 0.
+// proposedIngredient's nil is unknown, never 0.
 type proposedIngredient struct {
 	Kcal          *float64               `json:"kcal"`
 	Protein       *float64               `json:"protein_g"`
@@ -57,9 +54,8 @@ type proposedIngredient struct {
 	Staple        bool                   `json:"staple"`
 }
 
-// recipe is `p` for a User speaking `l`, each Ingredient resolved by name to the one of
-// `known` it is, if any, and otherwise new with the values proposed. `problems` are what
-// `p` has that a Recipe can't, by field path, as the model is told.
+// recipe resolves each Ingredient by name to the one of `known` it is, or else makes it
+// new with the values proposed. `problems` are by field path, as the model is told.
 func (p unresolvedRecipe) recipe(l domain.Language, known []domain.Ingredient) (rec domain.Recipe, problems map[string]string) {
 	problems = map[string]string{}
 	rec = domain.Recipe{
@@ -123,8 +119,8 @@ func (p unresolvedRecipe) recipe(l domain.Language, known []domain.Ingredient) (
 	return rec, problems
 }
 
-// unknownKinds says which of `got` aren't on the list of kinds `known`, each a kind of
-// `what`, all of them so the model fixes them in one call, or is "" when there are none.
+// unknownKinds names all of them, so the model fixes them in one call, and is "" when
+// there are none.
 func unknownKinds[K ~string](got, known []K, what string) string {
 	var unknown []string
 	for _, k := range got {
@@ -135,8 +131,6 @@ func unknownKinds[K ~string](got, known []K, what string) string {
 	return strings.Join(unknown, "; ")
 }
 
-// problemsError is `problems`, by field path, as the model is told them to fix, or nil
-// when there are none.
 func problemsError(problems map[string]string) error {
 	if len(problems) == 0 {
 		return nil
@@ -156,8 +150,7 @@ var schemaFields = map[string]string{
 	"ingredient.fat": "new.fat_g", "ingredient.usual": "new.usual", "ingredient.use_from_frozen": "new.use_from_frozen",
 }
 
-// amount is a proposed value `v`, nil being unknown, or why it can't be, kept in
-// `problems` at `field`.
+// amount keeps why `v` can't be in `problems` at `field`.
 func amount(problems map[string]string, field string, v *float64) domain.Amount {
 	if v == nil {
 		return domain.Unknown
@@ -169,7 +162,6 @@ func amount(problems map[string]string, field string, v *float64) domain.Amount 
 	return a
 }
 
-// languageNames name each Language for the model.
 var languageNames = map[domain.Language]string{domain.English: "English", domain.Italian: "Italian"}
 
 // parseSystem is the parse Run's system prompt, the same for every User and paste but for
@@ -233,7 +225,6 @@ var submitRecipeSchema = json.RawMessage(fmt.Sprintf(`{
   "required": ["name", "portions", "active_minutes", "total_minutes", "slot_kinds", "appliances", "steps", "ingredients"]
 }`, enumOf(domain.SlotKinds), enumOf(domain.ApplianceKinds)))
 
-// enumOf is `kinds` as a JSON array of their codes, for a schema's enum.
 func enumOf[K ~string](kinds []K) []byte {
 	b, err := json.Marshal(kinds)
 	if err != nil {
@@ -242,8 +233,7 @@ func enumOf[K ~string](kinds []K) []byte {
 	return b
 }
 
-// parseBrief reads `text` into a Recipe Draft for a User speaking `l`, stored with the
-// Run. `known` are their Ingredients, which the model is told to reuse.
+// parseBrief tells the model to reuse `known`, the User's Ingredients.
 func (s *Service) parseBrief(l domain.Language, text string, known []domain.Ingredient) agent.Brief {
 	var prompt strings.Builder
 	prompt.WriteString("Known Ingredients:\n")

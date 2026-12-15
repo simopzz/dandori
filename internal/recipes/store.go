@@ -21,7 +21,7 @@ func CountRecipes(ctx context.Context, q db.Querier) (int, error) {
 	return n, err
 }
 
-// kindsIn is the kinds of `all` whose codes are in `codes`, in `all`'s order, each once.
+// kindsIn keeps `all`'s order, each once.
 func kindsIn[K ~string](all []K, codes []string) []K {
 	var in []K
 	for _, k := range all {
@@ -32,8 +32,8 @@ func kindsIn[K ~string](all []K, codes []string) []K {
 	return in
 }
 
-// saveRecipe adds `rec` for the signed-in User under its normalised name, unless they
-// have a Recipe of that name, and is its `id`; `added` says whether it did.
+// saveRecipe adds nothing when the User has a Recipe of that name: `added` says whether
+// it did.
 func saveRecipe(ctx context.Context, q db.Querier, rec domain.Recipe, normalised string) (id int64, added bool, err error) {
 	err = q.QueryRow(ctx, `
 		INSERT INTO recipe (name, normalised_name, portions, active_minutes, total_minutes, slot_kinds, appliances, steps)
@@ -47,8 +47,7 @@ func saveRecipe(ctx context.Context, q db.Querier, rec domain.Recipe, normalised
 	return id, err == nil, err
 }
 
-// updateRecipe sets the signed-in User's Recipe `id` to `rec` under its normalised name,
-// or is ErrNoRecipe.
+// updateRecipe is ErrNoRecipe for none.
 func updateRecipe(ctx context.Context, q db.Querier, id int64, rec domain.Recipe, normalised string) error {
 	tag, err := q.Exec(ctx, `
 		UPDATE recipe SET name = $2, normalised_name = $3, portions = $4, active_minutes = $5, total_minutes = $6,
@@ -61,14 +60,12 @@ func updateRecipe(ctx context.Context, q db.Querier, id int64, rec domain.Recipe
 	return err
 }
 
-// deleteRecipeIngredients takes every Ingredient off the Recipe `id`.
 func deleteRecipeIngredients(ctx context.Context, q db.Querier, id int64) error {
 	_, err := q.Exec(ctx, `DELETE FROM recipe_ingredient WHERE recipe_id = $1`, id)
 	return err
 }
 
-// deleteRecipe deletes the signed-in User's Recipe `id` and is its `name`,
-// or ErrNoRecipe.
+// deleteRecipe is ErrNoRecipe for none.
 func deleteRecipe(ctx context.Context, q db.Querier, id int64) (name string, err error) {
 	err = q.QueryRow(ctx, `DELETE FROM recipe WHERE id = $1 RETURNING name`, id).Scan(&name)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -77,7 +74,7 @@ func deleteRecipe(ctx context.Context, q db.Querier, id int64) (name string, err
 	return name, err
 }
 
-// saveRecipeIngredients lists `rec`'s Ingredients, every one saved, on the Recipe `id`.
+// saveRecipeIngredients expects every one of `rec`'s Ingredients saved.
 func saveRecipeIngredients(ctx context.Context, q db.Querier, id int64, rec domain.Recipe) error {
 	for i, ri := range rec.Ingredients {
 		if _, err := q.Exec(ctx, `
@@ -89,8 +86,7 @@ func saveRecipeIngredients(ctx context.Context, q db.Querier, id int64, rec doma
 	return nil
 }
 
-// loadRecipeNamed is the `id` and `name` of the signed-in User's Recipe under the key
-// `normalised`, other than the one `exceptID`, or 0 if there is none.
+// loadRecipeNamed leaves out `exceptID`, and is 0 if there is none.
 func loadRecipeNamed(ctx context.Context, q db.Querier, normalised string, exceptID int64) (id int64, name string, err error) {
 	err = q.QueryRow(ctx, `SELECT id, name FROM recipe WHERE normalised_name = $1 AND id <> $2`, normalised, exceptID).Scan(&id, &name)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -99,14 +95,11 @@ func loadRecipeNamed(ctx context.Context, q db.Querier, normalised string, excep
 	return id, name, err
 }
 
-// LoadLibrary is the signed-in User's Recipe Library, read in `q`: their Recipes by name
-// with their Ingredients.
 func LoadLibrary(ctx context.Context, q db.Querier) ([]domain.Recipe, error) {
 	return loadRecipes(ctx, q, nil)
 }
 
-// loadRecipes is the signed-in User's Recipes by name with their Ingredients, or only the
-// one with the id `onlyID`, if that isn't nil.
+// loadRecipes reads only `onlyID`, unless that is nil.
 func loadRecipes(ctx context.Context, q db.Querier, onlyID *int64) ([]domain.Recipe, error) {
 	rows, err := q.Query(ctx, `
 		SELECT id, name, portions, active_minutes, total_minutes, slot_kinds, appliances, steps FROM recipe
@@ -157,8 +150,7 @@ func loadRecipes(ctx context.Context, q db.Querier, onlyID *int64) ([]domain.Rec
 	return recipes, err
 }
 
-// storeRecipeDraft stores `doc` as the Recipe Draft of the Run `runID`, replacing any
-// earlier one.
+// storeRecipeDraft replaces any earlier one.
 func storeRecipeDraft(ctx context.Context, q db.Querier, runID int64, doc []byte) error {
 	_, err := q.Exec(ctx, `
 		INSERT INTO recipe_draft (run_id, document) VALUES ($1, $2)
@@ -166,8 +158,7 @@ func storeRecipeDraft(ctx context.Context, q db.Querier, runID int64, doc []byte
 	return err
 }
 
-// loadRecipeDraftID is the `id` of the Recipe Draft the Run `runID` left,
-// or ErrNoRecipeDraft.
+// loadRecipeDraftID is ErrNoRecipeDraft for none.
 func loadRecipeDraftID(ctx context.Context, q db.Querier, runID int64) (id int64, err error) {
 	err = q.QueryRow(ctx, `SELECT id FROM recipe_draft WHERE run_id = $1`, runID).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -189,9 +180,8 @@ func loadRecipeDraft(ctx context.Context, q db.Querier, id int64) (doc []byte, p
 	return doc, pasted, err
 }
 
-// CountPastedRecipeDrafts is how many pasted Recipe Drafts the signed-in User has or may
-// yet have, their Runs going or succeeded, for the Profile's Food Terms. Like
-// CountRecipes, row-level security leaves their rows.
+// CountPastedRecipeDrafts counts those the User has or may yet have, their Runs going or
+// succeeded. Like CountRecipes, row-level security leaves their rows.
 func CountPastedRecipeDrafts(ctx context.Context, q db.Querier) (int, error) {
 	var n int
 	err := q.QueryRow(ctx, `
@@ -200,15 +190,15 @@ func CountPastedRecipeDrafts(ctx context.Context, q db.Querier) (int, error) {
 	return n, err
 }
 
-// CountParseRunsGoing is how many parse Runs the signed-in User has going, which hold
-// their Language. Like CountRecipes, row-level security leaves their rows.
+// Parse Runs going hold the User's Language. Like CountRecipes, row-level security leaves
+// their rows.
 func CountParseRunsGoing(ctx context.Context, q db.Querier) (int, error) {
 	var n int
 	err := q.QueryRow(ctx, `SELECT count(*) FROM run WHERE kind = $1 AND status = $2`, parseKind, runs.Going).Scan(&n)
 	return n, err
 }
 
-// loadPastedRecipeDrafts are the Recipe Drafts whose Runs have succeeded, newest first.
+// loadPastedRecipeDrafts are those whose Runs have succeeded, newest first.
 func loadPastedRecipeDrafts(ctx context.Context, q db.Querier) ([]PastedRecipeDraft, error) {
 	rows, err := q.Query(ctx, `
 		SELECT d.id, d.document->>'name', r.started_at FROM recipe_draft d JOIN run r ON r.id = d.run_id
@@ -222,8 +212,7 @@ func loadPastedRecipeDrafts(ctx context.Context, q db.Querier) ([]PastedRecipeDr
 	})
 }
 
-// deleteRecipeDraft deletes the Recipe Draft `id` and is its `name` and the Run that left
-// it, `runID`, or ErrNoRecipeDraft unless its Run has succeeded, as loadRecipeDraft
+// deleteRecipeDraft is ErrNoRecipeDraft unless its Run has succeeded, as loadRecipeDraft
 // has it.
 func deleteRecipeDraft(ctx context.Context, q db.Querier, id int64) (name string, runID int64, err error) {
 	err = q.QueryRow(ctx, `
@@ -236,9 +225,7 @@ func deleteRecipeDraft(ctx context.Context, q db.Querier, id int64) (name string
 	return name, runID, err
 }
 
-// saveRecipeDraftOutcome keeps what became of the Recipe Draft the Run `runID` left once
-// the User added or discarded it, `outcome`, under `name`: added as the Recipe
-// `recipeID`, 0 for one discarded.
+// saveRecipeDraftOutcome's `recipeID` is 0 for one discarded.
 func saveRecipeDraftOutcome(ctx context.Context, q db.Querier, runID int64, outcome RecipeDraftOutcome, name string, recipeID int64) error {
 	_, err := q.Exec(ctx, `
 		INSERT INTO recipe_draft_outcome (run_id, outcome, name, recipe_id) VALUES ($1, $2, $3, nullif($4, 0))`,
@@ -246,8 +233,8 @@ func saveRecipeDraftOutcome(ctx context.Context, q db.Querier, runID int64, outc
 	return err
 }
 
-// loadRecipeDraftsOfRuns are the Recipe Drafts the Runs among `runIDs` left, by their
-// Run's id: those of succeeded Runs still waiting, and those added or discarded since.
+// loadRecipeDraftsOfRuns are of succeeded Runs, those still waiting and those added or
+// discarded since.
 func loadRecipeDraftsOfRuns(ctx context.Context, q db.Querier, runIDs []int64) (map[int64]RunRecipeDraft, error) {
 	rows, _ := q.Query(ctx, `
 		SELECT d.run_id, $3, d.id, d.document->>'name', 0 FROM recipe_draft d JOIN run r ON r.id = d.run_id

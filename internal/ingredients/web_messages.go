@@ -5,7 +5,6 @@ import (
 	"github.com/simopzz/dandori/internal/web"
 )
 
-// The Ingredients' Messages.
 var (
 	msgIngredients       = web.Message{En: "Ingredients", It: "Ingredienti"}
 	msgIngredientsTitle  = web.Message{En: "Ingredients · Dandori", It: "Ingredienti · Dandori"}
@@ -91,8 +90,7 @@ var (
 	}
 )
 
-// problemMessages say why a nutritional value is refused, where web.ProblemMessage's
-// wording doesn't fit it.
+// problemMessages are where web.ProblemMessage's wording doesn't fit a nutritional value.
 var problemMessages = map[domain.Problem]web.Message{
 	domain.TooLarge: {En: "Must be below 10000.", It: "Deve essere sotto 10000."},
 }

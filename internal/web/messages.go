@@ -6,7 +6,6 @@ import (
 	"github.com/simopzz/dandori/internal/domain"
 )
 
-// The shell's and the shared components' Messages.
 var (
 	msgToday          = Message{En: "Today", It: "Oggi"}
 	msgCycle          = Message{En: "Cycle", It: "Ciclo"}
@@ -28,7 +27,6 @@ var (
 	msgChanged        = Message{En: "changed", It: "modificato"}
 )
 
-// The error pages' Messages.
 var (
 	msgNotFoundTitle     = Message{En: "Nothing here", It: "Qui non c'è niente"}
 	msgNotFoundPageTitle = Message{En: "Nothing here · Dandori", It: "Qui non c'è niente · Dandori"}
@@ -60,7 +58,6 @@ var (
 	msgGoSignIn = Message{En: "Sign in", It: "Accedi"}
 )
 
-// problems say why a typed value is refused, the same for every field.
 var problems = map[domain.Problem]Message{
 	domain.Required:   {En: "Required.", It: "Obbligatorio."},
 	domain.NotANumber: {En: "Type a number.", It: "Scrivi un numero."},
@@ -70,8 +67,7 @@ var problems = map[domain.Problem]Message{
 	domain.NotADate:   {En: "Type a date, like 11/02/2026.", It: "Scrivi una data, come 02/11/2026."},
 }
 
-// ProblemMessage says why a typed value is refused for `problem`: as `fieldMessages`
-// says, a field's own wording, or else as every field does.
+// ProblemMessage takes a field's own wording from `fieldMessages`, if it has one.
 func ProblemMessage(problem domain.Problem, fieldMessages map[domain.Problem]Message) Message {
 	if m, ok := fieldMessages[problem]; ok {
 		return m
@@ -79,7 +75,6 @@ func ProblemMessage(problem domain.Problem, fieldMessages map[domain.Problem]Mes
 	return problems[problem]
 }
 
-// SlotKindNames are each SlotKind's name, as a page shows it.
 var SlotKindNames = map[domain.SlotKind]Message{
 	domain.Breakfast: {En: "breakfast", It: "colazione"},
 	domain.Lunch:     {En: "lunch", It: "pranzo"},
@@ -87,7 +82,6 @@ var SlotKindNames = map[domain.SlotKind]Message{
 	domain.Dinner:    {En: "dinner", It: "cena"},
 }
 
-// ApplianceKindNames are each ApplianceKind's name, as a page shows it.
 var ApplianceKindNames = map[domain.ApplianceKind]Message{
 	domain.Oven:           {En: "oven", It: "forno"},
 	domain.Hob:            {En: "hob", It: "piano cottura"},
@@ -103,8 +97,7 @@ var ApplianceKindNames = map[domain.ApplianceKind]Message{
 	domain.Steamer:        {En: "steamer", It: "vaporiera"},
 }
 
-// SlotKindChoices are the kinds of Slot as choices, each with its icon and colour, in
-// day order.
+// SlotKindChoices are in day order.
 func SlotKindChoices(ctx context.Context) []Choice {
 	choices := kindChoices(ctx, domain.SlotKinds, SlotKindNames)
 	for i := range choices {
@@ -113,14 +106,11 @@ func SlotKindChoices(ctx context.Context) []Choice {
 	return choices
 }
 
-// ApplianceKindChoices are the kinds of appliance as choices, in the list's order, each
-// with its icon.
+// ApplianceKindChoices are in the list's order.
 func ApplianceKindChoices(ctx context.Context) []Choice {
 	return kindChoices(ctx, domain.ApplianceKinds, ApplianceKindNames)
 }
 
-// kindChoices are `all` as choices named by `names`, each with the icon named by
-// its code.
 func kindChoices[K ~string](ctx context.Context, all []K, names map[K]Message) []Choice {
 	choices := make([]Choice, len(all))
 	for i, k := range all {
@@ -132,15 +122,15 @@ func kindChoices[K ~string](ctx context.Context, all []K, names map[K]Message) [
 // TimesCount is how many of something alike, such as Portions of a Lot: "× 3".
 var TimesCount = Message{En: "× %d", It: "× %d"}
 
-// InLocations say where in each Storage Location, as Italian takes each Storage Location
-// with its own preposition.
+// InLocations are each written in full, as Italian takes each Storage Location with its
+// own preposition.
 var InLocations = map[domain.StorageLocation]Message{
 	domain.Pantry:  {En: "in the pantry", It: "in dispensa"},
 	domain.Fridge:  {En: "in the fridge", It: "in frigo"},
 	domain.Freezer: {En: "in the freezer", It: "nel congelatore"},
 }
 
-// ToLocations say where a move went, as Italian takes each Storage Location with its
+// ToLocations are each written in full, as Italian takes each Storage Location with its
 // own preposition.
 var ToLocations = map[domain.StorageLocation]Message{
 	domain.Pantry:  {En: "to the pantry", It: "in dispensa"},
@@ -148,7 +138,6 @@ var ToLocations = map[domain.StorageLocation]Message{
 	domain.Freezer: {En: "to the freezer", It: "nel congelatore"},
 }
 
-// unitQuantities write a quantity of each Unit.
 var unitQuantities = map[domain.Unit]Message{
 	domain.Grams:       {En: "%s g", It: "%s g"},
 	domain.Millilitres: {En: "%s ml", It: "%s ml"},
@@ -159,7 +148,6 @@ var unitQuantities = map[domain.Unit]Message{
 // msgOnePiece is one piece, which alone isn't plural.
 var msgOnePiece = Message{En: "1 piece", It: "1 pezzo"}
 
-// Quantity is `q` of `unit` as the request's Language writes it.
 func Quantity(ctx context.Context, q domain.Quantity, unit domain.Unit) string {
 	if unit == domain.Pieces && q == domain.QuantityOf(1) {
 		return T(ctx, msgOnePiece)

@@ -25,14 +25,12 @@ type NoticeAction struct {
 	Fields     url.Values
 }
 
-// floatingNotice is a floating Notice: its Text, and what it offers, if anything.
 type floatingNotice struct {
 	Text   string
 	Action *NoticeAction `json:",omitempty"`
 }
 
-// redirectWithNotice answers a plain post with a redirect to `path`, whose page shows
-// `n`, once: a reload of that page, or Back to it, doesn't show it.
+// redirectWithNotice's page shows `n` once: a reload of it, or Back to it, doesn't.
 func redirectWithNotice(w http.ResponseWriter, r *http.Request, path string, n floatingNotice) {
 	if n.Text != "" {
 		if b, err := json.Marshal(n); err == nil {
@@ -42,7 +40,7 @@ func redirectWithNotice(w http.ResponseWriter, r *http.Request, path string, n f
 	http.Redirect(w, r, path, http.StatusSeeOther)
 }
 
-// noticeCookieOf is the notice cookie holding `value`, or with `maxAge` -1 its deletion.
+// noticeCookieOf with `maxAge` -1 deletes the cookie.
 func noticeCookieOf(r *http.Request, value string, maxAge int) *http.Cookie {
 	return &http.Cookie{
 		Name: noticeCookie, Value: value, Path: "/", MaxAge: maxAge,
@@ -50,9 +48,9 @@ func noticeCookieOf(r *http.Request, value string, maxAge int) *http.Cookie {
 	}
 }
 
-// Notices hands the floating Notice redirectWithNotice left to the page r asks for, for
-// Layout to show, and forgets it once that page renders. A fragment htmx swaps into part
-// of a page, or a redirect on, as to sign in, leaves it for the page after.
+// Notices forgets the floating Notice once the page it lands on renders. A fragment htmx
+// swaps into part of a page, or a redirect on, as to sign in, leaves it for the
+// page after.
 func Notices(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		c, err := r.Cookie(noticeCookie)
@@ -68,8 +66,7 @@ func Notices(next http.Handler) http.Handler {
 	})
 }
 
-// forgetsNotice deletes the notice cookie with the response's header, unless the response
-// is a redirect, which shows no page.
+// forgetsNotice leaves the cookie on a redirect, which shows no page.
 type forgetsNotice struct {
 	http.ResponseWriter
 	r           *http.Request
@@ -95,31 +92,27 @@ func (f *forgetsNotice) Write(b []byte) (int, error) {
 
 type noticeKey struct{}
 
-// WithNotice is `ctx` with `text` for Layout to show in a floating Notice, for a page
-// that confirms something without a redirect, such as the Ingredient just picked.
+// WithNotice is for a page that confirms something without a redirect, such as the
+// Ingredient just picked.
 func WithNotice(ctx context.Context, text string) context.Context {
 	return withNotice(ctx, floatingNotice{Text: text})
 }
 
-// withNotice is `ctx` with `n` for Layout to show.
 func withNotice(ctx context.Context, n floatingNotice) context.Context {
 	return context.WithValue(ctx, noticeKey{}, n)
 }
 
-// noticeOf is the floating Notice the page in `ctx` shows, its Text "" for none.
 func noticeOf(ctx context.Context) floatingNotice {
 	n, _ := ctx.Value(noticeKey{}).(floatingNotice)
 	return n
 }
 
-// FragmentWithNotice is `c`, a fragment htmx swaps, followed by a floating Notice saying
-// `text`, which htmx shows over the page, an open sheet included. `c` is nil for an
-// answer that only confirms.
+// FragmentWithNotice's Notice shows over the page, an open sheet included. `c` is nil for
+// an answer that only confirms.
 func FragmentWithNotice(c templ.Component, text string) templ.Component {
 	return fragmentWithNotice(c, floatingNotice{Text: text})
 }
 
-// fragmentWithNotice is FragmentWithNotice showing `n`.
 func fragmentWithNotice(c templ.Component, n floatingNotice) templ.Component {
 	return templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
 		if c != nil {

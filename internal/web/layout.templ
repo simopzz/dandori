@@ -5,12 +5,10 @@ import (
 	"github.com/simopzz/dandori/internal/telemetry"
 )
 
-// Tab is the shell tab a page belongs to, marked as current.
 type Tab string
 
-// SignedOut is a page before the User is signed in and has chosen their Language, whose
-// shell has no tabs to lead anywhere yet. Each feature adds its tab here, and to the
-// shell in Layout, as it lands.
+// SignedOut is a page before the User is signed in and has chosen their Language: its
+// shell has no tabs to lead anywhere yet.
 const (
 	SignedOut  Tab = "signed-out"
 	TodayTab   Tab = "/"
@@ -24,15 +22,11 @@ const (
 	NoTab Tab = ""
 )
 
-// Layout is the page shell every page renders inside, on the grid's ground: the head, a
-// slim top bar with the wordmark on a phone (where the page's dateline joins it), the
-// navigation (bottom tabs on a phone, a rail under the wordmark and the dateline on
-// desktop) with the page's tab reversed in ink, and the page's content. Every link and
-// form is boosted, with a form's buttons disabled while its request is in flight; ADR
-// 0009 says why a rejection keeps its address and why settling is off. A request slower
-// than 300 ms shows the busy bar along the top, and its pressed button busy. With a Faro
-// url, the page loads Faro first (static/faro.js), and its shell carries the signed-in
-// User's id for it.
+// Layout boosts every link and form, a form's buttons disabled while its request is in
+// flight; ADR 0009 says why a rejection keeps its address and why settling is off. A
+// request slower than 300 ms shows the busy bar along the top. With a Faro url, the page
+// loads Faro first (static/faro.js), and its shell carries the signed-in User's id
+// for it.
 templ Layout(title string, current Tab) {
 	<!DOCTYPE html>
 	<html lang={ string(LanguageOf(ctx)) } translate="no">
@@ -124,14 +118,11 @@ templ busyButton() {
 	</script>
 }
 
-// showNotices raises the floating Notices into the top layer, over an open sheet, as the
-// page loads and after each swap, and takes each away when its time runs out (the end of
-// its animation in app.css, which hovering it pauses) or its Close is pressed. A sheet
-// open over them makes the rest of the page inert, so they go into the top one, still
-// drawn over it, keeping their time; when it closes they go back. They go before a swap
-// adds one, so a screen reader hears it in a live region already in place. In the head,
-// so a boosted page doesn't add its listeners again. With docs/design.md's busyButton,
-// the scripts for presentation.
+// showNotices raises the Notices into the top layer, over an open sheet, and takes each
+// away when its time runs out (its animation's end in app.css) or its Close is pressed. A
+// sheet open makes the rest of the page inert, so they go into the top one, keeping their
+// time. They go before a swap adds one, so a screen reader hears it in a live region
+// already in place. In the head, so a boosted page doesn't add its listeners again.
 templ showNotices() {
 	<script>
 		(() => {

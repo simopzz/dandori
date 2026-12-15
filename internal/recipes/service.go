@@ -29,28 +29,23 @@ func (e *NameTakenError) Error() string {
 	return fmt.Sprintf("the User already has the Recipe %q", e.RecipeName)
 }
 
-// ErrNoRecipe is a Recipe the signed-in User hasn't got.
 var ErrNoRecipe = errors.New("the User has no such Recipe")
 
-// ErrInPlan is deleting a Recipe a Plan or a Plan Proposal prepares.
 var ErrInPlan = errors.New("a Plan or a Plan Proposal prepares the Recipe")
 
-// Service is the signed-in User's Recipes.
 type Service struct {
 	pool        *pgxpool.Pool
 	ingredients *ingredients.Service
 	runs        *runs.Engine
 }
 
-// New creates the Service, its parse Runs going through `engine`.
 func New(pool *pgxpool.Pool, ings *ingredients.Service, engine *runs.Engine) *Service {
 	return &Service{pool: pool, ingredients: ings, runs: engine}
 }
 
-// Add adds `rec`, which has no Problems, for the signed-in User, whose Language is `l`,
-// and its new Ingredients, all or nothing, and is its `id`. A name another of theirs has
-// is a *NameTakenError. A new Ingredient the User has added since the form was read comes
-// back as the *ingredients.NameTakenError it is.
+// Add adds `rec`'s new Ingredients too, all or nothing. A name another of the User's
+// Recipes has is a *NameTakenError. A new Ingredient the User has added since the form
+// was read comes back as the *ingredients.NameTakenError it is.
 func (s *Service) Add(ctx context.Context, l domain.Language, rec domain.Recipe) (id int64, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
 		id, err = addIn(ctx, tx, l, rec)
@@ -59,7 +54,6 @@ func (s *Service) Add(ctx context.Context, l domain.Language, rec domain.Recipe)
 	return id, err
 }
 
-// addIn is Add in the caller's transaction.
 func addIn(ctx context.Context, q db.Querier, l domain.Language, rec domain.Recipe) (int64, error) {
 	normalised := domain.NormaliseRecipeName(rec.Name)
 	id, added, err := saveRecipe(ctx, q, rec, normalised)
@@ -76,11 +70,10 @@ func addIn(ctx context.Context, q db.Querier, l domain.Language, rec domain.Reci
 	return id, saveIngredients(ctx, q, l, id, rec)
 }
 
-// Edit sets the signed-in User's Recipe `id`, whose Language is `l`, to `rec`, which has
-// no Problems, adding its new Ingredients, all or nothing. Only the Recipe changes: what
-// is already recorded keeps its own name and values. A name another of theirs has is a
-// *NameTakenError, a new Ingredient added since the form was read an
-// *ingredients.NameTakenError, and one they haven't got is ErrNoRecipe.
+// Only the Recipe changes: what is already recorded keeps its own name and values. A name
+// another of the User's Recipes has is a *NameTakenError, a new Ingredient added since
+// the form was read an *ingredients.NameTakenError, and one they haven't got
+// is ErrNoRecipe.
 func (s *Service) Edit(ctx context.Context, l domain.Language, id int64, rec domain.Recipe) error {
 	normalised := domain.NormaliseRecipeName(rec.Name)
 	return db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
@@ -101,9 +94,9 @@ func (s *Service) Edit(ctx context.Context, l domain.Language, id int64, rec dom
 	})
 }
 
-// Delete deletes the signed-in User's Recipe `id` with its own rows, freeing its
-// Ingredients, and is its `name`, or ErrNoRecipe. One a Plan or a Plan Proposal prepares,
-// which the database refuses at commit, is ErrInPlan, with its `name`.
+// Delete frees the Recipe's Ingredients. It is ErrNoRecipe for none, and ErrInPlan, with
+// its `name`, for one a Plan or a Plan Proposal prepares, which the database refuses
+// at commit.
 func (s *Service) Delete(ctx context.Context, id int64) (name string, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
 		name, err = deleteRecipe(ctx, tx, id)
@@ -120,8 +113,7 @@ func (s *Service) Delete(ctx context.Context, id int64) (name string, err error)
 // foreign key that can refuse is here.
 var refusals = map[string]error{"prep_session_recipe_fkey": ErrInPlan}
 
-// saveIngredients adds `rec`'s new Ingredients for a User speaking `l`, in the caller's
-// transaction, and lists all of them on the Recipe `id`.
+// saveIngredients lists all of `rec`'s Ingredients on the Recipe, adding the new ones.
 func saveIngredients(ctx context.Context, q db.Querier, l domain.Language, id int64, rec domain.Recipe) (err error) {
 	for i, ri := range rec.Ingredients {
 		if !ri.Ingredient.IsNew() {
@@ -134,16 +126,13 @@ func saveIngredients(ctx context.Context, q db.Querier, l domain.Language, id in
 	return saveRecipeIngredients(ctx, q, id, rec)
 }
 
-// LibrarySearch is what the Recipe Library is searched for: the Recipes whose names Query
-// finds, among those listing Ingredient, unless it is nil.
+// LibrarySearch's Ingredient filters nothing when nil.
 type LibrarySearch struct {
 	Query      string
 	Ingredient *domain.Ingredient
 }
 
-// Search is the signed-in User's Recipes whose names a search for `search.Query` finds,
-// most alike first, or all of them by name for a blank one, among those listing
-// `search.Ingredient`, unless it is nil.
+// Search finds by name, most alike first, or all of them by name for a blank Query.
 func (s *Service) Search(ctx context.Context, search LibrarySearch) ([]domain.Recipe, error) {
 	var recipes []domain.Recipe
 	err := db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
@@ -169,8 +158,7 @@ func (s *Service) Search(ctx context.Context, search LibrarySearch) ([]domain.Re
 	return found, nil
 }
 
-// FindIngredient is the signed-in User's Ingredient `id`, or nil if they have none of
-// that id, 0 included.
+// FindIngredient is nil if the User has none of that id, 0 included.
 func (s *Service) FindIngredient(ctx context.Context, id int64) (*domain.Ingredient, error) {
 	if id == 0 {
 		return nil, nil
@@ -189,7 +177,7 @@ func (s *Service) FindIngredient(ctx context.Context, id int64) (*domain.Ingredi
 	return &ing, nil
 }
 
-// Find is the signed-in User's Recipe `id`, or ErrNoRecipe.
+// Find is ErrNoRecipe for none.
 func (s *Service) Find(ctx context.Context, id int64) (domain.Recipe, error) {
 	var recipes []domain.Recipe
 	err := db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
@@ -205,7 +193,7 @@ func (s *Service) Find(ctx context.Context, id int64) (domain.Recipe, error) {
 	return recipes[0], nil
 }
 
-// KnownIngredients is the signed-in User's Ingredients, which the form resolves names to.
+// KnownIngredients are what the form resolves names to.
 func (s *Service) KnownIngredients(ctx context.Context) ([]domain.Ingredient, error) {
 	return s.ingredients.List(ctx)
 }

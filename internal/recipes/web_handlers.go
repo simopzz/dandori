@@ -32,14 +32,12 @@ const (
 	refusedInPlan          httpx.Refusal = "Recipe in a Plan or a Plan Proposal"
 )
 
-// Handlers serve the Recipe Library and the Recipe form.
 type Handlers struct {
 	Service *Service
 	Clock   clock.Clock
 	Log     *slog.Logger
 }
 
-// Library is the Recipe Library page, searched as its query says (librarySearch).
 func (h Handlers) Library(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	drafts, err := h.Service.PastedRecipeDrafts(ctx)
@@ -55,21 +53,18 @@ func (h Handlers) Library(w http.ResponseWriter, r *http.Request) {
 	httpx.Render(w, r, h.Log, http.StatusOK, library(h.Clock.Now(), drafts, recipes, search))
 }
 
-// ShowPaste is the paste form as a page of its own.
 func (h Handlers) ShowPaste(w http.ResponseWriter, r *http.Request) {
 	httpx.Render(w, r, h.Log, http.StatusOK, pastePage(h.Clock.Now(), PasteForm{}))
 }
 
-// ShowPasteSheet is the paste sheet's body.
 func (h Handlers) ShowPasteSheet(w http.ResponseWriter, r *http.Request) {
 	httpx.Render(w, r, h.Log, http.StatusOK, pasteForm(PasteForm{}, true))
 }
 
-// pasteLimit is how many characters a paste may have, trimmed.
+// pasteLimit counts characters of the paste trimmed.
 const pasteLimit = 20000
 
-// Paste starts a parse Run reading the pasted text into a Recipe Draft, and goes to the
-// Run. A blank paste, or one over pasteLimit characters, is refused on its field, on the
+// Paste refuses a blank paste, or one over pasteLimit characters, on its field, on the
 // paste page.
 func (h Handlers) Paste(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
@@ -99,8 +94,6 @@ func (h Handlers) Paste(w http.ResponseWriter, r *http.Request) {
 	web.Answer{RedirectTo: "/runs/" + strconv.FormatInt(id, 10)}.Write(w, r, h.Log)
 }
 
-// ShowRecipeDraft is the Recipe form to check a Recipe Draft with, holding what
-// was parsed.
 func (h Handlers) ShowRecipeDraft(w http.ResponseWriter, r *http.Request) {
 	id, ok := httpx.PathID(w, r)
 	if !ok {
@@ -126,37 +119,29 @@ func (h Handlers) ShowRecipeDraft(w http.ResponseWriter, r *http.Request) {
 	httpx.Render(w, r, h.Log, http.StatusOK, formPage(h.Clock.Now(), f))
 }
 
-// AcceptRecipeDraft adds the Recipe posted, as checked from the Recipe Draft in the path,
-// to the Recipe Library, and deletes the Recipe Draft.
+// AcceptRecipeDraft deletes the Recipe Draft once its Recipe is added.
 func (h Handlers) AcceptRecipeDraft(w http.ResponseWriter, r *http.Request) {
 	if id, ok := httpx.PathID(w, r); ok {
 		h.save(w, r, 0, id)
 	}
 }
 
-// ShowDiscardRecipeDraft asks once before discarding the Recipe Draft in the path, as
-// a page.
 func (h Handlers) ShowDiscardRecipeDraft(w http.ResponseWriter, r *http.Request) {
 	h.showRemoval(w, r, false, h.discarding)
 }
 
-// ShowDiscardRecipeDraftSheet is ShowDiscardRecipeDraft as the body of the sheet over the
-// Recipe Draft.
 func (h Handlers) ShowDiscardRecipeDraftSheet(w http.ResponseWriter, r *http.Request) {
 	h.showRemoval(w, r, true, h.discarding)
 }
 
-// ShowDelete asks once before deleting the Recipe in the path, as a page.
 func (h Handlers) ShowDelete(w http.ResponseWriter, r *http.Request) {
 	h.showRemoval(w, r, false, h.deletion)
 }
 
-// ShowDeleteSheet is ShowDelete as the body of the sheet over the Recipe's edit form.
 func (h Handlers) ShowDeleteSheet(w http.ResponseWriter, r *http.Request) {
 	h.showRemoval(w, r, true, h.deletion)
 }
 
-// discarding is the step asking before discarding the Recipe Draft `id`.
 func (h Handlers) discarding(ctx context.Context, id int64) (removal, error) {
 	rec, _, err := h.Service.FindRecipeDraft(ctx, web.LanguageOf(ctx), id)
 	return removal{
@@ -165,7 +150,6 @@ func (h Handlers) discarding(ctx context.Context, id int64) (removal, error) {
 	}, err
 }
 
-// deletion is the step asking before deleting the Recipe `id`.
 func (h Handlers) deletion(ctx context.Context, id int64) (removal, error) {
 	rec, err := h.Service.Find(ctx, id)
 	return removal{
@@ -174,9 +158,7 @@ func (h Handlers) deletion(ctx context.Context, id int64) (removal, error) {
 	}, err
 }
 
-// showRemoval answers with the step `find` makes of the id in the path: as its sheet's
-// body when `sheet`, else as a page. An id the User has no Recipe or Recipe Draft of
-// is unknown.
+// showRemoval answers unknown for an id the User has no Recipe or Recipe Draft of.
 func (h Handlers) showRemoval(w http.ResponseWriter, r *http.Request, sheet bool, find func(context.Context, int64) (removal, error)) {
 	id, ok := httpx.PathID(w, r)
 	if !ok {
@@ -198,7 +180,6 @@ func (h Handlers) showRemoval(w http.ResponseWriter, r *http.Request, sheet bool
 	httpx.Render(w, r, h.Log, http.StatusOK, removePage(h.Clock.Now(), step))
 }
 
-// DiscardRecipeDraft deletes the Recipe Draft in the path.
 func (h Handlers) DiscardRecipeDraft(w http.ResponseWriter, r *http.Request) {
 	id, ok := httpx.PathID(w, r)
 	if !ok {
@@ -217,7 +198,6 @@ func (h Handlers) DiscardRecipeDraft(w http.ResponseWriter, r *http.Request) {
 	web.Answer{Notice: web.Tf(ctx, msgDiscarded, name), RedirectTo: "/recipes"}.Write(w, r, h.Log)
 }
 
-// RunPage is what the Runs pages tell of a parse Run.
 func (h Handlers) RunPage() runs.KindPage {
 	return runs.KindPage{
 		Kind:        parseKind,
@@ -231,8 +211,7 @@ func (h Handlers) RunPage() runs.KindPage {
 	}
 }
 
-// recipeDraftURLOf is the page of the Recipe Draft the signed-in User's parse Run `runID`
-// left, or "" if it left none: a Run's page links to it.
+// recipeDraftURLOf is "" if the Run left no Recipe Draft.
 func (h Handlers) recipeDraftURLOf(ctx context.Context, runID int64) (string, error) {
 	id, err := h.Service.RecipeDraftIDOf(ctx, runID)
 	if errors.Is(err, ErrNoRecipeDraft) {
@@ -244,8 +223,7 @@ func (h Handlers) recipeDraftURLOf(ctx context.Context, runID int64) (string, er
 	return recipeDraftURL(id), nil
 }
 
-// ShowList is the list of Recipes alone, searched as its query says (search), which the
-// search swaps in as the User types.
+// ShowList is swapped in as the User types.
 func (h Handlers) ShowList(w http.ResponseWriter, r *http.Request) {
 	search, recipes, err := h.search(r)
 	if err != nil {
@@ -255,9 +233,8 @@ func (h Handlers) ShowList(w http.ResponseWriter, r *http.Request) {
 	httpx.Render(w, r, h.Log, http.StatusOK, recipeList(recipes, search))
 }
 
-// search is the LibrarySearch `r`'s query asks for, its q and the id of its Ingredient,
-// ingredient, and the Recipes it finds. An id that isn't one of the User's Ingredients,
-// or isn't a number, filters nothing.
+// An Ingredient id that isn't one of the User's Ingredients, or isn't a number,
+// filters nothing.
 func (h Handlers) search(r *http.Request) (LibrarySearch, []domain.Recipe, error) {
 	ctx, query := r.Context(), r.URL.Query()
 	id, _ := strconv.ParseInt(query.Get("ingredient"), 10, 64)
@@ -270,7 +247,6 @@ func (h Handlers) search(r *http.Request) (LibrarySearch, []domain.Recipe, error
 	return search, recipes, err
 }
 
-// Show is the Recipe's own page.
 func (h Handlers) Show(w http.ResponseWriter, r *http.Request) {
 	id, ok := httpx.PathID(w, r)
 	if !ok {
@@ -288,7 +264,6 @@ func (h Handlers) Show(w http.ResponseWriter, r *http.Request) {
 	httpx.Render(w, r, h.Log, http.StatusOK, recipePage(h.Clock.Now(), rec))
 }
 
-// ShowNew is the form to write a Recipe by hand.
 func (h Handlers) ShowNew(w http.ResponseWriter, r *http.Request) {
 	known, err := h.Service.KnownIngredients(r.Context())
 	if err != nil {
@@ -298,9 +273,8 @@ func (h Handlers) ShowNew(w http.ResponseWriter, r *http.Request) {
 	httpx.Render(w, r, h.Log, http.StatusOK, formPage(h.Clock.Now(), blankForm(known)))
 }
 
-// ShowRow is a row of the form as the User leaves its name or a new Ingredient's unit:
-// the unit of its quantity, and the fields confirming a new Ingredient, keeping what was
-// typed. A row picking the Ingredient suggested for it takes that one's name.
+// ShowRow keeps what was typed. A row picking the Ingredient suggested for it takes that
+// one's name.
 func (h Handlers) ShowRow(w http.ResponseWriter, r *http.Request) {
 	query := r.URL.Query()
 	i, ok := rowIndex(query)
@@ -318,7 +292,7 @@ func (h Handlers) ShowRow(w http.ResponseWriter, r *http.Request) {
 	httpx.Render(w, r, h.Log, http.StatusOK, ingredientRow(i, row))
 }
 
-// ShowBlankRow is one more empty Ingredient row, numbered after the ones it is told of.
+// ShowBlankRow numbers the row after the ones it is told of.
 func (h Handlers) ShowBlankRow(w http.ResponseWriter, r *http.Request) {
 	n := 0
 	for r.URL.Query().Has(rowField("name", n)) {
@@ -327,12 +301,10 @@ func (h Handlers) ShowBlankRow(w http.ResponseWriter, r *http.Request) {
 	httpx.Render(w, r, h.Log, http.StatusOK, ingredientRow(n, IngredientRow{Focus: true}))
 }
 
-// ShowBlankStep is one more empty step.
 func (h Handlers) ShowBlankStep(w http.ResponseWriter, r *http.Request) {
 	httpx.Render(w, r, h.Log, http.StatusOK, stepRow("", true))
 }
 
-// ShowEdit is the form to edit a Recipe with.
 func (h Handlers) ShowEdit(w http.ResponseWriter, r *http.Request) {
 	id, ok := httpx.PathID(w, r)
 	if !ok {
@@ -356,17 +328,15 @@ func (h Handlers) ShowEdit(w http.ResponseWriter, r *http.Request) {
 	httpx.Render(w, r, h.Log, http.StatusOK, formPage(h.Clock.Now(), formOf(ctx, rec, known)))
 }
 
-// Add saves the Recipe posted as a new one.
 func (h Handlers) Add(w http.ResponseWriter, r *http.Request) { h.save(w, r, 0, 0) }
 
-// Edit saves the Recipe posted over the Recipe in the path.
 func (h Handlers) Edit(w http.ResponseWriter, r *http.Request) {
 	if id, ok := httpx.PathID(w, r); ok {
 		h.save(w, r, id, 0)
 	}
 }
 
-// Delete deletes a Recipe, its Ingredients staying in the User's kitchen.
+// Delete leaves the Recipe's Ingredients in the User's kitchen.
 func (h Handlers) Delete(w http.ResponseWriter, r *http.Request) {
 	id, ok := httpx.PathID(w, r)
 	if !ok {
@@ -396,11 +366,10 @@ func (h Handlers) Delete(w http.ResponseWriter, r *http.Request) {
 	web.Answer{Notice: web.Tf(ctx, msgDeleted, name), RedirectTo: "/recipes"}.Write(w, r, h.Log)
 }
 
-// save saves the Recipe posted, with its new Ingredients, over the Recipe `id`, or as a
-// new one if `id` is 0, accepting the Recipe Draft `recipeDraftID` unless that is 0. A
-// form that adds a row, for a browser without htmx, comes back with one more and saves
-// nothing; one that removes a row comes back without it. One the form refuses comes back
-// as typed with why, a row of an unknown name opened to confirm.
+// save saves as a new Recipe when `id` is 0, and accepts the Recipe Draft `recipeDraftID`
+// unless that is 0. A form that adds or removes a row, for a browser without htmx, comes
+// back with it changed and saves nothing. One refused comes back as typed with why, a row
+// of an unknown name opened to confirm.
 func (h Handlers) save(w http.ResponseWriter, r *http.Request, id, recipeDraftID int64) {
 	ctx := r.Context()
 	if err := r.ParseForm(); err != nil {
@@ -500,21 +469,18 @@ func (h Handlers) save(w http.ResponseWriter, r *http.Request, id, recipeDraftID
 	web.Answer{Notice: web.Tf(ctx, notice, rec.Name), RedirectTo: recipeURL(id)}.Write(w, r, h.Log)
 }
 
-// withRow is `f` with one more Ingredient row, showing nothing refused yet.
 func withRow(f RecipeForm) RecipeForm {
 	f = unrefused(f)
 	f.Ingredients = append(f.Ingredients, IngredientRow{})
 	return f
 }
 
-// withStep is `f` with one more step, showing nothing refused yet.
 func withStep(f RecipeForm) RecipeForm {
 	f = unrefused(f)
 	f.Steps = append(f.Steps, "")
 	return f
 }
 
-// unrefused is `f` before anything was refused.
 func unrefused(f RecipeForm) RecipeForm {
 	f.Errs, f.Confirm = map[string]string{}, false
 	for i := range f.Ingredients {
@@ -524,8 +490,6 @@ func unrefused(f RecipeForm) RecipeForm {
 	return f
 }
 
-// recipeURL is the page of the Recipe `id`.
 func recipeURL(id int64) string { return "/recipes/" + strconv.FormatInt(id, 10) }
 
-// recipeDraftURL is the page of the Recipe Draft `id`.
 func recipeDraftURL(id int64) string { return "/recipe-drafts/" + strconv.FormatInt(id, 10) }

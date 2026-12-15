@@ -30,16 +30,13 @@ const (
 	refusedInPlan       httpx.Refusal = "Ingredient in a Plan or a Plan Proposal"
 )
 
-// Handlers serve the Ingredients: as the side sheet's body, a fragment any page opens,
-// and as a page of their own, for a browser without htmx.
 type Handlers struct {
 	Service *Service
 	Clock   clock.Clock
 	Log     *slog.Logger
 }
 
-// countURL is the Count of an Ingredient, which kitchen serves: as a page, and as the
-// body of its count sheet, countSheetBody, after "/sheet".
+// kitchen serves countURL: as a page, and as the body of its count sheet after "/sheet".
 const (
 	countURL       = "/kitchen/count"
 	countSheetBody = "#count-body"
@@ -50,8 +47,7 @@ const (
 // its stock to nothing, a rename shows, and a search finds what was added.
 const IngredientSaved = "ingredient-saved"
 
-// Show is the Ingredients page, searched for its query q, or for the Ingredient just
-// picked, confirming it.
+// Show confirms the Ingredient just picked, if any.
 func (h Handlers) Show(w http.ResponseWriter, r *http.Request) {
 	query := r.URL.Query()
 	f, q := AddForm{PickedName: query.Get("picked")}, query.Get("q")
@@ -66,16 +62,16 @@ func (h Handlers) Show(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// ShowNew is the add page. Its query name starts the add form, and counting says it is to
-// count what is added.
+// ShowNew's query name starts the add form, and counting says it is to count what
+// is added.
 func (h Handlers) ShowNew(w http.ResponseWriter, r *http.Request) {
 	query := r.URL.Query()
 	f := AddForm{Name: query.Get("name"), Counting: query.Get("counting") != ""}
 	httpx.Render(w, r, h.Log, http.StatusOK, addPage(h.Clock.Now(), f))
 }
 
-// ShowSheet is the side sheet's body, searched for the Ingredient just picked, if any.
-// Its query name starts the add form, and counting says it is to count what is added.
+// ShowSheet's query name starts the add form, and counting says it is to count what
+// is added.
 func (h Handlers) ShowSheet(w http.ResponseWriter, r *http.Request) {
 	query := r.URL.Query()
 	picked := query.Get("picked")
@@ -88,8 +84,7 @@ func (h Handlers) ShowSheet(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// ShowList is the list of the User's Ingredients alone, searched for its query q, which
-// the search swaps in as the User types, and which is listed again after an edit.
+// ShowList is swapped in as the User types, and listed again after an edit.
 func (h Handlers) ShowList(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query().Get("q")
 	ings, err := h.Service.Search(r.Context(), q)
@@ -100,16 +95,13 @@ func (h Handlers) ShowList(w http.ResponseWriter, r *http.Request) {
 	httpx.Render(w, r, h.Log, http.StatusOK, list(ings, q))
 }
 
-// ShowIngredient is the sheet of the Ingredient id, searched for its query q, as a page
-// of its own, for a browser without htmx.
+// ShowIngredient is for a browser without htmx.
 func (h Handlers) ShowIngredient(w http.ResponseWriter, r *http.Request) {
 	if id, ok := httpx.PathID(w, r); ok {
 		h.showIngredient(w, r, id, EditForm{}, r.URL.Query().Get("q"), web.Answer{})
 	}
 }
 
-// ShowIngredientSheet is the body of the sheet of the Ingredient id, searched for its
-// query q: its edit form.
 func (h Handlers) ShowIngredientSheet(w http.ResponseWriter, r *http.Request) {
 	if id, ok := httpx.PathID(w, r); ok {
 		ing, hasMovements, ok := h.findIngredient(w, r, id)
@@ -120,8 +112,6 @@ func (h Handlers) ShowIngredientSheet(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// showIngredient answers with `a`, its page and fragment the sheet of the Ingredient
-// `id`, its edit form `f` as typed, searched for `q`.
 func (h Handlers) showIngredient(w http.ResponseWriter, r *http.Request, id int64, f EditForm, q string, a web.Answer) {
 	ing, hasMovements, ok := h.findIngredient(w, r, id)
 	if !ok {
@@ -132,9 +122,8 @@ func (h Handlers) showIngredient(w http.ResponseWriter, r *http.Request, id int6
 	a.Write(w, r, h.Log)
 }
 
-// findIngredient is the signed-in User's Ingredient `id`, and whether some Movement
-// refers to it. When there is none, or on a failure, it answers `r` itself and
-// reports false.
+// findIngredient answers `r` itself and reports false when there is none, or on
+// a failure.
 func (h Handlers) findIngredient(w http.ResponseWriter, r *http.Request, id int64) (domain.Ingredient, bool, bool) {
 	ing, hasMovements, ok, err := h.Service.FindWithMovements(r.Context(), id)
 	if err != nil {
@@ -147,8 +136,8 @@ func (h Handlers) findIngredient(w http.ResponseWriter, r *http.Request, id int6
 	return ing, hasMovements, ok
 }
 
-// ShowSuggestion is what the add form says of its query name as the User leaves it,
-// without waiting for Add: the Ingredient it is close to, if any.
+// ShowSuggestion says what the add form's name is close to as the User leaves it, without
+// waiting for Add.
 func (h Handlers) ShowSuggestion(w http.ResponseWriter, r *http.Request) {
 	name := strings.TrimSpace(r.URL.Query().Get("name"))
 	closest, err := h.Service.Suggest(r.Context(), web.LanguageOf(r.Context()), name)
@@ -159,13 +148,11 @@ func (h Handlers) ShowSuggestion(w http.ResponseWriter, r *http.Request) {
 	httpx.Render(w, r, h.Log, http.StatusOK, suggestion(name, closest))
 }
 
-// Add adds an Ingredient. Posted from the side sheet by htmx, it answers with the sheet's
-// body, so the page under it stays: the add form cleared once it is added, triggering
-// IngredientSaved, or as typed with why it was refused. A plain post lands on the
-// Ingredients page, or refused on the add page. A name close to an Ingredient's is
-// refused with that one suggested, unless the suggestion was already shown for this name,
-// which confirms it: pressing Add past one means the name typed. One added to count,
-// unless it is a Staple, which is never counted, goes on to its Count.
+// Posted from the side sheet by htmx, Add answers with the sheet's body, so the page
+// under it stays. A name close to an Ingredient's is refused with that one suggested,
+// unless the suggestion was already shown for this name: pressing Add past one means the
+// name typed. One added to count, unless it is a Staple, which is never counted, goes on
+// to its Count.
 func (h Handlers) Add(w http.ResponseWriter, r *http.Request) {
 	ing, f := parseAddForm(r)
 	if len(f.Errs) > 0 {
@@ -198,8 +185,6 @@ func (h Handlers) Add(w http.ResponseWriter, r *http.Request) {
 	h.answerWrite(w, r, web.Answer{Notice: web.Tf(r.Context(), msgAdded, ing.Name), Trigger: IngredientSaved, RedirectTo: "/ingredients"}, sheetView{})
 }
 
-// countAdded answers an add the User made to count the Ingredient `id`: its Count, in the
-// count sheet under the Ingredients sheet when htmx sent the add, else on the Count page.
 func (h Handlers) countAdded(w http.ResponseWriter, r *http.Request, id int64) {
 	query := "?" + url.Values{"ingredient": {strconv.FormatInt(id, 10)}}.Encode()
 	if !httpx.IsPartial(r) {
@@ -214,21 +199,15 @@ func (h Handlers) countAdded(w http.ResponseWriter, r *http.Request, id int64) {
 	w.Header().Set("HX-Location", string(location))
 }
 
-// refuseAdd answers an add refused, `f` as typed with why: as the sheet's body, or as the
-// add page.
 func (h Handlers) refuseAdd(w http.ResponseWriter, r *http.Request, f AddForm) {
 	if shown, ok := h.answer(w, r, sheetView{Add: f}); ok {
 		web.Answer{Status: http.StatusUnprocessableEntity, Page: addPage(h.Clock.Now(), f), Fragment: shown.Fragment}.Write(w, r, h.Log)
 	}
 }
 
-// Edit edits the Ingredient id. Posted from its sheet by htmx, it closes the sheet and
-// has the list under it listed again, or answers with the sheet's body as typed with why
-// it was refused. A plain post lands on the Ingredients page, searched as it was, or
-// refused on the Ingredient's page. A new name close to an Ingredient's is refused with
-// that one suggested, unless the suggestion was already shown for this name, which
-// confirms it. Marked a Staple, the confirmation says what stock was counted to nothing,
-// and a page under the sheet lists its Stock Items again.
+// A new name close to an Ingredient's is refused with that one suggested, unless the
+// suggestion was already shown for this name. Marked a Staple, the confirmation says what
+// stock was counted to nothing, and a page under the sheet lists its Stock Items again.
 func (h Handlers) Edit(w http.ResponseWriter, r *http.Request) {
 	id, ok := httpx.PathID(w, r)
 	if !ok {
@@ -291,9 +270,6 @@ func (h Handlers) Edit(w http.ResponseWriter, r *http.Request) {
 	web.Answer{Notice: notice, Trigger: IngredientSaved + ", " + web.CloseSheet, RedirectTo: searchURL(q)}.Write(w, r, h.Log)
 }
 
-// stapleNotice confirms `ing` marked a Staple, with each of its Stock Items counted, in
-// `counted`, to nothing: one by its quantity alone, several each with its
-// Storage Location.
 func stapleNotice(ctx context.Context, ing domain.Ingredient, counted []domain.Movement) string {
 	first := web.Quantity(ctx, counted[0].Believed, ing.Unit)
 	if len(counted) == 1 {
@@ -308,15 +284,11 @@ func stapleNotice(ctx context.Context, ing domain.Ingredient, counted []domain.M
 	return web.Tf(ctx, msgStapleCounted, listed)
 }
 
-// ShowDelete is the page asking once before deleting the Ingredient id, searched for q.
 func (h Handlers) ShowDelete(w http.ResponseWriter, r *http.Request) { h.showDelete(w, r, false) }
 
-// ShowDeleteSheet is ShowDelete as the body of the sheet over the Ingredients, or, with
-// page=1, over the Ingredient's page.
+// ShowDeleteSheet is over the Ingredients, or with page=1 over the Ingredient's page.
 func (h Handlers) ShowDeleteSheet(w http.ResponseWriter, r *http.Request) { h.showDelete(w, r, true) }
 
-// showDelete answers with the step asking before deleting the Ingredient id: as its
-// sheet's body when `sheet`, else as a page.
 func (h Handlers) showDelete(w http.ResponseWriter, r *http.Request, sheet bool) {
 	id, ok := httpx.PathID(w, r)
 	if !ok {
@@ -339,11 +311,8 @@ func (h Handlers) showDelete(w http.ResponseWriter, r *http.Request, sheet bool)
 	httpx.Render(w, r, h.Log, http.StatusOK, deletePage(h.Clock.Now(), ing, q))
 }
 
-// Delete deletes the Ingredient id, answering with the Ingredients' body, searched as it
-// was, triggers IngredientSaved and closes the sheet that asked first. One Movements
-// refer to, a Recipe lists or a Plan uses is refused, answering with its sheet's body,
-// saying why. A plain post lands on the Ingredients page, or refused on the
-// Ingredient's page.
+// Delete refuses one Movements refer to, a Recipe lists or a Plan uses, answering with
+// its sheet's body saying why.
 func (h Handlers) Delete(w http.ResponseWriter, r *http.Request) {
 	id, ok := httpx.PathID(w, r)
 	if !ok {
@@ -378,7 +347,6 @@ func (h Handlers) Delete(w http.ResponseWriter, r *http.Request) {
 	h.answerWrite(w, r, web.Answer{Notice: web.Tf(ctx, msgDeleted, name), Trigger: IngredientSaved + ", " + web.CloseSheet, RedirectTo: searchURL(q)}, sheetView{Q: q})
 }
 
-// searchURL is the Ingredients page searched for `q`, where a plain post lands.
 func searchURL(q string) string {
 	if q == "" {
 		return "/ingredients"
@@ -386,15 +354,13 @@ func searchURL(q string) string {
 	return "/ingredients?q=" + url.QueryEscape(q)
 }
 
-// sheetView is what the Ingredients show: the add form and the search.
 type sheetView struct {
 	Add AddForm
 	Q   string
 }
 
-// answerWrite answers a write with `a`, its page and sheet body `view`, which it lists
-// only when `a` doesn't redirect `r`: the write is done, and a failed listing mustn't
-// hide it.
+// answerWrite lists `view` only when `a` doesn't redirect `r`: the write is done, and a
+// failed listing mustn't hide it.
 func (h Handlers) answerWrite(w http.ResponseWriter, r *http.Request, a web.Answer, view sheetView) {
 	if !a.Redirects(r) {
 		shown, ok := h.answer(w, r, view)
@@ -406,9 +372,7 @@ func (h Handlers) answerWrite(w http.ResponseWriter, r *http.Request, a web.Answ
 	a.Write(w, r, h.Log)
 }
 
-// answer is `view`, its list the User's Ingredients a search for its Q finds, as the
-// Ingredients page and as the sheet's body, with the Notice confirming the Ingredient
-// picked, if any. On a failure it answers `r` itself and reports false.
+// On a failure, answer answers `r` itself and reports false.
 func (h Handlers) answer(w http.ResponseWriter, r *http.Request, view sheetView) (web.Answer, bool) {
 	ings, err := h.Service.Search(r.Context(), view.Q)
 	if err != nil {

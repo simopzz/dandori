@@ -15,7 +15,7 @@ import (
 // Notice. A boosted form, which swaps the whole body, and one with neither Fragment nor
 // Trigger, get what a plain browser does.
 type Answer struct {
-	// Status is the status of a fragment or page, 200 when unset.
+	// Status is 200 when unset.
 	Status                      int
 	Page, Fragment              templ.Component
 	Notice, Trigger, RedirectTo string
@@ -30,7 +30,6 @@ func (a Answer) Redirects(r *http.Request) bool {
 	return a.RedirectTo != "" && !httpx.IsPartial(r)
 }
 
-// Write answers `r` with `a`.
 func (a Answer) Write(w http.ResponseWriter, r *http.Request, log *slog.Logger) {
 	status := a.Status
 	if status == 0 {
@@ -60,7 +59,6 @@ func (a Answer) Write(w http.ResponseWriter, r *http.Request, log *slog.Logger) 
 	httpx.Render(w, r, log, status, a.Page)
 }
 
-// notice is the floating Notice `a` gives.
 func (a Answer) notice() floatingNotice {
 	return floatingNotice{Text: a.Notice, Action: a.NoticeAction}
 }

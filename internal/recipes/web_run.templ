@@ -9,10 +9,7 @@ import (
 	"github.com/simopzz/dandori/internal/web"
 )
 
-// describeRuns tells of each parse Run of `list` by its ID: titled by the Recipe Draft it
-// left, linked while it waits, then by the Recipe it was added as, linked while it is
-// there, or by the name it was discarded under; and by what was pasted before it
-// left one.
+// describeRuns titles a Run by what was pasted before it left a Recipe Draft.
 func (h Handlers) describeRuns(ctx context.Context, list []runs.Run) (map[int64]runs.Description, error) {
 	ids := make([]int64, len(list))
 	for i, r := range list {
@@ -48,13 +45,9 @@ func (h Handlers) describeRuns(ctx context.Context, list []runs.Run) (map[int64]
 	return about, nil
 }
 
-// DraftRecipeToolLines tell an exchange with the planner's draft_recipe, which takes a
-// Recipe as submit_recipe does, for a planning Run's page.
+// draft_recipe takes a Recipe as submit_recipe does.
 var DraftRecipeToolLines = recipeToolLines(msgAsksDraftRecipe, msgSavedAsRecipeDraft)
 
-// recipeToolLines tell an exchange with a tool taking a Recipe as submit_recipe does: the
-// model's request led by `asks`, then the Recipe's name, its Portions and active minutes;
-// Dandori's answer `saved`, or sent back with how many things to fix.
 func recipeToolLines(asks, saved web.Message) runs.ToolLines {
 	return runs.ToolLines{
 		Asks: func(input string) templ.Component { return asksRecipe(asks, input) },
@@ -70,8 +63,7 @@ func recipeToolLines(asks, saved web.Message) runs.ToolLines {
 	}
 }
 
-// problemCount is how many problems the refusal `answer` lists, as problemsError writes
-// them: a line each after its first.
+// problemCount reads a line each after the first, as problemsError writes them.
 func problemCount(answer string) int {
 	_, rest, ok := strings.Cut(answer, "fix these and submit again:\n")
 	if !ok {
@@ -86,15 +78,11 @@ func problemCount(answer string) int {
 	return n
 }
 
-// asksRecipe is a Recipe sent as `input`, in plain words led by `asks`: its name, then
-// its Portions and active minutes.
 templ asksRecipe(asks web.Message, input string) {
 	{{ r := sentRecipe(input) }}
 	{ web.T(ctx, asks) + " " }<strong>{ strings.TrimSpace(r.Name) }</strong>{ sentRecipeFacts(ctx, r) }
 }
 
-// sentRecipeFacts is what follows a Recipe's name, `r`, in plain words: its Portions and
-// active minutes, when it has Portions.
 func sentRecipeFacts(ctx context.Context, r unresolvedRecipe) string {
 	if r.Portions <= 0 {
 		return ""
@@ -102,13 +90,12 @@ func sentRecipeFacts(ctx context.Context, r unresolvedRecipe) string {
 	return ", " + web.Tf(ctx, msgRecipeFacts, r.Portions, r.ActiveMinutes)
 }
 
-// sentRecipe is the Recipe sent as `input`, as far as it reads.
+// sentRecipe reads `input` as far as it goes.
 func sentRecipe(input string) (r unresolvedRecipe) {
 	_ = json.Unmarshal([]byte(input), &r)
 	return r
 }
 
-// problemsLine says a Recipe sent back has `n` things to fix.
 templ problemsLine(n int) {
 	if n == 1 {
 		{ web.T(ctx, msgRecipeOneToFix) }
@@ -117,7 +104,6 @@ templ problemsLine(n int) {
 	}
 }
 
-// messageLine is the Message `m` in the User's Language.
 templ messageLine(m web.Message) {
 	{ web.T(ctx, m) }
 }

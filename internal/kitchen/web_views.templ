@@ -11,37 +11,28 @@ import (
 	"github.com/simopzz/dandori/internal/web"
 )
 
-// countSheetID is the Count sheet's id.
 const countSheetID = "count"
 
-// movementsSheetID is the Movements sheet's id.
 const movementsSheetID = "movements"
 
-// moveSheetID is the Move sheet's id.
 const moveSheetID = "move"
 
-// DiscardSheetID is the id of the sheet discarding Portions from a Portion Lot, or
-// showing a discard, which planning fills.
+// planning fills DiscardSheetID: discarding Portions from a Portion Lot, or showing
+// a discard.
 const DiscardSheetID = "discard"
 
-// discardURL is the form discarding Portions from a Portion Lot, which planning serves:
-// as a page, and after "/sheet" as DiscardSheetID's body.
+// planning serves discardURL: as a page, and after "/sheet" as DiscardSheetID's body.
 const discardURL = "/kitchen/portions/discard"
 
-// portionsSheetID is the Add Portions sheet's id.
 const portionsSheetID = "portions"
 
-// contentsID is the id of the list every write to the Kitchen Ledger refreshes.
+// Every write to the Kitchen Ledger refreshes contentsID.
 const contentsID = "stock"
 
-// searchID is the id of the Kitchen page's search, which the list it swaps includes when
-// it is listed again.
+// The list the search swaps includes searchID when it is listed again.
 const searchID = "kitchen-search"
 
-// page is the Kitchen page at `now`: a search, what the kitchen holds as it found it for
-// `q`, the Count sheet its primary action opens, cleared each time it closes, the Add
-// Portions sheet it can open instead, and, in side sheets, the sheet of each Stock Item
-// or Portion Lot a row opens, their Count and move, and the Ingredients.
+// page's Count sheet is cleared each time it closes.
 templ page(now time.Time, contents Contents, f CountForm, q string) {
 	@web.Layout(web.T(ctx, msgKitchenTitle), web.KitchenTab) {
 		@web.PageHeader("台所", web.T(ctx, msgKitchen), now) {
@@ -83,9 +74,8 @@ templ page(now time.Time, contents Contents, f CountForm, q string) {
 	}
 }
 
-// liveContents is what the kitchen holds as a search for `q` found it, listed again after
-// each write to the Kitchen Ledger or the Ingredients, for what the page's search, if it
-// has one, says then.
+// liveContents is listed again after each write to the Kitchen Ledger or the Ingredients,
+// for what the page's search, if it has one, says then.
 templ liveContents(now time.Time, contents Contents, q string) {
 	<div
 		id={ contentsID }
@@ -97,15 +87,13 @@ templ liveContents(now time.Time, contents Contents, q string) {
 	</div>
 }
 
-// CheckList is what the kitchen holds as the Kitchen page lists it, for the Kitchen
-// Check, with the sheets its links open: each line opens its sheet, which has its Count.
+// CheckList is for the Kitchen Check: each line opens its sheet, which has its Count.
 templ CheckList(now time.Time, contents Contents) {
 	@liveContents(now, contents, "")
 	@StockItemSheets()
 }
 
-// StockItemSheets are the sheets PutAwaySection, MovementRows and a Stock Item's or a
-// Portion Lot's sheet open, for a page other than the Kitchen page.
+// StockItemSheets are for a page other than the Kitchen page.
 templ StockItemSheets() {
 	@web.SideSheet(countSheetID, web.T(ctx, msgCount))
 	@web.TitledSideSheet(movementsSheetID)
@@ -113,10 +101,9 @@ templ StockItemSheets() {
 	@web.TitledSideSheet(DiscardSheetID)
 }
 
-// PutAwaySection is where each line of `p`'s Delivery goes, a freezer split as two, each
-// with the Count and move of its Stock Item, which land back on Today: unavailable until
-// the Delivery arrives, and a move while the Stock Item holds nothing. The sheets they
-// open are StockItemSheets.
+// PutAwaySection splits a freezer split line in two. Its Count and move land back on
+// Today, unavailable until the Delivery arrives, and a move while the Stock Item
+// holds nothing.
 templ PutAwaySection(p PutAway) {
 	@web.Section(web.T(ctx, msgPutAway)) {
 		if !p.Arrived {
@@ -136,9 +123,6 @@ templ PutAwaySection(p PutAway) {
 	}
 }
 
-// stockItemActions are a row-action with the Count and the move of the Stock Item of
-// `ing` in `location`, each opening its sheet, and landing on `back` once posted without
-// htmx. Each is a link while `count` or `move` allows it, and shown unavailable when not.
 templ stockItemActions(ing domain.Ingredient, location domain.StorageLocation, back Back, count, move bool) {
 	<span class="row-action">
 		@stockItemAction(countSheetID, "/kitchen/count", ing, location, back, count) {
@@ -152,8 +136,6 @@ templ stockItemActions(ing domain.Ingredient, location domain.StorageLocation, b
 	</span>
 }
 
-// stockItemAction opens the sheet `id` on `path`'s form for the Stock Item of `ing` in
-// `location`, or is the children unavailable unless `available`.
 templ stockItemAction(id, path string, ing domain.Ingredient, location domain.StorageLocation, back Back, available bool) {
 	if available {
 		@web.SideSheetLink(id, backURL(stockItemURL(path, ing.ID, location), back), backURL(stockItemURL(path+"/sheet", ing.ID, location), back)) {
@@ -166,7 +148,7 @@ templ stockItemAction(id, path string, ing domain.Ingredient, location domain.St
 	}
 }
 
-// backURL is `u` asking its form to land on `back`, unless that is the Kitchen page.
+// backURL leaves `u` as it is for the Kitchen page.
 func backURL(u templ.SafeURL, back Back) templ.SafeURL {
 	if back == BackToKitchen {
 		return u
@@ -174,16 +156,14 @@ func backURL(u templ.SafeURL, back Back) templ.SafeURL {
 	return templ.SafeURL(string(u) + "&" + url.Values{"back": {string(back)}}.Encode())
 }
 
-// backField is the hidden field that sends a form's `back` on, unless that is the
-// Kitchen page.
+// backField sends nothing for the Kitchen page.
 templ backField(back Back) {
 	if back != BackToKitchen {
 		<input type="hidden" name="back" value={ string(back) }/>
 	}
 }
 
-// countPage is the Count form as a page of its own, for a browser without htmx: the
-// sheet's body, under the page's header.
+// countPage is for a browser without htmx.
 templ countPage(now time.Time, f CountForm) {
 	@web.Layout(web.T(ctx, msgCountTitle), web.KitchenTab) {
 		@web.PageHeader("台所", web.T(ctx, msgCount), now)
@@ -195,10 +175,7 @@ templ countPage(now time.Time, f CountForm) {
 	}
 }
 
-// contentsList is what the kitchen holds under each Storage Location, as a search for `q`
-// found it, its Portions above its Stock Items; or how to start when it holds nothing; or
-// that the search found nothing. The freezer's Section is keyed in its colour, as all it
-// holds is frozen.
+// The freezer's Section is keyed in its colour, as all it holds is frozen.
 templ contentsList(now time.Time, contents Contents, q string) {
 	if len(contents.StockItems) == 0 && len(contents.Portions) == 0 {
 		@web.Empty() {
@@ -222,10 +199,8 @@ templ contentsList(now time.Time, contents Contents, q string) {
 	}
 }
 
-// groupLines are the lines of what one Storage Location holds, each opening the sheet of
-// its Portion Lot or its Stock Item: its name, how much, and when it was counted, or for
-// a Portion Lot the next Slot it fills, keyed in that Slot's colour, an empty key when it
-// fills none.
+// A Portion Lot's line shows the next Slot it fills, keyed in that Slot's colour, an
+// empty key when it fills none.
 templ groupLines(now time.Time, contents Contents, group locationGroup) {
 	@web.LineRows() {
 		for _, p := range group.portions {
@@ -259,20 +234,16 @@ templ groupLines(now time.Time, contents Contents, group locationGroup) {
 	}
 }
 
-// nextSlotText names the Slot `s` a Portion fills next: its day and its kind.
 func nextSlotText(ctx context.Context, s domain.Slot) string {
 	return web.Tf(ctx, msgNextSlot, web.ShortDate(ctx, s.On), web.Capitalised(web.T(ctx, web.SlotKindNames[s.Kind])))
 }
 
-// locationGroup is what one Storage Location holds.
 type locationGroup struct {
 	location   domain.StorageLocation
 	portions   []domain.PortionLot
 	stockItems []HeldStockItem
 }
 
-// byLocation splits `contents` into a group for each Storage Location holding anything,
-// in Storage Location order.
 func byLocation(contents Contents) []locationGroup {
 	var groups []locationGroup
 	for _, location := range domain.StorageLocations {
@@ -294,16 +265,12 @@ func byLocation(contents Contents) []locationGroup {
 	return groups
 }
 
-// stockItemURL is `path`, asking for the Stock Item of the Ingredient `ingredientID`
-// in `location`.
 func stockItemURL(path string, ingredientID int64, location domain.StorageLocation) templ.SafeURL {
 	query := url.Values{"ingredient": {strconv.FormatInt(ingredientID, 10)}, "location": {string(location)}}
 	return templ.SafeURL(path + "?" + query.Encode())
 }
 
-// movementsPage is a Stock Item's sheet as a page of its own, for a browser without htmx
-// and a reload or a link: the sheet's body, under the page's header, with the sheets its
-// Count and move open.
+// movementsPage is for a browser without htmx, and a reload or a link.
 templ movementsPage(now time.Time, item StockItemMovements) {
 	@web.Layout(web.T(ctx, msgMovementsTitle), web.KitchenTab) {
 		@web.PageHeader("台所", web.T(ctx, msgMovements), now)
@@ -312,11 +279,9 @@ templ movementsPage(now time.Time, item StockItemMovements) {
 	}
 }
 
-// movementsBody is a Stock Item's sheet: how much it holds, its Count and its move, and
-// its Movements, newest first, to read: a mistake in one is corrected by another Count,
-// never here. Above them each Storage Location is a link, so a move can be followed from
-// one side to the other, swapping the body when `inSheet`. In the sheet it is listed
-// again after each write to the Kitchen Ledger, while the sheet is open.
+// A mistake in a Movement is corrected by another Count, never here. Each Storage
+// Location above them is a link, so a move can be followed from one side to the other. In
+// the sheet the body is listed again after each write to the Kitchen Ledger.
 templ movementsBody(now time.Time, item StockItemMovements, inSheet bool) {
 	@itemFrame(web.Tf(ctx, msgHeldIn, item.Ingredient.Name, web.T(ctx, ingredients.StorageLocationNames[item.Location])), inSheet, stockItemURL("/kitchen/movements/sheet", item.Ingredient.ID, item.Location)) {
 		<p class="item-held">{ web.Quantity(ctx, item.HeldAt(now), item.Ingredient.Unit) }</p>
@@ -348,9 +313,8 @@ templ movementsBody(now time.Time, item StockItemMovements, inSheet bool) {
 	}
 }
 
-// itemFrame frames a Stock Item's or a Portion Lot's sheet, the children, under its
-// `title`: in the sheet, `inSheet`, its SheetHead, the body listed again from `src` after
-// each write to the Kitchen Ledger while it is open; on a page, a Section.
+// In the sheet, itemFrame lists the body again from `src` after each write to the
+// Kitchen Ledger.
 templ itemFrame(title string, inSheet bool, src templ.SafeURL) {
 	if inSheet {
 		@web.SheetHead(movementsSheetID, title)
@@ -370,9 +334,6 @@ templ itemFrame(title string, inSheet bool, src templ.SafeURL) {
 	}
 }
 
-// movementRows are Movements in `location`, newest first, or that there are none, each
-// with its cause, what it held before and after, in `unit`, when it happened, a link to
-// its Deviation, if it has one, by its Slot, and its note.
 templ movementRows(now time.Time, movements []domain.MovementAndHeld, location domain.StorageLocation, unit domain.Unit) {
 	if len(movements) == 0 {
 		@web.Empty() {
@@ -406,9 +367,7 @@ templ movementRows(now time.Time, movements []domain.MovementAndHeld, location d
 	}
 }
 
-// movementsLink opens the Movements in `location` of `item`'s Ingredient: the page of
-// them, or `inSheet` the sheet's body, where the link to `item` takes the focus back from
-// the link the swap removed.
+// In the sheet, the link to `item` takes the focus back from the link the swap removed.
 func movementsLink(item StockItemMovements, location domain.StorageLocation, inSheet bool) templ.Attributes {
 	link := templ.Attributes{"href": string(stockItemURL("/kitchen/movements", item.Ingredient.ID, location))}
 	if inSheet {
@@ -420,8 +379,7 @@ func movementsLink(item StockItemMovements, location domain.StorageLocation, inS
 	return link
 }
 
-// countedText says when a Stock Item was last counted, `countedAt`, told in `now`'s zone,
-// with its date unless it was today.
+// countedText's date is in `now`'s zone, left out when it was today.
 func countedText(ctx context.Context, now, countedAt time.Time) string {
 	if y, m, d := countedAt.Date(); y == now.Year() && m == now.Month() && d == now.Day() {
 		return web.Tf(ctx, msgCountedAt, web.Time(ctx, countedAt))
@@ -429,7 +387,6 @@ func countedText(ctx context.Context, now, countedAt time.Time) string {
 	return web.Tf(ctx, msgCountedOn, web.DateTime(ctx, now, countedAt))
 }
 
-// countBody is the form of the Ingredient chosen, or else the search for one.
 templ countBody(f CountForm) {
 	if f.Ingredient != nil {
 		@countForm(f)
@@ -446,18 +403,14 @@ templ countBody(f CountForm) {
 	}
 }
 
-// countSearch finds an Ingredient to count as the User types, swapping the list alone
-// when htmx sends it, so the field keeps its focus; without htmx it opens the Count
-// page searched.
+// countSearch swaps the list alone when htmx sends it, so the field keeps its focus.
+// Without htmx it opens the Count page searched.
 templ countSearch(q string) {
 	@web.ListSearch("count-search", "/kitchen/count", "/kitchen/count/list", "count-list", web.T(ctx, msgSearch)) {
 		<input type="search" name="q" value={ q } placeholder={ web.T(ctx, msgSearch) } autocomplete="off" autofocus/>
 	}
 }
 
-// foundList is the Ingredients a search for `q` found to count, each a stock line with
-// where it is usually kept, the whole line opening its form; or why the Staple it named
-// isn't one of them; or the offer to add what nothing matched.
 templ foundList(found []domain.Ingredient, staple, q string) {
 	if staple != "" {
 		@web.Empty() {
@@ -493,16 +446,14 @@ templ foundList(found []domain.Ingredient, staple, q string) {
 	}
 }
 
-// ingredientURL is `path`, asking for `ing`.
 func ingredientURL(path string, ing domain.Ingredient) templ.SafeURL {
 	return templ.SafeURL(path + "?ingredient=" + strconv.FormatInt(ing.ID, 10))
 }
 
-// countForm counts `f`'s Ingredient, swapping the sheet's body when htmx posts it. Each
-// Storage Location shows what Dandori believes it holds, with no request to choose it.
-// Choose another changes what the legend names, so it stands beside it. Movements opens
-// the Storage Location chosen when it is followed, which htmx includes; without htmx, the
-// one the form started on, whose Movements link the other two.
+// countForm's Storage Locations show what Dandori believes each holds, with no request to
+// choose it. Choose another changes what the legend names, so it stands beside it.
+// Movements opens the Storage Location chosen, which htmx includes; without htmx, the one
+// the form started on.
 templ countForm(f CountForm) {
 	<form
 		novalidate
@@ -548,15 +499,12 @@ templ countForm(f CountForm) {
 	</form>
 }
 
-// chooseAnother is the link beside the name of a Count form's Ingredient.
 templ chooseAnother() {
 	@web.TextLink(anotherLink()) {
 		{ web.T(ctx, msgAnother) }
 	}
 }
 
-// anotherLink goes back to the search, swapping the sheet's body; without htmx it opens
-// the Count page.
 func anotherLink() templ.Attributes {
 	return templ.Attributes{
 		"href":      "/kitchen/count",
@@ -566,8 +514,6 @@ func anotherLink() templ.Attributes {
 	}
 }
 
-// locationChoices are the Storage Locations, each with what Dandori believes it holds of
-// `f`'s Ingredient.
 func locationChoices(ctx context.Context, f CountForm) []web.Choice {
 	choices := make([]web.Choice, len(domain.StorageLocations))
 	for i, l := range domain.StorageLocations {
@@ -579,7 +525,6 @@ func locationChoices(ctx context.Context, f CountForm) []web.Choice {
 	return choices
 }
 
-// quantityStep is how finely a quantity of `unit` is stated.
 func quantityStep(unit domain.Unit) string {
 	if unit == domain.Pieces {
 		return "0.1"
@@ -587,8 +532,7 @@ func quantityStep(unit domain.Unit) string {
 	return "1"
 }
 
-// portionsPage is the Add Portions form as a page of its own, for a browser without htmx:
-// the sheet's body, under the page's header.
+// portionsPage is for a browser without htmx.
 templ portionsPage(now time.Time, f PortionsForm) {
 	@web.Layout(web.T(ctx, msgAddPortionsTitle), web.KitchenTab) {
 		@web.PageHeader("台所", web.T(ctx, msgAddPortions), now)
@@ -599,11 +543,9 @@ templ portionsPage(now time.Time, f PortionsForm) {
 	}
 }
 
-// portionsForm adds Portions no Prep Session produced, in the sheet swapping its body; on
-// a page, boosted, a refusal comes back as the page, its error summary first. Its Storage
-// Location starts unchosen, so nothing lands in the wrong place by default. `inSheet`
-// focuses its name as the sheet opens; a page focuses nothing, so a phone's keyboard
-// doesn't cover it.
+// On a page, portionsForm is boosted: a refusal comes back as the page, its error summary
+// first. Its Storage Location starts unchosen, so nothing lands in the wrong place by
+// default. Only `inSheet` focuses its name: on a page, a phone's keyboard would cover it.
 templ portionsForm(f PortionsForm, inSheet bool) {
 	<form
 		novalidate
@@ -651,7 +593,6 @@ templ portionsForm(f PortionsForm, inSheet bool) {
 	</form>
 }
 
-// portionLocations are the Storage Locations Portions can go to, all but `except`.
 func portionLocations(ctx context.Context, except domain.StorageLocation) []web.Choice {
 	var choices []web.Choice
 	for _, l := range domain.StorageLocations {
@@ -662,20 +603,15 @@ func portionLocations(ctx context.Context, except domain.StorageLocation) []web.
 	return choices
 }
 
-// lotURL is `path`, asking for the Lot `p` by its oldest Portion.
 func lotURL(path string, p domain.PortionLot) templ.SafeURL {
 	return portionURL(path, p.IDs[0], p.Location)
 }
 
-// portionURL is `path`, asking for the Lot of the Portion `portionID` in `location`.
 func portionURL(path string, portionID int64, location domain.StorageLocation) templ.SafeURL {
 	query := url.Values{"portion": {strconv.FormatInt(portionID, 10)}, "location": {string(location)}}
 	return templ.SafeURL(path + "?" + query.Encode())
 }
 
-// MovementRows are `ms`, what each touched by `t` as a link to its Movements, in the
-// sheet StockItemSheets holds, how much, its cause and where it left it. With no `ms`,
-// they are nothing.
 templ MovementRows(ms []domain.Movement, t MovementNames) {
 	if len(ms) > 0 {
 		@web.Rows() {
@@ -701,9 +637,7 @@ templ MovementRows(ms []domain.Movement, t MovementNames) {
 	}
 }
 
-// movementsOfLink opens, in the sheet StockItemSheets holds, the Movements of what `m`
-// touched where it left it, its To for a move: the Portion Lot of its first Portion, or
-// its Stock Item.
+// movementsOfLink opens the Movements where `m` left what it touched, its To for a move.
 templ movementsOfLink(m domain.Movement) {
 	{{ url := movementsURL(m) }}
 	@web.SideSheetLink(movementsSheetID, url(""), url("/sheet")) {
@@ -711,8 +645,6 @@ templ movementsOfLink(m domain.Movement) {
 	}
 }
 
-// movementsURL is the Movements of what `m` touched, as movementsOfLink opens them, by
-// the suffix to their path: "" for the page, "/sheet" for the sheet's body.
 func movementsURL(m domain.Movement) func(suffix string) templ.SafeURL {
 	location := m.LocationAfter()
 	if len(m.PortionIDs) > 0 {
@@ -725,9 +657,7 @@ func movementsURL(m domain.Movement) func(suffix string) templ.SafeURL {
 	}
 }
 
-// lotMovementsPage is a Lot's sheet as a page of its own, for a browser without htmx and
-// a reload or a link: the sheet's body, under the page's header, with the sheets its
-// Count, move and discard open.
+// lotMovementsPage is for a browser without htmx, and a reload or a link.
 templ lotMovementsPage(now time.Time, item LotMovements) {
 	@web.Layout(web.T(ctx, msgMovementsTitle), web.KitchenTab) {
 		@web.PageHeader("台所", web.T(ctx, msgMovements), now)
@@ -736,10 +666,7 @@ templ lotMovementsPage(now time.Time, item LotMovements) {
 	}
 }
 
-// lotMovementsBody is a Lot's sheet: how many it holds and what each is, its Count, its
-// move and its discard, and its Movements, newest first, to read: a mistake in one is
-// corrected by another Count, never here. In the sheet, `inSheet`, it is listed again
-// after each write to the Kitchen Ledger, while the sheet is open.
+// A mistake in a Movement is corrected by another Count, never here.
 templ lotMovementsBody(now time.Time, item LotMovements, inSheet bool) {
 	@itemFrame(web.Tf(ctx, msgHeldIn, item.Lot.Name, web.T(ctx, ingredients.StorageLocationNames[item.Lot.Location])), inSheet, portionURL("/kitchen/portions/movements/sheet", item.Key.PortionID, item.Key.Location)) {
 		<p class="item-held">{ web.Tf(ctx, web.TimesCount, item.Lot.Count()) }</p>
@@ -777,8 +704,7 @@ templ lotMovementsBody(now time.Time, item LotMovements, inSheet bool) {
 	}
 }
 
-// portionCountPage is the form that counts a Lot as a page of its own, for a browser
-// without htmx: the sheet's body, under the page's header.
+// portionCountPage is for a browser without htmx.
 templ portionCountPage(now time.Time, f PortionLotForm) {
 	@web.Layout(web.T(ctx, msgCountTitle), web.KitchenTab) {
 		@web.PageHeader("台所", web.T(ctx, msgCount), now)
@@ -788,7 +714,6 @@ templ portionCountPage(now time.Time, f PortionLotForm) {
 	}
 }
 
-// portionCountForm counts `f`'s Lot, swapping the sheet's body when htmx posts it.
 templ portionCountForm(f PortionLotForm) {
 	<form
 		novalidate
@@ -820,7 +745,6 @@ templ portionCountForm(f PortionLotForm) {
 	</form>
 }
 
-// wholeNumberField is the focused field a Portion Lot's form reads how many from.
 templ wholeNumberField(label, name, min, value, err string) {
 	@web.Field(label, "", err) {
 		<input
@@ -838,8 +762,7 @@ templ wholeNumberField(label, name, min, value, err string) {
 	}
 }
 
-// portionMovePage is the form that moves a Lot as a page of its own, for a browser
-// without htmx: the sheet's body, under the page's header.
+// portionMovePage is for a browser without htmx.
 templ portionMovePage(now time.Time, f PortionLotForm) {
 	@web.Layout(web.T(ctx, msgMoveTitle), web.KitchenTab) {
 		@web.PageHeader("台所", web.T(ctx, msgMove), now)
@@ -849,8 +772,8 @@ templ portionMovePage(now time.Time, f PortionLotForm) {
 	}
 }
 
-// portionMoveForm moves some or all of `f`'s Lot, swapping the sheet's body when htmx
-// posts it. Its target starts unchosen, so nothing goes to the wrong place by default.
+// portionMoveForm's target starts unchosen, so nothing goes to the wrong place
+// by default.
 templ portionMoveForm(f PortionLotForm) {
 	<form
 		novalidate
@@ -880,8 +803,7 @@ templ portionMoveForm(f PortionLotForm) {
 	</form>
 }
 
-// movePage is the form that moves a Stock Item as a page of its own, for a browser
-// without htmx: the sheet's body, under the page's header.
+// movePage is for a browser without htmx.
 templ movePage(now time.Time, f MoveForm) {
 	@web.Layout(web.T(ctx, msgMoveTitle), web.KitchenTab) {
 		@web.PageHeader("台所", web.T(ctx, msgMove), now)
@@ -891,8 +813,7 @@ templ movePage(now time.Time, f MoveForm) {
 	}
 }
 
-// moveForm moves `f`'s Stock Item, swapping the sheet's body when htmx posts it. Its
-// target starts unchosen, so stock can't go to the wrong place by default.
+// moveForm's target starts unchosen, so stock can't go to the wrong place by default.
 templ moveForm(f MoveForm) {
 	<form
 		novalidate
@@ -936,8 +857,6 @@ templ moveForm(f MoveForm) {
 	</form>
 }
 
-// destinationChoices are the Storage Locations `f`'s Stock Item can move to, each with
-// what Dandori believes it holds of the Ingredient.
 func destinationChoices(ctx context.Context, f MoveForm) []web.Choice {
 	var choices []web.Choice
 	for _, l := range domain.StorageLocations {
@@ -951,9 +870,8 @@ func destinationChoices(ctx context.Context, f MoveForm) []web.Choice {
 	return choices
 }
 
-// LastBeat says when the scheduler last brought the User's kitchen up to now, `lastBeat`,
-// told in `now`'s zone, with its date unless it was today. Before its first beat,
-// `everBeaten` is false and it says nothing.
+// LastBeat's date is in `now`'s zone, left out when it was today. Before the first beat
+// it says nothing.
 templ LastBeat(now, lastBeat time.Time, everBeaten bool) {
 	if everBeaten {
 		@web.Hint() {

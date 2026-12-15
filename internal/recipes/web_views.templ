@@ -13,13 +13,10 @@ import (
 	"github.com/simopzz/dandori/internal/web"
 )
 
-// pasteSheetID is the paste sheet's id.
 const pasteSheetID = "paste"
 
-// library is the Recipe Library page: the Recipe Drafts to check, and the User's Recipes
-// `search` found, with the search once there is something to search; filtered by an
-// Ingredient, under a chip naming it that clears it. Its primary action pastes a recipe,
-// in a sheet, or writes one, on a page of its own.
+// library's search shows once there is something to search. Filtered by an Ingredient, it
+// is under a chip naming it that clears it.
 templ library(now time.Time, drafts []PastedRecipeDraft, recipes []domain.Recipe, search LibrarySearch) {
 	@web.Layout(web.T(ctx, msgRecipesTitle), web.RecipesTab) {
 		@web.PageHeader("レシピ", web.T(ctx, msgRecipes), now)
@@ -63,8 +60,7 @@ templ library(now time.Time, drafts []PastedRecipeDraft, recipes []domain.Recipe
 	}
 }
 
-// pastePage is the paste form as a page of its own, for a browser without htmx and for a
-// paste refused.
+// pastePage is for a browser without htmx, and for a paste refused.
 templ pastePage(now time.Time, f PasteForm) {
 	@web.Layout(web.T(ctx, msgPasteTitle), web.RecipesTab) {
 		@web.PageHeader("レシピ", web.T(ctx, msgPaste), now)
@@ -72,12 +68,10 @@ templ pastePage(now time.Time, f PasteForm) {
 	}
 }
 
-// listID is the id of the list a search swaps.
 const listID = "recipe-list"
 
-// searchForm searches the User's Recipes for `search` as they type, keeping its
-// Ingredient, swapping the list alone when htmx sends it, so the field keeps its focus;
-// without htmx it opens the page searched.
+// searchForm keeps its Ingredient, and swaps the list alone when htmx sends it, so the
+// field keeps its focus. Without htmx it opens the page searched.
 templ searchForm(search LibrarySearch) {
 	@web.ListSearch("recipe-search", "/recipes", "/recipes/list", listID, web.T(ctx, msgSearch)) {
 		<input type="search" name="q" value={ search.Query } placeholder={ web.T(ctx, msgSearch) } autocomplete="off"/>
@@ -87,7 +81,6 @@ templ searchForm(search LibrarySearch) {
 	}
 }
 
-// recipeList is the User's Recipes `search` found, or why there are none.
 templ recipeList(recipes []domain.Recipe, search LibrarySearch) {
 	if len(recipes) == 0 {
 		@web.Empty() {
@@ -122,9 +115,8 @@ templ recipeList(recipes []domain.Recipe, search LibrarySearch) {
 	}
 }
 
-// slotKindKeys are the kinds of Slot `kinds` a Recipe is eaten at, a Slot key each, each
-// kind in a lane of its own, so the kinds line up down a list. A screen reader says them
-// apart, and apart from what follows.
+// slotKindKeys puts each kind in a lane of its own, so the kinds line up down a list. A
+// screen reader says them apart, and apart from what follows.
 templ slotKindKeys(kinds []domain.SlotKind) {
 	<span class="slot-lanes">
 		for i, k := range kinds {
@@ -139,7 +131,7 @@ templ slotKindKeys(kinds []domain.SlotKind) {
 	{ " " }
 }
 
-// parsedDate is the day a Recipe Draft was parsed, with its year unless it is `now`'s.
+// parsedDate leaves the year out when it is `now`'s.
 func parsedDate(ctx context.Context, now, parsedAt time.Time) string {
 	if parsedAt.Year() != now.Year() {
 		return web.ShortDateInYear(ctx, parsedAt)
@@ -147,7 +139,7 @@ func parsedDate(ctx context.Context, now, parsedAt time.Time) string {
 	return web.ShortDate(ctx, parsedAt)
 }
 
-// kindNames names `kinds`, of Slot or of appliance, by `names`, in the order given.
+// kindNames keeps the order given.
 func kindNames[K comparable](ctx context.Context, kinds []K, names map[K]web.Message) string {
 	out := make([]string, len(kinds))
 	for i, k := range kinds {
@@ -156,7 +148,7 @@ func kindNames[K comparable](ctx context.Context, kinds []K, names map[K]web.Mes
 	return strings.Join(out, ", ")
 }
 
-// recipePage is one Recipe, all of it, its header leaving room for a rating later.
+// recipePage's header leaves room for a rating later.
 templ recipePage(now time.Time, rec domain.Recipe) {
 	@web.Layout(web.Tf(ctx, msgRecipeTitle, rec.Name), web.RecipesTab) {
 		@web.PageHeader("レシピ", rec.Name, now) {
@@ -181,9 +173,6 @@ templ recipePage(now time.Time, rec domain.Recipe) {
 	}
 }
 
-// ProposalRecipeDraftDetails is the planner's Recipe Draft `rec`, as its Plan Proposal
-// shows it: its name over its Ingredients, each new one marked New with its proposed
-// values, then its steps.
 templ ProposalRecipeDraftDetails(rec domain.Recipe) {
 	@web.Section(rec.Name) {
 		@web.IngredientRowsWith(rec.Ingredients, newIngredientNutrition)
@@ -191,7 +180,7 @@ templ ProposalRecipeDraftDetails(rec domain.Recipe) {
 	@recipeSteps(rec.Steps)
 }
 
-// newIngredientNutrition are `ing`'s proposed values if it is new, or nil.
+// newIngredientNutrition is nil for an Ingredient that isn't new.
 func newIngredientNutrition(ing domain.Ingredient) templ.Component {
 	if !ing.IsNew() {
 		return nil
@@ -199,9 +188,8 @@ func newIngredientNutrition(ing domain.Ingredient) templ.Component {
 	return ingredients.IngredientNutritionFacts(ing)
 }
 
-// perPortion is one Portion's nutritional values as figures in equal columns, each named
-// with its unit over it: fibre and sugar a floor when some of the Recipe's Ingredients
-// don't know them, and a dash a screen reader says is unknown when none does.
+// perPortion's fibre and sugar are a floor when some of the Recipe's Ingredients don't
+// know them, and a dash a screen reader says is unknown when none does.
 templ perPortion(n domain.NutritionWithFloors) {
 	<dl class="nutrition-figures">
 		@nutritionFigure(msgCalories, web.T(ctx, msgKcalUnit), n.Kcal, false)
@@ -213,8 +201,6 @@ templ perPortion(n domain.NutritionWithFloors) {
 	</dl>
 }
 
-// nutritionFigure is the value `a`, named `name` with its `unit` over it, a floor when
-// `floor` says so, or unknown.
 templ nutritionFigure(name web.Message, unit string, a domain.Amount, floor bool) {
 	<div>
 		<dt>
@@ -227,7 +213,6 @@ templ nutritionFigure(name web.Message, unit string, a domain.Amount, floor bool
 	</div>
 }
 
-// formPage is the Recipe form as a page.
 templ formPage(now time.Time, f RecipeForm) {
 	@web.Layout(web.T(ctx, f.Title), web.RecipesTab) {
 		@web.PageHeader("レシピ", web.T(ctx, f.Heading), now)
@@ -240,22 +225,18 @@ templ formPage(now time.Time, f RecipeForm) {
 	}
 }
 
-// knownIngredients is the id of the list of names a row's name offers as the User types.
+// knownIngredients is the list of names a row's name offers as the User types.
 const knownIngredients = "known-ingredients"
 
-// removeSheetID is the id of the sheet asking before deleting the Recipe being edited or
-// discarding the Recipe Draft, beside the Recipe form since forms don't nest.
+// removeSheetID's sheet is beside the Recipe form, since forms don't nest.
 const removeSheetID = "recipe-remove"
 
-// removal is what the step asking before deleting a Recipe or discarding a Recipe Draft
-// shows: its Title, the Question naming it, the button Remove posting to Action, the page
-// Back it leaves for, and why removing was refused, if it was.
 type removal struct {
 	Title, Remove                   web.Message
 	Question, Action, Back, Refusal string
 }
 
-// removePage is the step `r` as a page of its own, for a browser without htmx.
+// removePage is for a browser without htmx.
 templ removePage(now time.Time, r removal) {
 	@web.Layout(web.Tf(ctx, msgRecipeTitle, web.T(ctx, r.Title)), web.RecipesTab) {
 		@web.PageHeader("レシピ", web.T(ctx, r.Title), now)
@@ -263,8 +244,7 @@ templ removePage(now time.Time, r removal) {
 	}
 }
 
-// removeStep is the step `r`, under why it was refused, if it was, with a link back
-// unless `back` is "", as in its sheet.
+// removeStep has no link back when `back` is "", as in its sheet.
 templ removeStep(r removal, back templ.SafeURL) {
 	if r.Refusal != "" {
 		@web.Alert() {
@@ -274,8 +254,8 @@ templ removeStep(r removal, back templ.SafeURL) {
 	@web.RemoveStep(r.Question, web.T(ctx, r.Remove), templ.SafeURL(r.Action), back, nil)
 }
 
-// recipeForm is the one form every Recipe is written with. Its add buttons ask htmx for
-// one more row, and without htmx post the form back with one.
+// recipeForm's add buttons ask htmx for one more row, and without htmx post the form back
+// with one.
 templ recipeForm(f RecipeForm) {
 	<form novalidate id="recipe-form" method="post" action={ templ.SafeURL(f.Action) }>
 		// Enter presses a form's first submit button: this one saves, not the add or pick
@@ -366,15 +346,12 @@ templ recipeForm(f RecipeForm) {
 	}
 }
 
-// ingredientRowSummary is the line a Recipe Draft's new Ingredient folds to: its name and
-// New, and its quantity in its unit.
 templ ingredientRowSummary(row IngredientRow) {
 	@web.RowTitle(row.Name, true, web.T(ctx, msgNew), false)
 	<span class="row-figure">{ rowQuantity(ctx, row) }</span>
 }
 
-// rowQuantity is `row`'s quantity in its unit, as a Quantity is written ("1 piece") once
-// it reads as one, else as typed.
+// rowQuantity is written as a Quantity ("1 piece") once it reads as one, else as typed.
 func rowQuantity(ctx context.Context, row IngredientRow) string {
 	unit := domain.Unit(row.Unit)
 	if _, ok := ingredients.QuantityUnitNames[unit]; ok {
@@ -385,15 +362,13 @@ func rowQuantity(ctx context.Context, row IngredientRow) string {
 	return strings.TrimSpace(row.Quantity + " " + quantityUnit(ctx, row))
 }
 
-// saveButton saves `f`.
 templ saveButton(f RecipeForm) {
 	@web.Button(templ.Attributes{"type": "submit"}) {
 		{ web.T(ctx, f.Submit) }
 	}
 }
 
-// addButton adds to the list named `list` the row at `src`, which is told the fields of
-// `include`. A second press while the first loads is dropped, or both would count the
+// A second press of addButton while the first loads is dropped, or both would count the
 // same rows and take the same number.
 func addButton(list, src, include string) templ.Attributes {
 	attrs := templ.Attributes{
@@ -406,9 +381,8 @@ func addButton(list, src, include string) templ.Attributes {
 	return attrs
 }
 
-// pickButton picks `name`, the known Ingredient suggested for the row at index `i`,
-// swapping the row in place; without htmx it posts the form back with the row picked. It
-// names what it picks, so the row gets the Ingredient the User saw.
+// pickButton names what it picks, so the row gets the Ingredient the User saw. Without
+// htmx it posts the form back with the row picked.
 func pickButton(i int, name string) templ.Attributes {
 	vals, _ := json.Marshal(map[string]string{rowField("pick", i): name})
 	return templ.Attributes{
@@ -418,20 +392,19 @@ func pickButton(i int, name string) templ.Attributes {
 	}
 }
 
-// numberField is a Field for a whole number, its unit in `hint`, its `name` its id.
+// numberField's `name` is its id.
 templ numberField(label web.Message, hint, name, value, err string) {
 	@web.Field(web.T(ctx, label), hint, err) {
 		<input type="number" inputmode="numeric" id={ name } name={ name } value={ value } required { web.InvalidAttrs(err)... }/>
 	}
 }
 
-// stepRow is one step of the form, taking focus as it arrives when `focus` says so.
 templ stepRow(step string, focus bool) {
 	<li><textarea name="steps" rows="2" aria-label={ web.T(ctx, msgStep) } autofocus?={ focus }>{ step }</textarea></li>
 }
 
-// followRow asks for the whole row again as its name or a new Ingredient's unit changes,
-// morphed in place so the field the User moved to keeps the focus and what they typed.
+// followRow morphs the row in place, so the field the User moved to keeps the focus and
+// what they typed.
 func followRow() templ.Attributes {
 	return templ.Attributes{
 		"hx-get": "/recipes/ingredient-row", "hx-trigger": "change", "hx-target": "closest .ingredient-row",
@@ -439,16 +412,15 @@ func followRow() templ.Attributes {
 	}
 }
 
-// followUsualLocationRow asks for the whole row again, as followRow does, as a new
-// Ingredient's usual Storage Location changes, disabling and clearing Use from frozen
-// when it is no longer the freezer.
+// followUsualLocationRow disables and clears Use from frozen when the location is no
+// longer the freezer.
 func followUsualLocationRow() templ.Attributes {
 	attrs := followRow()
 	attrs["hx-on:change"] = "const c = this.closest('.ingredient-row').querySelector('[name^=ing_use_from_frozen_]'); c.disabled = this.value !== 'freezer'; if (c.disabled) c.checked = false"
 	return attrs
 }
 
-// quantityUnit is the unit `row`'s quantity is in, once its Ingredient has one.
+// quantityUnit is "" until the row's Ingredient has a unit.
 func quantityUnit(ctx context.Context, row IngredientRow) string {
 	if unit, ok := ingredients.QuantityUnitNames[domain.Unit(row.Unit)]; ok {
 		return web.T(ctx, unit)
@@ -456,9 +428,8 @@ func quantityUnit(ctx context.Context, row IngredientRow) string {
 	return ""
 }
 
-// ingredientRow is the `row` at index `i`: its name, which says what it is as the User
-// leaves it, and its quantity, with what the name leads to beneath them, and a Remove
-// that posts the form back without the `row`, renumbering the rest.
+// ingredientRow's name says what it is as the User leaves it. Remove posts the form back
+// without the row, renumbering the rest.
 templ ingredientRow(i int, row IngredientRow) {
 	{{ quantityErr := cmp.Or(row.UnitChangedMessage, row.Errs["quantity"]) }}
 	<div class="ingredient-row">
@@ -494,8 +465,6 @@ templ ingredientRow(i int, row IngredientRow) {
 	</div>
 }
 
-// quantityLabel is the label of `row`'s quantity: Quantity, then its unit once its
-// Ingredient has one.
 func quantityLabel(ctx context.Context, row IngredientRow) string {
 	if unit := quantityUnit(ctx, row); unit != "" {
 		return web.T(ctx, msgQuantity) + " (" + unit + ")"
@@ -503,8 +472,6 @@ func quantityLabel(ctx context.Context, row IngredientRow) string {
 	return web.T(ctx, msgQuantity)
 }
 
-// rowDetails is what the `row` at index `i` shows beneath its name: the fields that
-// confirm a new Ingredient, or nothing.
 templ rowDetails(i int, row IngredientRow) {
 	if row.Name != "" {
 		<input type="hidden" name={ rowField("new", i) } value={ strconv.FormatBool(row.NewIngredient) }/>
@@ -525,12 +492,11 @@ templ rowDetails(i int, row IngredientRow) {
 	}
 }
 
-// PasteForm is the paste box as typed, Err why it was refused.
 type PasteForm struct{ Text, Err string }
 
-// pasteForm reads a pasted recipe into a Recipe Draft through a parse Run. It is a page's
-// form in the sheet too: it goes on to the Run's page, or, refused, to the paste page,
-// which `inSheet` takes only the form of, into the sheet's body, keeping the User there.
+// pasteForm is a page's form in the sheet too: it goes on to the Run's page, or, refused,
+// to the paste page, which `inSheet` takes only the form of, into the sheet's body,
+// keeping the User there.
 templ pasteForm(f PasteForm, inSheet bool) {
 	<form
 		novalidate
@@ -560,8 +526,6 @@ templ pasteForm(f PasteForm, inSheet bool) {
 	</form>
 }
 
-// recipeFacts is how many Portions `rec` makes, its minutes, the kinds of Slot it is
-// eaten at, each keyed in its colour, and its appliances, as one band ruled in ink.
 templ recipeFacts(rec domain.Recipe) {
 	<dl class="recipe-facts">
 		<div>
@@ -605,8 +569,6 @@ templ recipeFacts(rec domain.Recipe) {
 	</dl>
 }
 
-// recipeSteps are a Recipe's `steps`, if it has any, as a Section: numbered lines, each
-// number in a column of its own.
 templ recipeSteps(steps []string) {
 	if len(steps) > 0 {
 		@web.Section(web.T(ctx, msgSteps)) {

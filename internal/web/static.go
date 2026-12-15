@@ -10,13 +10,11 @@ import (
 	"time"
 )
 
-// staticFile is a file under /static/ as it is served.
 type staticFile struct {
 	body []byte
 	etag string
 }
 
-// staticFiles reads every file of `files`, by its path.
 func staticFiles(files fs.FS) (map[string]staticFile, error) {
 	served := map[string]staticFile{}
 	err := fs.WalkDir(files, ".", func(path string, d fs.DirEntry, err error) error {

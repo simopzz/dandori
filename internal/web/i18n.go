@@ -26,7 +26,7 @@ type Message struct {
 	It string
 }
 
-// In is `m` in `l`, English for any other.
+// In falls back to English.
 func (m Message) In(l domain.Language) string {
 	if l == domain.Italian {
 		return m.It
@@ -34,18 +34,14 @@ func (m Message) In(l domain.Language) string {
 	return m.En
 }
 
-// T is `m` in the Language of `ctx`.
 func T(ctx context.Context, m Message) string { return m.In(LanguageOf(ctx)) }
 
-// Tf is `m` in the Language of `ctx`, as a format filled with `args`.
 func Tf(ctx context.Context, m Message, args ...any) string {
 	return fmt.Sprintf(T(ctx, m), args...)
 }
 
 type languageKey struct{}
 
-// WithLanguage returns `ctx` carrying the Language its pages speak, which the request's
-// span records.
 func WithLanguage(ctx context.Context, l domain.Language) context.Context {
 	trace.SpanFromContext(ctx).SetAttributes(telemetry.Language.String(string(l)))
 	return context.WithValue(ctx, languageKey{}, l)
@@ -128,8 +124,6 @@ func DateTime(ctx context.Context, now, at time.Time) string {
 	return day + " · " + Time(ctx, at)
 }
 
-// dayAndMonth writes a `weekday`, `day` and `month` in the order of the Language
-// of `ctx`.
 func dayAndMonth(ctx context.Context, day time.Time, weekday, month Message, name func(string) string) string {
 	w, m := name(T(ctx, weekday)), name(T(ctx, month))
 	if LanguageOf(ctx) == domain.Italian {
@@ -146,14 +140,12 @@ func Time(ctx context.Context, at time.Time) string {
 	return domain.FormatTime(LanguageOf(ctx), at, false)
 }
 
-// TimeOfDay is `t` in the Language of `ctx`.
 func TimeOfDay(ctx context.Context, t domain.TimeOfDay) string { return t.In(LanguageOf(ctx)) }
 
 // shortName is a weekday's or a month's `name` cut to its first three letters,
 // capitalised, which is how both Languages shorten every one of them.
 func shortName(name string) string { return Capitalised(string([]rune(name)[:3])) }
 
-// Capitalised is `s` with its first letter a capital, as a name starting a label is.
 func Capitalised(s string) string {
 	letters := []rune(s)
 	if len(letters) > 0 {
@@ -175,7 +167,6 @@ func Number(ctx context.Context, v float64) string {
 // User has chosen theirs.
 const languageCookie = "dandori_language"
 
-// languageParam, in a page's query, switches the pages to that Language.
 const languageParam = "lang"
 
 // Languages serves `next` in the Language the pages were switched to. A request with
@@ -205,8 +196,7 @@ func Languages(next http.Handler) http.Handler {
 	})
 }
 
-// KeepLanguage remembers `l` as the Language the pages speak in this browser, for when no
-// User is signed in.
+// KeepLanguage is for when no User is signed in.
 func KeepLanguage(w http.ResponseWriter, r *http.Request, l domain.Language) {
 	http.SetCookie(w, &http.Cookie{
 		Name:     languageCookie,
@@ -219,7 +209,6 @@ func KeepLanguage(w http.ResponseWriter, r *http.Request, l domain.Language) {
 	})
 }
 
-// switchURL is `u` switching the pages to `l`.
 func switchURL(u *url.URL, l domain.Language) templ.SafeURL {
 	q := u.Query()
 	q.Set(languageParam, string(l))
