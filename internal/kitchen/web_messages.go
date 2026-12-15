@@ -7,7 +7,6 @@ import (
 	"github.com/simopzz/dandori/internal/web"
 )
 
-// The kitchen's Messages.
 var (
 	msgKitchen      = web.Message{En: "Kitchen", It: "Cucina"}
 	msgKitchenTitle = web.Message{En: "Kitchen · Dandori", It: "Cucina · Dandori"}
@@ -81,17 +80,14 @@ var (
 	msgStaple      = web.Message{En: "%s is a Staple: it is never counted.", It: "%s è una Base: non si conta mai."}
 )
 
-// problemMessages say why a stated quantity is refused, where web.ProblemMessage's
-// wording doesn't fit it.
+// problemMessages are where web.ProblemMessage's wording doesn't fit a stated quantity.
 var problemMessages = map[domain.Problem]web.Message{
 	domain.Required: {En: "Say how much is there.", It: "Di' quanto ce n'è."},
 	domain.NotWhole: {En: "Grams and millilitres are whole numbers.", It: "Grammi e millilitri sono numeri interi."},
 	domain.TooLarge: {En: "Must be below 1000000.", It: "Deve essere sotto 1000000."},
 }
 
-// moveProblemMessages say why a quantity to move is refused, where web.ProblemMessage's
-// wording doesn't fit it. More moved than is held needs what is held: msgMoreThanHeld
-// says that.
+// More moved than is held needs what is held: msgMoreThanHeld says that.
 var moveProblemMessages = map[domain.Problem]web.Message{
 	domain.Required:     {En: "Say how much to move.", It: "Di' quanto spostare."},
 	domain.NothingMoved: {En: "Say how much to move.", It: "Di' quanto spostare."},
@@ -99,7 +95,6 @@ var moveProblemMessages = map[domain.Problem]web.Message{
 	domain.TooLarge:     {En: "Must be below 1000000.", It: "Deve essere sotto 1000000."},
 }
 
-// howManyProblemMessages say why how many Portions to add is refused.
 var howManyProblemMessages = map[domain.Problem]web.Message{
 	domain.Required:     {En: "Say how many.", It: "Di' quante."},
 	domain.NotWhole:     {En: "Must be a whole number of at least 1.", It: "Deve essere un numero intero, almeno 1."},
@@ -107,15 +102,13 @@ var howManyProblemMessages = map[domain.Problem]web.Message{
 	domain.TooManyAlike: {En: "That would make more than 99 alike here.", It: "Così sarebbero più di 99 uguali qui."},
 }
 
-// portionCountProblemMessages say why a Count of a Lot is refused.
 var portionCountProblemMessages = map[domain.Problem]web.Message{
 	domain.Required: {En: "Say how many.", It: "Di' quante."},
 	domain.NotWhole: {En: "Must be a whole number.", It: "Deve essere un numero intero."},
 	domain.TooLarge: {En: "Must be at most 99.", It: "Deve essere al massimo 99."},
 }
 
-// portionMoveProblemMessages say why how many of a Lot to move is refused. More than it
-// holds needs what it holds: msgPortionsMoreThanHeld says that.
+// More than the Lot holds needs what it holds: msgPortionsMoreThanHeld says that.
 var portionMoveProblemMessages = map[domain.Problem]web.Message{
 	domain.Required:     {En: "Say how many to move.", It: "Di' quante spostare."},
 	domain.NothingMoved: {En: "Say how many to move.", It: "Di' quante spostare."},
@@ -124,9 +117,8 @@ var portionMoveProblemMessages = map[domain.Problem]web.Message{
 	domain.TooManyAlike: {En: "That would make more than 99 alike here.", It: "Così sarebbero più di 99 uguali qui."},
 }
 
-// movedToLocations and movedFromLocations tell a move's cause on the Stock Item it left
-// and the one it reached, as Italian takes each Storage Location with its
-// own preposition.
+// movedToLocations and movedFromLocations are each written in full, as Italian takes each
+// Storage Location with its own preposition.
 var (
 	movedToLocations = map[domain.StorageLocation]web.Message{
 		domain.Pantry:  {En: "Moved to the pantry", It: "Spostato in dispensa"},
@@ -140,10 +132,9 @@ var (
 	}
 )
 
-// msgSlotOn is a Slot by its kind and day, the Deviation of which caused a Movement.
 var msgSlotOn = web.Message{En: "%s on %s", It: "%s di %s"}
 
-// causeNames tell the cause of a Movement, which the Kitchen Ledger stores as data.
+// causeNames tell a Movement's cause, which the Kitchen Ledger stores as data.
 var causeNames = map[domain.Cause]web.Message{
 	domain.Counted:            {En: "Counted", It: "Contato"},
 	domain.MarkedStaple:       {En: "Marked a Staple", It: "Segnato come Base"},
@@ -159,14 +150,13 @@ var causeNames = map[domain.Cause]web.Message{
 	domain.PortionNotPrepared: {En: "Not prepared", It: "Non preparato"},
 }
 
-// The discard of Portions, which planning shows: its action on a Portion Lot's sheet, and
-// a link to it from its Movements.
+// The discard of Portions is planning's: here are its action on a Portion Lot's sheet,
+// and a link to it from its Movements.
 var (
 	msgDiscard    = web.Message{En: "Discard", It: "Butta"}
 	msgTheDiscard = web.Message{En: "The discard", It: "Lo scarto"}
 )
 
-// Today's put-away list.
 var (
 	msgPutAway      = web.Message{En: "Put the Delivery away", It: "Metti via la spesa"}
 	msgPutAwayLater = web.Message{
@@ -175,10 +165,8 @@ var (
 	}
 )
 
-// causeName tells the cause `c` of a Movement.
 func causeName(ctx context.Context, c domain.Cause) string { return web.T(ctx, causeNames[c]) }
 
-// causeText tells the cause of `m` as a Movement of the Stock Item in `location`.
 func causeText(ctx context.Context, m domain.MovementAndHeld, location domain.StorageLocation) string {
 	switch {
 	case m.Cause != domain.Moved:

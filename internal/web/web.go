@@ -56,8 +56,7 @@ var manifest []byte
 //go:embed root/sw.js
 var serviceWorker []byte
 
-// Assets serves the static files under /static/, the PWA manifest and the service worker
-// (which must live at the root to control the whole app).
+// The service worker must live at the root to control the whole app.
 func Assets(mux *http.ServeMux) {
 	files, err := servedStaticFiles()
 	if err != nil {

@@ -55,19 +55,15 @@ var ErrHasMovements = errors.New("movements refer to the Ingredient")
 // Proposal uses it.
 var ErrInPlan = errors.New("a Plan or a Plan Proposal uses the Ingredient")
 
-// ErrNoIngredient is an Ingredient the signed-in User hasn't got.
 var ErrNoIngredient = errors.New("the User has no such Ingredient")
 
-// Service is the signed-in User's Ingredients.
 type Service struct{ pool *pgxpool.Pool }
 
-// New creates the Service.
 func New(pool *pgxpool.Pool) *Service { return &Service{pool: pool} }
 
-// Add adds `ing`, which has no Problems, for the signed-in User, whose Language is `l`,
-// and is its `id`. One whose name normalises as another's is a *NameTakenError. One whose
-// name is only close to another's is a *CloseNameError, unless `confirmed` says the User
-// meant the name typed.
+// Add's `ing` has no Problems. One whose name normalises as another's is a
+// *NameTakenError. One whose name is only close to another's is a *CloseNameError, unless
+// `confirmed` says the User meant the name typed.
 func (s *Service) Add(ctx context.Context, l domain.Language, ing domain.Ingredient, confirmed bool) (id int64, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
 		if !confirmed {
@@ -85,9 +81,9 @@ func (s *Service) Add(ctx context.Context, l domain.Language, ing domain.Ingredi
 	return id, err
 }
 
-// AddIn adds `ing`, which has no Problems, for the signed-in User, whose Language is `l`,
-// in the caller's transaction, and is its id: for a feature creating Ingredients with
-// what it saves. One whose name normalises as another's is a *NameTakenError.
+// AddIn adds `ing`, which has no Problems, in the caller's transaction, for a feature
+// creating Ingredients with what it saves. It runs no close-name check: one whose name
+// normalises as another's is a *NameTakenError.
 func AddIn(ctx context.Context, q db.Querier, l domain.Language, ing domain.Ingredient) (int64, error) {
 	normalised := domain.NormaliseIngredientName(l, ing.Name)
 	id, added, err := saveIngredient(ctx, q, ing, normalised)
@@ -101,14 +97,13 @@ func AddIn(ctx context.Context, q db.Querier, l domain.Language, ing domain.Ingr
 	return 0, &NameTakenError{Existing: existing}
 }
 
-// Edit sets the signed-in User's Ingredient `id`, whose Language is `l`, to `ing`, which
-// has no Problems, at `now`. Marking it a Staple counts its stock to nothing in the same
-// transaction, and `counted` is the Movement of each Stock Item that held some; unmarking
-// it starts it from nothing. A name that normalises as another's is a *NameTakenError. A
-// new name only close to another's is a *CloseNameError, unless `confirmed` says the User
-// meant the name typed. A unit changed once a Recipe lists the Ingredient is ErrInRecipe,
-// once a Plan or a Plan Proposal uses it ErrInPlan, and once Movements refer to it a
-// *UnitFixedError, all refused by the database at commit; one they haven't got
+// Edit expects `ing` to have no Problems. Marking the Ingredient a Staple counts its
+// stock to nothing in the same transaction, and `counted` is the Movement of each Stock
+// Item that held some; unmarking it starts it from nothing. A name that normalises as
+// another's is a *NameTakenError, and a new name only close to another's a
+// *CloseNameError unless `confirmed`. A unit changed once a Recipe lists it is
+// ErrInRecipe, once a Plan or a Plan Proposal uses it ErrInPlan, and once Movements refer
+// to it a *UnitFixedError, all refused by the database at commit; one the User hasn't got
 // is ErrNoIngredient.
 func (s *Service) Edit(ctx context.Context, l domain.Language, now time.Time, id int64, ing domain.Ingredient, confirmed bool) (counted []domain.Movement, err error) {
 	var wasUnit domain.Unit
@@ -193,8 +188,7 @@ var refusals = map[string]error{
 	"movement_ingredient_fkey":          ErrHasMovements,
 }
 
-// Suggest is the name of the signed-in User's Ingredient that `name` is close to, which
-// they may have meant, or "" if there is none.
+// Suggest is "" if `name` is close to no Ingredient of the User's.
 func (s *Service) Suggest(ctx context.Context, l domain.Language, name string) (string, error) {
 	known, err := s.List(ctx)
 	if err != nil {
@@ -203,8 +197,7 @@ func (s *Service) Suggest(ctx context.Context, l domain.Language, name string) (
 	return closeTo(l, name, known), nil
 }
 
-// closeTo is the name of the one of `known` that `name` is close to without being the
-// same food, or "" if there is none.
+// closeTo leaves out one that is the same food, and is "" for none.
 func closeTo(l domain.Language, name string, known []domain.Ingredient) string {
 	closest, ok := domain.ClosestIngredientName(l, name, names(known))
 	if !ok || domain.NormaliseIngredientName(l, closest) == domain.NormaliseIngredientName(l, name) {
@@ -213,7 +206,6 @@ func closeTo(l domain.Language, name string, known []domain.Ingredient) string {
 	return closest
 }
 
-// List is the signed-in User's Ingredients by name.
 func (s *Service) List(ctx context.Context) (ings []domain.Ingredient, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
 		ings, err = LoadIngredients(ctx, tx)
@@ -222,7 +214,6 @@ func (s *Service) List(ctx context.Context) (ings []domain.Ingredient, err error
 	return ings, err
 }
 
-// Find is the signed-in User's Ingredient `id`; `ok` is false if they have none.
 func (s *Service) Find(ctx context.Context, id int64) (ing domain.Ingredient, ok bool, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
 		ing, ok, err = LoadIngredient(ctx, tx, id)
@@ -231,9 +222,9 @@ func (s *Service) Find(ctx context.Context, id int64) (ing domain.Ingredient, ok
 	return ing, ok, err
 }
 
-// Search is the signed-in User's Ingredients a search for `query` finds by spelling, the
-// most alike first, so a typo still finds the Ingredient: every one, by name, for a blank
-// `query`. Every feature that finds an Ingredient as the User types searches here.
+// Search finds by spelling, the most alike first, so a typo still finds the Ingredient:
+// every one, by name, for a blank `query`. Every feature that finds an Ingredient as the
+// User types searches here.
 func (s *Service) Search(ctx context.Context, query string) ([]domain.Ingredient, error) {
 	ings, err := s.List(ctx)
 	if err != nil {
@@ -242,8 +233,8 @@ func (s *Service) Search(ctx context.Context, query string) ([]domain.Ingredient
 	return search(query, ings), nil
 }
 
-// FindWithMovements is the signed-in User's Ingredient `id`, and whether some Movement
-// refers to it, read together, for its sheet; `ok` is false if they have none.
+// FindWithMovements reads the Ingredient and whether it has Movements together, for its
+// sheet; `ok` is false if the User has no such Ingredient.
 func (s *Service) FindWithMovements(ctx context.Context, id int64) (ing domain.Ingredient, hasMovements, ok bool, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
 		ing, ok, err = LoadIngredient(ctx, tx, id)
@@ -256,8 +247,6 @@ func (s *Service) FindWithMovements(ctx context.Context, id int64) (ing domain.I
 	return ing, hasMovements, ok, err
 }
 
-// search is the ones of `ings` a search for `query` finds by spelling, the most
-// alike first.
 func search(query string, ings []domain.Ingredient) []domain.Ingredient {
 	var found []domain.Ingredient
 	for _, i := range domain.SearchNames(query, names(ings)) {
@@ -266,7 +255,6 @@ func search(query string, ings []domain.Ingredient) []domain.Ingredient {
 	return found
 }
 
-// names are `ings`' names, in their order.
 func names(ings []domain.Ingredient) []string {
 	ns := make([]string, len(ings))
 	for i, ing := range ings {

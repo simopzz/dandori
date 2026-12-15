@@ -10,17 +10,16 @@ import (
 	"github.com/simopzz/dandori/internal/domain"
 )
 
-// CountIngredients is how many Ingredients the signed-in User has, for the Profile's Food
-// Terms. It has no WHERE on purpose: run in db.AsUser, row-level security leaves only
-// their rows.
+// CountIngredients has no WHERE on purpose: run in db.AsUser, row-level security leaves
+// only their rows.
 func CountIngredients(ctx context.Context, q db.Querier) (int, error) {
 	var n int
 	err := q.QueryRow(ctx, `SELECT count(*) FROM ingredient`).Scan(&n)
 	return n, err
 }
 
-// saveIngredient adds `ing` for the signed-in User under its normalised name, unless they
-// have an Ingredient of that name, and is its `id`; `added` says whether it did.
+// saveIngredient adds nothing when the User has an Ingredient of that name: `added` says
+// whether it did.
 func saveIngredient(ctx context.Context, q db.Querier, ing domain.Ingredient, normalised string) (id int64, added bool, err error) {
 	n := ing.Nutrition
 	err = q.QueryRow(ctx, `
@@ -36,7 +35,6 @@ func saveIngredient(ctx context.Context, q db.Querier, ing domain.Ingredient, no
 	return id, err == nil, err
 }
 
-// loadNameOf is the name of the signed-in User's Ingredient under the key `normalised`.
 func loadNameOf(ctx context.Context, q db.Querier, normalised string) (string, error) {
 	var name string
 	err := q.QueryRow(ctx, `SELECT name FROM ingredient WHERE normalised_name = $1`, normalised).Scan(&name)
@@ -46,9 +44,8 @@ func loadNameOf(ctx context.Context, q db.Querier, normalised string) (string, e
 // ingredientColumns are the columns scanIngredient reads, in its order.
 const ingredientColumns = `id, name, unit, kcal, protein, carbs, fat, fibre, sugar, storage_location, use_from_frozen, staple`
 
-// LoadIngredients is the signed-in User's Ingredients by name, for this feature and those
-// reading them in a transaction of their own. It has no WHERE on purpose: run in
-// db.AsUser, row-level security leaves only their rows.
+// LoadIngredients has no WHERE on purpose: run in db.AsUser, row-level security leaves
+// only their rows.
 func LoadIngredients(ctx context.Context, q db.Querier) ([]domain.Ingredient, error) {
 	rows, err := q.Query(ctx, `SELECT `+ingredientColumns+` FROM ingredient ORDER BY lower(name), id`)
 	if err != nil {
@@ -67,7 +64,6 @@ func LoadIngredient(ctx context.Context, q db.Querier, id int64) (ing domain.Ing
 	return ing, err == nil, err
 }
 
-// scanIngredient reads one `row` of ingredientColumns.
 func scanIngredient(row pgx.Row) (domain.Ingredient, error) {
 	var (
 		ing                       domain.Ingredient
@@ -86,7 +82,6 @@ func scanIngredient(row pgx.Row) (domain.Ingredient, error) {
 	return ing, err
 }
 
-// nullable is `a` as stored: null when Unknown.
 func nullable(a domain.Amount) *float64 {
 	if !a.Known {
 		return nil
@@ -94,7 +89,6 @@ func nullable(a domain.Amount) *float64 {
 	return &a.Value
 }
 
-// amount is a stored value, null being Unknown.
 func amount(v *float64) domain.Amount {
 	if v == nil {
 		return domain.Unknown
@@ -102,8 +96,6 @@ func amount(v *float64) domain.Amount {
 	return domain.Known(*v)
 }
 
-// updateIngredient sets the signed-in User's Ingredient `id` to `ing`, its Staple flag
-// included, under its normalised name.
 func updateIngredient(ctx context.Context, q db.Querier, id int64, ing domain.Ingredient, normalised string) error {
 	n := ing.Nutrition
 	_, err := q.Exec(ctx, `
@@ -115,8 +107,7 @@ func updateIngredient(ctx context.Context, q db.Querier, id int64, ing domain.In
 	return err
 }
 
-// useFromFrozen is the stored value: null unless the Ingredient is usually kept in
-// the freezer.
+// useFromFrozen is null unless the Ingredient is usually kept in the freezer.
 func useFromFrozen(ing domain.Ingredient) *bool {
 	if ing.UsualLocation != domain.Freezer {
 		return nil
@@ -124,8 +115,7 @@ func useFromFrozen(ing domain.Ingredient) *bool {
 	return &ing.UseFromFrozen
 }
 
-// loadOtherNameOf is the name of the signed-in User's Ingredient other than `id` under
-// the key `normalised`, or "" if there is none.
+// loadOtherNameOf is "" if there is none.
 func loadOtherNameOf(ctx context.Context, q db.Querier, id int64, normalised string) (string, error) {
 	var name string
 	err := q.QueryRow(ctx, `SELECT name FROM ingredient WHERE normalised_name = $1 AND id <> $2`, normalised, id).Scan(&name)
@@ -135,7 +125,6 @@ func loadOtherNameOf(ctx context.Context, q db.Querier, id int64, normalised str
 	return name, err
 }
 
-// deleteIngredient deletes the signed-in User's Ingredient `id`.
 func deleteIngredient(ctx context.Context, q db.Querier, id int64) error {
 	_, err := q.Exec(ctx, `DELETE FROM ingredient WHERE id = $1`, id)
 	return err

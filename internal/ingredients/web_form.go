@@ -12,18 +12,15 @@ import (
 	"github.com/simopzz/dandori/internal/web"
 )
 
-// nutrients are the add form's nutritional value fields, in the order it shows them.
+// nutrients are in the order the add form shows them.
 var nutrients = []string{"kcal", "protein", "carbs", "fat", "fibre", "sugar"}
 
-// AddForm is the add form as shown: what was typed, and why it was refused by field in
-// the User's Language.
 type AddForm struct {
 	Name, Unit, UsualLocation string
-	// NutritionValues are the nutritional values as typed, by field.
-	NutritionValues map[string]string
-	UseFromFrozen   bool
-	Staple          bool
-	Errs            map[string]string
+	NutritionValues           map[string]string
+	UseFromFrozen             bool
+	Staple                    bool
+	Errs                      map[string]string
 	// SuggestedName is the Ingredient the name typed is close to, which the User may have
 	// meant; PickedName is the one they said they meant, which adds nothing.
 	SuggestedName, PickedName string
@@ -31,25 +28,22 @@ type AddForm struct {
 	Counting bool
 }
 
-// EditForm is the edit form of the Ingredient ID, when it was posted and refused: the
-// form as typed, and why it was refused, by field, or why the Ingredient wasn't deleted.
+// EditForm's DeleteErr is why the Ingredient wasn't deleted.
 type EditForm struct {
 	ID int64
 	AddForm
 	DeleteErr string
-	// RecipesListIt says it was refused because Recipes list it, so the form links
-	// to them.
+	// RecipesListIt has the form link to the Recipes that list it.
 	RecipesListIt bool
 }
 
-// editFormOf is the edit form of `ing` as it is, before anything is typed.
 func editFormOf(ing domain.Ingredient) EditForm {
 	return EditForm{ID: ing.ID, AddForm: AddForm{
 		Name: ing.Name, Unit: string(ing.Unit), UsualLocation: string(ing.UsualLocation), UseFromFrozen: ing.UseFromFrozen, Staple: ing.Staple, NutritionValues: nutritionValues(ing.Nutrition),
 	}}
 }
 
-// nutritionValues is `n` as its fields show it, by field, an unknown value blank.
+// nutritionValues leaves an unknown value blank.
 func nutritionValues(n domain.Nutrition) map[string]string {
 	values := map[string]string{}
 	for field, a := range map[string]domain.Amount{
@@ -62,8 +56,6 @@ func nutritionValues(n domain.Nutrition) map[string]string {
 	return values
 }
 
-// parseAddForm reads the add form posted in `r` as an Ingredient, and the form as typed
-// with why each field is refused, if any is.
 func parseAddForm(r *http.Request) (domain.Ingredient, AddForm) {
 	ctx := r.Context()
 	f := AddForm{
@@ -90,8 +82,6 @@ func parseAddForm(r *http.Request) (domain.Ingredient, AddForm) {
 	return ing, f
 }
 
-// postedNutrition is the nutritional values posted, as typed, by field, each read
-// by `get`.
 func postedNutrition(get func(string) string) map[string]string {
 	values := map[string]string{}
 	for _, field := range nutrients {
@@ -100,8 +90,7 @@ func postedNutrition(get func(string) string) map[string]string {
 	return values
 }
 
-// nutritionErrs is why each nutritional value is refused, by field, in the User's
-// Language, from `problems`, which may hold other fields too.
+// nutritionErrs' `problems` may hold other fields too.
 func nutritionErrs(ctx context.Context, problems map[string]domain.Problem) map[string]string {
 	errs := map[string]string{}
 	for _, field := range nutrients {
@@ -112,7 +101,6 @@ func nutritionErrs(ctx context.Context, problems map[string]domain.Problem) map[
 	return errs
 }
 
-// problemMessage says why `field` of an Ingredient is refused for `problem`.
 func problemMessage(field string, problem domain.Problem) web.Message {
 	switch field {
 	case "name":
@@ -127,23 +115,17 @@ func problemMessage(field string, problem domain.Problem) web.Message {
 	return web.ProblemMessage(problem, problemMessages)
 }
 
-// NutritionForm is a form's section of the six nutritional value fields, as
-// NutritionFields shows it: the values as typed, by field, and why each was refused, in
-// the User's Language.
 type NutritionForm struct{ Values, Errs map[string]string }
 
-// NutritionFormOf is the section holding `n`, nothing refused.
 func NutritionFormOf(n domain.Nutrition) NutritionForm {
 	return NutritionForm{Values: nutritionValues(n)}
 }
 
-// PostedNutrition is the section as posted in `r`, nothing refused yet.
 func PostedNutrition(r *http.Request) NutritionForm {
 	return NutritionForm{Values: postedNutrition(r.PostFormValue)}
 }
 
-// Refuse is `f` saying why each of its fields `problems` holds is refused, past those
-// already refused; `problems` may hold other fields too.
+// Refuse keeps the fields already refused. `problems` may hold other fields too.
 func (f NutritionForm) Refuse(ctx context.Context, problems map[string]domain.Problem) NutritionForm {
 	errs := nutritionErrs(ctx, problems)
 	maps.Copy(errs, f.Errs)
@@ -151,8 +133,7 @@ func (f NutritionForm) Refuse(ctx context.Context, problems map[string]domain.Pr
 	return f
 }
 
-// RefusedFields are the fields `f` refused, in the order it shows them, each linking to
-// the id `named` gives it.
+// RefusedFields are in the order `f` shows them, each linking to the id `named` gives it.
 func (f NutritionForm) RefusedFields(ctx context.Context, named func(string) string) []web.RefusedField {
 	var refusedFields []web.RefusedField
 	for _, field := range nutrients {
@@ -163,23 +144,19 @@ func (f NutritionForm) RefusedFields(ctx context.Context, named func(string) str
 	return refusedFields
 }
 
-// NewIngredientForm is a section of another form, as NewIngredientFields shows it: a new
-// Ingredient's fields as typed, with why each was refused. Focus marks them as those a
-// refused form hands the focus to.
+// Focus marks a NewIngredientForm's fields as those a refused form hands the focus to.
 type NewIngredientForm struct {
 	Unit, UsualLocation   string
 	Nutrition             NutritionForm
 	UseFromFrozen, Staple bool
-	// Errs are why the unit, usual Storage Location and use-from-frozen are refused.
-	Errs  map[string]string
-	Focus bool
+	Errs                  map[string]string
+	Focus                 bool
 	// UnitAttrs go on the unit's control, for the form to follow the unit chosen.
 	UnitAttrs, UsualLocationAttrs templ.Attributes
 	// problems are why the values typed didn't parse, for Refuse to say.
 	problems map[string]domain.Problem
 }
 
-// NewIngredientFormOf is the section holding `ing`, nothing refused.
 func NewIngredientFormOf(ing domain.Ingredient) NewIngredientForm {
 	return NewIngredientForm{
 		Unit: string(ing.Unit), UsualLocation: string(ing.UsualLocation), UseFromFrozen: ing.UseFromFrozen, Staple: ing.Staple,
@@ -187,9 +164,8 @@ func NewIngredientFormOf(ing domain.Ingredient) NewIngredientForm {
 	}
 }
 
-// PostedNewIngredient is the new Ingredient `name` as its section was posted, each field
-// read by `get` under the name it has in NewIngredientFields: the Ingredient, and the
-// section as typed, which Refuse says what is wrong with.
+// PostedNewIngredient reads each field by `get` under the name it has
+// in NewIngredientFields.
 func PostedNewIngredient(name string, get func(string) string) (domain.Ingredient, NewIngredientForm) {
 	f := NewIngredientForm{
 		Unit: get("unit"), UsualLocation: get("usual"), Staple: get("staple") != "",
@@ -204,8 +180,8 @@ func PostedNewIngredient(name string, get func(string) string) (domain.Ingredien
 	}, f
 }
 
-// Refuse is `f` saying why each of its fields is refused: those whose values didn't
-// parse, then those `problems` holds, which may hold other fields too.
+// Refuse says first why values didn't parse, then what `problems` holds, which may hold
+// other fields too.
 func (f NewIngredientForm) Refuse(ctx context.Context, problems map[string]domain.Problem) NewIngredientForm {
 	f.Nutrition = f.Nutrition.Refuse(ctx, f.problems).Refuse(ctx, problems)
 	errs := map[string]string{}
@@ -219,11 +195,9 @@ func (f NewIngredientForm) Refuse(ctx context.Context, problems map[string]domai
 	return f
 }
 
-// Refused says some field of `f` is refused.
 func (f NewIngredientForm) Refused() bool { return len(f.Errs) > 0 || len(f.Nutrition.Errs) > 0 }
 
-// RefusedFields are the fields `f` refused, in the order it shows them, each linking to
-// the id `named` gives it.
+// RefusedFields are in the order `f` shows them, each linking to the id `named` gives it.
 func (f NewIngredientForm) RefusedFields(ctx context.Context, named func(string) string) []web.RefusedField {
 	var refusedFields []web.RefusedField
 	refuse := func(field string, label web.Message) {

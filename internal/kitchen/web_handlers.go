@@ -31,14 +31,12 @@ const (
 	refusedMove         httpx.Refusal = "Move refused"
 )
 
-// Handlers serve the Kitchen page.
 type Handlers struct {
 	Service *Service
 	Clock   clock.Clock
 	Log     *slog.Logger
 }
 
-// Show is the Kitchen page.
 func (h Handlers) Show(w http.ResponseWriter, r *http.Request) {
 	now, q := h.Clock.Now(), strings.TrimSpace(r.URL.Query().Get("q"))
 	contents, err := h.Service.Searched(r.Context(), now, q)
@@ -54,8 +52,8 @@ func (h Handlers) Show(w http.ResponseWriter, r *http.Request) {
 	httpx.Render(w, r, h.Log, http.StatusOK, page(now, contents, f, q))
 }
 
-// ShowContents is what the Kitchen page lists alone, as a search for its query q found
-// it, which it swaps in as the User types and after each write to the Kitchen Ledger.
+// ShowContents is swapped in as the User types, and after each write to the
+// Kitchen Ledger.
 func (h Handlers) ShowContents(w http.ResponseWriter, r *http.Request) {
 	now, q := h.Clock.Now(), strings.TrimSpace(r.URL.Query().Get("q"))
 	contents, err := h.Service.Searched(r.Context(), now, q)
@@ -66,23 +64,21 @@ func (h Handlers) ShowContents(w http.ResponseWriter, r *http.Request) {
 	httpx.Render(w, r, h.Log, http.StatusOK, contentsList(now, contents, q))
 }
 
-// ShowMovements is a Stock Item's Movements as a page of their own, for a browser
-// without htmx.
+// ShowMovements is for a browser without htmx.
 func (h Handlers) ShowMovements(w http.ResponseWriter, r *http.Request) {
 	if item := h.stockItemMovements(w, r); item != nil {
 		httpx.Render(w, r, h.Log, http.StatusOK, movementsPage(h.Clock.Now(), *item))
 	}
 }
 
-// ShowMovementsSheet is the Movements sheet's body: a Stock Item's Movements.
 func (h Handlers) ShowMovementsSheet(w http.ResponseWriter, r *http.Request) {
 	if item := h.stockItemMovements(w, r); item != nil {
 		httpx.Render(w, r, h.Log, http.StatusOK, movementsBody(h.Clock.Now(), *item, true))
 	}
 }
 
-// stockItemMovements is the Stock Item `r`'s query asks for with its Movements. With no
-// such Ingredient or Storage Location, or on a failure, it answers `r` itself and is nil.
+// stockItemMovements answers `r` itself, and is nil, for no such Ingredient or Storage
+// Location, or on a failure.
 func (h Handlers) stockItemMovements(w http.ResponseWriter, r *http.Request) *StockItemMovements {
 	id, err := strconv.ParseInt(r.URL.Query().Get("ingredient"), 10, 64)
 	if err != nil {
@@ -101,8 +97,7 @@ func (h Handlers) stockItemMovements(w http.ResponseWriter, r *http.Request) *St
 	return item
 }
 
-// ShowCount is the Count form as a page of its own, for a browser without htmx: what its
-// query asks for, as startCount reads it.
+// ShowCount is for a browser without htmx.
 func (h Handlers) ShowCount(w http.ResponseWriter, r *http.Request) {
 	now := h.Clock.Now()
 	f, err := h.startCount(r.Context(), now, r.URL.Query())
@@ -113,7 +108,6 @@ func (h Handlers) ShowCount(w http.ResponseWriter, r *http.Request) {
 	httpx.Render(w, r, h.Log, http.StatusOK, countPage(now, f))
 }
 
-// ShowCountSheet is the Count sheet's body: what its query asks for.
 func (h Handlers) ShowCountSheet(w http.ResponseWriter, r *http.Request) {
 	f, err := h.startCount(r.Context(), h.Clock.Now(), r.URL.Query())
 	if err != nil {
@@ -123,8 +117,6 @@ func (h Handlers) ShowCountSheet(w http.ResponseWriter, r *http.Request) {
 	httpx.Render(w, r, h.Log, http.StatusOK, countBody(f))
 }
 
-// ShowCountList is what a search for its query q finds to count, alone, which the search
-// swaps in as the User types.
 func (h Handlers) ShowCountList(w http.ResponseWriter, r *http.Request) {
 	q := strings.TrimSpace(r.URL.Query().Get("q"))
 	found, staple, err := h.Service.CountableIngredients(r.Context(), web.LanguageOf(r.Context()), q)
@@ -135,10 +127,8 @@ func (h Handlers) ShowCountList(w http.ResponseWriter, r *http.Request) {
 	httpx.Render(w, r, h.Log, http.StatusOK, foundList(found, staple, q))
 }
 
-// Count saves a Count at the moment it arrives. Posted from the sheet by htmx, it answers
-// with the sheet's body, so the sheet stays open for the next one: cleared, the Count
-// confirmed in a floating Notice, telling the page under it to list its stock again; or
-// as typed with why it was refused. A plain post lands on the Count page, confirming it.
+// Posted from the sheet by htmx, Count answers with the sheet's body, cleared, so the
+// sheet stays open for the next one. A plain post lands on the Count page.
 func (h Handlers) Count(w http.ResponseWriter, r *http.Request) {
 	ctx, now := r.Context(), h.Clock.Now()
 	id, err := strconv.ParseInt(r.PostFormValue("ingredient"), 10, 64)
@@ -181,20 +171,15 @@ func (h Handlers) Count(w http.ResponseWriter, r *http.Request) {
 	a.Write(w, r, h.Log)
 }
 
-// ShowPortions is the Add Portions form as a page of its own, for a browser without htmx.
+// ShowPortions is for a browser without htmx.
 func (h Handlers) ShowPortions(w http.ResponseWriter, r *http.Request) {
 	httpx.Render(w, r, h.Log, http.StatusOK, portionsPage(h.Clock.Now(), PortionsForm{}))
 }
 
-// ShowPortionsSheet is the Add Portions sheet's body.
 func (h Handlers) ShowPortionsSheet(w http.ResponseWriter, r *http.Request) {
 	httpx.Render(w, r, h.Log, http.StatusOK, portionsForm(PortionsForm{}, true))
 }
 
-// AddPortions adds the Portions posted, at the moment they arrive. Posted from the sheet
-// by htmx, it answers with them confirmed in a floating Notice, closing the sheet and
-// telling the page under it to list its stock again; or with the form as typed with why
-// it was refused. A plain post lands on the Kitchen page, confirming it.
 func (h Handlers) AddPortions(w http.ResponseWriter, r *http.Request) {
 	ctx, now := r.Context(), h.Clock.Now()
 	typed, nutrition := postedPortions(r)
@@ -215,8 +200,7 @@ func (h Handlers) AddPortions(w http.ResponseWriter, r *http.Request) {
 	}.Write(w, r, h.Log)
 }
 
-// askedLot reads which Portion Lot a request asks for: one Portion of it and its Storage
-// Location. With neither, it answers `r` itself and `ok` is false.
+// askedLot answers `r` itself, `ok` false, when it asks for none.
 func askedLot(w http.ResponseWriter, r *http.Request, portion, location string) (_ domain.LotKey, ok bool) {
 	id, err := strconv.ParseInt(portion, 10, 64)
 	key := domain.LotKey{PortionID: id, Location: domain.StorageLocation(location)}
@@ -227,8 +211,7 @@ func askedLot(w http.ResponseWriter, r *http.Request, portion, location string) 
 	return key, true
 }
 
-// lotMovements is the Portion Lot `r`'s query asks for with its Movements. With no such
-// Portion, or on a failure, it answers `r` itself and is nil.
+// lotMovements answers `r` itself, and is nil, for no such Portion, or on a failure.
 func (h Handlers) lotMovements(w http.ResponseWriter, r *http.Request) *LotMovements {
 	key, ok := askedLot(w, r, r.URL.Query().Get("portion"), r.URL.Query().Get("location"))
 	if !ok {
@@ -245,23 +228,21 @@ func (h Handlers) lotMovements(w http.ResponseWriter, r *http.Request) *LotMovem
 	return item
 }
 
-// ShowLotMovements is a Portion Lot's Movements as a page of their own, for a browser
-// without htmx.
+// ShowLotMovements is for a browser without htmx.
 func (h Handlers) ShowLotMovements(w http.ResponseWriter, r *http.Request) {
 	if item := h.lotMovements(w, r); item != nil {
 		httpx.Render(w, r, h.Log, http.StatusOK, lotMovementsPage(h.Clock.Now(), *item))
 	}
 }
 
-// ShowLotMovementsSheet is the Movements sheet's body: a Portion Lot's Movements.
 func (h Handlers) ShowLotMovementsSheet(w http.ResponseWriter, r *http.Request) {
 	if item := h.lotMovements(w, r); item != nil {
 		httpx.Render(w, r, h.Log, http.StatusOK, lotMovementsBody(h.Clock.Now(), *item, true))
 	}
 }
 
-// startLotForm is the form for the Portion Lot `r`'s query asks for. Holding none, it
-// can't be counted or moved; then, or on a failure, it answers `r` itself and is nil.
+// A Lot holding none can't be counted or moved: startLotForm then answers `r` itself and
+// is nil, as on a failure.
 func (h Handlers) startLotForm(w http.ResponseWriter, r *http.Request) *PortionLotForm {
 	key, ok := askedLot(w, r, r.URL.Query().Get("portion"), r.URL.Query().Get("location"))
 	if !ok {
@@ -279,27 +260,21 @@ func (h Handlers) startLotForm(w http.ResponseWriter, r *http.Request) *PortionL
 	return &PortionLotForm{PortionID: key.PortionID, Lot: *lot}
 }
 
-// ShowPortionCount is the form that counts a Portion Lot as a page of its own, for a
-// browser without htmx.
+// ShowPortionCount is for a browser without htmx.
 func (h Handlers) ShowPortionCount(w http.ResponseWriter, r *http.Request) {
 	if f := h.startLotForm(w, r); f != nil {
 		httpx.Render(w, r, h.Log, http.StatusOK, portionCountPage(h.Clock.Now(), *f))
 	}
 }
 
-// ShowPortionCountSheet is the Count sheet's body: the form that counts a Portion Lot.
 func (h Handlers) ShowPortionCountSheet(w http.ResponseWriter, r *http.Request) {
 	if f := h.startLotForm(w, r); f != nil {
 		httpx.Render(w, r, h.Log, http.StatusOK, portionCountForm(*f))
 	}
 }
 
-// AnswerPortionCount answers a Count of the Portion Lot `key` names, posted as `r`, with
-// what it wrote, `rec`, or `err`; `ended` says what of planning it ended, "" for nothing.
-// planning saves it, as it does every Count of Portions. To htmx it answers with the
-// Count confirmed in a floating Notice, closing the sheet and telling the page under it
-// to list its stock again; or with the form as typed with why it was refused. A plain
-// post lands on the Kitchen page, confirming it. One that recorded nothing
+// planning saves every Count of Portions, then answers with AnswerPortionCount; `ended`
+// says what of planning it ended, "" for nothing. One that recorded nothing
 // confirms nothing.
 func (h Handlers) AnswerPortionCount(w http.ResponseWriter, r *http.Request, key domain.LotKey, rec *PortionLotWrite, err error, ended string) {
 	ctx, now := r.Context(), h.Clock.Now()
@@ -325,8 +300,7 @@ func (h Handlers) AnswerPortionCount(w http.ResponseWriter, r *http.Request, key
 	web.Answer{Trigger: MovementSaved + ", " + web.CloseSheet, RedirectTo: "/kitchen", Notice: notice}.Write(w, r, h.Log)
 }
 
-// startLotMove is the form that moves the Portion Lot `r`'s query asks for, all of it to
-// start with, or nil as startLotForm is.
+// startLotMove starts with all of the Lot.
 func (h Handlers) startLotMove(w http.ResponseWriter, r *http.Request) *PortionLotForm {
 	f := h.startLotForm(w, r)
 	if f != nil {
@@ -335,23 +309,19 @@ func (h Handlers) startLotMove(w http.ResponseWriter, r *http.Request) *PortionL
 	return f
 }
 
-// ShowPortionMove is the form that moves a Portion Lot as a page of its own, for a
-// browser without htmx.
+// ShowPortionMove is for a browser without htmx.
 func (h Handlers) ShowPortionMove(w http.ResponseWriter, r *http.Request) {
 	if f := h.startLotMove(w, r); f != nil {
 		httpx.Render(w, r, h.Log, http.StatusOK, portionMovePage(h.Clock.Now(), *f))
 	}
 }
 
-// ShowPortionMoveSheet is the Move sheet's body: the form that moves a Portion Lot.
 func (h Handlers) ShowPortionMoveSheet(w http.ResponseWriter, r *http.Request) {
 	if f := h.startLotMove(w, r); f != nil {
 		httpx.Render(w, r, h.Log, http.StatusOK, portionMoveForm(*f))
 	}
 }
 
-// AnswerPortionMove answers a move of the Portion Lot `key` names, posted as `r`, as
-// AnswerPortionCount does a Count.
 func (h Handlers) AnswerPortionMove(w http.ResponseWriter, r *http.Request, key domain.LotKey, rec *PortionLotWrite, err error, ended string) {
 	ctx, now := r.Context(), h.Clock.Now()
 	switch {
@@ -378,24 +348,21 @@ func (h Handlers) AnswerPortionMove(w http.ResponseWriter, r *http.Request, key 
 	}.Write(w, r, h.Log)
 }
 
-// ShowMove is the form that moves a Stock Item as a page of its own, for a browser
-// without htmx.
+// ShowMove is for a browser without htmx.
 func (h Handlers) ShowMove(w http.ResponseWriter, r *http.Request) {
 	if f := h.startMove(w, r); f != nil {
 		httpx.Render(w, r, h.Log, http.StatusOK, movePage(h.Clock.Now(), *f))
 	}
 }
 
-// ShowMoveSheet is the Move sheet's body: the form that moves a Stock Item.
 func (h Handlers) ShowMoveSheet(w http.ResponseWriter, r *http.Request) {
 	if f := h.startMove(w, r); f != nil {
 		httpx.Render(w, r, h.Log, http.StatusOK, moveForm(*f))
 	}
 }
 
-// startMove is the form that moves the Stock Item `r`'s query asks for, the quantity all
-// of it. Holding nothing it can't be moved; then, or on a failure, it answers `r` itself
-// and is nil.
+// startMove starts the move with all the Stock Item holds. One holding nothing can't be
+// moved: startMove then answers `r` itself and is nil, as on a failure.
 func (h Handlers) startMove(w http.ResponseWriter, r *http.Request) *MoveForm {
 	id, err := strconv.ParseInt(r.URL.Query().Get("ingredient"), 10, 64)
 	if err != nil {
@@ -418,10 +385,6 @@ func (h Handlers) startMove(w http.ResponseWriter, r *http.Request) *MoveForm {
 	}
 }
 
-// Move saves a move at the moment it arrives. Posted from the sheet by htmx, it answers
-// with the move confirmed in a floating Notice, closing the sheet and telling the page
-// under it to list its stock again; or with the form as typed with why it was refused. A
-// plain post lands on the Kitchen page, confirming it.
 func (h Handlers) Move(w http.ResponseWriter, r *http.Request) {
 	ctx, now := r.Context(), h.Clock.Now()
 	id, err := strconv.ParseInt(r.PostFormValue("ingredient"), 10, 64)
@@ -456,9 +419,8 @@ func (h Handlers) Move(w http.ResponseWriter, r *http.Request) {
 	}.Write(w, r, h.Log)
 }
 
-// startCount is the Count form as `query` asks for it: its Ingredient `ingredient`
-// chosen, if the signed-in User has it and it is no Staple, in its Storage Location
-// `location` or else its usual one; or else the search for `q`.
+// startCount chooses the Ingredient only if the User has it and it is no Staple, in
+// `location` or else its usual one; otherwise it is the search for `q`.
 func (h Handlers) startCount(ctx context.Context, now time.Time, query url.Values) (CountForm, error) {
 	f := CountForm{Query: strings.TrimSpace(query.Get("q")), Back: backOf(query)}
 	if id, err := strconv.ParseInt(query.Get("ingredient"), 10, 64); err == nil {

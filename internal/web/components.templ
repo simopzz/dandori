@@ -14,16 +14,15 @@ import (
 // The shared components every page is built from. docs/design.md says when to use each;
 // app.css styles them.
 
-// PageHeader opens a page: the dateline, the page's Japanese name and `today`'s date,
-// which CSS places in the shell, then the `title`. Children, if any, are a lede below it.
+// CSS places PageHeader's dateline in the shell. Children, if any, are a lede below
+// the `title`.
 templ PageHeader(ja, title string, today time.Time) {
 	@PageHeaderBeside(ja, title, "", today) {
 		{ children... }
 	}
 }
 
-// PageHeaderBeside is a PageHeader with `beside`, unless "", after the `title` and a dot,
-// smaller: what the page is of, such as a Cycle's dates.
+// PageHeaderBeside's `beside` is what the page is of, such as a Cycle's dates.
 templ PageHeaderBeside(ja, title, beside string, today time.Time) {
 	<header class="page-header">
 		@dateline(ja, today)
@@ -38,8 +37,7 @@ templ PageHeaderBeside(ja, title, beside string, today time.Time) {
 	</header>
 }
 
-// dateline is the page's Japanese name, `ja`, and `today`'s date: under the rail's
-// wordmark on desktop, in the top bar on a phone.
+// dateline sits under the rail's wordmark on desktop, in the top bar on a phone.
 templ dateline(ja string, today time.Time) {
 	<p class="dateline"><span lang="ja">{ ja }</span> · { ShortDate(ctx, today) }</p>
 }
@@ -53,7 +51,6 @@ templ PageHeaderUnseen(ja, title string, today time.Time) {
 	</header>
 }
 
-// Section is a group of a page's content under a heading, `title`.
 templ Section(title string) {
 	<section class="section">
 		<h2 class="section-heading">{ title }</h2>
@@ -61,8 +58,7 @@ templ Section(title string) {
 	</section>
 }
 
-// KeyedSection is a Section whose heading `title` is led by `key`, a colour that keys all
-// it holds, such as the freezer's: decorative, as the title names it.
+// KeyedSection's `key` is decorative, as the title names what it keys.
 templ KeyedSection(title string, key templ.Component) {
 	<section class="section">
 		<h2 class="section-heading">
@@ -73,14 +69,12 @@ templ KeyedSection(title string, key templ.Component) {
 	</section>
 }
 
-// FreezerKey is the freezer's colour, Thaw Ice, as a bar: decorative beside the word that
-// names the freezer.
+// FreezerKey is decorative beside the word that names the freezer.
 templ FreezerKey() {
 	<span class="slot-key slot-thaw" aria-hidden="true"></span>
 }
 
-// SlotBar is a Slot of `kind`'s colour as a bar beside the Slot's name in words, so it is
-// decorative; a zero `kind` is an empty bar, filling no Slot.
+// SlotBar is decorative beside the Slot's name in words. A zero `kind` is an empty bar.
 templ SlotBar(kind domain.SlotKind) {
 	if kind == "" {
 		<span class="slot-key slot-none" aria-hidden="true"></span>
@@ -89,8 +83,6 @@ templ SlotBar(kind domain.SlotKind) {
 	}
 }
 
-// FieldGroup is a Section of a form: its fields under a `legend`, followed by `hint` in
-// brackets, as a Field's, when set.
 templ FieldGroup(legend, hint string) {
 	<fieldset class="section">
 		<legend class="section-heading">
@@ -103,9 +95,8 @@ templ FieldGroup(legend, hint string) {
 	</fieldset>
 }
 
-// FieldGroupAction is a FieldGroup with `action` beside its `legend`, for a secondary
-// action on what the `legend` names. `id` is the legend text's: it alone names the group,
-// leaving the `action` out.
+// FieldGroupAction's `id` is the legend text's: it alone names the group, leaving the
+// `action` out.
 templ FieldGroupAction(id string, legend string, action templ.Component) {
 	<fieldset class="section" aria-labelledby={ id }>
 		<legend class="section-heading">
@@ -118,28 +109,23 @@ templ FieldGroupAction(id string, legend string, action templ.Component) {
 	</fieldset>
 }
 
-// Hint is a quiet paragraph explaining what follows.
 templ Hint() {
 	<p class="hint">
 		{ children... }
 	</p>
 }
 
-// Empty says a list has nothing in it yet.
 templ Empty() {
 	<p class="empty">
 		{ children... }
 	</p>
 }
 
-// Verbatim is `text` shown exactly as it was, such as a paste or a Trace Event's data:
-// its lines kept, wrapping, on the surface.
 templ Verbatim(text string) {
 	<pre class="verbatim">{ text }</pre>
 }
 
-// Disclosure is a group of a page's content a click away, under `summary`: closed until
-// the User opens it, unless `open` says it holds what they are at, such as a
+// Disclosure is closed unless `open` says it holds what the User is at, such as a
 // refused form.
 templ Disclosure(summary string, open bool) {
 	<details class="disclosure section" open?={ open }>
@@ -151,9 +137,7 @@ templ Disclosure(summary string, open bool) {
 	</details>
 }
 
-// Fold is a line, `summary`, that opens in place to show what it holds, the children: its
-// chevron points right while closed and down while open, and it starts closed. When not
-// `hasBody` it is the line alone, the chevron's room kept, so a list of Folds
+// When not `hasBody`, Fold is the line alone, the chevron's room kept, so a list of Folds
 // stays aligned.
 templ Fold(summary templ.Component, hasBody bool) {
 	if hasBody {
@@ -174,14 +158,12 @@ templ Fold(summary templ.Component, hasBody bool) {
 	}
 }
 
-// Rows is a list of Rows or EditRows.
 templ Rows() {
 	<ul class="rows">
 		{ children... }
 	</ul>
 }
 
-// LineRows is a list of LineRows, a board's lines.
 templ LineRows() {
 	<ul class="rows line-rows">
 		{ children... }
@@ -206,13 +188,11 @@ templ Row() {
 	</li>
 }
 
-// Seal marks an urgent Row with a square of the VOID red, before its row-title. It is
-// decorative: the row's text, such as an accent Tag, says why it is urgent.
+// Seal is decorative: the row's text, such as an accent Tag, says why it is urgent.
 templ Seal() {
 	<span class="seal" aria-hidden="true"></span>
 }
 
-// StampKind is which state a Stamp prints, and so how it looks.
 type StampKind string
 
 // The states a Stamp prints. Assumed and Tentative are dashed, as not yet sure; Void, a
@@ -228,17 +208,14 @@ const (
 	StampVoid      StampKind = "void"
 )
 
-// Stamp prints a state on a row or a heading: the children, its word in the User's
-// Language (agreeing with what it stamps), in capitals inside a square of the `kind`'s
-// look. The word is the state: a Stamp never says it by colour alone.
+// Stamp's word, the children, is in the User's Language, agreeing with what it stamps: a
+// Stamp never says its state by colour alone.
 templ Stamp(kind StampKind) {
 	<span class={ "stamp", "stamp-" + string(kind) }>
 		{ children... }
 	</span>
 }
 
-// FilterChip is the filter a list is narrowed by, `label` naming it, beside a link to
-// `clear`, the list unfiltered, which a screen reader reads as `clearLabel`.
 templ FilterChip(label, clearLabel string, clear templ.SafeURL) {
 	<p class="filter-chip">
 		<span>{ label }</span>
@@ -249,17 +226,15 @@ templ FilterChip(label, clearLabel string, clear templ.SafeURL) {
 	</p>
 }
 
-// SlotKey is a Slot of `kind`'s colour, a bar, with its name for a screen reader: the
-// same colour on every page, so a Slot is known before it is read.
+// SlotKey is the same colour on every page, so a Slot is known before it is read.
 templ SlotKey(kind domain.SlotKind) {
 	<span class={ "slot-key", "slot-" + string(kind) }>
 		<span class="sr-only">{ Capitalised(T(ctx, SlotKindNames[kind])) }</span>
 	</span>
 }
 
-// Group is a part of a Section's content under an h3, `title`, with `meta`, unless nil,
-// under it: a soft line. It opens in place, closed unless `open` says it holds what the
-// User is at, such as a refused form. What a Group holds is Rows, never a deeper heading.
+// Group is closed unless `open` says it holds what the User is at. What a Group holds is
+// Rows, never a deeper heading.
 templ Group(title string, meta templ.Component, open bool) {
 	<details class="group" open?={ open }>
 		<summary>
@@ -277,13 +252,11 @@ templ Group(title string, meta templ.Component, open bool) {
 	</details>
 }
 
-// RowsHead is `label`, a small caption over the Rows that follow it.
 templ RowsHead(label string) {
 	<p class="rows-head">{ label }</p>
 }
 
-// FoldRow is a Row that opens in place to read what the children hold: unlike an EditRow
-// it changes nothing and isn't raised. `summary` is the line, laid out as a Row's.
+// Unlike an EditRow, a FoldRow changes nothing and isn't raised.
 templ FoldRow(summary templ.Component) {
 	<li class="row">
 		<details class="fold-row">
@@ -300,12 +273,7 @@ templ FoldRow(summary templ.Component) {
 	</li>
 }
 
-// SlotLine is a Slot of `kind` at `slotTime`, unless "", and the Portion filling it,
-// named `portionName`, marked Changed when `changed`: its `size` unless "", `figures`,
-// its nutrition, unless nil, and `sources`, words for where the Portion comes from
-// ("cooked", "already in the kitchen"). It is laid out as a Row's line, or the summary of
-// a FoldRow opening to the Slot's Prep Session, and leads with the Slot's colour, its
-// name said in words under it, so the key is decorative here.
+// SlotLine's key is decorative: the Slot's name is said in words under it.
 templ SlotLine(kind domain.SlotKind, slotTime, portionName string, changed bool, size string, figures templ.Component, sources ...string) {
 	<span class={ "slot-key", "slot-" + string(kind) } aria-hidden="true"></span>
 	@RowTitle(portionName, false, "", changed)
@@ -333,30 +301,21 @@ templ SlotLine(kind domain.SlotKind, slotTime, portionName string, changed bool,
 	</span>
 }
 
-// IngredientLine is an amount of an Ingredient laid out as a Row's: `ing`'s name, with a
-// New Tag when it isn't saved yet and marked Changed when `changed`, then `q` in
-// its unit.
 templ IngredientLine(ing domain.Ingredient, q domain.Quantity, changed bool) {
 	@RowTitle(ing.Name, ing.IsNew(), T(ctx, msgNew), changed)
 	@QuantityFigure(q, ing.Unit)
 }
 
-// IngredientRows lists `ingredients`, each its name and its quantity in its unit, with a
-// New Tag on one not yet saved, as a Recipe Draft's new Ingredient is.
 templ IngredientRows(ingredients []domain.RecipeIngredient) {
 	@IngredientRowsWith(ingredients, nil)
 }
 
-// Changed marks what a Plan Proposal changes of the Plan, worth weighing: a
-// CHANGED Stamp.
 templ Changed() {
 	@Stamp(StampChanged) {
 		{ T(ctx, msgChanged) }
 	}
 }
 
-// RowTitle is a Row's title: `name`, and when `tagged`, `tag` after it as a plain Tag (a
-// New Ingredient, a new Recipe), then Changed when `changed`.
 templ RowTitle(name string, tagged bool, tag string, changed bool) {
 	<span class="row-title">
 		{ name }
@@ -381,8 +340,6 @@ templ QuantityFigure(q domain.Quantity, unit domain.Unit) {
 	<span class="row-figure">{ Quantity(ctx, q, unit) }</span>
 }
 
-// IngredientRowsWith is IngredientRows with what `meta`, unless nil, gives of each
-// Ingredient, unless nil, as its row's details: a new one's proposed values.
 templ IngredientRowsWith(ingredients []domain.RecipeIngredient, meta func(domain.Ingredient) templ.Component) {
 	@Rows() {
 		for _, ri := range ingredients {
@@ -400,9 +357,8 @@ templ IngredientRowsWith(ingredients []domain.RecipeIngredient, meta func(domain
 	}
 }
 
-// Amount is the nutritional value `a`, then `unit` unless it is "": a dash a screen
-// reader says is unknown when `a` isn't known, and "29+" when `atLeast` says only a floor
-// is known, which a screen reader says as "at least 29".
+// Amount is a dash a screen reader says is unknown when `a` isn't known, and "29+" when
+// `atLeast`, which a screen reader says as "at least 29".
 templ Amount(a domain.Amount, atLeast bool, unit string) {
 	if !a.Known {
 		<span aria-hidden="true">–</span>
@@ -421,8 +377,6 @@ templ Amount(a domain.Amount, atLeast bool, unit string) {
 	}
 }
 
-// AmountText is Amount as plain text for a sentence: "29+ g", or a dash for a value
-// not known.
 func AmountText(ctx context.Context, a domain.Amount, atLeast bool, unit string) string {
 	if !a.Known {
 		return "–"
@@ -434,16 +388,13 @@ func AmountText(ctx context.Context, a domain.Amount, atLeast bool, unit string)
 	return strings.TrimSpace(s + " " + unit)
 }
 
-// EditRow is one line of a list that opens in place to edit: `summary` is the line, the
-// children are what it opens to.
 templ EditRow(open bool, summary templ.Component) {
 	@EditRowIn("", open, summary) {
 		{ children... }
 	}
 }
 
-// EditRowIn is an EditRow one of `group`, e.g. the Slots of a day: opening it closes
-// `group`'s open one.
+// Opening an EditRowIn closes `group`'s open one.
 templ EditRowIn(group string, open bool, summary templ.Component) {
 	<li class="row">
 		<details { detailsAttributes(group, open)... }>
@@ -461,8 +412,6 @@ templ EditRowIn(group string, open bool, summary templ.Component) {
 	</li>
 }
 
-// detailsAttributes are an EditRow's <details> attributes: `open`, and the name of its
-// `group` when it has one.
 func detailsAttributes(group string, open bool) templ.Attributes {
 	a := templ.Attributes{"open": open}
 	if group != "" {
@@ -471,8 +420,6 @@ func detailsAttributes(group string, open bool) templ.Attributes {
 	return a
 }
 
-// Field is a labelled form control: the control is the children. `hint`, when set,
-// follows the `label` (e.g. "optional"); `err` is why the value was rejected.
 templ Field(label, hint, err string) {
 	<label class="field">
 		<span class="field-label">
@@ -486,8 +433,6 @@ templ Field(label, hint, err string) {
 	</label>
 }
 
-// FieldInfo is a Field with an information mark that reveals `tooltip` on hover, focus
-// or tap.
 templ FieldInfo(label, tooltip, hint, err, controlID string) {
 	<div class="field">
 		<span class="field-label">
@@ -502,7 +447,6 @@ templ FieldInfo(label, tooltip, hint, err, controlID string) {
 	</div>
 }
 
-// FieldInfoCheck is a checkbox with an information mark beside its label.
 templ FieldInfoCheck(label, tooltip, err, controlID string) {
 	<div class="field field-info-check">
 		<span class="field-label">
@@ -514,7 +458,6 @@ templ FieldInfoCheck(label, tooltip, err, controlID string) {
 	</div>
 }
 
-// fieldInfoMark is a small information mark with a light-dismiss tooltip.
 templ fieldInfoMark(id, tooltip string) {
 	<span class="field-info">
 		<button class="field-info-trigger" type="button" popovertarget={ id } aria-label={ tooltip } style={ "anchor-name: --" + id }>
@@ -524,9 +467,8 @@ templ fieldInfoMark(id, tooltip string) {
 	</span>
 }
 
-// SearchField is the search box over a list: the input is the children, with the
-// magnifying glass inside it. `label` names it for a screen reader; the input's
-// placeholder says it on screen.
+// SearchField's `label` is for a screen reader; the input's placeholder says it
+// on screen.
 templ SearchField(label string) {
 	<label class="search-field">
 		<span class="sr-only">{ label }</span>
@@ -535,10 +477,8 @@ templ SearchField(label string) {
 	</label>
 }
 
-// ListSearch searches a list as the User types, swapping `listURL`'s answer into the
-// element `listID` alone when htmx sends it, so the field keeps its focus; without htmx
-// it opens `action` searched. The children are the input of its SearchField, named
-// by `label`.
+// ListSearch swaps only the list, into `listID`, so the field keeps its focus. Without
+// htmx it opens `action` searched.
 templ ListSearch(id, action, listURL, listID, label string) {
 	<form
 		novalidate
@@ -557,9 +497,6 @@ templ ListSearch(id, action, listURL, listID, label string) {
 	</form>
 }
 
-// Select is the control `name` picking one of `choices`, by their Value and Label,
-// `selected` the one picked: led by `none`, the option picking none, and marked invalid
-// when `err` says why its value was refused. `attrs` go on it too, such as its id.
 templ Select(name, none string, choices []Choice, selected, err string, attrs templ.Attributes) {
 	<select name={ name } { InvalidAttrs(err)... } { attrs... }>
 		<option value="">{ none }</option>
@@ -569,7 +506,6 @@ templ Select(name, none string, choices []Choice, selected, err string, attrs te
 	</select>
 }
 
-// InvalidAttrs mark a control aria-invalid when `err` says why its value was refused.
 func InvalidAttrs(err string) templ.Attributes {
 	if err == "" {
 		return nil
@@ -577,17 +513,14 @@ func InvalidAttrs(err string) templ.Attributes {
 	return templ.Attributes{"aria-invalid": "true"}
 }
 
-// TimeField is a Field for a time of day, which the User types in either form, holding
-// `value` as the Language writes it (TimeOfDay). Not a native time input: that follows
-// the browser's locale, not the User's Language.
+// TimeField takes a time in either form. It isn't a native time input: that follows the
+// browser's locale, not the User's Language.
 templ TimeField(label, name, value, err string) {
 	@Field(label, "", err) {
 		@timeInput(name, value, err)
 	}
 }
 
-// SlotTimeField is a TimeField for the time of day of a `kind` of Slot, named after it,
-// its name led by its colour, as the Slot is known on every page.
 templ SlotTimeField(kind domain.SlotKind, value, err string) {
 	<label class="field">
 		<span class="field-label field-label-keyed">
@@ -599,7 +532,6 @@ templ SlotTimeField(kind domain.SlotKind, value, err string) {
 	</label>
 }
 
-// timeInput is a TimeField's control, named `name`, holding `value`, refused with `err`.
 templ timeInput(name, value, err string) {
 	<input
 		type="text"
@@ -615,9 +547,8 @@ templ timeInput(name, value, err string) {
 	/>
 }
 
-// DateField is a Field for a day, holding `value` as the Language writes it
-// (domain.FormatDate), for the same reason as TimeField. `hint` follows the `label`: a
-// day that may be left blank says optional, and isn't required.
+// DateField isn't a native date input, for the same reason as TimeField. A day that may
+// be left blank says optional in `hint`, and isn't required.
 templ DateField(label, hint, name, value, err string) {
 	@Field(label, hint, err) {
 		<input
@@ -645,8 +576,6 @@ templ CellField(label, err string) {
 	</label>
 }
 
-// Check is a checkbox, the child, before its `label`; `hint`, when set, follows
-// the `label`.
 templ Check(label, hint string) {
 	<label class="check">
 		{ children... }
@@ -659,10 +588,8 @@ templ Check(label, hint string) {
 	</label>
 }
 
-// Checks is a group of checkboxes named `name` under `legend`, `hint` in brackets after
-// it as a Field's, one per choice, those whose Values are in `ticked` ticked, in as many
-// columns as the width allows. `err` marks each and shows under them, the first taking
-// `name` as its id, for an ErrorSummary to link to.
+// Checks' `err` marks each and shows under them, the first taking `name` as its id, for
+// an ErrorSummary to link to.
 templ Checks(legend, hint, name string, choices []Choice, ticked []string, err string) {
 	<fieldset class="stack">
 		<legend class="field-label">
@@ -700,29 +627,24 @@ templ Checks(legend, hint, name string, choices []Choice, ticked []string, err s
 	</fieldset>
 }
 
-// FieldError is why a value was rejected, or nothing.
 templ FieldError(err string) {
 	if err != "" {
 		<span class="field-error">{ err }</span>
 	}
 }
 
-// FieldRow lays a few short Fields side by side, wrapping on a phone.
 templ FieldRow() {
 	<div class="field-row">
 		{ children... }
 	</div>
 }
 
-// Actions is the row of buttons that ends a form.
 templ Actions() {
 	<div class="actions">
 		{ children... }
 	</div>
 }
 
-// ActionsApart is Actions for a row ending a form with one more action that isn't part of
-// it: the primary one first, the other at the far end.
 templ ActionsApart() {
 	<div class="actions actions-apart">
 		{ children... }
@@ -736,8 +658,7 @@ templ Button(attrs templ.Attributes) {
 	</button>
 }
 
-// ButtonLink is a Button that is a link: the step forward that only goes to another page.
-// `attrs` must give its href.
+// ButtonLink's `attrs` must give its href.
 templ ButtonLink(attrs templ.Attributes) {
 	<a class="btn" { attrs... }>
 		{ children... }
@@ -751,32 +672,27 @@ templ TextButton(attrs templ.Attributes) {
 	</button>
 }
 
-// TextLink is a secondary action that writes nothing, looking as a TextButton does.
-// `attrs` must give its href.
+// TextLink's `attrs` must give its href.
 templ TextLink(attrs templ.Attributes) {
 	<a class="btn-text" { attrs... }>
 		{ children... }
 	</a>
 }
 
-// TextButtonFold is a TextButton, `label`, with a chevron, that opens in place to what
-// acting needs first, the children, such as Reject's Planning Note: closed unless `open`
-// says it holds what the User is at. In Actions, it opens onto a line of its own.
+// TextButtonFold is closed unless `open` says it holds what the User is at. In Actions,
+// it opens onto a line of its own.
 templ TextButtonFold(label string, open bool) {
 	@buttonFold("btn-text", label, open) {
 		{ children... }
 	}
 }
 
-// ButtonFold is a TextButtonFold that is the primary step, a Button: Plan again after a
-// failed planning Run.
 templ ButtonFold(label string, open bool) {
 	@buttonFold("btn", label, open) {
 		{ children... }
 	}
 }
 
-// buttonFold is a ButtonFold or TextButtonFold, its summary of `class`.
 templ buttonFold(class, label string, open bool) {
 	<details class="button-fold" open?={ open }>
 		<summary class={ class }>
@@ -789,9 +705,8 @@ templ buttonFold(class, label string, open bool) {
 	</details>
 }
 
-// SideColumn is a page's main column, the children, beside `side`: `side` comes first on
-// a phone; from 1200px it is a column of its own on the right, which stays in view while
-// the main column scrolls, such as a Plan Proposal's decision beside its days.
+// SideColumn's `side` comes first on a phone; from 1200px it is a column of its own on
+// the right, which stays in view while the main column scrolls.
 templ SideColumn(side templ.Component) {
 	<div class="side-columns">
 		<div class="side-column">
@@ -819,15 +734,10 @@ templ RemoveLink(id string, href, src templ.SafeURL) {
 	}
 }
 
-// RemoveStepID is the id of a RemoveStep's form.
 const RemoveStepID = "remove-step"
 
-// RemoveStep asks once before deleting or discarding what the User wrote, `question`
-// naming what will go: a form posting to `action`, `attrs` adding such as the swap of a
-// sheet's body, and the children its hidden fields. It ends on its decision, at the far
-// end: Back, a TextLink to `back` for the step as a page of its own, or with `back` ""
-// closing the sheet it is in, then its one block, a DestructiveBlockButton
-// saying `removeLabel`.
+// RemoveStep's Back is a TextLink to `back`, for the step as a page of its own, or closes
+// the sheet it is in when `back` is "".
 templ RemoveStep(question, removeLabel string, action, back templ.SafeURL, attrs templ.Attributes) {
 	<form novalidate id={ RemoveStepID } class="stack" method="post" action={ action } { attrs... }>
 		<p>{ question }</p>
@@ -849,16 +759,14 @@ templ RemoveStep(question, removeLabel string, action, back templ.SafeURL, attrs
 	</form>
 }
 
-// DestructiveBlockButton is a RemoveStep's decision, the one thing it asks: a Button
-// edged with a double rule, as destructive. `attrs` must give its type.
+// DestructiveBlockButton's `attrs` must give its type.
 templ DestructiveBlockButton(attrs templ.Attributes) {
 	<button class="btn btn-destructive" { attrs... }>
 		{ children... }
 	</button>
 }
 
-// Choice is one option of a Segmented choice or of Checks. Icon, if any, names the icon
-// Checks shows before the label.
+// Choice's Icon, if any, names the icon Checks shows before the label.
 type Choice struct {
 	Value string
 	Label string
@@ -867,10 +775,8 @@ type Choice struct {
 	Slot bool
 }
 
-// Segmented chooses one of a few options with square toggles, under `legend`, shown as a
-// Field's label: none when the group around it already names it. `selected` is the chosen
-// Value; `err` is why a choice was rejected, marking each option, the first then taking
-// `name` as its id, for an ErrorSummary to link to.
+// Segmented's `legend` is "" when the group around it already names it. `err` marks each
+// option, the first taking `name` as its id, for an ErrorSummary to link to.
 templ Segmented(legend, name string, choices []Choice, selected, err string) {
 	<fieldset class="field">
 		if legend != "" {
@@ -900,17 +806,15 @@ templ Segmented(legend, name string, choices []Choice, selected, err string) {
 	</fieldset>
 }
 
-// SegmentedLinks is Segmented for options that each open something rather than fill in a
-// form, so the one shown is reachable from the others: its children are SegmentLinks.
-// `label` is for a screen reader.
+// SegmentedLinks' options each open something rather than fill in a form, so the one
+// shown is reachable from the others. `label` is for a screen reader.
 templ SegmentedLinks(label string) {
 	<nav class="seg seg-links" aria-label={ label }>
 		{ children... }
 	</nav>
 }
 
-// SegmentLink is one option of SegmentedLinks, shown as chosen when `current`. `attrs`
-// must give its href.
+// SegmentLink's `attrs` must give its href.
 templ SegmentLink(current bool, attrs templ.Attributes) {
 	<a
 		if current {
@@ -924,14 +828,12 @@ templ SegmentLink(current bool, attrs templ.Attributes) {
 	</a>
 }
 
-// Alert says something went wrong, on the accent wash.
 templ Alert() {
 	<div class="alert" role="alert">
 		{ children... }
 	</div>
 }
 
-// RefusedField is a field a form refused: the id of its control, its label and why.
 type RefusedField struct{ ID, Label, Err string }
 
 // ErrorSummary opens a rejected form longer than a screen: an Alert listing each of
@@ -961,11 +863,10 @@ templ notices(n floatingNotice) {
 	</div>
 }
 
-// notice says `n` happened as asked, until its time runs out, which its line tells, or
-// Close closes it; hovering or focusing it stops its time. One offering an action, such
-// as Undo, has no time: it holds, without its line, until the User acts on it or closes
-// it, the action a boxed button kept apart from Close. The action is a plain form,
-// boosted, so the page it lands on says what it did, without JS too.
+// notice holds until its time runs out, which its line tells, or Close; hovering or
+// focusing it stops its time. One offering an action, such as Undo, has no time: it holds
+// until the User acts on it or closes it. The action is a plain form, boosted, so the
+// page it lands on says what it did, without JS too.
 templ notice(n floatingNotice) {
 	<div class={ "notice", templ.KV("notice-held", n.Action != nil) }>
 		if n.Action == nil {
@@ -987,7 +888,6 @@ templ notice(n floatingNotice) {
 	</div>
 }
 
-// noticePartial adds the floating Notice `n`, newest first, from a fragment htmx swaps.
 templ noticePartial(n floatingNotice) {
 	<hx-partial hx-target="#notices" hx-swap="afterbegin">
 		@notice(n)
@@ -1043,8 +943,6 @@ templ AddButton(choices []AddChoice) {
 	}
 }
 
-// addFace is what the + of `c` shows: when `severalChoices`, the icon of what it
-// adds too.
 templ addFace(c AddChoice, severalChoices bool) {
 	@Icon("plus")
 	if severalChoices {
@@ -1058,9 +956,8 @@ var choosesAdd = templ.Attributes{
 	"hx-on:change": "this.hidePopover(); this.previousElementSibling.children[[...this.children].indexOf(event.target.closest('label'))].focus()",
 }
 
-// AddSheet is the sheet of an add form, the children: from the bottom on a phone, from
-// the right on desktop, as every sheet is. An AddButton opens it. `open` shows it already
-// open, for a rejected submission, with focus on the first rejected field.
+// AddSheet's `open` shows it open, for a rejected submission, with focus on the first
+// rejected field.
 templ AddSheet(id, title string, open bool) {
 	@sheet(id, "sheet", title, open) {
 		{ children... }
@@ -1075,10 +972,9 @@ templ AddSheet(id, title string, open bool) {
 	}
 }
 
-// SideSheet is a sheet of content any page can open without leaving it, over the veil:
-// from the right on desktop, from the bottom on a phone. Its body is empty until a
-// SideSheetLink loads it. Holding a RemoveStep, any sheet is a dialog in the middle of
-// the screen instead: the one place a destructive confirmation interrupts.
+// SideSheet's body is empty until a SideSheetLink loads it. Holding a RemoveStep, any
+// sheet is a dialog in the middle of the screen instead: the one place a destructive
+// confirmation interrupts.
 templ SideSheet(id, title string) {
 	@sheet(id, "sheet", title, false) {
 		@SheetBody(id)
@@ -1093,8 +989,6 @@ templ TitledSideSheet(id string) {
 	}
 }
 
-// SheetHead is the head of the sheet `id`, its `title` on a 2px rule with Close at the
-// end, which a TitledSideSheet's body begins with.
 templ SheetHead(id, title string) {
 	<div class="sheet-head">
 		<h2 id={ id + "-title" }>{ title }</h2>
@@ -1102,13 +996,10 @@ templ SheetHead(id, title string) {
 	</div>
 }
 
-// sheet is a modal dialog of `class` titled `title`, the children under its head: the
-// page behind it is inert, and a tap on the veil or Esc closes it, the top one of
-// several. closedby="any" closes it on the veil where the browser knows it; where it
+// sheet closes on the veil by closedby="any" where the browser knows it; where it
 // doesn't, a press that both starts and ends on the veil does, so dragging out of a field
-// doesn't close it. Once its form is changed the veil no longer closes it (see
-// keepsChanges). `open` marks it to open as the page loads. With no `title`, its body
-// brings its SheetHead.
+// doesn't close it. Once its form is changed the veil no longer closes it (keepsChanges).
+// With no `title`, its body brings its SheetHead.
 templ sheet(id, class, title string, open bool) {
 	<dialog
 		id={ id }
@@ -1143,7 +1034,6 @@ var keepsChanges = templ.Attributes{
 	"hx-on:htmx:after:request": "if (event.detail.ctx.request.method === 'POST' && event.detail.ctx.response?.status < 400) " + sheetChanged(false),
 }
 
-// sheetChanged is the script that marks a sheet's form `changed`, or not.
 func sheetChanged(changed bool) string {
 	return "{ this.changed = " + fmt.Sprint(changed) + "; this.setAttribute('closedby', this.changed ? 'closerequest' : 'any') }"
 }
@@ -1161,11 +1051,9 @@ var closesOnDone = templ.Attributes{
 // onVeil is whether the pointer event, on a sheet, is outside its box: on its backdrop.
 const onVeil = `event.target === this && ((r) => event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom)(this.getBoundingClientRect())`
 
-// SheetBody is the body of the sheet `id`, an AddSheet's or a SideSheet's, for one whose
-// content swaps in place; the children are what it starts with. Each swap into it opens
-// the sheet, if it isn't open, and focuses the first field marked aria-invalid, or else
-// marked autofocus, so a rejected form in it is shown again in place. A swap into part of
-// the body, such as a search's results, leaves the focus where it is.
+// Each swap into SheetBody opens the sheet, if it isn't open, and focuses the first field
+// marked aria-invalid, or else autofocus, so a rejected form is shown again in place. A
+// swap into part of the body, such as a search's results, leaves the focus where it is.
 templ SheetBody(id string) {
 	<div
 		id={ SheetBodyID(id) }
@@ -1176,9 +1064,8 @@ templ SheetBody(id string) {
 	</div>
 }
 
-// SectionBody is a section of a page whose form swaps it in place, the form being the
-// children, as each of the Profile's does. A swap into it that comes back rejected
-// focuses its first field marked aria-invalid.
+// A swap into SectionBody that comes back rejected focuses its first field
+// marked aria-invalid.
 templ SectionBody(id string) {
 	<div
 		id={ id }
@@ -1188,49 +1075,38 @@ templ SectionBody(id string) {
 	</div>
 }
 
-// SheetBodyID is the id of the SheetBody of the sheet `sheetID`, which a form in
-// it targets.
 func SheetBodyID(sheetID string) string { return sheetID + "-body" }
 
-// SideSheetLink opens the sheet `id` with its SheetBody loaded from `src`, a fragment,
-// and focuses its field marked autofocus, or else its first shown, not in a closed
-// Disclosure. Without htmx it is a plain link to `href`, a page of the same content. htmx
-// tells the swap to the link, so the link opens the sheet; a form in the body, swapped
-// away, has htmx tell the body instead. The link is the sheet's source, so one inside
-// another sheet opens over it and leaves it open; one to a sheet already open beneath the
-// one it is in closes its own, going back to that sheet, swapped.
+// SideSheetLink focuses the sheet's field marked autofocus, or else its first shown, not
+// in a closed Disclosure. htmx tells the swap to the link, so the link opens the sheet; a
+// form in the body, swapped away, has htmx tell the body instead. One inside another
+// sheet opens over it; one to a sheet open beneath its own closes its own, going back to
+// that sheet, swapped.
 templ SideSheetLink(id string, href, src templ.SafeURL) {
 	@SideSheetLinkWith(id, href, src, nil) {
 		{ children... }
 	}
 }
 
-// SideSheetLinkWith is a SideSheetLink with more `attrs`, such as an hx-include that adds
-// to `src` what the page around it says at that moment.
 templ SideSheetLinkWith(id string, href, src templ.SafeURL, attrs templ.Attributes) {
 	@sheetLink("sheet-link", id, href, src, attrs) {
 		{ children... }
 	}
 }
 
-// SheetButtonLink is a SideSheetLink drawn as a Button: the one step forward of the sheet
-// or the page it is in.
 templ SheetButtonLink(id string, href, src templ.SafeURL) {
 	@sheetLink("btn", id, href, src, nil) {
 		{ children... }
 	}
 }
 
-// SheetTextLink is a SideSheetLink drawn as a TextButton: a secondary action beside
-// a Button.
 templ SheetTextLink(id string, href, src templ.SafeURL) {
 	@sheetLink("btn-text", id, href, src, nil) {
 		{ children... }
 	}
 }
 
-// SheetRowLink is a SideSheetLink that is a whole Row's line, laid out as the children's
-// own classes say: the row opens the sheet of what it lists.
+// SheetRowLink is laid out as the children's own classes say.
 templ SheetRowLink(class, id string, href, src templ.SafeURL) {
 	@sheetLink("row-link "+class, id, href, src, nil) {
 		{ children... }
@@ -1257,13 +1133,10 @@ templ sheetLink(class, id string, href, src templ.SafeURL, attrs templ.Attribute
 	</a>
 }
 
-// PanelSheet is a sheet that stands open beside a page's main content from 1440px, a
-// panel of it, and below that is a SideSheet: closed until a link swaps its body, then
-// from the right, or from the bottom on a phone. The children are what its body starts
-// with, the one element a link selects from its page and swaps in (PanelSheetBodyID),
-// opening the sheet with PanelSheetOpens, holding an h2 with the id `id`-title, which
-// names it. `open` opens it as the page loads below 1440px, for a page that was asked for
-// what it shows.
+// PanelSheet stands open beside the page's main content from 1440px, and below that is a
+// SideSheet. A link selects the element PanelSheetBodyID from its page and swaps it in,
+// opening the sheet with PanelSheetOpens; it holds an h2 with the id `id`-title, which
+// names it. `open` opens it as the page loads below 1440px.
 templ PanelSheet(id string, open bool) {
 	<dialog
 		id={ id }
@@ -1289,9 +1162,8 @@ templ PanelSheet(id string, open bool) {
 	}
 }
 
-// PanelSheetOpens are the attributes of a link swapping the body of the PanelSheet `id`
-// that open it as a sheet once the swap is done, below the width from which it stands
-// open, 1440px, as app.css has it.
+// PanelSheetOpens opens the sheet only below 1440px, the width from which it stands open,
+// as app.css has it.
 func PanelSheetOpens(id string) templ.Attributes {
 	return templ.Attributes{
 		"data-sheet":            id,
@@ -1299,12 +1171,9 @@ func PanelSheetOpens(id string) templ.Attributes {
 	}
 }
 
-// PanelSheetBodyID is the id of the element a PanelSheet `sheetID`'s body starts with,
-// which a link selects from the page it gets.
 func PanelSheetBodyID(sheetID string) string { return sheetID + "-content" }
 
-// LanguageSwitch switches the pages before signing in between Languages, each named in
-// itself, staying on the page at `u`. The one they speak is marked current.
+// LanguageSwitch names each Language in itself.
 templ LanguageSwitch(u *url.URL) {
 	<nav class="lang-switch" aria-label={ T(ctx, msgLanguageSwitch) }>
 		for i, l := range domain.Languages {

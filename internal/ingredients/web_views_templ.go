@@ -20,12 +20,10 @@ import (
 	"github.com/simopzz/dandori/internal/web"
 )
 
-// sheetID is the Ingredients side sheet's id.
 const sheetID = "ingredients"
 
-// Sheet is the Ingredients side sheet, closed and empty until a SheetLink opens it, with
-// the sheet of each Ingredient its lines open over it, and the one asking before deleting
-// one. A page that shows a SheetLink renders it once.
+// Sheet is closed and empty until a SheetLink opens it. A page that shows a SheetLink
+// renders it once.
 func Sheet() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -59,12 +57,8 @@ func Sheet() templ.Component {
 	})
 }
 
-// ingredientSheetID is the id of the sheet of one Ingredient, which a line of the
-// Ingredients opens to edit it.
 const ingredientSheetID = "ingredient"
 
-// ingredientSheets are the sheet of one Ingredient and the one asking before deleting it,
-// which opens over it.
 func ingredientSheets() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -98,12 +92,8 @@ func ingredientSheets() templ.Component {
 	})
 }
 
-// deleteSheetID is the id of the sheet asking before deleting an Ingredient, which opens
-// over the Ingredients.
 const deleteSheetID = "ingredient-delete"
 
-// deleteSheet is the sheet asking before deleting an Ingredient, empty until a row's
-// Delete opens it.
 func deleteSheet() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -133,8 +123,7 @@ func deleteSheet() templ.Component {
 	})
 }
 
-// deletePage is the step asking before deleting `ing`, searched for `q`, as a page of its
-// own for a browser without htmx: confirmed, it lands on the Ingredients page.
+// deletePage is for a browser without htmx: confirmed, it lands on the Ingredients page.
 func deletePage(today time.Time, ing domain.Ingredient, q string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -191,7 +180,7 @@ func deletePage(today time.Time, ing domain.Ingredient, q string) templ.Componen
 				var templ_7745c5c3_Var7 string
 				templ_7745c5c3_Var7, templ_7745c5c3_Err = templ.ResolveAttributeValue(q)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 53, Col: 42}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 42, Col: 42}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var7)
 				if templ_7745c5c3_Err != nil {
@@ -217,11 +206,9 @@ func deletePage(today time.Time, ing domain.Ingredient, q string) templ.Componen
 	})
 }
 
-// deleteBody is the step asking before deleting `ing`, searched for `q`, as its sheet's
-// body: confirmed, it swaps the Ingredients' body under it and closes, with the sheet of
-// `ing`; refused, it closes and says why in the sheet of `ing`. Opened `overPage`, over
-// the Ingredient's page, which has neither, it posts as a page instead: confirmed, it
-// lands on the Ingredients page; refused, on the Ingredient's page saying why.
+// Confirmed, deleteBody swaps the Ingredients' body under it and closes, with the sheet
+// of `ing`; refused, it closes and says why in the sheet of `ing`. Opened `overPage`,
+// over the Ingredient's page, which has neither, it posts as a page instead.
 func deleteBody(ing domain.Ingredient, q string, overPage bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -262,7 +249,7 @@ func deleteBody(ing domain.Ingredient, q string, overPage bool) templ.Component 
 			var templ_7745c5c3_Var10 string
 			templ_7745c5c3_Var10, templ_7745c5c3_Err = templ.ResolveAttributeValue(q)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 65, Col: 41}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 52, Col: 41}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var10)
 			if templ_7745c5c3_Err != nil {
@@ -291,8 +278,6 @@ const deletedFocus = "if (event.detail.ctx.response?.status >= 400) return; " +
 	"document.getElementById('" + ingredientSheetID + "')?.close(); " +
 	"if (asks?.open) asks.addEventListener('close', search, {once: true}); else search()"
 
-// deleteAttrs are deleteSwap, unless the step opened `overPage`, where none: a
-// page's post.
 func deleteAttrs(id int64, overPage bool) templ.Attributes {
 	if overPage {
 		return nil
@@ -300,10 +285,9 @@ func deleteAttrs(id int64, overPage bool) templ.Attributes {
 	return deleteSwap(id)
 }
 
-// deleteSwap posts the deletion of the Ingredient `id` by htmx, swapping the Ingredients'
-// body under the sheets that asked, closing the Ingredient's sheet and handing the focus
-// to the search, as what opened the step went with it; a refusal swaps the Ingredient's
-// sheet instead, where it says why.
+// deleteSwap closes the Ingredient's sheet and hands the focus to the search, as what
+// opened the step went with it; a refusal swaps the Ingredient's sheet instead, where it
+// says why.
 func deleteSwap(id int64) templ.Attributes {
 	return templ.Attributes{
 		"hx-post":               ingredientURL(id, "/delete"),
@@ -314,8 +298,6 @@ func deleteSwap(id int64) templ.Attributes {
 	}
 }
 
-// SheetLink opens the Ingredients side sheet; without htmx it goes to the
-// Ingredients page.
 func SheetLink() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -352,7 +334,7 @@ func SheetLink() templ.Component {
 			var templ_7745c5c3_Var13 string
 			templ_7745c5c3_Var13, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, msgIngredients))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 105, Col: 30}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 87, Col: 30}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var13))
 			if templ_7745c5c3_Err != nil {
@@ -368,9 +350,7 @@ func SheetLink() templ.Component {
 	})
 }
 
-// AddLink opens the Ingredients side sheet to add an Ingredient to count, its add form
-// started on `name`, which a search found nothing for, or blank; without htmx it goes to
-// the add page.
+// AddLink starts the add form on `name`, which a search found nothing for, or blank.
 func AddLink(name string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -408,7 +388,7 @@ func AddLink(name string) templ.Component {
 				var templ_7745c5c3_Var16 string
 				templ_7745c5c3_Var16, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, msgAddIngredient))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 115, Col: 33}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 95, Col: 33}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var16))
 				if templ_7745c5c3_Err != nil {
@@ -418,7 +398,7 @@ func AddLink(name string) templ.Component {
 				var templ_7745c5c3_Var17 string
 				templ_7745c5c3_Var17, templ_7745c5c3_Err = templ.JoinStringErrs(web.Tf(ctx, msgAddNamed, name))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 117, Col: 35}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 97, Col: 35}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var17))
 				if templ_7745c5c3_Err != nil {
@@ -435,8 +415,7 @@ func AddLink(name string) templ.Component {
 	})
 }
 
-// page is the Ingredients as a page of their own, for a browser without htmx: the search
-// of the User's Ingredients for `view`'s Q under the page's header, and a + to add one.
+// page is for a browser without htmx.
 func page(today time.Time, ings []domain.Ingredient, view sheetView) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -481,7 +460,7 @@ func page(today time.Time, ings []domain.Ingredient, view sheetView) templ.Compo
 			var templ_7745c5c3_Var20 string
 			templ_7745c5c3_Var20, templ_7745c5c3_Err = templ.ResolveAttributeValue(web.SheetBodyID(sheetID))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 127, Col: 36}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 106, Col: 36}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var20)
 			if templ_7745c5c3_Err != nil {
@@ -517,9 +496,7 @@ func page(today time.Time, ings []domain.Ingredient, view sheetView) templ.Compo
 	})
 }
 
-// ingredientPage is the sheet of `ing` as a page of its own, for a browser without htmx
-// and a line opened in a tab of its own: its edit form, `f` as typed, searched for `q`,
-// posted as a page.
+// ingredientPage is for a browser without htmx, and a line opened in a tab of its own.
 func ingredientPage(today time.Time, ing domain.Ingredient, f EditForm, q string, hasMovements bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -564,7 +541,7 @@ func ingredientPage(today time.Time, ing domain.Ingredient, f EditForm, q string
 			var templ_7745c5c3_Var23 string
 			templ_7745c5c3_Var23, templ_7745c5c3_Err = templ.ResolveAttributeValue(web.SheetBodyID(ingredientSheetID))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 141, Col: 46}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 118, Col: 46}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var23)
 			if templ_7745c5c3_Err != nil {
@@ -596,8 +573,6 @@ func ingredientPage(today time.Time, ing domain.Ingredient, f EditForm, q string
 	})
 }
 
-// ingredientBody is the sheet of `ing`, named after it and where it is usually kept: its
-// edit form, `f` as typed, searched for `q`.
 func ingredientBody(ing domain.Ingredient, f EditForm, q string, hasMovements bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -631,7 +606,7 @@ func ingredientBody(ing domain.Ingredient, f EditForm, q string, hasMovements bo
 	})
 }
 
-// addPage is the add form as a page of its own, `f` as typed, for a browser without htmx.
+// addPage is for a browser without htmx.
 func addPage(today time.Time, f AddForm) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -676,7 +651,7 @@ func addPage(today time.Time, f AddForm) templ.Component {
 			var templ_7745c5c3_Var27 string
 			templ_7745c5c3_Var27, templ_7745c5c3_Err = templ.ResolveAttributeValue(web.SheetBodyID(sheetID))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 159, Col: 36}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 134, Col: 36}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var27)
 			if templ_7745c5c3_Err != nil {
@@ -704,9 +679,7 @@ func addPage(today time.Time, f AddForm) templ.Component {
 	})
 }
 
-// sheetBody is what the Ingredients side sheet shows: `view`'s add form, closed under its
-// name until the User opens it or has begun it, then the search of the User's Ingredients
-// for its Q.
+// sheetBody's add form is closed until the User opens it or has begun it.
 func sheetBody(ings []domain.Ingredient, view sheetView) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -758,8 +731,7 @@ func sheetBody(ings []domain.Ingredient, view sheetView) templ.Component {
 	})
 }
 
-// listing is the search of the User's Ingredients for `view`'s Q, listed again, for what
-// the search says then, after each edit.
+// listing is listed again after each edit, for what the search says then.
 func listing(ings []domain.Ingredient, view sheetView) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -804,7 +776,7 @@ func listing(ings []domain.Ingredient, view sheetView) templ.Component {
 			var templ_7745c5c3_Var32 string
 			templ_7745c5c3_Var32, templ_7745c5c3_Err = templ.ResolveAttributeValue(listID)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 181, Col: 14}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 153, Col: 14}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var32)
 			if templ_7745c5c3_Err != nil {
@@ -817,7 +789,7 @@ func listing(ings []domain.Ingredient, view sheetView) templ.Component {
 			var templ_7745c5c3_Var33 string
 			templ_7745c5c3_Var33, templ_7745c5c3_Err = templ.ResolveAttributeValue(IngredientSaved + " from:body")
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 183, Col: 46}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 155, Col: 46}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var33)
 			if templ_7745c5c3_Err != nil {
@@ -830,7 +802,7 @@ func listing(ings []domain.Ingredient, view sheetView) templ.Component {
 			var templ_7745c5c3_Var34 string
 			templ_7745c5c3_Var34, templ_7745c5c3_Err = templ.ResolveAttributeValue("#" + searchID)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 184, Col: 30}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 156, Col: 30}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var34)
 			if templ_7745c5c3_Err != nil {
@@ -881,15 +853,13 @@ const listedFocusHanded = "if (event.detail.ctx.target !== this) return; " +
 	"const line = [...this.querySelectorAll('a.ingredient-line')].find(a => a.getAttribute('href') === href); " +
 	"(line ?? document.getElementById('" + searchID + "')?.querySelector('input'))?.focus()"
 
-// listID is the id of the list a search swaps.
 const listID = "ingredient-list"
 
-// searchID is the id of the Ingredients' search, which the list includes when it is
-// listed again.
+// The list includes searchID when it is listed again.
 const searchID = "ingredient-search"
 
-// searchForm searches the User's Ingredients as they type, swapping the list alone when
-// htmx sends it, so the field keeps its focus; without htmx it opens the page searched.
+// searchForm swaps the list alone when htmx sends it, so the field keeps its focus.
+// Without htmx it opens the page searched.
 func searchForm(q string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -930,7 +900,7 @@ func searchForm(q string) templ.Component {
 			var templ_7745c5c3_Var37 string
 			templ_7745c5c3_Var37, templ_7745c5c3_Err = templ.ResolveAttributeValue(q)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 218, Col: 41}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 188, Col: 41}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var37)
 			if templ_7745c5c3_Err != nil {
@@ -943,7 +913,7 @@ func searchForm(q string) templ.Component {
 			var templ_7745c5c3_Var38 string
 			templ_7745c5c3_Var38, templ_7745c5c3_Err = templ.ResolveAttributeValue(web.T(ctx, msgSearch))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 218, Col: 79}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 188, Col: 79}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var38)
 			if templ_7745c5c3_Err != nil {
@@ -963,8 +933,6 @@ func searchForm(q string) templ.Component {
 	})
 }
 
-// list is the User's Ingredients a search for `q` found, or why there are none: a line
-// each, which opens its sheet to edit it.
 func list(ings []domain.Ingredient, q string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -1003,7 +971,7 @@ func list(ings []domain.Ingredient, q string) templ.Component {
 					var templ_7745c5c3_Var41 string
 					templ_7745c5c3_Var41, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, msgNoIngredients))
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 228, Col: 34}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 196, Col: 34}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var41))
 					if templ_7745c5c3_Err != nil {
@@ -1013,7 +981,7 @@ func list(ings []domain.Ingredient, q string) templ.Component {
 					var templ_7745c5c3_Var42 string
 					templ_7745c5c3_Var42, templ_7745c5c3_Err = templ.JoinStringErrs(web.Tf(ctx, msgNoMatch, q))
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 230, Col: 32}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 198, Col: 32}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var42))
 					if templ_7745c5c3_Err != nil {
@@ -1092,9 +1060,7 @@ func list(ings []domain.Ingredient, q string) templ.Component {
 	})
 }
 
-// ingredientLine is `ing`'s line in the list: its name, Staple stamped, its calories per
-// what they are given for, and where it is usually kept. Its other values are in
-// its sheet.
+// ingredientLine's other values are in its sheet.
 func ingredientLine(ing domain.Ingredient) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -1123,7 +1089,7 @@ func ingredientLine(ing domain.Ingredient) templ.Component {
 		var templ_7745c5c3_Var47 string
 		templ_7745c5c3_Var47, templ_7745c5c3_Err = templ.JoinStringErrs(ing.Name)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 251, Col: 12}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 217, Col: 12}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var47))
 		if templ_7745c5c3_Err != nil {
@@ -1137,7 +1103,7 @@ func ingredientLine(ing domain.Ingredient) templ.Component {
 			var templ_7745c5c3_Var48 string
 			templ_7745c5c3_Var48, templ_7745c5c3_Err = templ.JoinStringErrs(" ")
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 253, Col: 8}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 219, Col: 8}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var48))
 			if templ_7745c5c3_Err != nil {
@@ -1158,7 +1124,7 @@ func ingredientLine(ing domain.Ingredient) templ.Component {
 				var templ_7745c5c3_Var50 string
 				templ_7745c5c3_Var50, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, msgStaple))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 255, Col: 27}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 221, Col: 27}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var50))
 				if templ_7745c5c3_Err != nil {
@@ -1178,7 +1144,7 @@ func ingredientLine(ing domain.Ingredient) templ.Component {
 		var templ_7745c5c3_Var51 string
 		templ_7745c5c3_Var51, templ_7745c5c3_Err = templ.JoinStringErrs(" ")
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 260, Col: 7}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 226, Col: 7}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var51))
 		if templ_7745c5c3_Err != nil {
@@ -1195,7 +1161,7 @@ func ingredientLine(ing domain.Ingredient) templ.Component {
 		var templ_7745c5c3_Var52 string
 		templ_7745c5c3_Var52, templ_7745c5c3_Err = templ.JoinStringErrs(" " + web.T(ctx, perUnit[ing.Unit]))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 262, Col: 68}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 228, Col: 68}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var52))
 		if templ_7745c5c3_Err != nil {
@@ -1208,7 +1174,7 @@ func ingredientLine(ing domain.Ingredient) templ.Component {
 		var templ_7745c5c3_Var53 string
 		templ_7745c5c3_Var53, templ_7745c5c3_Err = templ.JoinStringErrs(" " + web.T(ctx, StorageLocationNames[ing.UsualLocation]))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 264, Col: 87}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 230, Col: 87}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var53))
 		if templ_7745c5c3_Err != nil {
@@ -1222,7 +1188,6 @@ func ingredientLine(ing domain.Ingredient) templ.Component {
 	})
 }
 
-// withQ is `u` searched for `q`, unless it is blank.
 func withQ(u, q string) string {
 	if q == "" {
 		return u
@@ -1230,8 +1195,7 @@ func withQ(u, q string) string {
 	return u + "?q=" + url.QueryEscape(q)
 }
 
-// editing is the edit form of `ing`: `edit` as typed when it was refused, else `ing` as
-// it is.
+// editing is `edit` as typed when it was refused, else `ing` as it is.
 func editing(ing domain.Ingredient, edit EditForm) EditForm {
 	if edit.NutritionValues == nil {
 		edit.AddForm = editFormOf(ing).AddForm
@@ -1240,13 +1204,10 @@ func editing(ing domain.Ingredient, edit EditForm) EditForm {
 	return edit
 }
 
-// editForm edits `ing`, searched for `q` as it was. `inSheet`, posted from its sheet, it
-// swaps that sheet's body when htmx posts it: refused, it shows again with why; saved,
-// the sheet closes and the list under it is listed again. Else it posts as a page, as
-// without htmx. Its Delete opens the step asking first, a link, so Enter still saves.
-// When some Movement refers to it, `hasMovements`, a link opens its Movements in its
-// usual Storage Location, which reach the other two: the only way to them for a Staple,
-// which no Stock Item holds.
+// Saved from its sheet, editForm closes it and the list under it is listed again; without
+// `inSheet` it posts as a page. Its Delete is a link, so Enter still saves. When some
+// Movement refers to it, a link opens its Movements in its usual Storage Location, which
+// reach the other two: the only way to them for a Staple, which no Stock Item holds.
 func editForm(ing domain.Ingredient, f EditForm, q string, hasMovements, inSheet bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -1275,7 +1236,7 @@ func editForm(ing domain.Ingredient, f EditForm, q string, hasMovements, inSheet
 		var templ_7745c5c3_Var55 string
 		templ_7745c5c3_Var55, templ_7745c5c3_Err = templ.ResolveAttributeValue(editFormID(ing.ID))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 295, Col: 25}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 256, Col: 25}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var55)
 		if templ_7745c5c3_Err != nil {
@@ -1288,7 +1249,7 @@ func editForm(ing domain.Ingredient, f EditForm, q string, hasMovements, inSheet
 		var templ_7745c5c3_Var56 templ.SafeURL
 		templ_7745c5c3_Var56, templ_7745c5c3_Err = templ.JoinURLErrs(templ.SafeURL(ingredientURL(ing.ID, "")))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 297, Col: 51}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 258, Col: 51}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var56))
 		if templ_7745c5c3_Err != nil {
@@ -1306,7 +1267,7 @@ func editForm(ing domain.Ingredient, f EditForm, q string, hasMovements, inSheet
 			var templ_7745c5c3_Var57 string
 			templ_7745c5c3_Var57, templ_7745c5c3_Err = templ.ResolveAttributeValue(ingredientURL(ing.ID, ""))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 299, Col: 38}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 260, Col: 38}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var57)
 			if templ_7745c5c3_Err != nil {
@@ -1319,7 +1280,7 @@ func editForm(ing domain.Ingredient, f EditForm, q string, hasMovements, inSheet
 			var templ_7745c5c3_Var58 string
 			templ_7745c5c3_Var58, templ_7745c5c3_Err = templ.ResolveAttributeValue("#" + web.SheetBodyID(ingredientSheetID))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 300, Col: 55}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 261, Col: 55}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var58)
 			if templ_7745c5c3_Err != nil {
@@ -1337,7 +1298,7 @@ func editForm(ing domain.Ingredient, f EditForm, q string, hasMovements, inSheet
 		var templ_7745c5c3_Var59 string
 		templ_7745c5c3_Var59, templ_7745c5c3_Err = templ.ResolveAttributeValue(q)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 304, Col: 41}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 265, Col: 41}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var59)
 		if templ_7745c5c3_Err != nil {
@@ -1366,7 +1327,7 @@ func editForm(ing domain.Ingredient, f EditForm, q string, hasMovements, inSheet
 			var templ_7745c5c3_Var61 string
 			templ_7745c5c3_Var61, templ_7745c5c3_Err = templ.ResolveAttributeValue(f.Name)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 310, Col: 20}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 271, Col: 20}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var61)
 			if templ_7745c5c3_Err != nil {
@@ -1398,7 +1359,7 @@ func editForm(ing domain.Ingredient, f EditForm, q string, hasMovements, inSheet
 			var templ_7745c5c3_Var62 string
 			templ_7745c5c3_Var62, templ_7745c5c3_Err = templ.ResolveAttributeValue(f.Name)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 317, Col: 55}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 278, Col: 55}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var62)
 			if templ_7745c5c3_Err != nil {
@@ -1441,7 +1402,7 @@ func editForm(ing domain.Ingredient, f EditForm, q string, hasMovements, inSheet
 				var templ_7745c5c3_Var64 string
 				templ_7745c5c3_Var64, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, msgMovements))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 325, Col: 31}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 286, Col: 31}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var64))
 				if templ_7745c5c3_Err != nil {
@@ -1481,7 +1442,7 @@ func editForm(ing domain.Ingredient, f EditForm, q string, hasMovements, inSheet
 				var templ_7745c5c3_Var67 string
 				templ_7745c5c3_Var67, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, msgSave))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 330, Col: 26}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 291, Col: 26}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var67))
 				if templ_7745c5c3_Err != nil {
@@ -1508,7 +1469,7 @@ func editForm(ing domain.Ingredient, f EditForm, q string, hasMovements, inSheet
 				var templ_7745c5c3_Var69 string
 				templ_7745c5c3_Var69, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, msgDelete))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 333, Col: 28}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 294, Col: 28}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var69))
 				if templ_7745c5c3_Err != nil {
@@ -1546,7 +1507,7 @@ func editForm(ing domain.Ingredient, f EditForm, q string, hasMovements, inSheet
 				var templ_7745c5c3_Var71 string
 				templ_7745c5c3_Var71, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, msgSeeRecipes))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 339, Col: 32}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 300, Col: 32}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var71))
 				if templ_7745c5c3_Err != nil {
@@ -1567,16 +1528,12 @@ func editForm(ing domain.Ingredient, f EditForm, q string, hasMovements, inSheet
 	})
 }
 
-// recipesWithPrefix is the Recipe Library filtered to the Ingredient whose id follows it,
-// which the recipes feature serves.
+// The recipes feature serves recipesWithPrefix.
 const recipesWithPrefix = "/recipes?ingredient="
 
-// recipesWithURL is the Recipe Library filtered to the Ingredient `id`.
 func recipesWithURL(id int64) string { return recipesWithPrefix + strconv.FormatInt(id, 10) }
 
-// deleteURL is the step asking before deleting the Ingredient `id`, searched for `q`,
-// then `rest`: "" for its page, "/sheet" for its sheet's body, opened `overPage`, over
-// the Ingredient's page, when it says so.
+// deleteURL's `rest` is "" for its page, "/sheet" for its sheet's body.
 func deleteURL(id int64, rest, q string, overPage bool) string {
 	query := url.Values{}
 	if q != "" {
@@ -1592,11 +1549,8 @@ func deleteURL(id int64, rest, q string, overPage bool) string {
 	return u
 }
 
-// overPageParam marks the step asking before deleting an Ingredient as opened over the
-// Ingredient's page.
 const overPageParam = "page"
 
-// stapleCheck marks an Ingredient a Staple, checked when `staple` says it is one.
 func stapleCheck(staple bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -1654,23 +1608,19 @@ func stapleCheck(staple bool) templ.Component {
 	})
 }
 
-// movementsURL is the page of `ing`'s Movements in its usual Storage Location.
 func movementsURL(ing domain.Ingredient) string {
 	query := url.Values{"ingredient": {strconv.FormatInt(ing.ID, 10)}, "location": {string(ing.UsualLocation)}}
 	return "/kitchen/movements?" + query.Encode()
 }
 
-// ingredientURL is the path of the Ingredient `id`, then `rest`.
 func ingredientURL(id int64, rest string) string {
 	return "/ingredients/" + strconv.FormatInt(id, 10) + rest
 }
 
-// editFormID is the id of the form editing the Ingredient `id`.
 func editFormID(id int64) string { return "ingredient-edit-" + strconv.FormatInt(id, 10) }
 
-// addForm adds an Ingredient, swapping the side sheet's body when htmx posts it. Added to
-// count, the answer is an HX-Location to the count sheet under this one: the form closes
-// its sheet, and the count sheet's body, swapped, takes the focus.
+// Added to count, addForm's answer is an HX-Location to the count sheet under this one:
+// the form closes its sheet, and the count sheet's body, swapped, takes the focus.
 func addForm(f AddForm) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -1699,7 +1649,7 @@ func addForm(f AddForm) templ.Component {
 		var templ_7745c5c3_Var75 string
 		templ_7745c5c3_Var75, templ_7745c5c3_Err = templ.ResolveAttributeValue("#" + web.SheetBodyID(sheetID))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 406, Col: 44}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 356, Col: 44}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var75)
 		if templ_7745c5c3_Err != nil {
@@ -1748,7 +1698,7 @@ func addForm(f AddForm) templ.Component {
 			var templ_7745c5c3_Var77 string
 			templ_7745c5c3_Var77, templ_7745c5c3_Err = templ.ResolveAttributeValue(f.Name)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 420, Col: 20}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 370, Col: 20}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var77)
 			if templ_7745c5c3_Err != nil {
@@ -1761,7 +1711,7 @@ func addForm(f AddForm) templ.Component {
 			var templ_7745c5c3_Var78 string
 			templ_7745c5c3_Var78, templ_7745c5c3_Err = templ.ResolveAttributeValue("#" + suggestionID)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 425, Col: 36}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 375, Col: 36}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var78)
 			if templ_7745c5c3_Err != nil {
@@ -1792,7 +1742,7 @@ func addForm(f AddForm) templ.Component {
 		var templ_7745c5c3_Var79 string
 		templ_7745c5c3_Var79, templ_7745c5c3_Err = templ.ResolveAttributeValue(suggestionID)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 430, Col: 26}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 380, Col: 26}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var79)
 		if templ_7745c5c3_Err != nil {
@@ -1845,7 +1795,7 @@ func addForm(f AddForm) templ.Component {
 				var templ_7745c5c3_Var82 string
 				templ_7745c5c3_Var82, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, msgAdd))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 438, Col: 25}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 388, Col: 25}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var82))
 				if templ_7745c5c3_Err != nil {
@@ -1871,8 +1821,6 @@ func addForm(f AddForm) templ.Component {
 	})
 }
 
-// ingredientFields are the fields the add and edit forms share, after the name: the unit,
-// where it is usually kept and the nutritional values, as `f` has them.
 func ingredientFields(f AddForm) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -2009,7 +1957,7 @@ func ingredientFields(f AddForm) templ.Component {
 			var templ_7745c5c3_Var89 string
 			templ_7745c5c3_Var89, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, msgNutritionHint))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 460, Col: 32}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 408, Col: 32}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var89))
 			if templ_7745c5c3_Err != nil {
@@ -2029,7 +1977,6 @@ func ingredientFields(f AddForm) templ.Component {
 	})
 }
 
-// unitChoices are the Units an Ingredient is told in, each named.
 func unitChoices(ctx context.Context) []web.Choice {
 	choices := make([]web.Choice, len(domain.Units))
 	for i, u := range domain.Units {
@@ -2038,7 +1985,6 @@ func unitChoices(ctx context.Context) []web.Choice {
 	return choices
 }
 
-// locationChoices are the Storage Locations, each named.
 func locationChoices(ctx context.Context) []web.Choice {
 	choices := make([]web.Choice, len(domain.StorageLocations))
 	for i, l := range domain.StorageLocations {
@@ -2047,8 +1993,7 @@ func locationChoices(ctx context.Context) []web.Choice {
 	return choices
 }
 
-// usualAttrs are the add and edit forms' usual Storage Location's attributes: it is
-// required, and taking use-from-frozen away unless it is the freezer.
+// usualAttrs make it required, and take use-from-frozen away unless it is the freezer.
 func usualAttrs() templ.Attributes {
 	return templ.Attributes{
 		"id": "usual", "required": true,
@@ -2056,18 +2001,15 @@ func usualAttrs() templ.Attributes {
 	}
 }
 
-// withAttrs are the attributes of the control `id` of a new Ingredient's fields, which a
-// refused form hands the focus to when `confirm`, with `more`.
+// withAttrs' control takes the focus a refused form hands over when `confirm`.
 func withAttrs(id string, confirm bool, more templ.Attributes) templ.Attributes {
 	a := templ.Attributes{"id": id, "data-confirm": confirm}
 	maps.Copy(a, more)
 	return a
 }
 
-// NutritionFields are the section `f`, the six nutritional value fields as typed with why
-// each was refused. Fibre and sugar may be left blank. `withIDs` gives each control its
-// name as its id, for an ErrorSummary to link to, where no other form on the page has the
-// same names.
+// Fibre and sugar may be left blank. `withIDs` gives each control its name as its id, for
+// an ErrorSummary to link to, where no other form on the page has the same names.
 func NutritionFields(f NutritionForm, withIDs bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -2097,9 +2039,7 @@ func NutritionFields(f NutritionForm, withIDs bool) templ.Component {
 	})
 }
 
-// NewIngredientFields confirm a new Ingredient inside another form, whose field names are
-// `named` gives them, as are their ids: its unit, usual Storage Location, Staple flag and
-// values, and what the values are per, for the unit chosen.
+// NewIngredientFields' names and ids are those `named` gives them.
 func NewIngredientFields(named func(string) string, ing NewIngredientForm) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -2196,7 +2136,7 @@ func NewIngredientFields(named func(string) string, ing NewIngredientForm) templ
 				var templ_7745c5c3_Var96 string
 				templ_7745c5c3_Var96, templ_7745c5c3_Err = templ.ResolveAttributeValue(named("use_from_frozen"))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 520, Col: 39}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 460, Col: 39}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var96)
 				if templ_7745c5c3_Err != nil {
@@ -2209,7 +2149,7 @@ func NewIngredientFields(named func(string) string, ing NewIngredientForm) templ
 				var templ_7745c5c3_Var97 string
 				templ_7745c5c3_Var97, templ_7745c5c3_Err = templ.ResolveAttributeValue(named("use_from_frozen"))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 520, Col: 73}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 460, Col: 73}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var97)
 				if templ_7745c5c3_Err != nil {
@@ -2263,7 +2203,7 @@ func NewIngredientFields(named func(string) string, ing NewIngredientForm) templ
 				var templ_7745c5c3_Var99 string
 				templ_7745c5c3_Var99, templ_7745c5c3_Err = templ.JoinStringErrs(web.Tf(ctx, msgValuesPer, web.Capitalised(web.T(ctx, per))))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 525, Col: 64}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 465, Col: 64}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var99))
 				if templ_7745c5c3_Err != nil {
@@ -2273,7 +2213,7 @@ func NewIngredientFields(named func(string) string, ing NewIngredientForm) templ
 				var templ_7745c5c3_Var100 string
 				templ_7745c5c3_Var100, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, msgNutritionHint))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 527, Col: 33}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 467, Col: 33}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var100))
 				if templ_7745c5c3_Err != nil {
@@ -2309,7 +2249,7 @@ func NewIngredientFields(named func(string) string, ing NewIngredientForm) templ
 			var templ_7745c5c3_Var102 string
 			templ_7745c5c3_Var102, templ_7745c5c3_Err = templ.ResolveAttributeValue(named("staple"))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 532, Col: 47}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 472, Col: 47}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var102)
 			if templ_7745c5c3_Err != nil {
@@ -2339,8 +2279,6 @@ func NewIngredientFields(named func(string) string, ing NewIngredientForm) templ
 	})
 }
 
-// nutritionFields are the six fields of `f` as NutritionFields has them, named as `named`
-// says, and with `withIDs`, their names as ids.
 func nutritionFields(named func(string) string, withIDs bool, f NutritionForm) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -2394,7 +2332,7 @@ func nutritionFields(named func(string) string, withIDs bool, f NutritionForm) t
 					var templ_7745c5c3_Var106 string
 					templ_7745c5c3_Var106, templ_7745c5c3_Err = templ.ResolveAttributeValue(named(n))
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 547, Col: 20}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 485, Col: 20}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var106)
 					if templ_7745c5c3_Err != nil {
@@ -2412,7 +2350,7 @@ func nutritionFields(named func(string) string, withIDs bool, f NutritionForm) t
 						var templ_7745c5c3_Var107 string
 						templ_7745c5c3_Var107, templ_7745c5c3_Err = templ.ResolveAttributeValue(named(n))
 						if templ_7745c5c3_Err != nil {
-							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 549, Col: 19}
+							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 487, Col: 19}
 						}
 						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var107)
 						if templ_7745c5c3_Err != nil {
@@ -2430,7 +2368,7 @@ func nutritionFields(named func(string) string, withIDs bool, f NutritionForm) t
 					var templ_7745c5c3_Var108 string
 					templ_7745c5c3_Var108, templ_7745c5c3_Err = templ.ResolveAttributeValue(f.Values[n])
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 551, Col: 24}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 489, Col: 24}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var108)
 					if templ_7745c5c3_Err != nil {
@@ -2471,12 +2409,10 @@ func nutritionFields(named func(string) string, withIDs bool, f NutritionForm) t
 	})
 }
 
-// suggestionID is the id of where the add form says what the name may have meant.
 const suggestionID = "ingredient-suggestion"
 
-// suggestion says `closest` is what `name` may have meant, if it isn't blank, and
-// confirms `name`, so Add means the name typed. Picking `closest` adds nothing, so it is
-// a link, which Enter doesn't press.
+// suggestion confirms `name`, so Add means the name typed. Picking `closest` adds
+// nothing, so it is a link, which Enter doesn't press.
 func suggestion(name, closest string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -2506,7 +2442,7 @@ func suggestion(name, closest string) templ.Component {
 			var templ_7745c5c3_Var110 string
 			templ_7745c5c3_Var110, templ_7745c5c3_Err = templ.ResolveAttributeValue(name)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 568, Col: 50}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 504, Col: 50}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var110)
 			if templ_7745c5c3_Err != nil {
@@ -2535,7 +2471,7 @@ func suggestion(name, closest string) templ.Component {
 				var templ_7745c5c3_Var112 string
 				templ_7745c5c3_Var112, templ_7745c5c3_Err = templ.JoinStringErrs(web.Tf(ctx, msgPick, closest))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 571, Col: 34}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 507, Col: 34}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var112))
 				if templ_7745c5c3_Err != nil {
@@ -2552,8 +2488,6 @@ func suggestion(name, closest string) templ.Component {
 	})
 }
 
-// pickLink picks `name`, swapping the side sheet's body; without htmx it opens the page
-// searched for it.
 func pickLink(name string) templ.Attributes {
 	picked := "?picked=" + url.QueryEscape(name)
 	return templ.Attributes{
@@ -2564,19 +2498,15 @@ func pickLink(name string) templ.Attributes {
 	}
 }
 
-// nutrientNames name the add form's nutritional value fields.
 var nutrientNames = map[string]web.Message{
 	"kcal": msgKcal, "protein": msgProtein, "carbs": msgCarbs, "fat": msgFat, "fibre": msgFibre, "sugar": msgSugar,
 }
 
-// nutrientHints give each nutritional value's unit, and say which may be left blank.
 var nutrientHints = map[string]web.Message{
 	"kcal": msgKcalUnit, "protein": msgGramsUnit, "carbs": msgGramsUnit, "fat": msgGramsUnit,
 	"fibre": msgFibreHint, "sugar": msgSugarHint,
 }
 
-// IngredientNutritionFacts are `ing`'s nutritional values, per what they are given for,
-// as NutritionFacts.
 func IngredientNutritionFacts(ing domain.Ingredient) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -2606,9 +2536,7 @@ func IngredientNutritionFacts(ing domain.Ingredient) templ.Component {
 	})
 }
 
-// NutritionFacts are the nutritional values `n`, per what `per` says, one span each for a
-// row's details: calories, then grams of the rest, an unknown one a dash that a screen
-// reader says is unknown.
+// An unknown value in NutritionFacts is a dash that a screen reader says is unknown.
 func NutritionFacts(per string, n domain.Nutrition) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -2637,7 +2565,7 @@ func NutritionFacts(per string, n domain.Nutrition) templ.Component {
 		var templ_7745c5c3_Var115 string
 		templ_7745c5c3_Var115, templ_7745c5c3_Err = templ.JoinStringErrs(per + ": ")
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 610, Col: 14}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 538, Col: 14}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var115))
 		if templ_7745c5c3_Err != nil {
@@ -2659,7 +2587,7 @@ func NutritionFacts(per string, n domain.Nutrition) templ.Component {
 			var templ_7745c5c3_Var116 string
 			templ_7745c5c3_Var116, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, g.name) + " ")
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 615, Col: 29}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/ingredients/web_views.templ`, Line: 543, Col: 29}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var116))
 			if templ_7745c5c3_Err != nil {
@@ -2678,13 +2606,12 @@ func NutritionFacts(per string, n domain.Nutrition) templ.Component {
 	})
 }
 
-// gramFact is one of an Ingredient's nutritional values in grams, with its name.
 type gramFact struct {
 	name   web.Message
 	amount domain.Amount
 }
 
-// gramFacts are `n`'s values in grams, in the order a row shows them.
+// gramFacts are in the order a row shows them.
 func gramFacts(n domain.Nutrition) []gramFact {
 	return []gramFact{
 		{msgProteinShort, n.Protein}, {msgCarbsShort, n.Carbs}, {msgFatShort, n.Fat},

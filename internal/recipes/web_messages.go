@@ -6,7 +6,6 @@ import (
 	"github.com/simopzz/dandori/internal/web"
 )
 
-// The Recipe Library's Messages.
 var (
 	msgRecipes      = web.Message{En: "Recipes", It: "Ricette"}
 	msgRecipesTitle = web.Message{En: "Recipes · Dandori", It: "Ricette · Dandori"}
@@ -113,7 +112,6 @@ var (
 	msgNeeds           = web.Message{En: "Needs", It: "Richiede"}
 )
 
-// fieldMessage says why `field` of the Recipe is refused for `problem`.
 func fieldMessage(field string, problem domain.Problem) web.Message {
 	switch {
 	case field == "name":
@@ -138,7 +136,6 @@ func fieldMessage(field string, problem domain.Problem) web.Message {
 	return msgMinutesRefused
 }
 
-// quantityMessages say why a row's quantity is refused.
 var quantityMessages = map[domain.Problem]web.Message{
 	domain.Required:     {En: "Say how much.", It: "Indica quanto."},
 	domain.NotAboveZero: {En: "Must be more than 0.", It: "Deve essere più di 0."},
@@ -146,19 +143,18 @@ var quantityMessages = map[domain.Problem]web.Message{
 	domain.TooLarge:     {En: "Must be below 1000000.", It: "Deve essere sotto 1000000."},
 }
 
-// rowNameMessages say why a row's name is refused.
 var rowNameMessages = map[domain.Problem]web.Message{
 	domain.Required:    {En: "Name the Ingredient.", It: "Indica l'Ingrediente."},
 	domain.ListedTwice: {En: "Already listed in this Recipe.", It: "Già presente in questa Ricetta."},
 }
 
-// parseReasons are why a parse Run fails beside the reasons every Run can.
+// parseReasons are beside the reasons every Run can fail for.
 var parseReasons = map[agent.FailureReason]web.Message{
 	agent.NoResult: {En: "The model ended without a Recipe Draft.", It: "Il modello ha finito senza una Bozza di Ricetta."},
 }
 
-// A parse Run's page: its opening, what it made, and submit_recipe's exchange in plain
-// words, which the planner's draft_recipe shares with words of its own.
+// submit_recipe's exchange is shared with the planner's draft_recipe, which has words of
+// its own.
 var (
 	msgParseOpening       = web.Message{En: "Read this recipe. I sent what you pasted and the Ingredients you have.", It: "Leggi questa ricetta. Ho inviato quello che hai incollato e i tuoi Ingredienti."}
 	msgARecipeDraft       = web.Message{En: "a Recipe Draft", It: "una Bozza di Ricetta"}
