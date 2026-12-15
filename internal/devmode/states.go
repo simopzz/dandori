@@ -110,7 +110,7 @@ var States = concat(
 		{Stress, "/plan/cycles/14/grocery-list", "A long Grocery List.", "", nil, ""},
 		{Stress, "/runs", "15 Runs: succeeded, failed, cancelled and one still going.", "", nil, ""},
 		{Stress, "/runs/36", "A planning Run whose Plan Proposal a Meal Out replaced.", "replaced by the Meal Out", nil, ""},
-		{Stress, "/runs/40", "A parse that failed.", "Failed", nil, ""},
+		{Stress, "/runs/40", "A parse that failed, the model out of tokens.", "This is rare and not your doing", nil, ""},
 		{Stress, "/runs/41", "A parse cancelled while it went.", "Cancelled", nil, ""},
 		{Stress, "/runs/52", "A parse still going.", "Going", nil, ""},
 		{Stress, "/recipes", "11 Recipes, one with a 70-character name.", "", nil, ""},

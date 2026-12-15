@@ -80,13 +80,19 @@ var statusStamps = map[Status]web.StampKind{
 
 // reasonNames' %s is what was said more, verbatim.
 var reasonNames = map[agent.FailureReason]web.Message{
-	agent.TurnLimit:            {En: "The model did not finish within %s turns.", It: "Il modello non ha finito in %s turni."},
-	agent.ModelRefused:         {En: "The model declined to go on.", It: "Il modello si è rifiutato di continuare."},
-	agent.OutOfTokens:          {En: "The model ran out of tokens before it finished.", It: "Il modello ha finito i token prima di concludere."},
-	agent.OutOfTokensInThought: {En: "The model ran out of tokens while thinking.", It: "Il modello ha finito i token mentre ragionava."},
-	agent.UnexpectedStop:       {En: "The model stopped for a reason Dandori doesn't know: %s", It: "Il modello si è fermato per un motivo che Dandori non conosce: %s"},
-	agent.ModelFailed:          {En: "Asking the model failed: %s", It: "La richiesta al modello è fallita: %s"},
-	agent.Crashed:              {En: "Dandori crashed while running it: %s", It: "Dandori si è bloccato: %s"},
-	agent.NoModel:              {En: "No model is set up.", It: "Nessun modello è configurato."},
-	agent.Interrupted:          {En: "Dandori stopped while it was going.", It: "Dandori si è fermato mentre era in corso."},
+	agent.TurnLimit:    {En: "The model did not finish within %s turns.", It: "Il modello non ha finito in %s turni."},
+	agent.ModelRefused: {En: "The model declined to go on.", It: "Il modello si è rifiutato di continuare."},
+	agent.OutOfTokens: {
+		En: "The model took more than it's allowed to answer. This is rare and not your doing: start it again.",
+		It: "Il modello ha usato più di quanto gli è concesso per rispondere. Capita di rado e non dipende da te: riavviala.",
+	},
+	agent.OutOfTokensInThought: {
+		En: "The model thought for longer than it's allowed. This is rare and not your doing: start it again.",
+		It: "Il modello ha ragionato più a lungo di quanto gli è concesso. Capita di rado e non dipende da te: riavviala.",
+	},
+	agent.UnexpectedStop: {En: "The model stopped for a reason Dandori doesn't know: %s", It: "Il modello si è fermato per un motivo che Dandori non conosce: %s"},
+	agent.ModelFailed:    {En: "Asking the model failed: %s", It: "La richiesta al modello è fallita: %s"},
+	agent.Crashed:        {En: "Dandori crashed while running it: %s", It: "Dandori si è bloccato: %s"},
+	agent.NoModel:        {En: "No model is set up.", It: "Nessun modello è configurato."},
+	agent.Interrupted:    {En: "Dandori stopped while it was going.", It: "Dandori si è fermato mentre era in corso."},
 }
