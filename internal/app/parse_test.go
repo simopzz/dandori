@@ -89,7 +89,8 @@ func TestARefusedPasteFailsItsRunSayingWhy(t *testing.T) {
 	s.Sees("bio: Not this one.")
 }
 
-// A call that stops at its token ceiling fails the Run: the model isn't asked again.
+// Past four times the largest call seen, the model went wrong: it isn't asked again
+// (ADR 0024).
 func TestACallCutOffAtItsTokenCeilingFailsItsRun(t *testing.T) {
 	s := kitchenWith(t, rice)
 	s.Model.Script(fakellm.Respond(agent.Response{StopReason: agent.StopMaxTokens, Content: []agent.Block{{Type: agent.BlockOther}}}))

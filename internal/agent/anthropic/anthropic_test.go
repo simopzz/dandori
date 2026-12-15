@@ -42,13 +42,14 @@ func api(t *testing.T, status int, reply string) (*LLM, *[]sent) {
 		}
 		got = append(got, s)
 		w.Header().Set("Content-Type", "application/json")
-		if status == http.StatusOK {
+		if status != http.StatusOK {
+			w.Header().Set("Retry-After", "7")
+		} else {
 			w.Header().Set("Content-Type", "text/event-stream")
 			if !strings.HasPrefix(reply, "event:") {
 				reply = streamed(t, reply)
 			}
 		}
-		w.Header().Set("Retry-After", "7")
 		w.WriteHeader(status)
 		_, _ = io.WriteString(w, reply)
 	}))
@@ -225,11 +226,14 @@ func TestToolInputAndTextComeWholeFromTheStream(t *testing.T) {
 	}
 }
 
-// A stream that fails after it began is worth retrying when the same failure as a status
-// would be; one that ends before the model stopped was cut off, as a dropped connection.
+// A stream that ends before the model stopped was cut off, as a dropped connection.
 func TestAFailureMidStreamIsClassifiedAsAStatusWouldBe(t *testing.T) {
 	stream := streamed(t, toolCall)
-	begun := stream[:strings.Index(stream, "event: content_block_stop")]
+	cut := strings.Index(stream, "event: content_block_stop")
+	if cut < 0 {
+		t.Fatalf("no content_block_stop in %s", stream)
+	}
+	begun := stream[:cut]
 	for _, tc := range []struct {
 		name, reply, errorType string
 		retryable              bool
@@ -237,13 +241,17 @@ func TestAFailureMidStreamIsClassifiedAsAStatusWouldBe(t *testing.T) {
 		{"overloaded", begun + `event: error` + "\n" + `data: {"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}` + "\n\n", "overloaded_error", true},
 		{"api error", begun + `event: error` + "\n" + `data: {"type":"error","error":{"type":"api_error","message":"Internal"}}` + "\n\n", "api_error", true},
 		{"invalid", begun + `event: error` + "\n" + `data: {"type":"error","error":{"type":"invalid_request_error","message":"no"}}` + "\n\n", "invalid_request_error", false},
-		{"ended early", begun, "*fmt.wrapError", true},
+		{"ended early", begun, "stream_cut", true},
 	} {
 		llm, _ := api(t, 200, tc.reply)
 		var err error
 		attrs := spanOf(t, func(ctx context.Context) { _, err = llm.Send(ctx, parse) })
-		if _, ok := errors.AsType[*agent.RetryableError](err); ok != tc.retryable || err == nil {
+		retry, ok := errors.AsType[*agent.RetryableError](err)
+		if ok != tc.retryable || err == nil {
 			t.Errorf("%s: retryable = %v, want %v (%v)", tc.name, ok, tc.retryable, err)
+		}
+		if ok && retry.After != 0 {
+			t.Errorf("%s: after = %v, want the loop's own backoff", tc.name, retry.After)
 		}
 		if attrs["error.type"] != tc.errorType {
 			t.Errorf("%s: error.type = %q, want %s", tc.name, attrs["error.type"], tc.errorType)
@@ -351,8 +359,10 @@ func TestARefusalSaysWhy(t *testing.T) {
 	}
 }
 
+// The stream opens naming the model asked; the fallback block names the one
+// that answered.
 func TestAfterAFallbackOnlyTheDecliningModelsTextIsKept(t *testing.T) {
-	llm, _ := api(t, 200, `{"id":"msg_1","type":"message","role":"assistant","model":"m","stop_reason":"tool_use",
+	llm, _ := api(t, 200, `{"id":"msg_1","type":"message","role":"assistant","model":"claude-opus-5-5","stop_reason":"tool_use",
 		"content":[{"type":"thinking","thinking":"","signature":"sig0"},
 			{"type":"text","text":"Reading it."},
 			{"type":"tool_use","id":"tu_0","name":"submit_recipe","input":{"name":"Pas"}},
@@ -360,9 +370,15 @@ func TestAfterAFallbackOnlyTheDecliningModelsTextIsKept(t *testing.T) {
 			{"type":"thinking","thinking":"","signature":"sig1"},
 			{"type":"tool_use","id":"tu_1","name":"submit_recipe","input":{"name":"Pasta"}}],
 		"usage":{"input_tokens":1,"output_tokens":1}}`)
-	resp, err := llm.Send(context.Background(), parse)
-	if err != nil {
-		t.Fatal(err)
+	var resp agent.Response
+	attrs := spanOf(t, func(ctx context.Context) {
+		var err error
+		if resp, err = llm.Send(ctx, parse); err != nil {
+			t.Fatal(err)
+		}
+	})
+	if attrs["gen_ai.response.model"] != "claude-opus-5" {
+		t.Errorf("gen_ai.response.model = %q, want the fallback's claude-opus-5", attrs["gen_ai.response.model"])
 	}
 	var got []string
 	for _, b := range resp.Content {

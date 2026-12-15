@@ -216,15 +216,15 @@ func classify(ctx context.Context, err error) error {
 	}
 	switch code := apiErr.StatusCode; {
 	case code == http.StatusRequestTimeout, code == http.StatusConflict,
-		code == http.StatusTooManyRequests, code >= 500, midStream(apiErr):
+		code == http.StatusTooManyRequests, code >= 500, retryableMidStream(apiErr):
 		return &agent.RetryableError{Err: err, After: retryAfter(apiErr.Response)}
 	}
 	return err
 }
 
-// midStream says whether an error event that came after the stream's 200 is worth
-// retrying: its type is all that says what went wrong.
-func midStream(apiErr *sdk.Error) bool {
+// retryableMidStream says whether an error event that came after the stream's 200 is
+// worth retrying: its type is all that says what went wrong.
+func retryableMidStream(apiErr *sdk.Error) bool {
 	if apiErr.StatusCode >= 400 {
 		return false
 	}
@@ -235,8 +235,8 @@ func midStream(apiErr *sdk.Error) bool {
 	return false
 }
 
-// errorType is the API's status code, or its error type for one mid-stream, a timeout, or
-// else the Go error's type.
+// errorType is the API's status code, or its error type for one mid-stream, a timeout, a
+// stream cut off, or else the Go error's type.
 func errorType(err error) string {
 	if apiErr, ok := errors.AsType[*sdk.Error](err); ok {
 		if apiErr.StatusCode < 400 {
@@ -246,6 +246,9 @@ func errorType(err error) string {
 	}
 	if errors.Is(err, context.DeadlineExceeded) {
 		return "timeout"
+	}
+	if errors.Is(err, io.ErrUnexpectedEOF) {
+		return "stream_cut"
 	}
 	return fmt.Sprintf("%T", err)
 }
