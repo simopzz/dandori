@@ -12,8 +12,7 @@ import (
 	"github.com/simopzz/dandori/internal/domain"
 )
 
-// saveBroughtUpTo records the signed-in User's kitchen as brought up to `now`, unless it
-// already is: it never moves back, and a moment reached is not written again.
+// saveBroughtUpTo never moves back, and doesn't write a moment reached again.
 func saveBroughtUpTo(ctx context.Context, q db.Querier, now time.Time) error {
 	_, err := q.Exec(ctx, `
 		INSERT INTO kitchen (up_to) VALUES ($1)
@@ -23,9 +22,8 @@ func saveBroughtUpTo(ctx context.Context, q db.Querier, now time.Time) error {
 	return err
 }
 
-// LoadBroughtUpTo is how far the signed-in User's kitchen has been brought up to now,
-// `now` when it never was or has been brought further. It has no WHERE on purpose,
-// as loadBeat.
+// LoadBroughtUpTo is `now` when the kitchen was never brought up to now, or has been
+// brought further. It has no WHERE on purpose, as loadBeat.
 func LoadBroughtUpTo(ctx context.Context, q db.Querier, now time.Time) (time.Time, error) {
 	var upTo time.Time
 	err := q.QueryRow(ctx, `SELECT up_to FROM kitchen`).Scan(&upTo)
@@ -35,8 +33,7 @@ func LoadBroughtUpTo(ctx context.Context, q db.Querier, now time.Time) (time.Tim
 	return upTo, err
 }
 
-// saveBeat records the scheduler's beat at `now` for the signed-in User, whose kitchen
-// row saveBroughtUpTo has made, unless a beat as late is recorded.
+// saveBeat needs the row saveBroughtUpTo makes, and never moves back.
 func saveBeat(ctx context.Context, q db.Querier, now time.Time) error {
 	_, err := q.Exec(ctx, `
 		UPDATE kitchen SET beaten_at = $1
@@ -45,8 +42,8 @@ func saveBeat(ctx context.Context, q db.Querier, now time.Time) error {
 	return err
 }
 
-// loadBeat is the signed-in User's last beat, if any. It has no WHERE on purpose: run in
-// db.AsUser, row-level security leaves only their row.
+// loadBeat has no WHERE on purpose: run in db.AsUser, row-level security leaves only
+// their row.
 func loadBeat(ctx context.Context, q db.Querier) (time.Time, bool, error) {
 	var at *time.Time
 	err := q.QueryRow(ctx, `SELECT beaten_at FROM kitchen`).Scan(&at)
@@ -66,17 +63,15 @@ func lock(ctx context.Context, q db.Querier) error {
 	return err
 }
 
-// LoadMovements is the signed-in User's Kitchen Ledger in the order it happened, those of
-// one moment in the order they were written, each Slot's day in `zone`. It has no WHERE
-// on purpose: run in db.AsUser, row-level security leaves only their rows.
+// LoadMovements are in the order they happened, those of one moment in the order they
+// were written, each Slot's day in `zone`. It has no WHERE on purpose: run in db.AsUser,
+// row-level security leaves only their rows.
 func LoadMovements(ctx context.Context, q db.Querier, zone *time.Location) ([]domain.Movement, error) {
 	return loadMovements(ctx, q, zone, `TRUE`)
 }
 
-// LoadIngredientLedger is the Ledger of the signed-in User's Movements of the Ingredient
-// `id`, with the time of their latest Movement of any Ingredient, for a reader or a write
-// that needs only `id`, each Slot's day in `zone`. Its max has no WHERE on purpose,
-// as LoadMovements.
+// LoadIngredientLedger has the time of the latest Movement of any Ingredient, and each
+// Slot's day in `zone`. Its max has no WHERE on purpose, as LoadMovements.
 func LoadIngredientLedger(ctx context.Context, q db.Querier, id int64, zone *time.Location) (domain.KitchenLedger, error) {
 	movements, err := loadMovements(ctx, q, zone, `ingredient_id = $1`, id)
 	if err != nil {
@@ -92,8 +87,6 @@ func LoadIngredientLedger(ctx context.Context, q db.Querier, id int64, zone *tim
 	return domain.IngredientLedger(movements, *latest), nil
 }
 
-// loadMovements is the signed-in User's Movements that `where` keeps, with `args`, in the
-// order LoadMovements gives them, each Slot's day in `zone`.
 func loadMovements(ctx context.Context, q db.Querier, zone *time.Location, where string, args ...any) ([]domain.Movement, error) {
 	rows, err := q.Query(ctx, `
 		SELECT happened_at, coalesce(ingredient_id, 0), storage_location, coalesce(moved_to, ''), change,
@@ -124,10 +117,6 @@ func loadMovements(ctx context.Context, q db.Querier, zone *time.Location, where
 	})
 }
 
-// saveMovement appends `m` to the signed-in User's Kitchen Ledger, with the Portions it
-// touches. Only a Count keeps what was believed and stated, and a blank Storage Location
-// to or note, no Ingredient, Prep Session or Deviation, or a zero Slot, is none. A
-// Movement of an Ingredient is in its unit in `units`, by Ingredient id.
 func saveMovement(ctx context.Context, q db.Querier, m domain.Movement, units map[int64]domain.Unit) error {
 	var unit *string
 	if id := m.StockKey.IngredientID; id != 0 {
@@ -162,7 +151,6 @@ func saveMovement(ctx context.Context, q db.Querier, m domain.Movement, units ma
 	return err
 }
 
-// savePortions saves how many Portions `p` says for the signed-in User, and is their ids.
 func savePortions(ctx context.Context, q db.Querier, p domain.AddedPortions) ([]int64, error) {
 	n := p.Nutrition
 	rows, err := q.Query(ctx, `
@@ -176,9 +164,7 @@ func savePortions(ctx context.Context, q db.Querier, p domain.AddedPortions) ([]
 	return pgx.CollectRows(rows, pgx.RowTo[int64])
 }
 
-// savePreparedPortions saves the Portions `prepared` for the signed-in User, each
-// recording the Planned Portion its PlannedID id names, and is their saved ids by
-// those PlannedIDs.
+// savePreparedPortions is the saved ids by PlannedID.
 func savePreparedPortions(ctx context.Context, q db.Querier, prepared []domain.Portion) (map[int64]int64, error) {
 	ids := map[int64]int64{}
 	for _, p := range prepared {
@@ -196,8 +182,8 @@ func savePreparedPortions(ctx context.Context, q db.Querier, prepared []domain.P
 	return ids, nil
 }
 
-// LoadPortionIDByPlannedID is the Portion each of the signed-in User's Planned Portions
-// was prepared as, by Planned Portion. It has no WHERE on purpose, as LoadMovements.
+// LoadPortionIDByPlannedID is by the Planned Portion's own id, not its PlannedID. It has
+// no WHERE on purpose, as LoadMovements.
 func LoadPortionIDByPlannedID(ctx context.Context, q db.Querier) (map[int64]int64, error) {
 	rows, err := q.Query(ctx, `SELECT planned_portion_id, id FROM portion WHERE planned_portion_id IS NOT NULL`)
 	if err != nil {
@@ -212,7 +198,6 @@ func LoadPortionIDByPlannedID(ctx context.Context, q db.Querier) (map[int64]int6
 	return made, err
 }
 
-// amountOrNull is `a`, or nil for an unknown value, which is never 0.
 func amountOrNull(a domain.Amount) *float64 {
 	if !a.Known {
 		return nil
@@ -220,7 +205,6 @@ func amountOrNull(a domain.Amount) *float64 {
 	return &a.Value
 }
 
-// amount is the value `v` read, unknown if nil.
 func amount(v *float64) domain.Amount {
 	if v == nil {
 		return domain.Unknown
@@ -228,8 +212,7 @@ func amount(v *float64) domain.Amount {
 	return domain.Known(*v)
 }
 
-// LoadPortions is the signed-in User's Portions, oldest first. It has no WHERE on
-// purpose: run in db.AsUser, row-level security leaves only their rows.
+// LoadPortions are oldest first. It has no WHERE on purpose, as LoadMovements.
 func LoadPortions(ctx context.Context, q db.Querier) ([]domain.Portion, error) {
 	rows, err := q.Query(ctx, `SELECT id, name, kcal, protein, carbs, fat, fibre, sugar FROM portion ORDER BY id`)
 	if err != nil {
@@ -251,32 +234,26 @@ func LoadPortions(ctx context.Context, q db.Querier) ([]domain.Portion, error) {
 	})
 }
 
-// CountPortions is how many Portions the signed-in User has ever had, for the Profile:
-// each one's name is a Food Term.
+// CountPortions counts every Portion the User ever had: each one's name is a Food Term.
 func CountPortions(ctx context.Context, q db.Querier) (int, error) {
 	var n int
 	err := q.QueryRow(ctx, `SELECT count(*) FROM portion`).Scan(&n)
 	return n, err
 }
 
-// ReadHasMovements says whether any Movement of the signed-in User's refers to the
-// Ingredient `ingredientID`, for a page that only shows it, such as the Ingredient's
-// sheet linking to its Movements.
+// ReadHasMovements holds nothing: it is for showing, not for guarding a write.
 func ReadHasMovements(ctx context.Context, q db.Querier, ingredientID int64) (bool, error) {
 	var has bool
 	err := q.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM movement WHERE ingredient_id = $1)`, ingredientID).Scan(&has)
 	return has, err
 }
 
-// LoadAssumedMovements is the signed-in User's Movements assumed at a Slot after `since`
-// and up to `now`, in the order they happened, each with its Slot, its day in
-// `now`'s zone.
+// LoadAssumedMovements are those with a Slot that happened after `since` and up to `now`,
+// in the order they happened.
 func LoadAssumedMovements(ctx context.Context, q db.Querier, since, now time.Time) ([]domain.Movement, error) {
 	return loadAssumedMovements(ctx, q, now.Location(), `assumed AND slot_on IS NOT NULL AND happened_at > $1 AND happened_at <= $2`, since, now)
 }
 
-// loadAssumedMovements is the signed-in User's Movements that `where` keeps, with `args`,
-// in the order they happened, each with its Prep Session and its Slot, its day in `loc`.
 func loadAssumedMovements(ctx context.Context, q db.Querier, loc *time.Location, where string, args ...any) ([]domain.Movement, error) {
 	rows, err := q.Query(ctx, `
 		SELECT happened_at, coalesce(ingredient_id, 0), storage_location, coalesce(moved_to, ''), change, cause_kind,
@@ -301,8 +278,7 @@ func loadAssumedMovements(ctx context.Context, q db.Querier, loc *time.Location,
 	})
 }
 
-// LoadDiscardedPortionIDs is the Portions each of the signed-in User's discards
-// `deviationIDs` took, by discard, those of one in order of id.
+// LoadDiscardedPortionIDs is by discard, each one's in order of id.
 func LoadDiscardedPortionIDs(ctx context.Context, q db.Querier, deviationIDs []int64) (map[int64][]int64, error) {
 	rows, err := q.Query(ctx, `
 		SELECT m.cause_ref, mp.portion_id FROM movement m JOIN movement_portion mp ON mp.movement_id = m.id
@@ -319,7 +295,6 @@ func LoadDiscardedPortionIDs(ctx context.Context, q db.Querier, deviationIDs []i
 	return took, err
 }
 
-// LoadPortionNames is the name of each of the signed-in User's Portions `ids`, by id.
 func LoadPortionNames(ctx context.Context, q db.Querier, ids []int64) (map[int64]string, error) {
 	rows, err := q.Query(ctx, `SELECT id, name FROM portion WHERE id = ANY($1)`, ids)
 	if err != nil {

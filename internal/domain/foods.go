@@ -5,10 +5,9 @@ import (
 	"strings"
 )
 
-// NormaliseFoods reads a `typed` list of foods, the Profile's exclusions or allergies:
-// one per line or separated by commas or semicolons, each in lower case with its inner
-// space collapsed and typographic apostrophes folded, blanks and repeats dropped, in the
-// order they first appear. It is never nil, so an empty list is saved as empty.
+// NormaliseFoods reads foods one per line or separated by commas or semicolons, each in
+// lower case, its space collapsed and typographic apostrophes folded, without blanks or
+// repeats. It is never nil, so an empty list is saved as empty.
 func NormaliseFoods(typed string) []string {
 	foods := []string{}
 	for _, raw := range strings.FieldsFunc(typed, func(r rune) bool { return r == ',' || r == ';' || r == '\n' }) {

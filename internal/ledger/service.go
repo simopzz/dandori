@@ -1,8 +1,6 @@
-// Package ledger is the Kitchen Ledger (ADR-0013, ADR-0019): the Movements of each User's
-// kitchen, the kitchen lock every write of them takes, and the `kitchen` row with how far
-// the kitchen is brought up to now and the beat, which `planning`'s step writes
-// (ADR-0021). It sits below every feature that writes Movements, so it imports none
-// of them.
+// Package ledger is the Kitchen Ledger (ADR-0013, ADR-0019): each User's Movements, the
+// kitchen lock every write of them takes, and the `kitchen` row, with how far the kitchen
+// is brought up to now and the beat (ADR-0021).
 package ledger
 
 import (
@@ -16,25 +14,21 @@ import (
 	"github.com/simopzz/dandori/internal/domain"
 )
 
-// BeatEvery is how often the scheduler beats, on the clock.
 const BeatEvery = 5 * time.Minute
 
-// Service tells when the scheduler last beat.
 type Service struct {
 	pool *pgxpool.Pool
 }
 
-// New creates the Service.
 func New(pool *pgxpool.Pool) *Service {
 	return &Service{pool: pool}
 }
 
 // Write holds the signed-in User's kitchen until `q`'s transaction ends, hands `write`
-// the Kitchen Ledger as it then stands, its Slots' days in `zone`, and saves the
-// Movements `write` makes of it, unless it fails, each of an Ingredient in its unit in
-// `units`, by Ingredient id, read once `write` returns. Every write of Movements goes
-// through it or WriteIngredient, so none is checked against a Ledger another write has
-// since changed.
+// the Kitchen Ledger, its Slots' days in `zone`, and saves the Movements it makes, none
+// if it fails. `units`, by Ingredient id, are read once `write` returns. Every write of
+// Movements goes through it or WriteIngredient, so none is checked against a Ledger
+// another has since changed.
 func Write(ctx context.Context, q db.Querier, units map[int64]domain.Unit, zone *time.Location, write func(domain.KitchenLedger) ([]domain.Movement, error)) error {
 	return writeWith(ctx, q, units, func() (domain.KitchenLedger, error) {
 		movements, err := LoadMovements(ctx, q, zone)
@@ -42,19 +36,15 @@ func Write(ctx context.Context, q db.Querier, units map[int64]domain.Unit, zone 
 	}, write)
 }
 
-// Hold holds the signed-in User's kitchen until `q`'s transaction ends, as Write does,
-// for a write that reads before its first Write.
+// Hold holds the kitchen as Write does, for a write that reads before its first Write.
 func Hold(ctx context.Context, q db.Querier) error { return lock(ctx, q) }
 
 // WriteIngredient is Write for `write`s that read and write only the Ingredient `id`'s
-// Stock Items: it hands `write` the Ledger of that Ingredient's Movements alone, with the
-// latest Movement's time, and holds the kitchen the same way.
+// Stock Items: its Ledger has that Ingredient's Movements alone.
 func WriteIngredient(ctx context.Context, q db.Querier, id int64, units map[int64]domain.Unit, zone *time.Location, write func(domain.KitchenLedger) ([]domain.Movement, error)) error {
 	return writeWith(ctx, q, units, func() (domain.KitchenLedger, error) { return LoadIngredientLedger(ctx, q, id, zone) }, write)
 }
 
-// writeWith holds the kitchen, hands `write` the Ledger `load` reads, and saves what
-// `write` makes of it, in `units`.
 func writeWith(ctx context.Context, q db.Querier, units map[int64]domain.Unit, load func() (domain.KitchenLedger, error), write func(domain.KitchenLedger) ([]domain.Movement, error)) error {
 	if err := lock(ctx, q); err != nil {
 		return err
@@ -75,11 +65,8 @@ func writeWith(ctx context.Context, q db.Querier, units map[int64]domain.Unit, l
 	return nil
 }
 
-// CountToNothing counts each Stock Item of the signed-in User's Ingredient `ingredientID`
-// holding some of it to nothing at `now`, as marking it a Staple does, in `q`'s
-// transaction, and is the Movements written, in Storage Location order, each with what
-// its Stock Item held, in `unit`. It holds the kitchen, as a Count does, so no Count or
-// move of it slips in before `q`'s transaction ends.
+// CountToNothing is the Movements it wrote. It holds the kitchen, as a Count does, so no
+// Count or move slips in before `q`'s transaction ends.
 func CountToNothing(ctx context.Context, q db.Querier, now time.Time, ingredientID int64, unit domain.Unit) (counted []domain.Movement, err error) {
 	err = WriteIngredient(ctx, q, ingredientID, map[int64]domain.Unit{ingredientID: unit}, now.Location(), func(l domain.KitchenLedger) ([]domain.Movement, error) {
 		counted = l.CountToNothing(now, ingredientID)
@@ -88,10 +75,9 @@ func CountToNothing(ctx context.Context, q db.Querier, now time.Time, ingredient
 	return counted, err
 }
 
-// SavePortions saves how many Portions `p` says for the signed-in User, in `q`'s
-// transaction, and is their ids, for the Movement that adds them, inside Write. It holds
-// the kitchen first, as Write does, so the Portion Lots a Count or move read don't change
-// under it.
+// SavePortions is the ids of those it saves, for the Movement that adds them, inside
+// Write. It holds the kitchen first, so the Portion Lots a Count or move read don't
+// change under it.
 func SavePortions(ctx context.Context, q db.Querier, p domain.AddedPortions) ([]int64, error) {
 	if err := lock(ctx, q); err != nil {
 		return nil, err
@@ -99,12 +85,9 @@ func SavePortions(ctx context.Context, q db.Querier, p domain.AddedPortions) ([]
 	return savePortions(ctx, q, p)
 }
 
-// SaveBroughtUpTo records, in `q`'s transaction, the signed-in User's kitchen as brought
-// up to `now`, and the scheduler's beat at `now` too when `beat`, for `planning`'s step
-// (ADR-0021), and is how far it had been brought: `now` when it never was, so nothing
-// before is recorded, or when it had been brought further. It makes their `kitchen` row
-// and holds it, as Write does, until `q`'s transaction ends. Neither moves back, and a
-// moment reached is not written again.
+// SaveBroughtUpTo records the kitchen as brought up to `now`, and the scheduler's `beat`
+// (ADR-0021), and is how far it had been: `now` when it never was, or was further, so
+// nothing before is recorded. It holds the kitchen until `q`'s transaction ends.
 func SaveBroughtUpTo(ctx context.Context, q db.Querier, now time.Time, beat bool) (from time.Time, err error) {
 	from, err = LoadBroughtUpTo(ctx, q, now)
 	if err != nil {
@@ -113,15 +96,15 @@ func SaveBroughtUpTo(ctx context.Context, q db.Querier, now time.Time, beat bool
 	if err := saveBroughtUpTo(ctx, q, now); err != nil {
 		return from, err
 	}
+	// lock needs the `kitchen` row saveBroughtUpTo makes.
 	if err := lock(ctx, q); err != nil || !beat {
 		return from, err
 	}
 	return from, saveBeat(ctx, q, now)
 }
 
-// SavePreparedPortions saves, in `q`'s transaction, inside Write, the Portions
-// `prepared`, each with its Planned Portion's PlannedID as id, that `written`, about to
-// be written, lists, and lists them by their saved ids in place of those.
+// SavePreparedPortions saves `prepared`, named by PlannedID, inside Write, and puts their
+// saved ids in place of those in `written`, which is about to be written.
 func SavePreparedPortions(ctx context.Context, q db.Querier, prepared []domain.Portion, written []domain.Movement) error {
 	ids, err := savePreparedPortions(ctx, q, prepared)
 	if err != nil {

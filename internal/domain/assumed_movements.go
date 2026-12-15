@@ -6,16 +6,15 @@ import (
 	"time"
 )
 
-// AssumedMovementsDay is the Movements Dandori assumed on one day, a row per Slot in the
-// day's order, the evening's thaws after its dinner.
+// AssumedMovementsDay has a row per Slot in the day's order, the evening's thaws after
+// its dinner.
 type AssumedMovementsDay struct {
 	On   time.Time
 	Rows []AssumedMovementsAtSlot
 }
 
-// AssumedMovementsAtSlot is the Movements assumed at one Slot, or, when AreThaws, the
-// thaws of the evening of Slot, its dinner, for the next day's Slots. Deviation is the
-// one standing on the Slot, nil for none: what it says wasn't eaten isn't
+// AssumedMovementsAtSlot is the Movements assumed at Slot, or, when AreThaws, the thaws
+// of that evening, for the next day's Slots. What its Deviation says wasn't eaten isn't
 // among Movements.
 type AssumedMovementsAtSlot struct {
 	Slot      Slot
@@ -24,9 +23,8 @@ type AssumedMovementsAtSlot struct {
 	Deviation *Deviation
 }
 
-// AssumedMovementsByDay is the assumed Movements of `ms`, in the order they happened,
-// grouped by day, oldest first, each Slot's with the one of `deviations` on it. A
-// Movement with no Slot, as a Delivery's, or one reported, isn't listed.
+// AssumedMovementsByDay groups those of `ms` that are assumed by day, oldest first. One
+// with no Slot, as a Delivery's, isn't listed.
 func AssumedMovementsByDay(ms []Movement, deviations []Deviation) []AssumedMovementsDay {
 	var rows []AssumedMovementsAtSlot
 	for _, m := range ms {
@@ -62,7 +60,6 @@ func AssumedMovementsByDay(ms []Movement, deviations []Deviation) []AssumedMovem
 	return days
 }
 
-// boolInt is 1 for true, so false sorts first.
 func boolInt(b bool) int {
 	if b {
 		return 1
@@ -70,17 +67,16 @@ func boolInt(b bool) int {
 	return 0
 }
 
-// AssumedPortions is one Prep Session's Portions an AssumedMovementsAtSlot holds, named
-// as PortionID is, the Prep Session by PrepSessionID, PreparedCount of them and
-// EatenCount of those at the Slot, or, with none prepared, a Portion from earlier the
-// Slot ate, whose PrepSessionID is 0.
+// AssumedPortions is one Prep Session's Portions at a Slot, named by one of them,
+// PortionID. With none prepared there, it is one Portion from earlier, and its
+// PrepSessionID is 0.
 type AssumedPortions struct {
 	PortionID, PrepSessionID  int64
 	PreparedCount, EatenCount int
 }
 
-// Portions is `r`'s Portions: each Prep Session it prepared, in the order it did, then
-// each Portion it ate from earlier.
+// Portions are those `r` prepared, a Prep Session at a time, then each it ate
+// from earlier.
 func (r AssumedMovementsAtSlot) Portions() []AssumedPortions {
 	var portions []AssumedPortions
 	sessions := map[int64]int{}   // index in portions by Prep Session

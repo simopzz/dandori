@@ -5,17 +5,10 @@ import (
 	"slices"
 )
 
-// KeptAndFreed is what a Plan Proposal of the Slots from `first` to `last` replaces and
-// keeps of `p`, `unslottedLots` being the Portion Lots the kitchen holds without a Slot.
-// It keeps `p`'s Prep Sessions outside those Slots, their Portions eaten in them left
-// without a Slot, and the Portions without a Slot `p` puts in Slots outside them.
-// `freeLots` are the Portions the Plan Proposal may put in Slots, each listed once:
-// `unslottedLots`, less those kept in a Slot, then the Portions the Prep Sessions kept
-// before `first` leave without a Slot, not prepared yet, a Portion Lot for each such Prep
-// Session's Storage Location, by PlannedID, unless `unslottedLots` lists them already.
-// One prepared, with a PortionID, is there only while held, by PlannedID too, so that `p`
-// eats it at its new Slot, but by its own id once a Deviation Freed it: the Slot it was
-// Freed from keeps it, should the Deviation be removed. `p` is left as it was.
+// KeptAndFreed is what a Plan Proposal of the Slots from `first` to `last` keeps of `p`,
+// and the Portions it may put in Slots: `unslottedLots`, those held without a Slot, less
+// those kept in one, then those not prepared yet that a Prep Session kept before `first`
+// leaves without one, by PlannedID. `p` is left as it was.
 func (p Plan) KeptAndFreed(first, last Slot, unslottedLots []PortionLot) (kept Plan, freeLots []PortionLot) {
 	in := func(s Slot) bool { return !s.Before(first) && !last.Before(s) }
 	for _, ps := range p.PrepSessions {
@@ -35,6 +28,9 @@ func (p Plan) KeptAndFreed(first, last Slot, unslottedLots []PortionLot) (kept P
 			kept.UnslottedPortions = append(kept.UnslottedPortions, k)
 		}
 	}
+	// One prepared goes by PlannedID too, so that `p` eats it at its new Slot, but by its
+	// own id once Freed: the Slot it was Freed from keeps it, should the Deviation
+	// be removed.
 	plannedIDByPortionID := map[int64]int64{}
 	for _, ps := range kept.PrepSessions {
 		for _, pp := range ps.Portions {
@@ -67,9 +63,7 @@ func (p Plan) KeptAndFreed(first, last Slot, unslottedLots []PortionLot) (kept P
 }
 
 // With is `p` once a Plan Proposal's Plan `q` of the Slots from `first` to `last` is
-// approved: what KeptAndFreed keeps of `p` over those Slots, a kept Prep Session's
-// Portion `q` puts in a Slot eaten there, then `q`'s Prep Sessions, the Portions without
-// a Slot it puts in Slots, and its freezer splits. `p` is left as it was.
+// approved. `p` is left as it was.
 func (p Plan) With(first, last Slot, q Plan) Plan {
 	out, _ := p.KeptAndFreed(first, last, nil)
 	for _, k := range q.UnslottedPortions {
@@ -97,8 +91,7 @@ func (p Plan) place(up UnslottedPortion) bool {
 	return false
 }
 
-// UnslottedLots is the Portions `ps` prepares without a Slot, a Portion Lot for each
-// Storage Location, by PlannedID.
+// UnslottedLots is a Portion Lot per Storage Location, by PlannedID.
 func (ps PrepSession) UnslottedLots() []PortionLot {
 	var byLocation []PortionLot
 	for _, pp := range ps.Portions {

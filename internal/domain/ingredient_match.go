@@ -17,12 +17,9 @@ const suggestionSimilarity = 0.5
 // word finds the name it is in.
 const searchSimilarity = 0.3
 
-// ClosestIngredientName is the `known` Ingredient name most like `name`, the one a
-// mistyped name most likely meant, if any is alike enough to suggest. Both are compared
-// as NormaliseIngredientName reduces them in `l`, so a size word counts for nothing. A
-// known name the same as `name` comes first, then one a slip away, since a slip breaks
-// too many of a short word's trigrams; then likeness, which is trigram similarity as
-// Postgres's pg_trgm computes it. Ties go to the name first alphabetically.
+// ClosestIngredientName is the one of `known` a mistyped `name` most likely meant, if any
+// is alike enough: the same once normalised, else one a slip away, since a slip breaks
+// too many of a short word's trigrams, else the most similar.
 func ClosestIngredientName(l Language, name string, known []string) (string, bool) {
 	normalised := NormaliseIngredientName(l, name)
 	typed := trigrams(normalised)
@@ -75,11 +72,10 @@ func oneSlipApart(typed, known string) bool {
 	return len(a) >= 2 && len(a) == len(b) && a[0] == b[1] && a[1] == b[0] && slices.Equal(a[2:], b[2:])
 }
 
-// SearchNames is which of `names` a search for `query` finds, as indices into `names`,
-// most alike first and alike ones in the order given: those that contain `query`, and
-// those whose spelling is alike, whole or in a run of their words, so a typo still finds
-// the name. Of `names` alike in a run of their words, the one nearest `query` as a whole
-// comes first, so milk leads coconut milk. A blank `query` finds every name.
+// SearchNames are the indices of the `names` that contain `query` or are spelt alike,
+// whole or in a run of their words, all of them for a blank `query`. The most alike in a
+// run come first, then the nearest as a whole, so milk leads coconut milk, then in the
+// order given.
 func SearchNames(query string, names []string) []int {
 	query = fold(query)
 	var found []int
@@ -101,13 +97,11 @@ func SearchNames(query string, names []string) []int {
 	return found
 }
 
-// fold is `s` as a search compares it: trimmed, in lower case, its apostrophes straight.
 func fold(s string) string {
 	return strings.ToLower(strings.TrimSpace(typographicApostrophes.Replace(s)))
 }
 
-// runSimilarity is how alike `query` is to `name`, or to the run of `name`'s words most
-// like it, whichever is more.
+// runSimilarity is how alike `query` is to the run of `name`'s words most like it.
 func runSimilarity(query, name string) float64 {
 	typed := trigrams(query)
 	best := 0.0
@@ -120,15 +114,13 @@ func runSimilarity(query, name string) float64 {
 	return best
 }
 
-// words are `s`'s words in lower case, apart at anything but a letter or a digit.
 func words(s string) []string {
 	return strings.FieldsFunc(strings.ToLower(s), func(r rune) bool {
 		return !unicode.IsLetter(r) && !unicode.IsDigit(r)
 	})
 }
 
-// trigrams is the set of three-letter runs of `s`'s words, each word padded with two
-// spaces before and one after, as pg_trgm takes them.
+// trigrams pads each word with two spaces before and one after, as pg_trgm does.
 func trigrams(s string) map[string]bool {
 	set := map[string]bool{}
 	for _, w := range words(s) {
@@ -140,7 +132,7 @@ func trigrams(s string) map[string]bool {
 	return set
 }
 
-// similarity is the share of `a`'s and `b`'s trigrams that both have.
+// similarity is pg_trgm's: the share of `a`'s and `b`'s trigrams that both have.
 func similarity(a, b map[string]bool) float64 {
 	shared := 0
 	for t := range a {

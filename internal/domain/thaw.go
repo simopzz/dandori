@@ -8,13 +8,11 @@ import (
 )
 
 // RuleNoEveningToThaw is frozen food needed at a Slot or Prep Session whose evening
-// before, after the previous day's dinner, has passed.
+// before has passed.
 const RuleNoEveningToThaw Rule = "no-evening-to-thaw"
 
-// Thaw is a move of frozen food to the fridge the evening before the Slot it is for: of
-// some of an Ingredient for a Prep Session at that Slot, or of the Portion filling it.
-// StockThaw and PortionThaw are the only ways to make one, so exactly one of the two
-// is set.
+// Thaw is made only by StockThaw and PortionThaw, so exactly one of its ingredient and
+// portion is set.
 type Thaw struct {
 	slot          Slot
 	prepSessionID int64
@@ -23,22 +21,18 @@ type Thaw struct {
 	portion       *Portion
 }
 
-// StockThaw is the thaw of `quantity` of `ing` for the Prep Session `prepSessionID`
-// at `s`.
 func StockThaw(s Slot, prepSessionID int64, ing Ingredient, quantity Quantity) Thaw {
 	return Thaw{slot: s, prepSessionID: prepSessionID, ingredient: &ing, quantity: quantity}
 }
 
-// PortionThaw is the thaw of the Portion `p` filling `s`.
 func PortionThaw(s Slot, p Portion) Thaw {
 	return Thaw{slot: s, portion: &p}
 }
 
-// Slot is the Slot `t` thaws for.
+// Slot is the Slot `t` thaws for, not the dinner it thaws at.
 func (t Thaw) Slot() Slot { return t.slot }
 
-// Ingredient is what `t` thaws of, with how much in its Unit: `ok` is false for a
-// Portion's thaw.
+// Ingredient is not `ok` for a Portion's thaw.
 func (t Thaw) Ingredient() (ing Ingredient, quantity Quantity, ok bool) {
 	if t.ingredient == nil {
 		return Ingredient{}, 0, false
@@ -46,7 +40,7 @@ func (t Thaw) Ingredient() (ing Ingredient, quantity Quantity, ok bool) {
 	return *t.ingredient, t.quantity, true
 }
 
-// Portion is the Portion `t` thaws: `ok` is false for a Stock Item's thaw.
+// Portion is not `ok` for a Stock Item's thaw.
 func (t Thaw) Portion() (p Portion, ok bool) {
 	if t.portion == nil {
 		return Portion{}, false
@@ -54,11 +48,9 @@ func (t Thaw) Portion() (p Portion, ok bool) {
 	return *t.portion, true
 }
 
-// Thaws are the StockThaws `p`'s Prep Sessions, in the order of their Slots, thaw of
-// `stock`, what the kitchen holds of each Stock Item. Each uses up the `stock` outside
-// the freezer, and the frozen `stock` of an Ingredient usually kept there, used from
-// frozen; what it still needs is thawed from the freezer as far as the freezer holds it.
-// What falls short comes from elsewhere, never frozen.
+// Thaws are what `p`'s Prep Sessions, in the order of their Slots, thaw of `stock`: what
+// each still needs once it has used up what needs no thawing, as far as the freezer holds
+// it. What falls short comes from elsewhere, never frozen.
 func (p Plan) Thaws(stock map[StockKey]Quantity) []Thaw {
 	left := maps.Clone(stock)
 	var thaws []Thaw
@@ -72,7 +64,6 @@ func (p Plan) Thaws(stock map[StockKey]Quantity) []Thaw {
 	return thaws
 }
 
-// bySlot are `p`'s Prep Sessions in the order of their Slots.
 func (p Plan) bySlot() []PrepSession {
 	sessions := slices.Clone(p.PrepSessions)
 	slices.SortStableFunc(sessions, func(a, b PrepSession) int {
@@ -87,15 +78,10 @@ func (p Plan) bySlot() []PrepSession {
 	return sessions
 }
 
-// RuleMoreThanHeld is a Prep Session of the current Cycle, or of one whose Delivery is
-// ordered, needing more of an Ingredient than the kitchen will hold: no Delivery will
-// bring the rest.
 const RuleMoreThanHeld Rule = "more-than-held"
 
-// NeedsMoreThanHeld are the violations of `p`'s Prep Sessions, in the order of their
-// Slots, each needing more of an Ingredient than `stock`, what the kitchen holds of each
-// Stock Item, has left of it once those before have used theirs up. A Staple never does:
-// the kitchen always holds it.
+// NeedsMoreThanHeld has each Prep Session use up its share of `stock` before the next, in
+// the order of their Slots.
 func NeedsMoreThanHeld(p Plan, stock map[StockKey]Quantity) []Violation {
 	left := maps.Clone(stock)
 	var vs []Violation
@@ -116,9 +102,8 @@ func NeedsMoreThanHeld(p Plan, stock map[StockKey]Quantity) []Violation {
 	return vs
 }
 
-// useUp takes `ri` from `stock` as a Prep Session uses it up: the `stock` outside the
-// freezer, and the frozen `stock` of an Ingredient usually kept there, then what it still
-// needs from the freezer, and is how much of that it thaws.
+// useUp takes `ri` from `stock`, what needs no thawing first (usesFrom), and is how much
+// it thaws.
 func useUp(stock map[StockKey]Quantity, ri RecipeIngredient) (thawed Quantity) {
 	need := ri.Quantity
 	for _, took := range usesFrom(stock, ri) {
@@ -127,16 +112,13 @@ func useUp(stock map[StockKey]Quantity, ri RecipeIngredient) (thawed Quantity) {
 	return take(stock, StockKey{IngredientID: ri.Ingredient.ID, Location: Freezer}, need)
 }
 
-// stockTaken is how much of a Stock Item a Prep Session took.
 type stockTaken struct {
 	Key      StockKey
 	Quantity Quantity
 }
 
-// usesFrom takes `ri` from `stock` as a Prep Session uses it up without thawing: the
-// `stock` outside the freezer, and the frozen `stock` of an Ingredient usually kept
-// there, as far as it goes. It is what it took of each Stock Item, in Storage
-// Location order.
+// usesFrom takes `ri` from `stock` as far as it goes without thawing: from outside the
+// freezer, and from in it for an Ingredient used from frozen.
 func usesFrom(stock map[StockKey]Quantity, ri RecipeIngredient) []stockTaken {
 	need := ri.Quantity
 	var taken []stockTaken
@@ -155,7 +137,6 @@ func usesFrom(stock map[StockKey]Quantity, ri RecipeIngredient) []stockTaken {
 	return taken
 }
 
-// take takes up to `need` from what `stock` holds at `key`, and is how much it took.
 func take(stock map[StockKey]Quantity, key StockKey, need Quantity) Quantity {
 	took := min(need, stock[key])
 	if took <= 0 {
@@ -165,11 +146,10 @@ func take(stock map[StockKey]Quantity, key StockKey, need Quantity) Quantity {
 	return took
 }
 
-// NoEveningToThaw are the violations of `p`'s frozen food with no evening left to thaw it
-// at `now`, the evening before a Slot passing at midnight of its day: a Portion without a
-// Slot in the freezer, as `frozen` says by id, put in a Slot; what `p`'s Prep Sessions
-// thaw of `stock`, unless the Delivery arriving at `arrives` is still to come and brings
-// it fresh; and a Portion `p` puts in the freezer eaten the day it is prepared.
+// NoEveningToThaw are the violations of `p`'s frozen food needed on a day already begun
+// at `now`, or frozen and eaten the same day. `frozen` is by Portion id. What `p` thaws
+// of `stock` counts only once the Delivery arriving at `arrives` has: until then it
+// comes fresh.
 func NoEveningToThaw(p Plan, frozen map[int64]bool, stock map[StockKey]Quantity, now, arrives time.Time) []Violation {
 	var vs []Violation
 	add := func(format string, args ...any) {
@@ -196,9 +176,8 @@ func NoEveningToThaw(p Plan, frozen map[int64]bool, stock map[StockKey]Quantity,
 	return vs
 }
 
-// ThawsOf are the Thaws of `thawed`, thawed Movements, in their order, their Ingredients
-// found among `known` and their Portions among `portions`. A Movement of one found in
-// neither is left out: there is nothing to tell of it.
+// ThawsOf leaves out a Movement of an Ingredient or Portion it isn't given: there is
+// nothing to tell of it.
 func ThawsOf(thawed []Movement, known []Ingredient, portions []Portion) []Thaw {
 	var thaws []Thaw
 	for _, m := range thawed {

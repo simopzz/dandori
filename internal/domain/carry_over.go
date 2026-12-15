@@ -5,13 +5,9 @@ import (
 	"slices"
 )
 
-// CarryOverChanges reports whether what the Plan of the upcoming Cycle `upcomingID`
-// counts on carrying over changes from `before` to `after`, the same User's Kitchen
-// without and with a change: how many Portions of each Recipe the kitchen will hold at
-// its first Slot, or whether it will hold each Portion the Plan of `before` puts in a
-// Slot. That one goes when its Prep Session is replaced, when another Plan puts it in a
-// Slot before, or however else the change takes it. A Cycle without a Plan counts
-// on nothing.
+// CarryOverChanges reports whether a change changes what the Plan of the upcoming Cycle
+// `upcomingID` counts on: how many of each Recipe's Portions its first Slot finds, or a
+// Portion it puts in a Slot, no longer held. A Cycle without a Plan counts on nothing.
 func CarryOverChanges(before, after KitchenNow, upcomingID int64) bool {
 	f := Forecast(before)
 	i := slices.IndexFunc(f.k.Cycles, func(c PlannedCycle) bool { return c.Cycle.ID == upcomingID })
@@ -29,8 +25,8 @@ func CarryOverChanges(before, after KitchenNow, upcomingID int64) bool {
 	})
 }
 
-// portionsAt is the Portions `f` holds as the Slot `s` comes: `held` by id, as AtSlot
-// names them, and how many of each name, as alike Portions share it.
+// portionsAt is the Portions `f` holds as `s` comes: `held` by id, as AtSlot names them,
+// and how many share each name.
 func (f KitchenForecast) portionsAt(s Slot) (held map[int64]bool, countByName map[string]int) {
 	held, countByName = map[int64]bool{}, map[string]int{}
 	_, lots := f.AtSlot(s)
@@ -43,7 +39,7 @@ func (f KitchenForecast) portionsAt(s Slot) (held map[int64]bool, countByName ma
 	return held, countByName
 }
 
-// heldID is the id `k`'s Kitchen holds the Portion `portionID` by: for a PlannedID, the
+// heldID is the id `k`'s Kitchen holds `portionID` by: for a PlannedID, that of the
 // Portion it was prepared as, once it was.
 func (k KitchenNow) heldID(portionID int64) int64 {
 	if id, ok := k.PortionIDByPlannedID[PlannedID(portionID)]; ok && portionID < 0 {

@@ -14,20 +14,14 @@ const (
 	MaxSize = 1.5
 )
 
-// Plan is Prep Sessions with the Portions they yield, the Portions without a Slot it puts
-// in Slots, and its freezer splits: a Cycle's from a first Slot on.
 type Plan struct {
 	PrepSessions      []PrepSession
 	UnslottedPortions []UnslottedPortion
-	// FreezerSplits are how much of each Ingredient goes in the freezer when the Delivery
-	// is put away.
-	FreezerSplits []FreezerSplit
+	FreezerSplits     []FreezerSplit
 }
 
-// Until is `p` as far as `until` by `times`, when the next Cycle's Delivery arrives
-// before `p` ends: its Prep Sessions after `until` go, its Portions eaten after `until`
-// carry over without a Slot, and those without a Slot it put in Slots after `until` stay
-// without one. `p` is left as it was.
+// Until is `p` cut at `until`, when the next Cycle's Delivery arrives: Portions prepared
+// by then and eaten later carry over without a Slot. `p` is left as it was.
 func (p Plan) Until(until time.Time, times SlotTimesByDay) Plan {
 	after := func(s Slot) bool { return s.At(times).After(until) }
 	cut := Plan{FreezerSplits: p.FreezerSplits}
@@ -51,9 +45,8 @@ func (p Plan) Until(until time.Time, times SlotTimesByDay) Plan {
 	return cut
 }
 
-// PrepSession is one preparation of food at a Slot: of Recipe, its Portions all of Size,
-// or, with no Recipe, of Ingredient set out as it is, Quantity of it for each Portion. ID
-// is its id once its Plan Proposal is stored, 0 in a draft.
+// PrepSession prepares Recipe, its Portions all of Size, or, with no Recipe, sets out
+// Quantity of Ingredient for each Portion. ID is 0 in a draft.
 type PrepSession struct {
 	ID         int64
 	Slot       Slot
@@ -64,35 +57,31 @@ type PrepSession struct {
 	Portions   []PlannedPortion
 }
 
-// PlannedPortion is a Portion a Prep Session yields: its id once its Plan Proposal is
-// stored, 0 in a draft, where it is kept, and the Slot it is eaten at, nil when it has
-// none and carries over. Freed is whether it has none because a Deviation emptied the
-// Slot it filled (WithDeviations).
+// PlannedPortion's ID is 0 in a draft. Its Slot is nil when it carries over, or when
+// Freed: a Deviation emptied the Slot it filled (WithDeviations).
 type PlannedPortion struct {
 	ID       int64
 	Location StorageLocation
 	Slot     *Slot
 	Freed    bool
-	// PortionID is the id of the Portion the Kitchen Ledger holds it as once prepared,
-	// set by WithDeviations; 0 before it is prepared, or before WithDeviations reads
-	// the Plan.
+	// PortionID is the Portion the Kitchen Ledger holds it as, 0 until it is prepared and
+	// WithDeviations has read the Plan.
 	PortionID int64
 }
 
-// PlannedID is how the Portions without a Slot name the Planned Portion `id`, prepared
-// but not yet in the Kitchen Ledger: its `id` negated, so it is never a Ledger Portion's.
+// PlannedID names the Planned Portion `id` among Portions before it is in the Kitchen
+// Ledger: negated, so it is never a Ledger Portion's.
 func PlannedID(id int64) int64 { return -id }
 
-// UnslottedPortion is a Portion without a Slot, and the Slot the Plan puts it in: by
-// PortionID, one the Kitchen Ledger holds, or a Planned Portion by its PlannedID.
+// UnslottedPortion is a Portion without a Slot and the Slot the Plan puts it in.
+// PortionID is one the Kitchen Ledger holds, or a PlannedID.
 type UnslottedPortion struct {
 	PortionID int64
 	Slot      Slot
 }
 
-// PlannedSlot is a Slot a Plan puts a Portion in, and that Portion: a Planned Portion,
-// with the PrepSession it comes from when the Plan holds that, or the Portion the Kitchen
-// Ledger holds whose id is PortionID.
+// PlannedSlot is a Slot a Plan puts a Portion in: PlannedPortion, its PrepSession nil
+// when another Cycle's Plan holds that, or the Kitchen Ledger's PortionID.
 type PlannedSlot struct {
 	Slot           Slot
 	PrepSession    *PrepSession
@@ -100,11 +89,8 @@ type PlannedSlot struct {
 	PortionID      int64
 }
 
-// PlannedSlots is every Slot `p` puts a Portion in, and that Portion: first those its
-// Prep Sessions' Portions are eaten at, then those it puts Portions without a Slot in. A
-// Planned Portion put there by its PlannedID comes with its Prep Session, unless another
-// Cycle's Plan holds that, when only its id is known. A Slot left empty, or marked by a
-// Deviation, is none of them.
+// PlannedSlots are first those `p`'s Prep Sessions' Portions are eaten at, then those it
+// puts Portions without a Slot in.
 func (p Plan) PlannedSlots() []PlannedSlot {
 	var out []PlannedSlot
 	for i := range p.PrepSessions {
@@ -121,8 +107,6 @@ func (p Plan) PlannedSlots() []PlannedSlot {
 	return out
 }
 
-// plannedSlot is the Slot `up` puts its Portion in, resolving a Planned
-// Portion's PlannedID.
 func (p Plan) plannedSlot(up UnslottedPortion) PlannedSlot {
 	if up.PortionID > 0 {
 		return PlannedSlot{Slot: up.Slot, PortionID: up.PortionID}
@@ -139,8 +123,7 @@ func (p Plan) plannedSlot(up UnslottedPortion) PlannedSlot {
 	return PlannedSlot{Slot: up.Slot, PlannedPortion: &PlannedPortion{ID: id}}
 }
 
-// PlannedPortions are `p`'s Planned Portions as Portions, by PlannedID: those a Plan
-// Proposal replacing `p` from a later Slot may put in Slots again.
+// PlannedPortions are `p`'s as Portions, by PlannedID.
 func (p Plan) PlannedPortions() []Portion {
 	var out []Portion
 	for _, ps := range p.PrepSessions {
@@ -153,7 +136,6 @@ func (p Plan) PlannedPortions() []Portion {
 	return out
 }
 
-// Name is what `ps` prepares: its Recipe, or its Ingredient.
 func (ps PrepSession) Name() string {
 	if ps.Recipe != nil {
 		return ps.Recipe.Name
@@ -161,10 +143,8 @@ func (ps PrepSession) Name() string {
 	return ps.Ingredient.Name
 }
 
-// Ingredients are what `ps` uses for all its Portions: its Recipe's Ingredients scaled by
-// the Portions it yields over the Portions as written, times its size, or its
-// Ingredient's quantity for each Portion. What is counted in pieces is rounded to whole
-// ones, never to none.
+// Ingredients are for all `ps`'s Portions, what is counted in pieces whole and
+// never none.
 func (ps PrepSession) Ingredients() []RecipeIngredient {
 	n := float64(len(ps.Portions))
 	if ps.Recipe == nil {
@@ -177,7 +157,6 @@ func (ps PrepSession) Ingredients() []RecipeIngredient {
 	return out
 }
 
-// scaled is `v` of `ing`, whole and at least one if `ing` is counted in pieces.
 func scaled(ing Ingredient, v float64) RecipeIngredient {
 	if ing.Unit == Pieces {
 		v = max(1, math.Round(v))
@@ -185,8 +164,8 @@ func scaled(ing Ingredient, v float64) RecipeIngredient {
 	return RecipeIngredient{Ingredient: ing, Quantity: QuantityOf(v)}
 }
 
-// Start is when to begin preparing `ps` for its Slot by `times`, its Recipe's total
-// minutes before, and false for one without a Recipe, set out at its Slot.
+// Start is when to begin preparing `ps`, and false for one without a Recipe, set out at
+// its Slot.
 func (ps PrepSession) Start(times SlotTimesByDay) (time.Time, bool) {
 	if ps.Recipe == nil {
 		return time.Time{}, false
@@ -194,15 +173,11 @@ func (ps PrepSession) Start(times SlotTimesByDay) (time.Time, bool) {
 	return ps.Slot.At(times).Add(-time.Duration(ps.Recipe.TotalMinutes) * time.Minute), true
 }
 
-// Preparing is whether `ps` is being prepared at `now` by `times`: from its Start until
-// its Slot's time.
 func (ps PrepSession) Preparing(now time.Time, times SlotTimesByDay) bool {
 	start, ok := ps.Start(times)
 	return ok && !now.Before(start) && now.Before(ps.Slot.At(times))
 }
 
-// NutritionPerPortion is one of `ps`'s Portions' nutritional values: its Recipe's Portion
-// as written scaled by its size, or its Ingredient at its quantity.
 func (ps PrepSession) NutritionPerPortion() NutritionWithFloors {
 	if ps.Recipe == nil {
 		return perPortion([]RecipeIngredient{{Ingredient: *ps.Ingredient, Quantity: ps.Quantity}}, 1)
@@ -210,9 +185,7 @@ func (ps PrepSession) NutritionPerPortion() NutritionWithFloors {
 	return perPortion(ps.Recipe.Ingredients, float64(ps.Recipe.PortionsAsWritten)/ps.Size)
 }
 
-// Unreadable is why `p` can't be read as a Plan, one line each: a Portion size outside
-// MinSize–MaxSize, a Prep Session yielding no Portion, a Portion without a Slot put in
-// two. None when it can.
+// Unreadable is why `p` can't be read as a Plan, one line each, none when it can.
 func (p Plan) Unreadable() []string {
 	var problems []string
 	for _, ps := range p.PrepSessions {
@@ -233,7 +206,6 @@ func (p Plan) Unreadable() []string {
 	return problems
 }
 
-// Rule is a rule a Plan can break.
 type Rule string
 
 // The hard rules a Plan's Slots can break.
@@ -245,15 +217,12 @@ const (
 	RuleOutsideCycle        Rule = "outside-cycle"
 )
 
-// The hard rules a Plan's Recipes can break: eaten at a kind of Slot they aren't for, or
-// needing an appliance the User doesn't own.
+// The hard rules a Plan's Recipes can break.
 const (
 	RuleWrongKindOfSlot   Rule = "wrong-kind-of-slot"
 	RuleApplianceNotOwned Rule = "appliance-not-owned"
 )
 
-// RecipesUnfit are the violations of `p`'s Prep Sessions of a Recipe: each Portion eaten
-// at a kind of Slot the Recipe isn't for, and each appliance it needs that `owned` lacks.
 func RecipesUnfit(p Plan, owned Appliances) []Violation {
 	var vs []Violation
 	for _, ps := range p.PrepSessions {
@@ -286,17 +255,14 @@ func Codes[K ~string](kinds []K) []string {
 	return out
 }
 
-// The hard rules a Plan breaks by when it is: its first Slot to fill already passed, and
-// filling a Slot with a Deviation, or preparing a Prep Session at one.
+// The hard rules a Plan breaks by when it is.
 const (
 	RuleStartsInThePast   Rule = "starts-in-the-past"
 	RuleSlotWithDeviation Rule = "slot-with-deviation"
 )
 
-// StartsInThePast is the violation of a Plan of the Slots from `first` to `last` when the
-// first of them it fills has passed at `now`, its time of day by `times` reached, or
-// none. One of `deviations` leaves its Slot nothing to fill: a Plan with one on every
-// Slot never starts in the past.
+// StartsInThePast skips a Slot with one of `deviations`, which has nothing to fill: a
+// Plan with one on every Slot never starts in the past.
 func StartsInThePast(first, last Slot, deviations []Deviation, times SlotTimesByDay, now time.Time) []Violation {
 	for DeviationAt(deviations, first) != nil {
 		if !first.Before(last) {
@@ -310,7 +276,7 @@ func StartsInThePast(first, last Slot, deviations []Deviation, times SlotTimesBy
 	return []Violation{{Rule: RuleStartsInThePast, Message: fmt.Sprintf("its first Slot to fill, %s, has passed", first)}}
 }
 
-// Violation is a rule a Plan breaks, and where, said for the planner.
+// Violation's Message is for the planner.
 type Violation struct {
 	Rule    Rule
 	Message string
@@ -319,8 +285,7 @@ type Violation struct {
 func (v Violation) String() string { return string(v.Rule) + ": " + v.Message }
 
 // SlotViolations are the hard rules `p` breaks, planning `slots`, in order, with
-// `unslotted` the Portions without a Slot it may put in them: none when it keeps them
-// all. A Slot with one of `deviations` is left empty, with no Prep Session at it.
+// `unslotted` the Portions without a Slot it may put in them.
 func SlotViolations(p Plan, slots []Slot, deviations []Deviation, unslotted []Portion) []Violation {
 	var vs []Violation
 	add := func(r Rule, format string, args ...any) {
@@ -383,11 +348,9 @@ func SlotViolations(p Plan, slots []Slot, deviations []Deviation, unslotted []Po
 	return vs
 }
 
-// FillingPortionID is the id of the Portion filling the Slot `s` of `p`,
-// `portionIDByPlannedID` giving the Portion each Planned Portion was prepared as: a
-// Planned Portion eaten there, or a Portion without a Slot put there, one the kitchen
-// held or a Planned Portion by its PlannedID, of whichever Cycle's Prep Session. `ok` is
-// false when none does, or a Planned Portion filling it isn't prepared yet.
+// FillingPortionID is the Portion filling `s`, a Planned Portion as
+// `portionIDByPlannedID` says it was prepared. `ok` is false when none does, or it isn't
+// prepared yet.
 func (p Plan) FillingPortionID(s Slot, portionIDByPlannedID map[int64]int64) (portionID int64, ok bool) {
 	for _, slot := range p.PlannedSlots() {
 		switch {
@@ -402,9 +365,7 @@ func (p Plan) FillingPortionID(s Slot, portionIDByPlannedID map[int64]int64) (po
 	return 0, false
 }
 
-// NextSlotByPortionID is the Slot after `now` by `times` each Portion fills in `p`, by
-// its id, as FillingPortionID finds it with `portionIDByPlannedID`: the earliest, for one
-// filling more than one.
+// NextSlotByPortionID is by the kitchen's ids, as FillingPortionID finds them.
 func (p Plan) NextSlotByPortionID(portionIDByPlannedID map[int64]int64, times SlotTimesByDay, now time.Time) map[int64]Slot {
 	filled := map[int64]Slot{}
 	for _, slot := range p.PlannedSlots() {

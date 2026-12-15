@@ -5,7 +5,6 @@ import (
 	"strings"
 )
 
-// A Recipe's own reasons for refusing a value, beside those of a typed one.
 const (
 	NotAboveZero Problem = "not above zero"
 	ListedTwice  Problem = "listed twice"
@@ -15,14 +14,12 @@ const (
 // maxMinutes bounds a Recipe's minutes: a week covers even a long ferment.
 const maxMinutes = 7 * 24 * 60
 
-// RecipeIngredient is a quantity of an Ingredient in a Recipe, in the Ingredient's Unit.
 type RecipeIngredient struct {
 	Ingredient Ingredient
 	Quantity   Quantity
 }
 
-// Recipe is a reusable description of a dish. Portions is how many its Ingredients make
-// as written. An Ingredient with no ID is new, to be created with the Recipe.
+// Recipe's Ingredients with no ID are new, to be created with it.
 type Recipe struct {
 	ID                          int64
 	Name                        string
@@ -34,19 +31,15 @@ type Recipe struct {
 	Ingredients                 []RecipeIngredient
 }
 
-// IsDraft reports whether `r` is a Recipe Draft's, not in the Recipe Library yet.
 func (r Recipe) IsDraft() bool { return r.ID == 0 }
 
-// NutritionWithFloors is nutritional values: a Portion's as its Recipe is written, or a
-// day's total or average. FibreFloor and SugarFloor say the value is at least that much,
-// since some of its Ingredients don't know it; when none does, it is Unknown.
+// NutritionWithFloors is nutritional values added up. FibreFloor and SugarFloor say the
+// value is at least that much, since some of what it adds up doesn't know it.
 type NutritionWithFloors struct {
 	Nutrition
 	FibreFloor, SugarFloor bool
 }
 
-// ParseMinutes reads minutes as `typed`: a whole number of at least 0, and no more
-// than maxMinutes.
 func ParseMinutes(typed string) (int, Problem) {
 	n, problem := parseWhole(typed)
 	switch {
@@ -60,12 +53,10 @@ func ParseMinutes(typed string) (int, Problem) {
 	return n, ""
 }
 
-// NormaliseRecipeName is the key no two of a User's Recipes share: their `name`, ignoring
-// case and surrounding space.
+// NormaliseRecipeName is the key no two of a User's Recipes share.
 func NormaliseRecipeName(name string) string { return strings.ToLower(strings.TrimSpace(name)) }
 
-// Problems is what is wrong with `r` for a User speaking `l`, by field, and with each of
-// its Ingredients, by field, in their order. A valid Recipe has none.
+// Problems are by field: `r`'s, then each of its Ingredients', in their order.
 func (r Recipe) Problems(l Language) (map[string]Problem, []map[string]Problem) {
 	problems := map[string]Problem{}
 	if strings.TrimSpace(r.Name) == "" {
@@ -105,8 +96,6 @@ func (r Recipe) Problems(l Language) (map[string]Problem, []map[string]Problem) 
 	return problems, rows
 }
 
-// NutritionPerPortion is `r`'s Ingredients' nutritional values divided over its Portions,
-// each rounded to a whole number, a floor rounded down.
 func (r Recipe) NutritionPerPortion() NutritionWithFloors {
 	if r.PortionsAsWritten < 1 {
 		return NutritionWithFloors{}
@@ -114,8 +103,8 @@ func (r Recipe) NutritionPerPortion() NutritionWithFloors {
 	return perPortion(r.Ingredients, float64(r.PortionsAsWritten))
 }
 
-// perPortion is `ingredients`' nutritional values divided over `portions`, which needn't
-// be whole, each rounded to a whole number, a floor rounded down.
+// perPortion takes `portions` that needn't be whole, and rounds each value to a
+// whole number.
 func perPortion(ingredients []RecipeIngredient, portions float64) NutritionWithFloors {
 	amount := func(value func(Nutrition) Amount) (Amount, bool) {
 		var total float64
@@ -147,8 +136,7 @@ func perPortion(ingredients []RecipeIngredient, portions float64) NutritionWithF
 	return n
 }
 
-// per is the quantity an Ingredient's nutritional values are given for: 100 g, 100 ml or
-// one piece.
+// per is the quantity an Ingredient's nutritional values are given for.
 func (u Unit) per() float64 {
 	if u == Pieces {
 		return 1

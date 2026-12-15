@@ -7,8 +7,6 @@ import (
 	"strings"
 )
 
-// Unit is the one unit an Ingredient is measured in, and its nutritional values are per
-// 100 of, or per one piece.
 type Unit string
 
 const (
@@ -17,10 +15,8 @@ const (
 	Pieces      Unit = "piece"
 )
 
-// Units lists every Unit.
 var Units = []Unit{Grams, Millilitres, Pieces}
 
-// StorageLocation is where a Portion or Stock Item is kept.
 type StorageLocation string
 
 const (
@@ -29,20 +25,15 @@ const (
 	Freezer StorageLocation = "freezer"
 )
 
-// StorageLocations lists every StorageLocation.
 var StorageLocations = []StorageLocation{Pantry, Fridge, Freezer}
 
-// Ingredient is a food as such, as the User added it.
 type Ingredient struct {
-	// ID identifies it once it is saved, whatever it is renamed to.
 	ID int64
-	// Name is as the User typed it; NormaliseIngredientName makes the key that
-	// identifies it.
+	// Name is as typed; NormaliseIngredientName makes the key that identifies it.
 	Name string
 	Unit Unit
 	// Nutrition is per 100 g, per 100 ml or per piece, as Unit says.
-	Nutrition Nutrition
-	// UsualLocation is the Storage Location it is usually kept in.
+	Nutrition     Nutrition
 	UsualLocation StorageLocation
 	// UseFromFrozen says freezer stock is used without thawing. It is meaningful only
 	// when UsualLocation is Freezer.
@@ -50,12 +41,10 @@ type Ingredient struct {
 	Staple        bool
 }
 
-// IsNew reports whether `ing` is not saved yet: a Recipe Draft proposes it, with
-// its values.
 func (ing Ingredient) IsNew() bool { return ing.ID == 0 }
 
-// Nutrition is an Ingredient's nutritional values: calories, and grams of the rest. Fibre
-// and sugar may be Unknown; the others an Ingredient always has.
+// Nutrition is calories, and grams of the rest. Of an Ingredient's, only fibre and sugar
+// may be Unknown.
 type Nutrition struct {
 	Kcal, Protein, Carbs, Fat, Fibre, Sugar Amount
 }
@@ -66,13 +55,11 @@ type Amount struct {
 	Known bool
 }
 
-// Unknown is a nutritional value the User didn't give.
 var Unknown = Amount{}
 
-// Known is the nutritional value `v`.
 func Known(v float64) Amount { return Amount{Value: v, Known: true} }
 
-// Problem is why a value is refused.
+// Problem is why a value is refused, "" when it isn't.
 type Problem string
 
 const (
@@ -87,8 +74,7 @@ const (
 // maxAmount bounds a nutritional value: no food holds 10000 kcal in 100 g or a piece.
 const maxAmount = 10000
 
-// ParseAmount reads a nutritional value as `typed`: blank is Unknown, and a value is a
-// number not negative, to one decimal place at most, with a point or a comma.
+// ParseAmount reads blank as Unknown, and a decimal point or comma.
 func ParseAmount(typed string) (Amount, Problem) {
 	typed = strings.ReplaceAll(strings.TrimSpace(typed), ",", ".")
 	if typed == "" {
@@ -108,7 +94,6 @@ func ParseAmount(typed string) (Amount, Problem) {
 	return Known(v), ""
 }
 
-// Problems is what is missing from `n`, by field: the four values always known.
 func (n Nutrition) Problems() map[string]Problem {
 	problems := map[string]Problem{}
 	for field, a := range map[string]Amount{"kcal": n.Kcal, "protein": n.Protein, "carbs": n.Carbs, "fat": n.Fat} {
@@ -119,9 +104,6 @@ func (n Nutrition) Problems() map[string]Problem {
 	return problems
 }
 
-// ParseNutrition reads nutritional values as `typed`, by field, with why each field is
-// refused, by field, if any is: one that isn't a valid amount, or is one of the four
-// always known and is left blank.
 func ParseNutrition(typed map[string]string) (Nutrition, map[string]Problem) {
 	problems := map[string]Problem{}
 	read := func(field string) Amount {
@@ -143,8 +125,6 @@ func ParseNutrition(typed map[string]string) (Nutrition, map[string]Problem) {
 	return n, problems
 }
 
-// Problems is what is missing from `i`, by field: its name, unit, usual Storage Location,
-// and the four nutritional values every Ingredient has. A whole Ingredient has none.
 func (i Ingredient) Problems() map[string]Problem {
 	problems := i.Nutrition.Problems()
 	if strings.TrimSpace(i.Name) == "" {
@@ -162,11 +142,9 @@ func (i Ingredient) Problems() map[string]Problem {
 	return problems
 }
 
-// NormaliseIngredientName is the key that identifies an Ingredient named `name` by a User
-// speaking `l`: two names with one key are one food, and a User's Ingredients each have
-// their own. Case, spaces and typographic apostrophes don't count, as in v1, nor do size
-// and grade words ("large egg", "extra virgin olive oil"). Plurals do: telling them by
-// rule also merges different foods ("pesce" and "pesca").
+// NormaliseIngredientName is the key two names of one food share: size and grade words
+// ("large egg", "extra virgin olive oil") don't count. Plurals do: telling them by rule
+// also merges different foods ("pesce" and "pesca").
 func NormaliseIngredientName(l Language, name string) string {
 	words := strings.Fields(strings.ToLower(typographicApostrophes.Replace(name)))
 	if kept := withoutSizeWords(l, words); len(kept) > 0 {
@@ -175,12 +153,11 @@ func NormaliseIngredientName(l Language, name string) string {
 	return strings.Join(words, " ")
 }
 
-// typographicApostrophes folds the apostrophes phones type into a straight one, so
-// "fiocchi d’avena" is "fiocchi d'avena".
+// typographicApostrophes folds what phones type, so "fiocchi d’avena" is
+// "fiocchi d'avena".
 var typographicApostrophes = strings.NewReplacer("’", "'", "‘", "'")
 
-// sizeWords are the size and grade words of each Language, which don't make a food
-// another Ingredient: one word, or a run of them.
+// sizeWords don't make a food another Ingredient. Each is one word, or a run of them.
 var sizeWords = map[Language][][]string{
 	English: {
 		{"extra", "virgin"}, {"extra", "large"}, {"extra-virgin"}, {"extra-large"},
@@ -194,7 +171,6 @@ var sizeWords = map[Language][][]string{
 	},
 }
 
-// withoutSizeWords is `words` with `l`'s size and grade words left out.
 func withoutSizeWords(l Language, words []string) []string {
 	var kept []string
 next:
