@@ -3,6 +3,7 @@ package app_test
 import (
 	"net/http"
 	"net/url"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -378,9 +379,7 @@ func TestBrowserDiscardsARecipeDraftWithoutJS(t *testing.T) {
 		t.Fatalf("paste: %v", err)
 	}
 	b.Click(t, "Read it")
-	if err := b.WaitForURL("**/runs/*"); err != nil {
-		t.Fatalf("the paste never reached its Run: %v", err)
-	}
+	b.LandsAt(t, regexp.MustCompile(`/runs/[^/]+$`))
 	h.Settle()
 
 	b.Open(t, "/recipes")

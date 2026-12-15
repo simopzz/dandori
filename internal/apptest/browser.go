@@ -326,9 +326,7 @@ func (b *Browser) SignIn(t testing.TB, email string) {
 	}
 	b.Click(t, "Sign in to Dandori")
 	// Wait for the landing, so a page opened next can't cancel the sign-in.
-	if err := b.WaitForURL(regexp.MustCompile(`^[^?]*/(language)?$`)); err != nil {
-		t.Fatalf("land after signing in: %v", err)
-	}
+	b.LandsAt(t, regexp.MustCompile(`^[^?]*/(language)?$`))
 }
 
 // SignUp signs the invited `email` in for the first time and chooses English, landing
@@ -368,6 +366,16 @@ func (b *Browser) IsAt(t testing.TB, path string) {
 	}
 }
 
+// LandsAt waits until the page's URL matches `url`. Page.WaitForURL can't: it misses a
+// URL that changes between its check and its wait, as an htmx swap's pushState can, and
+// waits out its 30 s.
+func (b *Browser) LandsAt(t testing.TB, url *regexp.Regexp) {
+	t.Helper()
+	if err := playwright.NewPlaywrightAssertions().Page(b.Page).ToHaveURL(url); err != nil {
+		t.Fatalf("the page is not at %s: %v", url, err)
+	}
+}
+
 // Shot does nothing when DANDORI_SHOTS names no folder. Take it after an assertion, which
 // waits for the swap.
 func (b *Browser) Shot(t testing.TB, name string) {
@@ -396,9 +404,7 @@ func (b *Browser) shot(t testing.TB, name string, whole bool) {
 // the live page may have gone on to what the Run left.
 func (b *Browser) FollowsRun(t testing.TB) {
 	t.Helper()
-	if err := b.WaitForURL(b.url + "/runs/*"); err != nil {
-		t.Fatalf("the page is not a Run's: %v", err)
-	}
+	b.LandsAt(t, regexp.MustCompile(`/runs/[^/]+$`))
 	run := b.URL()
 	b.settle()
 	if _, err := b.Goto(run); err != nil {
