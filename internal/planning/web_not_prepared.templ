@@ -11,13 +11,8 @@ import (
 	"github.com/simopzz/dandori/internal/web"
 )
 
-// notPreparedSheetID is the id of the sheet a Prep Session opens in, to log it
-// not prepared.
 const notPreparedSheetID = "not-prepared"
 
-// notPreparedForm is a Prep Session's not-prepared sheet as shown: how it stands, what
-// was posted for each of its Slots, by Slot, why logging or removing it was refused, if
-// it was, and where it was opened from.
 type notPreparedForm struct {
 	PrepSessionStatus
 	SlotDeviations map[domain.Slot]slotDeviationForm
@@ -25,24 +20,18 @@ type notPreparedForm struct {
 	From           deviationOrigin
 }
 
-// slotDeviationForm is the Deviation of one of a not-prepared sheet's Slots as shown: its
-// kind and why it was refused, and its Meal Out's values.
 type slotDeviationForm struct {
 	Kind    domain.DeviationKind
 	KindErr string
 	MealOut profile.MealOutForm
 }
 
-// slotFieldPrefix goes before the names of the fields saying what happened at `s`.
 func slotFieldPrefix(s domain.Slot) string { return dayKey(s.On) + "_" + string(s.Kind) + "_" }
 
-// notPreparedURL is the not-prepared page of the Prep Session `id`, with `then` after its
-// path, opened from `from`.
 func notPreparedURL(id int64, then string, from deviationOrigin) templ.SafeURL {
 	return from.url("/plan/prep-sessions/" + strconv.FormatInt(id, 10) + "/not-prepared" + then)
 }
 
-// backURL is the page `f` was opened from.
 func (f notPreparedForm) backURL() string {
 	if f.From.today {
 		return todayURL(f.From.assumedSince)
@@ -50,31 +39,26 @@ func (f notPreparedForm) backURL() string {
 	return "/plan"
 }
 
-// NotPreparedSheet is the sheet a notPreparedLink opens, named after its Prep Session.
 templ NotPreparedSheet() {
 	@web.TitledSideSheet(notPreparedSheetID)
 }
 
-// notPreparedLink opens, from the page `from`, the not-prepared sheet of the Prep Session
-// `id`, which the kitchen records prepared.
+// notPreparedLink is for a Prep Session the kitchen records prepared.
 templ notPreparedLink(id int64, from deviationOrigin) {
 	@web.SheetTextLink(notPreparedSheetID, notPreparedURL(id, "", from), notPreparedURL(id, "/sheet", from)) {
 		{ children... }
 	}
 }
 
-// notPreparedText is a Prep Session logged not prepared, named `name`, as its line reads.
 func notPreparedText(ctx context.Context, name string) string {
 	return web.Tf(ctx, msgNameNotPrepared, name)
 }
 
-// notPreparedTitle is `sh`'s Prep Session by its name and day.
 func notPreparedTitle(ctx context.Context, sh PrepSessionStatus) string {
 	return web.Tf(ctx, msgNameOn, sh.Name, web.ShortDate(ctx, sh.Slot.On))
 }
 
-// notPreparedPage is the not-prepared sheet of `f` as a page of its own, for a browser
-// without htmx, with a link back to where it was opened from.
+// notPreparedPage is for a browser without htmx.
 templ notPreparedPage(now time.Time, f notPreparedForm) {
 	@web.Layout(web.T(ctx, msgNotPreparedPageTitle), web.CycleTab) {
 		@web.PageHeaderBeside("献立", web.T(ctx, msgNotPrepared), notPreparedTitle(ctx, f.PrepSessionStatus), now) {
@@ -92,16 +76,11 @@ templ notPreparedPage(now time.Time, f notPreparedForm) {
 	}
 }
 
-// notPreparedSheetBody is the body of the not-prepared sheet of `f`, under its head.
 templ notPreparedSheetBody(f notPreparedForm) {
 	@web.SheetHead(notPreparedSheetID, notPreparedTitle(ctx, f.PrepSessionStatus))
 	@notPreparedBody(f)
 }
 
-// notPreparedBody is why `f`'s Prep Session can't be logged not prepared, or its not
-// prepared removed, if so; its not prepared standing, with where to record what was
-// cooked instead, and Remove while it can be removed; or else the form logging it, with
-// what happened at each Slot that ate one of its Portions.
 templ notPreparedBody(f notPreparedForm) {
 	<div class="stack">
 		if msg, ok := alertOf(notPreparedRefusals, cmp.Or(f.Refusal, f.RefusalToLog(), f.RefusalToRemove())); ok {
@@ -151,8 +130,6 @@ templ notPreparedBody(f notPreparedForm) {
 	</div>
 }
 
-// slotDeviationFields say what happened at `s` instead, as `sf` shows it: a Meal Out,
-// with its values, or skipped.
 templ slotDeviationFields(s domain.Slot, sf slotDeviationForm) {
 	@web.FieldGroup(web.Capitalised(slotName(ctx, s)), "") {
 		@web.Segmented(web.T(ctx, msgWhatHappenedInstead), sf.MealOut.Prefix+kindField, []web.Choice{
@@ -163,9 +140,7 @@ templ slotDeviationFields(s domain.Slot, sf slotDeviationForm) {
 	}
 }
 
-// postNotPrepared is the form `id`, the children, posting to the not-prepared page of
-// `f`'s Prep Session, with `then` after its path, swapping the sheet's body when htmx
-// posts it. Meanwhile every button of the body is disabled.
+// While htmx posts it, every button of the sheet's body is disabled.
 templ postNotPrepared(id string, f notPreparedForm, then string) {
 	<form
 		novalidate

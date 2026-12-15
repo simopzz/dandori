@@ -17,28 +17,22 @@ import (
 )
 
 var (
-	// ErrNoDiscard is a discard the signed-in User has none of, or a Portion Lot to
-	// discard from they have no Portion of.
+	// ErrNoDiscard is also a Portion Lot to discard from that the User has no Portion of.
 	ErrNoDiscard = errors.New("no such discard")
-	// ErrDiscardTooOld is removing a discard logged more than domain.DeviationDays ago.
+	// ErrDiscardTooOld is a discard logged more than domain.DeviationDays ago.
 	ErrDiscardTooOld = errors.New("the discard is too old")
 )
 
-// Discard is a discard as its sheet shows it: the Deviation, the Movement that took its
-// Portions, and when it was removed, zero while it stands.
+// Discard's RemovedAt is zero while it stands.
 type Discard struct {
 	Deviation domain.Deviation
 	Movement  domain.Movement
-	// LotName is the name of the Portion Lot it took from.
 	LotName   string
 	RemovedAt time.Time
 }
 
-// PortionCount is how many Portions `d` took.
 func (d Discard) PortionCount() int { return len(d.Movement.PortionIDs) }
 
-// RefusalToRemove is why `d` can't be removed at `now`: ErrChangedSince once removed,
-// ErrDiscardTooOld once logged more than domain.DeviationDays ago, or nil when it can.
 func (d Discard) RefusalToRemove(now time.Time) error {
 	switch {
 	case !d.RemovedAt.IsZero():
@@ -49,7 +43,7 @@ func (d Discard) RefusalToRemove(now time.Time) error {
 	return nil
 }
 
-// Discard is the signed-in User's discard `id`, removed or not, or ErrNoDiscard.
+// Discard finds a removed discard too.
 func (s *Service) Discard(ctx context.Context, id int64) (d Discard, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
 		d, err = loadDiscardView(ctx, tx, id, s.clock.Now().Location())
@@ -58,8 +52,6 @@ func (s *Service) Discard(ctx context.Context, id int64) (d Discard, err error) 
 	return d, err
 }
 
-// loadDiscardView is the signed-in User's discard `id` read in `q`, its time in `zone`,
-// or ErrNoDiscard.
 func loadDiscardView(ctx context.Context, q db.Querier, id int64, zone *time.Location) (Discard, error) {
 	dev, removedAt, ok, err := loadDiscard(ctx, q, id, zone)
 	if err != nil || !ok {
@@ -84,12 +76,9 @@ func loadDiscardView(ctx context.Context, q db.Querier, id int64, zone *time.Loc
 	return d, err
 }
 
-// LogDiscard discards from the signed-in User's Portion Lot `key` as many Portions as
-// `typed` says, with their `note`, as the kitchen holds them once held: those without a
-// Slot first, then the one with the latest Slot, as a Count down takes them, in one
-// discarded Movement dated now. It is the discard, and what of planning it `ended`
-// (discardChanged). With how many refused, or more than the Lot holds, it logs nothing
-// and is the problem with it. It is ErrNoDiscard for a Lot of no Portion of theirs.
+// LogDiscard takes Portions as a Count down does: those without a Slot first, then the
+// one with the latest Slot, in one discarded Movement dated now. With how many refused,
+// or more than the Lot holds, it logs nothing and is the problem with it.
 func (s *Service) LogDiscard(ctx context.Context, key domain.LotKey, typed, note string) (d Discard, ended EndedPlanning, problems map[string]domain.Problem, err error) {
 	many, problem := domain.ParseQuantity(domain.PortionUnit, typed)
 	if problem != "" {
@@ -125,10 +114,9 @@ func (s *Service) LogDiscard(ctx context.Context, key domain.LotKey, typed, note
 	return d, ended, nil, nil
 }
 
-// RemoveDiscard removes the signed-in User's discard `id`, giving its Portions back where
-// a Count of their Portion Lot since doesn't stand, in Movements undoing its own, dated
-// as it is, and is the discard and what of planning that ended (discardChanged). It is
-// ErrNoDiscard for none of theirs, or Discard.RefusalToRemove's, removing nothing.
+// RemoveDiscard gives the Portions back, in Movements undoing its own, dated as it is,
+// where no Count of their Portion Lot since stands. It is ErrNoDiscard, or
+// Discard.RefusalToRemove's, removing nothing.
 func (s *Service) RemoveDiscard(ctx context.Context, id int64) (d Discard, ended EndedPlanning, err error) {
 	ended, err = s.changeKitchen(ctx, func(k *kitchenChange) (err error) {
 		if d, err = loadDiscardView(ctx, k.tx, id, k.now.Location()); err != nil {
@@ -151,16 +139,13 @@ func (s *Service) RemoveDiscard(ctx context.Context, id int64) (d Discard, ended
 	return d, ended, err
 }
 
-// discardChanged is what the discard `d`, logged by `k`, or `removed`, does to
-// planning (noSlotDeviationChanged).
 func (k *kitchenChange) discardChanged(ctx context.Context, d Discard, removed bool) error {
 	change := domain.DeviationChange{Removed: removed, PortionIDs: d.Movement.PortionIDs}
 	why := reportedChange{Kind: domain.Discarded, Removed: removed, PortionName: d.LotName}
 	return k.noSlotDeviationChanged(ctx, d.Deviation.ID, change, why)
 }
 
-// slotTimes is when the next Slot after `now` each Portion of `t`'s Kitchen fills is, by
-// its id, as its Plans have them with their Deviations laid over: none without a Cycle.
+// slotTimes reads the Plans with their Deviations laid over. It is none without a Cycle.
 func (t timeline) slotTimes(now time.Time) map[int64]time.Time {
 	times := map[int64]time.Time{}
 	if len(t.cycles) == 0 {

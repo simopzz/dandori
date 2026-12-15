@@ -13,13 +13,8 @@ import (
 	"github.com/simopzz/dandori/internal/runs"
 )
 
-// cycleKitchen is what planning a Cycle reads of the kitchen at a Slot: the resolver of
-// its Plans, the Kitchen Ledger, the Portions, what the approved Plan Proposals plan
-// together (timeline.approvedPlan), the Cycle's own Plan, the Deviations standing laid
-// over both, what its Delivery brings once ordered, put away, and the Kitchen Forecast at
-// that Slot (domain.KitchenForecast.AtSlot): its stock and its Portion Lots. `deviations`
-// are those standing, and `portionIDByPlannedID` the Portion each Planned Portion was
-// prepared as.
+// cycleKitchen's `stock` and `lots` are the Kitchen Forecast at the Slot planning starts
+// from, and `portionIDByPlannedID` the Portion each Planned Portion was prepared as.
 type cycleKitchen struct {
 	resolver
 	ledger               domain.KitchenLedger
@@ -32,8 +27,6 @@ type cycleKitchen struct {
 	deviations           []domain.Deviation
 }
 
-// kitchenAt is the cycleKitchen of the signed-in User's Cycle `c` at `now`, its forecast
-// at the Slot `first`.
 func (s *Service) kitchenAt(ctx context.Context, c domain.Cycle, first domain.Slot, now time.Time) (k cycleKitchen, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
 		k, err = kitchenIn(ctx, tx, c, first, now)
@@ -42,7 +35,6 @@ func (s *Service) kitchenAt(ctx context.Context, c domain.Cycle, first domain.Sl
 	return k, err
 }
 
-// kitchenIn is kitchenAt read through `q`.
 func kitchenIn(ctx context.Context, q db.Querier, c domain.Cycle, first domain.Slot, now time.Time) (k cycleKitchen, err error) {
 	t, err := loadTimeline(ctx, q, now)
 	if err != nil {
@@ -61,8 +53,7 @@ func kitchenIn(ctx context.Context, q db.Querier, c domain.Cycle, first domain.S
 	return k, nil
 }
 
-// groceryLinesOf is the Grocery Lines `fixed` gives by Ingredient id, in the order of
-// `ingredients`, name order, which holds their Ingredients.
+// groceryLinesOf keeps the order of `ingredients`, by name.
 func groceryLinesOf(ingredients []domain.Ingredient, fixed map[int64]domain.Quantity) []domain.GroceryLine {
 	var lines []domain.GroceryLine
 	for _, ing := range ingredients {
@@ -73,11 +64,9 @@ func groceryLinesOf(ingredients []domain.Ingredient, fixed map[int64]domain.Quan
 	return lines
 }
 
-// NextSlotByPortionID is the Slot after `now` each Portion the signed-in User's kitchen
-// may hold fills, by its id, in the approved Plans of their Cycles: the earliest, for one
-// filling more than one (domain.Plan.NextSlotByPortionID). The kitchen feature, which
-// this one depends on, reads it in its own transaction, and app wires it: a read, made
-// only of store reads.
+// NextSlotByPortionID is the earliest Slot after `now` each Portion fills in the User's
+// approved Plans. The kitchen feature, which this one depends on, reads it in its own
+// transaction, and app wires it: a read, made only of store reads.
 func NextSlotByPortionID(ctx context.Context, q db.Querier, now time.Time) (map[int64]domain.Slot, error) {
 	t, err := loadTimeline(ctx, q, now)
 	if err != nil || len(t.cycles) == 0 {
@@ -86,42 +75,32 @@ func NextSlotByPortionID(ctx context.Context, q db.Querier, now time.Time) (map[
 	return t.forecast().Plan().NextSlotByPortionID(t.kitchen.PortionIDByPlannedID, t.kitchen.Times, now), nil
 }
 
-// PlanProposalView is a Plan Proposal as its Cycle page shows it, with the Portions
-// without a Slot it puts in Slots by id, and the Recipe Drafts it prepares, while
-// pending. Its Plan Verdict's days are its day table, the days it plans: as judged while
-// pending, worked out from today's Recipes once approved. Pending with the Cycle's Plan
-// to replace, it has what it changes of that Plan: the Slots it fills with other food,
-// and the indexes of its Prep Sessions the Plan has none alike of; and before the
-// Delivery, the indexes of its freezer splits the Plan has none alike of, and whether it
-// changes the Plan's freezer splits at all. Thaws are what its evenings take out of the
-// freezer for the next day, in the order they happen, an evening's Ingredients first: for
-// a pending one, worked out on the kitchen the forecast holds as the evening before its
-// first day comes; for the Plan, those recorded already or walked. The Deviations
-// standing are laid over its Plan (domain.WithDeviations), and a Meal Out counts in the
-// values of its day.
+// PlanProposalView's Plan has the Deviations standing laid over it. Its Verdict's days
+// are as judged while pending, and worked out from today's Recipes once approved, a Meal
+// Out counted in its day's values.
 type PlanProposalView struct {
 	domain.PlanProposal
-	UnslottedPortionByID       map[int64]domain.Portion
-	RecipeDrafts               []recipes.ProposalRecipeDraft
+	UnslottedPortionByID map[int64]domain.Portion
+	RecipeDrafts         []recipes.ProposalRecipeDraft
+	// The Changed fields are set only while pending with a Plan to replace: the Slots it
+	// fills with other food, and the indexes of its Prep Sessions and freezer splits the
+	// Plan has none alike of, those of freezer splits only before the Delivery.
 	ChangedSlots               []domain.Slot
 	ChangedPrepSessionIndexes  []int
 	ChangedFreezerSplitIndexes []int
 	ChangesFreezerSplits       bool
-	Thaws                      []domain.Thaw
+	// Thaws are in the order they happen, an evening's Ingredients first. For a pending
+	// one they are walked from the Kitchen Forecast as the evening before its first day
+	// comes; for the Plan, recorded already or walked.
+	Thaws []domain.Thaw
 }
 
-// CyclePlanning is how planning a Cycle stands: its pending Plan Proposal, its Plan (what
-// its approved Plan Proposals leave in place, with the last one's summary, Targets and
-// soft misses), each nil when it has none, the id of its planning Run going, 0 when none
-// is, whether one is going or a Plan Proposal is pending for any Cycle, its latest
-// planning Run when that failed, with its Trace, and with a Plan Proposal pending or a
-// Plan, the Cycle's Planning Notes, newest first, and Slots, the Cycle's Slots, in order,
-// with the Deviations on them, planned or not. NeedsProposal is whether the Plan needs a
-// new Plan Proposal, and AwaitingChanges how many reported changes await one. The Plan is
-// a PlanProposalView, the last approved one's with the Plan in place of its own, because
-// the Cycle page shows a Plan with the same day table, summary, Targets and soft misses
-// as a Plan Proposal.
+// CyclePlanning's Plan is the last approved Plan Proposal's view with the Plan in its
+// place, so the Cycle page shows it as a Plan Proposal. Notes, newest first, are set only
+// with a Plan Proposal pending or a Plan; AnyCycleBusy counts every Cycle.
 type CyclePlanning struct {
+	// PendingProposal and Plan are nil when the Cycle has none, and GoingRunID is 0 while
+	// no planning Run is going.
 	PendingProposal, Plan *PlanProposalView
 	GoingRunID            int64
 	AnyCycleBusy          bool
@@ -130,21 +109,19 @@ type CyclePlanning struct {
 	FailedRun             *runs.Run
 	Notes                 []string
 	Slots                 []CycleSlot
-	// NotPrepared are the Plan's Prep Sessions logged not prepared, which it shows apart,
-	// and CanLogNotPrepared whether each of its others, by id, can be: the kitchen
-	// records it prepared, no more than domain.DeviationDays ago.
+	// NotPrepared are the Plan's Prep Sessions logged not prepared. CanLogNotPrepared, by
+	// id, holds for each other the kitchen records prepared no more than
+	// domain.DeviationDays ago.
 	NotPrepared       []domain.PrepSession
 	CanLogNotPrepared map[int64]bool
 }
 
-// CycleSlot is a Slot of a Cycle and how it stands for a Deviation.
 type CycleSlot struct {
 	domain.Slot
 	DeviationStatus
 }
 
-// PlanningOf is how planning the signed-in User's Cycle `c` stands at `now`, its days in
-// `now`'s zone: its Plan as far as `c` lasts, Until the next Cycle's Delivery arrives.
+// PlanningOf's Plan lasts as far as `c` does, until the next Cycle's Delivery arrives.
 func (s *Service) PlanningOf(ctx context.Context, c domain.Cycle, now time.Time) (CyclePlanning, error) {
 	zone := now.Location()
 	cycleID := c.ID
@@ -240,18 +217,15 @@ func (s *Service) PlanningOf(ctx context.Context, c domain.Cycle, now time.Time)
 	return p, nil
 }
 
-// planThaws are the Thaws of the Plan of the Cycle `c` on the timeline `t`: those of its
-// Kitchen Forecast from the evening before the Delivery's day, which thaws for that day's
-// Slots, through `c`'s last, which thaws for the upcoming Cycle's first day.
+// planThaws run from the evening before the Delivery's day through `c`'s last evening,
+// which thaws for the next Cycle's first day.
 func planThaws(t timeline, c domain.Cycle) []domain.Thaw {
 	return eveningThaws(t.forecast(), c.Delivery.On.AddDate(0, 0, -1), c.Ends, t.kitchen.Times)
 }
 
-// proposalThaws are the Thaws of the pending Plan Proposal `pending` of the Cycle `c`, on
-// the timeline `t`, for its Slots: those of the Kitchen Forecast walked as though
-// `pending` were approved at `now` after `own`, `c`'s approved Plan Proposals oldest
-// first, so the Delivery brings what it needs and puts it away by its freezer splits.
-// They run from the evening before its first Slot through `c`'s last evening.
+// proposalThaws walk the Kitchen Forecast as though `pending` were approved at `now`
+// after `own`, oldest first, so the Delivery brings what it needs and is put away by its
+// freezer splits. They run from the evening before its first Slot through `c`'s last.
 func proposalThaws(t timeline, c domain.Cycle, own []domain.PlanProposal, pending domain.PlanProposal, now time.Time) []domain.Thaw {
 	k := t.kitchen
 	k.Cycles = slices.Clone(k.Cycles)
@@ -263,8 +237,6 @@ func proposalThaws(t timeline, c domain.Cycle, own []domain.PlanProposal, pendin
 	return slices.DeleteFunc(thaws, func(th domain.Thaw) bool { return th.Slot().Before(pending.FirstSlot) })
 }
 
-// eveningThaws are the Thaws of `f` on each evening from `from` through `to`, in the
-// order they happen.
 func eveningThaws(f domain.KitchenForecast, from, to time.Time, times domain.SlotTimesByDay) []domain.Thaw {
 	w := f.Through(domain.Slot{On: to, Kind: domain.Dinner}.At(times))
 	var thaws []domain.Thaw
@@ -274,9 +246,8 @@ func eveningThaws(f domain.KitchenForecast, from, to time.Time, times domain.Slo
 	return thaws
 }
 
-// RecipeDraft is the Recipe Draft `id` of the signed-in User's pending Plan Proposal, for
-// them speaking in their Language, with the id of the Cycle it plans, or ErrNoProposal
-// when that doesn't prepare it.
+// RecipeDraft is ErrNoProposal unless the pending Plan Proposal prepares `id`. Its
+// `cycleID` is the Cycle that Plan Proposal plans.
 func (s *Service) RecipeDraft(ctx context.Context, id int64) (rec domain.Recipe, cycleID int64, err error) {
 	l, _, err := s.profile.Language(ctx)
 	if err != nil {
@@ -309,9 +280,8 @@ func (s *Service) RecipeDraft(ctx context.Context, id int64) (rec domain.Recipe,
 	return d.Recipe, cycleID, err
 }
 
-// lastPlannedSlot is the last Slot `own`, a Cycle's approved Plan Proposals, plan of
-// `slots`, the Cycle's, in order, whether they fill it or leave it empty for a Deviation:
-// their first when the next Cycle's Delivery leaves the Cycle none.
+// lastPlannedSlot stops at the Cycle's last Slot. With no `slots`, when the next Cycle's
+// Delivery leaves the Cycle none, it is `own`'s first Plan Proposal's first Slot.
 func lastPlannedSlot(own []domain.PlanProposal, slots []domain.Slot) domain.Slot {
 	if len(slots) == 0 {
 		return own[0].FirstSlot
@@ -328,8 +298,6 @@ func lastPlannedSlot(own []domain.PlanProposal, slots []domain.Slot) domain.Slot
 	return last
 }
 
-// unslottedPortionByID are the Portions of `portions` that `unslotted` puts in Slots,
-// by id.
 func unslottedPortionByID(unslotted []domain.UnslottedPortion, portions []domain.Portion) map[int64]domain.Portion {
 	out := map[int64]domain.Portion{}
 	for _, portion := range portions {
@@ -340,8 +308,6 @@ func unslottedPortionByID(unslotted []domain.UnslottedPortion, portions []domain
 	return out
 }
 
-// prepSessionsStatus are those of `p`'s Prep Sessions that `deviations` log not prepared,
-// and whether each of the others, by id, can be at `now` (canLogNotPrepared).
 func prepSessionsStatus(p domain.Plan, deviations []domain.Deviation, kitchen domain.KitchenLedger, now time.Time) (notPrepared []domain.PrepSession, canLog map[int64]bool) {
 	canLog = map[int64]bool{}
 	for _, ps := range p.PrepSessions {

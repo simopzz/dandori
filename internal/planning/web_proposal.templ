@@ -11,11 +11,6 @@ import (
 	"github.com/simopzz/dandori/internal/web"
 )
 
-// proposalPage is the Cycle page with its Plan Proposal pending: the Cycle's dates as its
-// title, its Delivery under it, and its actions; why a decision was refused, if one was;
-// the Plan Proposal to decide on, in its band; then its grid, the approved Plan's days
-// before it soft, beside the day open in its panel, and its soft misses the grid
-// doesn't show.
 templ proposalPage(now time.Time, v cycleView) {
 	{{ c, p := *v.Cycle, *v.Planning.PendingProposal }}
 	{{ ds := proposalDays(c, p) }}
@@ -34,9 +29,6 @@ templ proposalPage(now time.Time, v cycleView) {
 	@web.SideSheet(draftSheetID, web.T(ctx, msgNewRecipe))
 }
 
-// cycleHeader is the head of the Cycle page of `v`: the Cycle as the title, its dates
-// beside it; under it a line of how its Delivery stands, then `status`, unless nil; then
-// a line of its `actions`, unless nil, ending in the link to the other Cycle, if any.
 templ cycleHeader(now time.Time, v cycleView, actions, status templ.Component) {
 	@web.PageHeaderBeside("献立", web.T(ctx, msgCycle), wholeDates(ctx, *v.Cycle), now) {
 		<div class="cycle-head">
@@ -64,9 +56,6 @@ templ cycleHeader(now time.Time, v cycleView, actions, status templ.Component) {
 	}
 }
 
-// deliveryLine is the line under the Cycle's title at `now`: its Delivery's stamp,
-// TENTATIVE or ORDERED, with its day and window until it arrives, then DELIVERED with the
-// day it came; and NEVER MARKED ORDERED when so.
 templ deliveryLine(now time.Time, c domain.Cycle) {
 	<p class="lede cycle-meta">
 		if c.Delivery.ArrivedBy(now) {
@@ -95,8 +84,6 @@ templ deliveryLine(now time.Time, c domain.Cycle) {
 	</p>
 }
 
-// changedRange is the days from `first` to `last` as dayRange reads them: one when they
-// are the same.
 func changedRange(first, last time.Time) []domain.PlanDay {
 	if first.Equal(last) {
 		return []domain.PlanDay{{On: first}}
@@ -104,8 +91,6 @@ func changedRange(first, last time.Time) []domain.PlanDay {
 	return []domain.PlanDay{{On: first}, {On: last}}
 }
 
-// changedDays are the `first` and `last` of `ds`, in order, marked changed, `ok` false
-// when none is.
 func changedDays(ds []proposalDay) (first, last time.Time, ok bool) {
 	for _, d := range ds {
 		if d.changed {
@@ -118,7 +103,6 @@ func changedDays(ds []proposalDay) (first, last time.Time, ok bool) {
 	return first, last, ok
 }
 
-// newIngredients says how many of `rec`'s Ingredients are new, or nothing when none is.
 func newIngredients(ctx context.Context, rec domain.Recipe) string {
 	n := 0
 	for _, ri := range rec.Ingredients {
@@ -135,9 +119,7 @@ func newIngredients(ctx context.Context, rec domain.Recipe) string {
 	return web.Tf(ctx, msgNewIngredients, n)
 }
 
-// draftPage is the planner's Recipe Draft `rec` as a page of its own, for a browser
-// without htmx: the sheet's body, under the page's header, with a link back to the Cycle
-// `cycleID` its Plan Proposal plans.
+// draftPage is for a browser without htmx.
 templ draftPage(now time.Time, rec domain.Recipe, cycleID int64) {
 	@web.Layout(web.T(ctx, msgNewRecipe), web.CycleTab) {
 		@web.PageHeader("献立", web.T(ctx, msgNewRecipe), now) {
@@ -151,9 +133,7 @@ templ draftPage(now time.Time, rec domain.Recipe, cycleID int64) {
 	}
 }
 
-// decision is approving `p`, and beside it Reject, which opens in place to the Cycle's
-// earlier Planning Notes, `notes`, newest first, the line saying what a note does, and
-// the `note`, as typed: open when `open` says the User is at it, as when a rejection or
+// Reject opens in place, open when `open` says the User is at it, as when a rejection or
 // an approval was refused.
 templ decision(p PlanProposalView, notes []string, note string, open bool) {
 	@web.Actions() {
@@ -169,9 +149,6 @@ templ decision(p PlanProposalView, notes []string, note string, open bool) {
 	}
 }
 
-// noteForm is the form `id` posting a Planning Note to `action`: the line `hint` saying
-// what the note does, the `note` as typed, optional unless `required`, refused with `err`
-// if not "", and its button, `send`.
 templ noteForm(id, action string, hint, send web.Message, note string, required bool, err string) {
 	<form novalidate id={ id } class="stack" method="post" action={ templ.SafeURL(action) }>
 		@web.Hint() {
@@ -195,7 +172,6 @@ templ noteForm(id, action string, hint, send web.Message, note string, required 
 	</form>
 }
 
-// optionalUnless is how a Field marks a Planning Note optional, unless `required`.
 func optionalUnless(ctx context.Context, required bool) string {
 	if required {
 		return ""
@@ -203,8 +179,6 @@ func optionalUnless(ctx context.Context, required bool) string {
 	return web.T(ctx, msgOptional)
 }
 
-// earlierNotes are the Cycle's earlier Planning Notes, `notes`, newest first, under their
-// head: nothing before the first.
 templ earlierNotes(notes []string) {
 	if len(notes) > 0 {
 		@web.RowsHead(web.T(ctx, msgEarlierNotes))
@@ -218,7 +192,6 @@ templ earlierNotes(notes []string) {
 	}
 }
 
-// dayRange is the days `r`, as their first and last, or the one day.
 func dayRange(ctx context.Context, r []domain.PlanDay) string {
 	if len(r) == 1 {
 		return web.ShortDate(ctx, r[0].On)
@@ -226,17 +199,14 @@ func dayRange(ctx context.Context, r []domain.PlanDay) string {
 	return web.Tf(ctx, msgDates, web.ShortDate(ctx, r[0].On), web.ShortDate(ctx, r[len(r)-1].On))
 }
 
-// proposalDay is a day a Plan Proposal plans: its nutrition, whether partly, its Slots
-// filled and its Prep Sessions, and the kind of the Plan Proposal's first Slot, from
-// which a day partly planned is.
 type proposalDay struct {
 	domain.PlanDay
 	filledDay
+	// firstKind is the Plan Proposal's first Slot's, from which a day partly planned is.
 	firstKind domain.SlotKind
 }
 
-// proposalDays are the days `p` plans of `c`, each with what fills its Slots and what is
-// prepared on it, and the Delivery's day with `p`'s freezer splits, first, if it has any
+// proposalDays put the Delivery's day first, with `p`'s freezer splits, when it has any
 // or changes the Plan's.
 func proposalDays(c domain.Cycle, p PlanProposalView) []proposalDay {
 	byDay := map[time.Time]filledDay{}
@@ -258,10 +228,8 @@ func proposalDays(c domain.Cycle, p PlanProposalView) []proposalDay {
 	return out
 }
 
-// plannedFrom is the Slot `d` is planned from, and whether `d` is planned only partly.
 func (d proposalDay) plannedFrom() (domain.SlotKind, bool) { return d.firstKind, d.PartlyPlanned }
 
-// dayTitle is `d`'s date, and the Slot it is planned from when only partly.
 func dayTitle(ctx context.Context, d proposalDay) string {
 	if from, partly := d.plannedFrom(); partly {
 		return web.Tf(ctx, msgFromSlot, web.Date(ctx, d.On), web.T(ctx, web.SlotKindNames[from]))
@@ -269,11 +237,6 @@ func dayTitle(ctx context.Context, d proposalDay) string {
 	return web.Date(ctx, d.On)
 }
 
-// dayBody is what a day `d` holds: its freezer splits, each marked when changed, or that
-// none is left when they all are; then its Slots, a daySlotRow each, then each Prep
-// Session of a Recipe, which opens to its Ingredients and the Portions it leaves for
-// later, each set-out that can be logged not prepared, and each logged so, which open its
-// not-prepared sheet.
 templ dayBody(d gridDay) {
 	if len(d.freezerSplits) > 0 || d.changesFreezerSplits {
 		@web.RowsHead(web.T(ctx, msgToFreezer))
@@ -318,14 +281,10 @@ templ dayBody(d gridDay) {
 	}
 }
 
-// listed is whether `d` lists `ps` among its Prep Sessions: one of a Recipe, or a set-out
-// that can be logged not prepared.
 func (d gridDay) listed(ps domain.PrepSession) bool {
 	return ofRecipe(ps) || d.canLogNotPrepared[ps.ID]
 }
 
-// notPreparedRow is `ps` as a row that opens its not-prepared sheet: its name, a
-// set-out's Slot, and `meta`.
 templ notPreparedRow(ps domain.PrepSession, meta string) {
 	@web.LineRow() {
 		@web.SheetRowLink("row-static", notPreparedSheetID, notPreparedURL(ps.ID, "", fromPlan), notPreparedURL(ps.ID, "/sheet", fromPlan)) {
@@ -338,12 +297,8 @@ templ notPreparedRow(ps domain.PrepSession, meta string) {
 	}
 }
 
-// ofRecipe is whether `ps` prepares a Recipe, not one Ingredient as it is.
 func ofRecipe(ps domain.PrepSession) bool { return ps.Recipe != nil }
 
-// source says where `f`'s Portion comes from, eaten on the day `on`: cooked that day, or
-// a new Recipe when that is a Recipe Draft's, from the day it was cooked and where it is
-// kept, where one Ingredient is kept, or already in the kitchen.
 func source(ctx context.Context, f filledSlot, on time.Time) string {
 	switch {
 	case f.prepSession == nil:
@@ -358,10 +313,6 @@ func source(ctx context.Context, f filledSlot, on time.Time) string {
 	return web.Tf(ctx, msgCookedOn, web.ShortDate(ctx, f.prepSession.Slot.On), web.T(ctx, web.InLocations[f.storageLocation]))
 }
 
-// recipePrepSessionRow is `ps`, a Prep Session of a Recipe, as a row that opens, marked
-// Changed when `changed`: its Portions and their size, its minutes; opened, its
-// Ingredients scaled, its Portions eaten on a later day or after the Cycle, and, when
-// `canLogNotPrepared`, a link to log it not prepared.
 templ recipePrepSessionRow(ps domain.PrepSession, changed, canLogNotPrepared bool) {
 	@web.FoldRow(recipePrepSessionLine(ps, changed)) {
 		@web.RowsHead(web.T(ctx, msgIngredients))
@@ -385,16 +336,12 @@ templ recipePrepSessionRow(ps domain.PrepSession, changed, canLogNotPrepared boo
 	}
 }
 
-// recipePrepSessionLine is the line a Prep Session of a Recipe folds to: its name, a
-// Recipe Draft's marked new, and marked Changed when `changed`, its Portions and their
-// size, its minutes in all and active.
 templ recipePrepSessionLine(ps domain.PrepSession, changed bool) {
 	@web.RowTitle(ps.Name(), ps.Recipe.IsDraft(), web.T(ctx, msgNewRecipeSource), changed)
 	<span class="row-figure">{ web.Tf(ctx, msgPortionsSized, len(ps.Portions), size(ctx, ps.Size)) }</span>
 	<span class="row-meta">{ web.Tf(ctx, msgTotalActive, ps.Recipe.TotalMinutes, ps.Recipe.ActiveMinutes) }</span>
 }
 
-// eatenLater are `ps`'s Portions eaten on a day after it is prepared, or after the Cycle.
 func eatenLater(ps domain.PrepSession) []domain.PlannedPortion {
 	var later []domain.PlannedPortion
 	for _, pp := range ps.Portions {
@@ -405,8 +352,6 @@ func eatenLater(ps domain.PrepSession) []domain.PlannedPortion {
 	return later
 }
 
-// laterSlot is the Slot `pp` is eaten at, after the Cycle for none, or that it has none
-// once a Deviation Freed it.
 func laterSlot(ctx context.Context, pp domain.PlannedPortion) string {
 	switch {
 	case pp.Freed:

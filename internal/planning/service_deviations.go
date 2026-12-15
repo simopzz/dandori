@@ -20,14 +20,13 @@ import (
 )
 
 var (
-	// ErrSlotTooOld is logging, changing or removing a Deviation on a Slot of more than
-	// domain.DeviationDays ago.
+	// ErrSlotTooOld is a Slot of more than domain.DeviationDays ago.
 	ErrSlotTooOld = errors.New("the Slot is too old")
-	// ErrLoggedAhead is removing a Deviation logged ahead once its Slot has passed: it
-	// stands as what happened, and can only be changed.
+	// ErrLoggedAhead: once its Slot has passed, a Deviation logged ahead stands as what
+	// happened, and can only be changed.
 	ErrLoggedAhead = errors.New("the Deviation was logged ahead, and its Slot has passed")
-	// ErrChangedSince is removing a Deviation that no longer stands, as Undo on the
-	// Notice that confirmed it does once it is changed or removed: nothing is removed.
+	// ErrChangedSince is removing a Deviation that no longer stands as it did: nothing
+	// is removed.
 	ErrChangedSince = errors.New("the Deviation was changed or removed since")
 	// ErrOutsideOpenCycle is logging a Deviation ahead on a Slot of no open Cycle.
 	ErrOutsideOpenCycle = errors.New("the Slot is in no open Cycle")
@@ -39,21 +38,19 @@ var (
 	errSwapLotGone = errors.New("the Portion Lot wasn't held at the Slot's time")
 )
 
-// DeviationStatus is how a Slot stands for logging a Deviation on it: ahead on one of an
-// open Cycle, and after the fact on any of the last domain.DeviationDays.
+// A Deviation is logged ahead on a Slot of an open Cycle, and after the fact on any of
+// the last domain.DeviationDays.
 type DeviationStatus struct {
 	// Deviation is the one standing on the Slot, nil when none is.
 	Deviation *domain.Deviation
-	// Passed is whether the Slot's time has passed, and TooOld whether that was more than
-	// domain.DeviationDays ago.
+	// TooOld is more than domain.DeviationDays ago.
 	Passed, TooOld bool
-	// OpenCycleID is the id of the current or upcoming Cycle the Slot is one of, 0
-	// for none.
+	// OpenCycleID is the current or upcoming Cycle the Slot is one of, 0 for none.
 	OpenCycleID int64
 }
 
-// RefusalToLog is why no Deviation can be logged on the Slot, or the one standing
-// changed: ErrSlotTooOld or ErrOutsideOpenCycle, or nil when one can.
+// RefusalToLog is ErrSlotTooOld or ErrOutsideOpenCycle, and refuses changing the
+// Deviation standing too.
 func (s DeviationStatus) RefusalToLog() error {
 	switch {
 	case s.TooOld:
@@ -64,8 +61,7 @@ func (s DeviationStatus) RefusalToLog() error {
 	return nil
 }
 
-// RefusalToRemove is why the Deviation standing on the Slot can't be removed:
-// ErrSlotTooOld or ErrLoggedAhead, or nil when it can, or none stands.
+// RefusalToRemove is ErrSlotTooOld or ErrLoggedAhead, and nil when no Deviation stands.
 func (s DeviationStatus) RefusalToRemove() error {
 	switch {
 	case s.Deviation == nil:
@@ -78,7 +74,6 @@ func (s DeviationStatus) RefusalToRemove() error {
 	return nil
 }
 
-// Removable is whether a Deviation stands on the Slot and can be removed.
 func (s DeviationStatus) Removable() bool {
 	return s.Deviation != nil && s.RefusalToRemove() == nil
 }
@@ -89,8 +84,6 @@ func (s DeviationStatus) Opens() bool {
 	return s.RefusalToLog() == nil || s.Removable()
 }
 
-// deviationStatusOf is how `slot` stands at `now` with the User's `cycles`, by `times`,
-// and their `deviations` standing.
 func deviationStatusOf(slot domain.Slot, deviations []domain.Deviation, cycles []domain.Cycle, times domain.SlotTimesByDay, now time.Time) DeviationStatus {
 	s := DeviationStatus{Deviation: domain.DeviationAt(deviations, slot), Passed: !slot.At(times).After(now), TooOld: slot.TooOldForDeviation(now)}
 	for i, status := range domain.CycleStatuses(cycles, now) {
@@ -101,7 +94,6 @@ func deviationStatusOf(slot domain.Slot, deviations []domain.Deviation, cycles [
 	return s
 }
 
-// DeviationStatusAt is how `slot` stands at `now` for the signed-in User.
 func (s *Service) DeviationStatusAt(ctx context.Context, slot domain.Slot, now time.Time) (se DeviationStatus, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
 		se, err = loadDeviationStatus(ctx, tx, slot, now)
@@ -110,7 +102,6 @@ func (s *Service) DeviationStatusAt(ctx context.Context, slot domain.Slot, now t
 	return se, err
 }
 
-// loadDeviationStatus is how `slot` stands at `now` for the signed-in User, read in `q`.
 // One without a Cycle or a Deviation may have no Profile: their Slot is in no Cycle.
 func loadDeviationStatus(ctx context.Context, q db.Querier, slot domain.Slot, now time.Time) (DeviationStatus, error) {
 	cycles, err := loadCycles(ctx, q, now.Location())
@@ -128,24 +119,17 @@ func loadDeviationStatus(ctx context.Context, q db.Querier, slot domain.Slot, no
 	return deviationStatusOf(slot, deviations, cycles, times, now), nil
 }
 
-// EndedPlanning is what of planning a Deviation logged, changed or removed ended.
 type EndedPlanning string
 
 const (
-	// NothingEnded is a Deviation that ended nothing.
-	NothingEnded EndedPlanning = ""
-	// EndedProposal is the pending Plan Proposal replaced.
+	NothingEnded  EndedPlanning = ""
 	EndedProposal EndedPlanning = "proposal replaced"
-	// EndedRun is the planning Run going cancelled.
-	EndedRun EndedPlanning = "run cancelled"
+	EndedRun      EndedPlanning = "run cancelled"
 )
 
-// LogDeviation logs a Deviation of `kind` on the signed-in User's Slot `slot`, ahead or
-// after the fact, in place of the one standing on it, if any: a Meal Out with its values
-// as `typed`, by field. It is what that `ended` (saveDeviationChange); one the same as
-// the one standing changes nothing. With a value refused, it logs nothing and is the
-// problem with each. It is ErrSlotTooOld or ErrOutsideOpenCycle when none can be logged
-// on `slot`.
+// LogDeviation replaces the Deviation standing on `slot`, unless it is the same. With a
+// Meal Out's value in `typed` refused, it logs nothing and is the problem with each. It
+// is ErrSlotTooOld or ErrOutsideOpenCycle when none can be logged on `slot`.
 func (s *Service) LogDeviation(ctx context.Context, slot domain.Slot, kind domain.DeviationKind, typed map[string]string) (ended EndedPlanning, problems map[string]domain.Problem, err error) {
 	e := domain.Deviation{Slot: slot, Kind: kind}
 	if kind == domain.MealOut {
@@ -160,12 +144,9 @@ func (s *Service) LogDeviation(ctx context.Context, slot domain.Slot, kind domai
 	return ended, problems, err
 }
 
-// LogSwap logs the signed-in User's past Slot `slot` swapped, in place of the Deviation
-// standing on it, if any: for one Portion of the Portion Lot `lot`, or, when nil, for the
-// Stock Items `lines` list (domain.ParseSwapItems), never both. The Portion is picked as
-// the kitchen is held (correctLedger). It is what that `ended` (saveDeviationChange).
-// With a value refused, or the Lot no longer held at the Slot's time, it logs nothing and
-// is the problem with each. It is ErrSlotTooOld or ErrSwapAhead when no swap can be
+// LogSwap is for one Portion of `lot` or, when nil, for the Stock Items `lines`, never
+// both. With a value refused, or `lot` no longer held at the Slot's time, it logs nothing
+// and is the problem with each. It is ErrSlotTooOld or ErrSwapAhead when no swap can be
 // logged on `slot`.
 func (s *Service) LogSwap(ctx context.Context, slot domain.Slot, lot *domain.LotKey, lines []domain.SwapLine) (ended EndedPlanning, problems map[string]domain.Problem, err error) {
 	e := domain.Deviation{Slot: slot, Kind: domain.Swapped}
@@ -210,8 +191,7 @@ func (s *Service) LogSwap(ctx context.Context, slot domain.Slot, lot *domain.Lot
 	return ended, problems, err
 }
 
-// wholeNutrition is `n` with each value known rounded to a whole number, as a Deviation
-// keeps it.
+// wholeNutrition is how a Deviation keeps its values: in whole numbers.
 func wholeNutrition(n domain.Nutrition) domain.Nutrition {
 	whole := func(a domain.Amount) domain.Amount {
 		if !a.Known {
@@ -222,10 +202,9 @@ func wholeNutrition(n domain.Nutrition) domain.Nutrition {
 	return domain.Nutrition{Kcal: whole(n.Kcal), Protein: whole(n.Protein), Carbs: whole(n.Carbs), Fat: whole(n.Fat), Fibre: whole(n.Fibre), Sugar: whole(n.Sugar)}
 }
 
-// SwapChoices is what a swap on the signed-in User's Slot `slot` can pick from: the
-// Portion Lots the kitchen held at its time and still holds, once the Deviation standing
-// on it is undone and the Portion assumed eaten there held again
-// (domain.KitchenLedger.SwappableAt), and the User's Ingredients, in name order.
+// SwapChoices' `lots` are those the kitchen held at the Slot's time and still holds, once
+// the Deviation standing on it is undone and the Portion assumed eaten there held again
+// (domain.KitchenLedger.SwappableAt). `known` is in name order.
 func (s *Service) SwapChoices(ctx context.Context, slot domain.Slot) (lots []domain.PortionLot, known []domain.Ingredient, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
 		if known, err = ingredients.LoadIngredients(ctx, tx); err != nil {
@@ -258,17 +237,15 @@ func (s *Service) SwapChoices(ctx context.Context, slot domain.Slot) (lots []dom
 	return lots, known, err
 }
 
-// RemoveDeviation removes the Deviation standing on the signed-in User's Slot `slot`, if
-// any, giving the Slot back to the Plan, and is what that ended (saveDeviationChange). It
-// is ErrSlotTooOld or ErrLoggedAhead when it can't be.
+// RemoveDeviation gives the Slot back to the Plan. It is ErrSlotTooOld or ErrLoggedAhead
+// when it can't.
 func (s *Service) RemoveDeviation(ctx context.Context, slot domain.Slot) (EndedPlanning, error) {
 	return s.removeDeviation(ctx, slot, func(DeviationStatus) error { return nil })
 }
 
-// UndoDeviation is RemoveDeviation of the Deviation with the id `deviationID` only, as
-// Undo on the Notice that confirmed it: ErrChangedSince, removing nothing, once it no
-// longer stands on `slot`. It relies on every Deviation logged, changed or removed having
-// a row of its own, so a changed one has a new id (saveDeviationChange).
+// UndoDeviation removes the Deviation `deviationID` only: once it no longer stands on
+// `slot`, it is ErrChangedSince. That relies on a changed Deviation having a new
+// id (saveDeviationChange).
 func (s *Service) UndoDeviation(ctx context.Context, slot domain.Slot, deviationID int64) (EndedPlanning, error) {
 	return s.removeDeviation(ctx, slot, func(se DeviationStatus) error {
 		if se.Deviation == nil || se.Deviation.ID != deviationID {
@@ -278,8 +255,6 @@ func (s *Service) UndoDeviation(ctx context.Context, slot domain.Slot, deviation
 	})
 }
 
-// removeDeviation removes the Deviation standing on `slot`, if any, unless `refusal` of
-// how the Slot stands refuses it, and is what that ended.
 func (s *Service) removeDeviation(ctx context.Context, slot domain.Slot, refusal func(DeviationStatus) error) (EndedPlanning, error) {
 	return s.changeDeviation(ctx, slot, nil, func(se DeviationStatus) (*domain.Deviation, bool, error) {
 		if err := refusal(se); err != nil {
@@ -289,10 +264,8 @@ func (s *Service) removeDeviation(ctx context.Context, slot domain.Slot, refusal
 	})
 }
 
-// changeDeviation changes the Deviation of the signed-in User's Slot `slot` as `change`
-// says of how the Slot stands: to the one `logged`, a swap for a Portion of `swapLot`
-// unless nil, or none when nil, unless it `changes` nothing. It is what that `ended`,
-// whose Run it stops.
+// changeDeviation saves the Deviation `change` gives for how the Slot stands, removing
+// the one standing for nil, unless it `changes` nothing.
 func (s *Service) changeDeviation(ctx context.Context, slot domain.Slot, swapLot *domain.LotKey, change func(DeviationStatus) (logged *domain.Deviation, changes bool, err error)) (EndedPlanning, error) {
 	return s.changeKitchen(ctx, func(k *kitchenChange) error {
 		// Read under the lock: the kitchen may have been brought past the Slot meanwhile.
@@ -308,9 +281,8 @@ func (s *Service) changeDeviation(ctx context.Context, slot domain.Slot, swapLot
 	})
 }
 
-// deviationOnSlot is a change of the Deviation on `Slot`: the one `Logged`, or none when
-// nil, in place of the one standing as `Status` gives it, a swap eating a Portion of
-// `SwapLot` unless nil.
+// deviationOnSlot's Logged replaces the Deviation standing, none when nil. A swap eats a
+// Portion of SwapLot unless nil.
 type deviationOnSlot struct {
 	Slot    domain.Slot
 	Status  DeviationStatus
@@ -371,12 +343,9 @@ func (k *kitchenChange) saveDeviationChange(ctx context.Context, c deviationOnSl
 	return k.endPlanningAfter(ctx, after, current, upcoming, onUpcoming, why)
 }
 
-// kitchenWithDeviationChange is the Kitchen before `k` once `c` is saved by it:
-// `c.Logged` in a row of its own, with a new id, which Undo relies on (UndoDeviation),
-// and the Kitchen Ledger of a past Slot corrected (correctLedger). It decides nothing of
-// planning, which is its caller's to decide. Of the timeline before it reads only what no
-// Deviation changes, the Cycles and how far the kitchen was brought, so one read before
-// several changes serves them all.
+// kitchenWithDeviationChange saves `c.Logged` in a row of its own, with a new id, which
+// Undo relies on, and corrects a past Slot's Kitchen Ledger. Planning is its caller's. It
+// reads only what no Deviation changes of `k.before`, so one read serves several changes.
 func (k *kitchenChange) kitchenWithDeviationChange(ctx context.Context, c deviationOnSlot) (domain.KitchenNow, error) {
 	tx, t, now := k.tx, k.before, k.now
 	after, se, logged := t.kitchen, c.Status, c.Logged
@@ -404,11 +373,9 @@ func (k *kitchenChange) kitchenWithDeviationChange(ctx context.Context, c deviat
 	return after, err
 }
 
-// correctLedger writes to the Kitchen Ledger what `c` corrects of its past Slot: the
-// Movements undoing the standing Deviation's, then those of the one logged, a swap's
-// last, at the Slot's time. A swap for a Portion eats one of `c.SwapLot`, as the kitchen
-// held it then, which it records; it is errSwapLotGone when the kitchen held none. It is
-// the Kitchen Ledger after them.
+// correctLedger undoes the Movements of the Deviation standing, then writes those of the
+// one logged, a swap's last, at the Slot's time. It is errSwapLotGone when the kitchen
+// held none of `c.SwapLot` then.
 func (k *kitchenChange) correctLedger(ctx context.Context, c deviationOnSlot) (domain.KitchenLedger, error) {
 	standing, logged := c.Status.Deviation, c.Logged
 	if standing != nil {
@@ -436,10 +403,9 @@ func (k *kitchenChange) correctLedger(ctx context.Context, c deviationOnSlot) (d
 	return domain.NewLedger(movements), err
 }
 
-// eatSwapped writes what the swap `logged` on the Slot `slot` ate at the Slot's time: its
-// Stock Items, or one Portion of `swapLot` as the kitchen held it then and still does
-// now, which it records as the one the swap ate. It is errSwapLotGone when the kitchen
-// held none of `swapLot`.
+// eatSwapped eats the swap's Stock Items or, with a `swapLot`, a Portion of it as the
+// kitchen held it at the Slot's time and still does now, recorded as the one the swap
+// ate: errSwapLotGone when it held none.
 func (k *kitchenChange) eatSwapped(ctx context.Context, slot domain.Slot, logged domain.Deviation, swapLot *domain.LotKey) error {
 	t, now := k.before, k.now
 	times, err := profile.LoadSlotTimesChange(ctx, k.tx)
@@ -467,7 +433,6 @@ func (k *kitchenChange) eatSwapped(ctx context.Context, slot domain.Slot, logged
 	return saveSwapPortion(ctx, k.tx, logged.ID, picked)
 }
 
-// stockHeld is what each Stock Item of `l` holds at `at`.
 func stockHeld(l domain.KitchenLedger, at time.Time) map[domain.StockKey]domain.Quantity {
 	held := map[domain.StockKey]domain.Quantity{}
 	for key, item := range l.StockItemsAt(at) {
@@ -478,8 +443,6 @@ func stockHeld(l domain.KitchenLedger, at time.Time) map[domain.StockKey]domain.
 	return held
 }
 
-// changedPortionIDs are the ids of the Portions held in `before` or `after` alone, or not
-// in the same Storage Location.
 func changedPortionIDs(before, after map[int64]domain.StorageLocation) []int64 {
 	var ids []int64
 	for id, location := range before {
@@ -495,7 +458,6 @@ func changedPortionIDs(before, after map[int64]domain.StorageLocation) []int64 {
 	return ids
 }
 
-// planOf is the Plan of the open Cycle `cycleID` on `t`, `ok` false when it has none.
 func (t timeline) planOf(cycleID int64) (p domain.Plan, ok bool) {
 	i := slices.IndexFunc(t.kitchen.Cycles, func(c domain.PlannedCycle) bool { return c.Cycle.ID == cycleID })
 	if i < 0 || !t.kitchen.Cycles[i].HasPlan {
@@ -504,8 +466,7 @@ func (t timeline) planOf(cycleID int64) (p domain.Plan, ok bool) {
 	return t.kitchen.Cycles[i].Plan, true
 }
 
-// fillingPortionIDs is the id of the Portion the Plan of the open Cycle `cycleID` on `t`
-// puts in `slot`, none when it puts none there or it isn't prepared yet.
+// fillingPortionIDs is none for a Portion not prepared yet.
 func (t timeline) fillingPortionIDs(slot domain.Slot, cycleID int64) []int64 {
 	plan, _ := t.planOf(cycleID)
 	if id, ok := plan.FillingPortionID(slot, t.kitchen.PortionIDByPlannedID); ok {
@@ -514,16 +475,11 @@ func (t timeline) fillingPortionIDs(slot domain.Slot, cycleID int64) []int64 {
 	return nil
 }
 
-// reliesOn reports whether the Plan of the open Cycle `cycleID` on `t`, if it has one,
-// relies on `change` at `now`.
 func (t timeline) reliesOn(change domain.DeviationChange, cycleID int64, now time.Time) bool {
 	plan, ok := t.planOf(cycleID)
 	return ok && plan.ReliesOn(change, t.kitchen.PortionIDByPlannedID, t.kitchen.Times, now)
 }
 
-// mealOutStart is the values logging a Meal Out starts from, with `standing` the
-// Deviation on its Slot, nil for none: that one's when it is a Meal Out, else the
-// Profile's estimate.
 func (s *Service) mealOutStart(ctx context.Context, standing *domain.Deviation) (domain.Nutrition, error) {
 	if standing != nil && standing.Kind == domain.MealOut {
 		return standing.Nutrition.Nutrition, nil
@@ -532,10 +488,9 @@ func (s *Service) mealOutStart(ctx context.Context, standing *domain.Deviation) 
 	return p.MealOutEstimate, err
 }
 
-// ErrNoDeviation is a Deviation the signed-in User has none of.
 var ErrNoDeviation = errors.New("no such Deviation")
 
-// DeviationOf is the signed-in User's Deviation `id`, removed or not, or ErrNoDeviation.
+// DeviationOf finds a removed Deviation too.
 func (s *Service) DeviationOf(ctx context.Context, id int64) (d domain.Deviation, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
 		found, err := loadDeviations(ctx, tx, s.clock.Now().Location(), `d.id = $1`, id)
@@ -550,11 +505,8 @@ func (s *Service) DeviationOf(ctx context.Context, id int64) (d domain.Deviation
 	return d, err
 }
 
-// noSlotDeviationChanged is what the Deviation `deviationID` on no Slot, a discard or not
-// prepared, logged by `k`, or removed, as `change` says, does to planning, `why` how it
-// is named. Logged, it awaits a Plan Proposal of the current Cycle when its Plan relies
-// on it, as it does when it takes a Portion a Slot still to come needs. It is a change of
-// now, as on the current Cycle (endPlanningAfter).
+// A discard or not prepared, logged, awaits a Plan Proposal of the current Cycle when its
+// Plan relies on it. It is a change of now, as on the current Cycle (endPlanningAfter).
 func (k *kitchenChange) noSlotDeviationChanged(ctx context.Context, deviationID int64, change domain.DeviationChange, why reportedChange) error {
 	current, upcoming, err := loadOpenCycles(ctx, k.tx, k.now)
 	if err != nil {

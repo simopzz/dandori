@@ -13,22 +13,11 @@ import (
 	"github.com/simopzz/dandori/internal/profile"
 )
 
-// timeline is the signed-in User's Plan by time, as one use case reads it: their Cycles,
-// the Plans of those not closed before the earlier of how far the kitchen has been
-// brought up to now and a day before `now`, or whose Delivery isn't put away yet,
-// together (each Cycle's as its approved Plan Proposals leave it, Until the next Cycle's
-// Delivery arrives; days between Cycles are in none), the Kitchen those Cycles' forecast
-// is carried forward from (its Ledger, the Portion each Planned Portion was prepared as,
-// the Portions, the Slot times and the Deviations standing) and the resolver of its
-// Plans. Its readers keep what falls in the time they look at. A User without a Cycle has
-// no more than that: they may have no Profile.
-//
-// It is the one snapshot of their planning at `now` every page reads: their current and
-// upcoming Cycles, nil when they have none, how planning each stands, by id, and the
-// approved Plan Proposals of any Cycle planning to seven days before the earliest
-// Delivery of those Cycles or later, oldest first, with the id of the Cycle each plans:
-// enough to hold the three days a planning Run is told of (eatenBefore) and the Cycle
-// before, whose Portions carry over.
+// timeline is the one snapshot of a User's planning at `now` every page reads, its
+// readers keeping what falls in the time they look at. It holds every Cycle, and the
+// Plans of those not closed before the earlier of how far the kitchen has been brought
+// and a day before `now`, or whose Delivery isn't put away yet. A User without a Cycle
+// has only `cycles`: they may have no Profile.
 type timeline struct {
 	cycles            []domain.Cycle
 	current, upcoming *domain.Cycle
@@ -49,7 +38,6 @@ func (t timeline) units() map[int64]domain.Unit {
 	return units
 }
 
-// proposalsOf are the approved Plan Proposals of `t`'s Cycle `cycleID`, oldest first.
 func (t timeline) proposalsOf(cycleID int64) []domain.PlanProposal {
 	var own []domain.PlanProposal
 	for i, p := range t.approved {
@@ -60,8 +48,8 @@ func (t timeline) proposalsOf(cycleID int64) []domain.PlanProposal {
 	return own
 }
 
-// approvedPlan is what `t`'s approved Plan Proposals plan together (domain.ApprovedPlan),
-// each as far as its Cycle lasts: Until the next Cycle's Delivery arrives.
+// approvedPlan has each Plan last as far as its Cycle does: Until the next Cycle's
+// Delivery arrives.
 func (t timeline) approvedPlan() domain.Plan {
 	approved := slices.Clone(t.approved)
 	for i := range approved {
@@ -73,10 +61,8 @@ func (t timeline) approvedPlan() domain.Plan {
 	return domain.ApprovedPlan(approved)
 }
 
-// forecast is the Kitchen Forecast of `t`'s Kitchen.
 func (t timeline) forecast() domain.KitchenForecast { return domain.Forecast(t.kitchen) }
 
-// timeline is the signed-in User's timeline at `now`.
 func (s *Service) timeline(ctx context.Context, now time.Time) (t timeline, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
 		t, err = loadTimeline(ctx, tx, now)
@@ -85,7 +71,6 @@ func (s *Service) timeline(ctx context.Context, now time.Time) (t timeline, err 
 	return t, err
 }
 
-// loadTimeline is the signed-in User's timeline at `now`, read in `q`.
 func loadTimeline(ctx context.Context, q db.Querier, now time.Time) (t timeline, err error) {
 	if t.cycles, err = loadCycles(ctx, q, now.Location()); err != nil || len(t.cycles) == 0 {
 		return t, err
@@ -107,7 +92,9 @@ func loadTimeline(ctx context.Context, q db.Querier, now time.Time) (t timeline,
 		return !c.Until.IsZero() && !c.Until.After(since) && c.Delivery.State == domain.Arrived
 	})
 	if len(kept) > 0 {
-		// Every Plan Proposal of a Cycle plans to its Delivery's day or later.
+		// Every Plan Proposal of a Cycle plans to its Delivery's day or later. Seven days
+		// back holds the three a planning Run is told of (eatenBefore), and the Cycle
+		// before, whose Portions carry over.
 		from := kept[0].Delivery.On.AddDate(0, 0, -7)
 		if t.approved, t.approvedCycleIDs, err = loadApprovedProposals(ctx, q, from, t.resolver, now.Location()); err != nil {
 			return t, err

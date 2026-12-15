@@ -10,21 +10,17 @@ import (
 	"github.com/simopzz/dandori/internal/web"
 )
 
-// discardForm is the form discarding from a Portion Lot as shown: the Lot, what was typed
-// and why each field was refused, by field.
 type discardForm struct {
 	Lot           domain.PortionLot
 	HowMany, Note string
 	Errs          map[string]string
 }
 
-// discardURL is the discard `id`'s page, with `then` after its path.
 func discardURL(id int64, then string) templ.SafeURL {
 	return templ.SafeURL("/kitchen/discards/" + strconv.FormatInt(id, 10) + then)
 }
 
-// discardFormPage is the form discarding from `f`'s Lot as a page of its own, for a
-// browser without htmx.
+// discardFormPage is for a browser without htmx.
 templ discardFormPage(now time.Time, f discardForm) {
 	@web.Layout(web.T(ctx, msgDiscardTitle), web.KitchenTab) {
 		@web.PageHeader("台所", web.T(ctx, msgDiscard), now)
@@ -34,14 +30,11 @@ templ discardFormPage(now time.Time, f discardForm) {
 	}
 }
 
-// discardFormSheetBody is the body of the discard sheet holding the form of `f`'s Lot.
 templ discardFormSheetBody(f discardForm) {
 	@web.SheetHead(kitchen.DiscardSheetID, web.Tf(ctx, msgDiscardLot, f.Lot.Name))
 	@discardFormBody(f)
 }
 
-// discardFormBody discards how many of `f`'s Lot the User says, with their note, swapping
-// the sheet's body when htmx posts it.
 templ discardFormBody(f discardForm) {
 	<form
 		novalidate
@@ -84,8 +77,7 @@ templ discardFormBody(f discardForm) {
 	</form>
 }
 
-// discardPage is the discard `d` as a page of its own, for a browser without htmx: why
-// removing it was refused, `refusal`, if it was.
+// discardPage is for a browser without htmx.
 templ discardPage(now time.Time, d Discard, refusal error) {
 	@web.Layout(web.T(ctx, msgDiscardTitle), web.KitchenTab) {
 		@web.PageHeaderBeside("台所", web.T(ctx, msgDiscard), d.LotName, now) {
@@ -99,14 +91,11 @@ templ discardPage(now time.Time, d Discard, refusal error) {
 	}
 }
 
-// discardSheetBody is the body of the discard sheet showing `d`.
 templ discardSheetBody(now time.Time, d Discard, refusal error) {
 	@web.SheetHead(kitchen.DiscardSheetID, web.Tf(ctx, msgDiscardOf, d.LotName))
 	@discardBody(now, d, refusal)
 }
 
-// discardBody is the discard `d` at `now`: how many it took and when, the User's note,
-// and Remove, which gives them back, while it can be removed; or why not.
 templ discardBody(now time.Time, d Discard, refusal error) {
 	<div class="stack">
 		if msg, ok := alertOf(discardRefusals, cmp.Or(refusal, d.RefusalToRemove(now))); ok {

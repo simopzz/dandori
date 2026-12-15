@@ -10,9 +10,8 @@ import (
 	"github.com/simopzz/dandori/internal/ledger"
 )
 
-// LoadAssumedMovements reads what Dandori assumed from `since` to `now`, by day, with the
-// Deviations standing and what it touched by id, these only when it assumed anything.
-// Since is left zero, for the caller to set.
+// LoadAssumedMovements reads the Deviations and what it touched only when it assumed
+// anything, and leaves Since for the caller to set.
 func LoadAssumedMovements(ctx context.Context, q db.Querier, since, now time.Time) (a AssumedMovements, err error) {
 	movements, err := ledger.LoadAssumedMovements(ctx, q, since, now)
 	if err != nil {

@@ -21,10 +21,8 @@ import (
 	"github.com/simopzz/dandori/internal/web"
 )
 
-// describeRuns tells of each planning Run of `list` by its ID: titled by the Cycle it
-// planned, and what it made, its Plan Proposal, stamped with what became of it, and the
-// Recipe Drafts it prepares, linked while it waits. A Run whose Cycle was dropped is
-// titled as planning one, never by what it asked the model, which is in English.
+// describeRuns titles a Run whose Cycle was dropped as planning one, never by what it
+// asked the model, which is in English.
 func (h Handlers) describeRuns(ctx context.Context, list []runs.Run) (map[int64]runs.Description, error) {
 	ids := make([]int64, len(list))
 	for i, r := range list {
@@ -68,9 +66,6 @@ func (h Handlers) describeRuns(ctx context.Context, list []runs.Run) (map[int64]
 	return about, nil
 }
 
-// reportedChangeText names `d` as what replaced a Plan Proposal or cancelled a planning
-// Run: "by the Meal Out on Fri, Nov 6, dinner", "by discarding Lasagne", "by Chili on
-// Fri, Nov 6 not prepared", or "by the Count of lasagne in the fridge on Fri, Nov 6".
 func reportedChangeText(ctx context.Context, d reportedChange) string {
 	switch {
 	case d.Cause == domain.Counted:
@@ -87,13 +82,11 @@ func reportedChangeText(ctx context.Context, d reportedChange) string {
 	return web.Tf(ctx, deviationCauses[d.Kind].of(d.Removed), web.ShortDate(ctx, d.Slot.On), web.T(ctx, web.SlotKindNames[d.Slot.Kind]))
 }
 
-// proposalStamp is the Stamp a Run's page prints on its Plan Proposal: its kind and word.
 type proposalStamp struct {
 	kind web.StampKind
 	word web.Message
 }
 
-// proposalStamps say what became of a planning Run's Plan Proposal.
 var proposalStamps = map[domain.PlanProposalStatus]proposalStamp{
 	domain.Pending:  {web.StampPlain, msgWaitingForYou},
 	domain.Approved: {web.StampSucceeded, msgApprovedWord},
@@ -101,17 +94,13 @@ var proposalStamps = map[domain.PlanProposalStatus]proposalStamp{
 	domain.Replaced: {web.StampPlain, msgReplacedWord},
 }
 
-// runTools tell a planning Run's exchanges with its tools in plain words, from what the
-// model sent and what check, submit and draftRecipe said back: draft_recipe takes a
-// Recipe as submit_recipe does.
+// draft_recipe takes a Recipe as submit_recipe does.
 var runTools = map[string]runs.ToolLines{
 	"draft_recipe": recipes.DraftRecipeToolLines,
 	"check_plan":   {Asks: asksCheckPlan, Answers: answersCheckPlan},
 	"submit_plan":  {Asks: asksSubmitPlan, Answers: answersSubmitPlan},
 }
 
-// asksCheckPlan is check_plan's `input` in plain words: how many Prep Sessions its draft
-// Plan has, and the days they span.
 func asksCheckPlan(input string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -139,7 +128,7 @@ func asksCheckPlan(input string) templ.Component {
 			var templ_7745c5c3_Var2 string
 			templ_7745c5c3_Var2, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, msgAsksCheckPlan))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_run.templ`, Line: 111, Col: 33}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_run.templ`, Line: 100, Col: 33}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var2))
 			if templ_7745c5c3_Err != nil {
@@ -149,7 +138,7 @@ func asksCheckPlan(input string) templ.Component {
 			var templ_7745c5c3_Var3 string
 			templ_7745c5c3_Var3, templ_7745c5c3_Err = templ.JoinStringErrs(web.Tf(ctx, msgAsksCheckOne, web.ShortDate(ctx, first)))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_run.templ`, Line: 113, Col: 60}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_run.templ`, Line: 102, Col: 60}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var3))
 			if templ_7745c5c3_Err != nil {
@@ -159,7 +148,7 @@ func asksCheckPlan(input string) templ.Component {
 			var templ_7745c5c3_Var4 string
 			templ_7745c5c3_Var4, templ_7745c5c3_Err = templ.JoinStringErrs(web.Tf(ctx, msgAsksCheckPlanDay, n, web.ShortDate(ctx, first)))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_run.templ`, Line: 115, Col: 67}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_run.templ`, Line: 104, Col: 67}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var4))
 			if templ_7745c5c3_Err != nil {
@@ -169,7 +158,7 @@ func asksCheckPlan(input string) templ.Component {
 			var templ_7745c5c3_Var5 string
 			templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.JoinStringErrs(web.Tf(ctx, msgAsksCheckPlanSpan, n, web.ShortDate(ctx, first), web.ShortDate(ctx, last)))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_run.templ`, Line: 117, Col: 94}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_run.templ`, Line: 106, Col: 94}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var5))
 			if templ_7745c5c3_Err != nil {
@@ -180,8 +169,6 @@ func asksCheckPlan(input string) templ.Component {
 	})
 }
 
-// prepSessionsSent is how many Prep Sessions the draft Plan sent as `input` has, `n`, and
-// the `first` and `last` days they are on, zero when none reads.
 func prepSessionsSent(input string) (n int, first, last time.Time) {
 	var p struct {
 		PrepSessions []struct {
@@ -204,9 +191,6 @@ func prepSessionsSent(input string) (n int, first, last time.Time) {
 	return len(p.PrepSessions), first, last
 }
 
-// answersCheckPlan is what check said, `answer`, in plain words: the draft Plan keeps
-// every hard rule or breaks some, how many, or it was sent back unread, or with no
-// checks left.
 func answersCheckPlan(answer string, refused bool) runs.ToolAnswer {
 	var id int
 	switch {
@@ -227,7 +211,6 @@ func answersCheckPlan(answer string, refused bool) runs.ToolAnswer {
 	return runs.ToolAnswer{Stamp: web.StampPlain, Word: msgCheckedWord, Line: line(msgChecked)}
 }
 
-// asksSubmitPlan is submit_plan's `input` in plain words: the draft Plan it submits.
 func asksSubmitPlan(input string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -252,7 +235,7 @@ func asksSubmitPlan(input string) templ.Component {
 		var templ_7745c5c3_Var7 string
 		templ_7745c5c3_Var7, templ_7745c5c3_Err = templ.JoinStringErrs(web.Tf(ctx, msgAsksSubmitPlan, draftPlanSent(input)))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_run.templ`, Line: 170, Col: 55}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_run.templ`, Line: 153, Col: 55}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var7))
 		if templ_7745c5c3_Err != nil {
@@ -262,7 +245,6 @@ func asksSubmitPlan(input string) templ.Component {
 	})
 }
 
-// draftPlanSent is the id of the draft Plan submit_plan was sent as `input`.
 func draftPlanSent(input string) int {
 	var in struct {
 		DraftID int `json:"draft_id"`
@@ -271,9 +253,6 @@ func draftPlanSent(input string) int {
 	return in.DraftID
 }
 
-// answersSubmitPlan is what submit said, `answer`, in plain words: stored as the Plan
-// Proposal, or sent back as breaking hard rules, as no draft Plan checked, or as one more
-// after the Plan Proposal.
 func answersSubmitPlan(answer string, refused bool) runs.ToolAnswer {
 	var id int
 	switch {
@@ -289,7 +268,6 @@ func answersSubmitPlan(answer string, refused bool) runs.ToolAnswer {
 	return runs.ToolAnswer{Stamp: web.StampSentBack, Word: msgSentBackWord, Line: line(msgNotStored)}
 }
 
-// scan reads `answer` as starting with `format`, into `args`.
 func scan(answer, format string, args ...any) bool {
 	n, err := fmt.Sscanf(answer, format, args...)
 	return err == nil && n == len(args)
@@ -314,7 +292,6 @@ func countAfter(answer, heading, prefix string) int {
 	return n
 }
 
-// breaksLine says the draft Plan `id` breaks `n` hard rules.
 func breaksLine(id, n int) templ.Component {
 	if n == 1 {
 		return linef(msgBreaksHardRule, id)
@@ -322,7 +299,6 @@ func breaksLine(id, n int) templ.Component {
 	return linef(msgBreaksHardRules, id, n)
 }
 
-// counted is `one` when `n` is 1, else `many` filled with `n`.
 func counted(one, many web.Message, n int) templ.Component {
 	if n == 1 {
 		return line(one)
@@ -330,7 +306,6 @@ func counted(one, many web.Message, n int) templ.Component {
 	return linef(many, n)
 }
 
-// line is the Message `m` in the User's Language.
 func line(m web.Message) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -355,7 +330,7 @@ func line(m web.Message) templ.Component {
 		var templ_7745c5c3_Var9 string
 		templ_7745c5c3_Var9, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, m))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_run.templ`, Line: 243, Col: 16}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_run.templ`, Line: 218, Col: 16}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var9))
 		if templ_7745c5c3_Err != nil {
@@ -365,7 +340,6 @@ func line(m web.Message) templ.Component {
 	})
 }
 
-// linef is the Message `m` in the User's Language, filled with `args`.
 func linef(m web.Message, args ...any) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -390,7 +364,7 @@ func linef(m web.Message, args ...any) templ.Component {
 		var templ_7745c5c3_Var11 string
 		templ_7745c5c3_Var11, templ_7745c5c3_Err = templ.JoinStringErrs(web.Tf(ctx, m, args...))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_run.templ`, Line: 248, Col: 26}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_run.templ`, Line: 222, Col: 26}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var11))
 		if templ_7745c5c3_Err != nil {

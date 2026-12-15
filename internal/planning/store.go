@@ -16,17 +16,14 @@ import (
 	"github.com/simopzz/dandori/internal/runs"
 )
 
-// lockPlanning takes the signed-in User's planning lock until the transaction ends, so
-// opening, dropping and planning their Cycles each wait their turn. It is an advisory
-// lock, needing no row; a hash collision with another User only makes the two wait on
-// each other.
+// lockPlanning lasts until the transaction ends, so opening, dropping and planning a
+// User's Cycles each wait their turn. A hash collision with another User only makes the
+// two wait on each other.
 func lockPlanning(ctx context.Context, q db.Querier) error {
 	_, err := q.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('planning'), hashtext(current_user_id()::text))`)
 	return err
 }
 
-// loadOpenCycles reads the signed-in User's `current` and `upcoming` Cycles at `now`,
-// each nil when they have none, as loadCycles has them.
 func loadOpenCycles(ctx context.Context, q db.Querier, now time.Time) (current, upcoming *domain.Cycle, err error) {
 	cycles, err := loadCycles(ctx, q, now.Location())
 	if err != nil {
@@ -43,9 +40,8 @@ func loadOpenCycles(ctx context.Context, q db.Querier, now time.Time) (current, 
 	return current, upcoming, nil
 }
 
-// loadCycles reads every Cycle of the signed-in User's, in the order of their Deliveries,
-// its dates as days in `zone`, each lasting Until the next one's Delivery arrives and its
-// Delivery Arrived once put away. It has no WHERE on purpose: run in db.AsUser, row-level
+// loadCycles' Cycles are in the order of their Deliveries, each lasting Until the next
+// one's Delivery arrives. It has no WHERE on purpose: run in db.AsUser, row-level
 // security leaves only their rows.
 func loadCycles(ctx context.Context, q db.Querier, zone *time.Location) ([]domain.Cycle, error) {
 	rows, err := q.Query(ctx, `
@@ -79,29 +75,24 @@ func loadCycles(ctx context.Context, q db.Querier, zone *time.Location) ([]domai
 	return cycles, err
 }
 
-// saveCycle adds `c` to the signed-in User's Cycles, and is its `id`.
 func saveCycle(ctx context.Context, q db.Querier, c domain.Cycle) (id int64, err error) {
 	err = q.QueryRow(ctx, `INSERT INTO cycle (delivery_on, window_from, window_to, ends_on) VALUES ($1, $2, $3, $4) RETURNING id`,
 		c.Delivery.On.Format(time.DateOnly), c.Delivery.From.String(), c.Delivery.To.String(), c.Ends.Format(time.DateOnly)).Scan(&id)
 	return id, err
 }
 
-// deleteCycle deletes the signed-in User's Cycle `id`.
 func deleteCycle(ctx context.Context, q db.Querier, id int64) error {
 	_, err := q.Exec(ctx, `DELETE FROM cycle WHERE id = $1`, id)
 	return err
 }
 
-// markNeedsProposal records that the Plan of the signed-in User's Cycle `cycleID` needs a
-// new Plan Proposal since `at`.
 func markNeedsProposal(ctx context.Context, q db.Querier, cycleID int64, at time.Time) error {
 	_, err := q.Exec(ctx, `UPDATE cycle SET needs_proposal_since = $2 WHERE id = $1`, cycleID, at)
 	return err
 }
 
-// clearNeedsProposal records that the Plan of the Cycle the signed-in User's Plan
-// Proposal `proposalID` plans needs no new one, unless it has since after that one's Run
-// started. At the same time is before it: start refuses a Run told the kitchen before.
+// clearNeedsProposal leaves the mark if it was set after the Plan Proposal's Run started.
+// At the same time counts as before: start refuses a Run told the kitchen before.
 func clearNeedsProposal(ctx context.Context, q db.Querier, proposalID int64) error {
 	_, err := q.Exec(ctx, `
 		UPDATE cycle c SET needs_proposal_since = NULL
@@ -110,8 +101,8 @@ func clearNeedsProposal(ctx context.Context, q db.Querier, proposalID int64) err
 	return err
 }
 
-// markOrdered marks the Delivery of the signed-in User's Cycle `cycleID` ordered at `at`,
-// fixing its Grocery List as `lines`, unless it is marked already.
+// markOrdered fixes the Grocery List as `lines` too, unless the Delivery is marked
+// ordered already.
 func markOrdered(ctx context.Context, q db.Querier, cycleID int64, at time.Time, lines []domain.GroceryLine) error {
 	tag, err := q.Exec(ctx, `UPDATE cycle SET ordered_at = $2 WHERE id = $1 AND ordered_at IS NULL`, cycleID, at)
 	if err != nil || tag.RowsAffected() == 0 {
@@ -120,9 +111,8 @@ func markOrdered(ctx context.Context, q db.Querier, cycleID int64, at time.Time,
 	return saveGroceryLines(ctx, q, cycleID, lines)
 }
 
-// putAway records the Delivery of the signed-in User's Cycle `cycleID` put away at `at`,
-// fixing its Grocery List as `lines` unless it was marked ordered, and is false, writing
-// nothing, if it was put away already.
+// putAway fixes the Grocery List as `lines` only if the Delivery wasn't marked ordered.
+// It is false, writing nothing, if it was put away already.
 func putAway(ctx context.Context, q db.Querier, cycleID int64, at time.Time, lines []domain.GroceryLine) (bool, error) {
 	var ordered bool
 	err := q.QueryRow(ctx, `UPDATE cycle SET put_away_at = $2 WHERE id = $1 AND put_away_at IS NULL RETURNING ordered_at IS NOT NULL`, cycleID, at).Scan(&ordered)
@@ -137,8 +127,6 @@ func putAway(ctx context.Context, q db.Querier, cycleID int64, at time.Time, lin
 	return true, saveGroceryLines(ctx, q, cycleID, lines)
 }
 
-// saveGroceryLines fixes the Grocery List of the signed-in User's Cycle `cycleID`
-// as `lines`.
 func saveGroceryLines(ctx context.Context, q db.Querier, cycleID int64, lines []domain.GroceryLine) error {
 	for _, l := range lines {
 		_, err := q.Exec(ctx, `INSERT INTO grocery_line (cycle_id, ingredient_id, unit, quantity) VALUES ($1, $2, $3, $4)`,
@@ -150,8 +138,6 @@ func saveGroceryLines(ctx context.Context, q db.Querier, cycleID int64, lines []
 	return nil
 }
 
-// undoOrdered makes the Delivery of the signed-in User's Cycle `cycleID` tentative again,
-// deleting its fixed Grocery List.
 func undoOrdered(ctx context.Context, q db.Querier, cycleID int64) error {
 	if _, err := q.Exec(ctx, `DELETE FROM grocery_line WHERE cycle_id = $1`, cycleID); err != nil {
 		return err
@@ -160,8 +146,6 @@ func undoOrdered(ctx context.Context, q db.Querier, cycleID int64) error {
 	return err
 }
 
-// loadGroceryLines is the fixed Grocery List of the signed-in User's Cycle `cycleID`: how
-// much it buys of each Ingredient, by its id.
 func loadGroceryLines(ctx context.Context, q db.Querier, cycleID int64) (map[int64]domain.Quantity, error) {
 	var ingredientID int64
 	var quantity float64
@@ -174,8 +158,7 @@ func loadGroceryLines(ctx context.Context, q db.Querier, cycleID int64) (map[int
 	return lines, err
 }
 
-// planningBusy reports whether the signed-in User has a planning Run going other than the
-// Run `except`, or a pending Plan Proposal, for any Cycle.
+// planningBusy counts every Cycle of the User's, leaving out the Run `except`.
 func planningBusy(ctx context.Context, q db.Querier, except int64) (busy bool, err error) {
 	err = q.QueryRow(ctx, `
 		SELECT EXISTS (SELECT 1 FROM run WHERE kind = $1 AND status = $2 AND id <> $3)
@@ -184,8 +167,6 @@ func planningBusy(ctx context.Context, q db.Querier, except int64) (busy bool, e
 	return busy, err
 }
 
-// busyCycles are the ids of the signed-in User's Cycles with a pending Plan Proposal or a
-// planning Run going.
 func busyCycles(ctx context.Context, q db.Querier) ([]int64, error) {
 	rows, _ := q.Query(ctx, `
 		SELECT DISTINCT cr.cycle_id FROM cycle_run cr JOIN run r ON r.id = cr.run_id
@@ -194,9 +175,8 @@ func busyCycles(ctx context.Context, q db.Querier) ([]int64, error) {
 	return pgx.CollectRows(rows, pgx.RowTo[int64])
 }
 
-// endPendingProposal sets to `status`, Rejected or Replaced, at `at` the signed-in User's
-// pending Plan Proposal of the Cycle `cycleID`, as ended by `why`, and is whether it
-// had one.
+// endPendingProposal's `status` is Rejected or Replaced. It is whether the Cycle had a
+// Plan Proposal pending.
 func endPendingProposal(ctx context.Context, q db.Querier, cycleID int64, status domain.PlanProposalStatus, why endCause, at time.Time) (ended bool, err error) {
 	tag, err := q.Exec(ctx, `
 		UPDATE plan_proposal pp SET status = $2, decided_at = $3, ended_by = $4
@@ -205,16 +185,12 @@ func endPendingProposal(ctx context.Context, q db.Querier, cycleID int64, status
 	return tag.RowsAffected() > 0, err
 }
 
-// saveCycleRun records that the Run `runID` plans the Cycle `cycleID` from the
-// Slot `first`.
 func saveCycleRun(ctx context.Context, q db.Querier, runID, cycleID int64, first domain.Slot) error {
 	_, err := q.Exec(ctx, `INSERT INTO cycle_run (run_id, cycle_id, first_on, first_kind) VALUES ($1, $2, $3, $4)`,
 		runID, cycleID, first.On.Format(time.DateOnly), first.Kind)
 	return err
 }
 
-// goingRunID is the id of the signed-in User's planning Run going for the Cycle
-// `cycleID`, or 0.
 func goingRunID(ctx context.Context, q db.Querier, cycleID int64) (runID int64, err error) {
 	err = q.QueryRow(ctx, `
 		SELECT coalesce(max(r.id), 0) FROM cycle_run cr JOIN run r ON r.id = cr.run_id
@@ -222,13 +198,9 @@ func goingRunID(ctx context.Context, q db.Querier, cycleID int64) (runID int64, 
 	return runID, err
 }
 
-// saveProposal stores `plan`, summed up by `summary`, as the pending Plan Proposal of the
-// planning Run `runID`, planning to the Slot `last`, with the Targets it aimed at, its
-// Plan Verdict `v`'s days and misses, and those of the Recipe Drafts `recipeDrafts` that
-// it prepares, as the Run is stored succeeded: a Run cancelled meanwhile, by the User,
-// its Cycle dropped or a Delivery taken as arrived, never stores it, and the unique index
-// keeps a second one from pending. One stored after its Cycle closed, before its Delivery
-// was taken as arrived, is rejected once it is.
+// saveProposal stores the Plan Proposal as the Run is stored succeeded: a Run cancelled
+// meanwhile never stores it, and the unique index keeps a second one from pending. One
+// stored after its Cycle closed is rejected once its Delivery is taken as arrived.
 func saveProposal(ctx context.Context, q db.Querier, runID int64, last domain.Slot, plan domain.Plan, targets domain.Targets, v domain.PlanVerdict, summary string, recipeDrafts []*recipes.ProposalRecipeDraft) error {
 	var proposalID int64
 	misses := v.Misses
@@ -322,15 +294,13 @@ func saveProposal(ctx context.Context, q db.Querier, runID int64, last domain.Sl
 	return nil
 }
 
-// resolver is what the signed-in User's stored Plan Proposals are resolved against, their
-// Recipe Library and their Ingredients, in name order: planning gets a domain.Plan only
-// through it, so each Prep Session has its Recipe and Ingredient.
+// Planning gets a domain.Plan only through resolver, so each Prep Session has its Recipe
+// and Ingredient. Its Ingredients are in name order.
 type resolver struct {
 	library     []domain.Recipe
 	ingredients []domain.Ingredient
 }
 
-// loadResolver is the signed-in User's resolver, read in `q`.
 func loadResolver(ctx context.Context, q db.Querier) (r resolver, err error) {
 	if r.library, err = recipes.LoadLibrary(ctx, q); err != nil {
 		return r, err
@@ -349,7 +319,7 @@ type storedSession struct {
 // proposalColumns are what scanProposal reads of a plan_proposal pp and its cycle_run cr.
 const proposalColumns = `pp.id, pp.status, pp.summary, cr.first_on, cr.first_kind, pp.last_on, pp.last_kind, pp.targets, pp.misses, pp.days, pp.decided_at`
 
-// scanProposal reads proposalColumns of `row`, its days in `zone`, without its Plan.
+// scanProposal leaves out the Plan.
 func scanProposal(row pgx.Row, zone *time.Location) (p domain.PlanProposal, err error) {
 	var decided *time.Time
 	err = row.Scan(&p.ID, &p.Status, &p.Summary, &p.FirstSlot.On, &p.FirstSlot.Kind, &p.LastSlot.On, &p.LastSlot.Kind, &p.Targets, &p.Verdict.Misses, &p.Verdict.Days, &decided)
@@ -366,9 +336,7 @@ func scanProposal(row pgx.Row, zone *time.Location) (p domain.PlanProposal, err 
 	return p, nil
 }
 
-// loadPendingProposal reads the signed-in User's pending Plan Proposal of the Cycle
-// `cycleID`, its days in `zone`, resolved by `r` with its Recipe Drafts, read for them
-// speaking `l`, or nil when it has none.
+// loadPendingProposal is nil when the Cycle has none pending.
 func loadPendingProposal(ctx context.Context, q db.Querier, cycleID int64, r resolver, l domain.Language, zone *time.Location) (*domain.PlanProposal, []recipes.ProposalRecipeDraft, error) {
 	p, err := scanProposal(q.QueryRow(ctx, `
 		SELECT `+proposalColumns+` FROM plan_proposal pp JOIN cycle_run cr ON cr.run_id = pp.run_id
@@ -391,9 +359,8 @@ func loadPendingProposal(ctx context.Context, q db.Querier, cycleID int64, r res
 	return &p, recipeDrafts, err
 }
 
-// loadApprovedProposals reads the signed-in User's approved Plan Proposals, of any Cycle,
-// that plan a Slot on or after the day `from`, filled or not, oldest first, their days in
-// `zone`, resolved by `r`, and the id of the Cycle each plans, in the same order.
+// loadApprovedProposals are of any Cycle, oldest first: those planning a Slot on or after
+// `from`, filled or not, with the Cycle each plans in the same order.
 func loadApprovedProposals(ctx context.Context, q db.Querier, from time.Time, r resolver, zone *time.Location) (approved []domain.PlanProposal, cycleIDs []int64, err error) {
 	rows, err := q.Query(ctx, `
 		SELECT pp.id, cr.cycle_id FROM plan_proposal pp JOIN cycle_run cr ON cr.run_id = pp.run_id
@@ -423,10 +390,6 @@ func loadApprovedProposals(ctx context.Context, q db.Querier, from time.Time, r 
 	return approved, cycleIDs, nil
 }
 
-// loadPlan reads the Plan of the Plan Proposal `proposalID`, its Prep Sessions, the
-// Portions without a Slot it puts in Slots and its freezer splits, their days in `zone`,
-// its Recipes and Ingredients found by id among `r`'s and its Recipe Drafts
-// among `recipeDrafts`.
 func loadPlan(ctx context.Context, q db.Querier, proposalID int64, r resolver, zone *time.Location, recipeDrafts ...recipes.ProposalRecipeDraft) (plan domain.Plan, err error) {
 	in := func(t time.Time) time.Time { return inZone(t, zone) }
 	rows, err := q.Query(ctx, `
@@ -510,10 +473,6 @@ func loadPlan(ctx context.Context, q db.Querier, proposalID int64, r resolver, z
 	return plan, nil
 }
 
-// loadPlanningStatus reads what the planning status of the signed-in User's Cycle
-// `cycleID` comes from, in its planning Runs and their Plan Proposals: whether one is
-// `pending`, one `going`, one approved so it is `planned`, and whether the
-// latest `failed`.
 func loadPlanningStatus(ctx context.Context, q db.Querier, cycleID int64) (pending, going, planned, failed bool, err error) {
 	err = q.QueryRow(ctx, `
 		SELECT coalesce(bool_or(pp.status = $2), false), coalesce(bool_or(r.status = $3), false),
@@ -523,8 +482,6 @@ func loadPlanningStatus(ctx context.Context, q db.Querier, cycleID int64) (pendi
 	return pending, going, planned, failed, err
 }
 
-// hasPlan reports whether the signed-in User's Cycle `cycleID` has a Plan: a Plan
-// Proposal of it they approved.
 func hasPlan(ctx context.Context, q db.Querier, cycleID int64) (planned bool, err error) {
 	err = q.QueryRow(ctx, `
 		SELECT EXISTS (SELECT 1 FROM plan_proposal pp JOIN cycle_run cr ON cr.run_id = pp.run_id
@@ -532,9 +489,7 @@ func hasPlan(ctx context.Context, q db.Querier, cycleID int64) (planned bool, er
 	return planned, err
 }
 
-// cycleOfPending is the Cycle and the `first` and `last` Slots planned, their days in
-// `zone`, of the signed-in User's Plan Proposal `proposalID` while it is pending, and
-// ErrNoProposal otherwise.
+// cycleOfPending is ErrNoProposal unless `proposalID` is pending.
 func cycleOfPending(ctx context.Context, q db.Querier, proposalID int64, zone *time.Location) (cycleID int64, first, last domain.Slot, err error) {
 	err = q.QueryRow(ctx, `
 		SELECT cr.cycle_id, cr.first_on, cr.first_kind, pp.last_on, pp.last_kind FROM plan_proposal pp JOIN cycle_run cr ON cr.run_id = pp.run_id
@@ -546,23 +501,19 @@ func cycleOfPending(ctx context.Context, q db.Querier, proposalID int64, zone *t
 	return cycleID, first, last, err
 }
 
-// HasCycle reports whether the signed-in User has a Cycle. The profile feature, which
-// this one depends on, reads it, and app wires it.
+// The profile feature, which this one depends on, reads HasCycle, and app wires it.
 func HasCycle(ctx context.Context, q db.Querier) (bool, error) {
 	var exists bool
 	err := q.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM cycle)`).Scan(&exists)
 	return exists, err
 }
 
-// prepareAccepted has the Prep Sessions of the Recipe Draft `draftID` prepare the Recipe
-// `recipeID` it was accepted as.
 func prepareAccepted(ctx context.Context, q db.Querier, draftID, recipeID int64) error {
 	_, err := q.Exec(ctx, `UPDATE prep_session SET recipe_id = $2, draft_id = NULL WHERE draft_id = $1`, draftID, recipeID)
 	return err
 }
 
-// pendingProposalID is the `proposalID` of the signed-in User's pending Plan Proposal,
-// or ErrNoProposal.
+// pendingProposalID is ErrNoProposal when the User has none pending.
 func pendingProposalID(ctx context.Context, q db.Querier) (proposalID int64, err error) {
 	err = q.QueryRow(ctx, `SELECT id FROM plan_proposal WHERE status = $1`, domain.Pending).Scan(&proposalID)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -571,30 +522,24 @@ func pendingProposalID(ctx context.Context, q db.Querier) (proposalID int64, err
 	return proposalID, err
 }
 
-// storedRecipeDraft is a planner's Recipe Draft as stored with its Plan Proposal: its id,
-// and the Recipe it drafts as draft_recipe took it.
+// storedRecipeDraft's `doc` is the Recipe as draft_recipe took it.
 type storedRecipeDraft struct {
 	id  int64
 	doc []byte
 }
 
-// saveRecipeDraft stores `doc` as a Recipe Draft of the Plan Proposal `proposalID`, and
-// is its `id`.
 func saveRecipeDraft(ctx context.Context, q db.Querier, proposalID int64, doc []byte) (id int64, err error) {
 	err = q.QueryRow(ctx, `INSERT INTO proposal_recipe_draft (plan_proposal_id, document) VALUES ($1, $2) RETURNING id`,
 		proposalID, doc).Scan(&id)
 	return id, err
 }
 
-// loadRecipeDrafts are the Recipe Drafts of the signed-in User's Plan Proposal
-// `proposalID`, in the order drafted.
 func loadRecipeDrafts(ctx context.Context, q db.Querier, proposalID int64) ([]storedRecipeDraft, error) {
 	rows, _ := q.Query(ctx, `SELECT id, document FROM proposal_recipe_draft WHERE plan_proposal_id = $1 ORDER BY id`, proposalID)
 	return pgx.CollectRows(rows, scanRecipeDraft)
 }
 
-// deleteRecipeDrafts deletes the Recipe Drafts of the Plan Proposal `proposalID`, and is
-// them, in the order drafted.
+// deleteRecipeDrafts is those it deleted, in the order drafted.
 func deleteRecipeDrafts(ctx context.Context, q db.Querier, proposalID int64) ([]storedRecipeDraft, error) {
 	rows, _ := q.Query(ctx, `
 		WITH deleted AS (DELETE FROM proposal_recipe_draft WHERE plan_proposal_id = $1 RETURNING id, document)
@@ -602,8 +547,6 @@ func deleteRecipeDrafts(ctx context.Context, q db.Querier, proposalID int64) ([]
 	return pgx.CollectRows(rows, scanRecipeDraft)
 }
 
-// readRecipeDrafts are the Recipe Drafts `stored`, read for a User speaking `l` against
-// their Ingredients, `ingredients`.
 func readRecipeDrafts(l domain.Language, ingredients []domain.Ingredient, stored []storedRecipeDraft) ([]recipes.ProposalRecipeDraft, error) {
 	recipeDrafts := make([]recipes.ProposalRecipeDraft, len(stored))
 	for i, d := range stored {
@@ -615,40 +558,33 @@ func readRecipeDrafts(l domain.Language, ingredients []domain.Ingredient, stored
 	return recipeDrafts, nil
 }
 
-// scanRecipeDraft reads a Recipe Draft's id and document.
 func scanRecipeDraft(row pgx.CollectableRow) (d storedRecipeDraft, err error) {
 	return d, row.Scan(&d.id, &d.doc)
 }
 
-// inZone is the day `d` in `zone`, at midnight.
 func inZone(d time.Time, zone *time.Location) time.Time {
 	return time.Date(d.Year(), d.Month(), d.Day(), 0, 0, 0, 0, zone)
 }
 
-// saveNote records the Planning Note `note` on the signed-in User's Cycle `cycleID`,
-// given at `at`, rejecting the Plan Proposal `proposalID`, if any.
+// saveNote's `proposalID`, if any, is the Plan Proposal the note rejects.
 func saveNote(ctx context.Context, q db.Querier, cycleID int64, note string, at time.Time, proposalID *int64) error {
 	_, err := q.Exec(ctx, `INSERT INTO planning_note (cycle_id, note, given_at, plan_proposal_id) VALUES ($1, $2, $3, $4)`,
 		cycleID, note, at, proposalID)
 	return err
 }
 
-// loadNotes are the Planning Notes on the signed-in User's Cycle `cycleID`, newest first.
 func loadNotes(ctx context.Context, q db.Querier, cycleID int64) ([]string, error) {
 	rows, _ := q.Query(ctx, `SELECT note FROM planning_note WHERE cycle_id = $1 ORDER BY given_at DESC, id DESC`, cycleID)
 	return pgx.CollectRows(rows, pgx.RowTo[string])
 }
 
-// lastRun is a Cycle's latest planning Run: its id, 0 when it has none, its status and
-// the first Slot it planned from.
+// lastRun's id is 0 when the Cycle has none.
 type lastRun struct {
 	id     int64
 	status runs.Status
 	first  domain.Slot
 }
 
-// loadLastRun is the signed-in User's Cycle `cycleID`'s latest planning Run, its day
-// in `zone`.
 func loadLastRun(ctx context.Context, q db.Querier, cycleID int64, zone *time.Location) (last lastRun, err error) {
 	err = q.QueryRow(ctx, `
 		SELECT r.id, r.status, cr.first_on, cr.first_kind FROM cycle_run cr JOIN run r ON r.id = cr.run_id
@@ -660,8 +596,7 @@ func loadLastRun(ctx context.Context, q db.Querier, cycleID int64, zone *time.Lo
 	return last, err
 }
 
-// cycleOfRun is the `cycleID` of the signed-in User's Cycle the planning Run `runID`
-// plans, and ErrNoCycle when it plans none.
+// cycleOfRun is ErrNoCycle when `runID` plans none.
 func cycleOfRun(ctx context.Context, q db.Querier, runID int64) (cycleID int64, err error) {
 	err = q.QueryRow(ctx, `SELECT cycle_id FROM cycle_run WHERE run_id = $1`, runID).Scan(&cycleID)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -670,8 +605,7 @@ func cycleOfRun(ctx context.Context, q db.Querier, runID int64) (cycleID int64, 
 	return cycleID, err
 }
 
-// cycleOfProposal is the id of the signed-in User's Cycle their Plan Proposal `id` plans,
-// and ErrNoProposal when they have no such Plan Proposal.
+// cycleOfProposal is ErrNoProposal when the User has no such Plan Proposal.
 func cycleOfProposal(ctx context.Context, q db.Querier, id int64) (cycleID int64, err error) {
 	err = q.QueryRow(ctx, `SELECT cr.cycle_id FROM plan_proposal pp JOIN cycle_run cr ON cr.run_id = pp.run_id WHERE pp.id = $1`, id).Scan(&cycleID)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -680,8 +614,7 @@ func cycleOfProposal(ctx context.Context, q db.Querier, id int64) (cycleID int64
 	return cycleID, err
 }
 
-// decide sets the signed-in User's pending Plan Proposal `proposalID` to `status`,
-// decided at `at`, and is ErrNoProposal when it isn't pending.
+// decide is ErrNoProposal unless `proposalID` is pending.
 func decide(ctx context.Context, q db.Querier, proposalID int64, status domain.PlanProposalStatus, at time.Time) error {
 	tag, err := q.Exec(ctx, `UPDATE plan_proposal SET status = $2, decided_at = $3 WHERE id = $1 AND status = $4`, proposalID, status, at, domain.Pending)
 	if err == nil && tag.RowsAffected() == 0 {
@@ -690,23 +623,19 @@ func decide(ctx context.Context, q db.Querier, proposalID int64, status domain.P
 	return err
 }
 
-// runOutputs are what a planning Run made, as loadRunOutputs loads them.
 type runOutputs struct {
 	runID, cycleID int64
-	// proposalStatus is its Plan Proposal's, "" when it stored none.
+	// proposalStatus is "" when the Run stored none.
 	proposalStatus domain.PlanProposalStatus
 	// endedBy is what ended that Plan Proposal when the User didn't decide on it, or nil.
 	endedBy *endCause
-	// draftNames are the Recipe Drafts its Plan Proposal prepares, in the order stored;
-	// pendingDraftIDs their ids while it is pending, in the same order, and none after.
+	// pendingDraftIDs are set only while the Plan Proposal is pending.
 	draftNames      []string
 	pendingDraftIDs []int64
 }
 
-// loadRunOutputs are what each of the planning Runs `runIDs` of the signed-in User made:
-// its Cycle and its Plan Proposal, if any. A Run whose Cycle was dropped has none. Only a
-// pending Plan Proposal's Recipe Drafts have ids: a decided one's may be left, but no
-// page shows them.
+// A Run whose Cycle was dropped has no outputs. Only a pending Plan Proposal's Recipe
+// Drafts have ids: a decided one's may be left, but no page shows them.
 func loadRunOutputs(ctx context.Context, q db.Querier, runIDs []int64) ([]runOutputs, error) {
 	rows, _ := q.Query(ctx, `
 		SELECT cr.run_id, cr.cycle_id, coalesce(pp.status, ''), pp.ended_by, coalesce(pp.recipe_draft_names, '{}'),

@@ -17,27 +17,22 @@ import (
 	"github.com/simopzz/dandori/internal/runs"
 )
 
-// planningKind is the kind of Run that plans a Cycle into a Plan Proposal.
 const planningKind runs.Kind = "planning"
 
 // planEffort is how hard the model thinks planning: the Plan is long, and thinking shares
 // its token budget.
 const planEffort = agent.EffortMedium
 
-// DefaultChecks is how many times a planning Run may call check_plan unless the Service
-// is told otherwise.
 const DefaultChecks = 6
 
 // attempts is how many submitted Plans breaking a hard rule fail a planning Run.
 const attempts = 3
 
-// brokeHardRules is a planning Run failing after attempts Plans that break a hard rule.
 const brokeHardRules agent.FailureReason = "broke_hard_rules"
 
 // lowCareBrief is the Planning Brief the planner follows when the User's is empty.
 const lowCareBrief = "Low-care Recipes, about 15 active minutes."
 
-// languageNames name each Language for the model.
 var languageNames = map[domain.Language]string{domain.English: "English", domain.Italian: "Italian"}
 
 // plannerSystem is the planning Run's system prompt, the same for every User and Cycle,
@@ -68,9 +63,7 @@ Write every food term in the user's Language, named in the prompt.
 
 Call check_plan with a whole draft Plan: it stores nothing, gives the draft an id and lists every hard rule it breaks. You have a few calls; use them well. Then call submit_plan with the id of a draft that keeps every hard rule. A draft breaking one comes back with the rules it breaks; after %[1]d such submits the Run fails. Once a Plan Proposal is stored, end your turn with a summary of the Plan for the user, in their Language: two or three sentences on what it cooks and why. Give no nutrition figures and no day-by-day list: Dandori shows both.`, attempts, domain.MinSize, domain.MaxSize)
 
-// stablePrompt is the planning Run's stable block, what varies per User but rarely per
-// Run, so it is cached: the Profile `p`, the Recipe Library and the
-// Ingredients `ingredients`.
+// stablePrompt varies per User but rarely per Run, so it is cached.
 func stablePrompt(p domain.Profile, library []domain.Recipe, ingredients []domain.Ingredient) string {
 	var b strings.Builder
 	t := p.Targets
@@ -121,14 +114,9 @@ func stablePrompt(p domain.Profile, library []domain.Recipe, ingredients []domai
 	return strings.TrimSpace(b.String())
 }
 
-// planPrompt is what a planning Run of `c`'s Slots `planned`, from the first on, is told
-// after its stable block: the Cycle and its Slots, today, the User's Language, the
-// Deviations on those Slots, the Planning Brief or its low-care default, the Planning
-// Notes newest first, the Kitchen Forecast at the first, `k`, its Portion Lots being
-// those it may put in Slots, what an ordered Delivery brings, that a current Cycle gets
-// no more, what `k`'s Plan, the Cycle's, eats from then on, which it replaces, `k`'s
-// Portions naming the Portions without a Slot it puts in Slots, and what the Slots before
-// the first eat (eatenBefore).
+// planPrompt is told after stablePrompt. `k` is the kitchen at `planned[0]`: its Portion
+// Lots are those the Run may put in Slots, and its Plan, the Cycle's, the one the
+// Run replaces.
 func planPrompt(c domain.Cycle, p domain.Profile, planned []domain.Slot, brief string, notes []string, now time.Time, k cycleKitchen) string {
 	cyclePlan, portions := k.cyclePlan, k.portions
 	slots, from := c.Slots(p.SlotTimes), planned[0]
@@ -225,8 +213,6 @@ func planPrompt(c domain.Cycle, p domain.Profile, planned []domain.Slot, brief s
 	return strings.TrimSpace(b.String())
 }
 
-// listDeviations is `deviations` one a line, as the planner reads them, a Meal Out with
-// its values and a swap with what it ate and its values.
 func listDeviations(deviations []domain.Deviation) string {
 	var b strings.Builder
 	for _, d := range deviations {
@@ -239,7 +225,6 @@ func listDeviations(deviations []domain.Deviation) string {
 	return b.String()
 }
 
-// describeDeviation is `d` as the planner reads it, a swap with what it ate.
 func describeDeviation(d domain.Deviation) string {
 	switch {
 	case d.Kind == domain.Swapped && d.SwapPortion != nil:
@@ -254,9 +239,7 @@ func describeDeviation(d domain.Deviation) string {
 	return d.Kind.Describe()
 }
 
-// eatenFrom is what `plan` puts in each of `slots`, in order, as the planner reads it,
-// `portions` naming the Portions without a Slot it puts in them: none for a Slot it
-// leaves empty.
+// eatenFrom gives no line for a Slot `plan` leaves empty.
 func eatenFrom(plan domain.Plan, slots []domain.Slot, portions []domain.Portion) []string {
 	var eats []string
 	planned := plan.PlannedSlots()
@@ -285,9 +268,8 @@ func eatenFrom(plan domain.Plan, slots []domain.Slot, portions []domain.Portion)
 	return eats
 }
 
-// eatenBefore is what each Slot before `first` eats, in order, from three days before its
-// day, by name as the planner reads it: its Deviation, or else what `k`'s approved Plans
-// put there. A Slot nothing is known of is left out.
+// eatenBefore goes back three days from `first`'s: each Slot's Deviation, or else what
+// `k`'s approved Plans put there. A Slot nothing is known of is left out.
 func eatenBefore(first domain.Slot, k cycleKitchen) []string {
 	var eats []string
 	planned := k.approved.PlannedSlots()
@@ -329,11 +311,8 @@ func (k cycleKitchen) portionName(slot domain.PlannedSlot) string {
 	return ""
 }
 
-// longDate is how the planner is told a day in full.
 const longDate = "Monday 2 January 2006"
 
-// describeDay is `n`'s values of what the Targets aim at, as the planner reads them,
-// those `missed` says are missed marked.
 func describeDay(n domain.NutritionWithFloors, missed func(domain.TargetKind) (missed, under bool)) string {
 	parts := make([]string, len(domain.TargetKinds))
 	for i, target := range domain.TargetKinds {
@@ -358,8 +337,7 @@ func describeDay(n domain.NutritionWithFloors, missed func(domain.TargetKind) (m
 	return strings.Join(parts, ", ")
 }
 
-// dayMissed reports which Targets the day `d` misses as a soft rule does: by more
-// than 25%.
+// dayMissed misses a Target as a soft rule does: by more than 25%.
 func dayMissed(t domain.Targets, d domain.PlanDay) func(domain.TargetKind) (missed, under bool) {
 	return func(target domain.TargetKind) (bool, bool) {
 		m, off := t.DayOff(target, d)
@@ -367,7 +345,6 @@ func dayMissed(t domain.Targets, d domain.PlanDay) func(domain.TargetKind) (miss
 	}
 }
 
-// averageMissed reports which Targets the average `avg` misses, and whether under them.
 func averageMissed(t domain.Targets, avg domain.NutritionWithFloors) func(domain.TargetKind) (missed, under bool) {
 	return func(target domain.TargetKind) (bool, bool) {
 		a, _ := avg.Of(target)
@@ -376,7 +353,6 @@ func averageMissed(t domain.Targets, avg domain.NutritionWithFloors) func(domain
 	}
 }
 
-// describeNutrition is `n` as the planner reads it, a floor said "at least".
 func describeNutrition(n domain.Nutrition, fibreFloor, sugarFloor bool) string {
 	amount := func(a domain.Amount, unit, what string, floor bool) string {
 		switch {
@@ -402,7 +378,6 @@ func per(unit domain.Unit) string {
 	return "100 " + string(unit) + ":"
 }
 
-// listOrNone is `items` joined, or "none".
 func listOrNone(items []string) string {
 	if len(items) == 0 {
 		return "none"
@@ -410,7 +385,6 @@ func listOrNone(items []string) string {
 	return strings.Join(items, ", ")
 }
 
-// parenthesised is `note` in brackets, or "" for none.
 func parenthesised(note string) string {
 	if note == "" {
 		return ""
@@ -418,13 +392,8 @@ func parenthesised(note string) string {
 	return "(" + note + ")"
 }
 
-// planningRun is what one planning Run judges draft Plans by, domain.Judge's inputs: the
-// Cycle, the first Slot it plans, the Profile, the Cycle's Plan it replaces, if any, the
-// Deviations standing, the Portion Lots without a Slot, what the kitchen holds of each
-// Stock Item, what approved Plans put in Slots before, and the clock. It has the Recipe
-// Library and Ingredients the draft Plans' ids name, the zone their days are in, how many
-// check_plan calls it has, and how it leaves its Plan Proposal, stored only as the Run is
-// stored succeeded; then the Run's state.
+// planningRun holds what domain.Judge judges its draft Plans by. It leaves its Plan
+// Proposal to be stored only as the Run is stored succeeded.
 type planningRun struct {
 	cycle       domain.Cycle
 	from        domain.Slot
@@ -449,8 +418,6 @@ type planningRun struct {
 	verdict      domain.PlanVerdict // the PlanVerdict on chosen, stored with it
 }
 
-// brief is the planning Run's Brief, for a User speaking `l`, told `stable`
-// then `prompt`.
 func (pr *planningRun) brief(l domain.Language, stable, prompt string) agent.Brief {
 	return agent.Brief{
 		System:       plannerSystem,
@@ -508,14 +475,10 @@ func (pr *planningRun) check(_ context.Context, input json.RawMessage) (string, 
 	return fmt.Sprintf("Draft %d breaks these hard rules:\n%s\n%s\n%s", id, listViolations(v.Violations), left, pr.describeVerdict(v)), nil
 }
 
-// judge is the PlanVerdict on `plan` now.
 func (pr *planningRun) judge(plan domain.Plan) domain.PlanVerdict {
 	return domain.Judge(plan, pr.cycle, pr.from, pr.profile, pr.cyclePlan, pr.deviations, pr.lots, pr.stock, pr.earlier, pr.now())
 }
 
-// describeVerdict is the PlanVerdict `v` as the planner reads it: each day it plans, the
-// Targets' results over the days it fills whole, the soft rules it breaks and the
-// Portions it makes for after the Cycle.
 func (pr *planningRun) describeVerdict(v domain.PlanVerdict) string {
 	days, misses := v.Days, v.Misses
 	judged := domain.JudgedDays(days)
@@ -590,8 +553,8 @@ func (pr *planningRun) submit(_ context.Context, input json.RawMessage) (string,
 	return "", fmt.Errorf("draft %d breaks these hard rules (submit %d of %d):\n%s", in.DraftID, len(pr.broken), attempts, listViolations(vs))
 }
 
-// draftRecipe reads `input` as a Recipe Draft for a User speaking `l`, replacing the one
-// of the same name if any, and gives its id, or says what to fix.
+// draftRecipe replaces a Recipe Draft of the same name, and says what to fix in one it
+// can't read.
 func (pr *planningRun) draftRecipe(l domain.Language, input json.RawMessage) (string, error) {
 	d, err := recipes.ReadProposalRecipeDraft(l, pr.ingredients, pr.library, input)
 	if err != nil {
@@ -611,7 +574,6 @@ func (pr *planningRun) draftRecipe(l domain.Language, input json.RawMessage) (st
 // it is never a Recipe's.
 func draftID(i int) int64 { return -int64(i + 1) }
 
-// listViolations is `vs` one a line, as the planner reads them.
 func listViolations(vs []domain.Violation) string {
 	lines := make([]string, len(vs))
 	for i, v := range vs {
@@ -620,7 +582,6 @@ func listViolations(vs []domain.Violation) string {
 	return strings.Join(lines, "\n")
 }
 
-// draftPlanSchema is a draft Plan as check_plan takes it.
 var draftPlanSchema = json.RawMessage(fmt.Sprintf(`{
   "type": "object",
   "properties": {
@@ -681,7 +642,6 @@ var draftPlanSchema = json.RawMessage(fmt.Sprintf(`{
   "required": ["prep_sessions"]
 }`, enumOf(domain.SlotKinds), domain.MinSize, domain.MaxSize))
 
-// enumOf is `kinds` as a JSON array of their codes, for a schema's enum.
 func enumOf[K ~string](kinds []K) []byte {
 	b, err := json.Marshal(kinds)
 	if err != nil {
@@ -690,7 +650,6 @@ func enumOf[K ~string](kinds []K) []byte {
 	return b
 }
 
-// draftPlan is a draft Plan as the model gives it.
 type draftPlan struct {
 	PrepSessions []struct {
 		On           string          `json:"on"`
@@ -716,9 +675,6 @@ type draftPlan struct {
 	} `json:"freezer_splits"`
 }
 
-// read is the draft Plan `input`, its ids resolved, or why it can't be read: an id that
-// names nothing, a Slot that isn't one, a Prep Session of both or neither a Recipe and an
-// Ingredient, a freezer split of nothing, and what domain.Plan.Unreadable finds.
 func (pr *planningRun) read(input json.RawMessage) (domain.Plan, []string) {
 	var d draftPlan
 	if err := json.Unmarshal(input, &d); err != nil {

@@ -19,11 +19,6 @@ import (
 	"github.com/simopzz/dandori/internal/web"
 )
 
-// proposalPage is the Cycle page with its Plan Proposal pending: the Cycle's dates as its
-// title, its Delivery under it, and its actions; why a decision was refused, if one was;
-// the Plan Proposal to decide on, in its band; then its grid, the approved Plan's days
-// before it soft, beside the day open in its panel, and its soft misses the grid
-// doesn't show.
 func proposalPage(now time.Time, v cycleView) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -117,9 +112,6 @@ func proposalPage(now time.Time, v cycleView) templ.Component {
 	})
 }
 
-// cycleHeader is the head of the Cycle page of `v`: the Cycle as the title, its dates
-// beside it; under it a line of how its Delivery stands, then `status`, unless nil; then
-// a line of its `actions`, unless nil, ending in the link to the other Cycle, if any.
 func cycleHeader(now time.Time, v cycleView, actions, status templ.Component) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -233,9 +225,6 @@ func cycleHeader(now time.Time, v cycleView, actions, status templ.Component) te
 	})
 }
 
-// deliveryLine is the line under the Cycle's title at `now`: its Delivery's stamp,
-// TENTATIVE or ORDERED, with its day and window until it arrives, then DELIVERED with the
-// day it came; and NEVER MARKED ORDERED when so.
 func deliveryLine(now time.Time, c domain.Cycle) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -277,7 +266,7 @@ func deliveryLine(now time.Time, c domain.Cycle) templ.Component {
 				var templ_7745c5c3_Var9 string
 				templ_7745c5c3_Var9, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, msgDeliveredStamp))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_proposal.templ`, Line: 74, Col: 35}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_proposal.templ`, Line: 63, Col: 35}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var9))
 				if templ_7745c5c3_Err != nil {
@@ -292,7 +281,7 @@ func deliveryLine(now time.Time, c domain.Cycle) templ.Component {
 			var templ_7745c5c3_Var10 string
 			templ_7745c5c3_Var10, templ_7745c5c3_Err = templ.JoinStringErrs(" " + web.Tf(ctx, msgOnDay, web.ShortDate(ctx, c.Delivery.On)))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_proposal.templ`, Line: 76, Col: 67}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_proposal.templ`, Line: 65, Col: 67}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var10))
 			if templ_7745c5c3_Err != nil {
@@ -319,7 +308,7 @@ func deliveryLine(now time.Time, c domain.Cycle) templ.Component {
 					var templ_7745c5c3_Var12 string
 					templ_7745c5c3_Var12, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, deliveryTags[domain.Tentative]))
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_proposal.templ`, Line: 80, Col: 49}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_proposal.templ`, Line: 69, Col: 49}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var12))
 					if templ_7745c5c3_Err != nil {
@@ -347,7 +336,7 @@ func deliveryLine(now time.Time, c domain.Cycle) templ.Component {
 					var templ_7745c5c3_Var14 string
 					templ_7745c5c3_Var14, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, tag))
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_proposal.templ`, Line: 84, Col: 22}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_proposal.templ`, Line: 73, Col: 22}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var14))
 					if templ_7745c5c3_Err != nil {
@@ -367,7 +356,7 @@ func deliveryLine(now time.Time, c domain.Cycle) templ.Component {
 			var templ_7745c5c3_Var15 string
 			templ_7745c5c3_Var15, templ_7745c5c3_Err = templ.JoinStringErrs(" " + web.T(ctx, msgDelivery) + " " + web.Tf(ctx, msgWindow, web.ShortDate(ctx, c.Delivery.On), web.TimeOfDay(ctx, c.Delivery.From), web.TimeOfDay(ctx, c.Delivery.To)))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_proposal.templ`, Line: 87, Col: 172}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_proposal.templ`, Line: 76, Col: 172}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var15))
 			if templ_7745c5c3_Err != nil {
@@ -382,7 +371,7 @@ func deliveryLine(now time.Time, c domain.Cycle) templ.Component {
 			var templ_7745c5c3_Var16 string
 			templ_7745c5c3_Var16, templ_7745c5c3_Err = templ.JoinStringErrs(" ")
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_proposal.templ`, Line: 90, Col: 8}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_proposal.templ`, Line: 79, Col: 8}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var16))
 			if templ_7745c5c3_Err != nil {
@@ -403,7 +392,7 @@ func deliveryLine(now time.Time, c domain.Cycle) templ.Component {
 				var templ_7745c5c3_Var18 string
 				templ_7745c5c3_Var18, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, msgNeverOrderedTag))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_proposal.templ`, Line: 92, Col: 36}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_proposal.templ`, Line: 81, Col: 36}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var18))
 				if templ_7745c5c3_Err != nil {
@@ -424,8 +413,6 @@ func deliveryLine(now time.Time, c domain.Cycle) templ.Component {
 	})
 }
 
-// changedRange is the days from `first` to `last` as dayRange reads them: one when they
-// are the same.
 func changedRange(first, last time.Time) []domain.PlanDay {
 	if first.Equal(last) {
 		return []domain.PlanDay{{On: first}}
@@ -433,8 +420,6 @@ func changedRange(first, last time.Time) []domain.PlanDay {
 	return []domain.PlanDay{{On: first}, {On: last}}
 }
 
-// changedDays are the `first` and `last` of `ds`, in order, marked changed, `ok` false
-// when none is.
 func changedDays(ds []proposalDay) (first, last time.Time, ok bool) {
 	for _, d := range ds {
 		if d.changed {
@@ -447,7 +432,6 @@ func changedDays(ds []proposalDay) (first, last time.Time, ok bool) {
 	return first, last, ok
 }
 
-// newIngredients says how many of `rec`'s Ingredients are new, or nothing when none is.
 func newIngredients(ctx context.Context, rec domain.Recipe) string {
 	n := 0
 	for _, ri := range rec.Ingredients {
@@ -464,9 +448,7 @@ func newIngredients(ctx context.Context, rec domain.Recipe) string {
 	return web.Tf(ctx, msgNewIngredients, n)
 }
 
-// draftPage is the planner's Recipe Draft `rec` as a page of its own, for a browser
-// without htmx: the sheet's body, under the page's header, with a link back to the Cycle
-// `cycleID` its Plan Proposal plans.
+// draftPage is for a browser without htmx.
 func draftPage(now time.Time, rec domain.Recipe, cycleID int64) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -531,7 +513,7 @@ func draftPage(now time.Time, rec domain.Recipe, cycleID int64) templ.Component 
 					var templ_7745c5c3_Var23 string
 					templ_7745c5c3_Var23, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, msgBackToTheProposal))
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_proposal.templ`, Line: 146, Col: 39}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_proposal.templ`, Line: 128, Col: 39}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var23))
 					if templ_7745c5c3_Err != nil {
@@ -567,9 +549,7 @@ func draftPage(now time.Time, rec domain.Recipe, cycleID int64) templ.Component 
 	})
 }
 
-// decision is approving `p`, and beside it Reject, which opens in place to the Cycle's
-// earlier Planning Notes, `notes`, newest first, the line saying what a note does, and
-// the `note`, as typed: open when `open` says the User is at it, as when a rejection or
+// Reject opens in place, open when `open` says the User is at it, as when a rejection or
 // an approval was refused.
 func decision(p PlanProposalView, notes []string, note string, open bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
@@ -611,7 +591,7 @@ func decision(p PlanProposalView, notes []string, note string, open bool) templ.
 			var templ_7745c5c3_Var26 templ.SafeURL
 			templ_7745c5c3_Var26, templ_7745c5c3_Err = templ.JoinURLErrs(templ.SafeURL(fmt.Sprintf("/plan/proposals/%d/approve", p.ID)))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_proposal.templ`, Line: 160, Col: 117}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_proposal.templ`, Line: 140, Col: 117}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var26))
 			if templ_7745c5c3_Err != nil {
@@ -636,7 +616,7 @@ func decision(p PlanProposalView, notes []string, note string, open bool) templ.
 				var templ_7745c5c3_Var28 string
 				templ_7745c5c3_Var28, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, msgApprove))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_proposal.templ`, Line: 162, Col: 28}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_proposal.templ`, Line: 142, Col: 28}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var28))
 				if templ_7745c5c3_Err != nil {
@@ -688,9 +668,6 @@ func decision(p PlanProposalView, notes []string, note string, open bool) templ.
 	})
 }
 
-// noteForm is the form `id` posting a Planning Note to `action`: the line `hint` saying
-// what the note does, the `note` as typed, optional unless `required`, refused with `err`
-// if not "", and its button, `send`.
 func noteForm(id, action string, hint, send web.Message, note string, required bool, err string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -719,7 +696,7 @@ func noteForm(id, action string, hint, send web.Message, note string, required b
 		var templ_7745c5c3_Var31 string
 		templ_7745c5c3_Var31, templ_7745c5c3_Err = templ.ResolveAttributeValue(id)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_proposal.templ`, Line: 176, Col: 25}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_proposal.templ`, Line: 153, Col: 25}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var31)
 		if templ_7745c5c3_Err != nil {
@@ -732,7 +709,7 @@ func noteForm(id, action string, hint, send web.Message, note string, required b
 		var templ_7745c5c3_Var32 templ.SafeURL
 		templ_7745c5c3_Var32, templ_7745c5c3_Err = templ.JoinURLErrs(templ.SafeURL(action))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_proposal.templ`, Line: 176, Col: 86}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_proposal.templ`, Line: 153, Col: 86}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var32))
 		if templ_7745c5c3_Err != nil {
@@ -757,7 +734,7 @@ func noteForm(id, action string, hint, send web.Message, note string, required b
 			var templ_7745c5c3_Var34 string
 			templ_7745c5c3_Var34, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, hint))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_proposal.templ`, Line: 178, Col: 21}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_proposal.templ`, Line: 155, Col: 21}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var34))
 			if templ_7745c5c3_Err != nil {
@@ -804,7 +781,7 @@ func noteForm(id, action string, hint, send web.Message, note string, required b
 			var templ_7745c5c3_Var36 string
 			templ_7745c5c3_Var36, templ_7745c5c3_Err = templ.JoinStringErrs(note)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_proposal.templ`, Line: 188, Col: 10}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_proposal.templ`, Line: 165, Col: 10}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var36))
 			if templ_7745c5c3_Err != nil {
@@ -847,7 +824,7 @@ func noteForm(id, action string, hint, send web.Message, note string, required b
 				var templ_7745c5c3_Var39 string
 				templ_7745c5c3_Var39, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, send))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_proposal.templ`, Line: 192, Col: 22}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_proposal.templ`, Line: 169, Col: 22}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var39))
 				if templ_7745c5c3_Err != nil {
@@ -873,7 +850,6 @@ func noteForm(id, action string, hint, send web.Message, note string, required b
 	})
 }
 
-// optionalUnless is how a Field marks a Planning Note optional, unless `required`.
 func optionalUnless(ctx context.Context, required bool) string {
 	if required {
 		return ""
@@ -881,8 +857,6 @@ func optionalUnless(ctx context.Context, required bool) string {
 	return web.T(ctx, msgOptional)
 }
 
-// earlierNotes are the Cycle's earlier Planning Notes, `notes`, newest first, under their
-// head: nothing before the first.
 func earlierNotes(notes []string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -941,7 +915,7 @@ func earlierNotes(notes []string) templ.Component {
 						var templ_7745c5c3_Var43 string
 						templ_7745c5c3_Var43, templ_7745c5c3_Err = templ.JoinStringErrs(n)
 						if templ_7745c5c3_Err != nil {
-							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_proposal.templ`, Line: 214, Col: 32}
+							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_proposal.templ`, Line: 188, Col: 32}
 						}
 						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var43))
 						if templ_7745c5c3_Err != nil {
@@ -969,7 +943,6 @@ func earlierNotes(notes []string) templ.Component {
 	})
 }
 
-// dayRange is the days `r`, as their first and last, or the one day.
 func dayRange(ctx context.Context, r []domain.PlanDay) string {
 	if len(r) == 1 {
 		return web.ShortDate(ctx, r[0].On)
@@ -977,17 +950,14 @@ func dayRange(ctx context.Context, r []domain.PlanDay) string {
 	return web.Tf(ctx, msgDates, web.ShortDate(ctx, r[0].On), web.ShortDate(ctx, r[len(r)-1].On))
 }
 
-// proposalDay is a day a Plan Proposal plans: its nutrition, whether partly, its Slots
-// filled and its Prep Sessions, and the kind of the Plan Proposal's first Slot, from
-// which a day partly planned is.
 type proposalDay struct {
 	domain.PlanDay
 	filledDay
+	// firstKind is the Plan Proposal's first Slot's, from which a day partly planned is.
 	firstKind domain.SlotKind
 }
 
-// proposalDays are the days `p` plans of `c`, each with what fills its Slots and what is
-// prepared on it, and the Delivery's day with `p`'s freezer splits, first, if it has any
+// proposalDays put the Delivery's day first, with `p`'s freezer splits, when it has any
 // or changes the Plan's.
 func proposalDays(c domain.Cycle, p PlanProposalView) []proposalDay {
 	byDay := map[time.Time]filledDay{}
@@ -1009,10 +979,8 @@ func proposalDays(c domain.Cycle, p PlanProposalView) []proposalDay {
 	return out
 }
 
-// plannedFrom is the Slot `d` is planned from, and whether `d` is planned only partly.
 func (d proposalDay) plannedFrom() (domain.SlotKind, bool) { return d.firstKind, d.PartlyPlanned }
 
-// dayTitle is `d`'s date, and the Slot it is planned from when only partly.
 func dayTitle(ctx context.Context, d proposalDay) string {
 	if from, partly := d.plannedFrom(); partly {
 		return web.Tf(ctx, msgFromSlot, web.Date(ctx, d.On), web.T(ctx, web.SlotKindNames[from]))
@@ -1020,11 +988,6 @@ func dayTitle(ctx context.Context, d proposalDay) string {
 	return web.Date(ctx, d.On)
 }
 
-// dayBody is what a day `d` holds: its freezer splits, each marked when changed, or that
-// none is left when they all are; then its Slots, a daySlotRow each, then each Prep
-// Session of a Recipe, which opens to its Ingredients and the Portions it leaves for
-// later, each set-out that can be logged not prepared, and each logged so, which open its
-// not-prepared sheet.
 func dayBody(d gridDay) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -1214,14 +1177,10 @@ func dayBody(d gridDay) templ.Component {
 	})
 }
 
-// listed is whether `d` lists `ps` among its Prep Sessions: one of a Recipe, or a set-out
-// that can be logged not prepared.
 func (d gridDay) listed(ps domain.PrepSession) bool {
 	return ofRecipe(ps) || d.canLogNotPrepared[ps.ID]
 }
 
-// notPreparedRow is `ps` as a row that opens its not-prepared sheet: its name, a
-// set-out's Slot, and `meta`.
 func notPreparedRow(ps domain.PrepSession, meta string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -1274,7 +1233,7 @@ func notPreparedRow(ps domain.PrepSession, meta string) templ.Component {
 				var templ_7745c5c3_Var54 string
 				templ_7745c5c3_Var54, templ_7745c5c3_Err = templ.JoinStringErrs(ps.Name())
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_proposal.templ`, Line: 332, Col: 38}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_proposal.templ`, Line: 291, Col: 38}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var54))
 				if templ_7745c5c3_Err != nil {
@@ -1292,7 +1251,7 @@ func notPreparedRow(ps domain.PrepSession, meta string) templ.Component {
 					var templ_7745c5c3_Var55 string
 					templ_7745c5c3_Var55, templ_7745c5c3_Err = templ.JoinStringErrs(web.Capitalised(web.T(ctx, web.SlotKindNames[ps.Slot.Kind])))
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_proposal.templ`, Line: 334, Col: 91}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_proposal.templ`, Line: 293, Col: 91}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var55))
 					if templ_7745c5c3_Err != nil {
@@ -1310,7 +1269,7 @@ func notPreparedRow(ps domain.PrepSession, meta string) templ.Component {
 				var templ_7745c5c3_Var56 string
 				templ_7745c5c3_Var56, templ_7745c5c3_Err = templ.JoinStringErrs(meta)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_proposal.templ`, Line: 336, Col: 32}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_proposal.templ`, Line: 295, Col: 32}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var56))
 				if templ_7745c5c3_Err != nil {
@@ -1336,12 +1295,8 @@ func notPreparedRow(ps domain.PrepSession, meta string) templ.Component {
 	})
 }
 
-// ofRecipe is whether `ps` prepares a Recipe, not one Ingredient as it is.
 func ofRecipe(ps domain.PrepSession) bool { return ps.Recipe != nil }
 
-// source says where `f`'s Portion comes from, eaten on the day `on`: cooked that day, or
-// a new Recipe when that is a Recipe Draft's, from the day it was cooked and where it is
-// kept, where one Ingredient is kept, or already in the kitchen.
 func source(ctx context.Context, f filledSlot, on time.Time) string {
 	switch {
 	case f.prepSession == nil:
@@ -1356,10 +1311,6 @@ func source(ctx context.Context, f filledSlot, on time.Time) string {
 	return web.Tf(ctx, msgCookedOn, web.ShortDate(ctx, f.prepSession.Slot.On), web.T(ctx, web.InLocations[f.storageLocation]))
 }
 
-// recipePrepSessionRow is `ps`, a Prep Session of a Recipe, as a row that opens, marked
-// Changed when `changed`: its Portions and their size, its minutes; opened, its
-// Ingredients scaled, its Portions eaten on a later day or after the Cycle, and, when
-// `canLogNotPrepared`, a link to log it not prepared.
 func recipePrepSessionRow(ps domain.PrepSession, changed, canLogNotPrepared bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -1438,7 +1389,7 @@ func recipePrepSessionRow(ps domain.PrepSession, changed, canLogNotPrepared bool
 							var templ_7745c5c3_Var61 string
 							templ_7745c5c3_Var61, templ_7745c5c3_Err = templ.JoinStringErrs(laterSlot(ctx, pp))
 							if templ_7745c5c3_Err != nil {
-								return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_proposal.templ`, Line: 374, Col: 50}
+								return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_proposal.templ`, Line: 325, Col: 50}
 							}
 							_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var61))
 							if templ_7745c5c3_Err != nil {
@@ -1451,7 +1402,7 @@ func recipePrepSessionRow(ps domain.PrepSession, changed, canLogNotPrepared bool
 							var templ_7745c5c3_Var62 string
 							templ_7745c5c3_Var62, templ_7745c5c3_Err = templ.JoinStringErrs(web.Capitalised(web.T(ctx, web.InLocations[pp.Location])))
 							if templ_7745c5c3_Err != nil {
-								return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_proposal.templ`, Line: 375, Col: 88}
+								return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_proposal.templ`, Line: 326, Col: 88}
 							}
 							_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var62))
 							if templ_7745c5c3_Err != nil {
@@ -1495,7 +1446,7 @@ func recipePrepSessionRow(ps domain.PrepSession, changed, canLogNotPrepared bool
 					var templ_7745c5c3_Var64 string
 					templ_7745c5c3_Var64, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, msgNotPreparedOpen))
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_proposal.templ`, Line: 382, Col: 36}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_proposal.templ`, Line: 333, Col: 36}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var64))
 					if templ_7745c5c3_Err != nil {
@@ -1518,9 +1469,6 @@ func recipePrepSessionRow(ps domain.PrepSession, changed, canLogNotPrepared bool
 	})
 }
 
-// recipePrepSessionLine is the line a Prep Session of a Recipe folds to: its name, a
-// Recipe Draft's marked new, and marked Changed when `changed`, its Portions and their
-// size, its minutes in all and active.
 func recipePrepSessionLine(ps domain.PrepSession, changed bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -1553,7 +1501,7 @@ func recipePrepSessionLine(ps domain.PrepSession, changed bool) templ.Component 
 		var templ_7745c5c3_Var66 string
 		templ_7745c5c3_Var66, templ_7745c5c3_Err = templ.JoinStringErrs(web.Tf(ctx, msgPortionsSized, len(ps.Portions), size(ctx, ps.Size)))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_proposal.templ`, Line: 393, Col: 95}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_proposal.templ`, Line: 341, Col: 95}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var66))
 		if templ_7745c5c3_Err != nil {
@@ -1566,7 +1514,7 @@ func recipePrepSessionLine(ps domain.PrepSession, changed bool) templ.Component 
 		var templ_7745c5c3_Var67 string
 		templ_7745c5c3_Var67, templ_7745c5c3_Err = templ.JoinStringErrs(web.Tf(ctx, msgTotalActive, ps.Recipe.TotalMinutes, ps.Recipe.ActiveMinutes))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_proposal.templ`, Line: 394, Col: 102}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_proposal.templ`, Line: 342, Col: 102}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var67))
 		if templ_7745c5c3_Err != nil {
@@ -1580,7 +1528,6 @@ func recipePrepSessionLine(ps domain.PrepSession, changed bool) templ.Component 
 	})
 }
 
-// eatenLater are `ps`'s Portions eaten on a day after it is prepared, or after the Cycle.
 func eatenLater(ps domain.PrepSession) []domain.PlannedPortion {
 	var later []domain.PlannedPortion
 	for _, pp := range ps.Portions {
@@ -1591,8 +1538,6 @@ func eatenLater(ps domain.PrepSession) []domain.PlannedPortion {
 	return later
 }
 
-// laterSlot is the Slot `pp` is eaten at, after the Cycle for none, or that it has none
-// once a Deviation Freed it.
 func laterSlot(ctx context.Context, pp domain.PlannedPortion) string {
 	switch {
 	case pp.Freed:

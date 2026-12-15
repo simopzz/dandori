@@ -12,9 +12,7 @@ import (
 	"github.com/simopzz/dandori/internal/ledger"
 )
 
-// kitchenChange is a change to the signed-in User's kitchen in the making, as
-// changeKitchen hands it to its step: in `tx` at `now`, `before` the timeline before it,
-// and what of planning it has `ended` so far, with what stops the Run it cancelled.
+// kitchenChange's `before` is the timeline before the change.
 type kitchenChange struct {
 	s      *Service
 	tx     pgx.Tx
@@ -26,12 +24,9 @@ type kitchenChange struct {
 	slotTimes map[int64]time.Time
 }
 
-// changeKitchen applies a change to the signed-in User's kitchen and what it means for
-// the Plan, in one transaction: it takes the planning lock, then the kitchen lock, reads
-// now and the timeline before, and runs `step`, which writes the change (write) and has
-// planning react to it (portionsChanged, noSlotDeviationChanged, saveDeviationChange). It
-// is what that ended; the Run it cancelled stops once the transaction has committed, and
-// not at all when `step` fails, which writes nothing.
+// changeKitchen takes the planning lock, then the kitchen lock, in one transaction. The
+// Run it cancelled stops once the transaction has committed, and not at all when `step`
+// fails, which writes nothing.
 func (s *Service) changeKitchen(ctx context.Context, step func(*kitchenChange) error) (EndedPlanning, error) {
 	k := &kitchenChange{s: s, stop: func(context.Context) {}}
 	err := db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
@@ -54,8 +49,7 @@ func (s *Service) changeKitchen(ctx context.Context, step func(*kitchenChange) e
 	return k.ended, nil
 }
 
-// write writes to the Kitchen Ledger the Movements `written` makes of the kitchen as it
-// is held now, which reads it after the writes before it.
+// write's `written` reads the kitchen after the writes before it.
 func (k *kitchenChange) write(ctx context.Context, written func(kitchen.LedgerWrite) ([]domain.Movement, error)) error {
 	return ledger.Write(ctx, k.tx, k.before.units(), k.now.Location(), func(l domain.KitchenLedger) ([]domain.Movement, error) {
 		portions, err := ledger.LoadPortions(ctx, k.tx)
@@ -69,8 +63,7 @@ func (k *kitchenChange) write(ctx context.Context, written func(kitchen.LedgerWr
 	})
 }
 
-// changedKitchen is the Kitchen of the timeline before, with the Kitchen Ledger and the
-// Deviations as written since.
+// changedKitchen has the Kitchen Ledger and the Deviations as written since `k.before`.
 func (k *kitchenChange) changedKitchen(ctx context.Context) (domain.KitchenNow, error) {
 	a := k.before.kitchen
 	movements, err := ledger.LoadMovements(ctx, k.tx, k.now.Location())
@@ -82,12 +75,10 @@ func (k *kitchenChange) changedKitchen(ctx context.Context) (domain.KitchenNow, 
 	return a, err
 }
 
-// portionsChanged is what a Count or move of Portions, `why`, that changed the Portions
-// `portionIDs`, does to planning, judged as a discard of them is
-// (noSlotDeviationChanged), but on no Deviation: when the current Plan relies on it, that
-// Cycle needs a Plan Proposal, and it ends what is pending or going for either Cycle, as
-// a discard does; when only what the upcoming Plan counts on carrying over changes, that
-// Cycle needs one, and it ends only that Cycle's; otherwise nothing.
+// portionsChanged judges a Count or move as a discard of `portionIDs`
+// (noSlotDeviationChanged), on no Deviation. When only what the upcoming Plan counts on
+// carrying over changes, that Cycle needs a Plan Proposal, and it ends only that
+// Cycle's planning.
 func (k *kitchenChange) portionsChanged(ctx context.Context, portionIDs []int64, why reportedChange) error {
 	current, upcoming, err := loadOpenCycles(ctx, k.tx, k.now)
 	if err != nil {
@@ -112,11 +103,9 @@ func (k *kitchenChange) portionsChanged(ctx context.Context, portionIDs []int64,
 	return nil
 }
 
-// endPlanningAfter ends what of planning a change to the kitchen, `why`, ends, `after`
-// the Kitchen with it, and `current` and `upcoming` the open Cycles, each nil for none.
-// On the upcoming Cycle, `onUpcoming`, it ends only that Cycle's pending Plan Proposal or
-// planning Run going; otherwise either Cycle's, and leaves the upcoming Plan needing a
-// new Plan Proposal when it changes what carries over.
+// On the upcoming Cycle, `onUpcoming`, endPlanningAfter ends only that Cycle's planning;
+// otherwise either Cycle's, and it leaves the upcoming Plan needing a new Plan Proposal
+// when the change changes what carries over.
 func (k *kitchenChange) endPlanningAfter(ctx context.Context, after domain.KitchenNow, current, upcoming *domain.Cycle, onUpcoming bool, why reportedChange) error {
 	var ends []*domain.Cycle
 	if !onUpcoming {
@@ -138,10 +127,9 @@ func (k *kitchenChange) endPlanningAfter(ctx context.Context, after domain.Kitch
 	return nil
 }
 
-// endPlanning cancels the planning Run going for the Cycle `cycleID` and replaces its
-// pending Plan Proposal, as `why` says, recording which it ended: at most one is pending
-// or going across all Cycles. The Run goes first: one succeeding meanwhile has then
-// stored its Plan Proposal, to be replaced, or never will.
+// At most one planning Run is going or Plan Proposal pending across all Cycles. The Run
+// goes first: one succeeding meanwhile has then stored its Plan Proposal, to be replaced,
+// or never will.
 func (k *kitchenChange) endPlanning(ctx context.Context, cycleID int64, why endCause) error {
 	runID, err := goingRunID(ctx, k.tx, cycleID)
 	if err != nil {
@@ -161,10 +149,7 @@ func (k *kitchenChange) endPlanning(ctx context.Context, cycleID int64, why endC
 	return err
 }
 
-// CountPortions saves, at the moment it arrives, the Count of the signed-in User's
-// Portion Lot `key` as kitchen.CountPortions reads it, with `stated` and `note` as typed,
-// and is what it wrote and what of planning that ended (portionsChanged). It is nil for
-// no such Lot.
+// CountPortions saves the Count at the moment it arrives. It is nil for no such Lot.
 func (s *Service) CountPortions(ctx context.Context, key domain.LotKey, stated, note string) (rec *kitchen.PortionLotWrite, ended EndedPlanning, err error) {
 	ended, err = s.changeKitchen(ctx, func(k *kitchenChange) error {
 		err := k.write(ctx, func(w kitchen.LedgerWrite) (_ []domain.Movement, err error) {
@@ -180,9 +165,7 @@ func (s *Service) CountPortions(ctx context.Context, key domain.LotKey, stated, 
 	return rec, ended, err
 }
 
-// MovePortions saves, at the moment it arrives, a move of the signed-in User's Portion
-// Lot `key` to `to` as kitchen.MovePortions reads it, of `moved` as typed, with `note`,
-// as CountPortions saves a Count.
+// MovePortions saves the move at the moment it arrives, as CountPortions saves a Count.
 func (s *Service) MovePortions(ctx context.Context, key domain.LotKey, to domain.StorageLocation, moved, note string) (rec *kitchen.PortionLotWrite, ended EndedPlanning, err error) {
 	ended, err = s.changeKitchen(ctx, func(k *kitchenChange) error {
 		err := k.write(ctx, func(w kitchen.LedgerWrite) (_ []domain.Movement, err error) {

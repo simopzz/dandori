@@ -14,25 +14,18 @@ import (
 	"github.com/simopzz/dandori/internal/profile"
 )
 
-// BringUpToNow is the step that brings the signed-in User's kitchen up to `now`
-// (ADR-0021): in one transaction, under the planning lock and then the kitchen lock, it
-// records how far the kitchen has reached, takes every Delivery whose window has ended by
-// `now` as arrived, and records what the Plan assumed happened since the kitchen was last
-// brought up to now. A Cycle a Delivery closes has its pending Plan Proposal rejected and
-// its planning Run cancelled, naming the Delivery, and each Delivery is put away at its
-// arrival, its Grocery List, fixed then if it wasn't ordered, becoming Stock Items where
-// the Plan's freezer splits say (domain.PutAway). Each Cycle's Plan, as far as it lasts,
-// has its Prep Sessions use up stock and prepare their Portions, and the Portion filling
-// each Slot eaten, at their Slots' times, interleaved with the arrivals: the Kitchen
-// Forecast walked through `now` (domain.KitchenForecast.Through), so a Delivery never
-// ordered brings its Grocery List as it stood when it arrived, whenever this runs. A
-// Cycle with no Plan brings nothing. Run again for a moment it has reached, it changes
-// nothing. Every request runs it, as the beat does.
+// BringUpToNow is ADR-0021's step, under the planning lock and then the kitchen lock.
+// Each Delivery whose window has ended is put away by the Plan's freezer splits, its
+// Grocery List fixed then if it wasn't ordered, and the pending Plan Proposal of the
+// Cycle it closes is rejected, its planning Run cancelled. The Plans' Prep Sessions and
+// the Portions eaten are the Kitchen Forecast walked through `now`, interleaved with the
+// arrivals, so a Delivery never ordered brings its Grocery List as it stood when it
+// arrived, whenever this runs. A Cycle with no Plan brings nothing. Run again for a
+// moment it has reached, it changes nothing.
 func (s *Service) BringUpToNow(ctx context.Context, now time.Time) error {
 	return s.upToNow(ctx, now, false)
 }
 
-// upToNow is BringUpToNow, which records the scheduler's beat at `now` too when `beat`.
 func (s *Service) upToNow(ctx context.Context, now time.Time, beat bool) error {
 	var stops []func(context.Context)
 	err := db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
@@ -117,8 +110,7 @@ func (s *Service) upToNow(ctx context.Context, now time.Time, beat bool) error {
 	return nil
 }
 
-// Beat brings every User's kitchen up to `at`, the scheduler's beat, and records the beat
-// for each. One User's failure is logged and doesn't stop the others.
+// One User's failure in Beat is logged and doesn't stop the others.
 func (s *Service) Beat(ctx context.Context, at time.Time, log *slog.Logger) {
 	users, err := db.UserIDs(ctx, s.pool)
 	if err != nil {

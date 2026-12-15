@@ -20,27 +20,21 @@ const refusedDiscard httpx.Refusal = "discard refused"
 // the kitchen and the Plan again, and the sheet closes.
 const discardSaved = kitchen.MovementSaved + ", " + DeviationSaved + ", " + web.CloseSheet
 
-// askedLot is the Portion Lot `portion` and `location` name; `ok` is false when they
-// name none.
 func askedLot(portion, location string) (_ domain.LotKey, ok bool) {
 	id, err := strconv.ParseInt(portion, 10, 64)
 	key := domain.LotKey{PortionID: id, Location: domain.StorageLocation(location)}
 	return key, err == nil && id > 0 && slices.Contains(domain.StorageLocations, key.Location)
 }
 
-// ShowDiscardForm is the form discarding from the Portion Lot the query asks for, as a
-// page of its own, for a browser without htmx.
+// ShowDiscardForm is for a browser without htmx.
 func (h Handlers) ShowDiscardForm(w http.ResponseWriter, r *http.Request) {
 	h.showDiscardForm(w, r, false)
 }
 
-// ShowDiscardFormSheet is ShowDiscardForm as the discard sheet's body.
 func (h Handlers) ShowDiscardFormSheet(w http.ResponseWriter, r *http.Request) {
 	h.showDiscardForm(w, r, true)
 }
 
-// showDiscardForm answers with the form discarding from the Portion Lot the query asks
-// for: as the sheet's body when `sheet`, else as a page; 404 for no such Lot.
 func (h Handlers) showDiscardForm(w http.ResponseWriter, r *http.Request, sheet bool) {
 	f, ok := h.discardFormOf(w, r, r.URL.Query().Get("portion"), r.URL.Query().Get("location"))
 	if !ok {
@@ -53,9 +47,7 @@ func (h Handlers) showDiscardForm(w http.ResponseWriter, r *http.Request, sheet 
 	httpx.Render(w, r, h.Log, http.StatusOK, discardFormPage(h.Clock.Now(), f))
 }
 
-// discardFormOf is the form discarding from the Portion Lot `portion` and `location`
-// name, as the kitchen holds it now. With no such Lot, or on a failure, it answers `r`
-// itself and `ok` is false.
+// discardFormOf answers `r` itself, `ok` false, for no such Lot or on a failure.
 func (h Handlers) discardFormOf(w http.ResponseWriter, r *http.Request, portion, location string) (f discardForm, ok bool) {
 	key, ok := askedLot(portion, location)
 	if !ok {
@@ -74,8 +66,6 @@ func (h Handlers) discardFormOf(w http.ResponseWriter, r *http.Request, portion,
 	return discardForm{Lot: *lot}, true
 }
 
-// LogDiscard discards as many Portions of the Portion Lot posted as the User says, with
-// their note, or answers with the form saying why it can't. Its Notice offers Undo.
 func (h Handlers) LogDiscard(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	portion, location := r.PostFormValue("portion"), r.PostFormValue("location")
@@ -125,17 +115,13 @@ func (h Handlers) LogDiscard(w http.ResponseWriter, r *http.Request) {
 	a.Write(w, r, h.Log)
 }
 
-// ShowDiscard is the discard in the path, with Remove while it can be removed, as a page
-// of its own, for a browser without htmx.
+// ShowDiscard is for a browser without htmx.
 func (h Handlers) ShowDiscard(w http.ResponseWriter, r *http.Request) { h.showDiscard(w, r, false) }
 
-// ShowDiscardSheet is ShowDiscard as the discard sheet's body.
 func (h Handlers) ShowDiscardSheet(w http.ResponseWriter, r *http.Request) {
 	h.showDiscard(w, r, true)
 }
 
-// showDiscard answers with the discard in the path: as the sheet's body when `sheet`,
-// else as a page; 404 for none.
 func (h Handlers) showDiscard(w http.ResponseWriter, r *http.Request, sheet bool) {
 	id, ok := pathID(w, r)
 	if !ok {
@@ -158,9 +144,6 @@ func (h Handlers) showDiscard(w http.ResponseWriter, r *http.Request, sheet bool
 	httpx.Render(w, r, h.Log, http.StatusOK, discardPage(now, d, nil))
 }
 
-// RemoveDiscard removes the discard in the path, giving its Portions back, as Remove on
-// its sheet and Undo on the Notice that confirmed it do, or answers with its sheet saying
-// why it can't.
 func (h Handlers) RemoveDiscard(w http.ResponseWriter, r *http.Request) {
 	id, ok := pathID(w, r)
 	if !ok {

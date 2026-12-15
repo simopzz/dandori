@@ -20,24 +20,20 @@ import (
 // service_run.go names.
 
 var (
-	// ErrNoProposal is deciding on a Plan Proposal the User has none pending of.
 	ErrNoProposal = errors.New("no such pending Plan Proposal")
 )
 
-// BrokenRulesError is approving a Plan Proposal that breaks hard rules on the kitchen as
-// it is then: its Violations, in domain.Judge's order.
+// BrokenRulesError's Violations are in domain.Judge's order.
 type BrokenRulesError struct{ Violations []domain.Violation }
 
 func (e *BrokenRulesError) Error() string {
 	return fmt.Sprintf("the Plan Proposal breaks hard rules now: %v", e.Violations)
 }
 
-// Approve makes the signed-in User's pending Plan Proposal `proposalID` their Cycle's
-// Plan at `now`, accepting its Recipe Drafts into their Recipe Library, unless it is
-// refused: a *BrokenRulesError when, judged on the kitchen as it is `now`, it breaks a
-// hard rule, and a *recipes.UnfitRecipeDraftError for a Recipe Draft that no longer fits
-// the Recipe Library. It is ErrNoProposal when it isn't pending. When it changes what
-// carries over into the upcoming Cycle, that one's Plan then needs a new Plan Proposal.
+// Approve accepts the Plan Proposal's Recipe Drafts. It is a *BrokenRulesError when it
+// breaks a hard rule on the kitchen as it is `now`, and a *recipes.UnfitRecipeDraftError
+// for a Recipe Draft that no longer fits. Changing what carries over, it leaves the
+// upcoming Plan needing a new Plan Proposal.
 func (s *Service) Approve(ctx context.Context, proposalID int64, now time.Time) error {
 	p, err := s.profile.Profile(ctx)
 	if err != nil {
@@ -81,9 +77,6 @@ func (s *Service) Approve(ctx context.Context, proposalID int64, now time.Time) 
 	})
 }
 
-// brokenRulesNow is a *BrokenRulesError when the pending Plan Proposal of the Cycle
-// `cycleID`, of the Slots from `first` to `last`, breaks a hard rule judged in `tx` at
-// `now` for the User of Profile `p`, on the kitchen as it is then.
 func brokenRulesNow(ctx context.Context, tx pgx.Tx, p domain.Profile, cycleID int64, first, last domain.Slot, now time.Time) error {
 	c, err := findOpen(ctx, tx, cycleID, now)
 	if err != nil {
@@ -116,10 +109,9 @@ func brokenRulesNow(ctx context.Context, tx pgx.Tx, p domain.Profile, cycleID in
 	return nil
 }
 
-// approve approves, in `tx` at `now`, the pending Plan Proposal `proposalID` of the Cycle
-// `cycleID`, whose Plan needs no new one then, nor any reported change awaits one, and
-// marks the upcoming Cycle, when that is another, if what its Plan counts on carrying
-// over changes.
+// approve clears the Cycle's need for a new Plan Proposal and its reported changes
+// awaiting one, and marks the upcoming Cycle, when that is another, if what its Plan
+// counts on carrying over changes.
 func approve(ctx context.Context, tx pgx.Tx, proposalID, cycleID int64, now time.Time) error {
 	if err := clearNeedsProposal(ctx, tx, proposalID); err != nil {
 		return err
@@ -148,11 +140,9 @@ func approve(ctx context.Context, tx pgx.Tx, proposalID, cycleID int64, now time
 	return markNeedsProposal(ctx, tx, upcoming.ID, now)
 }
 
-// Reject rejects the signed-in User's pending Plan Proposal `proposalID` at `now`. With a
-// Planning Note it starts a planning Run of its Cycle, with no Kitchen Check, from its
-// first Slot, or the first still to come once that has passed, and is the Run's id; the
-// rejection, the `note` and the Run commit together. It is ErrNoProposal when it
-// isn't pending.
+// With a Planning Note, Reject starts a planning Run of the Cycle, with no Kitchen Check,
+// from its first Slot still to come: the rejection, the `note` and the Run
+// commit together.
 func (s *Service) Reject(ctx context.Context, proposalID int64, note string, now time.Time) (runID int64, err error) {
 	note = strings.TrimSpace(note)
 	if note == "" {
@@ -179,8 +169,7 @@ func (s *Service) Reject(ctx context.Context, proposalID int64, note string, now
 	})
 }
 
-// CycleOfProposal is the id of the Cycle the signed-in User's Plan Proposal `id`,
-// whatever its status, plans, and ErrNoProposal when they have no such Plan Proposal.
+// CycleOfProposal finds a Plan Proposal whatever its status.
 func (s *Service) CycleOfProposal(ctx context.Context, id int64) (cycleID int64, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
 		cycleID, err = cycleOfProposal(ctx, tx, id)
