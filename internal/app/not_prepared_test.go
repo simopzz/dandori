@@ -16,8 +16,6 @@ const fridaysBowlKind = "2026-11-06_dinner_kind"
 // dinner prepared.
 const fridaysBowlSheet = "/plan/prep-sessions/1/not-prepared/sheet"
 
-// opensNotPreparedAfter opens where the first "Not prepared…" after `text` on the
-// page leads.
 func opensNotPreparedAfter(t *testing.T, s *apptest.Scenario, text string) {
 	t.Helper()
 	_, after, ok := strings.Cut(s.Page().Body, text)

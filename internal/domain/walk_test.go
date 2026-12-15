@@ -10,7 +10,6 @@ import (
 	"github.com/simopzz/dandori/internal/domain"
 )
 
-// key is the Stock Item of `ing` in `location`.
 func key(ing domain.Ingredient, location domain.StorageLocation) domain.StockKey {
 	return domain.StockKey{IngredientID: ing.ID, Location: location}
 }
@@ -32,7 +31,6 @@ func planned(id int64, location domain.StorageLocation, eat *domain.Slot) domain
 	return domain.PlannedPortion{ID: id, Location: location, Slot: eat}
 }
 
-// ptr is a pointer to `v`.
 func ptr[T any](v T) *T { return &v }
 
 // usedUp is what the Prep Session `ps` at `s` used up of `k`, `quantity`, at `when`.

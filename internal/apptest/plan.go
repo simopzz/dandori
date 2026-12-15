@@ -16,13 +16,13 @@ import (
 // Slot kind.
 type Plan struct {
 	PrepSessions []PrepSession
-	// Portions are the Portions without a Slot it puts in Slots.
+	// Portions are those without a Slot it puts in Slots.
 	Portions      []PortionInSlot
 	FreezerSplits []FreezerSplit
 }
 
-// PrepSession is a Prep Session at the Slot `At`: of the Recipe named `Recipe` at `Size`,
-// or else of `Quantity` of the Ingredient named `Ingredient`, set out as it is.
+// PrepSession is of the Recipe named `Recipe` at `Size`, or else of `Quantity` of the
+// Ingredient named `Ingredient`, set out as it is.
 type PrepSession struct {
 	At         string
 	Recipe     string
@@ -32,8 +32,7 @@ type PrepSession struct {
 	Portions   []PlannedPortion
 }
 
-// PlannedPortion is a Portion a PrepSession yields: where it goes, and the Slot `Eat` it
-// is eaten at, or none when "".
+// PlannedPortion's `Eat` is none when "".
 type PlannedPortion struct {
 	Location, Eat string
 }
@@ -45,8 +44,6 @@ type PortionInSlot struct {
 	Portion, At string
 }
 
-// FreezerSplit is `Quantity` of the Ingredient named `Ingredient` that the Delivery
-// brings, put away in the freezer.
 type FreezerSplit struct {
 	Ingredient string
 	Quantity   float64
@@ -61,7 +58,6 @@ var (
 	portionLine    = regexp.MustCompile(`(?m)^- Portion (-?\d+): (.+?), (pantry|fridge|freezer), each`)
 )
 
-// promptIDs are the ids a planning Run's prompt gives what it names.
 type promptIDs struct {
 	prompt      string
 	recipes     map[string]int64
@@ -75,7 +71,6 @@ type promptPortion struct {
 	taken       bool
 }
 
-// idsOf reads the ids from `prompt`.
 func idsOf(prompt string) *promptIDs {
 	p := &promptIDs{prompt: prompt, recipes: map[string]int64{}, ingredients: map[string]int64{}}
 	for _, m := range recipeLine.FindAllStringSubmatch(prompt, -1) {
@@ -95,8 +90,7 @@ func atoi(s string) int64 {
 	return n
 }
 
-// firstTurn is everything the first turn of the Run `req` belongs to tells the model: a
-// planning Run's stable block, then its prompt.
+// firstTurn is a planning Run's stable block, then its prompt.
 func firstTurn(req agent.Request) string {
 	var texts []string
 	for _, b := range req.Messages[0].Content {
@@ -105,8 +99,8 @@ func firstTurn(req agent.Request) string {
 	return strings.Join(texts, "\n\n")
 }
 
-// Draft is `plan` as check_plan takes it, its names turned into the ids the prompt of
-// `req` gives them. A name the prompt lacks fails `t`.
+// Draft is `plan` as check_plan takes it, its names turned into ids; a name the prompt
+// lacks fails `t`.
 func (plan Plan) Draft(t testing.TB, req agent.Request) map[string]any {
 	ids := idsOf(firstTurn(req))
 	missing := func(what, name string) {
@@ -170,7 +164,6 @@ func (plan Plan) Draft(t testing.TB, req agent.Request) map[string]any {
 	return d
 }
 
-// slot is the day and Slot kind of `at`, "2026-11-06 lunch".
 func slot(t testing.TB, at string) (on, kind string) {
 	on, kind, ok := strings.Cut(at, " ")
 	if !ok {
@@ -179,7 +172,6 @@ func slot(t testing.TB, at string) (on, kind string) {
 	return on, kind
 }
 
-// lastToolResult is what the tools the model called last returned, as `req` tells it.
 func lastToolResult(req agent.Request) string {
 	var texts []string
 	for _, b := range req.Messages[len(req.Messages)-1].Content {
@@ -190,7 +182,6 @@ func lastToolResult(req agent.Request) string {
 	return strings.Join(texts, "\n")
 }
 
-// String is `plan` as a timeline tells it.
 func (plan Plan) String() string {
 	var parts []string
 	for _, ps := range plan.PrepSessions {

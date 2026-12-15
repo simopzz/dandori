@@ -24,7 +24,6 @@ func eaten(s *domain.Slot) domain.PlannedPortion {
 	return domain.PlannedPortion{Location: domain.Fridge, Slot: s}
 }
 
-// in is `s`, as a Portion's Slot.
 func in(s domain.Slot) *domain.Slot { return &s }
 
 // A Prep Session of a Recipe scales each Ingredient by the Portions it yields over the

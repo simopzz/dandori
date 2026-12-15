@@ -20,14 +20,12 @@ var (
 	salt = apptest.IngredientFormValues{Name: "salt", Unit: "g", UsualLocation: "pantry", Kcal: "0", Protein: "0", Carbs: "0", Fat: "0", Staple: true}
 )
 
-// kitchenWith signs a new User in, in English, with these Ingredients.
+// kitchenWith signs a new User in, in English.
 func kitchenWith(t *testing.T, ings ...apptest.IngredientFormValues) *apptest.Scenario {
 	t.Helper()
 	return kitchenIn(t, "English", ings...)
 }
 
-// kitchenIn signs a new User in, in the Language named `language`, with
-// these Ingredients.
 func kitchenIn(t *testing.T, language string, ings ...apptest.IngredientFormValues) *apptest.Scenario {
 	t.Helper()
 	s := apptest.NewScenario(t)
@@ -139,7 +137,6 @@ func TestEveryCountHappensWhenItIsSaved(t *testing.T) {
 	s.Sees("egg 6 pieces counted at 9:30 am")
 }
 
-// A Stock Item last counted in another year says so.
 func TestAStockItemCountedLastYearShowsTheYear(t *testing.T) {
 	s := kitchenWith(t, rice)
 	s.At("Mon 14:05")
@@ -272,7 +269,7 @@ func TestANoticeWaitsPastARedirect(t *testing.T) {
 	s.SeesNoNotice()
 }
 
-// ingredientID is the id of the Ingredient `name`, for a post no page offers.
+// ingredientID is for a post no page offers.
 func ingredientID(t *testing.T, s *apptest.Scenario, name string) string {
 	t.Helper()
 	var id string
@@ -473,15 +470,12 @@ func TestMovementsAreAppendOnly(t *testing.T) {
 	}
 }
 
-// A User deleted takes their whole kitchen with them, Kitchen Ledger included.
 func TestDeletingAUserDeletesTheirKitchen(t *testing.T) {
 	s := kitchenWith(t, rice)
 	s.Counts("rice", "", "700", "")
 	s.Exec(t, `DELETE FROM "user" WHERE email = 'ada@example.com'`)
 }
 
-// addsRiceInTheBrowser adds rice from the Ingredients sheet on the Kitchen page, and
-// closes it.
 func addsRiceInTheBrowser(t *testing.T, b *apptest.Browser) {
 	t.Helper()
 	if err := b.Locator("main").GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "Ingredients"}).First().Click(); err != nil {
@@ -495,7 +489,7 @@ func addsRiceInTheBrowser(t *testing.T, b *apptest.Browser) {
 	}
 }
 
-// opensAddForm opens the add form in `sheet`, under "Add an Ingredient", if it is closed.
+// opensAddForm does nothing if the form is open.
 func opensAddForm(t *testing.T, sheet playwright.Locator) {
 	t.Helper()
 	if err := sheet.Locator("#ingredient-add").WaitFor(playwright.LocatorWaitForOptions{State: playwright.WaitForSelectorStateAttached}); err != nil {
@@ -510,8 +504,7 @@ func opensAddForm(t *testing.T, sheet playwright.Locator) {
 	}
 }
 
-// fillsIngredient fills the add form in `sheet` for a food in grams kept in the pantry,
-// named `name`, and adds it.
+// fillsIngredient adds a food in grams kept in the pantry.
 func fillsIngredient(t *testing.T, sheet playwright.Locator, name string) {
 	t.Helper()
 	opensAddForm(t, sheet)
@@ -745,8 +738,7 @@ func TestBrowserANoticeOverTheCountSheet(t *testing.T) {
 			t.Fatalf("save the Count: %v", err)
 		}
 	}
-	// noticeTime is the notice's time, as the Web Animations API tells it: its state, and
-	// its name, which reduced motion changes.
+	// noticeTime tells the name too, which reduced motion changes.
 	noticeTime := func(notice playwright.Locator, what string) string {
 		t.Helper()
 		got, err := notice.Evaluate(`(n, what) => { const a = n.getAnimations().find((a) => ["notice-time", "notice-wait"].includes(a.animationName)); return a ? (what === "name" ? a.animationName : a.playState) : "none" }`, what)
@@ -755,7 +747,6 @@ func TestBrowserANoticeOverTheCountSheet(t *testing.T) {
 		}
 		return got.(string)
 	}
-	// runsOut runs out the time of each notice in el, el included.
 	runsOut := func(el playwright.Locator) {
 		t.Helper()
 		if _, err := el.Evaluate(`(el) => [el, ...el.querySelectorAll(".notice")].forEach((n) => n.getAnimations().forEach((a) => a.finish()))`, nil); err != nil {

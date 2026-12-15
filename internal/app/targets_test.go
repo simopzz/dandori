@@ -13,8 +13,7 @@ import (
 
 var targets = apptest.TargetsFormValues{Kcal: "2200", Protein: "130", Fibre: "30", Sugar: "50", Tolerance: "8"}
 
-// profileOf signs up `email`, in English, on a Profile page, in an app started
-// with `opts`.
+// profileOf signs up `email` in English, landing on the Profile.
 func profileOf(t *testing.T, email string, opts ...apptest.Option) *apptest.Scenario {
 	s := apptest.NewScenario(t, opts...)
 	s.Invite(email)
@@ -24,7 +23,6 @@ func profileOf(t *testing.T, email string, opts ...apptest.Option) *apptest.Scen
 	return s
 }
 
-// shownTargets are the Targets the Targets form on `page` holds.
 func shownTargets(t *testing.T, page string) apptest.TargetsFormValues {
 	t.Helper()
 	f := apptest.Form(t, page, "profile-targets")

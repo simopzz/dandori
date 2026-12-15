@@ -18,13 +18,12 @@ const (
 	sundaysLunch  = "/plan/slots/2026-11-08/lunch/deviation"
 )
 
-// approvesWeekend opens weekend and approves a Plan of it, weekendPlan.
 func approvesWeekend(t *testing.T, s *apptest.Scenario) {
 	t.Helper()
 	s.ApprovesPlan(weekend, weekendPlan)
 }
 
-// cyclePath is the page of the User's first Cycle, the day `day` open in its day panel.
+// cyclePath is the page of the User's first Cycle, `day` open in its day panel.
 func cyclePath(day string) string { return "/plan/cycles/1?day=" + day }
 
 // A Meal Out logged ahead on the Slot that cooks empties it and the later Slot its Prep

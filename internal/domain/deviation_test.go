@@ -9,7 +9,6 @@ import (
 	"github.com/simopzz/dandori/internal/domain"
 )
 
-// skips is the Deviations skipping each of `slots`.
 func skips(slots ...domain.Slot) []domain.Deviation {
 	var out []domain.Deviation
 	for _, s := range slots {

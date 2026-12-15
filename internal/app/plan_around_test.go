@@ -9,7 +9,6 @@ import (
 	"github.com/simopzz/dandori/internal/apptest"
 )
 
-// skips logs the Slot whose Deviation page is `path` as skipped.
 func skips(s *apptest.Scenario, path string) {
 	s.Open(path)
 	s.Submits("log-skipped")

@@ -22,8 +22,8 @@ type Scenario struct {
 	timeline []string
 }
 
-// NewScenario starts the app for a scenario. The clock stands at the start of Monday 2
-// November 2026 until a step moves it.
+// NewScenario's clock stands at the start of Monday 2 November 2026 until a step
+// moves it.
 func NewScenario(t testing.TB, opts ...Option) *Scenario {
 	t.Helper()
 	s := &Scenario{Harness: Start(t, opts...), t: t}
@@ -73,14 +73,12 @@ var weekdays = map[string]time.Weekday{
 	"Thu": time.Thursday, "Fri": time.Friday, "Sat": time.Saturday,
 }
 
-// NextDay moves the clock to the same time tomorrow.
 func (s *Scenario) NextDay() {
 	s.Clock.Set(s.Clock.Now().AddDate(0, 0, 1))
 	s.record("next day")
 }
 
-// Open requests `path` as the User's browser does, and keeps the page for the checks
-// that follow.
+// Open keeps the page for the checks that follow.
 func (s *Scenario) Open(path string) {
 	s.t.Helper()
 	s.page = s.Get(s.t, path)
@@ -90,7 +88,7 @@ func (s *Scenario) Open(path string) {
 	}
 }
 
-// IsAt checks the page last opened is at `path`, where any redirect led.
+// IsAt checks where any redirect led.
 func (s *Scenario) IsAt(path string) {
 	s.t.Helper()
 	if s.page.Path != path {
@@ -100,24 +98,22 @@ func (s *Scenario) IsAt(path string) {
 	s.record("is at " + path)
 }
 
-// Invite invites `email`, as from Supabase's dashboard.
+// Invite is as from Supabase's dashboard.
 func (s *Scenario) Invite(email string) {
 	s.Harness.Invite(email)
 	s.record("invites " + email)
 }
 
-// AsksForALink asks for a magic link for `email` on the sign-in page.
 func (s *Scenario) AsksForALink(email string) {
 	s.t.Helper()
 	s.page = s.AskForLink(s.t, email)
 	s.record(fmt.Sprintf("asks for a link for %s: %d %s", email, s.page.StatusCode, s.page.Path))
 }
 
-// Page is the page last opened.
 func (s *Scenario) Page() Response { return s.page }
 
-// SignsIn signs the invited `email` in by magic link, landing on Today, or at a first
-// sign-in on the Language choice.
+// SignsIn signs the invited `email` in, landing on Today, or at a first sign-in on the
+// Language choice.
 func (s *Scenario) SignsIn(email string) {
 	s.t.Helper()
 	s.page = s.SignIn(s.t, email)
@@ -127,15 +123,14 @@ func (s *Scenario) SignsIn(email string) {
 	}
 }
 
-// ChoosesLanguage chooses the Language named `name`, as named on the Language choice open
-// at a first sign-in.
+// ChoosesLanguage needs the Language choice open, as at a first sign-in.
 func (s *Scenario) ChoosesLanguage(name string) {
 	s.t.Helper()
 	s.page = s.ChooseLanguage(s.t, s.page, name)
 	s.record(fmt.Sprintf("chooses %s: %d %s", name, s.page.StatusCode, s.page.Path))
 }
 
-// ChangesLanguage changes the Language to the one named `name` on the Profile open.
+// ChangesLanguage needs the Profile open.
 func (s *Scenario) ChangesLanguage(name string) {
 	s.t.Helper()
 	form := Choose(s.t, s.page.Body, "profile-language", name)
@@ -152,14 +147,12 @@ func (s *Scenario) SwitchesTo(email string) {
 	s.SignsIn(email)
 }
 
-// Follows follows the link on the page open that shows `text`.
 func (s *Scenario) Follows(text string) {
 	s.t.Helper()
 	s.page = s.Get(s.t, Link(s.t, s.page.Body, text))
 	s.record(fmt.Sprintf("follows %q: %d %s", text, s.page.StatusCode, s.page.Path))
 }
 
-// SignsOut signs out from the page last opened.
 func (s *Scenario) SignsOut() {
 	s.t.Helper()
 	form := Form(s.t, s.page.Body, "sign-out")
@@ -167,7 +160,6 @@ func (s *Scenario) SignsOut() {
 	s.record(fmt.Sprintf("signs out: %d %s", s.page.StatusCode, s.page.Path))
 }
 
-// Sees checks the page last opened shows `want`.
 func (s *Scenario) Sees(want string) {
 	s.t.Helper()
 	if shown := Text(s.page.Body); !strings.Contains(shown, want) {
@@ -178,7 +170,6 @@ func (s *Scenario) Sees(want string) {
 	s.record(fmt.Sprintf("sees %q", want))
 }
 
-// DoesNotSee checks the page last opened doesn't show `unwanted`.
 func (s *Scenario) DoesNotSee(unwanted string) {
 	s.t.Helper()
 	if shown := Text(s.page.Body); strings.Contains(shown, unwanted) {
@@ -189,8 +180,8 @@ func (s *Scenario) DoesNotSee(unwanted string) {
 	s.record(fmt.Sprintf("does not see %q", unwanted))
 }
 
-// DoesNotSeeSection checks the page last opened has no Section headed `title`, where the
-// words of the heading show elsewhere on it too (a Storage Location's name in a sheet).
+// DoesNotSeeSection is for when the heading's words show elsewhere on the page too (a
+// Storage Location's name in a sheet).
 func (s *Scenario) DoesNotSeeSection(title string) {
 	s.t.Helper()
 	if strings.Contains(s.page.Body, `<h2 class="section-heading">`+title+`</h2>`) {
@@ -201,8 +192,6 @@ func (s *Scenario) DoesNotSeeSection(title string) {
 	s.record(fmt.Sprintf("does not see Section %q", title))
 }
 
-// SeesInSection checks the Section titled `title` on the page last opened shows `want`,
-// such as a Portion Lot in the Kitchen page's Fridge.
 func (s *Scenario) SeesInSection(title, want string) {
 	s.t.Helper()
 	if shown := SectionText(s.t, s.page.Body, title); !strings.Contains(shown, want) {
@@ -213,8 +202,7 @@ func (s *Scenario) SeesInSection(title, want string) {
 	s.record(fmt.Sprintf("sees %q in Section %q", want, title))
 }
 
-// DoesNotSeeInSection checks the Section titled `title` on the page last opened, if it
-// has one, doesn't show `unwanted`.
+// DoesNotSeeInSection passes when the page has no such Section.
 func (s *Scenario) DoesNotSeeInSection(title, unwanted string) {
 	s.t.Helper()
 	if shown := SectionText(s.t, s.page.Body, title); strings.Contains(shown, unwanted) {
@@ -225,7 +213,6 @@ func (s *Scenario) DoesNotSeeInSection(title, unwanted string) {
 	s.record(fmt.Sprintf("does not see %q in Section %q", unwanted, title))
 }
 
-// SeesNotice checks the page last opened shows `want` in a floating Notice.
 func (s *Scenario) SeesNotice(want string) {
 	s.t.Helper()
 	notices := Notices(s.t, s.page.Body)
@@ -237,7 +224,6 @@ func (s *Scenario) SeesNotice(want string) {
 	s.record(fmt.Sprintf("sees the Notice %q", want))
 }
 
-// SeesNoNotice checks the page last opened shows no floating Notice.
 func (s *Scenario) SeesNoNotice() {
 	s.t.Helper()
 	if notices := Notices(s.t, s.page.Body); len(notices) > 0 {
@@ -248,22 +234,19 @@ func (s *Scenario) SeesNoNotice() {
 	s.record("sees no Notice")
 }
 
-// stamp is how the timeline tells the clock's time.
 const stamp = "Mon 2 Jan 15:04"
 
 func (s *Scenario) record(step string) {
 	s.timeline = append(s.timeline, s.Clock.Now().Format(stamp)+"  "+step)
 }
 
-// IngredientFormValues are an Ingredient's values as the add form takes them, each as
-// typed: one left "" is posted blank.
+// IngredientFormValues left "" are posted blank.
 type IngredientFormValues struct {
 	Name, Unit, UsualLocation               string
 	Kcal, Protein, Carbs, Fat, Fibre, Sugar string
 	UseFromFrozen, Staple                   bool
 }
 
-// Fill sets `f`, the add form, to `ing`.
 func (ing IngredientFormValues) Fill(f FormData) {
 	for field, v := range map[string]string{
 		"name": ing.Name, "unit": ing.Unit, "usual": ing.UsualLocation,
@@ -282,8 +265,8 @@ func (ing IngredientFormValues) Fill(f FormData) {
 	}
 }
 
-// AddsIngredient adds `ing` with the add form on the page open, or else on the add page
-// the Ingredients page's + goes to, posted as a browser without htmx.
+// AddsIngredient uses the add form on the page open, or else the add page the Ingredients
+// page's + goes to, posted as a browser without htmx.
 func (s *Scenario) AddsIngredient(ing IngredientFormValues) {
 	s.t.Helper()
 	if !strings.Contains(s.page.Body, `id="ingredient-add"`) {
@@ -295,13 +278,12 @@ func (s *Scenario) AddsIngredient(ing IngredientFormValues) {
 	s.record(fmt.Sprintf("adds the Ingredient %q: %d %s", ing.Name, s.page.StatusCode, s.page.Path))
 }
 
-// PortionLotFormValues are a Portion Lot's values as the Add Portions form takes them: a
-// blank field stays blank.
+// PortionLotFormValues left blank stay blank.
 type PortionLotFormValues struct {
 	Name, HowMany, Location, Kcal, Protein, Carbs, Fat, Fibre, Sugar, Note string
 }
 
-// AddsPortions adds `p` with the Add Portions page, posted as a browser without htmx.
+// AddsPortions posts as a browser without htmx.
 func (s *Scenario) AddsPortions(p PortionLotFormValues) {
 	s.t.Helper()
 	s.Open("/kitchen/portions")
@@ -316,9 +298,9 @@ func (s *Scenario) AddsPortions(p PortionLotFormValues) {
 	s.record(fmt.Sprintf("adds %s of the Portions %q: %d %s", p.HowMany, p.Name, s.page.StatusCode, s.page.Path))
 }
 
-// EditsIngredient edits the Ingredient named `name` with its edit form, on the page open
-// or on its page, opened from the Ingredients' list there, setting every field to
-// `ing`'s, posted as a browser without htmx.
+// EditsIngredient uses the page open or the Ingredient's page, opened from the
+// Ingredients' list there, setting every field to `ing`'s, posted as a browser
+// without htmx.
 func (s *Scenario) EditsIngredient(name string, ing IngredientFormValues) {
 	s.t.Helper()
 	s.opensIngredientUnlessOpen(name)
@@ -328,9 +310,8 @@ func (s *Scenario) EditsIngredient(name string, ing IngredientFormValues) {
 	s.record(fmt.Sprintf("edits the Ingredient %q to %q: %d %s", name, ing.Name, s.page.StatusCode, s.page.Path))
 }
 
-// DeletesIngredient deletes the Ingredient named `name` from the page open, or from its
-// page, opened from the Ingredients' list there, following its Delete to the step that
-// asks first and confirming there, as a browser without htmx.
+// DeletesIngredient follows Delete to the step that asks first and confirms there, as a
+// browser without htmx, from the page open or the Ingredient's page.
 func (s *Scenario) DeletesIngredient(name string) {
 	s.t.Helper()
 	s.opensIngredientUnlessOpen(name)
@@ -340,9 +321,8 @@ func (s *Scenario) DeletesIngredient(name string) {
 	s.record(fmt.Sprintf("deletes the Ingredient %q: %d %s", name, s.page.StatusCode, s.page.Path))
 }
 
-// OpensIngredient opens the Ingredient named `name` from the Ingredients' list on the
-// page open, following its line, as a browser without htmx: its page, with its
-// edit form.
+// OpensIngredient follows its line in the list on the page open, as a browser
+// without htmx.
 func (s *Scenario) OpensIngredient(name string) {
 	s.t.Helper()
 	href := IngredientLink(s.t, s.page.Body, name)
@@ -350,8 +330,8 @@ func (s *Scenario) OpensIngredient(name string) {
 	s.record(fmt.Sprintf("opens the Ingredient %q: %d %s", name, s.page.StatusCode, s.page.Path))
 }
 
-// opensIngredientUnlessOpen opens the Ingredient named `name` from the Ingredients' list
-// on the page open, unless the page is already its edit form, holding that name.
+// opensIngredientUnlessOpen does nothing when the page is already its edit form, holding
+// that name.
 func (s *Scenario) opensIngredientUnlessOpen(name string) {
 	s.t.Helper()
 	if !HasIngredientEditForm(s.t, s.page.Body, name) {
@@ -359,8 +339,7 @@ func (s *Scenario) opensIngredientUnlessOpen(name string) {
 	}
 }
 
-// Submits submits the form with `id` on the page open as it is shown, as a browser
-// without htmx.
+// Submits posts the form on the page open as it is shown, as a browser without htmx.
 func (s *Scenario) Submits(id string) {
 	s.t.Helper()
 	form := Form(s.t, s.page.Body, id)
@@ -368,8 +347,8 @@ func (s *Scenario) Submits(id string) {
 	s.record(fmt.Sprintf("submits %s: %d %s", id, s.page.StatusCode, s.page.Path))
 }
 
-// UndoesFromNotice submits the form of the first floating Notice on the page last opened
-// that offers one, Undo, as a browser without htmx.
+// UndoesFromNotice submits the first floating Notice's form, Undo, as a browser
+// without htmx.
 func (s *Scenario) UndoesFromNotice() {
 	s.t.Helper()
 	form := NoticeForm(s.t, s.page.Body)
@@ -377,8 +356,7 @@ func (s *Scenario) UndoesFromNotice() {
 	s.record(fmt.Sprintf("presses %s on a Notice: %d %s", form.Button, s.page.StatusCode, s.page.Path))
 }
 
-// SubmitsWith submits the form `id` on the page last opened, as a browser without htmx,
-// with each of its fields in `set` set to its value.
+// SubmitsWith posts as a browser without htmx.
 func (s *Scenario) SubmitsWith(id string, set map[string]string) {
 	s.t.Helper()
 	form := Form(s.t, s.page.Body, id)
@@ -389,8 +367,7 @@ func (s *Scenario) SubmitsWith(id string, set map[string]string) {
 	s.record(fmt.Sprintf("submits %s with %v: %d %s", id, set, s.page.StatusCode, s.page.Path))
 }
 
-// SearchesIngredients searches the Ingredients for `query` with the page's search form,
-// as a browser without htmx.
+// SearchesIngredients uses the page's search form, as a browser without htmx.
 func (s *Scenario) SearchesIngredients(query string) {
 	s.t.Helper()
 	form := Form(s.t, s.page.Body, "ingredient-search")
@@ -399,8 +376,7 @@ func (s *Scenario) SearchesIngredients(query string) {
 	s.record(fmt.Sprintf("searches the Ingredients for %q: %d %s", query, s.page.StatusCode, s.page.Path))
 }
 
-// SearchesRecipes searches the Recipe Library for `query` with the page's search form, as
-// a browser without htmx.
+// SearchesRecipes uses the page's search form, as a browser without htmx.
 func (s *Scenario) SearchesRecipes(query string) {
 	s.t.Helper()
 	form := Form(s.t, s.page.Body, "recipe-search")
@@ -409,7 +385,7 @@ func (s *Scenario) SearchesRecipes(query string) {
 	s.record(fmt.Sprintf("searches the Recipes for %q: %d %s", query, s.page.StatusCode, s.page.Path))
 }
 
-// IsRefused checks the last form posted was refused, answered with 422.
+// IsRefused checks for 422.
 func (s *Scenario) IsRefused() {
 	s.t.Helper()
 	if s.page.StatusCode != http.StatusUnprocessableEntity {
@@ -419,9 +395,7 @@ func (s *Scenario) IsRefused() {
 	s.record("is refused")
 }
 
-// Moves opens the Kitchen row whose page has the `link` (such as "Move rice in the
-// pantry"), follows it and posts its form: `quantity`, unless blank leaves its default,
-// to the Storage Location `to`, with `note`.
+// Moves leaves the default quantity when `quantity` is blank.
 func (s *Scenario) Moves(link, quantity, to, note string) {
 	s.t.Helper()
 	s.OpensKitchenRowWith(link)
@@ -450,9 +424,8 @@ func (s *Scenario) CountsAgainASecondAhead() {
 	s.record("counts again, a second ahead")
 }
 
-// Counts counts `name` with the Count form, as a browser without htmx: it finds the
-// Ingredient, keeps its usual Storage Location unless `location` is given, and states
-// `stated`, with `note`.
+// Counts keeps the usual Storage Location unless `location` is given, posted as a browser
+// without htmx.
 func (s *Scenario) Counts(name, location, stated, note string) {
 	s.t.Helper()
 	s.Open("/kitchen/count")
@@ -467,8 +440,8 @@ func (s *Scenario) Counts(name, location, stated, note string) {
 	s.record(fmt.Sprintf("counts %s of %s in %q: %d %s", stated, name, location, s.page.StatusCode, s.page.Path))
 }
 
-// LinkQuery opens the Kitchen row whose page has the link showing `text`, such as a
-// Portion Lot's "Count lasagne in the freezer", and is that link's query.
+// LinkQuery opens the Kitchen row whose page has the link showing `text`, such as "Count
+// lasagne in the freezer", and is that link's query.
 func (s *Scenario) LinkQuery(text string) string {
 	s.t.Helper()
 	s.OpensKitchenRowWith(text)
@@ -480,9 +453,8 @@ func (s *Scenario) LinkQuery(text string) string {
 	return query
 }
 
-// OpensKitchenRowWith opens the Kitchen page, then, as a browser without htmx, the first
-// of its rows whose page has the link `text`, such as "Move rice in the pantry": as a
-// User opens a Stock Item or a Portion Lot to Count or Move it.
+// OpensKitchenRowWith opens, as a browser without htmx, the first Kitchen row whose page
+// has the link `text`, as a User opens a Stock Item or a Portion Lot to Count or Move it.
 func (s *Scenario) OpensKitchenRowWith(text string) {
 	s.t.Helper()
 	s.Open("/kitchen")
@@ -497,9 +469,7 @@ func (s *Scenario) OpensKitchenRowWith(text string) {
 	s.t.Fatalf("no row of the Kitchen page opens a page with a link showing %q", text)
 }
 
-// CountsPortions opens the Kitchen row whose page has the Lot's `link` (such as "Count
-// lasagne in the freezer"), follows it and posts its form as a browser without htmx:
-// `stated`, with `note`.
+// CountsPortions posts as a browser without htmx.
 func (s *Scenario) CountsPortions(link, stated, note string) {
 	s.t.Helper()
 	s.OpensKitchenRowWith(link)
@@ -511,9 +481,7 @@ func (s *Scenario) CountsPortions(link, stated, note string) {
 	s.record(fmt.Sprintf("%s: %s: %d %s", link, stated, s.page.StatusCode, s.page.Path))
 }
 
-// Discards opens the Kitchen row whose page has the Lot's `link` (such as "Discard
-// lasagne in the freezer"), follows it and posts its form as a browser without htmx:
-// `quantity`, with `note`.
+// Discards posts as a browser without htmx.
 func (s *Scenario) Discards(link, quantity, note string) {
 	s.t.Helper()
 	s.OpensKitchenRowWith(link)
@@ -525,23 +493,21 @@ func (s *Scenario) Discards(link, quantity, note string) {
 	s.record(fmt.Sprintf("%s: %s: %d %s", link, quantity, s.page.StatusCode, s.page.Path))
 }
 
-// RecipeIngredientFormValues are one Ingredient row of the Recipe form: its name and
-// quantity, and, when ConfirmsNewIngredient, the rest of a new Ingredient.
+// RecipeIngredientFormValues hold the rest of a new Ingredient
+// when ConfirmsNewIngredient.
 type RecipeIngredientFormValues struct {
 	IngredientFormValues
 	Quantity              string
 	ConfirmsNewIngredient bool
 }
 
-// RecipeFormValues are a Recipe's values as the Recipe form takes them, each as typed,
-// and the kinds of Slot and of appliance ticked by code.
+// RecipeFormValues tick the kinds of Slot and of appliance by code.
 type RecipeFormValues struct {
 	Name, PortionsAsWritten, ActiveMinutes, TotalMinutes string
 	Slots, Appliances, Steps                             []string
 	Ingredients                                          []RecipeIngredientFormValues
 }
 
-// Fill sets `f`, the Recipe form, to `r`.
 func (r RecipeFormValues) Fill(f FormData) {
 	for field, v := range map[string]string{
 		"name": r.Name, "portions": r.PortionsAsWritten, "active": r.ActiveMinutes, "total": r.TotalMinutes,
@@ -577,14 +543,14 @@ func (r RecipeFormValues) Fill(f FormData) {
 	}
 }
 
-// WritesRecipe writes `r` with the Recipe form, posted as a browser without htmx.
+// WritesRecipe posts as a browser without htmx.
 func (s *Scenario) WritesRecipe(r RecipeFormValues) {
 	s.t.Helper()
 	s.Open("/recipes/new")
 	s.PostsRecipeForm(r)
 }
 
-// PostsRecipeForm posts the Recipe form on the page open, set to `r`.
+// PostsRecipeForm posts the Recipe form on the page open.
 func (s *Scenario) PostsRecipeForm(r RecipeFormValues) {
 	s.t.Helper()
 	form := Form(s.t, s.page.Body, "recipe-form")
@@ -593,8 +559,7 @@ func (s *Scenario) PostsRecipeForm(r RecipeFormValues) {
 	s.record(fmt.Sprintf("writes the Recipe %q: %d %s", r.Name, s.page.StatusCode, s.page.Path))
 }
 
-// PastesRecipe pastes `text` on the paste page, lands on its Run's page, and reloads it
-// once the Run has ended.
+// PastesRecipe reloads the Run's page once the Run has ended.
 func (s *Scenario) PastesRecipe(text string) {
 	s.t.Helper()
 	s.StartsPastingRecipe(text)
@@ -602,8 +567,7 @@ func (s *Scenario) PastesRecipe(text string) {
 	s.Open(s.page.Path)
 }
 
-// StartsPastingRecipe pastes `text` on the paste page, the Recipe Library's + without
-// htmx, and lands on its Run's page, the Run going.
+// StartsPastingRecipe lands on the Run's page, the Run going.
 func (s *Scenario) StartsPastingRecipe(text string) {
 	s.t.Helper()
 	s.Open("/recipes/paste")
@@ -613,27 +577,24 @@ func (s *Scenario) StartsPastingRecipe(text string) {
 	s.record(fmt.Sprintf("pastes a recipe: %d %s", s.page.StatusCode, s.page.Path))
 }
 
-// Restarts stops Dandori and starts it again on the same database, as after a crash.
+// Restarts keeps the database, as after a crash.
 func (s *Scenario) Restarts() {
 	s.t.Helper()
 	s.Restart(s.t)
 	s.record("restarts Dandori")
 }
 
-// CancelsRun cancels a Run with `form`, the cancel form its page showed, and lands where
-// that goes.
+// CancelsRun's `form` is the cancel form the Run's page showed.
 func (s *Scenario) CancelsRun(form FormData) {
 	s.t.Helper()
 	s.page = s.PostForm(s.t, form.Action, form.Values)
 	s.record(fmt.Sprintf("cancels the Run: %d %s", s.page.StatusCode, s.page.Path))
 }
 
-// TargetsFormValues are Targets as the Profile's form takes them, each value as typed.
 type TargetsFormValues struct {
 	Kcal, Protein, Fibre, Sugar, Tolerance string
 }
 
-// Fill sets `f`, the Targets form, to `targets`.
 func (targets TargetsFormValues) Fill(f FormData) {
 	for field, v := range map[string]string{
 		"kcal": targets.Kcal, "protein": targets.Protein, "fibre": targets.Fibre,
@@ -643,8 +604,7 @@ func (targets TargetsFormValues) Fill(f FormData) {
 	}
 }
 
-// SavesTargets saves `targets` with the Targets form on the Profile open, posted as a
-// browser without htmx.
+// SavesTargets uses the Profile open, posted as a browser without htmx.
 func (s *Scenario) SavesTargets(targets TargetsFormValues) {
 	s.t.Helper()
 	form := Form(s.t, s.page.Body, "profile-targets")
@@ -653,13 +613,10 @@ func (s *Scenario) SavesTargets(targets TargetsFormValues) {
 	s.record(fmt.Sprintf("saves Targets %+v: %d %s", targets, s.page.StatusCode, s.page.Path))
 }
 
-// SlotTimesFormValues are the Slot times of breakfast, lunch, snack and dinner as the
-// Profile's form takes them, each as typed.
 type SlotTimesFormValues struct {
 	Breakfast, Lunch, Snack, Dinner string
 }
 
-// Fill sets `f`, the Slot times form, to `times`.
 func (times SlotTimesFormValues) Fill(f FormData) {
 	for field, v := range map[string]string{
 		"breakfast": times.Breakfast, "lunch": times.Lunch, "snack": times.Snack, "dinner": times.Dinner,
@@ -668,8 +625,7 @@ func (times SlotTimesFormValues) Fill(f FormData) {
 	}
 }
 
-// SavesSlotTimes saves `times` with the Slot times form on the Profile open, posted as a
-// browser without htmx.
+// SavesSlotTimes uses the Profile open, posted as a browser without htmx.
 func (s *Scenario) SavesSlotTimes(times SlotTimesFormValues) {
 	s.t.Helper()
 	form := Form(s.t, s.page.Body, "profile-times")
@@ -678,13 +634,10 @@ func (s *Scenario) SavesSlotTimes(times SlotTimesFormValues) {
 	s.record(fmt.Sprintf("saves Slot times %+v: %d %s", times, s.page.StatusCode, s.page.Path))
 }
 
-// MealOutEstimateFormValues are the Meal Out estimate's values as the Profile's form
-// takes them, each as typed.
 type MealOutEstimateFormValues struct {
 	Kcal, Protein, Carbs, Fat, Fibre, Sugar string
 }
 
-// Fill sets `f`, the Meal Out estimate's form, to `estimate`.
 func (estimate MealOutEstimateFormValues) Fill(f FormData) {
 	for field, v := range map[string]string{
 		"kcal": estimate.Kcal, "protein": estimate.Protein, "carbs": estimate.Carbs,
@@ -694,8 +647,7 @@ func (estimate MealOutEstimateFormValues) Fill(f FormData) {
 	}
 }
 
-// SavesMealOutEstimate saves `estimate` with the Meal Out estimate's form on the Profile
-// open, posted as a browser without htmx.
+// SavesMealOutEstimate uses the Profile open, posted as a browser without htmx.
 func (s *Scenario) SavesMealOutEstimate(estimate MealOutEstimateFormValues) {
 	s.t.Helper()
 	form := Form(s.t, s.page.Body, "profile-meal-out")
@@ -704,8 +656,7 @@ func (s *Scenario) SavesMealOutEstimate(estimate MealOutEstimateFormValues) {
 	s.record(fmt.Sprintf("saves the Meal Out estimate %+v: %d %s", estimate, s.page.StatusCode, s.page.Path))
 }
 
-// SavesDietaryRestrictions saves `exclusions` and `allergies`, each as typed, with their
-// form on the Profile open, posted as a browser without htmx.
+// SavesDietaryRestrictions uses the Profile open, posted as a browser without htmx.
 func (s *Scenario) SavesDietaryRestrictions(exclusions, allergies string) {
 	s.t.Helper()
 	form := Form(s.t, s.page.Body, "profile-foods")
@@ -715,9 +666,8 @@ func (s *Scenario) SavesDietaryRestrictions(exclusions, allergies string) {
 	s.record(fmt.Sprintf("saves exclusions %q and allergies %q: %d %s", exclusions, allergies, s.page.StatusCode, s.page.Path))
 }
 
-// SavesAppliances ticks the kinds of appliance `ticked`, by code, unticking the rest, and
-// types `notes`, by code, beside any of them, with their form on the Profile open, posted
-// as a browser without htmx.
+// SavesAppliances ticks `ticked` and unticks the rest, typing `notes` beside them, both
+// by code, on the Profile open, posted as a browser without htmx.
 func (s *Scenario) SavesAppliances(ticked []string, notes map[string]string) {
 	s.t.Helper()
 	form := Form(s.t, s.page.Body, "profile-appliances")
@@ -729,8 +679,7 @@ func (s *Scenario) SavesAppliances(ticked []string, notes map[string]string) {
 	s.record(fmt.Sprintf("saves appliances %q with notes %q: %d %s", ticked, notes, s.page.StatusCode, s.page.Path))
 }
 
-// SavesPlanningBrief saves `brief`, as typed, as the Planning Brief with its form on the
-// Profile open, posted as a browser without htmx.
+// SavesPlanningBrief uses the Profile open, posted as a browser without htmx.
 func (s *Scenario) SavesPlanningBrief(brief string) {
 	s.t.Helper()
 	form := Form(s.t, s.page.Body, "profile-brief")
@@ -739,21 +688,18 @@ func (s *Scenario) SavesPlanningBrief(brief string) {
 	s.record(fmt.Sprintf("saves the Planning Brief %q: %d %s", brief, s.page.StatusCode, s.page.Path))
 }
 
-// CycleFormValues are a Cycle's values as the form opening one takes them, each as typed
-// in English: its Delivery's date and window, and its last day.
+// CycleFormValues are typed in English.
 type CycleFormValues struct {
 	DeliveryOn, DeliveryFrom, DeliveryTo, Ends string
 }
 
-// Fill sets `f`, the form opening a Cycle, to `c`.
 func (c CycleFormValues) Fill(f FormData) {
 	for field, v := range map[string]string{"delivery": c.DeliveryOn, "from": c.DeliveryFrom, "to": c.DeliveryTo, "ends": c.Ends} {
 		f.Values.Set(field, v)
 	}
 }
 
-// OpensCycle opens `c` with the form on the page to open a Cycle, posted as a browser
-// without htmx.
+// OpensCycle posts as a browser without htmx.
 func (s *Scenario) OpensCycle(c CycleFormValues) {
 	s.t.Helper()
 	s.Open("/plan/open")
@@ -763,8 +709,7 @@ func (s *Scenario) OpensCycle(c CycleFormValues) {
 	s.record(fmt.Sprintf("opens a Cycle %+v: %d %s", c, s.page.StatusCode, s.page.Path))
 }
 
-// OpensUpcomingCycle opens the upcoming Cycle's page: the Cycle page, or, with a current
-// Cycle too, its link there.
+// OpensUpcomingCycle follows the link to it with a current Cycle too.
 func (s *Scenario) OpensUpcomingCycle() {
 	s.t.Helper()
 	s.Open("/plan")
@@ -773,8 +718,8 @@ func (s *Scenario) OpensUpcomingCycle() {
 	}
 }
 
-// DropsCycle drops the upcoming Cycle from its page, following its Drop to the step that
-// asks first and confirming there, as a browser without htmx.
+// DropsCycle follows Drop to the step that asks first and confirms there, as a browser
+// without htmx.
 func (s *Scenario) DropsCycle() {
 	s.t.Helper()
 	s.OpensUpcomingCycle()
@@ -784,9 +729,8 @@ func (s *Scenario) DropsCycle() {
 	s.record(fmt.Sprintf("drops the Cycle: %d %s", s.page.StatusCode, s.page.Path))
 }
 
-// PlansCycle confirms the Kitchen Check on the page open with its one button, as a
-// browser without htmx, lands on the planning Run's page, and reloads it once the Run
-// has ended.
+// PlansCycle confirms the Kitchen Check on the page open as a browser without htmx, and
+// reloads the planning Run's page once the Run has ended.
 func (s *Scenario) PlansCycle() {
 	s.t.Helper()
 	s.StartsPlanning()
@@ -794,9 +738,8 @@ func (s *Scenario) PlansCycle() {
 	s.Open(s.page.Path)
 }
 
-// RejectsPlanProposal rejects the pending Plan Proposal on the page open with the
-// Planning Note `note`, none when "", as a browser without htmx, and lands where
-// that goes.
+// RejectsPlanProposal rejects the Plan Proposal on the page open; `note` is none when "".
+// It posts as a browser without htmx.
 func (s *Scenario) RejectsPlanProposal(note string) {
 	s.t.Helper()
 	form := Form(s.t, s.page.Body, "reject")
@@ -805,9 +748,8 @@ func (s *Scenario) RejectsPlanProposal(note string) {
 	s.record(fmt.Sprintf("rejects the Plan Proposal with the note %q: %d %s", note, s.page.StatusCode, s.page.Path))
 }
 
-// AsksForChanges asks for changes to the Plan on the page open with the Planning Note
-// `note`, as a browser without htmx, and lands where that goes: the planning Run's page,
-// or the Cycle page saying why it can't.
+// AsksForChanges asks on the page open, landing on the planning Run's page, or the Cycle
+// page saying why it can't. It posts as a browser without htmx.
 func (s *Scenario) AsksForChanges(note string) {
 	s.t.Helper()
 	form := Form(s.t, s.page.Body, "ask-for-changes")
@@ -816,9 +758,9 @@ func (s *Scenario) AsksForChanges(note string) {
 	s.record(fmt.Sprintf("asks for changes with the note %q: %d %s", note, s.page.StatusCode, s.page.Path))
 }
 
-// StartsPlanning confirms the Kitchen Check on the page open with its one button, as a
-// browser without htmx, and lands where that goes: the planning Run's page, the Run
-// going, or the Kitchen Check saying why it can't plan.
+// StartsPlanning confirms the Kitchen Check on the page open, landing on the planning
+// Run's page, the Run going, or the Kitchen Check saying why it can't plan. It posts as a
+// browser without htmx.
 func (s *Scenario) StartsPlanning() {
 	s.t.Helper()
 	form := Form(s.t, s.page.Body, "plan-cycle")
@@ -826,10 +768,9 @@ func (s *Scenario) StartsPlanning() {
 	s.record(fmt.Sprintf("plans the Cycle: %d %s", s.page.StatusCode, s.page.Path))
 }
 
-// DraftsPlan scripts the model of the next planning Run: it checks `plan`, its names
-// turned into the ids the Run's prompt gives them, submits it as the Plan Proposal and
-// sums it up as `summary`. A draft the Plan Verdict refuses fails the test with what
-// it breaks.
+// DraftsPlan scripts the next planning Run to check `plan`, its names turned into the ids
+// the Run's prompt gives them, submit it, and sum it up as `summary`. A draft the Plan
+// Verdict refuses fails the test with what it breaks.
 func (s *Scenario) DraftsPlan(plan Plan, summary string) {
 	s.t.Helper()
 	t := s.t
@@ -846,8 +787,8 @@ func (s *Scenario) DraftsPlan(plan Plan, summary string) {
 	s.record("the planner will draft " + plan.String())
 }
 
-// ApprovesPlanProposal approves the pending Plan Proposal on the upcoming Cycle's page,
-// or on the Cycle page with none upcoming, as a browser without htmx.
+// ApprovesPlanProposal approves on the upcoming Cycle's page, or the Cycle page with none
+// upcoming, as a browser without htmx.
 func (s *Scenario) ApprovesPlanProposal() {
 	s.t.Helper()
 	s.OpensUpcomingCycle()
@@ -855,8 +796,7 @@ func (s *Scenario) ApprovesPlanProposal() {
 	s.SeesNotice("Plan approved.")
 }
 
-// ApprovesPlan opens `c`, plans it through its Kitchen Check into a Plan Proposal of
-// `plan`, as DraftsPlan drafts it, and approves it.
+// ApprovesPlan plans through the Kitchen Check, as DraftsPlan drafts it.
 func (s *Scenario) ApprovesPlan(c CycleFormValues, plan Plan) {
 	s.t.Helper()
 	s.DraftsPlan(plan, "A Plan.")

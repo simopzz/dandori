@@ -14,7 +14,6 @@ const (
 	saturdaysLunch = "/plan/slots/2026-11-07/lunch/deviation"
 )
 
-// optionFor is the value of the option of the select `name` on `page` that reads `text`.
 func optionFor(t *testing.T, page, name, text string) string {
 	t.Helper()
 	_, after, ok := strings.Cut(page, `name="`+name+`"`)

@@ -27,7 +27,6 @@ var (
 	}
 )
 
-// fridaySlots are the Slots of fridayCycle.
 var fridaySlots = []domain.Slot{slot(6, domain.Breakfast), slot(6, domain.Lunch), slot(6, domain.Snack), slot(6, domain.Dinner)}
 
 // mealOut is a Meal Out at `s` of 1000 kcal and 40 g protein, its fibre and
@@ -36,7 +35,6 @@ func mealOut(s domain.Slot) domain.Deviation {
 	return domain.Deviation{Slot: s, Kind: domain.MealOut, Nutrition: domain.NutritionWithFloors{Nutrition: nutrition(1000, 40, 100, 40, domain.Unknown, domain.Unknown)}}
 }
 
-// judging is what Judge is given.
 type judging struct {
 	plan       domain.Plan
 	cycle      domain.Cycle

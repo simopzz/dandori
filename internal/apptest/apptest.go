@@ -40,22 +40,17 @@ import (
 	"github.com/simopzz/dandori/internal/telemetry"
 )
 
-// Harness is one running app with its own database.
 type Harness struct {
-	URL string
-	// Client is the User's browser: it keeps cookies.
+	URL    string
 	Client *http.Client
-	// Clock is the app's clock, standing at Monday 2 November 2026 in clock.DefaultZone
-	// until the test moves it. Moving it past a beat runs the scheduler before
-	// Set returns.
+	// Clock stands at Monday 2 November 2026 in clock.DefaultZone until the test moves
+	// it. Moving it past a beat runs the scheduler before Set returns.
 	Clock *clock.Manual
-	// Auth is the fake Supabase Auth the app signs Users in through.
-	Auth *FakeAuth
-	// Model is the scripted model every Run asks: each request takes its next answer.
+	Auth  *FakeAuth
+	// Model gives each request its next scripted answer.
 	Model *fakellm.LLM
 
-	app *app.App
-	// restart starts the app again on its database, as Restart does.
+	app     *app.App
 	restart func(t testing.TB)
 
 	databaseURL string
@@ -64,11 +59,10 @@ type Harness struct {
 	contexts    openContexts
 }
 
-// Handler is the app's handler, without the dev routes, for a driver that asks it
-// in-process, as the dev seed does.
+// Handler is without the dev routes, for a driver that asks it in-process, as the dev
+// seed does.
 func (h *Harness) Handler() http.Handler { return h.handler }
 
-// Option customises the app a test starts.
 type Option func(*settings)
 
 type settings struct {
@@ -77,8 +71,7 @@ type settings struct {
 	startsAt   time.Time
 }
 
-// WithConfig lets a test change the app's configuration, on top of any
-// earlier change.
+// WithConfig's changes stack.
 func WithConfig(configure func(*app.Config)) Option {
 	return func(s *settings) {
 		earlier := s.config
@@ -91,22 +84,19 @@ func WithConfig(configure func(*app.Config)) Option {
 	}
 }
 
-// WithUnmigratedDatabase starts the app on an empty database, as on its first deploy, so
-// the app's own startup applies every migration.
+// WithUnmigratedDatabase is as on a first deploy: the app's own startup applies
+// every migration.
 func WithUnmigratedDatabase() Option {
 	return func(s *settings) { s.unmigrated = true }
 }
 
-// WithClockAt starts the app's clock at `at` instead of Monday 2 November 2026, for a
-// test whose story starts earlier.
 func WithClockAt(at time.Time) Option {
 	return func(s *settings) { s.startsAt = at }
 }
 
-// Start boots the app against a new database cloned from a migrated template, and runs
-// the test in parallel with the others. Everything is torn down when the test ends; a
-// failed test's database is kept for inspection, and the test prints the requests its app
-// served, in order, then what the app logged.
+// Start runs the test in parallel, tearing everything down when it ends. A failed test's
+// database is kept for inspection, and the test prints the requests its app served, in
+// order, then what the app logged.
 func Start(t testing.TB, opts ...Option) *Harness {
 	t.Helper()
 	// Each test has its own app, database and clock, so every one runs in parallel.
@@ -233,20 +223,17 @@ func Start(t testing.TB, opts ...Option) *Harness {
 	return h
 }
 
-// Restart stops the app and starts it again on the same database, at the same address, as
-// a deploy or a crash and restart does: its Users stay signed in.
+// Restart keeps the database and the address, as a deploy or a crash and restart does:
+// Users stay signed in.
 func (h *Harness) Restart(t testing.TB) {
 	t.Helper()
 	h.restart(t)
 }
 
-// Settle waits for every Run going to end.
 func (h *Harness) Settle() { h.app.Settle() }
 
-// Logged is everything the app has logged so far.
 func (h *Harness) Logged() string { return h.log.String() }
 
-// logBuffer keeps what the app logs, from whichever goroutine logs it.
 type logBuffer struct {
 	mu  sync.Mutex
 	buf bytes.Buffer
@@ -264,7 +251,6 @@ func (b *logBuffer) String() string {
 	return b.buf.String()
 }
 
-// zone is the installation's zone, which tests tell the time in.
 func zone(t testing.TB) *time.Location {
 	t.Helper()
 	loc, err := time.LoadLocation(clock.DefaultZone)
@@ -274,8 +260,6 @@ func zone(t testing.TB) *time.Location {
 	return loc
 }
 
-// startFakeAuth starts a fake Supabase Auth beside the app, on a server of its own, which
-// the app signs Users in through.
 func startFakeAuth(t testing.TB, c clock.Clock) *FakeAuth {
 	t.Helper()
 	f, err := devmode.NewFakeAuth(c)
@@ -288,8 +272,7 @@ func startFakeAuth(t testing.TB, c clock.Clock) *FakeAuth {
 	return &FakeAuth{f}
 }
 
-// Exec runs `sql` on the app's database, for fixtures of what the app can't create
-// through its pages yet.
+// Exec is for fixtures of what the app can't create through its pages yet.
 func (h *Harness) Exec(t testing.TB, sql string, args ...any) {
 	t.Helper()
 	ctx := context.Background()
@@ -303,9 +286,8 @@ func (h *Harness) Exec(t testing.TB, sql string, args ...any) {
 	}
 }
 
-// Refuses checks the app's database refuses `sql`, a write no page makes, with the
-// SQLSTATE `code`, for a test of what the database itself holds to: a typo in `sql`
-// fails it.
+// Refuses checks the database refuses `sql` with the SQLSTATE `code`, for a test of what
+// the database itself holds to: a typo in `sql` fails it.
 func (h *Harness) Refuses(t testing.TB, code, sql string, args ...any) {
 	t.Helper()
 	ctx := context.Background()
@@ -320,8 +302,8 @@ func (h *Harness) Refuses(t testing.TB, code, sql string, args ...any) {
 	}
 }
 
-// Scan reads the one row `sql` gives into `dest`, as the admin role, for a test checking
-// what no page shows yet.
+// Scan reads the one row `sql` gives as the admin role, for a test checking what no page
+// shows yet.
 func (h *Harness) Scan(t testing.TB, dest any, sql string, args ...any) {
 	t.Helper()
 	ctx := context.Background()
@@ -335,18 +317,15 @@ func (h *Harness) Scan(t testing.TB, dest any, sql string, args ...any) {
 	}
 }
 
-// Response is a fully read HTTP response.
 type Response struct {
 	StatusCode int
 	Header     http.Header
 	Body       string
-	// Method and Path are those of the request that got this response: a GET of the new
-	// location when a POST was redirected.
+	// Method and Path are a GET of the new location when a POST was redirected.
 	Method string
 	Path   string
 }
 
-// Get requests `path` from the app.
 func (h *Harness) Get(t testing.TB, path string) Response {
 	t.Helper()
 	res, err := h.Client.Get(h.URL + path)
@@ -361,7 +340,6 @@ func (h *Harness) Get(t testing.TB, path string) Response {
 	return Response{StatusCode: res.StatusCode, Header: res.Header, Body: string(body), Method: res.Request.Method, Path: res.Request.URL.Path}
 }
 
-// HTMXGet requests `path` from the app as HTMX does, marked with HX-Request.
 func (h *Harness) HTMXGet(t testing.TB, path string) Response {
 	t.Helper()
 	req, err := http.NewRequest(http.MethodGet, h.URL+path, nil)
@@ -372,8 +350,6 @@ func (h *Harness) HTMXGet(t testing.TB, path string) Response {
 	return h.do(t, req)
 }
 
-// GetIfNoneMatch requests `path` from the app as a browser holding a copy of it with
-// `etag` does.
 func (h *Harness) GetIfNoneMatch(t testing.TB, path, etag string) Response {
 	t.Helper()
 	req, err := http.NewRequest(http.MethodGet, h.URL+path, nil)
@@ -384,14 +360,12 @@ func (h *Harness) GetIfNoneMatch(t testing.TB, path, etag string) Response {
 	return h.do(t, req)
 }
 
-// PostForm submits `form` to `path`, as a browser does without HTMX, following
-// any redirect.
+// PostForm follows any redirect.
 func (h *Harness) PostForm(t testing.TB, path string, form url.Values) Response {
 	t.Helper()
 	return h.postForm(t, path, form, false)
 }
 
-// HTMXPostForm submits `form` to `path` as HTMX does, marked with HX-Request.
 func (h *Harness) HTMXPostForm(t testing.TB, path string, form url.Values) Response {
 	t.Helper()
 	return h.postForm(t, path, form, true)

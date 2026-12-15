@@ -26,15 +26,14 @@ import (
 	"github.com/simopzz/dandori/internal/telemetry"
 )
 
-// startWithSpans starts the app with its spans going to an in-memory exporter, in place
-// of Grafana Cloud, described by the resource production's are.
+// startWithSpans sends the app's spans to an in-memory exporter, in place of Grafana
+// Cloud, under the resource production's spans have.
 func startWithSpans(t *testing.T) (*apptest.Harness, *recordedSpans) {
 	t.Helper()
 	opt, spans := withSpans(t)
 	return apptest.Start(t, opt), spans
 }
 
-// withSpans sends the app's spans to the in-memory exporter it returns.
 func withSpans(t *testing.T) (apptest.Option, *recordedSpans) {
 	t.Helper()
 	spans := &recordedSpans{InMemoryExporter: tracetest.NewInMemoryExporter(), t: t}
@@ -60,7 +59,7 @@ type recordedSpans struct {
 	ended chan struct{}
 }
 
-// GetSpans are the spans ended so far, once no request span is still open.
+// GetSpans waits until no request span is still open.
 func (r *recordedSpans) GetSpans() tracetest.SpanStubs {
 	r.t.Helper()
 	r.mu.Lock()
@@ -455,8 +454,7 @@ func TestSupabaseIsSentNoTraceparent(t *testing.T) {
 	}
 }
 
-// onlySpan is the one span that matches, described as `what`; finding none or several
-// fails the test.
+// onlySpan fails the test for none or several.
 func onlySpan(t *testing.T, spans tracetest.SpanStubs, what string, match func(tracetest.SpanStub) bool) tracetest.SpanStub {
 	t.Helper()
 	var found []tracetest.SpanStub
@@ -471,8 +469,7 @@ func onlySpan(t *testing.T, spans tracetest.SpanStubs, what string, match func(t
 	return found[0]
 }
 
-// hasQueryUnder reports whether a child of `parent` is a query's span: a client's, but
-// not a call to Supabase Auth.
+// hasQueryUnder leaves out calls to Supabase Auth.
 func hasQueryUnder(spans tracetest.SpanStubs, parent tracetest.SpanStub) bool {
 	for _, s := range spans {
 		if s.Parent.SpanID() == parent.SpanContext.SpanID() && s.SpanKind == trace.SpanKindClient && !strings.HasPrefix(s.Name, "supabase ") {
@@ -482,7 +479,6 @@ func hasQueryUnder(spans tracetest.SpanStubs, parent tracetest.SpanStub) bool {
 	return false
 }
 
-// spanNames lists the `spans`' names, for a failure to show.
 func spanNames(spans tracetest.SpanStubs) string {
 	var n []string
 	for _, s := range spans {
@@ -491,8 +487,6 @@ func spanNames(spans tracetest.SpanStubs) string {
 	return strings.Join(n, ", ")
 }
 
-// responseHeader requests `path` from the app with `header`, as a browser or htmx would,
-// returning the response's header.
 func responseHeader(t *testing.T, h *apptest.Harness, path string, header http.Header) http.Header {
 	t.Helper()
 	req, err := http.NewRequest(http.MethodGet, h.URL+path, nil)
@@ -508,7 +502,6 @@ func responseHeader(t *testing.T, h *apptest.Harness, path string, header http.H
 	return res.Header
 }
 
-// requestSpan is the one request's span among those exported.
 func requestSpan(t *testing.T, spans *recordedSpans) tracetest.SpanStub {
 	t.Helper()
 	return onlySpan(t, spans.GetSpans(), "server", func(s tracetest.SpanStub) bool {
@@ -516,7 +509,6 @@ func requestSpan(t *testing.T, spans *recordedSpans) tracetest.SpanStub {
 	})
 }
 
-// attr is the span's attribute `key`, if it has one.
 func attr(s tracetest.SpanStub, key attribute.Key) (attribute.Value, bool) {
 	for _, a := range s.Attributes {
 		if a.Key == key {
@@ -526,8 +518,8 @@ func attr(s tracetest.SpanStub, key attribute.Key) (attribute.Value, bool) {
 	return attribute.Value{}, false
 }
 
-// parseWithSpans is a signed-in User who knows rice, their spans going to the exporter it
-// returns, who has pasted pastedLasagne for a parse Run the model answers with `steps`.
+// parseWithSpans is a User who knows rice and has pasted pastedLasagne, for a parse Run
+// the model answers with `steps`.
 func parseWithSpans(t *testing.T, steps ...fakellm.Step) (*apptest.Scenario, *recordedSpans) {
 	t.Helper()
 	opt, spans := withSpans(t)
@@ -543,8 +535,7 @@ func parseWithSpans(t *testing.T, steps ...fakellm.Step) (*apptest.Scenario, *re
 	return s, spans
 }
 
-// runAndCallSpans is the one Run's span among those exported, and the spans of its
-// `calls` to the model under it, in order.
+// runAndCallSpans' `calls` are in order.
 func runAndCallSpans(t *testing.T, spans *recordedSpans) (run tracetest.SpanStub, calls tracetest.SpanStubs) {
 	t.Helper()
 	all := spans.GetSpans()
@@ -681,8 +672,6 @@ func TestARunInterruptedByAStopIsAnErrorSpanButNotItsCall(t *testing.T) {
 	}
 }
 
-// hasAttrs fails the test for each attribute of `want` the span, described as `what`,
-// lacks or holds otherwise.
 func hasAttrs(t *testing.T, what string, s tracetest.SpanStub, want map[attribute.Key]attribute.Value) {
 	t.Helper()
 	for key, value := range want {

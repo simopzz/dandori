@@ -510,8 +510,8 @@ func TestARenameToAnotherIngredientIsRefused(t *testing.T) {
 	s.DoesNotSee("rice")
 }
 
-// wantIngredientValues opens the Ingredient named `name` from the Ingredients page and
-// fails for each of `want`'s fields its edit form doesn't hold as given there.
+// wantIngredientValues fails for each of `want`'s fields the Ingredient's edit form
+// doesn't hold as given.
 func wantIngredientValues(t *testing.T, s *apptest.Scenario, name string, want map[string]string) {
 	t.Helper()
 	s.Open("/ingredients")
@@ -524,7 +524,6 @@ func wantIngredientValues(t *testing.T, s *apptest.Scenario, name string, want m
 	}
 }
 
-// editFormID is the id of the edit form on `page` holding the name `name`.
 func editFormID(t *testing.T, page, name string) string {
 	t.Helper()
 	action := apptest.IngredientEditForm(t, page, name).Action
@@ -631,7 +630,6 @@ func TestDeletingAnIngredientAnApprovedPlansFreezerSplitUsesIsRefused(t *testing
 	s.Refuses(t, db.ForeignKeyViolation, `DELETE FROM ingredient WHERE name = 'chicken breast'`)
 }
 
-// withUnit is `ing` counted in `unit`.
 func withUnit(ing apptest.IngredientFormValues, unit string) apptest.IngredientFormValues {
 	ing.Unit = unit
 	return ing
@@ -844,8 +842,8 @@ func TestTheIngredientsSheetEditsAndDeletesInPlace(t *testing.T) {
 	}
 }
 
-// deleteStep is the form of the step asking before deleting the Ingredient `name`, as the
-// sheet its Delete on `page` opens has it.
+// deleteStep is the form of the step asking before deleting the Ingredient `name`, in the
+// sheet its Delete on `page` opens.
 func deleteStep(t *testing.T, s *apptest.Scenario, page, name string) apptest.FormData {
 	t.Helper()
 	_, src := apptest.IngredientDeleteLink(t, page, name)

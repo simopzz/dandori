@@ -29,12 +29,10 @@ func countedOn1(quantity float64, ings ...domain.Ingredient) []domain.Movement {
 	return ms
 }
 
-// fridgeLedger is the Ledger of countedOn1.
 func fridgeLedger(quantity float64, ings ...domain.Ingredient) domain.KitchenLedger {
 	return domain.NewLedger(countedOn1(quantity, ings...))
 }
 
-// line is a Grocery List line buying `quantity` of `ing`.
 func line(ing domain.Ingredient, quantity float64) domain.GroceryLine {
 	return domain.GroceryLine{Ingredient: ing, Quantity: grams(quantity)}
 }

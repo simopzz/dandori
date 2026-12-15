@@ -14,8 +14,7 @@ func approvesFriday(t *testing.T, s *apptest.Scenario) {
 	s.ApprovesPlan(friday, fridayPlan)
 }
 
-// countMovements is how many Movements of `cause` the kitchen of `s` holds, for a check
-// before any page has brought it up to now.
+// countMovements is for a check before any page has brought the kitchen up to now.
 func countMovements(t *testing.T, s *apptest.Scenario, cause domain.Cause) int {
 	t.Helper()
 	var n int

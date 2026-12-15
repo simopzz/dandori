@@ -42,7 +42,6 @@ func TestEveryCauseIsTold(t *testing.T) {
 	}
 }
 
-// declaredCauses are the constants of type Cause in the domain's ledger.go.
 func declaredCauses(t *testing.T) []domain.Cause {
 	t.Helper()
 	file, err := parser.ParseFile(token.NewFileSet(), "../domain/ledger.go", nil, parser.SkipObjectResolution)

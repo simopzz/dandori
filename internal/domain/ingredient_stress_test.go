@@ -93,7 +93,6 @@ func typosOf(l domain.Language, name string) []string {
 	return typos
 }
 
-// without is `names` with `name` left out.
 func without(names []string, name string) []string {
 	return slices.DeleteFunc(slices.Clone(names), func(n string) bool { return n == name })
 }

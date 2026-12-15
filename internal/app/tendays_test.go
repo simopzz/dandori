@@ -28,12 +28,10 @@ var (
 	chickpeas   = apptest.IngredientFormValues{Name: "chickpeas", Unit: "g", UsualLocation: "pantry", Kcal: "120", Protein: "7", Carbs: "16", Fat: "2.5", Fibre: "6", Sugar: "0.5"}
 )
 
-// row is `quantity` of the Ingredient named `name`, as a Recipe's row.
 func row(name, quantity string) apptest.RecipeIngredientFormValues {
 	return apptest.RecipeIngredientFormValues{IngredientFormValues: apptest.IngredientFormValues{Name: name}, Quantity: quantity}
 }
 
-// tenDayRecipes are the Recipe Library ten days are planned from.
 var tenDayRecipes = []apptest.RecipeFormValues{
 	{Name: "Porridge", PortionsAsWritten: "2", ActiveMinutes: "5", TotalMinutes: "10", Appliances: []string{"hob"}, Slots: []string{"breakfast"},
 		Steps: []string{"Simmer the oats.", "Top with yogurt and apple."}, Ingredients: []apptest.RecipeIngredientFormValues{row("oats", "100"), row("greek yogurt", "300"), row("apple", "2")}},
@@ -88,7 +86,6 @@ func approvesTwoDays(t *testing.T, s *apptest.Scenario, c apptest.CycleFormValue
 	s.At("2026-11-02 21:00")
 }
 
-// tenDaySummary is what the planner sums tenDayPlan up as.
 const tenDaySummary = "Ten days around three batch dinners (chicken with rice, lentil soup and pasta with " +
 	"chickpeas), each eaten again at lunch two days later. Porridge every morning, and the lasagne in the freezer " +
 	"covers the first two lunches."
@@ -102,8 +99,6 @@ func plansTenDays(t *testing.T, s *apptest.Scenario, c apptest.CycleFormValues) 
 	s.PlansCycle()
 }
 
-// prepSession is a Prep Session of the Recipe named `recipe` at the Slot `at`, of `size`,
-// yielding `portions`.
 func prepSession(at, recipe string, size float64, portions ...apptest.PlannedPortion) apptest.PrepSession {
 	return apptest.PrepSession{At: at, Recipe: recipe, Size: size, Portions: portions}
 }

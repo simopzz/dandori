@@ -82,7 +82,6 @@ func TestMarkingOrderedIsRefusedUntilThePlanIsDecided(t *testing.T) {
 	}
 }
 
-// refusedWith checks `got` was refused, answered with 422, saying `why`.
 func refusedWith(t *testing.T, got apptest.Response, why string) {
 	t.Helper()
 	if got.StatusCode != http.StatusUnprocessableEntity || !strings.Contains(apptest.Text(got.Body), why) {

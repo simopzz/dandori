@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// formTag is a form's opening tag, however its attributes are laid out.
+// formTag matches however the attributes are laid out.
 var formTag = regexp.MustCompile(`(?s)<form\b[^>]*>`)
 
 // Every form leaves validation to the server, so a User sees only its refusal, in their

@@ -9,8 +9,6 @@ import (
 	"github.com/simopzz/dandori/internal/apptest"
 )
 
-// dietaryRestrictionsOnForm are the `exclusions` and `allergies` the form of their
-// section on `page` holds.
 func dietaryRestrictionsOnForm(t *testing.T, page string) (exclusions, allergies string) {
 	t.Helper()
 	f := apptest.Form(t, page, "profile-foods")

@@ -25,17 +25,15 @@ type Browser struct {
 	settle func()
 }
 
-// Browser opens a browser page on the app, in a browser context of its own: its own
-// cookies and storage, so tests running in parallel can't see each other's. Without
-// Playwright's Chromium (`mise run browsers`) the test is skipped, except in CI, where
-// it fails.
+// Browser opens a context of its own, so tests running in parallel can't see each other's
+// cookies and storage. Without Playwright's Chromium (`mise run browsers`) the test is
+// skipped, except in CI, where it fails.
 func (h *Harness) Browser(t testing.TB) *Browser {
 	t.Helper()
 	return h.browser(t, playwright.BrowserNewContextOptions{})
 }
 
-// BrowserWithoutJS is a Browser with JavaScript turned off, as the pages are before htmx
-// loads or when it fails: what a page shows with no script.
+// BrowserWithoutJS shows a page as it is before htmx loads or when it fails.
 func (h *Harness) BrowserWithoutJS(t testing.TB) *Browser {
 	t.Helper()
 	return h.browser(t, playwright.BrowserNewContextOptions{JavaScriptEnabled: playwright.Bool(false)})
@@ -70,13 +68,11 @@ type openContexts struct {
 	open []openContext
 }
 
-// openContext is a browser context, with what ends its Playwright trace.
 type openContext struct {
 	browserContext playwright.BrowserContext
 	endTrace       func(failed bool)
 }
 
-// add closes `browserContext` when the test ends, after ending its trace with `endTrace`.
 func (c *openContexts) add(t testing.TB, browserContext playwright.BrowserContext, endTrace func(failed bool)) {
 	c.once.Do(func() { t.Cleanup(c.close(t)) })
 	c.mu.Lock()
@@ -97,7 +93,6 @@ func (c *openContexts) close(t testing.TB) func() {
 	}
 }
 
-// playwrightTraces names the Playwright traces the test process's Browsers save.
 var playwrightTraces playwrightTraceNames
 
 // startPlaywrightTrace records what `browserContext` does, when DANDORI_TRACES names a
@@ -147,14 +142,12 @@ func startPlaywrightTrace(t testing.TB, browserContext playwright.BrowserContext
 	}
 }
 
-// playwrightTraceNames hands out the names a test's Playwright traces are saved under.
 type playwrightTraceNames struct {
 	mu     sync.Mutex
 	opened map[string]int
 }
 
-// next is the name, without an extension, of the next trace of the test named `testName`:
-// that name with / as _, then -2, -3 and so on from its second browser.
+// next is the test's name with / as _, then -2, -3 and so on from its second browser.
 func (n *playwrightTraceNames) next(testName string) string {
 	n.mu.Lock()
 	defer n.mu.Unlock()
@@ -180,7 +173,6 @@ var shared struct {
 	err     error // what failed to start, if either did
 }
 
-// chromium is the shared Chromium, started on the first call.
 func chromium(t testing.TB) playwright.Browser {
 	t.Helper()
 	shared.once.Do(func() {
@@ -201,9 +193,8 @@ func chromium(t testing.TB) playwright.Browser {
 	return shared.browser
 }
 
-// Main runs the package's tests, `m`, then stops the Chromium and Playwright driver their
-// Browsers shared, if one started. A package whose tests open a Browser calls it from
-// its TestMain.
+// A package whose tests open a Browser calls Main from its TestMain, so the shared
+// Chromium stops.
 func Main(m *testing.M) {
 	code := m.Run()
 	if shared.browser != nil {
@@ -219,8 +210,8 @@ func Main(m *testing.M) {
 	os.Exit(code)
 }
 
-// failOnPageErrors fails the test, as it ends, for each error `page`'s scripts threw and
-// nothing caught, which the User would only see in the console.
+// failOnPageErrors fails for each error `page`'s scripts threw and nothing caught, which
+// the User would only see in the console.
 func failOnPageErrors(t testing.TB, page playwright.Page) {
 	var (
 		mu     sync.Mutex
@@ -240,8 +231,7 @@ func failOnPageErrors(t testing.TB, page playwright.Page) {
 	})
 }
 
-// NotInstalled skips the test when `err`, a browser failing to start, is likely one not
-// installed here, and fails it in CI, which installs one.
+// NotInstalled fails in CI, which installs a browser.
 func NotInstalled(t testing.TB, err error) {
 	t.Helper()
 	if os.Getenv("CI") == "" {
@@ -250,7 +240,7 @@ func NotInstalled(t testing.TB, err error) {
 	t.Fatal(err)
 }
 
-// SetClock sets the app's clock to `now` through the test-only switch.
+// SetClock goes through the test-only switch.
 func (b *Browser) SetClock(t testing.TB, now time.Time) {
 	t.Helper()
 	res, err := b.Request().Post(b.url+"/_test/clock", playwright.APIRequestContextPostOptions{
@@ -265,8 +255,8 @@ func (b *Browser) SetClock(t testing.TB, now time.Time) {
 	}
 }
 
-// HeldRequests is the browser's requests to one path, held back as a server slow to
-// answer would, until Release lets them through or Fail drops them.
+// HeldRequests are held as a server slow to answer would hold them, until Release
+// or Fail.
 type HeldRequests struct {
 	release chan struct{}
 	once    sync.Once
@@ -274,8 +264,7 @@ type HeldRequests struct {
 	count   atomic.Int32
 }
 
-// Hold holds every request the browser makes to `path`, from now until the returned
-// HeldRequests is released, and releases them when the test ends.
+// Hold releases the requests when the test ends.
 func (b *Browser) Hold(t testing.TB, path string) *HeldRequests {
 	t.Helper()
 	h := &HeldRequests{release: make(chan struct{})}
@@ -299,19 +288,18 @@ func (b *Browser) Hold(t testing.TB, path string) *HeldRequests {
 	return h
 }
 
-// Release lets the held requests through, and any made after.
+// Release lets any made after through too.
 func (h *HeldRequests) Release() { h.once.Do(func() { close(h.release) }) }
 
-// Fail drops the held requests, and any made after, as a lost connection would.
+// Fail drops them, and any made after, as a lost connection would.
 func (h *HeldRequests) Fail() {
 	h.fail.Store(true)
 	h.Release()
 }
 
-// Count is how many requests were held.
 func (h *HeldRequests) Count() int { return int(h.count.Load()) }
 
-// Open goes to `path`, as typed into the address bar.
+// Open is as typed into the address bar.
 func (b *Browser) Open(t testing.TB, path string) {
 	t.Helper()
 	res, err := b.Goto(b.url + path)
@@ -323,8 +311,7 @@ func (b *Browser) Open(t testing.TB, path string) {
 	}
 }
 
-// SignIn signs the invited `email` in as a User does: asks for a magic link, opens it
-// from their mailbox and confirms, landing on Today, or at a first sign-in on the
+// SignIn signs the invited `email` in, landing on Today, or at a first sign-in on the
 // Language choice.
 func (b *Browser) SignIn(t testing.TB, email string) {
 	t.Helper()
@@ -354,8 +341,6 @@ func (b *Browser) SignUp(t testing.TB, email string) {
 	b.IsAt(t, "/")
 }
 
-// ChooseLanguage picks the Language named `name` on the page and submits it with its
-// form's button named `submit`.
 func (b *Browser) ChooseLanguage(t testing.TB, name, submit string) {
 	t.Helper()
 	radio := b.GetByRole("radio", playwright.PageGetByRoleOptions{Name: name})
@@ -368,7 +353,7 @@ func (b *Browser) ChooseLanguage(t testing.TB, name, submit string) {
 	}
 }
 
-// Click clicks the button named `name`, exactly.
+// Click matches the name exactly.
 func (b *Browser) Click(t testing.TB, name string) {
 	t.Helper()
 	if err := b.GetByRole("button", playwright.PageGetByRoleOptions{Name: name, Exact: playwright.Bool(true)}).Click(); err != nil {
@@ -376,7 +361,6 @@ func (b *Browser) Click(t testing.TB, name string) {
 	}
 }
 
-// IsAt waits for the page to be at `path`.
 func (b *Browser) IsAt(t testing.TB, path string) {
 	t.Helper()
 	if err := playwright.NewPlaywrightAssertions().Page(b.Page).ToHaveURL(b.url + path); err != nil {
@@ -384,14 +368,13 @@ func (b *Browser) IsAt(t testing.TB, path string) {
 	}
 }
 
-// Shot saves what the window shows as `name`.png in the folder DANDORI_SHOTS names, doing
-// nothing when it names none. Take it after an assertion, which waits for the swap.
+// Shot does nothing when DANDORI_SHOTS names no folder. Take it after an assertion, which
+// waits for the swap.
 func (b *Browser) Shot(t testing.TB, name string) {
 	t.Helper()
 	b.shot(t, name, false)
 }
 
-// ShotPage is Shot of the whole page, below the window too.
 func (b *Browser) ShotPage(t testing.TB, name string) {
 	t.Helper()
 	b.shot(t, name, true)
@@ -409,9 +392,8 @@ func (b *Browser) shot(t testing.TB, name string, whole bool) {
 	}
 }
 
-// FollowsRun waits for the page to be a Run's, as starting one lands on, then for every
-// Run going to end, and opens the Run's page again to show how it ended: the live page
-// may have gone on to what the Run left.
+// FollowsRun opens the Run's page again once every Run has ended, to show how it ended:
+// the live page may have gone on to what the Run left.
 func (b *Browser) FollowsRun(t testing.TB) {
 	t.Helper()
 	if err := b.WaitForURL(b.url + "/runs/*"); err != nil {
@@ -424,7 +406,6 @@ func (b *Browser) FollowsRun(t testing.TB) {
 	}
 }
 
-// Sees checks the page's main content shows `want`.
 func (b *Browser) Sees(t testing.TB, want string) {
 	t.Helper()
 	if err := playwright.NewPlaywrightAssertions().Locator(b.Locator("main")).ToContainText(want); err != nil {
@@ -432,8 +413,7 @@ func (b *Browser) Sees(t testing.TB, want string) {
 	}
 }
 
-// Shown is the text the page's main content shows, as rendered: what a closed fold hides
-// is left out, and each run of white space is one space.
+// Shown leaves out what a closed fold hides, and each run of white space is one space.
 func (b *Browser) Shown(t testing.TB) string {
 	t.Helper()
 	text, err := b.Locator("main").InnerText()
@@ -443,8 +423,7 @@ func (b *Browser) Shown(t testing.TB) string {
 	return strings.Join(strings.Fields(text), " ")
 }
 
-// SeesInTurn checks the page's main content shows each of `want`, as rendered, each after
-// the one before it.
+// SeesInTurn checks the order, as rendered.
 func (b *Browser) SeesInTurn(t testing.TB, want ...string) {
 	t.Helper()
 	shown := b.Shown(t)
@@ -458,8 +437,8 @@ func (b *Browser) SeesInTurn(t testing.TB, want ...string) {
 	}
 }
 
-// Opens opens the first fold whose summary holds a line that is `text`, as a day's date
-// or a Prep Session's name, by clicking that summary.
+// Opens clicks the summary of the first fold with a line that is `text`, as a day's date
+// or a Prep Session's name.
 func (b *Browser) Opens(t testing.TB, text string) {
 	t.Helper()
 	summary := b.Locator("summary").Filter(playwright.LocatorFilterOptions{
@@ -470,10 +449,10 @@ func (b *Browser) Opens(t testing.TB, text string) {
 	}
 }
 
-// Notices are the floating Notices, newest first, wherever on the page they are.
+// Notices are newest first.
 func (b *Browser) Notices() playwright.Locator { return b.Locator("#notices .notice") }
 
-// SeesNotice checks a floating Notice says `want`, once it has dropped in.
+// SeesNotice waits for the Notice to drop in.
 func (b *Browser) SeesNotice(t testing.TB, want string) {
 	t.Helper()
 	notice := playwright.NewPlaywrightAssertions().Locator(b.Notices().Filter(playwright.LocatorFilterOptions{HasText: want}))
