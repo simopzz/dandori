@@ -9,9 +9,8 @@ import (
 	"github.com/simopzz/dandori/internal/kitchen"
 )
 
-// TodayDay is the day TodayPlan shows: its Slots by the Profile's times of day, those
-// before Slots.First as the Plan fills them, PassedSlots, then Slots.First and each of
-// Slots.Later, FilledSlots, and what tonight takes out of the freezer.
+// TodayDay's PassedSlots are its Slots before Slots.First, and FilledSlots are
+// Slots.First then each of Slots.Later.
 type TodayDay struct {
 	Slots                    domain.DaySlots
 	SlotTimes                domain.SlotTimesByDay
@@ -19,28 +18,24 @@ type TodayDay struct {
 	Thaws                    []domain.Thaw
 }
 
-// AssumedMovements is what Dandori assumed since the User's visit to Today before, or
-// since the start of the day if that is earlier, with what it touched by id.
+// AssumedMovements are since the User's visit to Today before, or since the start of the
+// day if that is earlier.
 type AssumedMovements struct {
 	Days []domain.AssumedMovementsDay
 	// Since is since when, zero for the start of the day: reporting a change keeps it.
 	Since time.Time
 	kitchen.MovementNames
-	// Deviations are those standing.
 	Deviations []domain.Deviation
 }
 
-// FilledSlot is a Slot as the Plan fills it, for Today.
 type FilledSlot struct {
 	Slot domain.Slot
-	// DeviationStatus is how the Slot stands for a Deviation. One standing empties it.
+	// A Deviation standing empties the Slot.
 	DeviationStatus
-	// PortionName is the name of the Portion filling the Slot, "" when none does: no Plan
-	// holds the Slot, or a Deviation emptied it.
+	// PortionName is "" when no Plan holds the Slot, or a Deviation emptied it.
 	PortionName string
-	// PortionPrepSession is the Prep Session the Portion comes from, nil for one already
-	// in the kitchen, and StorageLocation where it is kept: where the kitchen holds it,
-	// once it does.
+	// PortionPrepSession is nil for a Portion already in the kitchen. StorageLocation is
+	// where the kitchen holds it, once it does.
 	PortionPrepSession *domain.PrepSession
 	StorageLocation    domain.StorageLocation
 	// NotInKitchen is whether the kitchen doesn't hold the Portion, prepared or kept, nor
@@ -49,31 +44,25 @@ type FilledSlot struct {
 	// PortionEaten is whether the Kitchen Ledger records the Portion eaten there, as the
 	// scheduler assumes once its Slot's time has passed.
 	PortionEaten bool
-	// PrepSessions are the Prep Sessions at the Slot.
 	PrepSessions []TodayPrepSession
 }
 
-// TodayPrepSession is a Prep Session at a Slot Today shows, with where each of its
-// Ingredients would be taken from, by Ingredient id (domain.Walk.TakesFrom): nil once its
-// Slot's time has passed, as it took them.
+// TakesFrom is nil once the Slot's time has passed, as the Prep Session took its
+// Ingredients (domain.Walk.TakesFrom).
 type TodayPrepSession struct {
 	domain.PrepSession
 	TakesFrom map[int64][]domain.StorageLocation
-	// LoggedNotPrepared is whether it was logged not prepared, and CanLogNotPrepared
-	// whether it can be (canLogNotPrepared), false once it was.
+	// CanLogNotPrepared is false once it was.
 	LoggedNotPrepared, CanLogNotPrepared bool
 }
 
-// OpensNotPrepared is whether `ps` opens its not-prepared sheet: it can be logged not
-// prepared, or was.
 func (ps TodayPrepSession) OpensNotPrepared() bool {
 	return ps.LoggedNotPrepared || ps.CanLogNotPrepared
 }
 
-// prepSessionsAt are the Prep Sessions of `t` at `slot` at `now`, as Today shows them:
-// those of `plan`, `t`'s with its Deviations laid over, with where each would take its
-// Ingredients from by `w` while still to come, then those logged not prepared, which the
-// overlay took out.
+// prepSessionsAt lists those logged not prepared last, as the Deviations laid over `plan`
+// took them out. Those still to come say where they would take their Ingredients from
+// by `w`.
 func (t timeline) prepSessionsAt(slot domain.Slot, plan domain.Plan, w domain.Walk, now time.Time) []TodayPrepSession {
 	k := t.kitchen
 	var sessions []TodayPrepSession
@@ -97,16 +86,12 @@ func (t timeline) prepSessionsAt(slot domain.Slot, plan domain.Plan, w domain.Wa
 	return sessions
 }
 
-// Today is what Today shows the signed-in User of their planning at a moment.
 type Today struct {
-	// Current and Upcoming are their current and upcoming Cycles, each nil when they have
-	// none, and DeliveryDue the upcoming one on its Delivery's day until the Delivery
-	// arrives, nil otherwise.
+	// DeliveryDue is the upcoming Cycle on its Delivery's day, until the
+	// Delivery arrives.
 	Current, Upcoming, DeliveryDue *domain.Cycle
-	// Filled are the Slots asked for, in their order, as the Plans fill them, and Thaws
-	// what tonight takes out of the freezer: those the kitchen recorded, or the Kitchen
-	// Forecast's walked through tonight. A User without a Cycle has none filled and
-	// no Thaws.
+	// Thaws are what the kitchen recorded tonight, or else the Kitchen Forecast's walked
+	// through tonight.
 	Filled []FilledSlot
 	Thaws  []domain.Thaw
 	// HasPlan is whether the current or upcoming Cycle has a Plan, or one fills any of
@@ -118,16 +103,12 @@ type Today struct {
 	// CycleToOrderID is the id of the upcoming Cycle while its Delivery waits to be
 	// ordered: it is planned, its Plan needing no new Plan Proposal, with nothing pending
 	// or going, and its Delivery tentative and not due; 0 when none is.
-	CycleToOrderID int64
-	// DeliveryPutAway is where a Delivery's lines go, while Today shows them, and
-	// nil otherwise.
+	CycleToOrderID  int64
 	DeliveryPutAway *DeliveryPutAway
 }
 
-// Reminder is a Cycle Today reminds the User of planning: its id, whether it is the
-// upcoming Cycle or the current one, how planning it stands, and how many reported
-// changes await a Plan Proposal of it. A Cycle whose Plan needs a new Plan Proposal and
-// has reported changes awaiting one is reminded of twice, the need first.
+// A Cycle whose Plan needs a new Plan Proposal and has reported changes awaiting one is
+// reminded of twice, the need first.
 type Reminder struct {
 	CycleID        int64
 	Upcoming       bool
@@ -140,8 +121,6 @@ type Reminder struct {
 	CanPlan bool
 }
 
-// TodayAt is what Today shows the signed-in User of their planning at `now`,
-// `slots` filled.
 func (s *Service) TodayAt(ctx context.Context, now time.Time, slots []domain.Slot) (Today, error) {
 	t, err := s.timeline(ctx, now)
 	if err != nil {
@@ -183,8 +162,6 @@ func (s *Service) TodayAt(ctx context.Context, now time.Time, slots []domain.Slo
 	return d, nil
 }
 
-// filledSlotsAt is each of `slots` as `t`'s Plans fill them at `now`, in the same order,
-// as `filled`, and the Thaws of its kitchen on the evening of `now`'s day, as `thaws`.
 func (t timeline) filledSlotsAt(now time.Time, slots []domain.Slot) (filled []FilledSlot, thaws []domain.Thaw) {
 	filled = make([]FilledSlot, len(slots))
 	for i, slot := range slots {
@@ -224,8 +201,6 @@ func (t timeline) filledSlotsAt(now time.Time, slots []domain.Slot) (filled []Fi
 	return filled, w.Thaws(today)
 }
 
-// fill gives `f` the name of the Portion `p` puts in its Slot, the Prep Session it comes
-// from and where it is kept, `portions` naming one already in the kitchen.
 func fill(f *FilledSlot, p domain.Plan, portions []domain.Portion) {
 	for _, slot := range p.PlannedSlots() {
 		switch {

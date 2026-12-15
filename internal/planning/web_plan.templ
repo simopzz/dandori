@@ -7,11 +7,6 @@ import (
 	"github.com/simopzz/dandori/internal/web"
 )
 
-// planPage is the Cycle page with a Plan approved: the Cycle's dates as its title, its
-// Delivery under it, and its actions; why a decision was refused, if one was, and why
-// planning it again failed, if it did; that its Plan needs a new Plan Proposal, and how
-// many reported changes await one, if so and it isn't being planned; then the Plan's grid
-// beside the day open in its panel, and its soft misses the grid doesn't show.
 templ planPage(now time.Time, v cycleView) {
 	{{ c, p := *v.Cycle, *v.Planning.Plan }}
 	@cycleTop() {
@@ -30,10 +25,6 @@ templ planPage(now time.Time, v cycleView) {
 	}
 }
 
-// planStatus is how the Plan of `v`'s Cycle stands, under its Delivery's line: that it
-// needs a new Plan Proposal, and how many reported changes await one, if so and it isn't
-// being planned, and why they wait, while the upcoming Cycle's Plan Proposal is pending;
-// nothing otherwise.
 templ planStatus(v cycleView) {
 	{{ p := v.Planning }}
 	{{ status := p.PlanningStatus() }}
@@ -65,7 +56,6 @@ func waitsOnUpcoming(v cycleView) bool {
 		v.Links.Planning.PlanningStatus() == ProposalWaiting
 }
 
-// dropLink is Drop the Cycle of `v`, under its grid, while it can be dropped.
 templ dropLink(v cycleView) {
 	if v.droppable() {
 		<p class="cycle-drop">
@@ -76,12 +66,6 @@ templ dropLink(v cycleView) {
 	}
 }
 
-// cycleActions are the Cycle's actions, on a line under its header: its Grocery List,
-// when it has one; then, while the Cycle is planned again, saying so with a link to the
-// Run; while reported changes await a Plan Proposal, and nothing is going nor pending for
-// any Cycle, Plan around it; once that Run failed, or while its Plan needs a new Plan
-// Proposal and nothing is going nor pending for any Cycle, Plan again; otherwise asking
-// for changes, while no planning Run is going nor Plan Proposal pending for any Cycle.
 templ cycleActions(v cycleView) {
 	{{ c, p := *v.Cycle, v.Planning }}
 	{{ needed := p.PlanningStatus() == PlanNeedsProposal && !p.AnyCycleBusy }}
@@ -105,16 +89,11 @@ templ cycleActions(v cycleView) {
 	}
 }
 
-// noteError is why `err` refused a Planning Note on its field, or "".
 func noteError(ctx context.Context, err error) string {
 	rf, _ := refusalIn(cycleRefusals, err)
 	return rf.fieldErrs(ctx)["note"]
 }
 
-// askForChanges is Ask for changes to the Plan of the Cycle `cycleID`, a TextButtonFold
-// that opens in place, as Reject does, to the Cycle's earlier Planning Notes, `notes`,
-// newest first, the line saying what asking does, and the `note` it needs, as typed,
-// refused with `err` if not "": open when `open` says the User is at it.
 templ askForChanges(cycleID int64, notes []string, note, err string, open bool) {
 	@web.TextButtonFold(web.T(ctx, msgAskForChanges), open) {
 		@earlierNotes(notes)
@@ -122,8 +101,7 @@ templ askForChanges(cycleID int64, notes []string, note, err string, open bool) 
 	}
 }
 
-// planAroundIt is Plan around it, the step forward while reported changes await a Plan
-// Proposal of the Cycle `cycleID`: askForChanges as a ButtonFold, its `note` optional.
+// planAroundIt is askForChanges as a ButtonFold, its `note` optional.
 templ planAroundIt(cycleID int64, notes []string, note string, open bool) {
 	@web.ButtonFold(planAroundItText(ctx), open) {
 		@earlierNotes(notes)

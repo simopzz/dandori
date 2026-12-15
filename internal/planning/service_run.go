@@ -20,22 +20,16 @@ import (
 // and cancelGoingRun are the only ways a Plan Proposal's status changes or a planning Run
 // is cancelled.
 
-// ErrBusy is planning while another planning Run is going, or a Plan Proposal pending,
-// for any of the User's Cycles.
+// ErrBusy counts a planning Run going or a Plan Proposal pending for any of the
+// User's Cycles.
 var ErrBusy = errors.New("another planning Run is going or a Plan Proposal is pending")
 
 var (
-	// ErrPlanned is planning a Cycle that already has a Plan.
 	ErrPlanned = errors.New("the Cycle already has a Plan")
-	// ErrNoPlan is asking for changes to a Cycle that has no Plan.
-	ErrNoPlan = errors.New("the Cycle has no Plan")
-	// ErrNoNote is asking for changes without a Planning Note while no reported change
-	// awaits a Plan Proposal.
-	ErrNoNote = errors.New("asking for changes needs a Planning Note")
-	// ErrNothingLeft is planning a Cycle whose every Slot has passed.
-	ErrNothingLeft = errors.New("no Slot of the Cycle is left to plan")
-	// ErrNotToPlanAgain is planning a Cycle again when its last planning Run didn't fail
-	// and its Plan needs no new Plan Proposal.
+	ErrNoPlan  = errors.New("the Cycle has no Plan")
+	// ErrNoNote isn't returned while a reported change awaits a Plan Proposal.
+	ErrNoNote         = errors.New("asking for changes needs a Planning Note")
+	ErrNothingLeft    = errors.New("no Slot of the Cycle is left to plan")
 	ErrNotToPlanAgain = errors.New("the Cycle's last planning Run didn't fail, and its Plan needs no new Plan Proposal")
 )
 
@@ -46,16 +40,12 @@ const (
 	// eitherWay plans whether or not the Cycle has a Plan: again after a rejection with a
 	// Planning Note or a failure, or when its Plan needs a new Plan Proposal.
 	eitherWay planAsk = iota
-	// firstPlan plans a Cycle with no Plan yet.
 	firstPlan
-	// planChanges plans changes to the Cycle's Plan.
 	planChanges
 )
 
-// checkTurn is whether the Run `runID` may plan the Cycle `cycleID` now, asking `wants`
-// of its Plan, read in `tx`, locked so two Runs can't both find it their turn: ErrPlanned
-// for a first Plan of a Cycle with one, ErrNoPlan for changes to one with none, ErrBusy
-// while another planning Run is going or a Plan Proposal pending, for any Cycle.
+// checkTurn locks planning, so two Runs can't both find it their turn. ErrBusy counts a
+// Run going or a Plan Proposal pending for any Cycle.
 func checkTurn(ctx context.Context, tx pgx.Tx, cycleID, runID int64, wants planAsk) error {
 	if err := lockPlanning(ctx, tx); err != nil {
 		return err
@@ -80,9 +70,8 @@ func checkTurn(ctx context.Context, tx pgx.Tx, cycleID, runID int64, wants planA
 	return nil
 }
 
-// endCause is what ends a Plan Proposal or cancels a planning Run when the User doesn't,
-// as stored with it: the Delivery that closed its Cycle, its Cycle dropped, or a change
-// the User reported.
+// endCause is stored with a Plan Proposal ended, or a planning Run cancelled, by
+// something other than the User.
 type endCause struct {
 	ClosedBy *domain.Delivery `json:"closed_by,omitempty"`
 	Dropped  bool             `json:"dropped,omitempty"`
@@ -106,9 +95,8 @@ type reportedChange struct {
 	Location    domain.StorageLocation `json:"location,omitempty"`
 }
 
-// cancelGoingRun cancels, in `tx`, the planning Run going for the Cycle `cycleID`, as
-// something that happened, `why`, ends it, and is what stops it: call `stop` only once
-// `tx` has committed. Cancelled once, it stays so.
+// cancelGoingRun's `stop` stops the Run: call it only once `tx` has committed. A Run
+// cancelled stays cancelled.
 func (s *Service) cancelGoingRun(ctx context.Context, tx pgx.Tx, cycleID int64, why endCause) (stop func(context.Context), err error) {
 	doc, err := json.Marshal(why)
 	if err != nil {
@@ -121,11 +109,8 @@ func (s *Service) cancelGoingRun(ctx context.Context, tx pgx.Tx, cycleID int64, 
 	return s.runs.CancelIn(ctx, tx, runID, doc)
 }
 
-// StartPlanning starts a planning Run of the signed-in User's Cycle `cycleID`, upcoming
-// or current at `now`, from its first Slot still to come, told what the kitchen holds
-// `now`, and is the Run's id. It is ErrNoCycle for a Cycle neither, ErrPlanned for one
-// with a Plan, ErrNothingLeft when all its Slots have passed, and ErrBusy while another
-// planning Run is going or a Plan Proposal is pending.
+// StartPlanning plans from the Cycle's first Slot still to come, told what the kitchen
+// holds `now`. It is ErrNoCycle unless the Cycle is upcoming or current.
 func (s *Service) StartPlanning(ctx context.Context, cycleID int64, now time.Time) (int64, error) {
 	c, err := s.FindOpen(ctx, cycleID, now)
 	if err != nil {
@@ -134,17 +119,15 @@ func (s *Service) StartPlanning(ctx context.Context, cycleID int64, now time.Tim
 	return s.start(ctx, c, planningFrom(c), now, "", firstPlan, nil)
 }
 
-// planningFrom is where planning `c` starts, the first Slot still to come from it on: its
-// Delivery's day's breakfast, no later than its first Slot.
+// planningFrom is never after `c`'s first Slot; start moves on to the first still
+// to come.
 func planningFrom(c domain.Cycle) domain.Slot {
 	return domain.Slot{On: c.Delivery.On, Kind: domain.Breakfast}
 }
 
-// start starts a planning Run of `c` at `now` from the Slot `from`, or the first still to
-// come once that has passed, asking `wants` of `c`'s Plan, told every Planning Note of
-// `c`, newest first, `note` first if not "", and is the Run's id. It replaces `c`'s Plan,
-// if `c` has one, from that Slot on. `before`, if set, runs in the transaction recording
-// the Run, before it is told whether it is `c`'s turn: an error from it starts nothing.
+// start plans `c` from `from`, or from the first Slot still to come once that has passed,
+// replacing its Plan from there on. `before` runs in the Run's transaction before
+// checkTurn: an error from it starts nothing.
 func (s *Service) start(ctx context.Context, c domain.Cycle, from domain.Slot, now time.Time, note string, wants planAsk, before func(tx pgx.Tx) error) (int64, error) {
 	p, err := s.profile.Profile(ctx)
 	if err != nil {
@@ -224,12 +207,9 @@ func (s *Service) start(ctx context.Context, c domain.Cycle, from domain.Slot, n
 	})
 }
 
-// PlanAgain starts a planning Run of the signed-in User's Cycle `cycleID` at `now`, with
-// no Kitchen Check, and is the Run's id: from its first Slot when its Plan needs a new
-// Plan Proposal, or else from the first its last planning Run, which failed, planned
-// from; or the first still to come once that has passed. A Planning Note is kept on the
-// Cycle and told to the Run; a blank one is none. It is ErrNotToPlanAgain when neither
-// holds: planning then goes through the Kitchen Check, or asking for changes.
+// PlanAgain plans from the Cycle's first Slot when its Plan needs a new Plan Proposal, or
+// else from where its last, failed, planning Run did. Otherwise it is ErrNotToPlanAgain:
+// the Kitchen Check, or asking for changes, plans then.
 func (s *Service) PlanAgain(ctx context.Context, cycleID int64, note string, now time.Time) (int64, error) {
 	note = strings.TrimSpace(note)
 	c, err := s.FindOpen(ctx, cycleID, now)
@@ -259,14 +239,8 @@ func (s *Service) PlanAgain(ctx context.Context, cycleID int64, note string, now
 	})
 }
 
-// AskForChanges starts a planning Run of the signed-in User's Cycle `cycleID` at `now`,
-// with no Kitchen Check, from its first Slot still to come, told the Planning Note
-// `note`, which it keeps on the Cycle, and is the Run's id. The Plan stays as it is until
-// the Run's Plan Proposal is approved. While a reported change awaits a Plan Proposal of
-// it, this plans around it, and a blank `note` is none. It is otherwise ErrNoNote for a
-// blank `note`, ErrNoCycle for a Cycle neither upcoming nor current, ErrNoPlan for one
-// with no Plan, ErrNothingLeft when all its Slots have passed, and ErrBusy while another
-// planning Run is going or a Plan Proposal is pending.
+// AskForChanges keeps the Plan as it is until the Run's Plan Proposal is approved. A
+// blank `note` is ErrNoNote, unless a reported change awaits a Plan Proposal.
 func (s *Service) AskForChanges(ctx context.Context, cycleID int64, note string, now time.Time) (int64, error) {
 	note = strings.TrimSpace(note)
 	c, err := s.FindOpen(ctx, cycleID, now)
@@ -284,8 +258,7 @@ func (s *Service) AskForChanges(ctx context.Context, cycleID int64, note string,
 	})
 }
 
-// CycleOfRun is the Cycle the signed-in User's planning Run `runID` plans, while it is
-// upcoming or current at `now`, and whether that Run is the `latest` of its Cycle. It is
+// CycleOfRun's `latest` is whether `runID` is its Cycle's latest planning Run. It is
 // ErrNoCycle once the Cycle has closed or been dropped.
 func (s *Service) CycleOfRun(ctx context.Context, runID int64, now time.Time) (c domain.Cycle, latest bool, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
@@ -303,31 +276,23 @@ func (s *Service) CycleOfRun(ctx context.Context, runID int64, now time.Time) (c
 	return c, latest, err
 }
 
-// RunOutputs are what a planning Run made: the Cycle it planned, and its Plan Proposal,
-// if it stored one.
 type RunOutputs struct {
 	RunID int64
 	Cycle domain.Cycle
-	// ProposalStatus is its Plan Proposal's, "" when it stored none.
+	// ProposalStatus is "" when the Run stored no Plan Proposal.
 	ProposalStatus domain.PlanProposalStatus
-	// replacedBy is the reported change that replaced that Plan Proposal, nil when
-	// none did.
-	replacedBy *reportedChange
-	// RecipeDrafts are the Recipe Drafts its Plan Proposal prepares, in the order stored:
-	// each with its id while the Plan Proposal is pending, and with none once it is
-	// decided and they are gone.
+	replacedBy     *reportedChange
+	// RecipeDrafts have their ID only while the Plan Proposal is pending: once it is
+	// decided, they are gone.
 	RecipeDrafts []PreparedRecipeDraft
 }
 
-// PreparedRecipeDraft is a Recipe Draft a planning Run's Plan Proposal prepares, Name,
-// with its ID while the Plan Proposal is pending, 0 after.
 type PreparedRecipeDraft struct {
 	ID   int64
 	Name string
 }
 
-// RunOutputsOf are the `outputs` of each of the signed-in User's planning Runs `runIDs`,
-// a Run whose Cycle was dropped left out, in `zone`.
+// RunOutputsOf leaves out a Run whose Cycle was dropped.
 func (s *Service) RunOutputsOf(ctx context.Context, runIDs []int64, zone *time.Location) (outputs []RunOutputs, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
 		cycles, err := loadCycles(ctx, tx, zone)

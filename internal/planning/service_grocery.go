@@ -12,21 +12,16 @@ import (
 )
 
 var (
-	// ErrProposalPending is marking ordered the Delivery of a Cycle with a Plan
-	// Proposal pending.
 	ErrProposalPending = errors.New("a Plan Proposal of the Cycle is pending")
-	// ErrBeingPlanned is marking ordered the Delivery of a Cycle with a planning
-	// Run going.
-	ErrBeingPlanned = errors.New("a planning Run of the Cycle is going")
-	// ErrArrived is marking ordered, or undoing that, a Delivery that has arrived.
+	ErrBeingPlanned    = errors.New("a planning Run of the Cycle is going")
+	// ErrArrived refuses undoing marked ordered too.
 	ErrArrived = errors.New("the Delivery has arrived")
 )
 
-// GroceryListOf is the Grocery List of the signed-in User's Cycle `c` at `now`: once its
-// Delivery is marked ordered, or has arrived, the lines fixed then; until then, its Plan
-// against the Kitchen Forecast as its Delivery arrives
-// (domain.KitchenForecast.CycleForecast). The Staples to check are always those its Plan
-// uses. It is ErrNoPlan while `c` has no Plan, as a Cycle with no Slot never does.
+// Once its Delivery is marked ordered, or has arrived, GroceryListOf is the lines fixed
+// then; until then, the Plan against the Kitchen Forecast as the Delivery arrives. The
+// Staples to check are always the Plan's. It is ErrNoPlan for a Cycle with no Plan, as
+// one with no Slot is.
 func (s *Service) GroceryListOf(ctx context.Context, c domain.Cycle, now time.Time) (domain.GroceryList, error) {
 	t, err := s.timeline(ctx, now)
 	if err != nil {
@@ -36,7 +31,6 @@ func (s *Service) GroceryListOf(ctx context.Context, c domain.Cycle, now time.Ti
 	return list, err
 }
 
-// groceryList is GroceryListOf `c` on `t`, with the Plan it follows.
 func (t timeline) groceryList(c domain.Cycle) (domain.GroceryList, domain.Plan, error) {
 	fc := t.forecast().CycleForecast(c.ID)
 	if !fc.HasPlan {
@@ -45,9 +39,8 @@ func (t timeline) groceryList(c domain.Cycle) (domain.GroceryList, domain.Plan, 
 	return fc.List, fc.Plan, nil
 }
 
-// findOrderable is the Cycle `id` while its Delivery can be marked ordered, or that
-// undone, at `now`: ErrArrived once it has arrived, and ErrNoCycle unless it is upcoming
-// or current.
+// findOrderable is ErrArrived once the Delivery has arrived, and ErrNoCycle unless the
+// Cycle is upcoming or current.
 func findOrderable(ctx context.Context, tx pgx.Tx, id int64, now time.Time) (domain.Cycle, error) {
 	c, err := findOpen(ctx, tx, id, now)
 	if err == nil && c.Delivery.ArrivedBy(now) {
@@ -56,11 +49,9 @@ func findOrderable(ctx context.Context, tx pgx.Tx, id int64, now time.Time) (dom
 	return c, err
 }
 
-// MarkOrdered marks the Delivery of the signed-in User's upcoming Cycle `cycleID` ordered
-// at `now`, fixing its Grocery List as it stands. It is ErrNoCycle when `cycleID` isn't
-// upcoming, ErrArrived once it has arrived, ErrProposalPending or ErrBeingPlanned while a
-// Plan Proposal of it is pending or a planning Run of it going, and ErrNoPlan while it
-// has no Plan. Once marked, it changes nothing.
+// MarkOrdered fixes the Grocery List as it stands. It is ErrNoCycle unless `cycleID` is
+// upcoming, and ErrArrived, ErrProposalPending, ErrBeingPlanned or ErrNoPlan as each
+// says. Once marked, it changes nothing.
 func (s *Service) MarkOrdered(ctx context.Context, cycleID int64, now time.Time) error {
 	var c domain.Cycle
 	err := db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
@@ -99,10 +90,9 @@ func (s *Service) MarkOrdered(ctx context.Context, cycleID int64, now time.Time)
 	})
 }
 
-// UndoOrdered makes the Delivery of the signed-in User's upcoming Cycle `cycleID`
-// tentative again at `now`: its Grocery List follows its Plan again, and it can be
-// dropped. It is ErrNoCycle when `cycleID` isn't upcoming, and ErrArrived once its
-// Delivery has arrived.
+// UndoOrdered has the Grocery List follow the Plan again, and lets the Cycle be dropped.
+// It is ErrNoCycle unless `cycleID` is upcoming, and ErrArrived once its Delivery
+// has arrived.
 func (s *Service) UndoOrdered(ctx context.Context, cycleID int64, now time.Time) error {
 	return db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
 		// BringUpToNow's lock: a Delivery being put away keeps the list it is put
@@ -117,17 +107,14 @@ func (s *Service) UndoOrdered(ctx context.Context, cycleID int64, now time.Time)
 	})
 }
 
-// DeliveryPutAway is where a Delivery puts its Grocery List, as Today shows it: its lines
-// (domain.PutAway), and whether it has arrived (domain.Delivery.ArrivedBy).
 type DeliveryPutAway struct {
 	Lines   []domain.PutAwayLine
 	Arrived bool
 }
 
-// DeliveryPutAwayAt is the DeliveryPutAway Today shows the signed-in User at `now`: the
-// upcoming Cycle's once its Delivery's window has started, or else the current one's
-// until the end of the day after its Delivery's day. It is nil when neither is shown or
-// brings nothing.
+// DeliveryPutAwayAt is the upcoming Cycle's once its Delivery's window has started, or
+// else the current one's until the end of the day after its Delivery's day: nil when
+// neither is shown or brings nothing.
 func (s *Service) DeliveryPutAwayAt(ctx context.Context, now time.Time) (*DeliveryPutAway, error) {
 	t, err := s.timeline(ctx, now)
 	if err != nil {
@@ -136,7 +123,6 @@ func (s *Service) DeliveryPutAwayAt(ctx context.Context, now time.Time) (*Delive
 	return t.deliveryPutAway(now), nil
 }
 
-// deliveryPutAway is the DeliveryPutAway Today shows on `t` at `now`, nil when none.
 func (t timeline) deliveryPutAway(now time.Time) *DeliveryPutAway {
 	for _, c := range []*domain.Cycle{t.upcoming, t.current} {
 		if c == nil || now.Before(c.Delivery.Starts()) || !now.Before(c.Delivery.PutAwayEnds()) {

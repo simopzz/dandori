@@ -14,33 +14,23 @@ import (
 	"github.com/simopzz/dandori/internal/web"
 )
 
-// OpenForm is the form opening a Cycle as shown: what was typed and why each field was
-// refused, by field, and why opening is refused as a whole, if it is.
 type OpenForm struct {
 	Values, Errs map[string]string
 	Refusal      error
-	// Upcoming is the upcoming Cycle while it refuses opening another.
+	// Upcoming is set only while it refuses opening another.
 	Upcoming *domain.Cycle
 }
 
-// dropSheetID is the id of the sheet asking before dropping the upcoming Cycle.
 const dropSheetID = "drop-cycle"
 
-// dropURL is the step asking before dropping the Cycle `cycleID`.
 func dropURL(cycleID int64) templ.SafeURL {
 	return templ.SafeURL(fmt.Sprintf("/plan/cycles/%d/drop", cycleID))
 }
 
-// window is `d`'s date and window as the Language writes them.
 func window(ctx context.Context, d domain.Delivery) string {
 	return web.Tf(ctx, msgWindow, web.Date(ctx, d.On), web.TimeOfDay(ctx, d.From), web.TimeOfDay(ctx, d.To))
 }
 
-// cycleView is what the Cycle page shows: the Cycle, nil when there's none, upcoming or
-// current, how planning it stands, why its latest planning Run failed, if it did, why a
-// decision or planning was refused, if one was, the Planning Note typed with it, the
-// Cycles it links, if any, and the day asked for in its day panel, if one was, as it
-// stands when the page is shown.
 type cycleView struct {
 	Cycle    *domain.Cycle
 	Planning CyclePlanning
@@ -53,46 +43,34 @@ type cycleView struct {
 	now      time.Time
 }
 
-// hasGroceryList reports whether the Cycle of `v` has a Grocery List: one with a
-// Plan does.
 func (v cycleView) hasGroceryList() bool { return v.Cycle != nil && v.Planning.Plan != nil }
 
-// upcoming reports whether the Cycle of `v` is upcoming: its Delivery hasn't arrived.
 func (v cycleView) upcoming() bool { return v.Cycle != nil && !v.Cycle.Delivery.ArrivedBy(v.now) }
 
-// droppable reports whether the Cycle of `v` can be dropped: only an upcoming one whose
-// Delivery is tentative can.
 func (v cycleView) droppable() bool {
 	return v.upcoming() && v.Cycle.Delivery.State == domain.Tentative
 }
 
-// cycleLinks are the User's current and upcoming Cycles, which the Cycle page links while
-// they have both, with how planning the upcoming one stands.
+// The Cycle page links the current and upcoming Cycles only while the User has both.
 type cycleLinks struct {
 	Current, Upcoming domain.Cycle
 	Planning          CyclePlanning
 }
 
-// proposalSectionID is the id of the Cycle page's Section 01, its pending Plan Proposal,
-// which Today links straight to.
+// Today links straight to the pending Plan Proposal's section.
 const proposalSectionID = "plan-proposal"
 
-// cycleURL is the Cycle page of the Cycle `id`.
 func cycleURL(id int64) templ.SafeURL { return templ.SafeURL(fmt.Sprintf("/plan/cycles/%d", id)) }
 
-// cycleTopID is the id of what stands above the Cycle's grid, which a Deviation logged or
-// removed refreshes.
+// A Deviation logged or removed refreshes what stands above the grid.
 const cycleTopID = "cycle-top"
 
-// cycleTop is what the Cycle page shows above the grid.
 templ cycleTop() {
 	<div id={ cycleTopID }>
 		{ children... }
 	</div>
 }
 
-// cyclePage is the Cycle page: with a Plan Proposal pending, the Plan Proposal verdict
-// first; with a Plan approved, the Plan from today; otherwise the Cycle as it stands.
 templ cyclePage(now time.Time, v cycleView) {
 	@web.Layout(web.T(ctx, msgCycleTitle), web.CycleTab) {
 		if v.Cycle != nil && v.Planning.PendingProposal != nil {
@@ -105,10 +83,8 @@ templ cyclePage(now time.Time, v cycleView) {
 	}
 }
 
-// switchCycles links, from the Cycle `shown`, the other of `l`'s current and upcoming
-// Cycles by its dates, at the end of the Cycle's actions; the upcoming one says how
-// planning it stands, so a Plan Proposal waiting is never hidden behind the
-// current Cycle.
+// The upcoming Cycle's link says how planning it stands, so a Plan Proposal waiting is
+// never hidden behind the current Cycle.
 templ switchCycles(shown int64, l cycleLinks) {
 	<nav class="cycle-switch" aria-label={ web.T(ctx, msgCycles) }>
 		if shown == l.Upcoming.ID {
@@ -126,9 +102,6 @@ templ switchCycles(shown int64, l cycleLinks) {
 	</nav>
 }
 
-// planningTag is how planning stands as a Stamp after a Cycle's dates: a Plan Proposal
-// waiting, being planned, its last planning Run failed, reported changes awaiting a Plan
-// Proposal, or its Plan out of date, needing a new one; nothing otherwise.
 templ planningTag(p CyclePlanning) {
 	switch p.PlanningStatus() {
 		case ProposalWaiting:
@@ -155,14 +128,12 @@ templ planningTag(p CyclePlanning) {
 	}
 }
 
-// changesStamp says changes the User reported await a Plan Proposal.
 templ changesStamp() {
 	@web.Stamp(web.StampPlain) {
 		{ web.T(ctx, msgChangesAwaitTag) }
 	}
 }
 
-// changesAwaitText is that `n` reported changes await a Plan Proposal.
 func changesAwaitText(ctx context.Context, n int) string {
 	if n == 1 {
 		return web.T(ctx, msgOneChangeAwaits)
@@ -170,23 +141,18 @@ func changesAwaitText(ctx context.Context, n int) string {
 	return web.Tf(ctx, msgChangesAwait, n)
 }
 
-// planAroundItText names the action planning a Cycle around its reported changes.
 func planAroundItText(ctx context.Context) string { return web.T(ctx, msgPlanAroundIt) }
 
-// changesURL is where a Cycle `cycleID`'s Ask for changes and Plan around it post.
 func changesURL(cycleID int64) templ.SafeURL {
 	return templ.SafeURL(fmt.Sprintf("/plan/cycles/%d/changes", cycleID))
 }
 
-// outOfDateStamp says a Plan needs a new Plan Proposal.
 templ outOfDateStamp() {
 	@web.Stamp(web.StampPlain) {
 		{ web.T(ctx, msgOutOfDateTag) }
 	}
 }
 
-// outOfDateLine says, as `says`, that a Plan needs a new Plan Proposal, or what follows
-// it, after its Stamp.
 templ outOfDateLine(says web.Message) {
 	<p class="cycle-meta">
 		@outOfDateStamp()
@@ -194,16 +160,10 @@ templ outOfDateLine(says web.Message) {
 	</p>
 }
 
-// dates are `c`'s Delivery's date and its end date, as the Cycle's title shows them.
 func dates(ctx context.Context, c domain.Cycle) string {
 	return web.Tf(ctx, msgDates, web.ShortDate(ctx, c.Delivery.On), web.ShortDate(ctx, c.Ends))
 }
 
-// cycleBody is the Cycle page without a Plan Proposal or a Plan: with a Cycle, its dates
-// as the title and its Delivery under it, why planning failed, if it did, and its one
-// step forward, a filled button: plan it, see it being planned, or plan it again;
-// dropping it, while it can be, sits apart at the end. Its grid is under them, each Slot
-// to come opening to log a Deviation on it. With no Cycle, a button to open one.
 templ cycleBody(now time.Time, v cycleView) {
 	if v.Cycle == nil {
 		@web.PageHeader("献立", web.T(ctx, msgCycle), now)
@@ -258,8 +218,6 @@ templ cycleBody(now time.Time, v cycleView) {
 	}
 }
 
-// failedAlert says the planning Run `runID` failed, as `failure` says why, linking to
-// its Trace.
 templ failedAlert(runID int64, failure string) {
 	@web.Alert() {
 		<p>{ web.Tf(ctx, msgFailed, failure) }</p>
@@ -267,7 +225,6 @@ templ failedAlert(runID int64, failure string) {
 	}
 }
 
-// beingPlanned says a Cycle is being planned by the Run `runID`, linking to its progress.
 templ beingPlanned(runID int64) {
 	@web.Stamp(web.StampTentative) {
 		{ web.T(ctx, msgBeingPlannedTag) }
@@ -277,9 +234,6 @@ templ beingPlanned(runID int64) {
 	}
 }
 
-// runAbout is what a planning Run's page offers of its Cycle `c`, on the line of its
-// actions, its title naming the Cycle: a link to the Cycle page, and, after a failed Run,
-// Plan again; then what `ended` the Run or its Plan Proposal.
 templ runAbout(c domain.Cycle, again bool, ended templ.Component) {
 	@web.TextLink(templ.Attributes{"href": string(cycleURL(c.ID))}) {
 		{ web.T(ctx, msgOpenTheCycle) }
@@ -292,9 +246,6 @@ templ runAbout(c domain.Cycle, again bool, ended templ.Component) {
 	@ended
 }
 
-// runEnded says what cancelled a planning Run when the User didn't, `why`: the Delivery
-// that closed its Cycle, its Cycle dropped, or a Deviation; or the Deviation its Plan
-// Proposal was `replacedBy`, unless nil; nothing otherwise.
 templ runEnded(why endCause, replacedBy *reportedChange) {
 	if d := why.ClosedBy; d != nil {
 		<p class="lede">{ web.Tf(ctx, msgClosedBy, web.Tf(ctx, msgWindow, web.ShortDate(ctx, d.On), web.TimeOfDay(ctx, d.From), web.TimeOfDay(ctx, d.To))) }</p>
@@ -307,18 +258,12 @@ templ runEnded(why endCause, replacedBy *reportedChange) {
 	}
 }
 
-// planAgain is the step forward after a failed planning Run of the Cycle `cycleID`, or
-// when its Plan needs a new Plan Proposal: Plan again, a ButtonFold, which opens in place
-// to the line saying what a Planning Note does, the `note` as typed and its own button,
-// as Reject does; open when the User is at it.
 templ planAgain(cycleID int64, note string, open bool) {
 	@web.ButtonFold(web.T(ctx, msgPlanAgain), open) {
 		@noteForm("plan-again", fmt.Sprintf("/plan/cycles/%d/again", cycleID), msgPlanAgainHint, msgPlanAgain, note, false, "")
 	}
 }
 
-// decisionAlert says why deciding on a Plan Proposal, planning, dropping the Cycle or
-// marking its Delivery ordered was refused, if it was.
 templ decisionAlert(err error) {
 	if unfit, ok := errors.AsType[*recipes.UnfitRecipeDraftError](err); ok {
 		@web.Alert() {
@@ -339,8 +284,6 @@ templ decisionAlert(err error) {
 	}
 }
 
-// brokenRuleMessages say why approving was refused for `vs`, one for each hard rule
-// broken, in the order of `vs`.
 func brokenRuleMessages(vs []domain.Violation) []web.Message {
 	var msgs []web.Message
 	for _, v := range vs {
@@ -364,34 +307,24 @@ func brokenRuleMessages(vs []domain.Violation) []web.Message {
 	return msgs
 }
 
-// draftSheetID is the id of the sheet a Plan Proposal's Recipe Draft opens in.
 const draftSheetID = "recipe-draft"
 
-// draftURL is the page of the planner's Recipe Draft `id`.
 func draftURL(id int64) templ.SafeURL { return templ.SafeURL(fmt.Sprintf("/plan/drafts/%d", id)) }
 
-// clashed is whether `err` refused approving because a Recipe Draft clashes.
 func clashed(err error) bool {
 	_, ok := errors.AsType[*recipes.UnfitRecipeDraftError](err)
 	return ok
 }
 
-// brokeRules is whether `err` refused approving because the Plan Proposal breaks a hard
-// rule now.
 func brokeRules(err error) bool {
 	_, ok := errors.AsType[*BrokenRulesError](err)
 	return ok
 }
 
-// kitchenCheckURL is the Kitchen Check before planning the Cycle `cycleID`.
 func kitchenCheckURL(cycleID int64) templ.SafeURL {
 	return templ.SafeURL(fmt.Sprintf("/plan/cycles/%d/check", cycleID))
 }
 
-// kitchenCheckPage is the Kitchen Check before planning `c`, the Cycle's dates beside its
-// title and a link back to the Cycle under what the check is for: why planning is
-// refused, if it is, what the kitchen holds today with a Count for each, and one button
-// that confirms it and starts planning.
 templ kitchenCheckPage(now time.Time, c domain.Cycle, contents kitchen.Contents, refusal error) {
 	@web.Layout(web.T(ctx, msgCheckTitle), web.CycleTab) {
 		@web.PageHeaderBeside("献立", web.T(ctx, msgKitchenCheck), dates(ctx, c), now) {
@@ -419,7 +352,6 @@ templ kitchenCheckPage(now time.Time, c domain.Cycle, contents kitchen.Contents,
 	}
 }
 
-// kcalProtein is `n`'s calories and protein, whole, as a Slot's row shows them.
 templ kcalProtein(n domain.NutritionWithFloors) {
 	{{ kcal, _ := n.Of(domain.TargetKcal) }}
 	{{ protein, floor := n.Of(domain.TargetProtein) }}
@@ -430,8 +362,6 @@ templ kcalProtein(n domain.NutritionWithFloors) {
 	{ " " + web.T(ctx, msgProteinWord) }
 }
 
-// prepSession is `ps` as a row that opens to read it: how many Portions at what size and
-// its minutes, then its Ingredients scaled and where each Portion goes.
 templ prepSession(ps domain.PrepSession) {
 	@web.FoldRow(prepSessionLine(ps)) {
 		@web.RowsHead(web.T(ctx, msgIngredients))
@@ -448,8 +378,6 @@ templ prepSession(ps domain.PrepSession) {
 	}
 }
 
-// prepSessionLine is the line `ps` folds to: how many Portions at what size, and its
-// minutes for a Recipe.
 templ prepSessionLine(ps domain.PrepSession) {
 	<span class="row-title">{ portionsOf(ctx, ps) }</span>
 	if ps.Recipe != nil {
@@ -457,8 +385,7 @@ templ prepSessionLine(ps domain.PrepSession) {
 	}
 }
 
-// sizeOrBlank is a Portion size as SlotLine shows it: none for 0, a Portion not made by a
-// Prep Session of a Recipe.
+// sizeOrBlank is blank for 0: a Portion not made by a Prep Session of a Recipe.
 func sizeOrBlank(ctx context.Context, s float64) string {
 	if s == 0 {
 		return ""
@@ -466,11 +393,8 @@ func sizeOrBlank(ctx context.Context, s float64) string {
 	return size(ctx, s)
 }
 
-// size is a Portion size as the Language writes it: "1.25×".
 func size(ctx context.Context, s float64) string { return web.Tf(ctx, msgSize, web.Number(ctx, s)) }
 
-// portionsOf is `ps`'s name with how many Portions it yields, and their size for
-// a Recipe.
 func portionsOf(ctx context.Context, ps domain.PrepSession) string {
 	n := len(ps.Portions)
 	switch {
@@ -484,7 +408,6 @@ func portionsOf(ctx context.Context, ps domain.PrepSession) string {
 	return web.Tf(ctx, msgPortionsAt, ps.Name(), n, size(ctx, ps.Size))
 }
 
-// eatenAt is the Slot a Portion is eaten at, or that it has none.
 func eatenAt(ctx context.Context, s *domain.Slot) string {
 	if s == nil {
 		return web.T(ctx, msgNoSlot)
@@ -492,10 +415,7 @@ func eatenAt(ctx context.Context, s *domain.Slot) string {
 	return web.Tf(ctx, msgNameOn, web.Capitalised(web.T(ctx, web.SlotKindNames[s.Kind])), web.Date(ctx, s.On))
 }
 
-// filledSlot is a Slot of a Plan Proposal with the Portion filling it: its name, its size
-// when a Prep Session of a Recipe yields it, its nutrition, and the Prep Session it comes
-// from, nil for a Portion already in the kitchen, with where it is kept; and whether the
-// Plan Proposal changes it.
+// filledSlot's Prep Session is nil for a Portion already in the kitchen.
 type filledSlot struct {
 	kind            domain.SlotKind
 	portionName     string
@@ -506,23 +426,18 @@ type filledSlot struct {
 	changed         bool
 }
 
-// filledDay is one day of a Plan Proposal: its Slots filled, and its Prep Sessions, each
-// changed or not by the Plan Proposal, and whether it changes anything of the day.
 type filledDay struct {
 	on                  time.Time
 	filledSlots         []filledSlot
 	prepSessions        []domain.PrepSession
 	changedPrepSessions []bool
 	changed             bool
-	// freezerSplits are the Plan's freezer splits, on its Delivery's day only, with the
-	// indexes of those a Plan Proposal changes, and whether it changes them at all.
+	// freezerSplits are on the Delivery's day only.
 	freezerSplits              []domain.FreezerSplit
 	changedFreezerSplitIndexes []int
 	changesFreezerSplits       bool
 }
 
-// filledDays are the days of `c` that `p` fills a Slot or prepares food on, in order,
-// each's Slots in the order of the day.
 func filledDays(c domain.Cycle, p PlanProposalView) []filledDay {
 	var out []filledDay
 	for on := c.Delivery.On; !on.After(c.Ends); on = on.AddDate(0, 0, 1) {
@@ -557,8 +472,6 @@ func filledDays(c domain.Cycle, p PlanProposalView) []filledDay {
 	return out
 }
 
-// openPage is the form opening a Cycle, `f`: why it is refused as a whole first, if it
-// is, then its Delivery's date and window, and its end date, which may be left blank.
 templ openPage(now time.Time, f OpenForm) {
 	@web.Layout(web.T(ctx, msgOpenCycleTitle), web.CycleTab) {
 		@web.PageHeader("献立", web.T(ctx, msgOpenCycle), now)
@@ -582,8 +495,6 @@ templ openPage(now time.Time, f OpenForm) {
 	}
 }
 
-// refusalAlert says why opening a Cycle is refused as a whole, linking to what to do
-// about it, or is nothing.
 templ refusalAlert(err error, upcoming *domain.Cycle) {
 	if msg, ok := alertOf(cycleRefusals, err); ok {
 		@web.Alert() {
@@ -597,8 +508,7 @@ templ refusalAlert(err error, upcoming *domain.Cycle) {
 	}
 }
 
-// dropPage is the step asking before dropping `c` as a page of its own, for a browser
-// without htmx, the Cycle's dates beside its title; Back goes back to the Cycle.
+// dropPage is for a browser without htmx.
 templ dropPage(now time.Time, c domain.Cycle) {
 	@web.Layout(web.T(ctx, msgCycleTitle), web.CycleTab) {
 		@web.PageHeaderBeside("献立", web.T(ctx, msgDropCycle), dates(ctx, c), now)
@@ -606,14 +516,10 @@ templ dropPage(now time.Time, c domain.Cycle) {
 	}
 }
 
-// dropStep asks before dropping `c`, with a link back unless `back` is "", as in
-// its sheet.
 templ dropStep(c domain.Cycle, back templ.SafeURL) {
 	@web.RemoveStep(web.Tf(ctx, msgDropAsk, web.Date(ctx, c.Delivery.On)), web.T(ctx, msgDrop), dropURL(c.ID), back, nil)
 }
 
-// bounds are what `t` allows a day of `target`, as a column's head shows them: calories'
-// range, a floor as ≥ and a ceiling as ≤, each said in words to a screen reader.
 templ bounds(t domain.Targets, target domain.TargetKind) {
 	switch target {
 		case domain.TargetKcal:
@@ -630,7 +536,6 @@ templ bounds(t domain.Targets, target domain.TargetKind) {
 	}
 }
 
-// targetMessages head the day table's column of each Target, and name it in a line.
 var targetMessages = map[domain.TargetKind]struct{ head, word web.Message }{
 	domain.TargetKcal:    {msgCalories, msgCaloriesWord},
 	domain.TargetProtein: {msgProtein, msgProteinWord},
@@ -638,5 +543,4 @@ var targetMessages = map[domain.TargetKind]struct{ head, word web.Message }{
 	domain.TargetSugar:   {msgSugar, msgSugarWord},
 }
 
-// whole is `v` rounded to whole, as the Language writes it.
 func whole(ctx context.Context, v float64) string { return web.Number(ctx, math.Round(v)) }

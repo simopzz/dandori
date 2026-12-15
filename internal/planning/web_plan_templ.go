@@ -15,11 +15,6 @@ import (
 	"github.com/simopzz/dandori/internal/web"
 )
 
-// planPage is the Cycle page with a Plan approved: the Cycle's dates as its title, its
-// Delivery under it, and its actions; why a decision was refused, if one was, and why
-// planning it again failed, if it did; that its Plan needs a new Plan Proposal, and how
-// many reported changes await one, if so and it isn't being planned; then the Plan's grid
-// beside the day open in its panel, and its soft misses the grid doesn't show.
 func planPage(now time.Time, v cycleView) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -110,10 +105,6 @@ func planPage(now time.Time, v cycleView) templ.Component {
 	})
 }
 
-// planStatus is how the Plan of `v`'s Cycle stands, under its Delivery's line: that it
-// needs a new Plan Proposal, and how many reported changes await one, if so and it isn't
-// being planned, and why they wait, while the upcoming Cycle's Plan Proposal is pending;
-// nothing otherwise.
 func planStatus(v cycleView) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -162,7 +153,7 @@ func planStatus(v cycleView) templ.Component {
 						var templ_7745c5c3_Var5 string
 						templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.JoinStringErrs(" " + web.T(ctx, msgOneChangeWaitsOn))
 						if templ_7745c5c3_Err != nil {
-							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_plan.templ`, Line: 49, Col: 45}
+							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_plan.templ`, Line: 40, Col: 45}
 						}
 						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var5))
 						if templ_7745c5c3_Err != nil {
@@ -172,7 +163,7 @@ func planStatus(v cycleView) templ.Component {
 						var templ_7745c5c3_Var6 string
 						templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.JoinStringErrs(" " + web.Tf(ctx, msgChangesWaitOn, p.AwaitingChanges))
 						if templ_7745c5c3_Err != nil {
-							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_plan.templ`, Line: 51, Col: 62}
+							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_plan.templ`, Line: 42, Col: 62}
 						}
 						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var6))
 						if templ_7745c5c3_Err != nil {
@@ -183,7 +174,7 @@ func planStatus(v cycleView) templ.Component {
 					var templ_7745c5c3_Var7 string
 					templ_7745c5c3_Var7, templ_7745c5c3_Err = templ.JoinStringErrs(" " + changesAwaitText(ctx, p.AwaitingChanges) + ".")
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_plan.templ`, Line: 54, Col: 59}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_plan.templ`, Line: 45, Col: 59}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var7))
 					if templ_7745c5c3_Err != nil {
@@ -207,7 +198,6 @@ func waitsOnUpcoming(v cycleView) bool {
 		v.Links.Planning.PlanningStatus() == ProposalWaiting
 }
 
-// dropLink is Drop the Cycle of `v`, under its grid, while it can be dropped.
 func dropLink(v cycleView) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -249,7 +239,7 @@ func dropLink(v cycleView) templ.Component {
 				var templ_7745c5c3_Var10 string
 				templ_7745c5c3_Var10, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, msgDropCycle))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_plan.templ`, Line: 73, Col: 30}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_plan.templ`, Line: 63, Col: 30}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var10))
 				if templ_7745c5c3_Err != nil {
@@ -270,12 +260,6 @@ func dropLink(v cycleView) templ.Component {
 	})
 }
 
-// cycleActions are the Cycle's actions, on a line under its header: its Grocery List,
-// when it has one; then, while the Cycle is planned again, saying so with a link to the
-// Run; while reported changes await a Plan Proposal, and nothing is going nor pending for
-// any Cycle, Plan around it; once that Run failed, or while its Plan needs a new Plan
-// Proposal and nothing is going nor pending for any Cycle, Plan again; otherwise asking
-// for changes, while no planning Run is going nor Plan Proposal pending for any Cycle.
 func cycleActions(v cycleView) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -326,7 +310,7 @@ func cycleActions(v cycleView) templ.Component {
 				var templ_7745c5c3_Var13 string
 				templ_7745c5c3_Var13, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, msgGroceryList))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_plan.templ`, Line: 94, Col: 31}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_plan.templ`, Line: 78, Col: 31}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var13))
 				if templ_7745c5c3_Err != nil {
@@ -364,16 +348,11 @@ func cycleActions(v cycleView) templ.Component {
 	})
 }
 
-// noteError is why `err` refused a Planning Note on its field, or "".
 func noteError(ctx context.Context, err error) string {
 	rf, _ := refusalIn(cycleRefusals, err)
 	return rf.fieldErrs(ctx)["note"]
 }
 
-// askForChanges is Ask for changes to the Plan of the Cycle `cycleID`, a TextButtonFold
-// that opens in place, as Reject does, to the Cycle's earlier Planning Notes, `notes`,
-// newest first, the line saying what asking does, and the `note` it needs, as typed,
-// refused with `err` if not "": open when `open` says the User is at it.
 func askForChanges(cycleID int64, notes []string, note, err string, open bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -425,8 +404,7 @@ func askForChanges(cycleID int64, notes []string, note, err string, open bool) t
 	})
 }
 
-// planAroundIt is Plan around it, the step forward while reported changes await a Plan
-// Proposal of the Cycle `cycleID`: askForChanges as a ButtonFold, its `note` optional.
+// planAroundIt is askForChanges as a ButtonFold, its `note` optional.
 func planAroundIt(cycleID int64, notes []string, note string, open bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context

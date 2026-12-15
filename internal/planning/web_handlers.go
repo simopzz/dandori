@@ -31,11 +31,9 @@ const (
 	refusedSwap    httpx.Refusal = "swap refused"
 )
 
-// cycleFields are the fields of opening a Cycle, in the form's order.
+// cycleFields are in the form's order.
 var cycleFields = []string{domain.CycleDelivery, domain.CycleFrom, domain.CycleTo, domain.CycleEnds}
 
-// Handlers serve the Cycle page, opening a Cycle, dropping it, and the Kitchen Check that
-// starts planning it.
 type Handlers struct {
 	Service *Service
 	Kitchen *kitchen.Service
@@ -48,8 +46,6 @@ func (h Handlers) kitchenPages() kitchen.Handlers {
 	return kitchen.Handlers{Service: h.Kitchen, Clock: h.Clock, Log: h.Log}
 }
 
-// RunPage is what the Runs pages tell of a planning Run: a succeeded one left a Plan
-// Proposal, which the Cycle page shows.
 func (h Handlers) RunPage() runs.KindPage {
 	return runs.KindPage{
 		Kind:      planningKind,
@@ -64,8 +60,8 @@ func (h Handlers) RunPage() runs.KindPage {
 	}
 }
 
-// UpToNow brings the signed-in User's kitchen up to now, Deliveries arrived included,
-// then serves `next`, so a page is never wrong because the scheduler was late.
+// UpToNow brings the kitchen up to now first, Deliveries arrived included, so a page is
+// never wrong because the scheduler was late.
 func (h Handlers) UpToNow(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if err := h.Service.BringUpToNow(r.Context(), h.Clock.Now()); err != nil {
@@ -76,8 +72,7 @@ func (h Handlers) UpToNow(next http.Handler) http.Handler {
 	})
 }
 
-// resultURL is the Cycle page of the Cycle the planning Run `runID` planned, or the Cycle
-// page once that Cycle has closed or been dropped.
+// resultURL falls back to the Cycle page once the Run's Cycle has closed or been dropped.
 func (h Handlers) resultURL(ctx context.Context, runID int64) (string, error) {
 	c, _, err := h.Service.CycleOfRun(ctx, runID, h.Clock.Now())
 	if errors.Is(err, ErrNoCycle) {
@@ -86,10 +81,9 @@ func (h Handlers) resultURL(ctx context.Context, runID int64) (string, error) {
 	return string(cycleURL(c.ID)), err
 }
 
-// about is what a planning Run's page tells of its Cycle, while it is open: its name with
-// a link back, after a failure, if the Run is the Cycle's latest, Plan again, and the
-// Deviation that cancelled it or replaced its Plan Proposal, if one did. Once the Cycle
-// has closed or been dropped, it is only what ended either.
+// about offers Plan again after a failure only on the Cycle's latest Run. Once the Cycle
+// has closed or been dropped, it tells only what cancelled the Run or replaced its
+// Plan Proposal.
 func (h Handlers) about(ctx context.Context, run runs.Run) (templ.Component, error) {
 	var why endCause
 	if run.CancelledBy != nil {
@@ -115,14 +109,11 @@ func (h Handlers) about(ctx context.Context, run runs.Run) (templ.Component, err
 	return runAbout(c, run.Status == runs.Failed && latest, ended), err
 }
 
-// Show is the Cycle page: the current Cycle, or the upcoming one when none is, with how
-// planning it stands, or that there's none.
 func (h Handlers) Show(w http.ResponseWriter, r *http.Request) {
 	h.cycle(w, r, http.StatusOK, 0, nil)
 }
 
-// ShowCycle is the Cycle page of the Cycle in the path, while it is upcoming or current;
-// once it has closed, or been dropped, it redirects to the Cycle page.
+// ShowCycle redirects to the Cycle page once the Cycle has closed or been dropped.
 func (h Handlers) ShowCycle(w http.ResponseWriter, r *http.Request) {
 	id, ok := httpx.PathID(w, r)
 	if !ok {
@@ -131,11 +122,9 @@ func (h Handlers) ShowCycle(w http.ResponseWriter, r *http.Request) {
 	h.cycle(w, r, http.StatusOK, id, nil)
 }
 
-// cycle answers with the Cycle page of the Cycle `id`, the current one, or the upcoming
-// one when none is, for 0, with `status`, saying why a decision or planning was refused,
-// if it was, with any Planning Note posted still typed. A Cycle `id` neither upcoming nor
-// current redirects a GET to the Cycle page, and shows that page otherwise. With both a
-// current and an upcoming Cycle, it links the two.
+// cycle shows the current Cycle, or the upcoming one when none is, for `id` 0. A Cycle
+// `id` neither upcoming nor current redirects a GET to the Cycle page, and shows that
+// page otherwise. A Planning Note posted stays typed.
 func (h Handlers) cycle(w http.ResponseWriter, r *http.Request, status int, id int64, refusal error) {
 	ctx, now := r.Context(), h.Clock.Now()
 	current, upcoming, err := h.Service.OpenCycles(ctx, now)
@@ -178,8 +167,6 @@ func (h Handlers) cycle(w http.ResponseWriter, r *http.Request, status int, id i
 	httpx.Render(w, r, h.Log, status, cyclePage(now, v))
 }
 
-// Approve approves the Plan Proposal in the path, landing on the Cycle page and its Plan,
-// or answers with the Cycle page saying why it can't be.
 func (h Handlers) Approve(w http.ResponseWriter, r *http.Request) {
 	id, ok := httpx.PathID(w, r)
 	if !ok {
@@ -196,9 +183,6 @@ func (h Handlers) Approve(w http.ResponseWriter, r *http.Request) {
 	web.Answer{Notice: web.T(r.Context(), msgApproved), RedirectTo: string(cycleURL(cycleID))}.Write(w, r, h.Log)
 }
 
-// Reject rejects the Plan Proposal in the path: with a Planning Note it lands on the
-// planning Run it starts, without one on the Cycle page. It answers with the Cycle page
-// saying why it can't.
 func (h Handlers) Reject(w http.ResponseWriter, r *http.Request) {
 	id, ok := httpx.PathID(w, r)
 	if !ok {
@@ -219,8 +203,6 @@ func (h Handlers) Reject(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// PlanAgain starts another planning Run of the Cycle in the path, told the Planning Note
-// posted, if any, landing on it, or answers with the Cycle page saying why it can't.
 func (h Handlers) PlanAgain(w http.ResponseWriter, r *http.Request) {
 	id, ok := httpx.PathID(w, r)
 	if !ok {
@@ -234,9 +216,6 @@ func (h Handlers) PlanAgain(w http.ResponseWriter, r *http.Request) {
 	web.Answer{RedirectTo: fmt.Sprintf("/runs/%d", runID)}.Write(w, r, h.Log)
 }
 
-// AskForChanges starts a planning Run of the Cycle in the path, told the Planning Note
-// posted, landing on it, or answers with the Cycle page saying why it can't: a note left
-// empty on its field, unless reported changes await a Plan Proposal.
 func (h Handlers) AskForChanges(w http.ResponseWriter, r *http.Request) {
 	id, ok := httpx.PathID(w, r)
 	if !ok {
@@ -250,8 +229,7 @@ func (h Handlers) AskForChanges(w http.ResponseWriter, r *http.Request) {
 	web.Answer{RedirectTo: fmt.Sprintf("/runs/%d", runID)}.Write(w, r, h.Log)
 }
 
-// refused answers a decision, a replan or a drop of the Cycle `id` that failed with
-// `err`, doing `what`: unknown when there's nothing to decide, plan or drop, the Cycle's
+// refused answers unknown when there's nothing to decide, plan or drop, and the Cycle
 // page saying why when a rule refused it.
 func (h Handlers) refused(w http.ResponseWriter, r *http.Request, id int64, what string, err error) {
 	switch {
@@ -272,16 +250,13 @@ func (h Handlers) refused(w http.ResponseWriter, r *http.Request, id int64, what
 	h.cycle(w, r, http.StatusUnprocessableEntity, id, err)
 }
 
-// ShowRecipeDraft is the pending Plan Proposal's Recipe Draft in the path, as a page.
 func (h Handlers) ShowRecipeDraft(w http.ResponseWriter, r *http.Request) { h.showDraft(w, r, false) }
 
-// ShowRecipeDraftSheet is ShowRecipeDraft as the body of the sheet over the Cycle page.
 func (h Handlers) ShowRecipeDraftSheet(w http.ResponseWriter, r *http.Request) {
 	h.showDraft(w, r, true)
 }
 
-// showDraft answers with the Recipe Draft in the path: as its sheet's body when `sheet`,
-// else as a page. One the User's pending Plan Proposal doesn't prepare is unknown.
+// showDraft answers unknown for a Recipe Draft the pending Plan Proposal doesn't prepare.
 func (h Handlers) showDraft(w http.ResponseWriter, r *http.Request, sheet bool) {
 	id, ok := httpx.PathID(w, r)
 	if !ok {
@@ -303,14 +278,11 @@ func (h Handlers) showDraft(w http.ResponseWriter, r *http.Request, sheet bool) 
 	httpx.Render(w, r, h.Log, http.StatusOK, draftPage(h.Clock.Now(), rec, cycleID))
 }
 
-// ShowKitchenCheck is the Kitchen Check before planning the Cycle in the path.
 func (h Handlers) ShowKitchenCheck(w http.ResponseWriter, r *http.Request) {
 	h.kitchenCheck(w, r, http.StatusOK, nil)
 }
 
-// kitchenCheck answers with the Kitchen Check of the Cycle in the path, with `status`,
-// saying why planning is refused, if it is. A Cycle neither upcoming nor current
-// is unknown.
+// kitchenCheck answers unknown for a Cycle neither upcoming nor current.
 func (h Handlers) kitchenCheck(w http.ResponseWriter, r *http.Request, status int, refusal error) {
 	id, ok := httpx.PathID(w, r)
 	if !ok {
@@ -334,9 +306,6 @@ func (h Handlers) kitchenCheck(w http.ResponseWriter, r *http.Request, status in
 	httpx.Render(w, r, h.Log, status, kitchenCheckPage(now, c, contents, refusal))
 }
 
-// ConfirmKitchenCheck confirms the Kitchen Check of the Cycle in the path and starts its
-// planning Run, landing on the Run's page and its live Trace, or answers with the Kitchen
-// Check saying why it can't.
 func (h Handlers) ConfirmKitchenCheck(w http.ResponseWriter, r *http.Request) {
 	id, ok := httpx.PathID(w, r)
 	if !ok {
@@ -356,8 +325,6 @@ func (h Handlers) ConfirmKitchenCheck(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// ShowOpen is the form opening a Cycle, saying first why it would be refused, if it
-// would be.
 func (h Handlers) ShowOpen(w http.ResponseWriter, r *http.Request) {
 	now := h.Clock.Now()
 	refusal := h.Service.RefusalToOpen(r.Context(), now)
@@ -373,7 +340,6 @@ func (h Handlers) ShowOpen(w http.ResponseWriter, r *http.Request) {
 	httpx.Render(w, r, h.Log, http.StatusOK, openPage(now, form))
 }
 
-// linkUpcoming gives `f` the upcoming Cycle at `now`, while it refuses opening for it.
 func (h Handlers) linkUpcoming(ctx context.Context, now time.Time, f *OpenForm) (err error) {
 	if errors.Is(f.Refusal, ErrUpcoming) {
 		_, f.Upcoming, err = h.Service.OpenCycles(ctx, now)
@@ -381,8 +347,6 @@ func (h Handlers) linkUpcoming(ctx context.Context, now time.Time, f *OpenForm) 
 	return err
 }
 
-// Open opens the Cycle posted, landing on its Kitchen Check, or answers with the form as
-// typed, refused on each field or as a whole.
 func (h Handlers) Open(w http.ResponseWriter, r *http.Request) {
 	ctx, now := r.Context(), h.Clock.Now()
 	typed := map[string]string{}
@@ -414,15 +378,11 @@ func (h Handlers) Open(w http.ResponseWriter, r *http.Request) {
 	web.Answer{Status: http.StatusUnprocessableEntity, Page: openPage(now, form)}.Write(w, r, h.Log)
 }
 
-// ShowDrop is the step asking before dropping the upcoming Cycle in the path, as a page.
 func (h Handlers) ShowDrop(w http.ResponseWriter, r *http.Request) { h.showDrop(w, r, false) }
 
-// ShowDropSheet is ShowDrop as the body of the sheet over the Cycle page.
 func (h Handlers) ShowDropSheet(w http.ResponseWriter, r *http.Request) { h.showDrop(w, r, true) }
 
-// showDrop answers with the step asking before dropping the Cycle in the path: as its
-// sheet's body when `sheet`, else as a page. A Cycle the User has none upcoming of
-// is unknown.
+// showDrop answers unknown for a Cycle the User has none upcoming of.
 func (h Handlers) showDrop(w http.ResponseWriter, r *http.Request, sheet bool) {
 	id, ok := httpx.PathID(w, r)
 	if !ok {
@@ -445,8 +405,6 @@ func (h Handlers) showDrop(w http.ResponseWriter, r *http.Request, sheet bool) {
 	httpx.Render(w, r, h.Log, http.StatusOK, dropPage(now, c))
 }
 
-// Drop drops the upcoming Cycle in the path, landing on the Cycle page, or answers with
-// the Cycle page saying why it can't.
 func (h Handlers) Drop(w http.ResponseWriter, r *http.Request) {
 	id, ok := httpx.PathID(w, r)
 	if !ok {
@@ -459,9 +417,8 @@ func (h Handlers) Drop(w http.ResponseWriter, r *http.Request) {
 	web.Answer{Notice: web.T(r.Context(), msgDropped), RedirectTo: "/plan"}.Write(w, r, h.Log)
 }
 
-// ShowGroceryList is the Grocery List of the upcoming or current Cycle in the path. Any
-// other Cycle, or none of the User's, redirects to the Cycle page, as ShowCycle does once
-// one closes.
+// ShowGroceryList redirects any Cycle but the upcoming or current one to the Cycle page,
+// as ShowCycle does once one closes.
 func (h Handlers) ShowGroceryList(w http.ResponseWriter, r *http.Request) {
 	id, ok := httpx.PathID(w, r)
 	if !ok {
@@ -470,9 +427,6 @@ func (h Handlers) ShowGroceryList(w http.ResponseWriter, r *http.Request) {
 	h.groceryList(w, r, http.StatusOK, id, nil)
 }
 
-// groceryList answers with the Grocery List of the upcoming or current Cycle `id`, with
-// `status`, saying why marking its Delivery ordered was refused, if it was. Any other
-// Cycle redirects to the Cycle page.
 func (h Handlers) groceryList(w http.ResponseWriter, r *http.Request, status int, id int64, refusal error) {
 	ctx, now := r.Context(), h.Clock.Now()
 	c, err := h.Service.FindOpen(ctx, id, now)
@@ -496,21 +450,15 @@ func (h Handlers) groceryList(w http.ResponseWriter, r *http.Request, status int
 	httpx.Render(w, r, h.Log, status, groceryPage(now, c, &list, refusal))
 }
 
-// MarkOrdered marks the Delivery of the upcoming Cycle in the path ordered, landing on
-// its Grocery List, or answers with the list saying why it can't be.
 func (h Handlers) MarkOrdered(w http.ResponseWriter, r *http.Request) {
 	h.ordering(w, r, h.Service.MarkOrdered, msgMarkedOrdered, "mark a Delivery ordered")
 }
 
-// UndoOrdered makes the Delivery of the upcoming Cycle in the path tentative again,
-// landing on its Grocery List.
 func (h Handlers) UndoOrdered(w http.ResponseWriter, r *http.Request) {
 	h.ordering(w, r, h.Service.UndoOrdered, msgTentativeAgain, "undo marking a Delivery ordered")
 }
 
-// ordering answers marking ordered, or undoing it, the Delivery of the Cycle in the path
-// with `do`, doing `what`: on the Grocery List confirming `done`, or saying why it was
-// refused. A Cycle the User has none upcoming of is unknown.
+// ordering answers unknown for a Cycle the User has none upcoming of.
 func (h Handlers) ordering(w http.ResponseWriter, r *http.Request, do func(context.Context, int64, time.Time) error, done web.Message, what string) {
 	id, ok := httpx.PathID(w, r)
 	if !ok {

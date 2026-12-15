@@ -6,7 +6,6 @@ import (
 	"github.com/simopzz/dandori/internal/web"
 )
 
-// The Cycle page's Messages, and opening and dropping a Cycle's.
 var (
 	msgCycle      = web.Message{En: "Cycle", It: "Ciclo"}
 	msgCycleTitle = web.Message{En: "Cycle · Dandori", It: "Ciclo · Dandori"}
@@ -39,7 +38,6 @@ var (
 	msgDropped      = web.Message{En: "Cycle dropped.", It: "Ciclo eliminato."}
 )
 
-// The Kitchen Check's Messages, the planning Run's and the Plan Proposal's.
 var (
 	msgPlanCycle    = web.Message{En: "Plan the Cycle", It: "Pianifica il Ciclo"}
 	msgKitchenCheck = web.Message{En: "Kitchen Check", It: "Controllo della cucina"}
@@ -75,7 +73,6 @@ var (
 	msgPlanningKind = web.Message{En: "Planning a Cycle", It: "Pianificazione di un Ciclo"}
 )
 
-// Deciding on a Plan Proposal's Messages, the Plan's and a failed planning Run's.
 var (
 	msgApprove      = web.Message{En: "Approve", It: "Approva"}
 	msgApproved     = web.Message{En: "Plan approved.", It: "Piano approvato."}
@@ -144,7 +141,6 @@ var (
 	msgPlanningCycle     = web.Message{En: "Planning the Cycle of %s", It: "Pianificazione del Ciclo del %s"}
 )
 
-// The Messages of the links between the current and the upcoming Cycle.
 var (
 	msgCycles             = web.Message{En: "Cycles", It: "Cicli"}
 	msgCurrentDates       = web.Message{En: "Current Cycle · %s", It: "Ciclo in corso · %s"}
@@ -153,24 +149,19 @@ var (
 	msgFailedTag          = web.Message{En: "Failed", It: "Fallita"} // as the Runs pages say it
 )
 
-// What cancelled a planning Run when the User didn't, on its page.
 var (
 	msgClosedBy     = web.Message{En: "The Delivery of %s arrived and closed its Cycle.", It: "La Consegna di %s è arrivata e ha chiuso il suo Ciclo."}
 	msgCycleDropped = web.Message{En: "Its Cycle was dropped.", It: "Il suo Ciclo è stato eliminato."}
 )
 
-// What a Deviation did to a planning Run or its Plan Proposal, on the Run's page, %s
-// being its deviationCauses.
+// %s names what did it, as deviationCauses and the like do.
 var (
 	msgProposalReplacedBy = web.Message{En: "Its Plan Proposal was replaced %s.", It: "La sua Proposta di Piano è stata sostituita %s."}
 	msgRunCancelledBy     = web.Message{En: "It was cancelled %s.", It: "È stato annullato %s."}
 )
 
-// causeMessages name a Deviation as what replaced a Plan Proposal or cancelled a planning
-// Run: `logged`, or `removed`.
 type causeMessages struct{ logged, removed web.Message }
 
-// of is `c`'s message for a Deviation logged, or `removed`.
 func (c causeMessages) of(removed bool) web.Message {
 	if removed {
 		return c.removed
@@ -178,8 +169,7 @@ func (c causeMessages) of(removed bool) web.Message {
 	return c.logged
 }
 
-// deviationCauses name each kind of Deviation as what replaced a Plan Proposal or
-// cancelled a planning Run, logged or removed, by its day and its Slot's name.
+// deviationCauses' %s are the Deviation's day and its Slot's name.
 var deviationCauses = map[domain.DeviationKind]causeMessages{
 	domain.MealOut: {
 		web.Message{En: "by the Meal Out on %s, %s", It: "dal Pasto Fuori di %s, %s"},
@@ -195,22 +185,19 @@ var deviationCauses = map[domain.DeviationKind]causeMessages{
 	},
 }
 
-// discardCauses name a discard from a Portion Lot, by its name, as what replaced a Plan
-// Proposal or cancelled a planning Run, logged or removed.
+// discardCauses' %s is the Portion Lot's name.
 var discardCauses = causeMessages{
 	web.Message{En: "by discarding %s", It: "buttando %s"},
 	web.Message{En: "by removing the discard of %s", It: "togliendo lo scarto di %s"},
 }
 
-// What names a Count of a Portion Lot, by its name, where it is and its day, or a move of
-// one, by its name, where it went and its day, as what replaced a Plan Proposal or
-// cancelled a planning Run.
+// msgCountCause's %s are the Portion Lot's name, where it is and its day; a move's, its
+// name, where it went and its day.
 var (
 	msgCountCause = web.Message{En: "by the Count of %s %s on %s", It: "dalla Conta di %s %s di %s"}
 	msgMoveCause  = web.Message{En: "by the move of %s %s on %s", It: "dallo spostamento di %s %s di %s"}
 )
 
-// The Plan Proposal's soft misses' Messages, and the heads of its figures.
 var (
 	msgUnused       = web.Message{En: "%s: %d of %d left unused, %s", It: "%s: %d di %d non usate, %s"}
 	msgMadeForAfter = web.Message{En: "%s: %d made for after the Cycle, %s", It: "%s: %d preparate per dopo il Ciclo, %s"}
@@ -242,7 +229,6 @@ var planningReasons = map[agent.FailureReason]web.Message{
 	},
 }
 
-// cycleProblems say why a field of opening a Cycle is refused, in its own words.
 var cycleProblems = map[domain.Problem]web.Message{
 	domain.NotAfterFrom:     {En: "Must be after the window's start.", It: "Deve essere dopo l'inizio della fascia."},
 	domain.AlreadyEnded:     {En: "This window has already ended.", It: "Questa fascia è già finita."},
@@ -250,8 +236,6 @@ var cycleProblems = map[domain.Problem]web.Message{
 	domain.TooLong:          {En: "At most 14 days after the Delivery's date.", It: "Al massimo 14 giorni dopo la data della Consegna."},
 }
 
-// The pending Plan Proposal's Messages: the Cycle's header, the averages and soft misses,
-// rejecting, and the days.
 var (
 	msgDates            = web.Message{En: "%s – %s", It: "%s – %s"}
 	msgDays             = web.Message{En: "Days", It: "Giorni"}
@@ -288,7 +272,6 @@ var (
 	}
 )
 
-// The Cycle's grid's and its day panel's Messages, and its Plan Proposal's band's.
 var (
 	msgTodayWord        = web.Message{En: "today", It: "oggi"}
 	msgNotJudged        = web.Message{En: "not judged", It: "non valutato"}
@@ -309,7 +292,6 @@ var (
 	msgLegendFloor = web.Message{En: "29+: some Ingredients have no value", It: "29+: alcuni Ingredienti non hanno valori"}
 )
 
-// The Grocery List's Messages.
 var (
 	msgGroceryList      = web.Message{En: "Grocery List", It: "Lista della spesa"}
 	msgGroceryListTitle = web.Message{En: "Grocery List · Dandori", It: "Lista della spesa · Dandori"}
@@ -371,8 +353,6 @@ var deliveryTags = map[domain.DeliveryState]web.Message{
 	domain.Ordered:   {En: "Ordered", It: "Ordinata"},
 }
 
-// A planning Run's page: its opening, what it made, and each exchange with a tool in
-// plain words.
 var (
 	msgPlanningOpening = web.Message{
 		En: "Plan this Cycle. I sent your Profile, your Targets, your Recipe Library and what the kitchen will hold when the Delivery comes.",
@@ -409,7 +389,6 @@ var (
 	msgNotStored               = web.Message{En: "Not stored.", It: "Non salvata."}
 )
 
-// Logging a Deviation.
 var (
 	msgMealOutKcal      = web.Message{En: "Meal Out · %s kcal", It: "Pasto Fuori · %s kcal"}
 	msgNothingPlanned   = web.Message{En: "Nothing planned", It: "Niente di pianificato"}
@@ -436,7 +415,6 @@ var (
 	msgSwapAhead        = web.Message{En: "What you ate instead can be reported once the Slot has passed.", It: "Ciò che hai mangiato al suo posto si può segnalare quando il Pasto è passato."}
 )
 
-// Logging a swap.
 var (
 	msgSwappedFor       = web.Message{En: "Swapped for %s", It: "Sostituito con %s"}
 	msgSlotSwapped      = web.Message{En: "%s on %s swapped.", It: "Pasto sostituito: %s di %s."}
@@ -459,7 +437,6 @@ var (
 	msgSwapForStock    = web.Message{En: "Swapped for these", It: "Sostituito con questi"}
 )
 
-// Discarding Portions from a Portion Lot.
 var (
 	msgDiscard      = web.Message{En: "Discard", It: "Butta"}
 	msgDiscardTitle = web.Message{En: "Discard · Dandori", It: "Butta · Dandori"}
@@ -489,7 +466,6 @@ var discardProblems = map[domain.Problem]web.Message{
 	domain.TooLarge:     {En: "Must be at most 99.", It: "Deve essere al massimo 99."},
 }
 
-// swapProblems say why a swap's field is refused.
 var swapProblems = map[domain.Problem]web.Message{
 	domain.SwapsBoth:    {En: "A swap is a Portion or Ingredients, not both.", It: "Una sostituzione è una Porzione o degli Ingredienti, non entrambi."},
 	domain.NotHeldThen:  {En: "The kitchen no longer held this Portion at this Slot.", It: "A questo Pasto la cucina non aveva più questa Porzione."},
@@ -499,20 +475,17 @@ var swapProblems = map[domain.Problem]web.Message{
 	domain.TooLarge:     {En: "Too large.", It: "Troppo grande."},
 }
 
-// endedPlanningMessages say what of planning a Deviation ended, after what was saved.
 var endedPlanningMessages = map[EndedPlanning]web.Message{
 	EndedProposal: {En: "The Plan Proposal waiting for you was replaced.", It: "La Proposta di Piano che ti aspettava è stata sostituita."},
 	EndedRun:      {En: "The planning Run going was cancelled.", It: "Il Run di pianificazione in corso è stato annullato."},
 }
 
-// deviationNames name each kind of Deviation.
 var deviationNames = map[domain.DeviationKind]web.Message{
 	domain.MealOut: {En: "Meal Out", It: "Pasto Fuori"},
 	domain.Skipped: {En: "Skipped", It: "Saltato"},
 	domain.Swapped: {En: "Swapped", It: "Sostituito"},
 }
 
-// Logging a Prep Session not prepared.
 var (
 	msgNameNotPrepared      = web.Message{En: "%s not prepared", It: "%s non preparato"}
 	msgNotPreparedPageTitle = web.Message{En: "Not prepared · Dandori", It: "Non preparato · Dandori"}
@@ -548,14 +521,12 @@ var (
 	}
 )
 
-// notPreparedCauses name a Prep Session logged not prepared, by its name and day, as what
-// replaced a Plan Proposal or cancelled a planning Run, logged or removed.
+// notPreparedCauses' %s are the Prep Session's name and day.
 var notPreparedCauses = causeMessages{
 	web.Message{En: "by %s on %s not prepared", It: "da %s di %s non preparato"},
 	web.Message{En: "by removing not prepared from %s on %s", It: "togliendo non preparato da %s di %s"},
 }
 
-// Messages of what Today shows of planning: TodayPlan, Reminders and AssumedList.
 var (
 	msgAssumed             = web.Message{En: "assumed", It: "presunto"}
 	msgCookedThen          = web.Message{En: "cooked then", It: "cucinata al momento"}
@@ -603,8 +574,6 @@ var (
 	msgUpcomingOutOfDate   = web.Message{En: "What carries over changed: plan the next Cycle again", It: "Ciò che resterà è cambiato: pianifica di nuovo il prossimo Ciclo"}
 )
 
-// planningStatusMessages are what Reminders say of how planning stands for a Cycle still
-// to plan, of the current Cycle and of the next.
 var planningStatusMessages = map[PlanningStatus]struct{ current, upcoming web.Message }{
 	Unplanned:         {msgCurrentUnplanned, msgUpcomingUnplanned},
 	BeingPlanned:      {msgCurrentGoing, msgUpcomingGoing},

@@ -13,21 +13,17 @@ import (
 	"github.com/simopzz/dandori/internal/web"
 )
 
-// DeviationSaved is the event an answer triggers once a Deviation is logged, changed or
-// removed, for the page to refresh what it shows of the Plan.
+// DeviationSaved has the page refresh what it shows of the Plan.
 const DeviationSaved = "deviation-saved"
 
-// deviationSheetID is the id of the sheet a Slot opens in, to log a Deviation on it.
 const deviationSheetID = "slot-deviation"
 
-// deviationOrigin is the page a Slot's sheet was opened from, where logging a Deviation
-// lands a browser without htmx.
+// deviationOrigin is where logging a Deviation lands a browser without htmx.
 type deviationOrigin struct {
 	today        bool
 	assumedSince time.Time
 }
 
-// fromPlan is the Slot's day on its Cycle's page.
 var fromPlan = deviationOrigin{}
 
 // fromToday is Today listing what Dandori assumed since `assumedSince`, which landing
@@ -45,7 +41,6 @@ const todayPath = "/"
 // holds since when it lists what Dandori assumed; `today` reads it as its own.
 const assumedSinceParam = "since"
 
-// todayURL is Today listing what Dandori assumed since `assumedSince`, unless zero.
 func todayURL(assumedSince time.Time) string {
 	if assumedSince.IsZero() {
 		return todayPath
@@ -53,9 +48,6 @@ func todayURL(assumedSince time.Time) string {
 	return todayPath + "?" + url.Values{assumedSinceParam: {strconv.FormatInt(assumedSince.Unix(), 10)}}.Encode()
 }
 
-// deviationForm is the sheet of a Slot as shown: how the Slot stands, the Meal Out form's
-// values, the swap's forms, why a Deviation was refused, if one was, and where it was
-// opened from.
 type deviationForm struct {
 	Slot domain.Slot
 	DeviationStatus
@@ -65,9 +57,6 @@ type deviationForm struct {
 	From    deviationOrigin
 }
 
-// swapForm is a past Slot's swap forms as shown: the Portion Lots and the Ingredients
-// they pick from, the Lot picked and the lines of Stock Items typed, why each field was
-// refused, by field, and whether they show open.
 type swapForm struct {
 	Lots  []domain.PortionLot
 	Known []domain.Ingredient
@@ -77,7 +66,6 @@ type swapForm struct {
 	Open  bool
 }
 
-// backURL is the page `f` was opened from.
 func (f deviationForm) backURL() string {
 	switch {
 	case f.From.today:
@@ -88,14 +76,10 @@ func (f deviationForm) backURL() string {
 	return "/plan"
 }
 
-// deviationURL is the page of the Slot `s`'s Deviation, with `then` after its path,
-// opened from `from`.
 func deviationURL(s domain.Slot, then string, from deviationOrigin) templ.SafeURL {
 	return from.url("/plan/slots/" + dayKey(s.On) + "/" + string(s.Kind) + "/deviation" + then)
 }
 
-// url is the page at `path`, opened from `from`: from Today, with what Dandori assumed
-// since when that is open.
 func (from deviationOrigin) url(path string) templ.SafeURL {
 	if from.today {
 		q := url.Values{"from": {"today"}}
@@ -107,8 +91,6 @@ func (from deviationOrigin) url(path string) templ.SafeURL {
 	return templ.SafeURL(path)
 }
 
-// deviationText is `e` as its Slot's row reads it: "Meal Out · 1000 kcal", "Skipped", or
-// "Swapped for Chili", a swap of Stock Items naming its Ingredients in turn.
 func deviationText(ctx context.Context, e domain.Deviation) string {
 	switch {
 	case e.Kind == domain.MealOut:
@@ -125,23 +107,16 @@ func deviationText(ctx context.Context, e domain.Deviation) string {
 	return web.T(ctx, deviationNames[e.Kind])
 }
 
-// DeviationSheet is the sheet a Slot's deviationLink or deviationRowLink opens, named
-// after the Slot.
 templ DeviationSheet() {
 	@web.TitledSideSheet(deviationSheetID)
 }
 
-// deviationLink opens the Slot `s`'s sheet from the page `from`, to log a Deviation
-// on it.
 templ deviationLink(s domain.Slot, from deviationOrigin) {
 	@web.SheetTextLink(deviationSheetID, deviationURL(s, "", from), deviationURL(s, "/sheet", from)) {
 		{ children... }
 	}
 }
 
-// deviationRowLink is the Slot `s`'s whole row, laid out by `class`, opening its sheet
-// from the page `from`: the children, then a pencil and, for a screen reader, what
-// opening it does, `standing` being whether it holds a Deviation.
 templ deviationRowLink(class string, s domain.Slot, from deviationOrigin, standing bool) {
 	@web.SheetRowLink(class, deviationSheetID, deviationURL(s, "", from), deviationURL(s, "/sheet", from)) {
 		{ children... }
@@ -158,9 +133,8 @@ templ deviationRowLink(class string, s domain.Slot, from deviationOrigin, standi
 	}
 }
 
-// daySlotRow is the Slot `s` of the day `on` as the day panel lists it: its Portion's
-// size, calories and protein, and where it comes from; or its Deviation; or nothing
-// planned. It opens the Slot's sheet while a Deviation on it can be logged or removed.
+// daySlotRow opens the Slot's sheet only while a Deviation on it can be logged
+// or removed.
 templ daySlotRow(s daySlot, on time.Time) {
 	if s.Opens() {
 		@web.LineRow() {
@@ -175,7 +149,6 @@ templ daySlotRow(s daySlot, on time.Time) {
 	}
 }
 
-// daySlotLine is what daySlotRow shows of `s`.
 templ daySlotLine(s daySlot, on time.Time) {
 	if f := s.filled; f != nil {
 		@web.SlotLine(f.kind, "", f.portionName, f.changed, sizeOrBlank(ctx, f.size), kcalProtein(f.nutrition), source(ctx, *f, on))
@@ -186,16 +159,13 @@ templ daySlotLine(s daySlot, on time.Time) {
 	}
 }
 
-// emptySlotLine is a SlotLine of `kind` no Portion fills, its key empty as on Today's
-// board: `text`, of `class`, says why, over the Slot's name.
 templ emptySlotLine(kind domain.SlotKind, class, text string) {
 	<span class="slot-key slot-none" aria-hidden="true"></span>
 	<span class={ class }>{ text }</span>
 	<span class="row-meta"><span>{ web.Capitalised(web.T(ctx, web.SlotKindNames[kind])) }</span></span>
 }
 
-// deviationPage is the Slot of `f`'s sheet as a page of its own, for a browser without
-// htmx, with a link back to where it was opened from.
+// deviationPage is for a browser without htmx.
 templ deviationPage(now time.Time, f deviationForm) {
 	@web.Layout(web.T(ctx, msgDeviationTitle), web.CycleTab) {
 		@web.PageHeaderBeside("献立", web.T(ctx, msgDeviation), slotName(ctx, f.Slot), now) {
@@ -213,15 +183,12 @@ templ deviationPage(now time.Time, f deviationForm) {
 	}
 }
 
-// deviationSheetBody is the body of the sheet of `f`'s Slot, under its head.
 templ deviationSheetBody(f deviationForm) {
 	@web.SheetHead(deviationSheetID, slotName(ctx, f.Slot))
 	@deviationBody(f)
 }
 
-// deviationBody is why a Deviation on `f`'s Slot is refused, if it is; the one standing,
-// if any, set large, with Remove and then Change, which opens in place to the forms
-// logging another, so Remove never ends up under them; or else those forms.
+// Change opens in place to the forms logging another, so Remove never ends up under them.
 templ deviationBody(f deviationForm) {
 	<div class="stack">
 		if msg, ok := alertOf(deviationRefusals, f.Refusal); ok {
@@ -262,9 +229,8 @@ templ deviationBody(f deviationForm) {
 	</div>
 }
 
-// logForms log a Deviation on `f`'s Slot: a Meal Out with its values, or skipping it,
-// left out when it is skipped already. Skipping needs no field, so its button stands
-// beside the Meal Out's, and its form shows nothing of its own.
+// Skipping needs no field, so its button stands beside the Meal Out's, and its form shows
+// nothing of its own.
 templ logForms(f deviationForm) {
 	{{ skips := f.Deviation == nil || f.Deviation.Kind != domain.Skipped }}
 	<div>
@@ -296,9 +262,8 @@ templ logForms(f deviationForm) {
 	}
 }
 
-// swapForms log `f`'s past Slot swapped: for a Portion of one of the Portion Lots the
-// kitchen held then, or for lines of Ingredients with quantities, two forms, so a swap is
-// never both. Adding a line posts the second form back with one more.
+// A swap is two forms, so it is never both a Portion and Ingredients. Adding a line posts
+// the second form back with one more.
 templ swapForms(f deviationForm) {
 	<div class="stack">
 		@web.Hint() {
@@ -339,8 +304,6 @@ templ swapForms(f deviationForm) {
 	</div>
 }
 
-// lotChoices are `lots` as a swap picks one, each by its Key: its name, how many it holds
-// and where.
 func lotChoices(ctx context.Context, lots []domain.PortionLot) []web.Choice {
 	choices := make([]web.Choice, len(lots))
 	for i, lot := range lots {
@@ -350,7 +313,6 @@ func lotChoices(ctx context.Context, lots []domain.PortionLot) []web.Choice {
 	return choices
 }
 
-// ingredientChoices are `known` as a swap's line picks one, each named with its unit.
 func ingredientChoices(ctx context.Context, known []domain.Ingredient) []web.Choice {
 	choices := make([]web.Choice, len(known))
 	for i, in := range known {
@@ -360,8 +322,6 @@ func ingredientChoices(ctx context.Context, known []domain.Ingredient) []web.Cho
 	return choices
 }
 
-// swapLine is the `i`th line of Stock Items of `s`, as typed in `line`: an Ingredient,
-// each named with its unit, and a quantity.
 templ swapLine(s swapForm, i int, line domain.SwapLine) {
 	{{ ing, qty := domain.SwapLineFields(i) }}
 	@web.FieldRow() {
@@ -374,9 +334,7 @@ templ swapLine(s swapForm, i int, line domain.SwapLine) {
 	}
 }
 
-// postDeviation is the form `id`, the children, posting to the Deviation of `f`'s Slot,
-// with `then` after its path, the `kind` to log unless "", swapping the sheet's body when
-// htmx posts it. Meanwhile every button of the body is disabled, another form's too.
+// While htmx posts it, every button of the sheet's body is disabled, another form's too.
 templ postDeviation(id string, f deviationForm, then string, kind domain.DeviationKind) {
 	<form
 		novalidate
@@ -396,6 +354,5 @@ templ postDeviation(id string, f deviationForm, then string, kind domain.Deviati
 	</form>
 }
 
-// slotName is `s` by its kind and day.
 func slotName(ctx context.Context, s domain.Slot) string { return eatenAt(ctx, &s) }
 

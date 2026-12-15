@@ -19,8 +19,6 @@ type refusal struct {
 	field  string
 }
 
-// cycleRefusals are the refusals of opening, planning, deciding on and dropping a Cycle,
-// and of marking its Delivery ordered.
 var cycleRefusals = []refusal{
 	{err: ErrUpcoming, reason: "a Cycle is already upcoming", msg: msgUpcoming},
 	{err: ErrNoTargets, reason: "the Targets aren't set", msg: msgNoTargets},
@@ -35,7 +33,6 @@ var cycleRefusals = []refusal{
 	{err: ErrArrived, reason: "the Delivery has arrived", msg: msgOrderedArrived},
 }
 
-// deviationRefusals are the refusals of logging or removing a Slot's Deviation.
 var deviationRefusals = []refusal{
 	{err: ErrSwapAhead, reason: "a swap is logged only once its Slot has passed", msg: msgSwapAhead},
 	{err: ErrSlotTooOld, reason: "the Slot is too old", msg: msgSlotTooOld},
@@ -44,21 +41,17 @@ var deviationRefusals = []refusal{
 	{err: ErrOutsideOpenCycle, reason: "the Slot is in no open Cycle", msg: msgOutsideOpenCycle},
 }
 
-// notPreparedRefusals are the refusals of logging or removing a Prep Session
-// not prepared.
 var notPreparedRefusals = []refusal{
 	{err: ErrSlotTooOld, reason: "the Prep Session is too old", msg: msgNotPreparedTooOld},
 	{err: ErrSwapAtePortion, reason: "a swap ate one of its Portions", msg: msgNotPreparedSwapAte},
 	{err: ErrChangedSince, reason: "not prepared was removed since", msg: msgNotPreparedRemovedAlready},
 }
 
-// discardRefusals are the refusals of removing a discard.
 var discardRefusals = []refusal{
 	{err: ErrDiscardTooOld, reason: "the discard is too old", msg: msgDiscardTooOld},
 	{err: ErrChangedSince, reason: "the discard was removed", msg: msgDiscardRemovedAlready},
 }
 
-// refusalIn is the refusal of `refusals` that `err` is, `ok` false when it is none.
 func refusalIn(refusals []refusal, err error) (_ refusal, ok bool) {
 	for _, rf := range refusals {
 		if errors.Is(err, rf.err) {
@@ -68,8 +61,8 @@ func refusalIn(refusals []refusal, err error) (_ refusal, ok bool) {
 	return refusal{}, false
 }
 
-// refusalOf is the refusal of `refusals` that `err` is. When `err` is none of them, it
-// answers `r` with a server error, doing `what`, and `ok` is false.
+// When `err` is none of `refusals`, refusalOf answers `r` with a server error and `ok`
+// is false.
 func (h Handlers) refusalOf(w http.ResponseWriter, r *http.Request, refusals []refusal, err error, what string) (_ refusal, ok bool) {
 	rf, ok := refusalIn(refusals, err)
 	if !ok {
@@ -78,7 +71,6 @@ func (h Handlers) refusalOf(w http.ResponseWriter, r *http.Request, refusals []r
 	return rf, ok
 }
 
-// fieldErrs is `rf`'s Message on its field, or nil when it has none.
 func (rf refusal) fieldErrs(ctx context.Context) map[string]string {
 	if rf.field == "" {
 		return nil
@@ -86,8 +78,7 @@ func (rf refusal) fieldErrs(ctx context.Context) map[string]string {
 	return map[string]string{rf.field: web.T(ctx, rf.msg)}
 }
 
-// alertOf is the Message saying above the page why `err` refused, `ok` false when no
-// refusal of `refusals` is `err` or it says why on a field.
+// alertOf is not `ok` for a refusal that says why on a field.
 func alertOf(refusals []refusal, err error) (msg web.Message, ok bool) {
 	rf, ok := refusalIn(refusals, err)
 	return rf.msg, ok && rf.field == ""

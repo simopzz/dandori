@@ -21,9 +21,8 @@ const refusedNotPrepared httpx.Refusal = "not prepared refused"
 // page lists the Plan and the kitchen again.
 const notPreparedTriggers = DeviationSaved + ", " + kitchen.MovementSaved
 
-// notPreparedFormOf is the not-prepared sheet of the Prep Session in the path of `r`,
-// opened from where `r` says. With none prepared, or on a failure, it answers `r` itself
-// and `ok` is false.
+// notPreparedFormOf answers `r` itself, `ok` false, for a Prep Session not prepared or on
+// a failure.
 func (h Handlers) notPreparedFormOf(w http.ResponseWriter, r *http.Request) (f notPreparedForm, ok bool) {
 	id, ok := pathID(w, r)
 	if !ok {
@@ -50,19 +49,15 @@ func (h Handlers) notPreparedFormOf(w http.ResponseWriter, r *http.Request) (f n
 	return f, true
 }
 
-// ShowNotPrepared is the not-prepared sheet of the Prep Session in the path, as a page of
-// its own, for a browser without htmx.
+// ShowNotPrepared is for a browser without htmx.
 func (h Handlers) ShowNotPrepared(w http.ResponseWriter, r *http.Request) {
 	h.showNotPrepared(w, r, false)
 }
 
-// ShowNotPreparedSheet is ShowNotPrepared as the sheet's body.
 func (h Handlers) ShowNotPreparedSheet(w http.ResponseWriter, r *http.Request) {
 	h.showNotPrepared(w, r, true)
 }
 
-// showNotPrepared answers with the not-prepared sheet of the Prep Session in the path: as
-// the sheet's body when `sheet`, else as a page.
 func (h Handlers) showNotPrepared(w http.ResponseWriter, r *http.Request, sheet bool) {
 	f, ok := h.notPreparedFormOf(w, r)
 	if !ok {
@@ -75,9 +70,7 @@ func (h Handlers) showNotPrepared(w http.ResponseWriter, r *http.Request, sheet 
 	httpx.Render(w, r, h.Log, http.StatusOK, notPreparedPage(h.Clock.Now(), f))
 }
 
-// LogNotPrepared logs the Prep Session in the path not prepared, with the Deviation
-// posted for each of its Slots, or answers with its sheet saying why it can't. The sheet
-// stays open on it, pointing to adding Portions, and its Notice offers Undo.
+// LogNotPrepared leaves the sheet open on the Prep Session, pointing to adding Portions.
 func (h Handlers) LogNotPrepared(w http.ResponseWriter, r *http.Request) {
 	f, ok := h.notPreparedFormOf(w, r)
 	if !ok {
@@ -109,9 +102,7 @@ func (h Handlers) LogNotPrepared(w http.ResponseWriter, r *http.Request) {
 	h.notPreparedSaved(w, r, f, msgNotPreparedLogged, ended, true)
 }
 
-// RemoveNotPrepared removes the not prepared of the Prep Session in the path, only the
-// Deviation it posts as `deviation_id` when it posts one, as Undo on its Notice does, or
-// answers with its sheet saying why it can't.
+// RemoveNotPrepared removes only the Deviation whose id it posts, when it posts one.
 func (h Handlers) RemoveNotPrepared(w http.ResponseWriter, r *http.Request) {
 	f, ok := h.notPreparedFormOf(w, r)
 	if !ok {
@@ -129,11 +120,8 @@ func (h Handlers) RemoveNotPrepared(w http.ResponseWriter, r *http.Request) {
 	h.notPreparedSaved(w, r, f, msgNotPreparedRemoved, ended, false)
 }
 
-// notPreparedSaved answers not prepared of `f`'s Prep Session `logged`, or removed, with
-// the Notice `said`, which names it, and what of planning it `ended`: htmx swaps the
-// sheet's body for how it stands now, and the page refreshes what it shows of the Plan
-// and the kitchen; a plain browser lands on its page. The Notice of one logged
-// offers Undo.
+// htmx swaps the sheet's body for how it stands now, and the page refreshes what it shows
+// of the Plan and the kitchen; a plain browser lands on its page.
 func (h Handlers) notPreparedSaved(w http.ResponseWriter, r *http.Request, f notPreparedForm, said web.Message, ended EndedPlanning, logged bool) {
 	ctx := r.Context()
 	sh, err := h.Service.PrepSessionStatus(ctx, f.PrepSessionID)
@@ -161,8 +149,6 @@ func (h Handlers) notPreparedSaved(w http.ResponseWriter, r *http.Request, f not
 	a.Write(w, r, h.Log)
 }
 
-// notPreparedRefused answers a write to `f`'s not prepared that `err` refused, or a
-// Slot's Deviation did when nil: its sheet, or its page, saying why.
 func (h Handlers) notPreparedRefused(w http.ResponseWriter, r *http.Request, f notPreparedForm, err error) {
 	refusal := refusedNotPrepared
 	if err != nil {

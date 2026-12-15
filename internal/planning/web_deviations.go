@@ -15,8 +15,7 @@ import (
 	"github.com/simopzz/dandori/internal/web"
 )
 
-// pathSlot is the Slot the path of `r` names, by its day, in the clock's zone, and its
-// kind; when it names none it answers 404 and `ok` is false.
+// pathSlot's day is in the clock's zone.
 func (h Handlers) pathSlot(w http.ResponseWriter, r *http.Request) (s domain.Slot, ok bool) {
 	on, err := time.ParseInLocation(time.DateOnly, r.PathValue("on"), h.Clock.Now().Location())
 	s = domain.Slot{On: on, Kind: domain.SlotKind(r.PathValue("kind"))}
@@ -27,13 +26,10 @@ func (h Handlers) pathSlot(w http.ResponseWriter, r *http.Request) (s domain.Slo
 	return s, true
 }
 
-// pathID is the id the path names, of a Prep Session, a Deviation or a discard; when it
-// names none it answers 404 and `ok` is false.
 func pathID(w http.ResponseWriter, r *http.Request) (id int64, ok bool) {
 	return idOr404(w, r, r.PathValue("id"))
 }
 
-// idOr404 is the id `v` says; when it isn't one it answers 404 and `ok` is false.
 func idOr404(w http.ResponseWriter, r *http.Request, v string) (id int64, ok bool) {
 	id, err := strconv.ParseInt(v, 10, 64)
 	if err != nil || id <= 0 {
@@ -43,8 +39,7 @@ func idOr404(w http.ResponseWriter, r *http.Request, v string) (id int64, ok boo
 	return id, true
 }
 
-// originOf is the deviationOrigin `r`'s URL names: Today, or fromPlan whatever else
-// it says.
+// originOf is fromPlan unless the URL says Today.
 func originOf(r *http.Request) deviationOrigin {
 	if r.URL.Query().Get("from") != "today" {
 		return fromPlan
@@ -52,7 +47,6 @@ func originOf(r *http.Request) deviationOrigin {
 	return fromToday(assumedSinceOf(r))
 }
 
-// assumedSinceOf is the moment todayURL gave the URL of `r`, zero for none.
 func assumedSinceOf(r *http.Request) time.Time {
 	seconds, err := strconv.ParseInt(r.URL.Query().Get(assumedSinceParam), 10, 64)
 	if err != nil {
@@ -61,9 +55,6 @@ func assumedSinceOf(r *http.Request) time.Time {
 	return time.Unix(seconds, 0)
 }
 
-// deviationFormOf is the sheet of `slot`, opened from `from`: its Meal Out form holds the
-// values of the Meal Out standing on it, or else the Profile's estimate, and it says why
-// no Deviation can be logged on it, if none can.
 func (h Handlers) deviationFormOf(ctx context.Context, slot domain.Slot, from deviationOrigin) (deviationForm, error) {
 	f := deviationForm{Slot: slot, From: from}
 	var err error
@@ -95,7 +86,6 @@ func (h Handlers) deviationFormOf(ctx context.Context, slot domain.Slot, from de
 	return f, nil
 }
 
-// idValue is `id` as a form's value, "" for 0.
 func idValue(id int64) string {
 	if id == 0 {
 		return ""
@@ -116,17 +106,13 @@ func postedSwapLines(r *http.Request) []domain.SwapLine {
 	}
 }
 
-// ShowDeviation is the Deviation of the Slot in the path, or the forms logging one, as a
-// page of its own, for a browser without htmx.
+// ShowDeviation is for a browser without htmx.
 func (h Handlers) ShowDeviation(w http.ResponseWriter, r *http.Request) { h.showDeviation(w, r, false) }
 
-// ShowDeviationSheet is ShowDeviation as the body of the sheet over the page.
 func (h Handlers) ShowDeviationSheet(w http.ResponseWriter, r *http.Request) {
 	h.showDeviation(w, r, true)
 }
 
-// showDeviation answers with the Deviation of the Slot in the path: as its sheet's body
-// when `sheet`, else as a page.
 func (h Handlers) showDeviation(w http.ResponseWriter, r *http.Request, sheet bool) {
 	slot, ok := h.pathSlot(w, r)
 	if !ok {
@@ -144,9 +130,6 @@ func (h Handlers) showDeviation(w http.ResponseWriter, r *http.Request, sheet bo
 	httpx.Render(w, r, h.Log, http.StatusOK, deviationPage(h.Clock.Now(), f))
 }
 
-// LogDeviation logs the Deviation posted on the Slot in the path, in place of the one
-// standing, if any, or answers with the Slot's sheet saying why it can't, a Meal Out's
-// bad values on their fields.
 func (h Handlers) LogDeviation(w http.ResponseWriter, r *http.Request) {
 	slot, ok := h.pathSlot(w, r)
 	if !ok {
@@ -177,10 +160,8 @@ func (h Handlers) LogDeviation(w http.ResponseWriter, r *http.Request) {
 	h.deviationSaved(w, r, slot, said, ended)
 }
 
-// logSwap logs the swap posted on `slot`, for the Portion Lot picked or the lines of
-// Stock Items, or answers with the Slot's sheet saying why it can't, a bad value on its
-// field. Asked to add a line, it answers with the sheet holding one more, logging
-// nothing, as a browser without htmx asks too.
+// Asked to add a line, logSwap answers with the sheet holding one more, logging nothing,
+// as a browser without htmx asks too.
 func (h Handlers) logSwap(w http.ResponseWriter, r *http.Request, slot domain.Slot) {
 	lines := postedSwapLines(r)
 	typed := func(f *deviationForm) {
@@ -219,9 +200,7 @@ func (h Handlers) logSwap(w http.ResponseWriter, r *http.Request, slot domain.Sl
 	h.deviationSaved(w, r, slot, msgSlotSwapped, ended)
 }
 
-// RemoveDeviation removes the Deviation of the Slot in the path, only the one whose id it
-// posts as `deviation_id` when it posts one, as Undo on its Notice does, or answers with
-// the Slot's sheet saying why it can't.
+// RemoveDeviation removes only the Deviation whose id it posts, when it posts one.
 func (h Handlers) RemoveDeviation(w http.ResponseWriter, r *http.Request) {
 	slot, ok := h.pathSlot(w, r)
 	if !ok {
@@ -247,11 +226,8 @@ func (h Handlers) RemoveDeviation(w http.ResponseWriter, r *http.Request) {
 	h.deviationSaved(w, r, slot, msgDeviationRemoved, ended)
 }
 
-// undoField is the field Undo on a Deviation's Notice posts to remove it: its id.
 const undoField = "deviation_id"
 
-// undoneDeviationID is the id of the Deviation Undo on its Notice posts in `r`, 0 when
-// `r` posts none; when it posts one that isn't an id it answers 404 and `ok` is false.
 func undoneDeviationID(w http.ResponseWriter, r *http.Request) (id int64, ok bool) {
 	v := r.PostFormValue(undoField)
 	if v == "" {
@@ -260,11 +236,9 @@ func undoneDeviationID(w http.ResponseWriter, r *http.Request) (id int64, ok boo
 	return idOr404(w, r, v)
 }
 
-// deviationSaved answers a write to `slot`'s Deviation with the Notice `said`, which
-// names the Slot, and what of planning it `ended`: htmx closes the sheet and the page
-// refreshes what it shows of the Plan, and a plain browser lands where the sheet was
-// opened from. The Notice of a Deviation logged offers Undo, which removes that one
-// Deviation, while it can be removed.
+// htmx closes the sheet and the page refreshes what it shows of the Plan; a plain browser
+// lands where the sheet was opened from. The Notice of a Deviation logged offers Undo
+// while it can be removed.
 func (h Handlers) deviationSaved(w http.ResponseWriter, r *http.Request, slot domain.Slot, said web.Message, ended EndedPlanning) {
 	ctx := r.Context()
 	a := web.Answer{
@@ -291,9 +265,6 @@ func (h Handlers) deviationSaved(w http.ResponseWriter, r *http.Request, slot do
 	a.Write(w, r, h.Log)
 }
 
-// deviationRefused answers a write to `slot`'s Deviation, doing `what`, that `err`
-// refused, or a value did when nil, as `refusal` says: the Slot's sheet, or its page,
-// saying why, with what `typed`, unless nil, gives it back.
 func (h Handlers) deviationRefused(w http.ResponseWriter, r *http.Request, slot domain.Slot, what string, err error, refusal httpx.Refusal, typed func(*deviationForm)) {
 	if err != nil {
 		rf, ok := h.refusalOf(w, r, deviationRefusals, err, what)
@@ -322,8 +293,7 @@ func (h Handlers) deviationRefused(w http.ResponseWriter, r *http.Request, slot 
 	web.Answer{Status: http.StatusUnprocessableEntity, Page: deviationPage(h.Clock.Now(), f), Fragment: deviationSheetBody(f)}.Write(w, r, h.Log)
 }
 
-// ShowDeviationOf lands on the sheet, as a page, of the Deviation in the path, removed or
-// not, as a Movement it caused links it: its Slot's, its Prep Session's or its discard's.
+// ShowDeviationOf finds a removed Deviation too, as a Movement it caused links it.
 func (h Handlers) ShowDeviationOf(w http.ResponseWriter, r *http.Request) {
 	id, ok := pathID(w, r)
 	if !ok {
