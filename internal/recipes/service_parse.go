@@ -119,8 +119,8 @@ func (p unresolvedRecipe) recipe(l domain.Language, known []domain.Ingredient) (
 	return rec, problems
 }
 
-// unknownKinds names all of them, so the model fixes them in one call, and is "" when
-// there are none.
+// unknownKinds names every kind of `got` not in `known`, so the model fixes them in one
+// call, and is "" when there are none.
 func unknownKinds[K ~string](got, known []K, what string) string {
 	var unknown []string
 	for _, k := range got {
@@ -131,6 +131,7 @@ func unknownKinds[K ~string](got, known []K, what string) string {
 	return strings.Join(unknown, "; ")
 }
 
+// problemsError is nil when there are none.
 func problemsError(problems map[string]string) error {
 	if len(problems) == 0 {
 		return nil

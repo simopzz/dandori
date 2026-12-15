@@ -279,9 +279,9 @@ templ movementsPage(now time.Time, item StockItemMovements) {
 	}
 }
 
-// A mistake in a Movement is corrected by another Count, never here. Each Storage
-// Location above them is a link, so a move can be followed from one side to the other. In
-// the sheet the body is listed again after each write to the Kitchen Ledger.
+// A mistake in a Movement is corrected by another Count, never here. Each Movement's
+// other Storage Location is a link, so a move can be followed from one side to the other.
+// In the sheet the body is listed again after each write to the Kitchen Ledger.
 templ movementsBody(now time.Time, item StockItemMovements, inSheet bool) {
 	@itemFrame(web.Tf(ctx, msgHeldIn, item.Ingredient.Name, web.T(ctx, ingredients.StorageLocationNames[item.Location])), inSheet, stockItemURL("/kitchen/movements/sheet", item.Ingredient.ID, item.Location)) {
 		<p class="item-held">{ web.Quantity(ctx, item.HeldAt(now), item.Ingredient.Unit) }</p>
@@ -612,6 +612,7 @@ func portionURL(path string, portionID int64, location domain.StorageLocation) t
 	return templ.SafeURL(path + "?" + query.Encode())
 }
 
+// MovementRows are nothing with no `ms`.
 templ MovementRows(ms []domain.Movement, t MovementNames) {
 	if len(ms) > 0 {
 		@web.Rows() {

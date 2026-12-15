@@ -14,6 +14,7 @@ import (
 
 var ErrNoRecipeDraft = errors.New("the User has no such Recipe Draft")
 
+// StartParse is the Run's id.
 func (s *Service) StartParse(ctx context.Context, l domain.Language, text string) (int64, error) {
 	known, err := s.ingredients.List(ctx)
 	if err != nil {
@@ -25,8 +26,9 @@ func (s *Service) StartParse(ctx context.Context, l domain.Language, text string
 // errRunEnded is a Recipe Draft its Run stores once it is no longer going, say cancelled.
 var errRunEnded = errors.New("the Run has ended")
 
-// saveRecipeDraft replaces any earlier one, and locks the Run while it is going, so a
-// cancel lands before or after, never between.
+// saveRecipeDraft replaces any earlier one. It stores only while the Run is going,
+// locking it, so a cancel lands before or after, never between; otherwise it
+// is errRunEnded.
 func (s *Service) saveRecipeDraft(ctx context.Context, runID int64, p unresolvedRecipe) error {
 	doc, err := json.Marshal(p)
 	if err != nil {
@@ -103,9 +105,9 @@ func (s *Service) PastedRecipeDrafts(ctx context.Context) ([]PastedRecipeDraft, 
 	return drafts, err
 }
 
-// AcceptRecipeDraft adds `rec` as Add does and deletes the Recipe Draft, keeping on its
-// Run that it was added as `rec`, all or nothing. A Recipe Draft the User hasn't got, or
-// whose Run is going, is ErrNoRecipeDraft.
+// AcceptRecipeDraft adds `rec`, which has no Problems, as Add does and deletes the Recipe
+// Draft, keeping on its Run that it was added as `rec`, all or nothing. A Recipe Draft
+// the User hasn't got, or whose Run is going, is ErrNoRecipeDraft.
 func (s *Service) AcceptRecipeDraft(ctx context.Context, l domain.Language, id int64, rec domain.Recipe) (recipeID int64, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
 		_, runID, err := deleteRecipeDraft(ctx, tx, id)

@@ -385,6 +385,7 @@ type LedgerWrite struct {
 	SlotTimes map[int64]time.Time
 }
 
+// Movements is none when `rec` is nil or lists no Portion.
 func (rec *PortionLotWrite) Movements() []domain.Movement {
 	if rec == nil || len(rec.Movement.PortionIDs) == 0 {
 		return nil

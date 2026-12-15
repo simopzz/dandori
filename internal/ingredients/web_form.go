@@ -28,7 +28,7 @@ type AddForm struct {
 	Counting bool
 }
 
-// EditForm is set only when the edit form was posted and refused.
+// EditForm's DeleteErr is why the Ingredient wasn't deleted.
 type EditForm struct {
 	ID int64
 	AddForm

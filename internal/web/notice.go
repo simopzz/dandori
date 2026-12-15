@@ -102,6 +102,7 @@ func withNotice(ctx context.Context, n floatingNotice) context.Context {
 	return context.WithValue(ctx, noticeKey{}, n)
 }
 
+// noticeOf's Text is "" for none.
 func noticeOf(ctx context.Context) floatingNotice {
 	n, _ := ctx.Value(noticeKey{}).(floatingNotice)
 	return n

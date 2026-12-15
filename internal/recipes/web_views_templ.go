@@ -1199,7 +1199,7 @@ func formPage(now time.Time, f RecipeForm) templ.Component {
 	})
 }
 
-// knownIngredients is the list of names a row's name offers as the User types.
+// knownIngredients is the id of the list of names a row's name offers as the User types.
 const knownIngredients = "known-ingredients"
 
 // removeSheetID's sheet is beside the Recipe form, since forms don't nest.

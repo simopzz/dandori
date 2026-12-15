@@ -15,18 +15,18 @@ import (
 type CountForm struct {
 	// Query and Found are shown until an Ingredient is chosen. Staple is the Staple the
 	// search named, if it found nothing else.
-	Query  string
-	Found  []domain.Ingredient
-	Staple string
-	// Believed is what Dandori believes each Storage Location with Movements of the
-	// Ingredient holds.
+	Query      string
+	Found      []domain.Ingredient
+	Staple     string
 	Ingredient *domain.Ingredient
 	Location   domain.StorageLocation
-	Believed   map[domain.StorageLocation]domain.Quantity
-	Stated     string
-	Note       string
-	Errs       map[string]string
-	Back       Back
+	// Believed is what Dandori believes each Storage Location with Movements of the
+	// Ingredient holds.
+	Believed map[domain.StorageLocation]domain.Quantity
+	Stated   string
+	Note     string
+	Errs     map[string]string
+	Back     Back
 }
 
 func postedCountForm(r *http.Request, ing domain.Ingredient, problems map[string]domain.Problem) CountForm {
@@ -54,7 +54,8 @@ const (
 	backToToday   Back = "/"
 )
 
-// backOf is BackToKitchen whatever else `values` say, so no other page can be landed on.
+// backOf is backToToday when `values` ask for it, and BackToKitchen whatever else they
+// say, so no other page can be landed on.
 func backOf(values url.Values) Back {
 	if Back(values.Get("back")) == backToToday {
 		return backToToday

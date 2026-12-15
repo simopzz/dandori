@@ -273,8 +273,9 @@ func (h Handlers) ShowPortionCountSheet(w http.ResponseWriter, r *http.Request) 
 	}
 }
 
-// planning saves every Count of Portions, then answers with AnswerPortionCount. One that
-// recorded nothing confirms nothing.
+// planning saves every Count of Portions, then answers with AnswerPortionCount; `ended`
+// says what of planning it ended, "" for nothing. One that recorded nothing
+// confirms nothing.
 func (h Handlers) AnswerPortionCount(w http.ResponseWriter, r *http.Request, key domain.LotKey, rec *PortionLotWrite, err error, ended string) {
 	ctx, now := r.Context(), h.Clock.Now()
 	switch {
@@ -360,8 +361,8 @@ func (h Handlers) ShowMoveSheet(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// startMove starts with all of it. A Stock Item holding nothing can't be moved: startMove
-// then answers `r` itself and is nil, as on a failure.
+// startMove starts the move with all the Stock Item holds. One holding nothing can't be
+// moved: startMove then answers `r` itself and is nil, as on a failure.
 func (h Handlers) startMove(w http.ResponseWriter, r *http.Request) *MoveForm {
 	id, err := strconv.ParseInt(r.URL.Query().Get("ingredient"), 10, 64)
 	if err != nil {

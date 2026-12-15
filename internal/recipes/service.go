@@ -43,9 +43,9 @@ func New(pool *pgxpool.Pool, ings *ingredients.Service, engine *runs.Engine) *Se
 	return &Service{pool: pool, ingredients: ings, runs: engine}
 }
 
-// Add adds `rec`'s new Ingredients too, all or nothing. A name another of the User's
-// Recipes has is a *NameTakenError. A new Ingredient the User has added since the form
-// was read comes back as the *ingredients.NameTakenError it is.
+// Add adds `rec`, which has no Problems, with its new Ingredients, all or nothing. A name
+// another of the User's Recipes has is a *NameTakenError. A new Ingredient the User has
+// added since the form was read comes back as the *ingredients.NameTakenError it is.
 func (s *Service) Add(ctx context.Context, l domain.Language, rec domain.Recipe) (id int64, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
 		id, err = addIn(ctx, tx, l, rec)
@@ -70,6 +70,7 @@ func addIn(ctx context.Context, q db.Querier, l domain.Language, rec domain.Reci
 	return id, saveIngredients(ctx, q, l, id, rec)
 }
 
+// Edit expects `rec` to have no Problems, and adds its new Ingredients, all or nothing.
 // Only the Recipe changes: what is already recorded keeps its own name and values. A name
 // another of the User's Recipes has is a *NameTakenError, a new Ingredient added since
 // the form was read an *ingredients.NameTakenError, and one they haven't got

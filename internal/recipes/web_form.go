@@ -163,8 +163,8 @@ func readRow(ctx context.Context, form url.Values, i int, known map[string]domai
 	return ing, row, !row.Confirming
 }
 
-// readForm leaves out the row whose Remove was pressed. `ok` says the Recipe can be
-// saved: it is valid and the User has seen every new Ingredient's fields.
+// readForm leaves out the row whose Remove was pressed. Its last result says the Recipe
+// can be saved: it is valid and the User has seen every new Ingredient's fields.
 func readForm(ctx context.Context, form url.Values, id, recipeDraftID int64, known []domain.Ingredient) (domain.Recipe, RecipeForm, bool) {
 	l := web.LanguageOf(ctx)
 	get := func(field string) string { return strings.TrimSpace(form.Get(field)) }

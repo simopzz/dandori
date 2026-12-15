@@ -9,7 +9,9 @@ import (
 	"github.com/simopzz/dandori/internal/web"
 )
 
-// describeRuns titles a Run by what was pasted before it left a Recipe Draft.
+// describeRuns titles a Run by the Recipe Draft it left, linked while it waits, then by
+// the Recipe it was added as, linked while it is there, or by the name it was discarded
+// under. Until it leaves one, the runs package's own title stands.
 func (h Handlers) describeRuns(ctx context.Context, list []runs.Run) (map[int64]runs.Description, error) {
 	ids := make([]int64, len(list))
 	for i, r := range list {

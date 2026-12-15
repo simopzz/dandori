@@ -81,8 +81,9 @@ func (s *Service) Add(ctx context.Context, l domain.Language, ing domain.Ingredi
 	return id, err
 }
 
-// AddIn is Add in the caller's transaction, for a feature creating Ingredients with what
-// it saves. One whose name normalises as another's is a *NameTakenError.
+// AddIn adds `ing`, which has no Problems, in the caller's transaction, for a feature
+// creating Ingredients with what it saves. It runs no close-name check: one whose name
+// normalises as another's is a *NameTakenError.
 func AddIn(ctx context.Context, q db.Querier, l domain.Language, ing domain.Ingredient) (int64, error) {
 	normalised := domain.NormaliseIngredientName(l, ing.Name)
 	id, added, err := saveIngredient(ctx, q, ing, normalised)
@@ -96,13 +97,14 @@ func AddIn(ctx context.Context, q db.Querier, l domain.Language, ing domain.Ingr
 	return 0, &NameTakenError{Existing: existing}
 }
 
-// Marking it a Staple counts its stock to nothing in the same transaction, and `counted`
-// is the Movement of each Stock Item that held some; unmarking it starts it from nothing.
-// A name that normalises as another's is a *NameTakenError, and a new name only close to
-// another's a *CloseNameError unless `confirmed`. A unit changed once a Recipe lists it
-// is ErrInRecipe, once a Plan or a Plan Proposal uses it ErrInPlan, and once Movements
-// refer to it a *UnitFixedError, all refused by the database at commit; one the User
-// hasn't got is ErrNoIngredient.
+// Edit expects `ing` to have no Problems. Marking the Ingredient a Staple counts its
+// stock to nothing in the same transaction, and `counted` is the Movement of each Stock
+// Item that held some; unmarking it starts it from nothing. A name that normalises as
+// another's is a *NameTakenError, and a new name only close to another's a
+// *CloseNameError unless `confirmed`. A unit changed once a Recipe lists it is
+// ErrInRecipe, once a Plan or a Plan Proposal uses it ErrInPlan, and once Movements refer
+// to it a *UnitFixedError, all refused by the database at commit; one the User hasn't got
+// is ErrNoIngredient.
 func (s *Service) Edit(ctx context.Context, l domain.Language, now time.Time, id int64, ing domain.Ingredient, confirmed bool) (counted []domain.Movement, err error) {
 	var wasUnit domain.Unit
 	normalised := domain.NormaliseIngredientName(l, ing.Name)
@@ -231,8 +233,8 @@ func (s *Service) Search(ctx context.Context, query string) ([]domain.Ingredient
 	return search(query, ings), nil
 }
 
-// FindWithMovements reads both together, for its sheet; `ok` is false if the User has no
-// such Ingredient.
+// FindWithMovements reads the Ingredient and whether it has Movements together, for its
+// sheet; `ok` is false if the User has no such Ingredient.
 func (s *Service) FindWithMovements(ctx context.Context, id int64) (ing domain.Ingredient, hasMovements, ok bool, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
 		ing, ok, err = LoadIngredient(ctx, tx, id)
