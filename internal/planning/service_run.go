@@ -20,8 +20,8 @@ import (
 // and cancelGoingRun are the only ways a Plan Proposal's status changes or a planning Run
 // is cancelled.
 
-// ErrBusy counts a planning Run going or a Plan Proposal pending for any of the
-// User's Cycles.
+// ErrBusy is planning while a planning Run is going or a Plan Proposal pending for any of
+// the User's Cycles.
 var ErrBusy = errors.New("another planning Run is going or a Plan Proposal is pending")
 
 var (
@@ -44,8 +44,9 @@ const (
 	planChanges
 )
 
-// checkTurn locks planning, so two Runs can't both find it their turn. ErrBusy counts a
-// Run going or a Plan Proposal pending for any Cycle.
+// checkTurn locks planning, so two Runs can't both find it their turn. It is ErrPlanned
+// for a first Plan of a Cycle with one, ErrNoPlan for changes to one with none, and
+// ErrBusy while a Run is going or a Plan Proposal pending for any Cycle.
 func checkTurn(ctx context.Context, tx pgx.Tx, cycleID, runID int64, wants planAsk) error {
 	if err := lockPlanning(ctx, tx); err != nil {
 		return err
@@ -110,7 +111,9 @@ func (s *Service) cancelGoingRun(ctx context.Context, tx pgx.Tx, cycleID int64, 
 }
 
 // StartPlanning plans from the Cycle's first Slot still to come, told what the kitchen
-// holds `now`. It is ErrNoCycle unless the Cycle is upcoming or current.
+// holds `now`. It is ErrNoCycle unless the Cycle is upcoming or current, ErrPlanned for
+// one with a Plan, ErrNothingLeft when all its Slots have passed, and ErrBusy while
+// another planning Run is going or a Plan Proposal pending.
 func (s *Service) StartPlanning(ctx context.Context, cycleID int64, now time.Time) (int64, error) {
 	c, err := s.FindOpen(ctx, cycleID, now)
 	if err != nil {
@@ -119,8 +122,7 @@ func (s *Service) StartPlanning(ctx context.Context, cycleID int64, now time.Tim
 	return s.start(ctx, c, planningFrom(c), now, "", firstPlan, nil)
 }
 
-// planningFrom is never after `c`'s first Slot; start moves on to the first still
-// to come.
+// planningFrom is never after `c`'s first Slot.
 func planningFrom(c domain.Cycle) domain.Slot {
 	return domain.Slot{On: c.Delivery.On, Kind: domain.Breakfast}
 }
@@ -208,8 +210,9 @@ func (s *Service) start(ctx context.Context, c domain.Cycle, from domain.Slot, n
 }
 
 // PlanAgain plans from the Cycle's first Slot when its Plan needs a new Plan Proposal, or
-// else from where its last, failed, planning Run did. Otherwise it is ErrNotToPlanAgain:
-// the Kitchen Check, or asking for changes, plans then.
+// else from where its last, failed, planning Run did. A Planning Note is kept on the
+// Cycle and told to the Run; a blank one is none. Otherwise it is ErrNotToPlanAgain: the
+// Kitchen Check, or asking for changes, plans then.
 func (s *Service) PlanAgain(ctx context.Context, cycleID int64, note string, now time.Time) (int64, error) {
 	note = strings.TrimSpace(note)
 	c, err := s.FindOpen(ctx, cycleID, now)
@@ -240,7 +243,9 @@ func (s *Service) PlanAgain(ctx context.Context, cycleID int64, note string, now
 }
 
 // AskForChanges keeps the Plan as it is until the Run's Plan Proposal is approved. A
-// blank `note` is ErrNoNote, unless a reported change awaits a Plan Proposal.
+// blank `note` is ErrNoNote, unless a reported change awaits a Plan Proposal. It is
+// ErrNoCycle unless the Cycle is upcoming or current, ErrNoPlan for one with no Plan, and
+// ErrNothingLeft or ErrBusy as StartPlanning is.
 func (s *Service) AskForChanges(ctx context.Context, cycleID int64, note string, now time.Time) (int64, error) {
 	note = strings.TrimSpace(note)
 	c, err := s.FindOpen(ctx, cycleID, now)
@@ -281,7 +286,8 @@ type RunOutputs struct {
 	Cycle domain.Cycle
 	// ProposalStatus is "" when the Run stored no Plan Proposal.
 	ProposalStatus domain.PlanProposalStatus
-	replacedBy     *reportedChange
+	// replacedBy is nil when no reported change replaced the Plan Proposal.
+	replacedBy *reportedChange
 	// RecipeDrafts have their ID only while the Plan Proposal is pending: once it is
 	// decided, they are gone.
 	RecipeDrafts []PreparedRecipeDraft

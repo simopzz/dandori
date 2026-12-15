@@ -14,10 +14,10 @@ import (
 )
 
 // timeline is the one snapshot of a User's planning at `now` every page reads, its
-// readers keeping what falls in the time they look at. It keeps the Cycles not closed
-// before the earlier of how far the kitchen has been brought and a day before `now`, or
-// whose Delivery isn't put away yet. A User without a Cycle has only `cycles`: they may
-// have no Profile.
+// readers keeping what falls in the time they look at. It holds every Cycle, and the
+// Plans of those not closed before the earlier of how far the kitchen has been brought
+// and a day before `now`, or whose Delivery isn't put away yet. A User without a Cycle
+// has only `cycles`: they may have no Profile.
 type timeline struct {
 	cycles            []domain.Cycle
 	current, upcoming *domain.Cycle

@@ -47,12 +47,13 @@ type FilledSlot struct {
 	PrepSessions []TodayPrepSession
 }
 
-// TakesFrom is nil once the Slot's time has passed, as the Prep Session took its
-// Ingredients (domain.Walk.TakesFrom).
 type TodayPrepSession struct {
 	domain.PrepSession
+	// TakesFrom is nil once the Slot's time has passed, as the Prep Session took its
+	// Ingredients (domain.Walk.TakesFrom).
 	TakesFrom map[int64][]domain.StorageLocation
-	// CanLogNotPrepared is false once it was.
+	// LoggedNotPrepared is whether it was logged not prepared, and CanLogNotPrepared
+	// whether it can be, false once it was.
 	LoggedNotPrepared, CanLogNotPrepared bool
 }
 
@@ -87,11 +88,11 @@ func (t timeline) prepSessionsAt(slot domain.Slot, plan domain.Plan, w domain.Wa
 }
 
 type Today struct {
-	// DeliveryDue is the upcoming Cycle on its Delivery's day, until the
-	// Delivery arrives.
+	// Current and Upcoming are nil when the User has none, and DeliveryDue is the
+	// upcoming Cycle on its Delivery's day until the Delivery arrives, nil otherwise.
 	Current, Upcoming, DeliveryDue *domain.Cycle
-	// Thaws are what the kitchen recorded tonight, or else the Kitchen Forecast's walked
-	// through tonight.
+	// Filled are the Slots asked for, in their order. Thaws are what the kitchen recorded
+	// tonight, or else the Kitchen Forecast's walked through tonight.
 	Filled []FilledSlot
 	Thaws  []domain.Thaw
 	// HasPlan is whether the current or upcoming Cycle has a Plan, or one fills any of
@@ -103,7 +104,8 @@ type Today struct {
 	// CycleToOrderID is the id of the upcoming Cycle while its Delivery waits to be
 	// ordered: it is planned, its Plan needing no new Plan Proposal, with nothing pending
 	// or going, and its Delivery tentative and not due; 0 when none is.
-	CycleToOrderID  int64
+	CycleToOrderID int64
+	// DeliveryPutAway is nil while Today shows none.
 	DeliveryPutAway *DeliveryPutAway
 }
 

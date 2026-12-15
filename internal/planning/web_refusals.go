@@ -78,7 +78,7 @@ func (rf refusal) fieldErrs(ctx context.Context) map[string]string {
 	return map[string]string{rf.field: web.T(ctx, rf.msg)}
 }
 
-// alertOf is not `ok` for a refusal that says why on a field.
+// alertOf is not `ok` when no refusal of `refusals` is `err`, or one says why on a field.
 func alertOf(refusals []refusal, err error) (msg web.Message, ok bool) {
 	rf, ok := refusalIn(refusals, err)
 	return rf.msg, ok && rf.field == ""

@@ -25,8 +25,10 @@ var (
 	// ErrLoggedAhead: once its Slot has passed, a Deviation logged ahead stands as what
 	// happened, and can only be changed.
 	ErrLoggedAhead = errors.New("the Deviation was logged ahead, and its Slot has passed")
-	// ErrChangedSince removes nothing.
-	ErrChangedSince     = errors.New("the Deviation was changed or removed since")
+	// ErrChangedSince is removing a Deviation that no longer stands as it did: nothing
+	// is removed.
+	ErrChangedSince = errors.New("the Deviation was changed or removed since")
+	// ErrOutsideOpenCycle is logging a Deviation ahead on a Slot of no open Cycle.
 	ErrOutsideOpenCycle = errors.New("the Slot is in no open Cycle")
 	// ErrSwapAhead is logging a swap on a Slot still to come: what was eaten instead can
 	// be told only once it has been.
@@ -39,13 +41,16 @@ var (
 // A Deviation is logged ahead on a Slot of an open Cycle, and after the fact on any of
 // the last domain.DeviationDays.
 type DeviationStatus struct {
+	// Deviation is the one standing on the Slot, nil when none is.
 	Deviation *domain.Deviation
 	// TooOld is more than domain.DeviationDays ago.
 	Passed, TooOld bool
-	OpenCycleID    int64
+	// OpenCycleID is the current or upcoming Cycle the Slot is one of, 0 for none.
+	OpenCycleID int64
 }
 
-// RefusalToLog refuses changing the Deviation standing too.
+// RefusalToLog is ErrSlotTooOld or ErrOutsideOpenCycle, and refuses changing the
+// Deviation standing too.
 func (s DeviationStatus) RefusalToLog() error {
 	switch {
 	case s.TooOld:
@@ -56,7 +61,7 @@ func (s DeviationStatus) RefusalToLog() error {
 	return nil
 }
 
-// RefusalToRemove is nil when no Deviation stands.
+// RefusalToRemove is ErrSlotTooOld or ErrLoggedAhead, and nil when no Deviation stands.
 func (s DeviationStatus) RefusalToRemove() error {
 	switch {
 	case s.Deviation == nil:
@@ -123,7 +128,8 @@ const (
 )
 
 // LogDeviation replaces the Deviation standing on `slot`, unless it is the same. With a
-// Meal Out's value in `typed` refused, it logs nothing and is the problem with each.
+// Meal Out's value in `typed` refused, it logs nothing and is the problem with each. It
+// is ErrSlotTooOld or ErrOutsideOpenCycle when none can be logged on `slot`.
 func (s *Service) LogDeviation(ctx context.Context, slot domain.Slot, kind domain.DeviationKind, typed map[string]string) (ended EndedPlanning, problems map[string]domain.Problem, err error) {
 	e := domain.Deviation{Slot: slot, Kind: kind}
 	if kind == domain.MealOut {
@@ -140,7 +146,8 @@ func (s *Service) LogDeviation(ctx context.Context, slot domain.Slot, kind domai
 
 // LogSwap is for one Portion of `lot` or, when nil, for the Stock Items `lines`, never
 // both. With a value refused, or `lot` no longer held at the Slot's time, it logs nothing
-// and is the problem with each.
+// and is the problem with each. It is ErrSlotTooOld or ErrSwapAhead when no swap can be
+// logged on `slot`.
 func (s *Service) LogSwap(ctx context.Context, slot domain.Slot, lot *domain.LotKey, lines []domain.SwapLine) (ended EndedPlanning, problems map[string]domain.Problem, err error) {
 	e := domain.Deviation{Slot: slot, Kind: domain.Swapped}
 	swapLot := lot
@@ -196,8 +203,8 @@ func wholeNutrition(n domain.Nutrition) domain.Nutrition {
 }
 
 // SwapChoices' `lots` are those the kitchen held at the Slot's time and still holds, once
-// the Deviation standing on it is undone (domain.KitchenLedger.SwappableAt). `known` is
-// in name order.
+// the Deviation standing on it is undone and the Portion assumed eaten there held again
+// (domain.KitchenLedger.SwappableAt). `known` is in name order.
 func (s *Service) SwapChoices(ctx context.Context, slot domain.Slot) (lots []domain.PortionLot, known []domain.Ingredient, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
 		if known, err = ingredients.LoadIngredients(ctx, tx); err != nil {
@@ -396,9 +403,9 @@ func (k *kitchenChange) correctLedger(ctx context.Context, c deviationOnSlot) (d
 	return domain.NewLedger(movements), err
 }
 
-// eatSwapped eats a Portion of `swapLot` as the kitchen held it at the Slot's time and
-// still does now, and records it as the one the swap ate: errSwapLotGone when it
-// held none.
+// eatSwapped eats the swap's Stock Items or, with a `swapLot`, a Portion of it as the
+// kitchen held it at the Slot's time and still does now, recorded as the one the swap
+// ate: errSwapLotGone when it held none.
 func (k *kitchenChange) eatSwapped(ctx context.Context, slot domain.Slot, logged domain.Deviation, swapLot *domain.LotKey) error {
 	t, now := k.before, k.now
 	times, err := profile.LoadSlotTimesChange(ctx, k.tx)

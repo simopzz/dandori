@@ -228,6 +228,7 @@ func (h Handlers) RemoveDeviation(w http.ResponseWriter, r *http.Request) {
 
 const undoField = "deviation_id"
 
+// undoneDeviationID is 0 when `r` posts none, and answers 404 for one that isn't an id.
 func undoneDeviationID(w http.ResponseWriter, r *http.Request) (id int64, ok bool) {
 	v := r.PostFormValue(undoField)
 	if v == "" {

@@ -14,11 +14,14 @@ import (
 	"github.com/simopzz/dandori/internal/profile"
 )
 
-// BringUpToNow is ADR-0021's step. Each Delivery whose window has ended is put away by
-// the Plan's freezer splits, its Grocery List fixed then if it wasn't ordered, and the
-// pending Plan Proposal of the Cycle it closes is rejected, its planning Run cancelled. A
-// Cycle with no Plan brings nothing. Run again for a moment it has reached, it
-// changes nothing.
+// BringUpToNow is ADR-0021's step, under the planning lock and then the kitchen lock.
+// Each Delivery whose window has ended is put away by the Plan's freezer splits, its
+// Grocery List fixed then if it wasn't ordered, and the pending Plan Proposal of the
+// Cycle it closes is rejected, its planning Run cancelled. The Plans' Prep Sessions and
+// the Portions eaten are the Kitchen Forecast walked through `now`, interleaved with the
+// arrivals, so a Delivery never ordered brings its Grocery List as it stood when it
+// arrived, whenever this runs. A Cycle with no Plan brings nothing. Run again for a
+// moment it has reached, it changes nothing.
 func (s *Service) BringUpToNow(ctx context.Context, now time.Time) error {
 	return s.upToNow(ctx, now, false)
 }

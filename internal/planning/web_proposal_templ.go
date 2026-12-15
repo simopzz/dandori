@@ -950,10 +950,10 @@ func dayRange(ctx context.Context, r []domain.PlanDay) string {
 	return web.Tf(ctx, msgDates, web.ShortDate(ctx, r[0].On), web.ShortDate(ctx, r[len(r)-1].On))
 }
 
-// firstKind is the Plan Proposal's first Slot's, from which a day partly planned is.
 type proposalDay struct {
 	domain.PlanDay
 	filledDay
+	// firstKind is the Plan Proposal's first Slot's, from which a day partly planned is.
 	firstKind domain.SlotKind
 }
 

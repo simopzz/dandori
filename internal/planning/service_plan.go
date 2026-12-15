@@ -82,14 +82,16 @@ type PlanProposalView struct {
 	domain.PlanProposal
 	UnslottedPortionByID map[int64]domain.Portion
 	RecipeDrafts         []recipes.ProposalRecipeDraft
-	// The Changed fields are set only while pending with a Plan to replace, and those of
-	// freezer splits only before the Delivery.
+	// The Changed fields are set only while pending with a Plan to replace: the Slots it
+	// fills with other food, and the indexes of its Prep Sessions and freezer splits the
+	// Plan has none alike of, those of freezer splits only before the Delivery.
 	ChangedSlots               []domain.Slot
 	ChangedPrepSessionIndexes  []int
 	ChangedFreezerSplitIndexes []int
 	ChangesFreezerSplits       bool
-	// Thaws, for a pending one, are walked from the Kitchen Forecast as the evening
-	// before its first day comes; for the Plan, recorded already or walked.
+	// Thaws are in the order they happen, an evening's Ingredients first. For a pending
+	// one they are walked from the Kitchen Forecast as the evening before its first day
+	// comes; for the Plan, recorded already or walked.
 	Thaws []domain.Thaw
 }
 
@@ -97,6 +99,8 @@ type PlanProposalView struct {
 // place, so the Cycle page shows it as a Plan Proposal. Notes, newest first, are set only
 // with a Plan Proposal pending or a Plan; AnyCycleBusy counts every Cycle.
 type CyclePlanning struct {
+	// PendingProposal and Plan are nil when the Cycle has none, and GoingRunID is 0 while
+	// no planning Run is going.
 	PendingProposal, Plan *PlanProposalView
 	GoingRunID            int64
 	AnyCycleBusy          bool
@@ -220,8 +224,8 @@ func planThaws(t timeline, c domain.Cycle) []domain.Thaw {
 }
 
 // proposalThaws walk the Kitchen Forecast as though `pending` were approved at `now`
-// after `own`, so the Delivery brings what it needs and is put away by its freezer
-// splits. They run from the evening before its first Slot through `c`'s last.
+// after `own`, oldest first, so the Delivery brings what it needs and is put away by its
+// freezer splits. They run from the evening before its first Slot through `c`'s last.
 func proposalThaws(t timeline, c domain.Cycle, own []domain.PlanProposal, pending domain.PlanProposal, now time.Time) []domain.Thaw {
 	k := t.kitchen
 	k.Cycles = slices.Clone(k.Cycles)

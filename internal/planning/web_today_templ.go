@@ -156,7 +156,7 @@ func TodayPlan(now time.Time, d TodayDay, assumedSince time.Time) templ.Componen
 
 // heroItem's `at` is its Slot's time, or the start of its Prep Session of a Recipe,
 // `prep`, unless nil: the Slot's when `now`. With `thaws`, it is tonight's thaws instead,
-// at dinner.
+// at dinner, while nothing the Plan fills comes first.
 type heroItem struct {
 	at, slotAt time.Time
 	now        bool
@@ -527,8 +527,8 @@ func heroRecipe(n heroItem) *domain.Recipe {
 	return nil
 }
 
-// Reminders' `more` says the page has rows of its own, its children. TodayPlan loads them
-// again with itself.
+// Reminders' `cycleToOrderID` is 0 for none, and `more` says the page has rows of its
+// own, its children. TodayPlan loads them again with itself.
 func Reminders(rs []Reminder, cycleToOrderID int64, more bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -686,9 +686,9 @@ func Reminders(rs []Reminder, cycleToOrderID int64, more bool) templ.Component {
 	})
 }
 
-// A failed one is urgent: the seal, not the Cycle page's icon, and a Void Stamp. With
-// `r.CanPlan`, its button plans at once, with no Planning Note: one is written on the
-// Cycle page.
+// A failed planning Run is urgent: the seal, not the Cycle page's icon, and a Void Stamp.
+// With `r.CanPlan`, its button plans at once, with no Planning Note: one is written on
+// the Cycle page.
 func planningReminderRow(r Reminder) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context

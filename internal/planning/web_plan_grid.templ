@@ -24,10 +24,12 @@ const underGridID = "plan-under-grid"
 
 // gridDay's `before` marks a day of the approved Plan before a Plan Proposal's first, and
 // `past` one before today, both soft. `thaws` are taken out the evening before, for its
-// Slots, and `thawsTonight` on its own evening, for the next day's.
+// Slots, and `thawsTonight` on its own evening, for the next day's, an evening's
+// Ingredients first, then its Portions.
 type gridDay struct {
 	proposalDay
-	// canLogNotPrepared is nil on a Plan Proposal.
+	// notPrepared are the day's Prep Sessions logged not prepared; canLogNotPrepared is
+	// nil on a Plan Proposal.
 	notPrepared         []domain.PrepSession
 	canLogNotPrepared   map[int64]bool
 	cells               map[domain.SlotKind]gridCell

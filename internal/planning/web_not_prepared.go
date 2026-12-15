@@ -21,8 +21,8 @@ const refusedNotPrepared httpx.Refusal = "not prepared refused"
 // page lists the Plan and the kitchen again.
 const notPreparedTriggers = DeviationSaved + ", " + kitchen.MovementSaved
 
-// notPreparedFormOf answers `r` itself, `ok` false, for a Prep Session not prepared or on
-// a failure.
+// notPreparedFormOf answers `r` itself, `ok` false, for a Prep Session with none
+// prepared, or on a failure.
 func (h Handlers) notPreparedFormOf(w http.ResponseWriter, r *http.Request) (f notPreparedForm, ok bool) {
 	id, ok := pathID(w, r)
 	if !ok {

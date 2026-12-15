@@ -198,9 +198,9 @@ func goingRunID(ctx context.Context, q db.Querier, cycleID int64) (runID int64, 
 	return runID, err
 }
 
-// saveProposal stores it as the Run is stored succeeded: a Run cancelled meanwhile never
-// stores it, and the unique index keeps a second one from pending. One stored after its
-// Cycle closed is rejected once its Delivery is taken as arrived.
+// saveProposal stores the Plan Proposal as the Run is stored succeeded: a Run cancelled
+// meanwhile never stores it, and the unique index keeps a second one from pending. One
+// stored after its Cycle closed is rejected once its Delivery is taken as arrived.
 func saveProposal(ctx context.Context, q db.Querier, runID int64, last domain.Slot, plan domain.Plan, targets domain.Targets, v domain.PlanVerdict, summary string, recipeDrafts []*recipes.ProposalRecipeDraft) error {
 	var proposalID int64
 	misses := v.Misses
@@ -336,6 +336,7 @@ func scanProposal(row pgx.Row, zone *time.Location) (p domain.PlanProposal, err 
 	return p, nil
 }
 
+// loadPendingProposal is nil when the Cycle has none pending.
 func loadPendingProposal(ctx context.Context, q db.Querier, cycleID int64, r resolver, l domain.Language, zone *time.Location) (*domain.PlanProposal, []recipes.ProposalRecipeDraft, error) {
 	p, err := scanProposal(q.QueryRow(ctx, `
 		SELECT `+proposalColumns+` FROM plan_proposal pp JOIN cycle_run cr ON cr.run_id = pp.run_id

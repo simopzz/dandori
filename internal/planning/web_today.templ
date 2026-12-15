@@ -42,7 +42,7 @@ templ TodayPlan(now time.Time, d TodayDay, assumedSince time.Time) {
 
 // heroItem's `at` is its Slot's time, or the start of its Prep Session of a Recipe,
 // `prep`, unless nil: the Slot's when `now`. With `thaws`, it is tonight's thaws instead,
-// at dinner.
+// at dinner, while nothing the Plan fills comes first.
 type heroItem struct {
 	at, slotAt time.Time
 	now        bool
@@ -195,8 +195,8 @@ func heroRecipe(n heroItem) *domain.Recipe {
 	return nil
 }
 
-// Reminders' `more` says the page has rows of its own, its children. TodayPlan loads them
-// again with itself.
+// Reminders' `cycleToOrderID` is 0 for none, and `more` says the page has rows of its
+// own, its children. TodayPlan loads them again with itself.
 templ Reminders(rs []Reminder, cycleToOrderID int64, more bool) {
 	{{ some := len(rs) > 0 || cycleToOrderID != 0 || more }}
 	<div id={ remindersID } class={ templ.KV("section", some) }>
@@ -217,9 +217,9 @@ templ Reminders(rs []Reminder, cycleToOrderID int64, more bool) {
 	</div>
 }
 
-// A failed one is urgent: the seal, not the Cycle page's icon, and a Void Stamp. With
-// `r.CanPlan`, its button plans at once, with no Planning Note: one is written on the
-// Cycle page.
+// A failed planning Run is urgent: the seal, not the Cycle page's icon, and a Void Stamp.
+// With `r.CanPlan`, its button plans at once, with no Planning Note: one is written on
+// the Cycle page.
 templ planningReminderRow(r Reminder) {
 	{{ says, failed := planningStatusMessages[r.PlanningStatus], r.PlanningStatus == PlanningFailed }}
 	@web.Row() {

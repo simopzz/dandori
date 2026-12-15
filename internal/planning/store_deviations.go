@@ -169,8 +169,8 @@ func loadDiscard(ctx context.Context, q db.Querier, id int64, zone *time.Locatio
 	return found[0], removedAt, true, nil
 }
 
-// removeDiscard removes only a discard that stands, and leaves it awaiting no
-// Plan Proposal.
+// removeDiscard removes only a discard that stands, reporting whether it did, and leaves
+// it awaiting no Plan Proposal.
 func removeDiscard(ctx context.Context, q db.Querier, id int64, now time.Time) (bool, error) {
 	tag, err := q.Exec(ctx, `
 		UPDATE deviation SET removed_at = $2, awaits_cycle_id = NULL
