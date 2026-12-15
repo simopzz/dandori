@@ -3,6 +3,7 @@ package app_test
 import (
 	"fmt"
 	"net/http"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -194,9 +195,7 @@ func TestBrowserARunsTraceStreamsLiveAndThePageGoesToItsRecipeDraft(t *testing.T
 	h.Model.Script(fakellm.CallTool("submit_recipe", r).After(submit), fakellm.Reply("Parsed the lasagne.").After(reply))
 
 	pastesInTheSheet(t, b, pastedLasagne)
-	if err := b.WaitForURL("**/runs/*"); err != nil {
-		t.Fatalf("pasting does not land on the Run's page: %v", err)
-	}
+	b.LandsAt(t, regexp.MustCompile(`/runs/[^/]+$`))
 	b.Sees(t, "Read this recipe.")
 	b.Sees(t, "The model is working")
 	if err := playwright.NewPlaywrightAssertions().Locator(b.GetByText("Here is the Recipe:")).ToHaveCount(0); err != nil {
@@ -209,9 +208,7 @@ func TestBrowserARunsTraceStreamsLiveAndThePageGoesToItsRecipeDraft(t *testing.T
 	b.Shot(t, "run-live")
 
 	close(reply)
-	if err := b.WaitForURL("**/recipe-drafts/*"); err != nil {
-		t.Fatalf("the Run's page does not go to its Recipe Draft: %v", err)
-	}
+	b.LandsAt(t, regexp.MustCompile(`/recipe-drafts/[^/]+$`))
 	b.Sees(t, "Recipe Draft")
 }
 
