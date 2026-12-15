@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"maps"
 	"net/http"
@@ -29,7 +30,7 @@ type sent struct {
 }
 
 // api is a fake Claude API answering every request with `status` and `reply`, recording
-// what it was sent.
+// what it was sent. A message `reply` with status 200 is streamed.
 func api(t *testing.T, status int, reply string) (*LLM, *[]sent) {
 	t.Helper()
 	var got []sent
@@ -41,12 +42,63 @@ func api(t *testing.T, status int, reply string) (*LLM, *[]sent) {
 		}
 		got = append(got, s)
 		w.Header().Set("Content-Type", "application/json")
+		if status == http.StatusOK {
+			w.Header().Set("Content-Type", "text/event-stream")
+			if !strings.HasPrefix(reply, "event:") {
+				reply = streamed(t, reply)
+			}
+		}
 		w.Header().Set("Retry-After", "7")
 		w.WriteHeader(status)
 		_, _ = io.WriteString(w, reply)
 	}))
 	t.Cleanup(srv.Close)
 	return New(option.WithBaseURL(srv.URL), option.WithAPIKey("test")), &got
+}
+
+// streamed is `message` sent as the API streams it: each block opens empty, its text,
+// input or signature comes in a delta, and the stop and usage come last.
+func streamed(t *testing.T, message string) string {
+	t.Helper()
+	var msg map[string]any
+	if err := json.Unmarshal([]byte(message), &msg); err != nil {
+		t.Fatal(err)
+	}
+	content, _ := msg["content"].([]any)
+	end := map[string]any{"delta": map[string]any{"stop_reason": msg["stop_reason"], "stop_sequence": nil, "stop_details": msg["stop_details"]}, "usage": msg["usage"]}
+	msg["content"], msg["stop_reason"], msg["stop_details"] = []any{}, nil, nil
+	var b strings.Builder
+	send := func(typ string, data map[string]any) {
+		data["type"] = typ
+		j, err := json.Marshal(data)
+		if err != nil {
+			t.Fatal(err)
+		}
+		fmt.Fprintf(&b, "event: %s\ndata: %s\n\n", typ, j)
+	}
+	send("message_start", map[string]any{"message": msg})
+	send("ping", map[string]any{})
+	for i, c := range content {
+		block, _ := c.(map[string]any)
+		var delta map[string]any
+		switch block["type"] {
+		case "text":
+			delta, block["text"] = map[string]any{"type": "text_delta", "text": block["text"]}, ""
+		case "thinking":
+			delta, block["signature"] = map[string]any{"type": "signature_delta", "signature": block["signature"]}, ""
+		case "tool_use":
+			input, _ := json.Marshal(block["input"])
+			delta, block["input"] = map[string]any{"type": "input_json_delta", "partial_json": string(input)}, map[string]any{}
+		}
+		send("content_block_start", map[string]any{"index": i, "content_block": block})
+		if delta != nil {
+			send("content_block_delta", map[string]any{"index": i, "delta": delta})
+		}
+		send("content_block_stop", map[string]any{"index": i})
+	}
+	send("message_delta", end)
+	send("message_stop", map[string]any{})
+	return b.String()
 }
 
 const toolCall = `{"id":"msg_1","type":"message","role":"assistant","model":"m","stop_reason":"tool_use",
@@ -142,6 +194,83 @@ func sends(t *testing.T, req agent.Request) []sent {
 		t.Errorf("the thinking block was not sent back: %s", (*got)[1].raw)
 	}
 	return *got
+}
+
+func TestEveryCallStreamsUnderOneCeiling(t *testing.T) {
+	for _, req := range []agent.Request{parse, plan} {
+		llm, got := api(t, 200, toolCall)
+		if _, err := llm.Send(context.Background(), req); err != nil {
+			t.Fatal(err)
+		}
+		if b := (*got)[0].body; b["stream"] != true || b["max_tokens"] != 64000.0 {
+			t.Errorf("stream = %v, max_tokens = %v, want true and 64000", b["stream"], b["max_tokens"])
+		}
+	}
+}
+
+func TestToolInputAndTextComeWholeFromTheStream(t *testing.T) {
+	llm, _ := api(t, 200, `{"id":"msg_1","type":"message","role":"assistant","model":"m","stop_reason":"tool_use",
+		"content":[{"type":"text","text":"Reading it."},
+			{"type":"tool_use","id":"tu_1","name":"submit_recipe","input":{"name":"Pasta","portions":4}}],
+		"usage":{"input_tokens":1,"output_tokens":1}}`)
+	resp, err := llm.Send(context.Background(), parse)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(resp.Content) != 2 || resp.Content[0].Text != "Reading it." || string(resp.Content[1].Input) != `{"name":"Pasta","portions":4}` {
+		t.Errorf("content = %+v", resp.Content)
+	}
+	if resp.StopReason != agent.StopToolUse {
+		t.Errorf("stop = %s, want tool_use", resp.StopReason)
+	}
+}
+
+// A stream that fails after it began is worth retrying when the same failure as a status
+// would be; one that ends before the model stopped was cut off, as a dropped connection.
+func TestAFailureMidStreamIsClassifiedAsAStatusWouldBe(t *testing.T) {
+	stream := streamed(t, toolCall)
+	begun := stream[:strings.Index(stream, "event: content_block_stop")]
+	for _, tc := range []struct {
+		name, reply, errorType string
+		retryable              bool
+	}{
+		{"overloaded", begun + `event: error` + "\n" + `data: {"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}` + "\n\n", "overloaded_error", true},
+		{"api error", begun + `event: error` + "\n" + `data: {"type":"error","error":{"type":"api_error","message":"Internal"}}` + "\n\n", "api_error", true},
+		{"invalid", begun + `event: error` + "\n" + `data: {"type":"error","error":{"type":"invalid_request_error","message":"no"}}` + "\n\n", "invalid_request_error", false},
+		{"ended early", begun, "*fmt.wrapError", true},
+	} {
+		llm, _ := api(t, 200, tc.reply)
+		var err error
+		attrs := spanOf(t, func(ctx context.Context) { _, err = llm.Send(ctx, parse) })
+		if _, ok := errors.AsType[*agent.RetryableError](err); ok != tc.retryable || err == nil {
+			t.Errorf("%s: retryable = %v, want %v (%v)", tc.name, ok, tc.retryable, err)
+		}
+		if attrs["error.type"] != tc.errorType {
+			t.Errorf("%s: error.type = %q, want %s", tc.name, attrs["error.type"], tc.errorType)
+		}
+	}
+}
+
+func TestAConnectionDroppedMidStreamIsWorthRetrying(t *testing.T) {
+	stream := streamed(t, toolCall)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		_, _ = io.WriteString(w, stream[:len(stream)/2])
+		w.(http.Flusher).Flush()
+		conn, _, err := w.(http.Hijacker).Hijack()
+		if err != nil {
+			t.Error(err)
+			return
+		}
+		_ = conn.Close()
+	}))
+	t.Cleanup(srv.Close)
+	llm := New(option.WithBaseURL(srv.URL), option.WithAPIKey("test"))
+	if _, err := llm.Send(context.Background(), parse); !errors.Is(err, io.ErrUnexpectedEOF) {
+		t.Errorf("err = %v, want an unexpected EOF", err)
+	} else if _, ok := errors.AsType[*agent.RetryableError](err); !ok {
+		t.Errorf("a dropped stream should be worth retrying, got %v", err)
+	}
 }
 
 func TestFallbackAndEffort(t *testing.T) {

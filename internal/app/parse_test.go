@@ -89,6 +89,19 @@ func TestARefusedPasteFailsItsRunSayingWhy(t *testing.T) {
 	s.Sees("bio: Not this one.")
 }
 
+// A call that stops at its token ceiling fails the Run: the model isn't asked again.
+func TestACallCutOffAtItsTokenCeilingFailsItsRun(t *testing.T) {
+	s := kitchenWith(t, rice)
+	s.Model.Script(fakellm.Respond(agent.Response{StopReason: agent.StopMaxTokens, Content: []agent.Block{{Type: agent.BlockOther}}}))
+
+	s.PastesRecipe(pastedLasagne)
+	s.Sees("Status Failed")
+	s.Sees("The model ran out of tokens while thinking.")
+	if n := len(s.Model.Requests()); n != 1 {
+		t.Errorf("the model was asked %d times, want 1", n)
+	}
+}
+
 // A model that ends its turn without submitting a Recipe fails the Run, its last message
 // as the reason, and no Recipe Draft is offered.
 func TestAPasteThatIsNotARecipeFailsItsRunWithTheModelsReason(t *testing.T) {
