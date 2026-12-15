@@ -82,8 +82,8 @@ var statusStamps = map[Status]web.StampKind{
 var reasonNames = map[agent.FailureReason]web.Message{
 	agent.TurnLimit:            {En: "The model did not finish within %s turns.", It: "Il modello non ha finito in %s turni."},
 	agent.ModelRefused:         {En: "The model declined to go on.", It: "Il modello si è rifiutato di continuare."},
-	agent.OutOfTokens:          {En: "The model ran out of tokens before it finished.", It: "Il modello ha finito i token prima di concludere."},
-	agent.OutOfTokensInThought: {En: "The model ran out of tokens while thinking.", It: "Il modello ha finito i token mentre ragionava."},
+	agent.OutOfTokens:          {En: "The model's answer ran too long. This is rare: try again.", It: "La risposta del modello era troppo lunga. Capita di rado: riprova."},
+	agent.OutOfTokensInThought: {En: "The model thought too long. This is rare: try again.", It: "Il modello ha ragionato troppo a lungo. Capita di rado: riprova."},
 	agent.UnexpectedStop:       {En: "The model stopped for a reason Dandori doesn't know: %s", It: "Il modello si è fermato per un motivo che Dandori non conosce: %s"},
 	agent.ModelFailed:          {En: "Asking the model failed: %s", It: "La richiesta al modello è fallita: %s"},
 	agent.Crashed:              {En: "Dandori crashed while running it: %s", It: "Dandori si è bloccato: %s"},

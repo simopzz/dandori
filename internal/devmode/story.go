@@ -596,7 +596,11 @@ func (a *actor) plansAndRejectsAtLength() {
 		return a.plansFromCheck(id, stressSummary, 0.75)
 	})
 	a.pastes("Overnight oats\n\nOats, milk, a spoon of honey. Leave overnight.")
-	a.pastesFailing("Something unreadable")
+	a.do(func() error {
+		_, err := a.paste("Something too long to read", fakellm.Respond(agent.Response{StopReason: agent.StopMaxTokens, Content: []agent.Block{{Type: agent.BlockText}}}))
+		a.settles()
+		return err
+	})
 	a.do(func() error {
 		run, err := a.paste("A recipe that takes forever", fakellm.Hang())
 		if err != nil {
