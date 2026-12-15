@@ -9,13 +9,10 @@ import (
 	"time"
 )
 
-// LLM is the port to the language model: send the conversation and the tools, get the
-// model's next turn.
 type LLM interface {
 	Send(ctx context.Context, req Request) (Response, error)
 }
 
-// Request is one call to the model.
 type Request struct {
 	Model    string
 	System   string
@@ -24,7 +21,7 @@ type Request struct {
 	Effort   Effort
 }
 
-// Effort is how hard the model thinks, as the API names it.
+// Effort is as the API names it.
 type Effort string
 
 const (
@@ -35,17 +32,16 @@ const (
 	EffortMax    Effort = "max"
 )
 
-// Response is the model's turn.
 type Response struct {
 	StopReason StopReason
 	Content    []Block
 	Usage      Usage
-	// Refusal is why the model refused, when StopReason is StopRefusal.
+	// Refusal is set when StopReason is StopRefusal.
 	Refusal string
 }
 
-// Usage is the tokens a model turn used. Thinking is counted in Output; CacheRead and
-// CacheWrite are the input tokens read from and written to the prompt cache.
+// Usage counts thinking in Output; CacheRead and CacheWrite are the input tokens read
+// from and written to the prompt cache.
 type Usage struct {
 	Input      int64 `json:"input"`
 	Output     int64 `json:"output"`
@@ -54,7 +50,6 @@ type Usage struct {
 	CacheWrite int64 `json:"cache_write"`
 }
 
-// StopReason says why the model ended its turn.
 type StopReason string
 
 const (
@@ -65,7 +60,6 @@ const (
 	StopRefusal   StopReason = "refusal"
 )
 
-// Role is who said a Message.
 type Role string
 
 const (
@@ -73,25 +67,21 @@ const (
 	RoleAssistant Role = "assistant"
 )
 
-// Message is one turn of the conversation.
 type Message struct {
 	Role    Role
 	Content []Block
 }
 
-// BlockType is the kind of a content Block.
 type BlockType string
 
 const (
 	BlockText       BlockType = "text"
 	BlockToolUse    BlockType = "tool_use"
 	BlockToolResult BlockType = "tool_result"
-	// BlockOther is a block the loop does not read, such as thinking; it is sent back to
-	// the model unchanged through Raw.
+	// BlockOther is sent back to the model unchanged through Raw.
 	BlockOther BlockType = "other"
 )
 
-// Block is one piece of a Message.
 type Block struct {
 	Type BlockType
 	Text string // text, or a tool result's content
@@ -104,20 +94,18 @@ type Block struct {
 	// is cached together, apart from what follows.
 	Cached bool
 
-	// Raw is the block as the LLM adapter received it, so the adapter can send the
-	// model's own turn back unchanged. Fakes leave it empty.
+	// Raw lets the adapter send the model's own turn back unchanged. Fakes leave
+	// it empty.
 	Raw json.RawMessage
 }
 
-// ToolSpec describes a tool to the model.
 type ToolSpec struct {
 	Name        string
 	Description string
 	InputSchema json.RawMessage
 }
 
-// RetryableError marks an LLM failure worth retrying, such as a rate limit or an
-// overloaded server. After is how long the server asked us to wait.
+// RetryableError's After is how long the server asked us to wait.
 type RetryableError struct {
 	Err   error
 	After time.Duration

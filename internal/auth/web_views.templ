@@ -7,11 +7,8 @@ import (
 	"github.com/simopzz/dandori/internal/web"
 )
 
-// SignInForm is the sign-in form as shown: what was typed, and why it
-// was rejected.
 type SignInForm struct {
 	Email string
-	// EmailErr is why the email was rejected.
 	EmailErr web.Message
 	// BadLink says the magic link that led here could not sign in.
 	BadLink bool
@@ -79,8 +76,7 @@ templ linkSentPage(today time.Time) {
 }
 
 // confirmPage asks for one click before redeeming a magic link, so a mail scanner opening
-// the link can't use it up. `link`, which switching Language keeps, is of
-// type `linkType`.
+// the link can't use it up. Switching Language keeps `link`.
 templ confirmPage(link *url.URL, today time.Time, tokenHash, linkType string) {
 	@web.Layout(web.T(ctx, msgSignInTitle), web.SignedOut) {
 		@web.LanguageSwitch(link)

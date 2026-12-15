@@ -37,28 +37,24 @@ import (
 	"github.com/simopzz/dandori/internal/web"
 )
 
-// Config is what the app needs from its environment.
 type Config struct {
 	DatabaseURL string
 	// Clock is the only time the app reads: the real one in production, one a test sets
 	// and steps in apptest.
 	Clock clock.Clock
-	// Auth is the Supabase Auth Users sign in through.
-	Auth auth.Config
-	// Runs is how agent Runs use the model; runs.New fills in what it leaves unset.
+	Auth  auth.Config
+	// Runs' unset fields runs.New fills in.
 	Runs runs.Config
 	// TracerProvider makes the spans of every request, query, beat, Run, call to the
 	// model and call to Supabase Auth; without it, none are made.
 	TracerProvider trace.TracerProvider
-	// PlanChecks is how many times a planning Run may call check_plan;
-	// planning.DefaultChecks when 0.
+	// PlanChecks is planning.DefaultChecks when 0.
 	PlanChecks int
-	// FaroURL is the Faro collector the pages send the browser's telemetry to; without
-	// it, they load no Faro.
+	// FaroURL is where the pages send the browser's telemetry; without it, they load
+	// no Faro.
 	FaroURL string
 }
 
-// App is a running Dandori instance.
 type App struct {
 	pool        *pgxpool.Pool
 	clock       clock.Clock
@@ -76,9 +72,8 @@ type App struct {
 	runs        *runs.Engine
 }
 
-// New creates the app once its database is reachable and migrated. It fails rather than
-// serve on a database it can't use: Docker Compose restarts it, and a deploy that never
-// comes up healthy fails.
+// New fails rather than serve on a database it can't use: Docker Compose restarts it, and
+// a deploy that never comes up healthy fails.
 func New(ctx context.Context, cfg Config, log *slog.Logger) (*App, error) {
 	if cfg.Clock == nil {
 		return nil, errors.New("app.Config has no Clock")
@@ -114,18 +109,16 @@ func New(ctx context.Context, cfg Config, log *slog.Logger) (*App, error) {
 	return a, nil
 }
 
-// Close ends every Run going, then releases the database connections.
+// Close ends every Run going before it releases the database.
 func (a *App) Close() {
 	a.runs.Stop()
 	a.pool.Close()
 }
 
-// Settle waits for every Run going to end, for a test reading what they left.
 func (a *App) Settle() { a.runs.Wait() }
 
-// Schedule starts the scheduler, which beats on the app's clock every ledger.BeatEvery,
-// bringing every User's kitchen up to now and taking their Deliveries arrived as arrived,
-// until `ctx` ends. Each beat is a span.
+// Schedule beats on the app's clock every ledger.BeatEvery until `ctx` ends, each beat
+// a span.
 func (a *App) Schedule(ctx context.Context) {
 	tracer := a.spans.Tracer("github.com/simopzz/dandori/internal/app")
 	a.clock.Every(ctx, ledger.BeatEvery, func(at time.Time) {
@@ -284,8 +277,8 @@ func (a *App) Handler() http.Handler {
 		otelhttp.WithFilter(traced))
 }
 
-// traced reports whether `r` is a span: not the health check, which asks every ten
-// seconds, nor the assets every page loads.
+// traced leaves out the health check, which asks every ten seconds, and the assets every
+// page loads.
 func traced(r *http.Request) bool {
 	switch p := r.URL.Path; {
 	case p == "/healthz", p == "/sw.js", p == "/manifest.webmanifest", strings.HasPrefix(p, "/static/"):
@@ -294,9 +287,8 @@ func traced(r *http.Request) bool {
 	return true
 }
 
-// described records on the request's span what the browser asked for, and whether htmx
-// sent it, boosted, and answers with the span's trace id in X-Trace-Id, for a report to
-// quote. Until auth.SignedIn finds the User, the span says no one is signed in.
+// described answers with the span's trace id in X-Trace-Id, for a report to quote. Until
+// auth.SignedIn finds the User, the span says no one is signed in.
 func described(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		span := trace.SpanFromContext(r.Context())
@@ -355,8 +347,6 @@ func (a *App) ping(ctx context.Context) error {
 	return nil
 }
 
-// health answers whether the app can reach its database, for the container's
-// health check.
 func (a *App) health(w http.ResponseWriter, r *http.Request) {
 	status, code := "ok", http.StatusOK
 	if err := a.ping(r.Context()); err != nil {

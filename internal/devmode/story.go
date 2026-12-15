@@ -24,18 +24,16 @@ import (
 // StoryNow. It is static: the same posts in the same order every time, so every id, and
 // every page, is the same on every run.
 
-// CastMember is a User of the story.
 type CastMember struct {
 	Email string
 	// ID pins the User's id, so the same email is the same User on every run.
 	ID string
-	// Language is the Language they chose, none when zero.
+	// Language is none when zero.
 	Language domain.Language
 	// Where is where they are at StoryNow.
 	Where string
 }
 
-// The cast.
 var (
 	Regular = CastMember{"regular@example.com", "00000000-0000-4000-8000-000000000001", domain.English,
 		"About 6 weeks of use: 3 past Cycles, the current one half-way, the next one with a pending Plan Proposal."}
@@ -57,24 +55,21 @@ var (
 		"Two Cycles, each Plan approved after 8 rejections with a Planning Note; a Meal Out logged ahead on the current one."}
 )
 
-// Cast is every CastMember, in the order they act at each moment of the story.
+// Cast is in the order they act at each moment of the story.
 var Cast = []CastMember{Regular, Italian, JustDelivered, ReadyToPlan, LanguageChosen, NeverSignedIn, Stress, Recounted, Noted}
 
-// storyLayout is how the story writes its moments, in the installation's zone.
+// storyLayout is in the installation's zone.
 const storyLayout = "2006-01-02 15:04"
 
-// The story's first and last moments.
 const (
 	storyStart = "2026-10-12 08:00"
 	storyNow   = "2026-11-25 12:30"
 )
 
-// StoryStart is when the story starts, in `loc`: the dev clock stands there before
-// it plays.
+// The dev clock stands at StoryStart before the story plays.
 func StoryStart(loc *time.Location) time.Time { return storyTime(storyStart, loc) }
 
-// StoryNow is the story's "now", in `loc`: Wednesday 25 November 2026, 12:30, where it
-// leaves the clock.
+// StoryNow is Wednesday 25 November 2026, 12:30, where the story leaves the clock.
 func StoryNow(loc *time.Location) time.Time { return storyTime(storyNow, loc) }
 
 func storyTime(at string, loc *time.Location) time.Time {
@@ -85,32 +80,26 @@ func storyTime(at string, loc *time.Location) time.Time {
 	return t
 }
 
-// InviteCast invites the cast to the fake Auth `f`, each with their id.
 func InviteCast(f *FakeAuth) {
 	for _, m := range Cast {
 		f.InviteAs(m.Email, m.ID)
 	}
 }
 
-// Stage is the app the story plays on.
 type Stage struct {
-	// App is the app's handler, without the dev routes.
+	// App is without the dev routes.
 	App   http.Handler
 	Clock *clock.Manual
-	// Auth is the fake Auth, which mails the cast their sign-in links.
-	Auth *FakeAuth
+	Auth  *FakeAuth
 	// Model answers the app's Runs, the story's first.
 	Model *Router
-	// Reader reads the recipes the story pastes into Recipe Drafts, without asking a real
-	// model: recipes.DemoLLM.
+	// Reader is recipes.DemoLLM, so no real model is asked.
 	Reader agent.LLM
-	// Settle waits for every Run going to end.
 	Settle func()
 }
 
-// PlayStory plays the story on `st`, its cast invited already, its clock standing before
-// StoryStart, and leaves the clock at StoryNow. It fails on the first post the app
-// refuses, naming it.
+// PlayStory expects the cast invited and the clock before StoryStart. It fails on the
+// first post the app refuses, naming it.
 func PlayStory(ctx context.Context, st Stage) error {
 	p := &play{st: st, loc: st.Clock.Now().Location()}
 	cast := func(m CastMember) *actor {
@@ -224,23 +213,20 @@ func PlayStory(ctx context.Context, st Stage) error {
 	return p.err
 }
 
-// play is the story as it plays: its clock and the first error, after which every step
-// does nothing.
+// play's steps do nothing after its first error.
 type play struct {
 	st  Stage
 	loc *time.Location
 	err error
 }
 
-// at moves the clock forward to `when`, as the story writes it, beating on the way.
+// at beats on the way.
 func (p *play) at(when string) {
 	if p.err == nil {
 		p.st.Clock.Set(storyTime(when, p.loc))
 	}
 }
 
-// actor is a CastMember acting in the story, in their `language`, through
-// their `browser`.
 type actor struct {
 	play     *play
 	member   CastMember
@@ -248,7 +234,6 @@ type actor struct {
 	browser  *visitor
 }
 
-// do runs `step` unless the story failed already, and fails it with what `step` returns.
 func (a *actor) do(step func() error) {
 	if a.play.err != nil {
 		return
@@ -258,7 +243,6 @@ func (a *actor) do(step func() error) {
 	}
 }
 
-// signsUp signs in for the first time and chooses the Language.
 func (a *actor) signsUp() {
 	a.do(func() error {
 		if err := a.browser.signIn(a.play.st.Auth); err != nil {
@@ -269,7 +253,6 @@ func (a *actor) signsUp() {
 	})
 }
 
-// setsUpProfile fills every form of the Profile.
 func (a *actor) setsUpProfile() {
 	a.fillsProfile([]profileForm{
 		{"profile-targets", url.Values{"kcal": {"2200"}, "protein": {"130"}, "fibre": {"30"}, "sugar": {"50"}, "tolerance": {"8"}}},
@@ -281,13 +264,11 @@ func (a *actor) setsUpProfile() {
 	})
 }
 
-// profileForm is a form of the Profile, by its id, and the fields it sets.
 type profileForm struct {
 	id  string
 	set url.Values
 }
 
-// fillsProfile submits `forms` on the Profile, in turn.
 func (a *actor) fillsProfile(forms []profileForm) {
 	for _, f := range forms {
 		a.do(func() error {
@@ -297,7 +278,6 @@ func (a *actor) fillsProfile(forms []profileForm) {
 	}
 }
 
-// addsIngredients adds `ingredients`, counting those counted.
 func (a *actor) addsIngredients(ingredients []storyIngredient) {
 	for _, ing := range ingredients {
 		a.do(func() error {
@@ -312,7 +292,6 @@ func (a *actor) addsIngredients(ingredients []storyIngredient) {
 	}
 }
 
-// writesRecipes writes `recipes`, of `ingredients`.
 func (a *actor) writesRecipes(recipes []storyRecipe, ingredients []storyIngredient) {
 	for _, r := range recipes {
 		a.do(func() error {
@@ -325,8 +304,8 @@ func (a *actor) writesRecipes(recipes []storyRecipe, ingredients []storyIngredie
 // readiesKitchen gives the kitchen /_test/seed gives.
 func (a *actor) readiesKitchen() { a.do(func() error { return readyKitchen(a.browser) }) }
 
-// ingredientID is the id of the Ingredient named `en` in English, as its row on the
-// Ingredients page links to it.
+// ingredientID reads the id from the link of the Ingredient's row on the
+// Ingredients page.
 func (a *actor) ingredientID(en string) (string, error) {
 	name := ingredientNamed(regularIngredients, en).name.in(a.language)
 	href, err := a.browser.link("/ingredients", name)
@@ -336,7 +315,6 @@ func (a *actor) ingredientID(en string) (string, error) {
 	return idIn(href, "/ingredients/")
 }
 
-// counts counts the Ingredient named `en` in English in `location`, stating `stated`.
 func (a *actor) counts(en string, location domain.StorageLocation, stated string) {
 	a.do(func() error {
 		id, err := a.ingredientID(en)
@@ -348,7 +326,6 @@ func (a *actor) counts(en string, location domain.StorageLocation, stated string
 	})
 }
 
-// moves moves `quantity` of the Ingredient named `en` in English from `from` to `to`.
 func (a *actor) moves(en string, from domain.StorageLocation, quantity string, to domain.StorageLocation) {
 	a.do(func() error {
 		id, err := a.ingredientID(en)
@@ -360,7 +337,6 @@ func (a *actor) moves(en string, from domain.StorageLocation, quantity string, t
 	})
 }
 
-// addsPortions adds `howMany` Portions of a lasagne named `name` in `location`.
 func (a *actor) addsPortions(name, howMany string, location domain.StorageLocation) {
 	a.do(func() error {
 		_, err := a.browser.submit("/kitchen/portions", "portions-form", url.Values{
@@ -371,7 +347,6 @@ func (a *actor) addsPortions(name, howMany string, location domain.StorageLocati
 	})
 }
 
-// typedDate is the day `on`, written YYYY-MM-DD, as the actor's Language types it.
 func (a *actor) typedDate(on string) string {
 	d, err := time.Parse(time.DateOnly, on)
 	if err != nil {
@@ -383,12 +358,10 @@ func (a *actor) typedDate(on string) string {
 	return d.Format("01/02/2006")
 }
 
-// cyclePath finds the id of the Cycle whose page, or a page under it, a path is.
 var cyclePath = regexp.MustCompile(`^/plan/cycles/(\d+)`)
 
-// plans opens a Cycle whose Delivery comes on `delivery` from `from` to `to`, ending on
-// `ends`, and plans it from its Kitchen Check into a pending Plan Proposal summed up as
-// `summary`, its Recipes at `size`: the Cycle's id.
+// plans plans the Cycle from its Kitchen Check into a pending Plan Proposal summed up as
+// `summary`, its Recipes at `size`.
 func (a *actor) plans(delivery, from, to, ends, summary string, size float64) (cycleID string) {
 	a.do(func() error {
 		check, err := a.browser.submit("/plan/open", "open-cycle", url.Values{
@@ -407,8 +380,6 @@ func (a *actor) plans(delivery, from, to, ends, summary string, size float64) (c
 	return cycleID
 }
 
-// plansFromCheck plans the Cycle `cycleID` from its Kitchen Check into a pending Plan
-// Proposal summed up as `summary`, its Recipes at `size`.
 func (a *actor) plansFromCheck(cycleID, summary string, size float64) error {
 	a.play.st.Model.Queue(a.member.ID, PlanningTurns(summary, size)...)
 	run, err := a.browser.submit("/plan/cycles/"+cycleID+"/check", "plan-cycle", nil)
@@ -418,8 +389,7 @@ func (a *actor) plansFromCheck(cycleID, summary string, size float64) error {
 	return a.proposed(cycleID, run)
 }
 
-// proposed waits for the planning Run going to end, its page `run`, and checks it left a
-// pending Plan Proposal on the Cycle `cycleID`.
+// proposed checks the Run left a pending Plan Proposal on the Cycle.
 func (a *actor) proposed(cycleID, run string) error {
 	a.settles()
 	page, err := a.browser.get("/plan/cycles/" + cycleID)
@@ -437,14 +407,13 @@ func (a *actor) proposed(cycleID, run string) error {
 	return nil
 }
 
-// settles waits for every Run going to end, and drops the turns any of the actor's Runs
-// left unasked, so the configured model answers their next Run.
+// settles drops the turns any of the actor's Runs left unasked, so the configured model
+// answers their next Run.
 func (a *actor) settles() {
 	a.play.st.Settle()
 	a.play.st.Model.Forget(a.member.ID)
 }
 
-// approves approves the pending Plan Proposal of the Cycle `cycleID`.
 func (a *actor) approves(cycleID string) {
 	a.do(func() error {
 		_, err := a.browser.submit("/plan/cycles/"+cycleID, "approve", nil)
@@ -452,8 +421,7 @@ func (a *actor) approves(cycleID string) {
 	})
 }
 
-// rejects rejects the pending Plan Proposal of the Cycle `cycleID` with the Planning Note
-// `note`, which plans it again into a Plan Proposal summed up as `summary`, its Recipes
+// rejects plans the Cycle again into a Plan Proposal summed up as `summary`, its Recipes
 // at `size`.
 func (a *actor) rejects(cycleID, note, summary string, size float64) {
 	a.do(func() error {
@@ -466,7 +434,6 @@ func (a *actor) rejects(cycleID, note, summary string, size float64) {
 	})
 }
 
-// marksOrdered marks the Delivery of the Cycle `cycleID` ordered on its Grocery List.
 func (a *actor) marksOrdered(cycleID string) {
 	a.do(func() error {
 		_, err := a.browser.submit("/plan/cycles/"+cycleID+"/grocery-list", "mark-ordered", nil)
@@ -474,8 +441,7 @@ func (a *actor) marksOrdered(cycleID string) {
 	})
 }
 
-// logs logs a Deviation on the `kind` of Slot on the day `on`, YYYY-MM-DD, with the form
-// `form` as it is shown: "log-meal-out" or "log-skipped".
+// logs' `form` is "log-meal-out" or "log-skipped".
 func (a *actor) logs(on, kind, form string) {
 	a.do(func() error {
 		_, err := a.browser.submit("/plan/slots/"+on+"/"+kind+"/deviation", form, nil)
@@ -483,8 +449,7 @@ func (a *actor) logs(on, kind, form string) {
 	})
 }
 
-// didNotPrepareFirstPrepSession logs the first Prep Session Today shows not prepared,
-// what it filled skipped: breakfast's, which fills nothing later.
+// didNotPrepareFirstPrepSession picks breakfast's, which fills nothing later.
 func (a *actor) didNotPrepareFirstPrepSession() {
 	a.do(func() error {
 		page, err := a.browser.get("/")
@@ -513,7 +478,6 @@ func (a *actor) didNotPrepareFirstPrepSession() {
 	})
 }
 
-// discardsOne discards one Portion of the Portion Lot named `name`, from its page.
 func (a *actor) discardsOne(name string) {
 	a.do(func() error {
 		lot, err := a.browser.link("/kitchen", name)
@@ -536,8 +500,6 @@ func (a *actor) discardsOne(name string) {
 	})
 }
 
-// countsAFridgeLotToNothing counts the first Portion Lot in the fridge the Kitchen page
-// lists down to nothing, from its page.
 func (a *actor) countsAFridgeLotToNothing() {
 	a.do(func() error {
 		page, err := a.browser.get("/kitchen")
@@ -564,7 +526,6 @@ func (a *actor) countsAFridgeLotToNothing() {
 	})
 }
 
-// paste pastes `text`, its Run answered by `steps` in turn, and is the Run's id.
 func (a *actor) paste(text string, steps ...fakellm.Step) (string, error) {
 	a.play.st.Model.Queue(a.member.ID, steps...)
 	to, err := a.browser.submit("/recipes/paste", "paste-form", url.Values{"text": {text}})
@@ -574,7 +535,7 @@ func (a *actor) paste(text string, steps ...fakellm.Step) (string, error) {
 	return idIn(to, "/runs/")
 }
 
-// pastes pastes `text`, which the Stage's Reader reads into a Recipe Draft left pending.
+// pastes leaves the Recipe Draft pending.
 func (a *actor) pastes(text string) {
 	a.do(func() error {
 		a.play.st.Model.QueueModel(a.member.ID, a.play.st.Reader, 2)
@@ -586,7 +547,7 @@ func (a *actor) pastes(text string) {
 	})
 }
 
-// pastesFailing pastes `text`, whose Run fails, the model unreachable.
+// pastesFailing's Run fails, the model unreachable.
 func (a *actor) pastesFailing(text string) {
 	a.do(func() error {
 		_, err := a.paste(text, fakellm.Fail(errors.New("the model is unreachable")))
@@ -595,7 +556,6 @@ func (a *actor) pastesFailing(text string) {
 	})
 }
 
-// signsUpStressed signs the stress User up with everything at its longest.
 func (a *actor) signsUpStressed() {
 	a.signsUp()
 	a.fillsProfile([]profileForm{
@@ -609,8 +569,7 @@ func (a *actor) signsUpStressed() {
 	a.writesRecipes(append([]storyRecipe{stressRecipe()}, regularRecipes...), stressIngredients())
 }
 
-// rejectsAtLength rejects the Plan Proposals of the Cycle `cycleID` 8 times, each with a
-// Planning Note, and leaves the ninth pending.
+// rejectsAtLength leaves the ninth Plan Proposal pending.
 func (a *actor) rejectsAtLength(cycleID string) {
 	for i, note := range stressNotes {
 		a.rejects(cycleID, note, fmt.Sprintf("Draft %d, as your notes ask.", i+2), 1)
@@ -646,8 +605,7 @@ func (a *actor) plansAndRejectsAtLength() {
 	})
 }
 
-// leavesARunGoing pastes a recipe whose Run never ends: the story's last step, as no
-// Settle can wait for it.
+// leavesARunGoing must be the story's last step, as no Settle can wait for it.
 func (a *actor) leavesARunGoing() {
 	a.do(func() error {
 		_, err := a.paste("A recipe still being read", fakellm.Hang())
@@ -655,8 +613,7 @@ func (a *actor) leavesARunGoing() {
 	})
 }
 
-// stressIngredients are the stress User's 60 Ingredients: the regular User's, and 35
-// more, some with 40-character names.
+// stressIngredients are the regular User's and 35 more, some with 40-character names.
 func stressIngredients() []storyIngredient {
 	more := []string{
 		"cavolo nero, the Tuscan black kale kinds",
@@ -677,7 +634,6 @@ func stressIngredients() []storyIngredient {
 	return ingredients
 }
 
-// stressRecipe is a Recipe with a 70-character name, 20 Ingredient rows and 15 steps.
 func stressRecipe() storyRecipe {
 	ingredients := stressIngredients()
 	r := storyRecipe{

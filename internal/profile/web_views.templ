@@ -10,14 +10,12 @@ import (
 	"github.com/simopzz/dandori/internal/web"
 )
 
-// LanguageForm is a Language choice as shown: the Language chosen, and why a choice
-// was rejected.
 type LanguageForm struct {
 	Language domain.Language
 	Err      web.Message
 }
 
-// languageChoices are the Languages to choose from, each named in itself.
+// languageChoices names each Language in itself.
 func languageChoices(ctx context.Context) []web.Choice {
 	var choices []web.Choice
 	for _, l := range domain.Languages {
@@ -28,8 +26,8 @@ func languageChoices(ctx context.Context) []web.Choice {
 
 var languageChoiceURL = &url.URL{Path: "/language"}
 
-// languageChoicePage asks a User at their first sign-in for their Language, before
-// anything else. It switches Language like the pages before it.
+// languageChoicePage comes before anything else at a User's first sign-in. It switches
+// Language like the pages before it.
 templ languageChoicePage(today time.Time, f LanguageForm) {
 	@web.Layout(web.T(ctx, msgChooseTitle), web.SignedOut) {
 		@web.LanguageSwitch(languageChoiceURL)
@@ -50,8 +48,7 @@ templ languageChoicePage(today time.Time, f LanguageForm) {
 	}
 }
 
-// profileForms are the Profile page's sections as shown: each as saved, but for one
-// refused, shown as typed.
+// profileForms shows each section as saved, but for one refused, shown as typed.
 type profileForms struct {
 	Language            LanguageForm
 	SlotTimes           SlotTimesForm
@@ -62,40 +59,35 @@ type profileForms struct {
 	PlanningBrief       string
 }
 
-// TargetsForm is the Targets as shown, by field: as saved or as typed, with why each
-// field was refused. Saved is whether the User has saved theirs.
+// TargetsForm's Saved is whether the User has saved theirs.
 type TargetsForm struct {
 	Values, Errs map[string]string
 	Saved        bool
 }
 
-// SlotTimesForm is the time of day of each kind of Slot as shown, by SlotKind: as saved
-// or as typed, with why each field was refused. ChangeWaits is whether a change waits
-// for tomorrow.
+// SlotTimesForm is by SlotKind. ChangeWaits is whether a change waits for tomorrow.
 type SlotTimesForm struct {
 	Values, Errs map[string]string
 	ChangeWaits  bool
 }
 
-// MealOutForm is the Meal Out estimate, or a Meal Out's own values, as shown, by field:
-// as saved or as typed, with the Problem of each field refused, as domain.ParseMealOut
-// gives them. An unknown fibre or sugar is blank, never 0. Prefix goes before each
-// field's name, for one of several Meal Outs in a form.
+// MealOutForm's Problems are as domain.ParseMealOut gives them. An unknown fibre or sugar
+// is blank, never 0. Prefix goes before each field's name, for one of several Meal Outs
+// in a form.
 type MealOutForm struct {
 	NutritionValues map[string]string
 	Problems        map[string]domain.Problem
 	Prefix          string
 }
 
-// DietaryRestrictionsForm is the Dietary Restrictions as saved, each normalised.
+// DietaryRestrictionsForm's are each normalised.
 type DietaryRestrictionsForm struct {
 	Exclusions, Allergies []string
 }
 
-// section is a section of the Profile page that is saved on its own: its number on the
-// page, its legend, its button's accessible name, and its id, which also names its form
-// and the route it posts to. One that reloads posts as the page's boosted forms do, the
-// page it answers with replacing it, where the others swap their SectionBody.
+// section's id also names its form and the route it posts to. One that reloads posts as
+// the page's boosted forms do, the page it answers with replacing it, where the others
+// swap their SectionBody.
 type section struct {
 	id     string
 	legend web.Message
@@ -103,11 +95,9 @@ type section struct {
 	reload bool
 }
 
-// route is where the section's form posts.
 func (s section) route() string { return "/profile/" + s.id }
 
-// anchor is the id of what holds the section, for the contents to link to: its
-// SectionBody, or for one that reloads, which has none, its form.
+// anchor is the SectionBody, or for a section that reloads, which has none, its form.
 func (s section) anchor() string {
 	if s.reload {
 		return "profile-" + s.id
@@ -126,9 +116,6 @@ var (
 	planningBriefSection       = section{id: "brief", legend: msgBrief, save: msgSaveBrief}
 )
 
-// profilePage is the User's Profile: their Language, the time of day of each kind of
-// Slot, their Targets, their Meal Out estimate, their Dietary Restrictions, the
-// appliances they own, their Planning Brief, and who is signed in.
 templ profilePage(today time.Time, email string, forms profileForms) {
 	@web.Layout(web.T(ctx, msgProfileTitle), web.ProfileTab) {
 		@web.PageHeader("設定", web.T(ctx, msgProfile), today)
@@ -140,15 +127,13 @@ templ profilePage(today time.Time, email string, forms profileForms) {
 	}
 }
 
-// sections are the Profile's sections in the order the page shows them.
 var sections = []section{
 	languageSection, slotTimesSection, targetsSection, mealOutEstimateSection,
 	dietaryRestrictionsSection, appliancesSection, planningBriefSection,
 }
 
-// contents lists the Profile's sections, each linking to its own, beside them from
-// 1200px, where the page is long enough to want it; narrower, the page is one column of
-// them, and it is hidden.
+// contents sits beside the sections from 1200px, where the page is long enough to want
+// it; narrower, the page is one column of them, and it is hidden.
 templ contents() {
 	<nav class="page-contents" aria-label={ web.T(ctx, msgOnThisPage) }>
 		@web.RowsHead(web.T(ctx, msgOnThisPage))
@@ -160,8 +145,6 @@ templ contents() {
 	</nav>
 }
 
-// profileSections are the Profile's sections, each saved on its own, then who is
-// signed in.
 templ profileSections(email string, forms profileForms) {
 	@sectionForm(languageSection) {
 		@web.Segmented("", "language", languageChoices(ctx), string(forms.Language.Language), web.T(ctx, forms.Language.Err))
@@ -207,11 +190,9 @@ templ profileSections(email string, forms profileForms) {
 	</a>
 }
 
-// sectionForm is the section `s`, its fields and hints the children, followed by the
-// button that saves it: a form posting to its own route, which htmx swaps in its
-// SectionBody unless `s` reloads the page. The button shows Save, and its accessible name
-// names the section, so six Saves don't read as one saving the page and a screen reader
-// tells them apart.
+// sectionForm's htmx swaps its SectionBody unless `s` reloads the page. The button shows
+// Save, and its accessible name names the section, so six Saves don't read as one saving
+// the page and a screen reader tells them apart.
 templ sectionForm(s section) {
 	<form
 		novalidate
@@ -237,8 +218,7 @@ templ sectionForm(s section) {
 	</form>
 }
 
-// targetsForm is the Targets section. Until the User has saved their Targets, it says
-// planning needs them.
+// targetsForm says planning needs the Targets until the User has saved them.
 templ targetsForm(f TargetsForm) {
 	@sectionForm(targetsSection) {
 		if !f.Saved {
@@ -261,8 +241,6 @@ templ targetsForm(f TargetsForm) {
 	}
 }
 
-// targetField is the Target named `field`, a whole number, labelled `label` with its unit
-// and direction in `hint`.
 templ targetField(label, hint web.Message, field string, f TargetsForm) {
 	@web.Field(web.T(ctx, label), web.T(ctx, hint), f.Errs[field]) {
 		<input
@@ -280,7 +258,6 @@ templ targetField(label, hint web.Message, field string, f TargetsForm) {
 	}
 }
 
-// slotTimesForm is the times-of-day section.
 templ slotTimesForm(f SlotTimesForm) {
 	@sectionForm(slotTimesSection) {
 		if f.ChangeWaits {
@@ -296,7 +273,6 @@ templ slotTimesForm(f SlotTimesForm) {
 	}
 }
 
-// mealOutEstimateForm is the Meal Out estimate's section.
 templ mealOutEstimateForm(f MealOutForm) {
 	@sectionForm(mealOutEstimateSection) {
 		@web.Hint() {
@@ -306,8 +282,7 @@ templ mealOutEstimateForm(f MealOutForm) {
 	}
 }
 
-// MealOutFields are the six values of a Meal Out, `f`: the Profile's estimate's, and
-// those of a Meal Out being logged.
+// MealOutFields are the Profile's estimate's, and those of a Meal Out being logged.
 templ MealOutFields(f MealOutForm) {
 	@web.FieldRow() {
 		@mealOutEstimateField(msgKcal, msgKcalUnit, domain.MealOutKcal, f)
@@ -321,9 +296,7 @@ templ MealOutFields(f MealOutForm) {
 	}
 }
 
-// mealOutEstimateField is the Meal Out estimate's value named `field`, a whole number
-// from 0, labelled `label` with its unit in `hint`, which says so when it may be
-// left blank.
+// mealOutEstimateField's `hint` says when it may be left blank.
 templ mealOutEstimateField(label, hint web.Message, field string, f MealOutForm) {
 	{{ err := mealOutErr(ctx, f.Problems[field]) }}
 	@web.Field(web.T(ctx, label), web.T(ctx, hint), err) {
@@ -343,8 +316,7 @@ templ mealOutEstimateField(label, hint web.Message, field string, f MealOutForm)
 	}
 }
 
-// dietaryRestrictionsForm is the Dietary Restrictions section, each list shown one food
-// per line.
+// dietaryRestrictionsForm shows each list one food per line.
 templ dietaryRestrictionsForm(f DietaryRestrictionsForm) {
 	@sectionForm(dietaryRestrictionsSection) {
 		@web.Hint() {
@@ -359,11 +331,9 @@ templ dietaryRestrictionsForm(f DietaryRestrictionsForm) {
 	}
 }
 
-// noteField names the field of the note on `k`'s model.
 func noteField(k domain.ApplianceKind) string { return "note-" + string(k) }
 
-// appliancesForm is the appliances' section: a Check per kind, in the list's order, those
-// `owned` ticked, each with the note on its model beside it under the column's head, or
+// appliancesForm puts each note on its model beside its Check under the column's head, or
 // under it on a phone, where its placeholder says what it is.
 templ appliancesForm(owned domain.Appliances) {
 	@sectionForm(appliancesSection) {
@@ -403,8 +373,7 @@ templ appliancesForm(owned domain.Appliances) {
 	}
 }
 
-// planningBriefForm is the Planning Brief's section, its example only a placeholder the
-// planner never reads.
+// planningBriefForm's example is only a placeholder the planner never reads.
 templ planningBriefForm(brief string) {
 	@sectionForm(planningBriefSection) {
 		@web.Hint() {

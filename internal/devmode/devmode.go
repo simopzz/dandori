@@ -12,28 +12,22 @@ import (
 	"github.com/simopzz/dandori/internal/clock"
 )
 
-// Dev is a dev server that runs on a manual clock: the app's time stands where the driver
-// put it, and what the app assumed is recorded as the clock passes it.
+// Dev records what the app assumed as the clock passes it.
 type Dev struct {
-	// Clock is the app's clock, standing one beat before the dev time.
+	// Clock stands one beat before the dev time until Wake.
 	Clock *clock.Manual
-	// Auth is the fake Supabase Auth the app signs Users in through.
-	Auth *FakeAuth
+	Auth  *FakeAuth
 
 	now      time.Time
 	invitees string
-	// model answers the app's Runs once Route made it: what the story queued first, then
-	// the configured model.
+	// model answers what the story queued first, then the configured model.
 	model *Router
-	// invitesCast is whether the dev story's cast is invited, and playsStory whether the
-	// story is played, once serving.
+	// invitesCast and playsStory act once serving.
 	invitesCast, playsStory bool
 }
 
-// New starts the dev mode: a manual clock standing one beat before `now`, and a fake
-// Supabase Auth for the `invitees`, invited once the dev server's address is known, each
-// an email or an email and the User's id, as "ada@example.com"
-// or "ada@example.com:<uuid>".
+// New invites `invitees` once the dev server's address is known, each an email or an
+// email and the User's id, as "ada@example.com" or "ada@example.com:<uuid>".
 func New(now time.Time, beatInterval time.Duration, invitees string) (*Dev, error) {
 	c := clock.NewManual(now.Add(-beatInterval))
 	fake, err := NewFakeAuth(c)
@@ -43,10 +37,8 @@ func New(now time.Time, beatInterval time.Duration, invitees string) (*Dev, erro
 	return &Dev{Clock: c, Auth: fake, now: now, invitees: invitees}, nil
 }
 
-// Start sets the address the dev server is reached at: the fake Auth's URL, which its
-// tokens name as their issuer, and the address its links lead to. The invitees, and the
-// story's cast when the story was asked for, are invited then, as an invitation links to
-// the app.
+// Start sets the fake Auth's URL, which its tokens name as their issuer, and the address
+// its links lead to; it invites then, as an invitation links to the app.
 func (d *Dev) Start(baseURL string) {
 	d.Auth.URL = baseURL + "/_test/supabase"
 	d.Auth.SiteURL = baseURL
@@ -54,7 +46,6 @@ func (d *Dev) Start(baseURL string) {
 		email, id, _ := strings.Cut(strings.TrimSpace(user), ":")
 		switch {
 		case email == "":
-			// No email, no User to invite.
 		case id == "":
 			d.Auth.Invite(email)
 		default:
@@ -66,13 +57,10 @@ func (d *Dev) Start(baseURL string) {
 	}
 }
 
-// Wake wakes the app up at the dev time: the clock moves to it and the scheduler's beat
-// runs, so what the app assumed up to then is recorded.
+// Wake's beat records what the app assumed up to the dev time.
 func (d *Dev) Wake() { d.Clock.Set(d.now) }
 
-// Handler serves the dev routes beside the app's: the clock switch, the seed, the
-// mailbox, the User switch and the fake Supabase Auth, all under /_test/. The app's pages
-// carry the dev panel.
+// Handler's routes are all under /_test/. The app's pages carry the dev panel.
 func (d *Dev) Handler(next http.Handler) http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("POST /_test/clock", ClockSwitch(d.Clock))
@@ -84,9 +72,9 @@ func (d *Dev) Handler(next http.Handler) http.Handler {
 	return mux
 }
 
-// ClockSwitch sets the clock to the time posted as now, for a driver that can't reach the
-// app's clock, such as a browser's. Posted with beat=false, it moves the clock without
-// beating, so the next request is the first to bring the kitchen up to now.
+// ClockSwitch is for a driver that can't reach the app's clock, such as a browser. Posted
+// with beat=false, it moves the clock without beating, so the next request is the first
+// to bring the kitchen up to now.
 func ClockSwitch(c *clock.Manual) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		now, err := ParseDevTime(r.FormValue("now"), c.Now().Location())
@@ -103,8 +91,8 @@ func ClockSwitch(c *clock.Manual) http.HandlerFunc {
 	}
 }
 
-// ParseDevTime is the time a driver gives: an RFC 3339 one, as 2026-11-25T08:00:00Z, or a
-// local one, as 2026-11-25T08:00, read in `loc`.
+// ParseDevTime reads RFC 3339, as 2026-11-25T08:00:00Z, or local time, as
+// 2026-11-25T08:00, in `loc`.
 func ParseDevTime(raw string, loc *time.Location) (time.Time, error) {
 	if at, err := time.Parse(time.RFC3339, raw); err == nil {
 		return at.In(loc), nil
@@ -115,8 +103,7 @@ func ParseDevTime(raw string, loc *time.Location) (time.Time, error) {
 	return time.Time{}, fmt.Errorf("%q is not a time: an RFC 3339 one (2026-11-25T08:00:00Z) or a local one (2026-11-25T08:00)", raw)
 }
 
-// Mailbox serves the links the fake Auth emailed to `email`, oldest first: the driver
-// follows the last one.
+// Mailbox's links are oldest first: the driver follows the last one.
 func Mailbox(f *FakeAuth) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		email := r.URL.Query().Get("email")

@@ -5,7 +5,6 @@ import (
 	"github.com/simopzz/dandori/internal/web"
 )
 
-// The Profile's Messages.
 var (
 	msgChooseLanguage = web.Message{En: "Choose your Language", It: "Scegli la tua lingua"}
 	msgChooseTitle    = web.Message{En: "Language · Dandori", It: "Lingua · Dandori"}
@@ -72,8 +71,7 @@ var (
 	msgFat      = web.Message{En: "Fat", It: "Grassi"}
 	msgKcalUnit = web.Message{En: "kcal", It: "kcal"}
 	msgGrams    = web.Message{En: "g", It: "g"}
-	// msgFibreHint and msgSugarHint are fibre's and sugar's units, saying they may be
-	// left blank.
+	// msgFibreHint and msgSugarHint say fibre and sugar may be left blank.
 	msgFibreHint = web.Message{En: "g, optional", It: "g, facoltative"}
 	msgSugarHint = web.Message{En: "g, optional", It: "g, facoltativi"}
 	// Each "optional" agrees with its field's label in Italian.
@@ -114,7 +112,6 @@ var (
 	msgSignOut    = web.Message{En: "Sign out", It: "Esci"}
 )
 
-// numberProblems say why a typed Target or Meal Out value is refused.
 var numberProblems = map[domain.Problem]web.Message{
 	domain.NotWhole:     {En: "Type a whole number.", It: "Scrivi un numero intero."},
 	domain.NotAboveZero: {En: "Must be above 0.", It: "Deve essere sopra 0."},

@@ -20,56 +20,43 @@ import (
 	"github.com/simopzz/dandori/internal/web"
 )
 
-// KindPage is what the Runs pages tell of one kind of Run. Each feature that starts a
-// kind of Run builds its own.
+// KindPage is built by each feature that starts a kind of Run.
 type KindPage struct {
-	// Kind is the kind of Run this tells of, as the feature starts it.
 	Kind Kind
-	// Name names a Run of the kind, such as "Reading a Recipe": on the Runs page's kind
-	// filter, and as a Run's title when Describe gives none.
+	// Name is a Run's title when Describe gives none.
 	Name web.Message
-	// Opening is Dandori's first message in a Run's conversation, saying what it asked
-	// the model and what it sent: what it sent itself is a click away under it.
+	// Opening says what Dandori asked the model and what it sent: what it sent itself is
+	// a click away under it.
 	Opening web.Message
-	// Describe tells of each Run of `list`, all of the kind, by its ID: its title and
-	// what it made. A Run of the Runs page holds only the first line of what it was
+	// Describe is given a Run of the Runs page with only the first line of what it was
 	// asked, and no Trace. Without one, a Run is titled by its Name and made nothing.
 	Describe func(ctx context.Context, list []Run) (map[int64]Description, error)
-	// Tools tell each exchange with a tool the kind's model calls, by the tool's name, in
-	// plain words. A tool without lines is told by its name.
+	// Tools are by the tool's name. A tool without lines is told by its name.
 	Tools map[string]ToolLines
-	// ResultURL is where what the Run runID left is, or "" if it left nothing: the page
-	// of a Run that has just succeeded goes there.
+	// ResultURL is "" if the Run left nothing: the page of a Run that has just succeeded
+	// goes there.
 	ResultURL func(ctx context.Context, runID int64) (string, error)
-	// TryAgainURL is where a failed Run's "Try again" button posts what the Run was
-	// asked, as the form field text, to start another. Without one, there is no button.
+	// TryAgainURL gets what the Run was asked, as the form field text. Without one, there
+	// is no button.
 	TryAgainURL string
-	// Tab is the shell tab a Run of the kind belongs to, marked as current on its page.
-	// Without one, the Runs tab.
+	// Tab is the Runs tab when unset.
 	Tab web.Tab
-	// About is what the Run's page tells under its header beyond the Run, such as what to
-	// do after it failed, or nothing.
+	// About may be nothing.
 	About func(ctx context.Context, run Run) (templ.Component, error)
-	// Reasons are why a Run of the kind fails, as its Trace tells it, beside the reasons
-	// every Run can fail for, such as agent.NoResult: the model ended without what the
-	// Run is for. A %s in one is what the failure said more, verbatim.
+	// Reasons are beside the reasons every Run can fail for, such as agent.NoResult. A %s
+	// in one is what the failure said more, verbatim.
 	Reasons map[agent.FailureReason]web.Message
 }
 
-// Description is what the Runs pages tell of a Run beyond its Trace.
 type Description struct {
-	// Title names the Run by what it was about, such as the Cycle it planned or the
-	// Recipe it read.
 	Title string
-	// Outputs are what the Run made, each kind of thing in the order told, such as its
-	// Plan Proposal, then its Recipe Drafts.
+	// Outputs are in the order told.
 	Outputs []Output
 }
 
-// Output is one kind of thing a Run made. Text counts it in the User's Language, such as
-// "a Plan Proposal" or "3 Recipe Drafts", linking Href unless that is "". A Stamp, unless
-// Word is the zero Message, says what became of it. Items name each, linking each Href
-// unless "", for the Run's "In this Run" panel.
+// Output's Text counts it in the User's Language, linking Href unless that is "". A
+// Stamp, unless Word is the zero Message, says what became of it. Items name each,
+// linking each Href unless "", for the Run's "In this Run" panel.
 type Output struct {
 	Text  string
 	Href  string
@@ -78,37 +65,28 @@ type Output struct {
 	Items []OutputItem
 }
 
-// OutputItem is one thing a Run made, named Name, at Href unless that is "".
 type OutputItem struct{ Name, Href string }
 
-// ToolLines tell an exchange with a tool in plain words.
 type ToolLines struct {
-	// Asks is what the model asks, from the `input` it sent the tool.
 	Asks func(input string) templ.Component
-	// Answers is Dandori's answer, from what the tool said, `answer`: what it answered,
-	// or when `refused` why it sent the request back.
+	// Answers says why the request was sent back when `refused`.
 	Answers func(answer string, refused bool) ToolAnswer
 }
 
-// ToolAnswer is Dandori's answer to a tool call in plain words: a Stamp of Stamp's kind,
-// its word Word, then Line.
 type ToolAnswer struct {
 	Stamp web.StampKind
 	Word  web.Message
 	Line  templ.Component
 }
 
-// Handlers serve the Runs page, a Run's page and its live Trace, and cancel a Run.
 type Handlers struct {
 	Engine *Engine
-	// Kinds are what the pages tell of each kind of Run.
-	Kinds []KindPage
-	Clock clock.Clock
-	Log   *slog.Logger
+	Kinds  []KindPage
+	Clock  clock.Clock
+	Log    *slog.Logger
 }
 
-// page is what the pages tell of the kind of Run `k`: nothing, for a kind no feature
-// tells of.
+// page is nothing for a kind no feature tells of.
 func (h Handlers) page(k Kind) KindPage {
 	for _, p := range h.Kinds {
 		if p.Kind == k {
@@ -118,7 +96,6 @@ func (h Handlers) page(k Kind) KindPage {
 	return KindPage{}
 }
 
-// Show is the signed-in User's Run and its Trace so far.
 func (h Handlers) Show(w http.ResponseWriter, r *http.Request) {
 	id, ok := httpx.PathID(w, r)
 	if !ok {
@@ -166,8 +143,8 @@ func (h Handlers) Show(w http.ResponseWriter, r *http.Request) {
 	httpx.Render(w, r, h.Log, http.StatusOK, runPage(h.Clock.Now(), run, kind, about[run.ID], again, more))
 }
 
-// describe tells of each of `list` as its kind does, by its ID: a Run whose kind tells
-// nothing is titled by its kind's name, or by what it was asked.
+// describe titles a Run whose kind tells nothing by its kind's name, or by what it
+// was asked.
 func (h Handlers) describe(ctx context.Context, list []Run) (map[int64]Description, error) {
 	byKind := map[Kind][]Run{}
 	for _, r := range list {
@@ -192,20 +169,18 @@ func (h Handlers) describe(ctx context.Context, list []Run) (map[int64]Descripti
 	return about, nil
 }
 
-// runsFilter is what the Runs page is searched for: the query q, matched in each Run's
-// title and what it made, and the kind, "" for every kind.
+// runsFilter's Query is matched in each Run's title and what it made; Kind is "" for
+// every kind.
 type runsFilter struct {
 	Query string
 	Kind  Kind
 }
 
-// filterOf is the runsFilter `r` asks for.
 func filterOf(r *http.Request) runsFilter {
 	return runsFilter{Query: strings.TrimSpace(r.URL.Query().Get("q")), Kind: Kind(r.URL.Query().Get("kind"))}
 }
 
-// listed is the signed-in User's Runs, newest first, as `f` searches them, each with what
-// it tells of itself.
+// listed is newest first.
 func (h Handlers) listed(ctx context.Context, f runsFilter) ([]listedRun, error) {
 	list, err := h.Engine.List(ctx)
 	if err != nil {
@@ -230,8 +205,6 @@ func (h Handlers) listed(ctx context.Context, f runsFilter) ([]listedRun, error)
 	return shown, nil
 }
 
-// searchText is what a search of the Runs page matches in a Run described by `d`: its
-// title, and what it made, each thing named.
 func searchText(d Description) string {
 	parts := []string{d.Title}
 	for _, m := range d.Outputs {
@@ -243,13 +216,11 @@ func searchText(d Description) string {
 	return strings.Join(parts, "\n")
 }
 
-// listedRun is a Run on the Runs page with what it tells of itself.
 type listedRun struct {
 	Run
 	About Description
 }
 
-// List is the signed-in User's Runs, newest first, searched as the query asks.
 func (h Handlers) List(w http.ResponseWriter, r *http.Request) {
 	f := filterOf(r)
 	shown, err := h.listed(r.Context(), f)
@@ -260,8 +231,7 @@ func (h Handlers) List(w http.ResponseWriter, r *http.Request) {
 	httpx.Render(w, r, h.Log, http.StatusOK, runsPage(h.Clock.Now(), shown, h.Kinds, f))
 }
 
-// ShowList is the list of the Runs page alone, searched as the query asks, which the
-// search swaps in as the User types, with the choice of kinds searched the same.
+// ShowList swaps the choice of kinds too, searched the same.
 func (h Handlers) ShowList(w http.ResponseWriter, r *http.Request) {
 	f := filterOf(r)
 	shown, err := h.listed(r.Context(), f)
@@ -272,8 +242,6 @@ func (h Handlers) ShowList(w http.ResponseWriter, r *http.Request) {
 	httpx.Render(w, r, h.Log, http.StatusOK, searchedList(h.Clock.Now(), shown, h.Kinds, f))
 }
 
-// Cancel cancels the signed-in User's Run if it is going, and goes back to its page,
-// which shows how it ended.
 func (h Handlers) Cancel(w http.ResponseWriter, r *http.Request) {
 	id, ok := httpx.PathID(w, r)
 	if !ok {
@@ -291,10 +259,9 @@ func (h Handlers) Cancel(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, runURL(id), http.StatusSeeOther)
 }
 
-// Stream sends the signed-in User's Run's Trace Events as server-sent events: the stored
-// ones after the last the browser has (Last-Event-ID, else ?after=), then each as it
-// happens until the Run ends, then an "end" event. Trace Events are unnamed messages, the
-// only ones htmx's hx-sse swaps in.
+// Stream sends the stored Trace Events after the last the browser has (Last-Event-ID,
+// else ?after=), then each as it happens until the Run ends, then an "end" event. Trace
+// Events are unnamed messages, the only ones htmx's hx-sse swaps in.
 func (h Handlers) Stream(w http.ResponseWriter, r *http.Request) {
 	id, ok := httpx.PathID(w, r)
 	if !ok {
@@ -381,7 +348,7 @@ func (h Handlers) Stream(w http.ResponseWriter, r *http.Request) {
 	_ = flusher.Flush()
 }
 
-// writeSSE writes one server-sent event; one without a name is a message.
+// writeSSE's event without a name is a message.
 func writeSSE(w io.Writer, id, name, data string) {
 	if id != "" {
 		fmt.Fprintf(w, "id: %s\n", id)
@@ -396,8 +363,7 @@ func writeSSE(w io.Writer, id, name, data string) {
 	fmt.Fprint(w, "\n")
 }
 
-// Failure is why `run`, of the kind `k` tells of, failed, in the Language of `ctx`, as
-// its Trace tells it: "" for a Run that didn't.
+// Failure is "" for a Run that didn't fail.
 func (k KindPage) Failure(ctx context.Context, run Run) string {
 	for _, ev := range run.Trace {
 		if ev.Kind == agent.RunFailed {

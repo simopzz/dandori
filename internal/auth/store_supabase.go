@@ -25,9 +25,6 @@ import (
 	"github.com/simopzz/dandori/internal/clock"
 )
 
-// supabase talks to Supabase Auth's HTTP API: it sends magic links, redeems them for a
-// session, refreshes and revokes sessions, and checks an access token against the
-// project's signing keys.
 type supabase struct {
 	url    string // the project's URL, https://<ref>.supabase.co
 	apiKey string // the publishable key
@@ -50,7 +47,6 @@ func newSupabase(cfg Config, c clock.Clock, tp trace.TracerProvider) *supabase {
 	return &supabase{url: cfg.SupabaseURL, apiKey: cfg.PublishableKey, clock: c, http: &http.Client{Timeout: 10 * time.Second, Transport: transport}}
 }
 
-// callName names a call to Supabase Auth's API for its span.
 func callName(r *http.Request) string {
 	switch r.URL.Path {
 	case "/auth/v1/.well-known/jwks.json":
@@ -68,7 +64,6 @@ func callName(r *http.Request) string {
 	}
 }
 
-// session is what Supabase Auth answers a redeemed link or a refresh with.
 type session struct {
 	AccessToken  string `json:"access_token"`
 	RefreshToken string `json:"refresh_token"`
@@ -78,7 +73,6 @@ type session struct {
 	} `json:"user"`
 }
 
-// apiError is an answer Supabase Auth gave with an error status.
 type apiError struct {
 	Status int
 	Body   string
@@ -86,38 +80,35 @@ type apiError struct {
 
 func (e *apiError) Error() string { return fmt.Sprintf("supabase auth: %d %s", e.Status, e.Body) }
 
-// refused reports whether Supabase Auth answered, and said no: a 4xx, as opposed to
-// failing to answer.
+// refused is a 4xx, as opposed to failing to answer.
 func refused(err error) bool {
 	apiErr, ok := errors.AsType[*apiError](err)
 	return ok && apiErr.Status < http.StatusInternalServerError
 }
 
-// sendMagicLink asks Supabase Auth to email a magic link to `email`, whose link leads to
-// `redirectTo`. It never creates a User: an email that wasn't invited is refused. An
-// invited User who hasn't confirmed yet is sent the signup confirmation instead, a link
-// of type signup.
+// sendMagicLink never creates a User: an email that wasn't invited is refused. An invited
+// User who hasn't confirmed yet is sent the signup confirmation instead, a link of
+// type signup.
 func (s *supabase) sendMagicLink(ctx context.Context, email, redirectTo string) error {
 	q := url.Values{"redirect_to": {redirectTo}}
 	return s.post(ctx, "/auth/v1/otp?"+q.Encode(), "", map[string]any{"email": email, "create_user": false}, nil)
 }
 
-// verify redeems a link's token hash for a session. `linkType` is the link's type: email
-// for a magic link, invite for an invitation, signup for a signup confirmation.
+// verify's `linkType` is email for a magic link, invite for an invitation, signup for a
+// signup confirmation.
 func (s *supabase) verify(ctx context.Context, tokenHash, linkType string) (session, error) {
 	var sess session
 	err := s.post(ctx, "/auth/v1/verify", "", map[string]string{"token_hash": tokenHash, "type": linkType}, &sess)
 	return sess, err
 }
 
-// refresh exchanges a refresh token, which works once, for a new session.
+// refresh's token works once.
 func (s *supabase) refresh(ctx context.Context, refreshToken string) (session, error) {
 	var sess session
 	err := s.post(ctx, "/auth/v1/token?grant_type=refresh_token", "", map[string]string{"refresh_token": refreshToken}, &sess)
 	return sess, err
 }
 
-// signOut revokes the session `accessToken` belongs to.
 func (s *supabase) signOut(ctx context.Context, accessToken string) error {
 	return s.post(ctx, "/auth/v1/logout?scope=local", accessToken, nil, nil)
 }
@@ -158,19 +149,16 @@ func (s *supabase) post(ctx context.Context, path, bearer string, body, into any
 	return json.Unmarshal(answer, into)
 }
 
-// errExpired is an access token past its expiry, which a refresh replaces.
 var errExpired = errors.New("access token expired")
 
-// errNoKeys is failing to fetch the signing keys an access token is checked against:
-// Supabase's fault, not the token's.
+// errNoKeys is Supabase's fault, not the token's.
 var errNoKeys = errors.New("signing keys unavailable")
 
 // keyRefetch is how often an unknown kid may fetch the JWKS again, so tokens with made-up
 // kids can't make every request fetch it.
 const keyRefetch = time.Minute
 
-// check verifies `accessToken` was signed by the project for a signed-in User, and has
-// not expired by the app's clock. It returns their id.
+// check tells expiry by the app's clock.
 func (s *supabase) check(ctx context.Context, accessToken string) (userID string, err error) {
 	var c struct {
 		jwt.RegisteredClaims
@@ -198,8 +186,8 @@ func (s *supabase) check(ctx context.Context, accessToken string) (userID string
 	return c.Subject, nil
 }
 
-// key is the project's public signing key `kid`, fetching the JWKS again when `kid` is
-// new, at most once every keyRefetch: Supabase rotates its keys.
+// key fetches the JWKS again when `kid` is new, at most once every keyRefetch: Supabase
+// rotates its keys.
 func (s *supabase) key(ctx context.Context, kid string) (any, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -258,8 +246,7 @@ func (s *supabase) fetchKeys(ctx context.Context) (map[string]any, error) {
 	return keys, nil
 }
 
-// jwk is one public key of a JWKS: an ECC P-256 or an RSA key, the asymmetric kinds
-// Supabase signs with.
+// jwk is an ECC P-256 or an RSA key, the asymmetric kinds Supabase signs with.
 type jwk struct {
 	Kid string `json:"kid"`
 	Kty string `json:"kty"`

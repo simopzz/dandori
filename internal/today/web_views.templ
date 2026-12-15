@@ -10,10 +10,7 @@ import (
 	"github.com/simopzz/dandori/internal/web"
 )
 
-// page is Today at `now`: what Today shows of the Plan; a Delivery due that day, where a
-// Delivery's lines go, what Dandori assumed since the User last looked, what to do next
-// about planning, and how up to date it is. With no Plan, what planning needs
-// leads instead.
+// page leads with what planning needs instead while the User has no Plan.
 templ page(now time.Time, d DayView) {
 	@web.Layout(web.T(ctx, msgTodayTitle), web.TodayTab) {
 		@web.PageHeaderUnseen("今日", web.T(ctx, msgToday), now)
@@ -45,10 +42,8 @@ templ page(now time.Time, d DayView) {
 	}
 }
 
-// noPlan leads Today while the User has no Plan: what is missing, large, then the next
-// step as its one button (opening a Cycle, or setting the Targets planning needs first),
-// how planning a Cycle stands, and each thing planning needs, a link named for what the
-// User does there.
+// noPlan's one button is the next step: opening a Cycle, or setting the Targets planning
+// needs first.
 templ noPlan(d DayView) {
 	<section class="section">
 		<h2 class="no-plan">{ web.T(ctx, msgNoPlanYet) }</h2>
@@ -75,8 +70,6 @@ templ noPlan(d DayView) {
 	}
 }
 
-// reminders are planning's Reminders, then opening a Cycle, the first or the next, or
-// setting the Targets first.
 templ reminders(d DayView) {
 	{{ o, ok := offers[d.OpenCycleOffer] }}
 	@planning.Reminders(d.PlanningReminders, d.CycleToOrderID, ok) {
@@ -89,8 +82,7 @@ templ reminders(d DayView) {
 	}
 }
 
-// deliveryDue says `c`'s Delivery is due today, in its window, linking its Grocery List,
-// and that it isn't marked ordered yet while it is tentative.
+// deliveryDue says the Delivery isn't marked ordered yet while it is tentative.
 templ deliveryDue(c *domain.Cycle) {
 	<div class="section">
 		@web.Rows() {
@@ -107,21 +99,19 @@ templ deliveryDue(c *domain.Cycle) {
 	</div>
 }
 
-// putAwayID is the id of Today's put-away list, which every write to the Kitchen
-// Ledger refreshes.
 const putAwayID = "put-away"
 
-// deliveryPutAway is Today's put-away list, listed again after each write to the Kitchen
-// Ledger and each Deviation logged. The sheets its Counts and moves open are the page's,
-// outside it so a swap leaves an open one be. It is a Section itself, so it keeps a
-// Section's air after the board.
+// deliveryPutAway is listed again after each write to the Kitchen Ledger and each
+// Deviation logged. The sheets its Counts and moves open are the page's, outside it so a
+// swap leaves an open one be. It is a Section itself, so it keeps a Section's air after
+// the board.
 templ deliveryPutAway(p *kitchen.PutAway) {
 	<div id={ putAwayID } class="section" hx-get="/today/put-away" hx-trigger={ kitchen.MovementSaved + " from:body, " + planning.DeviationSaved + " from:body" }>
 		@deliveryPutAwayList(p)
 	</div>
 }
 
-// deliveryPutAwayList is kitchen's put-away section for `p`, and nothing with no `p`.
+// deliveryPutAwayList is nothing with no `p`.
 templ deliveryPutAwayList(p *kitchen.PutAway) {
 	if p != nil {
 		@kitchen.PutAwaySection(*p)

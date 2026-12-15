@@ -4,7 +4,6 @@ import (
 	"github.com/simopzz/dandori/internal/web"
 )
 
-// Today's Messages.
 var (
 	msgToday         = web.Message{En: "Today", It: "Oggi"}
 	msgTodayTitle    = web.Message{En: "Today · Dandori", It: "Oggi · Dandori"}
@@ -19,8 +18,7 @@ var (
 	msgNotOrderedYet = web.Message{En: "not marked ordered yet", It: "non ancora segnata come ordinata"}
 )
 
-// offers are what Today says of each OpenCycleOffer about opening a Cycle, where it links
-// and the icon leading it, its page's, and the action it names as a button.
+// offers link with the icon of the page they lead to.
 var offers = map[OpenCycleOffer]struct {
 	text, action web.Message
 	href, icon   string
@@ -30,7 +28,7 @@ var offers = map[OpenCycleOffer]struct {
 	TargetsFirst: {msgNeedsTargets, msgSetTargets, "/profile#targets", "user"},
 }
 
-// setUp is what planning needs, each named for what the User does at its link.
+// setUp is named for what the User does at each link.
 var setUp = []struct {
 	href string
 	text web.Message

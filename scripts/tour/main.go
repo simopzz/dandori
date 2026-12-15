@@ -22,7 +22,7 @@ func main() {
 	}
 }
 
-// devAddr is where `mise run dev` serves, as scripts/dev.sh picks it.
+// devAddr is as scripts/dev.sh picks it.
 func devAddr() string {
 	for _, name := range []string{"DANDORI_DEV_ADDR", "DANDORI_ADDR"} {
 		if addr := os.Getenv(name); addr != "" {
@@ -60,8 +60,7 @@ func run(base, out string) error {
 	return fmt.Errorf("%d entries didn't show their state", len(missed))
 }
 
-// empty makes the folder `dir`, or removes the screenshots and index an earlier tour left
-// in it.
+// empty removes the screenshots and index an earlier tour left.
 func empty(dir string) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err

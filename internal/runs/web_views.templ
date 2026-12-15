@@ -15,10 +15,9 @@ import (
 	"github.com/simopzz/dandori/internal/web"
 )
 
-// runURL is the page of the Run `id`.
 func runURL(id int64) string { return fmt.Sprintf("/runs/%d", id) }
 
-// lastSeq is the place of the last Trace Event `r`'s page shows, 0 for none.
+// lastSeq is 0 for none.
 func (r Run) lastSeq() int {
 	if len(r.Trace) == 0 {
 		return 0
@@ -26,11 +25,8 @@ func (r Run) lastSeq() int {
 	return r.Trace[len(r.Trace)-1].Seq
 }
 
-// runListID is the id of the list the Runs page's search swaps.
 const runListID = "run-list"
 
-// runsPage lists the User's Runs, `shown` as the filter `f` searched them, newest first:
-// a search by Recipe or Cycle, and a choice of `kinds`.
 templ runsPage(now time.Time, shown []listedRun, kinds []KindPage, f runsFilter) {
 	@web.Layout(web.Tf(ctx, msgRunTitle, web.T(ctx, msgRuns)), web.RunsTab) {
 		@web.PageHeader("実行", web.T(ctx, msgRuns), now)
@@ -51,11 +47,9 @@ templ runsPage(now time.Time, shown []listedRun, kinds []KindPage, f runsFilter)
 	}
 }
 
-// runKindsID is the id of the Runs page's choice of kinds, which the search swaps with
-// its list so each choice keeps what the User has typed.
+// runKindsID is swapped with the list, so each choice keeps what the User has typed.
 const runKindsID = "run-kinds"
 
-// runKinds is the choice of `kinds` of Run, each searched as `f` is, `f`'s kind chosen.
 templ runKinds(kinds []KindPage, f runsFilter) {
 	@web.SegmentedLinks(web.T(ctx, msgKinds)) {
 		@web.SegmentLink(f.Kind == "", templ.Attributes{"href": runsURL(f.Query, "")}) {
@@ -69,8 +63,6 @@ templ runKinds(kinds []KindPage, f runsFilter) {
 	}
 }
 
-// searchedList is what the search swaps in as the User types: the Runs `shown` as `f`
-// found them, and the choice of `kinds`, searched for what was typed.
 templ searchedList(now time.Time, shown []listedRun, kinds []KindPage, f runsFilter) {
 	@runList(now, shown, kinds, f)
 	<hx-partial hx-target={ "#" + runKindsID } hx-swap="innerHTML">
@@ -78,8 +70,7 @@ templ searchedList(now time.Time, shown []listedRun, kinds []KindPage, f runsFil
 	</hx-partial>
 }
 
-// runsURL is the Runs page searched for `query`, showing Runs of `kind`, or of every kind
-// when it is "".
+// runsURL shows every kind when `kind` is "".
 func runsURL(query string, kind Kind) string {
 	v := url.Values{}
 	if query != "" {
@@ -94,9 +85,7 @@ func runsURL(query string, kind Kind) string {
 	return "/runs?" + v.Encode()
 }
 
-// runList is the Runs `shown` as the filter `f` found them, as board lines of fixed
-// columns: when it started, its title over what it made and its kind, then its status; or
-// why there are none.
+// runList shows why there are none.
 templ runList(now time.Time, shown []listedRun, kinds []KindPage, f runsFilter) {
 	if len(shown) == 0 {
 		@web.Empty() {
@@ -133,7 +122,6 @@ templ runList(now time.Time, shown []listedRun, kinds []KindPage, f runsFilter) 
 	}
 }
 
-// kindName is the name of the kind of Run `k`, as `kinds` tell it.
 func kindName(kinds []KindPage, k Kind) web.Message {
 	for _, p := range kinds {
 		if p.Kind == k {
@@ -143,8 +131,6 @@ func kindName(kinds []KindPage, k Kind) web.Message {
 	return web.Message{En: string(k), It: string(k)}
 }
 
-// outputsText is what `outputs` count, joined as a sentence: "a Plan Proposal and 3
-// Recipe Drafts".
 func outputsText(ctx context.Context, outputs []Output) string {
 	parts := make([]string, len(outputs))
 	for i, m := range outputs {
@@ -156,19 +142,16 @@ func outputsText(ctx context.Context, outputs []Output) string {
 	return strings.Join(parts[:len(parts)-1], ", ") + " " + web.T(ctx, msgAnd) + " " + parts[len(parts)-1]
 }
 
-// statusStamp is a Run's status `s` as a Stamp: a failure in VOID red, a Run
-// going dashed.
 templ statusStamp(s Status) {
 	@web.Stamp(statusStamps[s]) {
 		{ web.T(ctx, statusNames[s]) }
 	}
 }
 
-// headlineRunes is how much of what a Run was asked names it on the Runs page.
 const headlineRunes = 60
 
-// headline names a Run by `asked`, the first line of what it was asked that isn't blank:
-// cut to headlineRunes, with an ellipsis where it was cut.
+// headline is the first line of `asked` that isn't blank, cut to headlineRunes with
+// an ellipsis.
 func headline(asked string) string {
 	line, _, _ := strings.Cut(strings.TrimSpace(asked), "\n")
 	line = strings.TrimSpace(line)
@@ -178,14 +161,10 @@ func headline(asked string) string {
 	return line
 }
 
-// runPage is a Run, `about` telling its title and what it made, `k` its kind. Under the
-// title, its facts in one ruled band: status, when it started, how long it took and what
-// it made, each linked; its Technical details folded under them; then its Trace as a
-// conversation between the model and Dandori, beside "In this Run". A failed Run offers
-// to post what it was asked to `tryAgainURL`, unless "", and `more` tells what else its
-// kind says of it. While the Run goes, the page offers to cancel it and appends what is
-// said as it streams in; once it ends, it fetches itself again into the body, which goes
-// on to what the Run left. Without JavaScript, a link opens it again further along.
+// runPage offers a failed Run's try again unless `tryAgainURL` is "". While the Run goes,
+// it appends what is said as it streams in; once it ends, it fetches itself again into
+// the body, which goes on to what the Run left. Without JavaScript, a link opens it again
+// further along.
 templ runPage(now time.Time, r Run, k KindPage, about Description, tryAgainURL string, more templ.Component) {
 	@web.Layout(web.Tf(ctx, msgRunTitle, about.Title), cmp.Or(k.Tab, web.RunsTab)) {
 		@web.PageHeader("実行", about.Title, now)
@@ -260,9 +239,8 @@ templ runPage(now time.Time, r Run, k KindPage, about Description, tryAgainURL s
 	}
 }
 
-// runFacts is a Run's facts in one ruled band: its status, how long it took, so far while
-// it goes, and what it made, each linked unless gone; a thing that links to no page of
-// its own names its items, each linked unless gone.
+// runFacts links each thing unless gone. One that links to no page of its own names its
+// items, each linked unless gone.
 templ runFacts(now time.Time, r Run, about Description) {
 	<dl class="run-facts">
 		<div>
@@ -322,7 +300,7 @@ templ runFacts(now time.Time, r Run, about Description) {
 	</dl>
 }
 
-// outputLead is `m`'s text as it leads its items: followed by a colon when it has any.
+// outputLead is followed by a colon when `m` has items.
 func outputLead(m Output) string {
 	if len(m.Items) > 0 {
 		return m.Text + ": "
@@ -330,7 +308,7 @@ func outputLead(m Output) string {
 	return m.Text
 }
 
-// endedAt is when `r` ended, as its Trace tells it, or `now` while it goes.
+// endedAt is `now` while `r` goes.
 func (r Run) endedAt(now time.Time) time.Time {
 	for _, ev := range slices.Backward(r.Trace) {
 		if ev.Kind == agent.RunEnded {
@@ -343,8 +321,6 @@ func (r Run) endedAt(now time.Time) time.Time {
 	return r.Trace[len(r.Trace)-1].At
 }
 
-// duration is `d` as the User reads how long a Run took: seconds under a minute, then
-// whole minutes, then hours and minutes.
 func duration(ctx context.Context, d time.Duration) string {
 	switch {
 	case d < time.Minute:
@@ -355,8 +331,7 @@ func duration(ctx context.Context, d time.Duration) string {
 	return web.Tf(ctx, msgHours, int(d.Hours()), int(d.Minutes())%60)
 }
 
-// inThisRun is a Run's `outputs`, each kind of thing counted, stamped with what became of
-// it, and each thing named, linked while it is there: a kind whose things are named links
+// inThisRun links a thing while it is there. A kind whose things are named links
 // only them.
 templ inThisRun(outputs []Output) {
 	<aside class="run-panel" aria-labelledby="in-this-run">
@@ -396,7 +371,6 @@ templ inThisRun(outputs []Output) {
 	</aside>
 }
 
-// technicalSummary is what a Run's Technical details tell, summed over its Trace.
 type technicalSummary struct {
 	Model   string
 	Turns   int
@@ -405,21 +379,18 @@ type technicalSummary struct {
 	Retries int
 }
 
-// toolCount is how many times the model called Tool, and Answers how many times Dandori
-// answered it with each word, in the Language of the page, in the order first given.
+// toolCount's Answers are in the Language of the page, in the order first given.
 type toolCount struct {
 	Tool    string
 	Count   int
 	Answers []answerCount
 }
 
-// answerCount is how many of a tool's answers were stamped Word.
 type answerCount struct {
 	Word  string
 	Count int
 }
 
-// answersText is `as` as one phrase: "1 Breaks rules, 1 Checked".
 func answersText(as []answerCount) string {
 	parts := make([]string, len(as))
 	for i, a := range as {
@@ -428,8 +399,8 @@ func answersText(as []answerCount) string {
 	return strings.Join(parts, ", ")
 }
 
-// technicalOf sums `trace`, of a Run of the kind `k`, into its technical details, the
-// answers of the tools `k` has lines for counted by their word in the Language of `ctx`.
+// technicalOf counts the answers of the tools `k` has lines for by their word in the
+// Language of `ctx`.
 func technicalOf(ctx context.Context, trace []StoredTraceEvent, k KindPage) technicalSummary {
 	var t technicalSummary
 	for _, ev := range trace {
@@ -472,9 +443,6 @@ func technicalOf(ctx context.Context, trace []StoredTraceEvent, k KindPage) tech
 	return t
 }
 
-// technicalDetails is what `r`, of the kind `k`, tells beyond the conversation: when it
-// started, the model, its turns, the tokens they used, the tools it called, with what
-// Dandori answered each, and how many times it was asked again.
 templ technicalDetails(now time.Time, r Run, k KindPage) {
 	{{ t := technicalOf(ctx, r.Trace, k) }}
 	<dl class="run-technical">
@@ -509,10 +477,8 @@ templ technicalDetails(now time.Time, r Run, k KindPage) {
 	</dl>
 }
 
-// traceEvent is one Trace Event in a Run's conversation, `k` its kind: Dandori's opening,
-// what the model says or asks of a tool, Dandori's answer, or a line of the Run's own,
-// across both sides: a retry, why it failed, its end, stamped with its status. The rest,
-// the start and each turn's tokens, are in the Technical details, and show nothing here.
+// traceEvent shows nothing for the start and each turn's tokens, which are in the
+// Technical details.
 templ traceEvent(ev StoredTraceEvent, zone *time.Location, k KindPage) {
 	switch ev.Kind {
 		case agent.ModelAsked:
@@ -570,8 +536,6 @@ templ traceEvent(ev StoredTraceEvent, zone *time.Location, k KindPage) {
 	}
 }
 
-// modelSays is a message of the model's, the children, on the conversation's left: a flat
-// grey block.
 templ modelSays(ev StoredTraceEvent) {
 	<li class="say say-model" id={ fmt.Sprintf("say-%d", ev.Seq) }>
 		<p class="sr-only">{ web.T(ctx, msgTheModel) }</p>
@@ -581,8 +545,6 @@ templ modelSays(ev StoredTraceEvent) {
 	</li>
 }
 
-// dandoriSays is a message of Dandori's, the children, on the conversation's right: a
-// white block in an ink rule.
 templ dandoriSays(ev StoredTraceEvent) {
 	<li class="say say-dandori" id={ fmt.Sprintf("say-%d", ev.Seq) }>
 		<p class="sr-only">{ web.T(ctx, msgDandori) }</p>
@@ -592,16 +554,13 @@ templ dandoriSays(ev StoredTraceEvent) {
 	</li>
 }
 
-// runSays is a line of the Run's own, the children, across the conversation: a retry, a
-// failure, its end.
 templ runSays(ev StoredTraceEvent) {
 	<li class="say say-run" id={ fmt.Sprintf("say-%d", ev.Seq) }>
 		{ children... }
 	</li>
 }
 
-// sayDetails is what a message tells in plain words, verbatim, `text`, a click on
-// `summary` away; nothing when there is no `text`.
+// sayDetails is nothing when there is no `text`.
 templ sayDetails(summary, text string) {
 	if strings.TrimSpace(text) != "" {
 		<details class="say-details">
@@ -611,8 +570,7 @@ templ sayDetails(summary, text string) {
 	}
 }
 
-// answerOf is Dandori's answer to a tool call, `ev`, as the kind `k` tells it, or the
-// line any tool's answer has: answered, or sent back.
+// answerOf is the line any tool's answer has, answered or sent back, when `k` tells none.
 func answerOf(k KindPage, ev agent.TraceEvent) ToolAnswer {
 	refused := ev.Kind == agent.ToolFailed
 	if t, ok := k.Tools[ev.Tool]; ok && t.Answers != nil {
@@ -624,13 +582,11 @@ func answerOf(k KindPage, ev agent.TraceEvent) ToolAnswer {
 	return ToolAnswer{Stamp: web.StampPlain, Word: msgAnsweredWord, Line: messageLine(msgAnswered)}
 }
 
-// messageLine is the Message `m` in the User's Language.
 templ messageLine(m web.Message) {
 	{ web.T(ctx, m) }
 }
 
-// toolDetail is what a tool was sent or said, `ev`, verbatim under its name: what it was
-// sent indented to read.
+// toolDetail indents what a tool was sent, to read.
 func toolDetail(ev agent.TraceEvent) string {
 	text := ev.Text
 	var b bytes.Buffer
@@ -640,7 +596,6 @@ func toolDetail(ev agent.TraceEvent) string {
 	return strings.TrimSpace(ev.Tool + "\n\n" + text)
 }
 
-// waited is how long a retry waited, `millis`, as the User reads it.
 func waited(ctx context.Context, millis int64) string {
 	if millis < 1000 {
 		return web.Tf(ctx, msgWaitedMs, millis)
@@ -648,8 +603,8 @@ func waited(ctx context.Context, millis int64) string {
 	return duration(ctx, time.Duration(millis)*time.Millisecond)
 }
 
-// saidAbove is the failure `ev` without the model's note when it is what the model said
-// last, which the conversation shows just above it: the failure for no result.
+// saidAbove drops the model's note from a failure for no result: the conversation shows
+// it just above.
 func saidAbove(ev agent.TraceEvent) agent.TraceEvent {
 	if ev.FailureReason == agent.NoResult {
 		ev.Text = ""
@@ -657,8 +612,6 @@ func saidAbove(ev agent.TraceEvent) agent.TraceEvent {
 	return ev
 }
 
-// failureLine is why the Run failed, `ev`, in the Language of `ctx`, in a Run of
-// kind `k`.
 func failureLine(ctx context.Context, ev agent.TraceEvent, k KindPage) string {
 	msg, ok := k.Reasons[ev.FailureReason]
 	if !ok {

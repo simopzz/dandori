@@ -14,7 +14,6 @@ import (
 	"github.com/simopzz/dandori/internal/telemetry"
 )
 
-// The cookies a session is kept in.
 const (
 	accessCookie  = "dandori_access"
 	refreshCookie = "dandori_refresh"
@@ -24,15 +23,14 @@ const (
 // lasts until the User signs out.
 const sessionAge = 400 * 24 * 60 * 60
 
-// Handlers serve signing in and out, and keep every other page for the signed-in.
 type Handlers struct {
 	Service *Service
 	Clock   clock.Clock
 	Log     *slog.Logger
 }
 
-// SignedIn serves `next` only to a signed-in User, on a context carrying them, whose id
-// the request's span records; anyone else goes to sign-in.
+// SignedIn sends anyone not signed in to sign-in. The request's span records the
+// User's id.
 func (h Handlers) SignedIn(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		tokens, ok := cookieTokens(r)
@@ -81,15 +79,15 @@ func (h Handlers) ShowLinkSent(w http.ResponseWriter, r *http.Request) {
 	httpx.Render(w, r, h.Log, http.StatusOK, linkSentPage(h.Clock.Now()))
 }
 
-// ShowConfirm is where a magic link leads: Supabase's email templates link here with the
-// token hash and the link's type.
+// ShowConfirm is where Supabase's email templates link, with the token hash and the
+// link's type.
 func (h Handlers) ShowConfirm(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	httpx.Render(w, r, h.Log, http.StatusOK, confirmPage(r.URL, h.Clock.Now(), q.Get("token_hash"), q.Get("type")))
 }
 
-// linkTypes are the links that sign in: a magic link, an invitation, and the signup
-// confirmation an invited User who hasn't confirmed yet is sent in place of a magic link.
+// linkTypes include the signup confirmation an invited User who hasn't confirmed yet is
+// sent in place of a magic link.
 var linkTypes = map[string]bool{"email": true, "invite": true, "signup": true}
 
 func (h Handlers) Confirm(w http.ResponseWriter, r *http.Request) {
@@ -123,13 +121,11 @@ func (h Handlers) SignOut(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/sign-in", http.StatusSeeOther)
 }
 
-// Why signing in is refused.
 const (
 	refusedNotAnEmail httpx.Refusal = "not an email"
 	refusedBadLink    httpx.Refusal = "sign-in link expired or used"
 )
 
-// cookieTokens reads the Tokens the cookies keep, if any.
 func cookieTokens(r *http.Request) (Tokens, bool) {
 	access, err := r.Cookie(accessCookie)
 	if err != nil {
@@ -164,9 +160,8 @@ func cookie(r *http.Request, name, value string, maxAge int) *http.Cookie {
 	}
 }
 
-// origin is the app's address as the browser reached it, which a magic link leads back
-// to. Supabase Auth sends links only to its allowed redirect URLs, so a forged Host can't
-// lead one elsewhere.
+// origin is what a magic link leads back to. Supabase Auth sends links only to its
+// allowed redirect URLs, so a forged Host can't lead one elsewhere.
 func origin(r *http.Request) string {
 	scheme := "http"
 	if httpx.IsHTTPS(r) {

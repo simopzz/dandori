@@ -48,8 +48,7 @@ func main() {
 	}
 }
 
-// walk calls `fn` with each .go and .templ file under `root` a person wrote, and
-// its source.
+// walk leaves out generated files.
 func walk(root string, fn func(path, src string) error) error {
 	return filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
@@ -73,7 +72,7 @@ func walk(root string, fn func(path, src string) error) error {
 	})
 }
 
-// problems says where `src` breaks the wrapping rule, as "line: why".
+// problems are as "line: why".
 func problems(src string) []string {
 	var found []string
 	lines := strings.Split(src, "\n")
@@ -97,9 +96,8 @@ func problems(src string) []string {
 	return found
 }
 
-// stopsEarly says where a prose comment `block`, starting on line `start`+1, stops a line
-// while the next one's first word would still fit on it: unless the next is the last, of
-// two words, which would leave the last alone.
+// stopsEarly flags a line that stops while the next one's first word would still fit on
+// it: unless the next is the last, of two words, which would leave the last alone.
 func stopsEarly(block []string, start int) []string {
 	if slices.ContainsFunc(block, notProse) {
 		return nil
@@ -117,8 +115,8 @@ func stopsEarly(block []string, start int) []string {
 	return found
 }
 
-// wrap is `src` with each comment that breaks the wrapping rule filled again, and the
-// lines where those that aren't plain prose start, left as they are.
+// wrap leaves comments that aren't plain prose as they are, and returns the lines where
+// they start.
 func wrap(src string) (string, []int) {
 	var out []string
 	var left []int
@@ -147,17 +145,15 @@ func wrap(src string) (string, []int) {
 	return strings.Join(out, "\n"), left
 }
 
-// listItem starts a line of a list: "- ", "* ", "+ " or "1. ".
 var listItem = regexp.MustCompile(`^([-*+]|\d+\.) `)
 
-// notProse is whether `line` is part of a list, or indented further, as code is.
+// notProse is a list line, or one indented further, as code is.
 func notProse(line string) bool {
 	after := strings.TrimPrefix(strings.TrimSpace(line), "// ")
 	return strings.HasPrefix(after, " ") || listItem.MatchString(after)
 }
 
-// fill is `block`'s words filled to width at its first line's indent, the last line
-// taking a word from the one before rather than hold one alone.
+// fill has the last line take a word from the one before rather than hold one alone.
 func fill(block []string) []string {
 	prefix := block[0][:strings.Index(block[0], "//")] + "// "
 	var rows [][]string
@@ -182,18 +178,16 @@ func fill(block []string) []string {
 	return out
 }
 
-// isComment is whether `line` is a whole-line comment a person wrapped: not a directive
-// such as //go:build or //nolint.
+// isComment leaves out directives such as //go:build or //nolint.
 func isComment(line string) bool {
 	return strings.HasPrefix(strings.TrimSpace(line), "// ")
 }
 
-// text is `line`'s comment without its marker.
 func text(line string) string {
 	return strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(line), "//"))
 }
 
-// columns is how many columns `line` takes.
+// columns counts a tab as tab.
 func columns(line string) int {
 	return len([]rune(strings.ReplaceAll(line, "\t", strings.Repeat(" ", tab))))
 }

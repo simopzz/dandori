@@ -19,8 +19,7 @@ import (
 	"github.com/simopzz/dandori/internal/clock"
 )
 
-// apiKey is the publishable key the app is given for the fake Auth, which it checks
-// it sends.
+// apiKey is checked on every request, as the app must send it.
 const apiKey = "sb_publishable_test"
 
 // FakeAuth stands in for Supabase Auth, over HTTP as the app reaches it: it emails magic
@@ -29,7 +28,7 @@ const apiKey = "sb_publishable_test"
 // after they are issued by the app's clock, which a dev server's clock stands where the
 // driver puts it.
 type FakeAuth struct {
-	// URL is where the app reaches it, which its tokens name as their issuer.
+	// URL is what its tokens name as their issuer.
 	URL string
 	// SiteURL is the app's address, which an invitation links to, as Supabase's Site URL.
 	SiteURL string
@@ -54,8 +53,6 @@ type link struct{ email, linkType string }
 
 type fakeSession struct{ email, sessionID string }
 
-// NewFakeAuth makes a fake Supabase Auth, which signs with a key of its own and tells the
-// time by `c`.
 func NewFakeAuth(c clock.Clock) (*FakeAuth, error) {
 	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {
@@ -68,14 +65,11 @@ func NewFakeAuth(c clock.Clock) (*FakeAuth, error) {
 	}, nil
 }
 
-// AuthConfig is where the app finds the fake Supabase Auth: at its URL, with its
-// publishable key.
 func (f *FakeAuth) AuthConfig() auth.Config {
 	return auth.Config{SupabaseURL: f.URL, PublishableKey: apiKey}
 }
 
-// Handler serves the fake Auth's API, as Supabase's is reached: under the /auth/v1 prefix
-// the app's URL ends with.
+// Handler serves under the /auth/v1 prefix the app's URL ends with.
 func (f *FakeAuth) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /auth/v1/.well-known/jwks.json", f.jwks)
@@ -93,16 +87,14 @@ func (f *FakeAuth) Handler() http.Handler {
 	})
 }
 
-// Invite invites `email`, as from Supabase's dashboard: it can sign in from then on, and
-// its mailbox gets an invitation linking to the app.
+// Invite is as from Supabase's dashboard: `email` can sign in from then on, and its
+// mailbox gets an invitation linking to the app.
 func (f *FakeAuth) Invite(email string) { f.invite(email, "") }
 
-// InviteAs invites `email` as the User `userID`, which the app signs in as: the User of a
-// database built under real Supabase.
+// InviteAs is for the User of a database built under real Supabase.
 func (f *FakeAuth) InviteAs(email, userID string) { f.invite(email, userID) }
 
-// invite invites `email`, as the User `userID`, or as one of its own when `userID`
-// is empty.
+// invite makes a User of its own when `userID` is empty.
 func (f *FakeAuth) invite(email, userID string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -118,14 +110,13 @@ func (f *FakeAuth) invite(email, userID string) {
 	f.sendLink(email, f.SiteURL+"/auth/confirm", "invite")
 }
 
-// Invitees are the invited emails, in the order they were first invited.
+// Invitees are in the order first invited.
 func (f *FakeAuth) Invitees() []string {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return append([]string(nil), f.invitees...)
 }
 
-// LastLink is the link in the last email sent to `email`, if there is one.
 func (f *FakeAuth) LastLink(email string) (string, bool) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -136,22 +127,19 @@ func (f *FakeAuth) LastLink(email string) (string, bool) {
 	return mail[len(mail)-1], true
 }
 
-// EmailedLinks is every link emailed to `email`, oldest first.
 func (f *FakeAuth) EmailedLinks(email string) []string {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return append([]string(nil), f.emailedLinks[email]...)
 }
 
-// Traceparents is every traceparent header the app sent, oldest first.
 func (f *FakeAuth) Traceparents() []string {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return append([]string(nil), f.traceparents...)
 }
 
-// sendLink emails `email` a link to `redirectTo` with a new token hash, as Supabase's
-// email templates for Dandori write it.
+// sendLink writes the link as Supabase's email templates for Dandori do.
 func (f *FakeAuth) sendLink(email, redirectTo, linkType string) {
 	hash := randomToken()
 	f.links[hash] = link{email: email, linkType: linkType}
@@ -252,9 +240,7 @@ func (f *FakeAuth) logout(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// Forge mints an access token for a new session of `email`, as the fake Auth would, with
-// `change` made to its claims, and signs it with `method` and `key`, the fake Auth's own
-// when nil, under its kid.
+// Forge signs with the fake Auth's own key, under its kid, when `key` is nil.
 func (f *FakeAuth) Forge(email string, method jwt.SigningMethod, key any, change func(jwt.MapClaims)) string {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -264,8 +250,7 @@ func (f *FakeAuth) Forge(email string, method jwt.SigningMethod, key any, change
 	return f.accessToken(fakeSession{email: email, sessionID: randomUUID()}, method, key, change)
 }
 
-// accessToken is `sess`'s access token, for an hour, with `change` made to its claims,
-// signed with `method` and `key`.
+// accessToken lasts an hour.
 func (f *FakeAuth) accessToken(sess fakeSession, method jwt.SigningMethod, key any, change func(jwt.MapClaims)) string {
 	now := f.clock.Now()
 	claims := jwt.MapClaims{
@@ -290,7 +275,7 @@ func (f *FakeAuth) accessToken(sess fakeSession, method jwt.SigningMethod, key a
 	return signed
 }
 
-// newSession issues `sess` a new access token and a refresh token that renews it once.
+// newSession's refresh token renews it once.
 func (f *FakeAuth) newSession(sess fakeSession) map[string]any {
 	userID, email := f.userIDs[sess.email], sess.email
 	access := f.accessToken(sess, jwt.SigningMethodES256, f.key, nil)
@@ -305,16 +290,14 @@ func (f *FakeAuth) newSession(sess fakeSession) map[string]any {
 	}
 }
 
-// DropSigningKey takes the key the fake Auth signs with out of its JWKS, which then lists
-// only its Ed25519 standby key: one the app can't read.
+// DropSigningKey leaves only the Ed25519 standby key: one the app can't read.
 func (f *FakeAuth) DropSigningKey() {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.signingKeyDropped = true
 }
 
-// jwks lists a standby key beside the signing key: an Ed25519 one, a kind the app
-// can't read.
+// jwks lists an Ed25519 standby key, a kind the app can't read.
 func (f *FakeAuth) jwks(w http.ResponseWriter, r *http.Request) {
 	keys := []map[string]string{{
 		"kid": "standby", "kty": "OKP", "crv": "Ed25519", "alg": "EdDSA", "use": "sig",

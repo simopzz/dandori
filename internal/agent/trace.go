@@ -2,36 +2,29 @@ package agent
 
 import "fmt"
 
-// TraceEventKind is what a Trace Event records. Each is shown by a fixed line, a Message,
-// and what the model or a tool said is kept verbatim in its Text.
+// Each TraceEventKind is shown by a fixed line, a Message, and what the model or a tool
+// said is kept verbatim in its Text.
 type TraceEventKind string
 
 const (
-	// RunStarted: the Run began, with Model.
 	RunStarted TraceEventKind = "started"
-	// ModelAsked: the model is asked for its Turn, and on the first Text is what the Run
-	// was asked, such as the pasted recipe, after the Brief's StablePrompt if it has one.
-	ModelAsked TraceEventKind = "asked"
-	// ModelSaid: the model said Text.
-	ModelSaid TraceEventKind = "said"
-	// ToolCalled: the model called Tool with the input Text.
-	ToolCalled TraceEventKind = "called"
-	// ToolAnswered: Tool answered Text.
+	// ModelAsked's first Text is what the Run was asked, such as the pasted recipe, after
+	// the Brief's StablePrompt if it has one.
+	ModelAsked   TraceEventKind = "asked"
+	ModelSaid    TraceEventKind = "said"
+	ToolCalled   TraceEventKind = "called"
 	ToolAnswered TraceEventKind = "answered"
-	// ToolFailed: Tool failed, saying Text, which went back to the model.
+	// ToolFailed's Text went back to the model.
 	ToolFailed TraceEventKind = "refused"
 	// ModelRetrying: asking the model failed with Text, and Attempt of Retries asks again
 	// after WaitMillis.
 	ModelRetrying TraceEventKind = "retrying"
-	// TokensUsed: one model turn used Usage.
-	TokensUsed TraceEventKind = "tokens"
-	// RunFailed: the Run failed for FailureReason, Text saying more when there is more.
+	TokensUsed    TraceEventKind = "tokens"
+	// RunFailed's Text says more when there is more.
 	RunFailed TraceEventKind = "failed"
-	// RunEnded: the Run ended with RunStatus.
-	RunEnded TraceEventKind = "ended"
+	RunEnded  TraceEventKind = "ended"
 )
 
-// TraceEvent is one Trace Event of a Run: its kind and data.
 type TraceEvent struct {
 	Kind          TraceEventKind `json:"-"`
 	Model         string         `json:"model,omitempty"`
@@ -52,7 +45,6 @@ type Trace interface {
 	Emit(TraceEvent)
 }
 
-// FailureReason is why a Run failed, shown as a Message.
 type FailureReason string
 
 const (
@@ -70,7 +62,7 @@ const (
 	Interrupted FailureReason = "interrupted"
 )
 
-// Failure is a Run failing for Reason, Detail saying more, verbatim, when there is more.
+// Failure's Detail is verbatim.
 type Failure struct {
 	Reason FailureReason
 	Detail string

@@ -1,4 +1,3 @@
-// Package anthropic is the LLM port over the Claude API.
 package anthropic
 
 import (
@@ -21,29 +20,25 @@ import (
 	"github.com/simopzz/dandori/internal/agent"
 )
 
-// maxTokens bounds one answer of the model; it keeps a non-streaming request well
-// inside requestTimeout.
+// maxTokens keeps a non-streaming request well inside requestTimeout.
 const maxTokens = 16000
 
-// requestTimeout is how long one request to the model may take.
 const requestTimeout = 5 * time.Minute
 
-// LLM sends requests to Claude.
 type LLM struct {
 	client sdk.Client
 }
 
-// New returns the Claude LLM. Credentials come from the environment (ANTHROPIC_API_KEY,
-// or a profile from `ant auth login`). The SDK does not retry: the agent loop does, so
-// retries show in the Trace.
+// New reads credentials from the environment (ANTHROPIC_API_KEY, or a profile from `ant
+// auth login`). The SDK does not retry: the agent loop does, so retries show in
+// the Trace.
 func New(opts ...option.RequestOption) *LLM {
 	opts = append([]option.RequestOption{option.WithMaxRetries(0), option.WithRequestTimeout(requestTimeout)}, opts...)
 	return &LLM{client: sdk.NewClient(opts...)}
 }
 
-// Send implements agent.LLM. It goes through the Beta Messages endpoint for the
-// server-side refusal fallback. The span of the call, the caller's, gains the provider,
-// the model that answered, and why a call failed.
+// Send goes through the Beta Messages endpoint for the server-side refusal fallback. The
+// caller's span gains the provider, the model that answered, and why a call failed.
 func (l *LLM) Send(ctx context.Context, req agent.Request) (agent.Response, error) {
 	span := trace.SpanFromContext(ctx)
 	span.SetAttributes(semconv.GenAIProviderNameAnthropic)
@@ -190,8 +185,7 @@ func blockParam(b agent.Block) (sdk.BetaContentBlockParamUnion, error) {
 	}
 }
 
-// classify marks the failures worth retrying: rate limits, timeouts, overloaded or
-// failing servers, and the network.
+// classify marks rate limits, timeouts, overloaded or failing servers, and the network.
 func classify(ctx context.Context, err error) error {
 	if ctx.Err() != nil {
 		return err
@@ -214,8 +208,7 @@ func classify(ctx context.Context, err error) error {
 	return err
 }
 
-// errorType is the kind of a call's failure, for its span: the API's status code, a
-// timeout, or else the Go error's type.
+// errorType is the API's status code, a timeout, or else the Go error's type.
 func errorType(err error) string {
 	if apiErr, ok := errors.AsType[*sdk.Error](err); ok {
 		return strconv.Itoa(apiErr.StatusCode)
@@ -226,7 +219,7 @@ func errorType(err error) string {
 	return fmt.Sprintf("%T", err)
 }
 
-// retryAfter is the wait the API asked for, which it gives in seconds.
+// retryAfter reads seconds.
 func retryAfter(res *http.Response) time.Duration {
 	if res == nil {
 		return 0

@@ -10,20 +10,17 @@ import (
 	"github.com/simopzz/dandori/internal/htmlpage"
 )
 
-// State is a page or sheet of the app as a CastMember sees it at StoryNow: what the
-// screenshot tour visits. An issue that adds a page, a sheet or a new state of one adds
-// it to the story and here.
+// State is what the screenshot tour visits. An issue that adds a page, a sheet or a new
+// state of one adds it to the story and here.
 type State struct {
 	User CastMember
-	// Path is the page's path and query: a sheet's ends in /sheet.
-	Path string
-	// Shows is what the page shows for User.
+	// Path's query is included: a sheet's ends in /sheet.
+	Path  string
 	Shows string
-	// Sees is a text its main content shows, in User's Language, which CheckStates looks
-	// for: none when "".
+	// Sees is in User's Language, and none when "".
 	Sees string
-	// Openers are what a User opens a sheet from: a page, then any sheet that holds its
-	// link, each opened by a link on the one before. None for a page.
+	// Openers are a page, then any sheet that holds its link, each opened by a link on
+	// the one before. None for a page.
 	Openers []string
 	// Fold is the summary, in User's Language, of a fold on the page that a User opens to
 	// see what it Shows, which then holds the text it Sees: "" when no fold hides it. An
@@ -31,15 +28,12 @@ type State struct {
 	Fold string
 }
 
-// twinIDs are the ids of what the regular User's story makes, for one of the twins.
 type twinIDs struct {
 	currentCycleID, nextCycleID, discardID, notPreparedSessionID string
 	recipeDraftID, recipeID, chickenID, riceID                   string
 	firstRunID, rejectedRunID, failedRunID, nextCyclePlanRunID   string
 }
 
-// twinStates are the States of the regular User's story, told for `m`, whose story
-// made `ids`.
 func twinStates(m CastMember, ids twinIDs) []State {
 	in := func(w words) string { return w.in(m.Language) }
 	return []State{
@@ -78,7 +72,6 @@ func twinStates(m CastMember, ids twinIDs) []State {
 	}
 }
 
-// States are every State of the story, by CastMember.
 var States = concat(
 	twinStates(Regular, twinIDs{
 		currentCycleID: "7", nextCycleID: "12", discardID: "7", notPreparedSessionID: "168",
@@ -136,17 +129,15 @@ var States = concat(
 	},
 )
 
-// IsSheet is whether `s` is a sheet's body: its path, before the query, ends in /sheet.
+// IsSheet reads the path before the query.
 func (s State) IsSheet() bool {
 	path, _, _ := strings.Cut(s.Path, "?")
 	return strings.HasSuffix(path, "/sheet")
 }
 
-// Tap is a User tapping, on the page or sheet On, the link that opens the sheet Opens.
 type Tap struct{ On, Opens string }
 
-// Taps are how a User opens the sheet `s`, from its first Opener: each Opener's link to
-// the next, then the last's to `s`. None for a page.
+// Taps start from the first Opener. None for a page.
 func (s State) Taps() []Tap {
 	var taps []Tap
 	for i, on := range s.Openers {
@@ -159,8 +150,6 @@ func (s State) Taps() []Tap {
 	return taps
 }
 
-// check fails when `page` doesn't show what `s` Sees, or, when it names a Fold, has none
-// that does.
 func (s State) check(page string) error {
 	if s.Fold == "" {
 		if !strings.Contains(pageText(page), s.Sees) {
@@ -188,11 +177,10 @@ func concat(lists ...[]State) []State {
 	return all
 }
 
-// CheckStates signs each CastMember in on `st` and opens every page of States as them,
-// failing with every one that doesn't answer 200 or doesn't show what it Sees, in its
-// Fold when it names one, and every sheet with one of its Taps on a page or sheet that
-// doesn't answer 200 or has no link that opens the next. Signing in for the first time, a
-// User who never had lands on the Language choice.
+// CheckStates fails with every page that doesn't answer 200 or doesn't show what it Sees,
+// in its Fold when it names one, and every sheet with one of its Taps on a page or sheet
+// that doesn't answer 200 or has no link that opens the next. A User signing in for the
+// first time lands on the Language choice.
 func CheckStates(ctx context.Context, st Stage) error {
 	visitors := map[string]*visitor{}
 	var failed []string

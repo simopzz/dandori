@@ -18,14 +18,14 @@ func insertRun(ctx context.Context, q db.Querier, kind Kind, asked string, start
 	return id, err
 }
 
-// setStatus stores how the Run `id` ended, `stored` false when it had already.
+// setStatus's `stored` is false when the Run had ended already.
 func setStatus(ctx context.Context, q db.Querier, id int64, status Status, endedAt time.Time) (stored bool, err error) {
 	tag, err := q.Exec(ctx, `UPDATE run SET status = $2, ended_at = $3 WHERE id = $1 AND status = $4`,
 		id, status, endedAt, Going)
 	return tag.RowsAffected() == 1, err
 }
 
-// lockRunIfGoing locks the Run `id` while it is going, `going` false once it has ended.
+// lockRunIfGoing's `going` is false once the Run has ended.
 func lockRunIfGoing(ctx context.Context, q db.Querier, id int64) (going bool, err error) {
 	err = q.QueryRow(ctx, `SELECT true FROM run WHERE id = $1 AND status = $2 FOR UPDATE`, id, Going).Scan(&going)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -34,14 +34,12 @@ func lockRunIfGoing(ctx context.Context, q db.Querier, id int64) (going bool, er
 	return going, err
 }
 
-// setCancelledBy stores `cancelledBy` as what cancelled the Run `id`.
 func setCancelledBy(ctx context.Context, q db.Querier, id int64, cancelledBy json.RawMessage) error {
 	_, err := q.Exec(ctx, `UPDATE run SET cause = $2 WHERE id = $1`, id, cancelledBy)
 	return err
 }
 
-// failGoing fails every Run still going, whatever User's it is, at `endedAt`, ending each
-// Trace with the Trace Events `failedTraceEvent` and `endedTraceEvent`.
+// failGoing fails every User's Runs going.
 func failGoing(ctx context.Context, q db.Querier, endedAt time.Time, failedTraceEvent, endedTraceEvent []byte) error {
 	_, err := q.Exec(ctx, `
 		WITH going AS (
@@ -66,8 +64,8 @@ func insertTraceEvent(ctx context.Context, q db.Querier, runID int64, ev StoredT
 	return err
 }
 
-// listRuns is the signed-in User's Runs, newest first, without their Traces, each with
-// the first line of what it was asked.
+// listRuns is newest first, without Traces, each with the first line of what it
+// was asked.
 func listRuns(ctx context.Context, q db.Querier) ([]Run, error) {
 	rows, _ := q.Query(ctx, `
 		SELECT id, kind, status, split_part(ltrim(asked, E' \t\r\n'), E'\n', 1), started_at FROM run
@@ -77,8 +75,7 @@ func listRuns(ctx context.Context, q db.Querier) ([]Run, error) {
 	})
 }
 
-// loadStatus is the `kind` and `status` of the signed-in User's Run `id`, `found` false
-// when they have no such Run.
+// loadStatus's `found` is false when the User has no such Run.
 func loadStatus(ctx context.Context, q db.Querier, id int64) (kind Kind, status Status, found bool, err error) {
 	err = q.QueryRow(ctx, `SELECT kind, status FROM run WHERE id = $1`, id).Scan(&kind, &status)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -87,7 +84,6 @@ func loadStatus(ctx context.Context, q db.Querier, id int64) (kind Kind, status 
 	return kind, status, err == nil, err
 }
 
-// loadRun is the signed-in User's Run `id` with its Trace.
 func loadRun(ctx context.Context, q db.Querier, id int64) (run Run, found bool, err error) {
 	run.ID = id
 	err = q.QueryRow(ctx, `SELECT kind, status, asked, started_at, cause FROM run WHERE id = $1`, id).
@@ -102,8 +98,6 @@ func loadRun(ctx context.Context, q db.Querier, id int64) (run Run, found bool, 
 	return run, err == nil, err
 }
 
-// loadTrace is the Trace Events of the signed-in User's Run `id` with a Seq
-// above `afterSeq`.
 func loadTrace(ctx context.Context, q db.Querier, id int64, afterSeq int) ([]StoredTraceEvent, error) {
 	rows, _ := q.Query(ctx, `SELECT seq, at, kind, data FROM trace_event WHERE run_id = $1 AND seq > $2 ORDER BY seq`, id, afterSeq)
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (StoredTraceEvent, error) {

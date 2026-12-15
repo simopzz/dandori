@@ -18,8 +18,7 @@ import (
 // panelAsCookie names the User the panel last switched to, which it shows as chosen.
 const panelAsCookie = "dandori_dev_as"
 
-// SwitchUser signs the browser in as the invited User posted as email, through the app's
-// own sign-in on `next` and the fake Auth `f`'s mailbox, and redirects to Today. It
+// SwitchUser signs in through the app's own sign-in and the fake Auth's mailbox. It
 // answers 404 for an email `f` never invited.
 func SwitchUser(next http.Handler, f *FakeAuth) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -50,8 +49,8 @@ func invited(f *FakeAuth, email string) bool {
 	return false
 }
 
-// WithPanel serves `next`, adding the dev panel to every full page it answers: an HTML
-// one that closes its body. Anything else, a fragment or a stream, passes untouched.
+// WithPanel adds the panel only to an HTML page that closes its body. Anything else, a
+// fragment or a stream, passes untouched.
 func WithPanel(next http.Handler, c *clock.Manual, f *FakeAuth) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		pw := &panelWriter{ResponseWriter: w}
@@ -71,8 +70,8 @@ func WithPanel(next http.Handler, c *clock.Manual, f *FakeAuth) http.Handler {
 	})
 }
 
-// panelWriter holds back an HTML answer, to add the panel to it once whole, and passes
-// any other through as it is written.
+// panelWriter holds back an HTML answer, to add the panel once whole, and passes any
+// other through as it is written.
 type panelWriter struct {
 	http.ResponseWriter
 	decided, buffering bool
@@ -107,7 +106,6 @@ func (pw *panelWriter) Write(b []byte) (int, error) {
 	return pw.ResponseWriter.Write(b)
 }
 
-// Flush passes a stream's flush through.
 func (pw *panelWriter) Flush() {
 	if !pw.decided {
 		pw.WriteHeader(http.StatusOK)
@@ -120,7 +118,6 @@ func (pw *panelWriter) Flush() {
 // Unwrap is the writer underneath, for http.ResponseController.
 func (pw *panelWriter) Unwrap() http.ResponseWriter { return pw.ResponseWriter }
 
-// panel is what the dev panel shows.
 type panel struct {
 	Now, NowField     string
 	PlusHour, PlusDay string

@@ -10,20 +10,17 @@ import (
 	"golang.org/x/net/html"
 )
 
-// Form is what a form on a page submits, as a browser would.
 type Form struct {
 	Action string
 	Values url.Values
-	// Button is the text its first submit button shows, and ButtonName its accessible
-	// name: its aria-label, or else that text.
+	// ButtonName is its first submit button's accessible name: its aria-label, or else
+	// its text.
 	Button, ButtonName string
 }
 
-// Get returns the first value of `field`.
 func (f Form) Get(field string) string { return f.Values.Get(field) }
 
-// FindForm reads the form with the given `id` from `page`. When it has none, `found` is
-// false and `ids` are the ids of the forms it has.
+// FindForm's `ids` are the ids of the forms `page` has, when none is `id`.
 func FindForm(page, id string) (f Form, found bool, ids []string, err error) {
 	doc, err := html.Parse(strings.NewReader(page))
 	if err != nil {
@@ -40,8 +37,7 @@ func FindForm(page, id string) (f Form, found bool, ids []string, err error) {
 	return Form{}, false, ids, nil
 }
 
-// FindLink is where the first link on `page` whose text contains `text` leads, as a user
-// would follow it: without JavaScript, so one in a noscript too.
+// FindLink reads `page` without JavaScript, so a link in a noscript counts too.
 func FindLink(page, text string) (href string, found bool, err error) {
 	doc, err := html.ParseWithOptions(strings.NewReader(page), html.ParseOptionEnableScripting(false))
 	if err != nil {
@@ -55,8 +51,6 @@ func FindLink(page, text string) (href string, found bool, err error) {
 	return "", false, nil
 }
 
-// FindHrefs are where every link on `page` whose href starts with `prefix` leads, in
-// order, as a user would follow them.
 func FindHrefs(page, prefix string) ([]string, error) {
 	doc, err := html.ParseWithOptions(strings.NewReader(page), html.ParseOptionEnableScripting(false))
 	if err != nil {
@@ -71,8 +65,7 @@ func FindHrefs(page, prefix string) ([]string, error) {
 	return hrefs, nil
 }
 
-// FindFoldText is the text of the first fold, a <details>, on `page` whose summary shows
-// `summary`, whether open or closed.
+// FindFoldText reads a <details> whether open or closed.
 func FindFoldText(page, summary string) (text string, found bool, err error) {
 	doc, err := html.Parse(strings.NewReader(page))
 	if err != nil {
@@ -86,7 +79,6 @@ func FindFoldText(page, summary string) (text string, found bool, err error) {
 	return "", false, nil
 }
 
-// ReadForm is what `form` submits, as a browser would.
 func ReadForm(form *html.Node) Form {
 	f := Form{Action: Attr(form, "action"), Values: url.Values{}}
 	for n := range form.Descendants() {
@@ -143,7 +135,6 @@ func ReadForm(form *html.Node) Form {
 	return f
 }
 
-// inTemplate reports whether `n` is template content, which isn't submitted.
 func inTemplate(n, form *html.Node) bool {
 	for p := n.Parent; p != form; p = p.Parent {
 		if p.Data == "template" {
@@ -164,7 +155,7 @@ func optionValue(o *html.Node) string {
 	return strings.TrimSpace(b.String())
 }
 
-// Attr is the value of `n`'s attribute `key`, "" when it has none.
+// Attr is "" when `n` has none.
 func Attr(n *html.Node, key string) string {
 	for _, a := range n.Attr {
 		if a.Key == key {
@@ -174,7 +165,6 @@ func Attr(n *html.Node, key string) string {
 	return ""
 }
 
-// HasAttr reports whether `n` has the attribute `key`.
 func HasAttr(n *html.Node, key string) bool {
 	for _, a := range n.Attr {
 		if a.Key == key {
@@ -184,7 +174,7 @@ func HasAttr(n *html.Node, key string) bool {
 	return false
 }
 
-// ShownText is the text `n` shows, its whitespace collapsed.
+// ShownText collapses whitespace.
 func ShownText(n *html.Node) string {
 	var b strings.Builder
 	for c := range n.Descendants() {

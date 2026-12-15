@@ -2,7 +2,6 @@ package auth
 
 import "github.com/simopzz/dandori/internal/web"
 
-// Signing in's Messages.
 var (
 	msgSignIn       = web.Message{En: "Sign in", It: "Accedi"}
 	msgSignInTitle  = web.Message{En: "Sign in · Dandori", It: "Accedi · Dandori"}
