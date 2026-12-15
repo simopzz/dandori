@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"maps"
 	"net/http"
@@ -29,7 +30,7 @@ type sent struct {
 }
 
 // api is a fake Claude API answering every request with `status` and `reply`, recording
-// what it was sent.
+// what it was sent. A message `reply` with status 200 is streamed.
 func api(t *testing.T, status int, reply string) (*LLM, *[]sent) {
 	t.Helper()
 	var got []sent
@@ -41,12 +42,64 @@ func api(t *testing.T, status int, reply string) (*LLM, *[]sent) {
 		}
 		got = append(got, s)
 		w.Header().Set("Content-Type", "application/json")
-		w.Header().Set("Retry-After", "7")
+		if status != http.StatusOK {
+			w.Header().Set("Retry-After", "7")
+		} else {
+			w.Header().Set("Content-Type", "text/event-stream")
+			if !strings.HasPrefix(reply, "event:") {
+				reply = streamed(t, reply)
+			}
+		}
 		w.WriteHeader(status)
 		_, _ = io.WriteString(w, reply)
 	}))
 	t.Cleanup(srv.Close)
 	return New(option.WithBaseURL(srv.URL), option.WithAPIKey("test")), &got
+}
+
+// streamed is `message` sent as the API streams it: each block opens empty, its text,
+// input or signature comes in a delta, and the stop and usage come last.
+func streamed(t *testing.T, message string) string {
+	t.Helper()
+	var msg map[string]any
+	if err := json.Unmarshal([]byte(message), &msg); err != nil {
+		t.Fatal(err)
+	}
+	content, _ := msg["content"].([]any)
+	end := map[string]any{"delta": map[string]any{"stop_reason": msg["stop_reason"], "stop_sequence": nil, "stop_details": msg["stop_details"]}, "usage": msg["usage"]}
+	msg["content"], msg["stop_reason"], msg["stop_details"] = []any{}, nil, nil
+	var b strings.Builder
+	send := func(typ string, data map[string]any) {
+		data["type"] = typ
+		j, err := json.Marshal(data)
+		if err != nil {
+			t.Fatal(err)
+		}
+		fmt.Fprintf(&b, "event: %s\ndata: %s\n\n", typ, j)
+	}
+	send("message_start", map[string]any{"message": msg})
+	send("ping", map[string]any{})
+	for i, c := range content {
+		block, _ := c.(map[string]any)
+		var delta map[string]any
+		switch block["type"] {
+		case "text":
+			delta, block["text"] = map[string]any{"type": "text_delta", "text": block["text"]}, ""
+		case "thinking":
+			delta, block["signature"] = map[string]any{"type": "signature_delta", "signature": block["signature"]}, ""
+		case "tool_use":
+			input, _ := json.Marshal(block["input"])
+			delta, block["input"] = map[string]any{"type": "input_json_delta", "partial_json": string(input)}, map[string]any{}
+		}
+		send("content_block_start", map[string]any{"index": i, "content_block": block})
+		if delta != nil {
+			send("content_block_delta", map[string]any{"index": i, "delta": delta})
+		}
+		send("content_block_stop", map[string]any{"index": i})
+	}
+	send("message_delta", end)
+	send("message_stop", map[string]any{})
+	return b.String()
 }
 
 const toolCall = `{"id":"msg_1","type":"message","role":"assistant","model":"m","stop_reason":"tool_use",
@@ -144,6 +197,90 @@ func sends(t *testing.T, req agent.Request) []sent {
 	return *got
 }
 
+func TestEveryCallStreamsUnderOneCeiling(t *testing.T) {
+	for _, req := range []agent.Request{parse, plan} {
+		llm, got := api(t, 200, toolCall)
+		if _, err := llm.Send(context.Background(), req); err != nil {
+			t.Fatal(err)
+		}
+		if b := (*got)[0].body; b["stream"] != true || b["max_tokens"] != 64000.0 {
+			t.Errorf("stream = %v, max_tokens = %v, want true and 64000", b["stream"], b["max_tokens"])
+		}
+	}
+}
+
+func TestToolInputAndTextComeWholeFromTheStream(t *testing.T) {
+	llm, _ := api(t, 200, `{"id":"msg_1","type":"message","role":"assistant","model":"m","stop_reason":"tool_use",
+		"content":[{"type":"text","text":"Reading it."},
+			{"type":"tool_use","id":"tu_1","name":"submit_recipe","input":{"name":"Pasta","portions":4}}],
+		"usage":{"input_tokens":1,"output_tokens":1}}`)
+	resp, err := llm.Send(context.Background(), parse)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(resp.Content) != 2 || resp.Content[0].Text != "Reading it." || string(resp.Content[1].Input) != `{"name":"Pasta","portions":4}` {
+		t.Errorf("content = %+v", resp.Content)
+	}
+	if resp.StopReason != agent.StopToolUse {
+		t.Errorf("stop = %s, want tool_use", resp.StopReason)
+	}
+}
+
+// A stream that ends before the model stopped was cut off, as a dropped connection.
+func TestAFailureMidStreamIsClassifiedAsAStatusWouldBe(t *testing.T) {
+	stream := streamed(t, toolCall)
+	cut := strings.Index(stream, "event: content_block_stop")
+	if cut < 0 {
+		t.Fatalf("no content_block_stop in %s", stream)
+	}
+	begun := stream[:cut]
+	for _, tc := range []struct {
+		name, reply, errorType string
+		retryable              bool
+	}{
+		{"overloaded", begun + `event: error` + "\n" + `data: {"type":"error","error":{"type":"overloaded_error","message":"Overloaded"}}` + "\n\n", "overloaded_error", true},
+		{"api error", begun + `event: error` + "\n" + `data: {"type":"error","error":{"type":"api_error","message":"Internal"}}` + "\n\n", "api_error", true},
+		{"invalid", begun + `event: error` + "\n" + `data: {"type":"error","error":{"type":"invalid_request_error","message":"no"}}` + "\n\n", "invalid_request_error", false},
+		{"ended early", begun, "stream_cut", true},
+	} {
+		llm, _ := api(t, 200, tc.reply)
+		var err error
+		attrs := spanOf(t, func(ctx context.Context) { _, err = llm.Send(ctx, parse) })
+		retry, ok := errors.AsType[*agent.RetryableError](err)
+		if ok != tc.retryable || err == nil {
+			t.Errorf("%s: retryable = %v, want %v (%v)", tc.name, ok, tc.retryable, err)
+		}
+		if ok && retry.After != 0 {
+			t.Errorf("%s: after = %v, want the loop's own backoff", tc.name, retry.After)
+		}
+		if attrs["error.type"] != tc.errorType {
+			t.Errorf("%s: error.type = %q, want %s", tc.name, attrs["error.type"], tc.errorType)
+		}
+	}
+}
+
+func TestAConnectionDroppedMidStreamIsWorthRetrying(t *testing.T) {
+	stream := streamed(t, toolCall)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		_, _ = io.WriteString(w, stream[:len(stream)/2])
+		w.(http.Flusher).Flush()
+		conn, _, err := w.(http.Hijacker).Hijack()
+		if err != nil {
+			t.Error(err)
+			return
+		}
+		_ = conn.Close()
+	}))
+	t.Cleanup(srv.Close)
+	llm := New(option.WithBaseURL(srv.URL), option.WithAPIKey("test"))
+	if _, err := llm.Send(context.Background(), parse); !errors.Is(err, io.ErrUnexpectedEOF) {
+		t.Errorf("err = %v, want an unexpected EOF", err)
+	} else if _, ok := errors.AsType[*agent.RetryableError](err); !ok {
+		t.Errorf("a dropped stream should be worth retrying, got %v", err)
+	}
+}
+
 func TestFallbackAndEffort(t *testing.T) {
 	for _, effort := range []agent.Effort{agent.EffortMedium, agent.EffortHigh} {
 		llm, got := api(t, 200, toolCall)
@@ -222,8 +359,10 @@ func TestARefusalSaysWhy(t *testing.T) {
 	}
 }
 
+// The stream opens naming the model asked; the fallback block names the one
+// that answered.
 func TestAfterAFallbackOnlyTheDecliningModelsTextIsKept(t *testing.T) {
-	llm, _ := api(t, 200, `{"id":"msg_1","type":"message","role":"assistant","model":"m","stop_reason":"tool_use",
+	llm, _ := api(t, 200, `{"id":"msg_1","type":"message","role":"assistant","model":"claude-opus-5-5","stop_reason":"tool_use",
 		"content":[{"type":"thinking","thinking":"","signature":"sig0"},
 			{"type":"text","text":"Reading it."},
 			{"type":"tool_use","id":"tu_0","name":"submit_recipe","input":{"name":"Pas"}},
@@ -231,9 +370,15 @@ func TestAfterAFallbackOnlyTheDecliningModelsTextIsKept(t *testing.T) {
 			{"type":"thinking","thinking":"","signature":"sig1"},
 			{"type":"tool_use","id":"tu_1","name":"submit_recipe","input":{"name":"Pasta"}}],
 		"usage":{"input_tokens":1,"output_tokens":1}}`)
-	resp, err := llm.Send(context.Background(), parse)
-	if err != nil {
-		t.Fatal(err)
+	var resp agent.Response
+	attrs := spanOf(t, func(ctx context.Context) {
+		var err error
+		if resp, err = llm.Send(ctx, parse); err != nil {
+			t.Fatal(err)
+		}
+	})
+	if attrs["gen_ai.response.model"] != "claude-opus-5" {
+		t.Errorf("gen_ai.response.model = %q, want the fallback's claude-opus-5", attrs["gen_ai.response.model"])
 	}
 	var got []string
 	for _, b := range resp.Content {

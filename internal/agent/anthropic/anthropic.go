@@ -21,10 +21,12 @@ import (
 	"github.com/simopzz/dandori/internal/agent"
 )
 
-// maxTokens keeps a non-streaming request well inside requestTimeout.
-const maxTokens = 16000
+// maxTokens guards against a runaway, for every Run kind: unused tokens cost nothing (ADR
+// 0024). A call that uses it all streams for about 10 minutes.
+const maxTokens = 64000
 
-const requestTimeout = 5 * time.Minute
+// requestTimeout is a backstop under the Run's own context.
+const requestTimeout = 15 * time.Minute
 
 type LLM struct {
 	client sdk.Client
@@ -72,7 +74,17 @@ func (l *LLM) Send(ctx context.Context, req agent.Request) (agent.Response, erro
 		params.Messages = append(params.Messages, msg)
 	}
 
-	msg, err := l.client.Beta.Messages.New(ctx, params)
+	stream := l.client.Beta.Messages.NewStreaming(ctx, params)
+	defer stream.Close()
+	var msg sdk.BetaMessage
+	var err error
+	for err == nil && stream.Next() {
+		err = msg.Accumulate(stream.Current())
+	}
+	err = cmp.Or(err, stream.Err())
+	if err == nil && msg.StopReason == "" {
+		err = fmt.Errorf("the stream ended before the model stopped: %w", io.ErrUnexpectedEOF)
+	}
 	if err != nil {
 		if ctx.Err() == nil { // a call the caller cut off didn't fail
 			span.SetAttributes(semconv.ErrorTypeKey.String(errorType(err)))
@@ -204,19 +216,39 @@ func classify(ctx context.Context, err error) error {
 	}
 	switch code := apiErr.StatusCode; {
 	case code == http.StatusRequestTimeout, code == http.StatusConflict,
-		code == http.StatusTooManyRequests, code >= 500:
+		code == http.StatusTooManyRequests, code >= 500, retryableMidStream(apiErr):
 		return &agent.RetryableError{Err: err, After: retryAfter(apiErr.Response)}
 	}
 	return err
 }
 
-// errorType is the API's status code, a timeout, or else the Go error's type.
+// retryableMidStream says whether an error event that came after the stream's 200 is
+// worth retrying: its type is all that says what went wrong.
+func retryableMidStream(apiErr *sdk.Error) bool {
+	if apiErr.StatusCode >= 400 {
+		return false
+	}
+	switch apiErr.Type() {
+	case sdk.ErrorTypeRateLimitError, sdk.ErrorTypeTimeoutError, sdk.ErrorTypeAPIError, sdk.ErrorTypeOverloadedError:
+		return true
+	}
+	return false
+}
+
+// errorType is the API's status code, or its error type for one mid-stream, a timeout, a
+// stream cut off, or else the Go error's type.
 func errorType(err error) string {
 	if apiErr, ok := errors.AsType[*sdk.Error](err); ok {
+		if apiErr.StatusCode < 400 {
+			return string(apiErr.Type())
+		}
 		return strconv.Itoa(apiErr.StatusCode)
 	}
 	if errors.Is(err, context.DeadlineExceeded) {
 		return "timeout"
+	}
+	if errors.Is(err, io.ErrUnexpectedEOF) {
+		return "stream_cut"
 	}
 	return fmt.Sprintf("%T", err)
 }
