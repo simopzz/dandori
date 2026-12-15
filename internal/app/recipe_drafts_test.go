@@ -352,7 +352,6 @@ func TestARecipeDraftFixesTheLanguage(t *testing.T) {
 	s.Sees(msgLanguageStays)
 }
 
-// draftHolds checks the Recipe form open on `s` holds each field's value.
 func draftHolds(t *testing.T, s *apptest.Scenario, want map[string]string) {
 	t.Helper()
 	form := apptest.Form(t, s.Page().Body, "recipe-form")

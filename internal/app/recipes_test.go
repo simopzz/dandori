@@ -13,7 +13,7 @@ import (
 	"github.com/simopzz/dandori/internal/apptest"
 )
 
-// riceBowl is a valid Recipe of one Ingredient the User already has, rice.
+// riceBowl lists one Ingredient the User already has, rice.
 func riceBowl() apptest.RecipeFormValues {
 	return apptest.RecipeFormValues{
 		Name: "Rice bowl", PortionsAsWritten: "2", ActiveMinutes: "10", TotalMinutes: "25", Appliances: []string{"microwave", "hob"},
@@ -42,7 +42,6 @@ func TestARecipeWrittenByHandAppearsInTheRecipeLibrary(t *testing.T) {
 	s.DoesNotSee("No Recipes yet.")
 }
 
-// The app's navigation reaches the Recipe Library.
 func TestTheNavigationReachesTheRecipeLibrary(t *testing.T) {
 	s := kitchenWith(t)
 	s.Open("/kitchen")
@@ -152,7 +151,7 @@ func TestARecipeThatFailsCreatesNoIngredient(t *testing.T) {
 	s.DoesNotSee("tofu")
 }
 
-// recipeRefusals are the ways the Recipe form refuses a Recipe, writing or editing it.
+// recipeRefusals apply to writing and editing alike.
 var recipeRefusals = []struct {
 	name    string
 	change  func(*apptest.RecipeFormValues)
@@ -399,8 +398,8 @@ func TestAddingARowWithoutHTMXKeepsWhatWasTyped(t *testing.T) {
 	}
 }
 
-// removesRow posts `form` with its row at `index` pressed Remove, as htmx and as a plain
-// post, checking each comes back as `want`, saving nothing and refusing nothing.
+// removesRow checks the form comes back as `want` both as htmx and as a plain post,
+// saving nothing and refusing nothing.
 func removesRow(t *testing.T, s *apptest.Scenario, form apptest.FormData, index string, want map[string]string, gone string) {
 	t.Helper()
 	form.Values.Set("remove", index)

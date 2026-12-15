@@ -50,7 +50,6 @@ var readable = map[string]string{
 	"run": "a feature's run-linked tables (cycle_run, recipe_draft) key on runs' Runs and filter on their status",
 }
 
-// cascade is a foreign key from one table to another that cascades on delete.
 type cascade struct{ from, to string }
 
 // allowedCascades are the cascades from one feature's table to another's allowed, each
@@ -85,7 +84,6 @@ var (
 // it, as feature.function.
 type statement struct{ where, function, sql string }
 
-// tableName is `name` unquoted, as owners keys it.
 func tableName(name string) string { return strings.ToLower(strings.Trim(name, `"`)) }
 
 // upStatements are the statements of every migration's Up section, without comments, a
@@ -274,7 +272,7 @@ func touched(sql string) (tables []string) {
 	return tables
 }
 
-// read are the tables `sql` reads from: the first of each FROM and JOIN.
+// read takes only the first table of each FROM and JOIN.
 func read(sql string) (tables []string) {
 	for _, m := range readFrom.FindAllStringSubmatch(sql, -1) {
 		tables = append(tables, tableName(m[1]))

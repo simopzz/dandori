@@ -113,7 +113,6 @@ func TestWithAnEndpointSpansAndLogsAreSentThere(t *testing.T) {
 	}
 }
 
-// recordExporter keeps the log records exported to it.
 type recordExporter struct {
 	mu      sync.Mutex
 	records []sdklog.Record

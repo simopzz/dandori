@@ -35,7 +35,6 @@ func TestApprovingAPlanProposalShowsThePlanByDay(t *testing.T) {
 	s.DoesNotSee("Plan the Cycle")
 }
 
-// lastPrompt is what the planning Run `s` started last was told.
 func lastPrompt(t *testing.T, s *apptest.Scenario) string {
 	t.Helper()
 	reqs := s.Model.RequestsOnceScripted()
@@ -48,8 +47,7 @@ func lastPrompt(t *testing.T, s *apptest.Scenario) string {
 	return ""
 }
 
-// lastPromptHolds checks the prompt of the planning Run `s` started last holds each of
-// `want`, and none of `absent`.
+// lastPromptHolds checks for none of `absent` too.
 func lastPromptHolds(t *testing.T, s *apptest.Scenario, want []string, absent ...string) {
 	t.Helper()
 	got := lastPrompt(t, s)
@@ -466,7 +464,6 @@ func filled(t *testing.T, b *apptest.Browser, label string) {
 	}
 }
 
-// before is whether both `a` and `b` are in `body`, `a` first.
 func before(body, a, b string) bool {
 	i, j := strings.Index(body, a), strings.Index(body, b)
 	return i >= 0 && j >= 0 && i < j

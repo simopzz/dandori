@@ -11,7 +11,6 @@ import (
 	"github.com/simopzz/dandori/internal/domain"
 )
 
-// seesBowlMovements opens the Movements of the Rice bowls in the fridge and sees `text`.
 func seesBowlMovements(s *apptest.Scenario, text string) {
 	s.Open("/kitchen")
 	s.Follows("Rice bowl")

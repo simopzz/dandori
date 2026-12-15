@@ -36,7 +36,6 @@ func countsRiceInTheBrowser(t *testing.T, b *apptest.Browser) {
 	}
 }
 
-// opensTheCountSheet presses the Kitchen page's +.
 func opensTheCountSheet(t *testing.T, b *apptest.Browser) {
 	t.Helper()
 	if err := b.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Count"}).First().Click(); err != nil {

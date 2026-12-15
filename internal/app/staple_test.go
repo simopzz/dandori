@@ -41,7 +41,6 @@ func TestMarkingAStapleCountsItsStockToNothing(t *testing.T) {
 	s.Sees("Marked a Staple 200 g → 0 g Mon, Nov 2 · 11:00 am Moved from the pantry")
 }
 
-// asStaple is `ing` marked a Staple.
 func asStaple(ing apptest.IngredientFormValues) apptest.IngredientFormValues {
 	ing.Staple = true
 	return ing

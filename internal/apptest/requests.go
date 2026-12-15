@@ -7,20 +7,18 @@ import (
 	"sync"
 )
 
-// requests is every request a test's app served, in the order each arrived, which a
-// failed test prints: static files and the test-only routes too.
+// requests are in the order each arrived, static files and the test-only routes too.
 type requests struct {
 	mu     sync.Mutex
 	served []*servedRequest
 }
 
-// servedRequest is one request, its status 0 until its handler writes a header.
+// servedRequest's status is 0 until its handler writes a header.
 type servedRequest struct {
 	method, target, kind string
 	status               int
 }
 
-// record is `next`, recording each request it serves.
 func (rs *requests) record(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		s := &servedRequest{method: r.Method, target: r.URL.RequestURI(), kind: r.Header.Get("HX-Request-Type")}
@@ -34,8 +32,7 @@ func (rs *requests) record(next http.Handler) http.Handler {
 	})
 }
 
-// String is one line per request: its number, method, path and query, HX-Request-Type (-
-// for none) and status, or open for a request not yet answered.
+// String writes - for no HX-Request-Type, and open for a request not yet answered.
 func (rs *requests) String() string {
 	rs.mu.Lock()
 	defer rs.mu.Unlock()
@@ -53,7 +50,6 @@ func (rs *requests) String() string {
 	return strings.Join(lines, "\n")
 }
 
-// statusWriter notes the status its handler answers with on its request.
 type statusWriter struct {
 	http.ResponseWriter
 	rs *requests

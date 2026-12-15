@@ -19,7 +19,6 @@ var order = []string{"ledger", "ingredients", "recipes", "profile", "kitchen", "
 // feature's tiers.
 var machinery = append([]string{"auth", "runs"}, shared...)
 
-// internalPkg is the prefix of an import of a package under internal.
 const internalPkg = "github.com/simopzz/dandori/internal/"
 
 // Every package under internal is shared machinery or a feature in order, a feature

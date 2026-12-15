@@ -142,7 +142,6 @@ const (
 
 func busyBar(b *apptest.Browser) playwright.Locator { return b.Locator(busyBarSelector) }
 
-// saveLanguageButton is the Language section's Save.
 func saveLanguageButton(b *apptest.Browser) playwright.Locator {
 	return b.Locator("#profile-language").GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Save Language"})
 }

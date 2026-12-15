@@ -65,7 +65,6 @@ var (
 	classAttr   = regexp.MustCompile(`(?:^|\s)class="([^"]*)"`)
 )
 
-// styledClasses are the classes in the selectors of `css`, each with its line.
 func styledClasses(css string) []literal {
 	css = withoutCSSComments(css)
 	var found []literal
@@ -193,14 +192,13 @@ func addClassesIn(used map[string]bool, e ast.Expr) {
 	}
 }
 
-// addClasses adds to `used` each of `classes`, separated by spaces.
 func addClasses(used map[string]bool, classes string) {
 	for _, class := range strings.Fields(classes) {
 		used[class] = true
 	}
 }
 
-// stringValue is the string `lit` writes, or "" when it isn't one.
+// stringValue is "" when `lit` isn't a string.
 func stringValue(lit *ast.BasicLit) string {
 	if lit.Kind != token.STRING {
 		return ""

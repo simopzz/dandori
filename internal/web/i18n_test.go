@@ -62,7 +62,6 @@ var (
 	shownAttribute = regexp.MustCompile(`\b(aria-label|title|placeholder|alt)="[^"]*[A-Za-z]`)
 )
 
-// foundMessage is a Message literal in the source.
 type foundMessage struct {
 	pos    string
 	en, it string

@@ -29,7 +29,6 @@ func values(kcal, protein float64, fibre, sugar *float64, fibreFloor, sugarFloor
 	}
 }
 
-// g is `v` grams, for values.
 func g(v float64) *float64 { return &v }
 
 // A day eats the sum of the Portions in its Slots: a value is known when any of them
@@ -149,7 +148,7 @@ func TestTheTargetsMissedOverThePlannedDays(t *testing.T) {
 	}
 }
 
-// sameMiss reports whether `a` and `b` are the same miss, their days compared as days.
+// sameMiss compares days as days.
 func sameMiss(a, b domain.Miss) bool {
 	return a.Rule == b.Rule && a.Target == b.Target && a.Value == b.Value && a.Floor == b.Floor && a.Under == b.Under &&
 		a.On.Equal(b.On) && a.Name == b.Name && a.Location == b.Location && a.UnusedCount == b.UnusedCount && a.Held == b.Held &&
@@ -259,7 +258,7 @@ func TestUnusedPortionsAreAMissForEachPortionLot(t *testing.T) {
 	}
 }
 
-// lotLines are `lots` as lines naming each one's Portions and where they are held.
+// lotLines name each one's Portions and where they are held.
 func lotLines(lots []domain.PortionLot) []string {
 	var lines []string
 	for _, l := range lots {

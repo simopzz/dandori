@@ -9,8 +9,7 @@ import (
 	"github.com/simopzz/dandori/internal/htmlpage"
 )
 
-// ElementText returns the text shown by the element of `page` whose `id` is `id`, as Text
-// reads it: where a link to #id lands.
+// ElementText is where a link to #id lands, read as Text reads it.
 func ElementText(t testing.TB, page, id string) string {
 	t.Helper()
 	doc, err := html.Parse(strings.NewReader(page))
@@ -30,8 +29,7 @@ func ElementText(t testing.TB, page, id string) string {
 	return ""
 }
 
-// Link returns where the first link on `page` whose text contains `text` leads, as a user
-// would follow it: without JavaScript, so one in a noscript too.
+// Link reads `page` without JavaScript, so a link in a noscript counts too.
 func Link(t testing.TB, page, text string) string {
 	t.Helper()
 	href, found, err := htmlpage.FindLink(page, text)
@@ -44,8 +42,7 @@ func Link(t testing.TB, page, text string) string {
 	return href
 }
 
-// SectionText returns the text shown by the Section of `page` whose heading is `title`,
-// as Text reads it, or nothing if it has none.
+// SectionText is nothing if `page` has no such Section.
 func SectionText(t testing.TB, page, title string) string {
 	t.Helper()
 	doc, err := html.Parse(strings.NewReader(page))
@@ -64,8 +61,8 @@ func SectionText(t testing.TB, page, title string) string {
 	return ""
 }
 
-// RowLinks returns where each link on `page` that is a whole Row's line leads (a
-// web.SheetRowLink), in order: the sheets of what a list holds, as pages.
+// RowLinks are the web.SheetRowLinks, in order: the sheets of what a list holds,
+// as pages.
 func RowLinks(t testing.TB, page string) []string {
 	t.Helper()
 	doc, err := html.Parse(strings.NewReader(page))
@@ -81,7 +78,6 @@ func RowLinks(t testing.TB, page string) []string {
 	return hrefs
 }
 
-// HasLink reports whether `page` has a link whose text contains `text`, as Link finds it.
 func HasLink(t testing.TB, page, text string) bool {
 	t.Helper()
 	doc, err := html.ParseWithOptions(strings.NewReader(page), html.ParseOptionEnableScripting(false))
@@ -96,8 +92,7 @@ func HasLink(t testing.TB, page, text string) bool {
 	return false
 }
 
-// SheetSource returns the fragment the first link on `page` whose text contains `text`
-// loads into its sheet, as htmx follows it: a SideSheetLink's src.
+// SheetSource is a SideSheetLink's src.
 func SheetSource(t testing.TB, page, text string) string {
 	t.Helper()
 	doc, err := html.Parse(strings.NewReader(page))
@@ -113,8 +108,8 @@ func SheetSource(t testing.TB, page, text string) string {
 	return ""
 }
 
-// CurrentLink is the text of the link on `page` marked aria-current="true", the one shown
-// of those a page switches between. A tab, marked "page", isn't one.
+// CurrentLink is the one shown of those a page switches between. A tab, marked "page",
+// isn't one.
 func CurrentLink(t testing.TB, page string) string {
 	t.Helper()
 	doc, err := html.Parse(strings.NewReader(page))

@@ -12,7 +12,6 @@ import (
 	"github.com/simopzz/dandori/internal/devmode"
 )
 
-// served is what WithPanel answers for a GET of / over `app`.
 func served(t *testing.T, app http.HandlerFunc) *httptest.ResponseRecorder {
 	t.Helper()
 	fake, err := devmode.NewFakeAuth(clock.NewManual(time.Date(2026, 11, 25, 12, 30, 0, 0, time.UTC)))

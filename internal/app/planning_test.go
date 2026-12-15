@@ -33,7 +33,6 @@ func plannerWithKitchen(t *testing.T, email string, opts ...apptest.Option) *app
 	return s
 }
 
-// stockKitchen gives the signed-in User of `s` the kitchen plannerWithKitchen gives.
 func stockKitchen(s *apptest.Scenario) {
 	s.Open("/ingredients")
 	s.AddsIngredient(rice)
@@ -43,8 +42,7 @@ func stockKitchen(s *apptest.Scenario) {
 	s.AddsPortions(lasagne)
 }
 
-// firstTurn is everything the first turn of the Run `req` belongs to tells the model: a
-// planning Run's stable block, then its prompt.
+// firstTurn is a planning Run's stable block, then its prompt.
 func firstTurn(req agent.Request) string {
 	var texts []string
 	for _, b := range req.Messages[0].Content {
@@ -53,9 +51,8 @@ func firstTurn(req agent.Request) string {
 	return strings.Join(texts, "\n\n")
 }
 
-// idIn is the id `pattern`'s group finds in what the first request of the Run `req`
-// belongs to was told, for a test about what the planner is told or answers: a test that
-// needs a Plan names it in an apptest.Plan.
+// idIn is for a test about what the planner is told or answers: a test that needs a Plan
+// names it in an apptest.Plan.
 func idIn(t *testing.T, req agent.Request, pattern string) int64 {
 	t.Helper()
 	prompt := firstTurn(req)
@@ -68,8 +65,7 @@ func idIn(t *testing.T, req agent.Request, pattern string) int64 {
 	return id
 }
 
-// portion is a Portion its Prep Session keeps at `location`, eaten at the Slot `eat`, or
-// kept without a Slot when "".
+// portion is kept without a Slot when `eat` is "".
 func portion(location, eat string) apptest.PlannedPortion {
 	return apptest.PlannedPortion{Location: location, Eat: eat}
 }
@@ -162,8 +158,7 @@ func TestAPlanNamedByItsRecipesAndPortionsIsApproved(t *testing.T) {
 	s.Sees("Rice bowl 1.25× · 438 kcal · 9 g protein Dinner cooked")
 }
 
-// firstPrompt is what the planning Run `s` started first was told, its stable
-// block included.
+// firstPrompt includes the stable block.
 func firstPrompt(t *testing.T, s *apptest.Scenario) string {
 	t.Helper()
 	reqs := s.Model.RequestsOnceScripted()
@@ -173,8 +168,6 @@ func firstPrompt(t *testing.T, s *apptest.Scenario) string {
 	return firstTurn(reqs[0])
 }
 
-// firstPromptHolds checks the prompt of the planning Run `s` started first holds each
-// of `want`.
 func firstPromptHolds(t *testing.T, s *apptest.Scenario, want ...string) {
 	t.Helper()
 	got := firstPrompt(t, s)
@@ -197,15 +190,12 @@ func plansFriday(s *apptest.Scenario, summary string) {
 // fridayWithFreezerSplit is fridayPlan with 400 g of chicken breast split to the freezer.
 var fridayWithFreezerSplit = withFreezerSplit(fridayPlan, "chicken breast", 400)
 
-// withFreezerSplit is `plan` with `quantity` of the Ingredient named `name` split to
-// the freezer.
 func withFreezerSplit(plan apptest.Plan, name string, quantity float64) apptest.Plan {
 	plan.FreezerSplits = append(slices.Clone(plan.FreezerSplits), apptest.FreezerSplit{Ingredient: name, Quantity: quantity})
 	return plan
 }
 
-// plansFridayWithFreezerSplit plans friday as plansFriday does, with chicken breast,
-// which it adds, split 400 g to the freezer.
+// plansFridayWithFreezerSplit adds chicken breast.
 func plansFridayWithFreezerSplit(s *apptest.Scenario) {
 	s.AddsIngredient(chicken)
 	s.DraftsPlan(fridayWithFreezerSplit, "Rice bowls, and chicken frozen for later.")

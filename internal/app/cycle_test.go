@@ -14,8 +14,7 @@ import (
 // ending when left to.
 var thursday = apptest.CycleFormValues{DeliveryOn: "11/05/2026", DeliveryFrom: "6pm", DeliveryTo: "8pm"}
 
-// plannerOf signs up `email`, in English, with their Targets set, in an app started
-// with `opts`.
+// plannerOf signs up `email` in English, with their Targets set.
 func plannerOf(t *testing.T, email string, opts ...apptest.Option) *apptest.Scenario {
 	s := profileOf(t, email, opts...)
 	s.SavesTargets(targets)

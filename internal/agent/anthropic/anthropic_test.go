@@ -22,7 +22,6 @@ import (
 	"github.com/simopzz/dandori/internal/agent"
 )
 
-// sent is one request the fake API received.
 type sent struct {
 	header http.Header
 	body   map[string]any
@@ -193,7 +192,6 @@ func TestTheCallsSpanSaysWhoAnswered(t *testing.T) {
 	}
 }
 
-// spanOf is the attributes `call` gives the span of the context it is passed.
 func spanOf(t *testing.T, call func(ctx context.Context)) map[attribute.Key]string {
 	t.Helper()
 	spans := tracetest.NewInMemoryExporter()

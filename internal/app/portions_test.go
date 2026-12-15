@@ -315,7 +315,6 @@ func TestBrowserAddsPortionsInTheSheet(t *testing.T) {
 	}
 }
 
-// The links on a Lot of lasagne in the freezer.
 const (
 	countLasagne = "Count lasagne in the freezer"
 	moveLasagne  = "Move lasagne in the freezer"
@@ -638,7 +637,6 @@ func TestAStaleCountToNothingConfirmsNothing(t *testing.T) {
 	s.Sees("Nothing in your kitchen yet.")
 }
 
-// autofocused is the start of each element of a page marked autofocus.
 var autofocused = regexp.MustCompile(`<[a-z]+[^<>]*\sautofocus[\s/>=]`)
 
 // The Add Portions page opens with no field focused, so a phone's keyboard doesn't cover
@@ -650,8 +648,6 @@ func TestOnlyASheetOrTheCountSearchFocusesAFieldAsItOpens(t *testing.T) {
 	if got := autofocused.FindAllString(s.Get(t, "/kitchen/portions").Body, -1); len(got) != 0 {
 		t.Errorf("the Add Portions page focuses %q", got)
 	}
-	// sheetOf is the sheet the link showing text opens, on the page of the Kitchen's row
-	// that has it.
 	sheetOf := func(text string) string {
 		s.OpensKitchenRowWith(text)
 		return strings.Replace(apptest.Link(t, s.Page().Body, text), "?", "/sheet?", 1)
