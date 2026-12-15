@@ -19,7 +19,8 @@ import (
 	"github.com/simopzz/dandori/internal/clock"
 )
 
-// apiKey is checked on every request, as the app must send it.
+// apiKey is the publishable key the app is given, which the fake Auth checks it sends but
+// for the JWKS.
 const apiKey = "sb_publishable_test"
 
 // FakeAuth stands in for Supabase Auth, over HTTP as the app reaches it: it emails magic
@@ -91,7 +92,8 @@ func (f *FakeAuth) Handler() http.Handler {
 // mailbox gets an invitation linking to the app.
 func (f *FakeAuth) Invite(email string) { f.invite(email, "") }
 
-// InviteAs is for the User of a database built under real Supabase.
+// InviteAs invites `email` as the User `userID`, which the app signs in as, as for the
+// User of a database built under real Supabase.
 func (f *FakeAuth) InviteAs(email, userID string) { f.invite(email, userID) }
 
 // invite makes a User of its own when `userID` is empty.
@@ -117,6 +119,7 @@ func (f *FakeAuth) Invitees() []string {
 	return append([]string(nil), f.invitees...)
 }
 
+// LastLink's `ok` is false when no email was sent to `email`.
 func (f *FakeAuth) LastLink(email string) (string, bool) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -240,7 +243,7 @@ func (f *FakeAuth) logout(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// Forge signs with the fake Auth's own key, under its kid, when `key` is nil.
+// Forge signs with `method` and `key`, the fake Auth's own when nil.
 func (f *FakeAuth) Forge(email string, method jwt.SigningMethod, key any, change func(jwt.MapClaims)) string {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -297,7 +300,7 @@ func (f *FakeAuth) DropSigningKey() {
 	f.signingKeyDropped = true
 }
 
-// jwks lists an Ed25519 standby key, a kind the app can't read.
+// jwks lists an Ed25519 standby key beside the signing key, a kind the app can't read.
 func (f *FakeAuth) jwks(w http.ResponseWriter, r *http.Request) {
 	keys := []map[string]string{{
 		"kid": "standby", "kty": "OKP", "crv": "Ed25519", "alg": "EdDSA", "use": "sig",

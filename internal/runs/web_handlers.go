@@ -28,16 +28,16 @@ type KindPage struct {
 	// Opening says what Dandori asked the model and what it sent: what it sent itself is
 	// a click away under it.
 	Opening web.Message
-	// Describe is given a Run of the Runs page with only the first line of what it was
-	// asked, and no Trace. Without one, a Run is titled by its Name and made nothing.
+	// Describe is given Runs all of the kind, each with only the first line of what it
+	// was asked, and no Trace. Without one, a Run is titled by its Name and made nothing.
 	Describe func(ctx context.Context, list []Run) (map[int64]Description, error)
 	// Tools are by the tool's name. A tool without lines is told by its name.
 	Tools map[string]ToolLines
 	// ResultURL is "" if the Run left nothing: the page of a Run that has just succeeded
 	// goes there.
 	ResultURL func(ctx context.Context, runID int64) (string, error)
-	// TryAgainURL gets what the Run was asked, as the form field text. Without one, there
-	// is no button.
+	// TryAgainURL is posted what the Run was asked, as the form field text. Without one,
+	// there is no button.
 	TryAgainURL string
 	// Tab is the Runs tab when unset.
 	Tab web.Tab
@@ -231,7 +231,8 @@ func (h Handlers) List(w http.ResponseWriter, r *http.Request) {
 	httpx.Render(w, r, h.Log, http.StatusOK, runsPage(h.Clock.Now(), shown, h.Kinds, f))
 }
 
-// ShowList swaps the choice of kinds too, searched the same.
+// ShowList is the list alone, swapped in as the User types, with the choice of kinds
+// searched the same.
 func (h Handlers) ShowList(w http.ResponseWriter, r *http.Request) {
 	f := filterOf(r)
 	shown, err := h.listed(r.Context(), f)

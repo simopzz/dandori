@@ -1,6 +1,8 @@
-// Package telemetry is ops-level: what the server did, beside the Kitchen Ledger's record
-// of what happened in the kitchen. Without OTEL_EXPORTER_OTLP_ENDPOINT, as locally and in
-// tests, nothing is exported.
+// Package telemetry sends the server's spans and logs over OTLP to wherever
+// OTEL_EXPORTER_OTLP_ENDPOINT points, with OTEL_EXPORTER_OTLP_HEADERS' token: Grafana
+// Cloud in production. It is ops-level: what the server did, beside the Kitchen Ledger's
+// record of what happened in the kitchen. Without an endpoint, as locally and in tests,
+// nothing is exported.
 package telemetry
 
 import (

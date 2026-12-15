@@ -57,9 +57,10 @@ func (d *Dev) Route(configured agent.LLM) agent.LLM {
 
 func (d *Dev) PlaysStory() bool { return d.playsStory }
 
-// SeedStory runs in the background and logs when the story is seeded or failed. Call it
-// once serving, after Route: the story signs its cast in through the fake Auth the
-// server serves.
+// SeedStory plays the story in the background on `app`, the handler without the dev
+// routes, and logs when it is seeded or failed. `settle` waits for every Run going to
+// end, and `reader` reads the recipes the story pastes. Call it once serving, after
+// Route: the story signs its cast in through the fake Auth the server serves.
 func (d *Dev) SeedStory(ctx context.Context, app http.Handler, settle func(), reader agent.LLM, log *slog.Logger) {
 	if !d.playsStory {
 		return

@@ -122,7 +122,8 @@ func Overloaded() Step {
 // Hang blocks until the request's context is cancelled.
 func Hang() Step { return Step{hang: true} }
 
-// After lets a test act while the model is "thinking".
+// After holds the answer back until `ch` is closed, so a test can act while the model
+// is "thinking".
 func (s Step) After(ch <-chan struct{}) Step {
 	s.after = ch
 	return s

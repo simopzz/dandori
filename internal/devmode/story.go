@@ -58,7 +58,7 @@ var (
 // Cast is in the order they act at each moment of the story.
 var Cast = []CastMember{Regular, Italian, JustDelivered, ReadyToPlan, LanguageChosen, NeverSignedIn, Stress, Recounted, Noted}
 
-// storyLayout is in the installation's zone.
+// storyLayout is how the story writes its moments, read in the installation's zone.
 const storyLayout = "2006-01-02 15:04"
 
 const (
@@ -441,7 +441,8 @@ func (a *actor) marksOrdered(cycleID string) {
 	})
 }
 
-// logs' `form` is "log-meal-out" or "log-skipped".
+// logs logs a Deviation on the `kind` of Slot on the day `on`, YYYY-MM-DD, with `form` as
+// it is shown: "log-meal-out" or "log-skipped".
 func (a *actor) logs(on, kind, form string) {
 	a.do(func() error {
 		_, err := a.browser.submit("/plan/slots/"+on+"/"+kind+"/deviation", form, nil)
@@ -449,7 +450,8 @@ func (a *actor) logs(on, kind, form string) {
 	})
 }
 
-// didNotPrepareFirstPrepSession picks breakfast's, which fills nothing later.
+// didNotPrepareFirstPrepSession logs the first Prep Session Today shows not prepared:
+// breakfast's, which fills nothing later.
 func (a *actor) didNotPrepareFirstPrepSession() {
 	a.do(func() error {
 		page, err := a.browser.get("/")
@@ -526,6 +528,7 @@ func (a *actor) countsAFridgeLotToNothing() {
 	})
 }
 
+// paste is the Run's id.
 func (a *actor) paste(text string, steps ...fakellm.Step) (string, error) {
 	a.play.st.Model.Queue(a.member.ID, steps...)
 	to, err := a.browser.submit("/recipes/paste", "paste-form", url.Values{"text": {text}})

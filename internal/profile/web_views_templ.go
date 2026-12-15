@@ -234,7 +234,7 @@ type MealOutForm struct {
 	Prefix          string
 }
 
-// DietaryRestrictionsForm's are each normalised.
+// DietaryRestrictionsForm's lists are each normalised.
 type DietaryRestrictionsForm struct {
 	Exclusions, Allergies []string
 }

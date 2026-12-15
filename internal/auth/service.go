@@ -72,9 +72,9 @@ func (s *Service) Redeem(ctx context.Context, tokenHash, linkType string) (Token
 	return Tokens{Access: sess.AccessToken, Refresh: sess.RefreshToken}, nil
 }
 
-// Authenticate refreshes an expired session: `renewed` are the Tokens to keep in its
-// place. It is ErrSignedOut when they sign no one in any more; failing to reach Supabase
-// is another error, which signs no one out.
+// Authenticate tells who `tokens` sign in, refreshing an expired session: `renewed` are
+// the Tokens to keep in its place. It is ErrSignedOut when `tokens` sign no one in any
+// more; failing to reach Supabase is another error, which signs no one out.
 func (s *Service) Authenticate(ctx context.Context, tokens Tokens) (userID string, renewed *Tokens, err error) {
 	userID, err = s.supabase.check(ctx, tokens.Access)
 	switch {

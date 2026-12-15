@@ -97,7 +97,7 @@ func New(pool *pgxpool.Pool, c clock.Clock, cfg Config, tp oteltrace.TracerProvi
 	return &Engine{pool: pool, clock: c, cfg: cfg, tracer: tracer, log: log, ctx: ctx, cancel: cancel, live: map[int64]*liveRun{}}
 }
 
-// Stop waits for every Run to record how it ended.
+// Stop cancels every Run and waits for each to record how it ended.
 func (e *Engine) Stop() {
 	e.mu.Lock()
 	e.cancel()
@@ -238,8 +238,9 @@ func (e *Engine) Cancel(ctx context.Context, id int64) (found bool, err error) {
 	return true, nil
 }
 
-// CancelIn's `cancelledBy` is nil when the User cancels. Call `stop` only once `tx` has
-// committed, so a Run is never stopped by a cancel that didn't happen.
+// CancelIn's `cancelledBy` is nil when the User cancels. It is `stop`, which stops the
+// Run and waits a moment for it, as Cancel does: call it only once `tx` has committed, so
+// a Run is never stopped by a cancel that didn't happen.
 func (e *Engine) CancelIn(ctx context.Context, tx pgx.Tx, id int64, cancelledBy json.RawMessage) (stop func(context.Context), err error) {
 	none := func(context.Context) {}
 	cancelled, err := setStatus(ctx, tx, id, Cancelled, e.clock.Now())
@@ -264,8 +265,9 @@ func (e *Engine) CancelIn(ctx context.Context, tx pgx.Tx, id int64, cancelledBy 
 	}, nil
 }
 
-// LockRunIfGoingIn locks so a cancel lands before or after what the caller stores for the
-// Run, never between. `going` is false once the Run has ended.
+// LockRunIfGoingIn locks the Run in the caller's transaction `q` while it is going, so a
+// cancel lands before or after what the caller stores for it, never between. `going` is
+// false once the Run has ended.
 func (e *Engine) LockRunIfGoingIn(ctx context.Context, q db.Querier, id int64) (going bool, err error) {
 	return lockRunIfGoing(ctx, q, id)
 }
@@ -329,9 +331,10 @@ func (e *Engine) carryOut(ctx context.Context, tr agent.Trace, b agent.Brief) (e
 	return loop.Run(ctx, b, tr)
 }
 
-// LeaveOnSuccess runs `store` in the transaction storing the Run succeeded, so what it
-// leaves commits only with its success, never with a Run the User cancelled as it ended.
-// An error from `store` fails the Run.
+// LeaveOnSuccess works only in the context of a Run's Brief's tools or CheckFinalText. It
+// runs `store` in the transaction storing the Run succeeded, so what it leaves commits
+// only with its success, never with a Run the User cancelled as it ended. An error from
+// `store` fails the Run.
 func (e *Engine) LeaveOnSuccess(ctx context.Context, store func(ctx context.Context, tx pgx.Tx) error) {
 	if tr := e.running(IDFrom(ctx)); tr != nil {
 		tr.leaveOnSuccess = store // set and read only in the Run's own goroutine

@@ -1,3 +1,4 @@
+// Package httpx holds the small HTTP helpers every feature's handlers share.
 package httpx
 
 import (
@@ -27,9 +28,10 @@ func PathID(w http.ResponseWriter, r *http.Request) (int64, bool) {
 // IsHTMX includes a boosted request.
 func IsHTMX(r *http.Request) bool { return r.Header.Get("HX-Request") == "true" }
 
-// IsPartial leaves out a boosted request, swapping the whole body, which is answered as a
-// plain browser is. htmx 4 also marks a request that uses hx-select "full", so that one
-// gets the whole page to select from, even with an hx-target.
+// IsPartial reports whether htmx sent `r` to swap part of a page, so a fragment answers
+// it: not a boosted one, swapping the whole body, which is answered as a plain browser
+// is. htmx 4 marks a request that uses hx-select "full" too, so that one gets the whole
+// page to select from, even with an hx-target.
 func IsPartial(r *http.Request) bool {
 	return IsHTMX(r) && r.Header.Get("HX-Request-Type") != "full"
 }

@@ -1,5 +1,7 @@
-// Package profile is the User's Profile, whose Language is chosen at their first sign-in
-// and changeable until they have written a Food Term (ADR-0015).
+// Package profile is the User's Profile: their Language, chosen at their first sign-in
+// and changeable until they have written a Food Term (ADR-0015), the time of day of each
+// kind of Slot, their Targets, their Meal Out estimate, their Dietary Restrictions, the
+// appliances they own, and their Planning Brief.
 package profile
 
 import (
@@ -54,8 +56,9 @@ func (s *Service) SlotTimesChange(ctx context.Context) (t domain.SlotTimesChange
 	return t, err
 }
 
-// SlotTimesChangeWaits once the User has a Cycle, whose Slots of today keep their times.
-// Before, nothing is planned, and a change applies at once.
+// SlotTimesChangeWaits reports whether a change waits for the next day: once the User has
+// a Cycle, whose Slots of today keep their times. Before, nothing is planned, and a
+// change applies at once.
 func (s *Service) SlotTimesChangeWaits(ctx context.Context) (changeWaits bool, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
 		changeWaits, err = s.hasCycle(ctx, tx)
@@ -122,14 +125,14 @@ func (s *Service) PlanningBrief(ctx context.Context) (brief string, err error) {
 	return brief, err
 }
 
-// SetPlanningBrief ends each line in a bare newline and trims the blank space around it,
-// so a blank Planning Brief is empty.
+// SetPlanningBrief is what it saved: each line ending in a bare newline, and the whole
+// trimmed of the blank space around it, so a blank Planning Brief is empty.
 func (s *Service) SetPlanningBrief(ctx context.Context, typed string) (string, error) {
 	brief := strings.TrimSpace(strings.ReplaceAll(typed, "\r\n", "\n"))
 	return brief, db.AsUser(ctx, s.pool, func(tx pgx.Tx) error { return savePlanningBrief(ctx, tx, brief) })
 }
 
-// SetAppliances drops a note on a kind left unticked.
+// SetAppliances is what it saved: a note on a kind left unticked is dropped.
 func (s *Service) SetAppliances(ctx context.Context, ticked []string, notes map[domain.ApplianceKind]string) (domain.Appliances, error) {
 	owned := domain.ParseAppliances(ticked, notes)
 	return owned, db.AsUser(ctx, s.pool, func(tx pgx.Tx) error { return saveAppliances(ctx, tx, owned) })

@@ -1,4 +1,8 @@
-// Package today is Today, the page a User opens Dandori on.
+// Package today is Today, the page a User opens Dandori on: the day's Slot now or next by
+// the Profile's times of day, set large, and all the day's Slots, each with what fills it
+// and when to start preparing it, a Delivery due that day, where a Delivery's lines go,
+// what Dandori assumed since the User last looked, how up to date the kitchen is, and an
+// offer to open a Cycle while there's none.
 package today
 
 import (
@@ -74,8 +78,8 @@ func (s *Service) recordVisitAndAssumedMovements(ctx context.Context, assumedSin
 	return a, err
 }
 
-// passedSlots are all of the day's once `first` is tomorrow's, none while it is still
-// yesterday's dinner.
+// passedSlots are the Slots of `now`'s day before `first`, the Slot now or next: all of
+// them once `first` is tomorrow's, none while it is still yesterday's dinner.
 func passedSlots(now time.Time, first domain.Slot) []domain.Slot {
 	y, m, d := now.Date()
 	today := time.Date(y, m, d, 0, 0, 0, 0, now.Location())

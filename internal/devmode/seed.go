@@ -11,7 +11,7 @@ type seedIngredient struct {
 	name, usual, kcal, protein, carbs, fat, stated string
 }
 
-// seedIngredients are in whole numbers, which every Language's forms read the same.
+// The seed's kitchen is in whole numbers, which every Language's forms read the same.
 var (
 	seedIngredients = []seedIngredient{
 		{"rice", "pantry", "350", "7", "78", "1", "800"},

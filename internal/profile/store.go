@@ -16,8 +16,8 @@ import (
 	"github.com/simopzz/dandori/internal/recipes"
 )
 
-// loadLanguage has no WHERE on purpose: run in db.AsUser, row-level security leaves only
-// their row.
+// loadLanguage's bool is false until the User has chosen one. It has no WHERE on purpose:
+// run in db.AsUser, row-level security leaves only their row.
 func loadLanguage(ctx context.Context, q db.Querier) (domain.Language, bool, error) {
 	var code string
 	err := q.QueryRow(ctx, `SELECT language FROM profile`).Scan(&code)
@@ -45,7 +45,7 @@ func LoadSlotTimesChange(ctx context.Context, q db.Querier) (domain.SlotTimesCha
 	return domain.SlotTimesChange{Before: slotTimes(was), After: slotTimes(now), From: from.Time}, nil
 }
 
-// slotTimes are the defaults when null.
+// slotTimes reads `t` in the order of a day, the defaults when null.
 func slotTimes(t [4]pgtype.Time) domain.SlotTimes {
 	if !t[0].Valid {
 		return maps.Clone(domain.DefaultSlotTimes)

@@ -20,7 +20,8 @@ type Dev struct {
 
 	now      time.Time
 	invitees string
-	// model answers what the story queued first, then the configured model.
+	// model is nil until Route makes it, which answers what the story queued first, then
+	// the configured model.
 	model *Router
 	// invitesCast and playsStory act once serving.
 	invitesCast, playsStory bool

@@ -102,7 +102,8 @@ func formOn(page, path, id string) (htmlpage.Form, error) {
 	return f, nil
 }
 
-// submit keeps the form's fields as shown but for those `set` sets.
+// submit keeps the form's fields as shown but for those `set` sets, and is where
+// it redirects.
 func (v *visitor) submit(path, id string, set url.Values) (string, error) {
 	f, err := v.form(path, id)
 	if err != nil {

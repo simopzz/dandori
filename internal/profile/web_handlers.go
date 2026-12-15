@@ -16,7 +16,8 @@ import (
 	"github.com/simopzz/dandori/internal/web"
 )
 
-// Handlers keep every other page for Users who have chosen their Language.
+// Handlers serve the Language choice at the first sign-in and the Profile page, and keep
+// every other page for Users who have chosen their Language.
 type Handlers struct {
 	Service *Service
 	Clock   clock.Clock
@@ -114,8 +115,8 @@ func (h Handlers) goneToTodayIfChosen(w http.ResponseWriter, r *http.Request) bo
 	return ok
 }
 
-// setLanguage remembers it in this browser too, for the pages after signing out. When it
-// can't, it answers and is false.
+// setLanguage sets the User's Language to `l` and remembers it in this browser, for the
+// pages after signing out. When it can't, it answers and is false.
 func (h Handlers) setLanguage(w http.ResponseWriter, r *http.Request, l domain.Language) bool {
 	err := h.Service.SetLanguage(r.Context(), l)
 	if errors.Is(err, ErrLanguageStays) {

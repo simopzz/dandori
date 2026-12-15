@@ -1,3 +1,4 @@
+// Package anthropic is the LLM port over the Claude API.
 package anthropic
 
 import (
@@ -185,7 +186,8 @@ func blockParam(b agent.Block) (sdk.BetaContentBlockParamUnion, error) {
 	}
 }
 
-// classify marks rate limits, timeouts, overloaded or failing servers, and the network.
+// classify marks as worth retrying the rate limits, timeouts, overloaded or failing
+// servers, and the network.
 func classify(ctx context.Context, err error) error {
 	if ctx.Err() != nil {
 		return err

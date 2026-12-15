@@ -1,3 +1,5 @@
+// Package db connects to the Dandori Postgres database and applies its
+// versioned migrations.
 package db
 
 import (

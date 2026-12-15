@@ -187,7 +187,7 @@ func text(line string) string {
 	return strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(line), "//"))
 }
 
-// columns counts a tab as tab.
+// columns counts a tab as `tab` columns.
 func columns(line string) int {
 	return len([]rune(strings.ReplaceAll(line, "\t", strings.Repeat(" ", tab))))
 }
