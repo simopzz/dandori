@@ -1,0 +1,56 @@
+apiVersion: rules.alerting.grafana.app/v1beta1
+kind: AlertRule
+metadata:
+  annotations:
+    grafana.app/folder: dandori
+    grafana.com/provenance: ""
+    grafana.com/updateTimestamp: "2026-12-16T06:47:42Z"
+    grafana.com/updatedBy: bg3728yh47ojka
+  labels:
+    grafana.app/folder: dandori
+    grafana.com/group: Dandori
+    grafana.com/group-index: "0"
+  name: dandori-run-failed
+  namespace: stacks-1904440
+spec:
+  annotations:
+    description: Each 'a Run failed' line in Loki has run, kind and reason, and its
+      trace_id. A refusal or an interrupted Run logs a warning and doesn't count.
+    summary: '{{ $values.A }} Runs failed at error level in prod in 15 minutes.'
+  execErrState: Error
+  expressions:
+    A:
+      datasourceUID: grafanacloud-logs
+      model:
+        expr: sum(count_over_time({service_name="dandori", deployment_environment_name="prod"}
+          | detected_level="error" |= "a Run failed" [15m]))
+        intervalMs: 1000
+        maxDataPoints: 43200
+        queryType: instant
+        refId: A
+      queryType: instant
+      relativeTimeRange:
+        from: 15m0s
+        to: 0s
+    C:
+      model:
+        conditions:
+        - evaluator:
+            params:
+            - 0
+            type: gt
+        expression: A
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: C
+        type: threshold
+      source: true
+  labels:
+    service: dandori
+  noDataState: Ok
+  notificationSettings:
+    receiver: Dandori owner
+    type: SimplifiedRouting
+  title: Dandori Run failed
+  trigger:
+    interval: 1m
