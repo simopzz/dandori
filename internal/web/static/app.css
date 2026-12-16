@@ -1907,6 +1907,10 @@ html:has(dialog:modal) { overflow: hidden; }
 
 .fit-row .row-figure { font-weight: 700; color: var(--color-text); font-variant-numeric: tabular-nums; }
 
+/* A missed value's olive runs past the row's edges, so its words keep the other rows'
+   edge and a margin inside the olive. */
+.fit-row.grid-miss { margin-inline: calc(-1 * var(--space-2)); padding-inline: var(--space-2); }
+
 /* The Plan Proposal's band: reversed in ink above the grid, its note two lines until read
    whole, its decision at the end; on ink, its primary button reverses again to white. */
 .proposal-band {
