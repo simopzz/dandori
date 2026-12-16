@@ -41,13 +41,15 @@ type Response struct {
 }
 
 // Usage counts thinking in Output; CacheRead and CacheWrite are the input tokens read
-// from and written to the prompt cache.
+// from and written to the prompt cache. Ceiling is the most Output the call could write,
+// or 0 when the LLM doesn't say.
 type Usage struct {
 	Input      int64 `json:"input"`
 	Output     int64 `json:"output"`
 	Thinking   int64 `json:"thinking"`
 	CacheRead  int64 `json:"cache_read"`
 	CacheWrite int64 `json:"cache_write"`
+	Ceiling    int64 `json:"ceiling,omitempty"`
 }
 
 type StopReason string

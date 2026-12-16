@@ -308,14 +308,14 @@ func TestUsageIncludesTheCache(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := agent.Usage{Input: 1200, Output: 300, Thinking: 250, CacheRead: 4000, CacheWrite: 900}
+	want := agent.Usage{Input: 1200, Output: 300, Thinking: 250, CacheRead: 4000, CacheWrite: 900, Ceiling: 64000}
 	if resp.Usage != want {
 		t.Errorf("usage = %+v, want %+v", resp.Usage, want)
 	}
 }
 
-// The span of the call, which the caller makes, says the provider and the model that
-// answered: after a fallback, not the one asked.
+// The span of the call, which the caller makes, says the provider, its token ceiling and
+// the model that answered: after a fallback, not the one asked.
 func TestTheCallsSpanSaysWhoAnswered(t *testing.T) {
 	llm, _ := api(t, 200, toolCall)
 	got := spanOf(t, func(ctx context.Context) {
@@ -323,7 +323,7 @@ func TestTheCallsSpanSaysWhoAnswered(t *testing.T) {
 			t.Fatal(err)
 		}
 	})
-	want := map[attribute.Key]string{"gen_ai.provider.name": "anthropic", "gen_ai.response.model": "m"}
+	want := map[attribute.Key]string{"gen_ai.provider.name": "anthropic", "gen_ai.request.max_tokens": "64000", "gen_ai.response.model": "m"}
 	if !maps.Equal(got, want) {
 		t.Errorf("the call's span attributes = %v, want only %v", got, want)
 	}

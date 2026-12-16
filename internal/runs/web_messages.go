@@ -18,27 +18,29 @@ var (
 	// msgSeeFurther is for a browser without JavaScript.
 	msgSeeFurther = web.Message{En: "See how it's going", It: "Guarda a che punto è"}
 
-	msgStatus      = web.Message{En: "Status", It: "Stato"}
-	msgStartedAt   = web.Message{En: "Started", It: "Iniziata"}
-	msgTook        = web.Message{En: "Took", It: "Durata"}
-	msgSoFar       = web.Message{En: "%s so far", It: "%s finora"}
-	msgItMade      = web.Message{En: "It made", It: "Ha creato"}
-	msgNothing     = web.Message{En: "Nothing", It: "Niente"}
-	msgNothingYet  = web.Message{En: "Nothing yet", It: "Ancora niente"}
-	msgMade        = web.Message{En: "Made %s", It: "Ha creato %s"}
-	msgAnd         = web.Message{En: "and", It: "e"}
-	msgSeconds     = web.Message{En: "%d s", It: "%d s"}
-	msgMinutes     = web.Message{En: "%d min", It: "%d min"}
-	msgHours       = web.Message{En: "%d h %d min", It: "%d h %d min"}
-	msgInThisRun   = web.Message{En: "In this Run", It: "In questa Run"}
-	msgTechnical   = web.Message{En: "Technical details", It: "Dettagli tecnici"}
-	msgModel       = web.Message{En: "Model", It: "Modello"}
-	msgModelTurns  = web.Message{En: "Model turns", It: "Turni del modello"}
-	msgTokenUse    = web.Message{En: "Tokens", It: "Token"}
-	msgToolCalls   = web.Message{En: "Tool calls", It: "Chiamate agli strumenti"}
-	msgRetries     = web.Message{En: "Retries", It: "Nuovi tentativi"}
-	msgNoToolCalls = web.Message{En: "None", It: "Nessuna"}
-	msgTokens      = web.Message{
+	msgStatus          = web.Message{En: "Status", It: "Stato"}
+	msgStartedAt       = web.Message{En: "Started", It: "Iniziata"}
+	msgTook            = web.Message{En: "Took", It: "Durata"}
+	msgSoFar           = web.Message{En: "%s so far", It: "%s finora"}
+	msgItMade          = web.Message{En: "It made", It: "Ha creato"}
+	msgNothing         = web.Message{En: "Nothing", It: "Niente"}
+	msgNothingYet      = web.Message{En: "Nothing yet", It: "Ancora niente"}
+	msgMade            = web.Message{En: "Made %s", It: "Ha creato %s"}
+	msgAnd             = web.Message{En: "and", It: "e"}
+	msgSeconds         = web.Message{En: "%d s", It: "%d s"}
+	msgMinutes         = web.Message{En: "%d min", It: "%d min"}
+	msgHours           = web.Message{En: "%d h %d min", It: "%d h %d min"}
+	msgInThisRun       = web.Message{En: "In this Run", It: "In questa Run"}
+	msgTechnical       = web.Message{En: "Technical details", It: "Dettagli tecnici"}
+	msgModel           = web.Message{En: "Model", It: "Modello"}
+	msgModelTurns      = web.Message{En: "Model turns", It: "Turni del modello"}
+	msgTokenUse        = web.Message{En: "Tokens", It: "Token"}
+	msgMostOutput      = web.Message{En: "Most output in one turn", It: "Massimo in uscita in un turno"}
+	msgOutputOfCeiling = web.Message{En: "%d of %d", It: "%d su %d"}
+	msgToolCalls       = web.Message{En: "Tool calls", It: "Chiamate agli strumenti"}
+	msgRetries         = web.Message{En: "Retries", It: "Nuovi tentativi"}
+	msgNoToolCalls     = web.Message{En: "None", It: "Nessuna"}
+	msgTokens          = web.Message{
 		En: "%d in, %d out, %d of them thinking; %d read from the cache, %d written to it",
 		It: "%d in entrata, %d in uscita, di cui %d di ragionamento; %d letti dalla cache, %d scritti",
 	}

@@ -372,11 +372,12 @@ templ inThisRun(outputs []Output) {
 }
 
 type technicalSummary struct {
-	Model   string
-	Turns   int
-	Usage   agent.Usage
-	Calls   []toolCount
-	Retries int
+	Model                         string
+	Turns                         int
+	Usage                         agent.Usage
+	MostOutput, MostOutputCeiling int64
+	Calls                         []toolCount
+	Retries                       int
 }
 
 // toolCount's Answers are in the Language of the page, in the order first given.
@@ -416,6 +417,9 @@ func technicalOf(ctx context.Context, trace []StoredTraceEvent, k KindPage) tech
 				t.Usage.Thinking += u.Thinking
 				t.Usage.CacheRead += u.CacheRead
 				t.Usage.CacheWrite += u.CacheWrite
+				if u.Output >= t.MostOutput {
+					t.MostOutput, t.MostOutputCeiling = u.Output, u.Ceiling
+				}
 			}
 		case agent.ToolCalled:
 			if i := slices.IndexFunc(t.Calls, func(c toolCount) bool { return c.Tool == ev.Tool }); i >= 0 {
@@ -456,6 +460,10 @@ templ technicalDetails(now time.Time, r Run, k KindPage) {
 		<dd>{ fmt.Sprint(t.Turns) }</dd>
 		<dt>{ web.T(ctx, msgTokenUse) }</dt>
 		<dd>{ web.Tf(ctx, msgTokens, t.Usage.Input, t.Usage.Output, t.Usage.Thinking, t.Usage.CacheRead, t.Usage.CacheWrite) }</dd>
+		if t.MostOutputCeiling > 0 {
+			<dt>{ web.T(ctx, msgMostOutput) }</dt>
+			<dd>{ web.Tf(ctx, msgOutputOfCeiling, t.MostOutput, t.MostOutputCeiling) }</dd>
+		}
 		<dt>{ web.T(ctx, msgToolCalls) }</dt>
 		<dd>
 			if len(t.Calls) == 0 {

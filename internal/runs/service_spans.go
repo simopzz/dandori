@@ -2,6 +2,7 @@ package runs
 
 import (
 	"context"
+	"log/slog"
 
 	"go.opentelemetry.io/otel/codes"
 	semconv "go.opentelemetry.io/otel/semconv/v1.41.0"
@@ -13,10 +14,11 @@ import (
 
 // tracedLLM makes each call to the model a client span under the Run's, as OTel's
 // generative-AI conventions describe one: the model, the tokens and why the model
-// stopped, never what it was asked or said. The LLM adapter adds what only it knows.
+// stopped, never what it was asked or said. It warns of a call past half its ceiling.
 type tracedLLM struct {
 	llm    agent.LLM
 	tracer oteltrace.Tracer
+	log    *slog.Logger
 }
 
 func (s tracedLLM) Send(ctx context.Context, req agent.Request) (agent.Response, error) {
@@ -39,5 +41,8 @@ func (s tracedLLM) Send(ctx context.Context, req agent.Request) (agent.Response,
 		semconv.GenAIUsageCacheCreationInputTokens(int(u.CacheWrite)),
 		semconv.GenAIUsageOutputTokens(int(u.Output)),
 		semconv.GenAIUsageReasoningOutputTokens(int(u.Thinking)))
+	if u.Ceiling > 0 && u.Output > u.Ceiling/2 {
+		s.log.WarnContext(ctx, "a model call neared its ceiling", "run", IDFrom(ctx), "output", u.Output, "thinking", u.Thinking, "ceiling", u.Ceiling)
+	}
 	return resp, nil
 }

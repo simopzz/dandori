@@ -41,10 +41,11 @@ func New(opts ...option.RequestOption) *LLM {
 }
 
 // Send goes through the Beta Messages endpoint for the server-side refusal fallback. The
-// caller's span gains the provider, the model that answered, and why a call failed.
+// caller's span gains the provider, the token ceiling, the model that answered, and why a
+// call failed.
 func (l *LLM) Send(ctx context.Context, req agent.Request) (agent.Response, error) {
 	span := trace.SpanFromContext(ctx)
-	span.SetAttributes(semconv.GenAIProviderNameAnthropic)
+	span.SetAttributes(semconv.GenAIProviderNameAnthropic, semconv.GenAIRequestMaxTokens(maxTokens))
 	params := sdk.BetaMessageNewParams{
 		Model:     req.Model,
 		MaxTokens: maxTokens,
@@ -101,6 +102,7 @@ func (l *LLM) Send(ctx context.Context, req agent.Request) (agent.Response, erro
 			Thinking:   msg.Usage.OutputTokensDetails.ThinkingTokens,
 			CacheRead:  msg.Usage.CacheReadInputTokens,
 			CacheWrite: msg.Usage.CacheCreationInputTokens,
+			Ceiling:    maxTokens,
 		},
 	}
 	if d := msg.StopDetails; d.Category != "" && d.Explanation != "" {

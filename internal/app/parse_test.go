@@ -79,6 +79,7 @@ func TestAPastedRecipeBecomesARecipeDraftThroughARun(t *testing.T) {
 }
 
 // A refusal that stands after the fallback fails the Run, saying why the model refused.
+// It depends on what the User gave the model, so it logs a warning, not an error.
 func TestARefusedPasteFailsItsRunSayingWhy(t *testing.T) {
 	s := kitchenWith(t, rice)
 	s.Model.Script(fakellm.Respond(agent.Response{StopReason: agent.StopRefusal, Refusal: "bio: Not this one."}))
@@ -87,19 +88,52 @@ func TestARefusedPasteFailsItsRunSayingWhy(t *testing.T) {
 	s.Sees("Failed")
 	s.Sees("The model declined to go on.")
 	s.Sees("bio: Not this one.")
+	hasLogged(t, s, `level=WARN msg="a Run failed" run=1 kind=parse reason=model_refused`)
 }
 
 // Past four times the largest call seen, the model went wrong: it isn't asked again
 // (ADR 0024).
 func TestACallCutOffAtItsTokenCeilingFailsItsRun(t *testing.T) {
 	s := kitchenWith(t, rice)
-	s.Model.Script(fakellm.Respond(agent.Response{StopReason: agent.StopMaxTokens, Content: []agent.Block{{Type: agent.BlockOther}}}))
+	s.Model.Script(fakellm.Respond(agent.Response{
+		StopReason: agent.StopMaxTokens,
+		Content:    []agent.Block{{Type: agent.BlockOther}},
+		Usage:      agent.Usage{Input: 900, Output: 64000, Thinking: 64000, Ceiling: 64000},
+	}))
 
 	s.PastesRecipe(pastedLasagne)
 	s.Sees("Status Failed")
 	s.Sees("The model thought too long. This is rare: try again.")
+	s.Sees("Most output in one turn 64000 of 64000")
 	if n := len(s.Model.Requests()); n != 1 {
 		t.Errorf("the model was asked %d times, want 1", n)
+	}
+	hasLogged(t, s, `level=WARN msg="a model call neared its ceiling" run=1 output=64000 thinking=64000 ceiling=64000`)
+	hasLogged(t, s, `level=ERROR msg="a Run failed" run=1 kind=parse reason=out_of_tokens_thinking`)
+}
+
+func TestACallWithinHalfItsCeilingLogsNothing(t *testing.T) {
+	s := kitchenWith(t, rice)
+	s.Model.Script(
+		fakellm.CallTool("submit_recipe", submittedLasagne()),
+		fakellm.Respond(agent.Response{
+			StopReason: agent.StopEndTurn,
+			Content:    []agent.Block{{Type: agent.BlockText, Text: "Parsed the lasagne."}},
+			Usage:      agent.Usage{Output: 32000, Ceiling: 64000},
+		}))
+
+	s.PastesRecipe(pastedLasagne)
+	s.Sees("Status Succeeded")
+	s.Sees("Most output in one turn 32000 of 64000")
+	if logged := s.Logged(); strings.Contains(logged, "neared its ceiling") || strings.Contains(logged, "a Run failed") {
+		t.Errorf("a Run that kept within half its ceiling logs a warning:\n%s", logged)
+	}
+}
+
+func hasLogged(t *testing.T, s *apptest.Scenario, line string) {
+	t.Helper()
+	if logged := s.Logged(); !strings.Contains(logged, line) {
+		t.Errorf("the app doesn't log %s:\n%s", line, logged)
 	}
 }
 
