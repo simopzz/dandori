@@ -130,6 +130,8 @@ gcx --context dandori resources pull -p deploy/grafana -o yaml \
   folders/dandori \
   dashboards.v1.dashboard.grafana.app/dandori-overview,dandori-long-range \
   alertrules/dandori-down,dandori-errors,dandori-run-failed,dandori-near-ceiling
+# Stamped on every write, a push too: kept, a round trip would never come back clean.
+sed -i '/grafana.com\/updateTimestamp: \|grafana.com\/updatedBy: /d' deploy/grafana/*/*.yaml
 '''
 
 [tasks."grafana:push"]

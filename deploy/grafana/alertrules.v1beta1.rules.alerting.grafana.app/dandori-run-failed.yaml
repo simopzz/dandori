@@ -4,8 +4,6 @@ metadata:
   annotations:
     grafana.app/folder: dandori
     grafana.com/provenance: ""
-    grafana.com/updateTimestamp: "2026-12-16T06:47:42Z"
-    grafana.com/updatedBy: bg3728yh47ojka
   labels:
     grafana.app/folder: dandori
     grafana.com/group: Dandori
