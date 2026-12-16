@@ -23,7 +23,8 @@ type tracedLLM struct {
 
 func (s tracedLLM) Send(ctx context.Context, req agent.Request) (agent.Response, error) {
 	ctx, span := s.tracer.Start(ctx, "chat "+req.Model, oteltrace.WithSpanKind(oteltrace.SpanKindClient), oteltrace.WithAttributes(
-		semconv.GenAIOperationNameChat, semconv.GenAIRequestModel(req.Model), telemetry.RunID.Int64(IDFrom(ctx))))
+		semconv.GenAIOperationNameChat, semconv.GenAIRequestModel(req.Model), telemetry.RunID.Int64(IDFrom(ctx)),
+		telemetry.RunKind.String(string(kindFrom(ctx)))))
 	defer span.End()
 	resp, err := s.llm.Send(ctx, req)
 	if err != nil {

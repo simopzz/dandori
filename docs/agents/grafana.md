@@ -50,7 +50,8 @@ Dandori's own attributes are under `dandori.`; in TraceQL, `span.dandori.user.id
 | Attribute | |
 |---|---|
 | `dandori.run.id` | The Run's id, an integer, as `run.id` in the database and in its page's path, `/runs/<id>`. On the Run's span and on each of its calls'. |
-| `dandori.run.kind`, `dandori.user.id` | On the Run's span: its kind (`parse`, …) and whose it is. |
+| `dandori.run.kind` | The Run's kind (`parse`, `planning`). On the Run's span and on each of its calls'. |
+| `dandori.user.id` | On the Run's span: whose it is. |
 | `dandori.run.status` | On the Run's span: how it ended, `succeeded`, `failed` or `cancelled`. |
 | `gen_ai.operation.name`, `gen_ai.request.model` | `chat`, and the model asked. |
 | `gen_ai.provider.name`, `gen_ai.response.model` | `anthropic`, and the model that answered: another than the one asked after a server-side fallback. Absent with the demo model. |
@@ -108,7 +109,7 @@ A dashboard or an alert lives in the owner's Grafana Cloud stack, beside whateve
 
 | | |
 |---|---|
-| Dashboard | `Dandori`, UID `dandori-overview`, variable `env` (`prod`, `dev`). Panels: requests, p95 latency and 5xx per route (TraceQL metrics over the request spans; the p95 is Tempo's histogram bucket, a power of two), Supabase failures (its error spans, by call), the beat (`kitchen beat` spans beside the beat's error lines) and the server's error lines (Loki). |
+| Dashboard | `Dandori`, UID `dandori-overview`, variable `env` (`prod`, `dev`). Panels: requests, p95 latency and 5xx per route (TraceQL metrics over the request spans; the p95 is Tempo's histogram bucket, a power of two), Supabase failures (its error spans, by call), the beat (`kitchen beat` spans beside the beat's error lines), the server's error lines (Loki), and the output tokens per model call, their max and p95 by Run kind, against the calls' ceiling (TraceQL over the `chat` spans). |
 | Dashboard | `Dandori (Long Range)`, UID `dandori-long-range`, variable `env` (`prod`, `dev`). Panels: uptime, TLS expiry and probe latency (Synthetic Monitoring), requests, p95 latency and 5xx per route, Postgres operations, Supabase calls and Anthropic calls with their p95 (Prometheus span metrics), and the server's logs beside the browser's (Loki). Its windows reach past the 14 days the traces and logs are kept: the span metrics are what go that far back. |
 | `Dandori is down` | UID `dandori-down`. Fires when the Synthetic Monitoring check `dandori-healthz` (GET `https://dandori.simopzz.com/healthz` from Frankfurt and Paris every 2 minutes) has failed from both probes for 5 minutes: `max(probe_success{job="dandori-healthz"}) < 1` in `grafanacloud-prom`. No data, the check gone, notifies too. |
 | `Dandori server errors` | UID `dandori-errors`. Fires at 3 or more of prod's error lines in 5 minutes, `sum(count_over_time({service_name="dandori", deployment_environment_name="prod"} \| detected_level="error" [5m])) > 2` in `grafanacloud-logs`. Tempo can't back an alert, so it counts log lines, not spans: a failed beat or render counts too. No data means none, and is OK. |
@@ -116,7 +117,7 @@ A dashboard or an alert lives in the owner's Grafana Cloud stack, beside whateve
 | `Dandori model near ceiling` | UID `dandori-near-ceiling`. Fires on any of prod's `a model call neared its ceiling` lines in an hour, `sum(count_over_time({service_name="dandori", deployment_environment_name="prod"} \|= "a model call neared its ceiling" [1h])) > 0` in `grafanacloud-logs`. A call logs it, at warn level, once its output passes half its ceiling, with `run`, `output`, `thinking` and `ceiling` tokens: a Run that may soon fail on `max_tokens`. No data means none, and is OK. |
 | Contact point | `Dandori owner`, email to the owner, set on each rule (the stack's root notification policy is untouched). |
 
-Both dashboards' JSON is in the repo, in `deploy/`: `grafana-dashboard-overview.json` is UID `dandori-overview`, `grafana-dashboard-long-range.json` is UID `dandori-long-range`. It holds the panels and their queries, to provision a stack from.
+The `Dandori` folder's dashboards and alert rules are in the repo, in `deploy/`, to provision a stack from: `grafana-dashboard-overview.json` is UID `dandori-overview`, `grafana-dashboard-long-range.json` is UID `dandori-long-range`, and `grafana-alert-rules.yaml` is the `Dandori` rule group, as the provisioning API exports it (`/api/v1/provisioning/folder/dandori/rule-groups/Dandori/export?format=yaml`, its empty `folder` set to `Dandori`). The contact point isn't there: it holds the owner's email. The stack is the truth: a change made there, in the UI or through this server, is exported back to its file (a dashboard's JSON from `/api/dashboards/uid/<uid>`, its `id` null) in the same PR.
 
 Synthetic Monitoring checks are made through `run_gcx_command` (`synthetic-monitoring checks list`, `get`, `status`); its `create` and `update` read a YAML file the sandbox doesn't have, so a new check is made in the UI, under Testing & synthetics → Synthetics. Its warning "Alerting setup is incomplete" is about Synthetics' own per-check alerts, which Dandori doesn't use: `Dandori is down` alerts on the check's `probe_success`.
 

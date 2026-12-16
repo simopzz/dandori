@@ -1,0 +1,174 @@
+apiVersion: 1
+groups:
+    - orgId: 1
+      name: Dandori
+      folder: Dandori
+      interval: 1m
+      rules:
+        - uid: dandori-down
+          title: Dandori is down
+          condition: C
+          data:
+            - refId: A
+              relativeTimeRange:
+                from: 600
+                to: 0
+              datasourceUid: grafanacloud-prom
+              model:
+                expr: max(probe_success{job="dandori-healthz"})
+                instant: true
+                intervalMs: 1000
+                maxDataPoints: 43200
+                range: false
+                refId: A
+            - refId: C
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 1
+                        type: lt
+                expression: A
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: C
+                type: threshold
+          dashboardUid: dandori-overview
+          panelId: 5
+          noDataState: NoData
+          execErrState: Error
+          for: 5m
+          annotations:
+            __dashboardUid__: dandori-overview
+            __panelId__: "5"
+            description: Check dandori-healthz in Synthetics for what the probes saw; the dashboard's beat panel shows when the server last ran.
+            runbook_url: https://simopzz.grafana.net/d/dandori-overview/dandori
+            summary: Both probes have failed https://dandori.simopzz.com/healthz for 5 minutes.
+          labels:
+            service: dandori
+          isPaused: false
+          notification_settings:
+            receiver: Dandori owner
+        - uid: dandori-run-failed
+          title: Dandori Run failed
+          condition: C
+          data:
+            - refId: A
+              queryType: instant
+              relativeTimeRange:
+                from: 900
+                to: 0
+              datasourceUid: grafanacloud-logs
+              model:
+                expr: sum(count_over_time({service_name="dandori", deployment_environment_name="prod"} | detected_level="error" |= "a Run failed" [15m]))
+                intervalMs: 1000
+                maxDataPoints: 43200
+                queryType: instant
+                refId: A
+            - refId: C
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 0
+                        type: gt
+                expression: A
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: C
+                type: threshold
+          noDataState: OK
+          execErrState: Error
+          annotations:
+            description: Each 'a Run failed' line in Loki has run, kind and reason, and its trace_id. A refusal or an interrupted Run logs a warning and doesn't count.
+            summary: '{{ $values.A }} Runs failed at error level in prod in 15 minutes.'
+          labels:
+            service: dandori
+          isPaused: false
+          notification_settings:
+            receiver: Dandori owner
+        - uid: dandori-near-ceiling
+          title: Dandori model near ceiling
+          condition: C
+          data:
+            - refId: A
+              queryType: instant
+              relativeTimeRange:
+                from: 3600
+                to: 0
+              datasourceUid: grafanacloud-logs
+              model:
+                expr: sum(count_over_time({service_name="dandori", deployment_environment_name="prod"} |= "a model call neared its ceiling" [1h]))
+                intervalMs: 1000
+                maxDataPoints: 43200
+                queryType: instant
+                refId: A
+            - refId: C
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 0
+                        type: gt
+                expression: A
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: C
+                type: threshold
+          noDataState: OK
+          execErrState: Error
+          annotations:
+            description: 'Each ''a model call neared its ceiling'' line in Loki has run, output, thinking and ceiling tokens: a Run that may soon fail on max_tokens (ADR 0024).'
+            summary: '{{ $values.A }} model calls in prod passed half their token ceiling in the last hour.'
+          labels:
+            service: dandori
+          isPaused: false
+          notification_settings:
+            receiver: Dandori owner
+        - uid: dandori-errors
+          title: Dandori server errors
+          condition: C
+          data:
+            - refId: A
+              queryType: instant
+              relativeTimeRange:
+                from: 300
+                to: 0
+              datasourceUid: grafanacloud-logs
+              model:
+                expr: sum(count_over_time({service_name="dandori", deployment_environment_name="prod"} | detected_level="error" [5m]))
+                intervalMs: 1000
+                maxDataPoints: 43200
+                queryType: instant
+                refId: A
+            - refId: C
+              datasourceUid: __expr__
+              model:
+                conditions:
+                    - evaluator:
+                        params:
+                            - 2
+                        type: gt
+                expression: A
+                intervalMs: 1000
+                maxDataPoints: 43200
+                refId: C
+                type: threshold
+          dashboardUid: dandori-overview
+          panelId: 6
+          noDataState: OK
+          execErrState: Error
+          annotations:
+            __dashboardUid__: dandori-overview
+            __panelId__: "6"
+            description: The dashboard's Error lines panel has each one, with its trace_id.
+            runbook_url: https://simopzz.grafana.net/d/dandori-overview/dandori
+            summary: '{{ $values.A }} error lines from prod''s server in 5 minutes.'
+          labels:
+            service: dandori
+          isPaused: false
+          notification_settings:
+            receiver: Dandori owner
