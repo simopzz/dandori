@@ -2,16 +2,20 @@
 // OTEL_EXPORTER_OTLP_ENDPOINT points, with OTEL_EXPORTER_OTLP_HEADERS' token: Grafana
 // Cloud in production. It is ops-level: what the server did, beside the Kitchen Ledger's
 // record of what happened in the kitchen. Without an endpoint, as locally and in tests,
-// nothing is exported.
+// nothing is exported. With DANDORI_PYROSCOPE_URL too, and its user and token, it pushes
+// continuous profiles to Grafana Cloud Profiles, and a root span links to its own.
 package telemetry
 
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"os"
 
+	otelpyroscope "github.com/grafana/otel-profiling-go"
+	"github.com/grafana/pyroscope-go"
 	"go.opentelemetry.io/contrib/bridges/otelslog"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp"
@@ -53,7 +57,52 @@ func Setup(ctx context.Context) (*Telemetry, error) {
 	}
 	tp := sdktrace.NewTracerProvider(sdktrace.WithBatcher(spans), sdktrace.WithResource(res))
 	lp := sdklog.NewLoggerProvider(sdklog.WithProcessor(sdklog.NewBatchProcessor(records)), sdklog.WithResource(res))
-	return &Telemetry{TracerProvider: tp, LoggerProvider: lp, shutdown: []func(context.Context) error{tp.Shutdown, lp.Shutdown}}, nil
+	t := &Telemetry{TracerProvider: tp, LoggerProvider: lp, shutdown: []func(context.Context) error{tp.Shutdown, lp.Shutdown}}
+	if os.Getenv("DANDORI_PYROSCOPE_URL") == "" {
+		return t, nil
+	}
+	profiler, err := pyroscope.Start(pyroscope.Config{
+		ApplicationName:   "dandori",
+		Tags:              profileTags(res),
+		ServerAddress:     os.Getenv("DANDORI_PYROSCOPE_URL"),
+		BasicAuthUser:     os.Getenv("DANDORI_PYROSCOPE_USER"),
+		BasicAuthPassword: os.Getenv("DANDORI_PYROSCOPE_TOKEN"),
+		Logger:            errorsOnly{Logger(os.Stderr, lp)},
+		ProfileTypes: []pyroscope.ProfileType{
+			pyroscope.ProfileCPU,
+			pyroscope.ProfileAllocObjects, pyroscope.ProfileAllocSpace,
+			pyroscope.ProfileInuseObjects, pyroscope.ProfileInuseSpace,
+			pyroscope.ProfileGoroutines,
+		},
+	})
+	if err != nil {
+		return nil, fmt.Errorf("profiles: %w", err)
+	}
+	t.TracerProvider = otelpyroscope.NewTracerProvider(tp)
+	// The profiler goes first, so its last upload is logged while the logs still export.
+	t.shutdown = append([]func(context.Context) error{func(context.Context) error { return profiler.Stop() }}, t.shutdown...)
+	return t, nil
+}
+
+// A profile carries the span's service.version and deployment.environment.name, under the
+// same names, so it is filtered like a span.
+func profileTags(res *resource.Resource) map[string]string {
+	tags := map[string]string{}
+	for _, k := range []attribute.Key{"service.version", "deployment.environment.name"} {
+		if v, ok := res.Set().Value(k); ok {
+			tags[string(k)] = v.AsString()
+		}
+	}
+	return tags
+}
+
+// errorsOnly logs pyroscope-go's failed uploads and drops its chatter.
+type errorsOnly struct{ log *slog.Logger }
+
+func (l errorsOnly) Infof(string, ...any)  {}
+func (l errorsOnly) Debugf(string, ...any) {}
+func (l errorsOnly) Errorf(format string, args ...any) {
+	l.log.Error("profiles: " + fmt.Sprintf(format, args...))
 }
 
 // The attributes Dandori puts on a request's span, listed in docs/agents/grafana.md.

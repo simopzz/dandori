@@ -411,6 +411,17 @@ write_env OTEL_EXPORTER_OTLP_HEADERS "$OTEL_EXPORTER_OTLP_HEADERS"
 set_secret OTEL_EXPORTER_OTLP_ENDPOINT "$OTEL_EXPORTER_OTLP_ENDPOINT"
 set_secret OTEL_EXPORTER_OTLP_HEADERS "$OTEL_EXPORTER_OTLP_HEADERS"
 
+step "Profiles: in the stack, Administration → Users and access → Cloud access policies → Create access policy,"
+step "in the dandori stack: scope profiles:write only, named dandori-profiles-write; then Add token."
+step "Stack details → Pyroscope → Details shows the URL and the User (the instance id)."
+ask DANDORI_PYROSCOPE_URL "Paste the Pyroscope URL:"
+ask DANDORI_PYROSCOPE_USER "Paste the Pyroscope User (a number):"
+ask_secret DANDORI_PYROSCOPE_TOKEN "Paste the profiles:write token (glc_…):"
+# Only GitHub gets them: the local .env would make `mise run dev` push profiles.
+set_secret DANDORI_PYROSCOPE_URL "$DANDORI_PYROSCOPE_URL"
+set_secret DANDORI_PYROSCOPE_USER "$DANDORI_PYROSCOPE_USER"
+set_secret DANDORI_PYROSCOPE_TOKEN "$DANDORI_PYROSCOPE_TOKEN"
+
 finish
 say "Next: invite yourself from Supabase (Authentication → Users → Invite user) once #112 lands."
 }
