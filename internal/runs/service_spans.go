@@ -14,8 +14,7 @@ import (
 
 // tracedLLM makes each call to the model a client span under the Run's, as OTel's
 // generative-AI conventions describe one: the model, the tokens and why the model
-// stopped, never what it was asked or said. The LLM adapter adds what only it knows. It
-// warns of a call past half its ceiling: one more like it may fail its Run.
+// stopped, never what it was asked or said. It warns of a call past half its ceiling.
 type tracedLLM struct {
 	llm    agent.LLM
 	tracer oteltrace.Tracer

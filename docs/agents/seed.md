@@ -167,7 +167,7 @@ Each page and sheet the screenshot tour visits, as its User sees it at "now". A 
 | `/plan/cycles/14/grocery-list` | A long Grocery List. |
 | `/runs` | 15 Runs: succeeded, failed, cancelled and one still going. |
 | `/runs/36` | A planning Run whose Plan Proposal a Meal Out replaced. |
-| `/runs/40` | A parse that failed, the model out of tokens. |
+| `/runs/40` | A parse that failed, the model out of tokens: its one turn wrote all 64000 it could. |
 | `/runs/41` | A parse cancelled while it went. |
 | `/runs/52` | A parse still going. |
 | `/recipes` | 11 Recipes, one with a 70-character name. |

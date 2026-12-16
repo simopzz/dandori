@@ -91,8 +91,8 @@ func TestARefusedPasteFailsItsRunSayingWhy(t *testing.T) {
 	hasLogged(t, s, `level=WARN msg="a Run failed" run=1 kind=parse reason=model_refused`)
 }
 
-// Past four times the largest call seen, the model went wrong: it isn't asked again (ADR
-// 0024). The Run logs an error, and the call a warning for passing half its ceiling.
+// Past four times the largest call seen, the model went wrong: it isn't asked again
+// (ADR 0024).
 func TestACallCutOffAtItsTokenCeilingFailsItsRun(t *testing.T) {
 	s := kitchenWith(t, rice)
 	s.Model.Script(fakellm.Respond(agent.Response{
@@ -112,7 +112,6 @@ func TestACallCutOffAtItsTokenCeilingFailsItsRun(t *testing.T) {
 	hasLogged(t, s, `level=ERROR msg="a Run failed" run=1 kind=parse reason=out_of_tokens_thinking`)
 }
 
-// A call that stays within half its ceiling logs nothing.
 func TestACallWithinHalfItsCeilingLogsNothing(t *testing.T) {
 	s := kitchenWith(t, rice)
 	s.Model.Script(

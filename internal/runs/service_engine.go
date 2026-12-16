@@ -210,7 +210,7 @@ func (e *Engine) execute(ctx context.Context, tr *liveRun, b agent.Brief) {
 		if reason == agent.ModelRefused || reason == agent.Interrupted { // the User's input, or a deploy
 			level = slog.LevelWarn
 		}
-		e.log.Log(ctx, level, "a Run failed", "run", tr.runID, "kind", tr.kind, "reason", reason)
+		e.log.Log(ctx, level, "a Run failed", "run", tr.runID, "kind", string(tr.kind), "reason", string(reason)) // otelslog sends a named string type as "unhandled"
 	}
 	e.log.InfoContext(ctx, "a Run ended", "run", tr.runID, "status", status) // what a driver of the dev server waits for
 	span := oteltrace.SpanFromContext(ctx)

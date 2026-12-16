@@ -597,7 +597,11 @@ func (a *actor) plansAndRejectsAtLength() {
 	})
 	a.pastes("Overnight oats\n\nOats, milk, a spoon of honey. Leave overnight.")
 	a.do(func() error {
-		_, err := a.paste("Something too long to read", fakellm.Respond(agent.Response{StopReason: agent.StopMaxTokens, Content: []agent.Block{{Type: agent.BlockText}}}))
+		_, err := a.paste("Something too long to read", fakellm.Respond(agent.Response{
+			StopReason: agent.StopMaxTokens,
+			Content:    []agent.Block{{Type: agent.BlockText}},
+			Usage:      agent.Usage{Input: 1500, Output: 64000, Thinking: 61000, Ceiling: 64000},
+		}))
 		a.settles()
 		return err
 	})
