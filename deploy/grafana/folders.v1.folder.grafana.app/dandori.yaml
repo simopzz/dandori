@@ -1,0 +1,12 @@
+apiVersion: folder.grafana.app/v1
+kind: Folder
+metadata:
+  annotations: {}
+  labels:
+    alerting.grafana.app/has-alert-rules: "true"
+    grafana-app-sdk-resource-version: v1
+  name: dandori
+  namespace: stacks-1904440
+spec:
+  description: ""
+  title: Dandori

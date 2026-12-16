@@ -596,6 +596,7 @@ func TestEachCallToTheModelIsASpanUnderItsRun(t *testing.T) {
 			"gen_ai.operation.name": attribute.StringValue("chat"),
 			"gen_ai.request.model":  attribute.StringValue("claude-opus-5-5"),
 			"dandori.run.id":        attribute.Int64Value(runID),
+			"dandori.run.kind":      attribute.StringValue("parse"),
 		})
 	}
 	if failed := calls[0]; failed.Status.Code != codes.Error || !strings.Contains(failed.Status.Description, "overloaded") {

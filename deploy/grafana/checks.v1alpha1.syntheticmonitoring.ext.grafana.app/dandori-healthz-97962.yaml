@@ -1,0 +1,28 @@
+apiVersion: syntheticmonitoring.ext.grafana.app/v1alpha1
+kind: Check
+metadata:
+  annotations: null
+  labels: null
+  name: dandori-healthz-97962
+  namespace: stacks-1904440
+spec:
+  alertSensitivity: none
+  basicMetricsOnly: true
+  channels:
+    k6: null
+  enabled: true
+  folderUid: dandori
+  frequency: 120000
+  job: dandori-healthz
+  probes:
+  - Frankfurt
+  - Paris
+  settings:
+    http:
+      failIfNotSSL: false
+      failIfSSL: false
+      ipVersion: V4
+      method: GET
+      noFollowRedirects: false
+  target: https://dandori.simopzz.com/healthz
+  timeout: 10000

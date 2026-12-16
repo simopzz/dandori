@@ -1,0 +1,55 @@
+apiVersion: rules.alerting.grafana.app/v1beta1
+kind: AlertRule
+metadata:
+  annotations:
+    grafana.app/folder: dandori
+    grafana.com/provenance: ""
+  labels:
+    grafana.app/folder: dandori
+    grafana.com/group: Dandori
+    grafana.com/group-index: "0"
+  name: dandori-near-ceiling
+  namespace: stacks-1904440
+spec:
+  annotations:
+    description: 'Each ''a model call neared its ceiling'' line in Loki has run, output,
+      thinking and ceiling tokens: a Run that may soon fail on max_tokens (ADR 0024).'
+    summary: '{{ $values.A }} model calls in prod passed half their token ceiling
+      in the last hour.'
+  execErrState: Error
+  expressions:
+    A:
+      datasourceUID: grafanacloud-logs
+      model:
+        expr: sum(count_over_time({service_name="dandori", deployment_environment_name="prod"}
+          |= "a model call neared its ceiling" [1h]))
+        intervalMs: 1000
+        maxDataPoints: 43200
+        queryType: instant
+        refId: A
+      queryType: instant
+      relativeTimeRange:
+        from: 1h0m0s
+        to: 0s
+    C:
+      model:
+        conditions:
+        - evaluator:
+            params:
+            - 0
+            type: gt
+        expression: A
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: C
+        type: threshold
+      source: true
+  labels:
+    service: dandori
+  noDataState: Ok
+  notificationSettings:
+    receiver: Dandori owner
+    type: SimplifiedRouting
+  title: Dandori model near ceiling
+  trigger:
+    interval: 1m

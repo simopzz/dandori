@@ -5,6 +5,7 @@ go = "1.27.3"
 "go:golang.org/x/tools/cmd/deadcode" = "0.53.0"
 golangci-lint = "2.15.0"
 shellcheck = "0.11.0"
+"github:grafana/gcx" = "1.11.0"
 
 # mise install turns on the repo's git hooks: the pre-commit hook runs mise run guardrails.
 [hooks]
@@ -117,3 +118,26 @@ v=$(ls ~/.claude/plugins/cache/understand-anything/understand-anything 2>/dev/nu
 [ -n "$v" ] || { echo "the understand-anything plugin isn't installed" >&2; exit 1; }
 npx --yes "https://github.com/Egonex-AI/Understand-Anything/releases/download/v$v/understand-anything-viewer.tgz" "$PWD"
 '''
+
+[tasks."grafana:pull"]
+description = "Export the Dandori folder's dashboards, alert rules and Synthetic Monitoring check from the Grafana stack into deploy/grafana (gcx login dandori first)"
+# gcx pull never deletes a file, so the folder is emptied first: a resource gone
+# from the stack, or from the list, then leaves the files too. Dashboards are pulled
+# in v1, the schema the stack stores them in: plain `dashboards` gives v2, which a
+# push would convert them to.
+run = '''
+rm -rf deploy/grafana
+gcx --context dandori resources pull -p deploy/grafana -o yaml \
+  folders/dandori \
+  dashboards.v1.dashboard.grafana.app/dandori-overview,dandori-long-range \
+  alertrules/dandori-down,dandori-errors,dandori-run-failed,dandori-near-ceiling \
+  checks.syntheticmonitoring/dandori-healthz-97962
+# Grafana rewrites these on every write, a push too: left in, a push then a pull
+# would never come back with an empty diff.
+sed -i '/grafana.com\/updateTimestamp: \|grafana.com\/updatedBy: /d' deploy/grafana/*/*.yaml
+'''
+
+[tasks."grafana:push"]
+description = "Apply deploy/grafana to the Grafana stack, in place; --dry-run to see what it would change (gcx login dandori first)"
+# Without manager fields, so the owner can still edit them in the UI.
+run = "gcx --context dandori resources push -p deploy/grafana --omit-manager-fields"

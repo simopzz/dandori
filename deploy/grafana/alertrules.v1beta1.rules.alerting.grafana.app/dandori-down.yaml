@@ -1,0 +1,60 @@
+apiVersion: rules.alerting.grafana.app/v1beta1
+kind: AlertRule
+metadata:
+  annotations:
+    grafana.app/folder: dandori
+    grafana.com/provenance: ""
+  labels:
+    grafana.app/folder: dandori
+    grafana.com/group: Dandori
+    grafana.com/group-index: "0"
+  name: dandori-down
+  namespace: stacks-1904440
+spec:
+  annotations:
+    __dashboardUid__: dandori-overview
+    __panelId__: "5"
+    description: Check dandori-healthz in Synthetics for what the probes saw; the
+      dashboard's beat panel shows when the server last ran.
+    runbook_url: https://simopzz.grafana.net/d/dandori-overview/dandori
+    summary: Both probes have failed https://dandori.simopzz.com/healthz for 5 minutes.
+  execErrState: Error
+  expressions:
+    A:
+      datasourceUID: grafanacloud-prom
+      model:
+        expr: max(probe_success{job="dandori-healthz"})
+        instant: true
+        intervalMs: 1000
+        maxDataPoints: 43200
+        range: false
+        refId: A
+      relativeTimeRange:
+        from: 10m0s
+        to: 0s
+    C:
+      model:
+        conditions:
+        - evaluator:
+            params:
+            - 1
+            type: lt
+        expression: A
+        intervalMs: 1000
+        maxDataPoints: 43200
+        refId: C
+        type: threshold
+      source: true
+  for: 5m0s
+  labels:
+    service: dandori
+  noDataState: NoData
+  notificationSettings:
+    receiver: Dandori owner
+    type: SimplifiedRouting
+  panelRef:
+    dashboardUID: dandori-overview
+    panelID: 5
+  title: Dandori is down
+  trigger:
+    interval: 1m

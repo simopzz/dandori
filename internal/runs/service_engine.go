@@ -149,7 +149,7 @@ func (e *Engine) Start(ctx context.Context, kind Kind, askedText string, b agent
 	}
 	_, span := e.tracer.Start(ctx, "run "+string(kind), oteltrace.WithAttributes(
 		telemetry.RunID.Int64(id), telemetry.RunKind.String(string(kind)), telemetry.UserID.String(userID)))
-	runCtx := oteltrace.ContextWithSpan(context.WithValue(db.WithUser(e.ctx, userID), idKey{}, id), span)
+	runCtx := oteltrace.ContextWithSpan(context.WithValue(context.WithValue(db.WithUser(e.ctx, userID), idKey{}, id), kindKey{}, kind), span)
 	runCtx, cancelRun := context.WithCancel(runCtx)
 	tr := &liveRun{e: e, userID: userID, runID: id, kind: kind, cancel: cancelRun, spanCtx: runCtx, subs: map[chan StoredTraceEvent]struct{}{}, done: make(chan struct{})}
 	e.live[id] = tr
@@ -350,9 +350,16 @@ func (e *Engine) LeaveOnSuccess(ctx context.Context, store func(ctx context.Cont
 
 type idKey struct{}
 
+type kindKey struct{}
+
 func IDFrom(ctx context.Context) int64 {
 	id, _ := ctx.Value(idKey{}).(int64)
 	return id
+}
+
+func kindFrom(ctx context.Context) Kind {
+	kind, _ := ctx.Value(kindKey{}).(Kind)
+	return kind
 }
 
 // Find's `found` is false when the User has none.
