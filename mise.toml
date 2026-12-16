@@ -121,7 +121,7 @@ npx --yes "https://github.com/Egonex-AI/Understand-Anything/releases/download/v$
 '''
 
 [tasks."grafana:pull"]
-description = "Export the Dandori folder's dashboards and alert rules from the Grafana stack into deploy/grafana (gcx login dandori first)"
+description = "Export the Dandori folder's dashboards, alert rules and Synthetic Monitoring check from the Grafana stack into deploy/grafana (gcx login dandori first)"
 # Afresh, so a resource gone from the stack is gone from the files. Dashboards in
 # v1, the schema the stack stores them in: pushing v2 would convert them.
 run = '''
@@ -129,7 +129,8 @@ rm -rf deploy/grafana
 gcx --context dandori resources pull -p deploy/grafana -o yaml \
   folders/dandori \
   dashboards.v1.dashboard.grafana.app/dandori-overview,dandori-long-range \
-  alertrules/dandori-down,dandori-errors,dandori-run-failed,dandori-near-ceiling
+  alertrules/dandori-down,dandori-errors,dandori-run-failed,dandori-near-ceiling \
+  checks.syntheticmonitoring/dandori-healthz-97962
 # Stamped on every write, a push too: kept, a round trip would never come back clean.
 sed -i '/grafana.com\/updateTimestamp: \|grafana.com\/updatedBy: /d' deploy/grafana/*/*.yaml
 '''
