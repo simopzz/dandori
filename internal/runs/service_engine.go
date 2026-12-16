@@ -151,7 +151,7 @@ func (e *Engine) Start(ctx context.Context, kind Kind, askedText string, b agent
 		telemetry.RunID.Int64(id), telemetry.RunKind.String(string(kind)), telemetry.UserID.String(userID)))
 	runCtx := oteltrace.ContextWithSpan(context.WithValue(db.WithUser(e.ctx, userID), idKey{}, id), span)
 	runCtx, cancelRun := context.WithCancel(runCtx)
-	tr := &liveRun{e: e, userID: userID, runID: id, cancel: cancelRun, spanCtx: runCtx, subs: map[chan StoredTraceEvent]struct{}{}, done: make(chan struct{})}
+	tr := &liveRun{e: e, userID: userID, runID: id, kind: kind, cancel: cancelRun, spanCtx: runCtx, subs: map[chan StoredTraceEvent]struct{}{}, done: make(chan struct{})}
 	e.live[id] = tr
 	e.wg.Add(1)
 	go e.execute(runCtx, tr, b)
@@ -205,6 +205,13 @@ func (e *Engine) execute(ctx context.Context, tr *liveRun, b agent.Brief) {
 		status = Cancelled
 	}
 	tr.Emit(agent.TraceEvent{Kind: agent.RunEnded, RunStatus: string(status)})
+	if status == Failed {
+		level := slog.LevelError
+		if reason == agent.ModelRefused || reason == agent.Interrupted { // the User's input, or a deploy
+			level = slog.LevelWarn
+		}
+		e.log.Log(ctx, level, "a Run failed", "run", tr.runID, "kind", tr.kind, "reason", reason)
+	}
 	e.log.InfoContext(ctx, "a Run ended", "run", tr.runID, "status", status) // what a driver of the dev server waits for
 	span := oteltrace.SpanFromContext(ctx)
 	span.SetAttributes(telemetry.RunStatus.String(string(status)))
@@ -327,7 +334,7 @@ func (e *Engine) carryOut(ctx context.Context, tr agent.Trace, b agent.Brief) (e
 	if e.cfg.LLM == nil {
 		return &agent.Failure{Reason: agent.NoModel}
 	}
-	loop := agent.Loop{LLM: tracedLLM{e.cfg.LLM, e.tracer}, Model: e.cfg.Model, Retries: e.cfg.Retries, Backoff: e.cfg.Backoff, MaxTurns: e.cfg.MaxTurns}
+	loop := agent.Loop{LLM: tracedLLM{e.cfg.LLM, e.tracer, e.log}, Model: e.cfg.Model, Retries: e.cfg.Retries, Backoff: e.cfg.Backoff, MaxTurns: e.cfg.MaxTurns}
 	return loop.Run(ctx, b, tr)
 }
 
@@ -363,6 +370,7 @@ type liveRun struct {
 	e      *Engine
 	userID string
 	runID  int64
+	kind   Kind
 	cancel context.CancelFunc
 	// spanCtx holds the Run's span, for logs whose ctx storeContext leaves none; it may
 	// be cancelled, but the span it carries is still readable.

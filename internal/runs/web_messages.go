@@ -35,6 +35,8 @@ var (
 	msgModel       = web.Message{En: "Model", It: "Modello"}
 	msgModelTurns  = web.Message{En: "Model turns", It: "Turni del modello"}
 	msgTokenUse    = web.Message{En: "Tokens", It: "Token"}
+	msgMostOutput  = web.Message{En: "Most output in one turn", It: "Massimo in uscita in un turno"}
+	msgOfCeiling   = web.Message{En: "%d of %d", It: "%d su %d"}
 	msgToolCalls   = web.Message{En: "Tool calls", It: "Chiamate agli strumenti"}
 	msgRetries     = web.Message{En: "Retries", It: "Nuovi tentativi"}
 	msgNoToolCalls = web.Message{En: "None", It: "Nessuna"}

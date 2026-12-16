@@ -375,6 +375,8 @@ type technicalSummary struct {
 	Model   string
 	Turns   int
 	Usage   agent.Usage
+	// MostOutput is the largest Output of one turn, of the Ceiling it had.
+	MostOutput agent.Usage
 	Calls   []toolCount
 	Retries int
 }
@@ -416,6 +418,9 @@ func technicalOf(ctx context.Context, trace []StoredTraceEvent, k KindPage) tech
 				t.Usage.Thinking += u.Thinking
 				t.Usage.CacheRead += u.CacheRead
 				t.Usage.CacheWrite += u.CacheWrite
+				if u.Output >= t.MostOutput.Output {
+					t.MostOutput = *u
+				}
 			}
 		case agent.ToolCalled:
 			if i := slices.IndexFunc(t.Calls, func(c toolCount) bool { return c.Tool == ev.Tool }); i >= 0 {
@@ -456,6 +461,10 @@ templ technicalDetails(now time.Time, r Run, k KindPage) {
 		<dd>{ fmt.Sprint(t.Turns) }</dd>
 		<dt>{ web.T(ctx, msgTokenUse) }</dt>
 		<dd>{ web.Tf(ctx, msgTokens, t.Usage.Input, t.Usage.Output, t.Usage.Thinking, t.Usage.CacheRead, t.Usage.CacheWrite) }</dd>
+		if t.MostOutput.Ceiling > 0 {
+			<dt>{ web.T(ctx, msgMostOutput) }</dt>
+			<dd>{ web.Tf(ctx, msgOfCeiling, t.MostOutput.Output, t.MostOutput.Ceiling) }</dd>
+		}
 		<dt>{ web.T(ctx, msgToolCalls) }</dt>
 		<dd>
 			if len(t.Calls) == 0 {
