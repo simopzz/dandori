@@ -46,6 +46,13 @@ Rules code review checks against. Each says what it protects.
   then runs `mise run seed-doc`
   (`docs/agents/seed.md`). *Protects: every page can be reviewed and
   screenshotted in the states a User reaches after weeks of use.*
+- **A change to a page's look updates both design files.** `docs/design.md`
+  says how a page is built and `.impeccable/design-full.md` how it looks, to
+  the size and timing: a PR that changes one's subject updates the other's in
+  the same commit. One that changes a token, a named rule or a Do or Don't in
+  `design-full.md` then runs `mise run design-map`, which rebuilds the root
+  `DESIGN.md` from it. *Protects: the Impeccable design skill, which reads
+  only `DESIGN.md` and `design-full.md`, designs from the look the app has.*
 - **The accessibility baseline in `docs/design.md` holds**: AA contrast,
   44px touch targets, visible focus, reduced motion, and meaning never carried
   by colour alone.

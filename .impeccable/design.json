@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-07T12:00:00+00:00",
+  "generatedAt": "2026-12-16T15:48:11+00:00",
   "title": "Design System: Dandori",
   "seededFrom": {
     "world": "crouwel-grid-specimen",
@@ -409,9 +409,9 @@
         "purpose": "A Notice's life; its inner line drains clockwise; paused on hover or focus."
       },
       {
-        "name": "live-run",
-        "value": "0.6s linear infinite",
-        "purpose": "A going Run's live line: its orange blocks marching right; still under reduced motion."
+        "name": "live-cell",
+        "value": "1s cubic-bezier(0.16, 1, 0.3, 1) infinite",
+        "purpose": "A going Run's live line: an orange fill stepping along four outlined cells once a second, each fading after it; the first lit and still under reduced motion."
       },
       {
         "name": "reduced-motion",
@@ -563,8 +563,8 @@
       "kind": "custom",
       "refersTo": "say-model",
       "description": "A Run read as two fixed columns under sticky heads: the model's flat grey blocks on the left, Dandori's white blocks in a 2px ink rule on the right, each answer led by its Stamp; a going Run ends in the orange live line.",
-      "html": "<div class=\"ds-conv\"><p class=\"ds-heads\"><span>The model</span><span>Dandori</span></p><div class=\"ds-say ds-model\"><p>Check this draft Plan: 2 Prep Sessions on Fri, Nov 6. <a href=\"#\">Details</a></p></div><div class=\"ds-say ds-dandori\"><p><span class=\"ds-stamp ds-void\">Breaks rules</span> Draft Plan 1 breaks 5 hard rules. <a href=\"#\">Details</a></p></div><div class=\"ds-say ds-dandori\"><p><span class=\"ds-stamp ds-sent\">Sent back</span> It can't be saved yet: 2 things to fix. <a href=\"#\">Details</a></p></div><div class=\"ds-say ds-dandori\"><p><span class=\"ds-stamp ds-ok\">Stored</span> Stored as your Plan Proposal. <a href=\"#\">Details</a></p></div><p class=\"ds-live\"><span class=\"ds-mark\"></span>The model is at work</p></div>",
-      "css": ".ds-conv{display:flex;flex-direction:column;gap:.5rem;max-width:40rem;color:#111}.ds-heads{display:flex;justify-content:space-between;margin:0 0 .25rem;padding:.5rem 0 .25rem;border-bottom:2px solid #111;font-size:.875rem;font-weight:800}.ds-say{display:flex}.ds-say p{margin:0;max-width:min(100%,38rem);padding:.5rem .75rem}.ds-model p{margin-right:2.5rem;background:#ececec}.ds-dandori{justify-content:flex-end}.ds-dandori p{margin-left:2.5rem;border:2px solid #111;background:#fff}.ds-say a{font-size:.875rem;color:#595959;text-decoration:underline;text-underline-offset:.2em}.ds-say a:hover{color:#111}.ds-say a:focus-visible{outline:3px solid #111;outline-offset:2px}.ds-stamp{display:inline-block;margin-right:.25rem;padding:.125rem .375rem;border:2px solid #111;background:#fff;font-size:.75rem;font-weight:800;line-height:1.25;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}.ds-ok{background:#111;color:#fff}.ds-void{background:#c03;border-color:#c03;color:#fff}.ds-sent{border-style:double;border-width:4px;padding-block:0}.ds-live{display:flex;align-items:center;gap:.5rem;margin:.75rem 0 0;color:#c93a0c;font-size:.875rem;font-weight:700}.ds-mark{width:2.5rem;height:.375rem;background:linear-gradient(90deg,#ff4f1f 0 50%,transparent 50%) 0 0/.75rem 100%;animation:ds-live .6s linear infinite}@keyframes ds-live{to{background-position:.75rem 0}}@media (prefers-reduced-motion:reduce){.ds-mark{animation:none}}"
+      "html": "<div class=\"ds-conv\"><p class=\"ds-heads\"><span>The model</span><span>Dandori</span></p><div class=\"ds-say ds-model\"><p>Check this draft Plan: 2 Prep Sessions on Fri, Nov 6. <a href=\"#\">Details</a></p></div><div class=\"ds-say ds-dandori\"><p><span class=\"ds-stamp ds-void\">Breaks rules</span> Draft Plan 1 breaks 5 hard rules. <a href=\"#\">Details</a></p></div><div class=\"ds-say ds-dandori\"><p><span class=\"ds-stamp ds-sent\">Sent back</span> It can't be saved yet: 2 things to fix. <a href=\"#\">Details</a></p></div><div class=\"ds-say ds-dandori\"><p><span class=\"ds-stamp ds-ok\">Stored</span> Stored as your Plan Proposal. <a href=\"#\">Details</a></p></div><p class=\"ds-live\"><span class=\"ds-mark\"><i></i><i></i><i></i><i></i></span>The model is at work</p></div>",
+      "css": ".ds-conv{display:flex;flex-direction:column;gap:.5rem;max-width:40rem;color:#111}.ds-heads{display:flex;justify-content:space-between;margin:0 0 .25rem;padding:.5rem 0 .25rem;border-bottom:2px solid #111;font-size:.875rem;font-weight:800}.ds-say{display:flex}.ds-say p{margin:0;max-width:min(100%,38rem);padding:.5rem .75rem}.ds-model p{margin-right:2.5rem;background:#ececec}.ds-dandori{justify-content:flex-end}.ds-dandori p{margin-left:2.5rem;border:2px solid #111;background:#fff}.ds-say a{font-size:.875rem;color:#595959;text-decoration:underline;text-underline-offset:.2em}.ds-say a:hover{color:#111}.ds-say a:focus-visible{outline:3px solid #111;outline-offset:2px}.ds-stamp{display:inline-block;margin-right:.25rem;padding:.125rem .375rem;border:2px solid #111;background:#fff;font-size:.75rem;font-weight:800;line-height:1.25;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}.ds-ok{background:#111;color:#fff}.ds-void{background:#c03;border-color:#c03;color:#fff}.ds-sent{border-style:double;border-width:4px;padding-block:0}.ds-live{display:flex;align-items:center;gap:.5rem;margin:.75rem 0 0;color:#c93a0c;font-size:.875rem;font-weight:700}.ds-mark{display:flex;align-items:center;gap:.1875rem;flex:none}.ds-mark>i{width:.5rem;height:.5rem;box-shadow:inset 0 0 0 1px #ff4f1f;animation:ds-cell 1s cubic-bezier(.16,1,.3,1) infinite backwards}.ds-mark>i:nth-child(2){animation-delay:.25s}.ds-mark>i:nth-child(3){animation-delay:.5s}.ds-mark>i:nth-child(4){animation-delay:.75s}@keyframes ds-cell{0%,20%{background:#ff4f1f}70%,100%{background:transparent}}@media (prefers-reduced-motion:reduce){.ds-mark>i{animation:none}.ds-mark>i:first-child{background:#ff4f1f}}"
     },
     {
       "name": "In this Run",
@@ -629,7 +629,7 @@
       "**Do** reverse the current thing (tab, chosen segment, primary button) into an ink block.",
       "**Do** print a state as a Stamp, its word in the User's Language.",
       "**Do** give each form one primary ink button. Every other action is underlined text.",
-      "**Do** write every colour as a token in the `:root` block of `app.css`.",
+      "**Do** write every colour as a token in the `:root` block of `internal/web/static/app.css`.",
       "**Do** give a table too wide for the column a ruled box of its own that scrolls sideways, its label column sticky.",
       "**Do** reverse a primary button to a white block when it sits on an ink band."
     ],
