@@ -16,7 +16,7 @@ colors:
   next: "#ff4f1f"
   next-text: "#c93a0c"
   void: "#cc0033"
-  hatch: "#8c8c8c"
+  miss: "#e6ebbf"
   veil: "#11111166"
   slot-breakfast: "#ffd400"
   slot-lunch: "#00b37a"
@@ -255,13 +255,13 @@ Rules:
 - The Next/Now Rule. Orange marks next and now, and nothing else.
 - The VOID Rule. Red means VOID: a failure, a broken hard rule or a refused field.
 - The Slot Ownership Rule. The Slot colours belong to the Slots, and a Slot's name always goes with its colour, shown or `sr-only`.
-- The Hatched Miss Rule. A soft miss on a Target is a hatched cell (1px grey lines at 135°, 6px apart), never red: on the Plan, a day's value more than 25% off, or the average off at all, with a 0.75rem up or down arrow icon after the figure.
+- The Olive Miss Rule. A soft miss on a Target is an olive cell, never red: on the Plan, a day's value more than 25% off, or the average off at all, the whole cell filled, so a missed day stands out across the row.
 - The Floor Rule. Nothing a User reads to act on is set under 0.875rem.
 - The Tracking Rule. Letter-spacing opens only the small capitals (+0.08em) and tightens only the titles (the display -0.04em, `h1` -0.03em, `h2` and a Section's heading -0.015em).
 - The Flat Ground Rule. Rules, reversal and the veil carry all depth.
 Don't:
 - Don't use orange for a button, a link, a selection or a heading.
-- Don't make a destructive action or a soft miss red.
+- Don't make a destructive action or a soft miss red, or hatch a miss: fill its cell olive.
 - Don't use a Slot colour as decoration, or without the Slot's name.
 - Don't add rounded corners, drop shadows, blending gradients, a second grotesque, or an icon font.
 - Don't build cards: rows and sections on the grid replace them.
