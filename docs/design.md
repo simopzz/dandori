@@ -18,6 +18,11 @@ that names it: `internal/web/classes_test.go` fails CI on one in `app.css` that 
 template or Go code gives an element. A component's template counts even when
 nothing calls the component, so delete an unused component with its rules.
 
+This file says how a page is built. How each thing looks, to the exact size and
+timing, is in `.impeccable/design-full.md`, which the Impeccable design skill reads
+through its map, the root `DESIGN.md`. A change to a page's look updates both
+(see [coding standards](agents/coding-standards.md#ui)).
+
 ## Tokens
 
 Every colour, space, size and radius is a custom property on `:root` at the top of

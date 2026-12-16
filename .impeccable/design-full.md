@@ -1,0 +1,478 @@
+---
+name: Dandori
+description: A meal-planning co-pilot whose days and Cycles are grids of time, so the interface shows its grid.
+world: "crouwel-grid-specimen"
+colors:
+  ground: "#ffffff"
+  grid-hairline: "#ececec"
+  surface: "#ffffff"
+  ink: "#111111"
+  soft-ink: "#595959"
+  rule: "#111111"
+  row-hairline: "#bdbdbd"
+  fill: "#111111"
+  fill-hover: "#3b3b3b"
+  on-fill: "#ffffff"
+  next: "#ff4f1f"
+  next-text: "#c93a0c"
+  void: "#cc0033"
+  hatch: "#8c8c8c"
+  veil: "#11111166"
+  slot-breakfast: "#ffd400"
+  slot-lunch: "#00b37a"
+  slot-snack: "#ff8fb1"
+  slot-dinner: "#3a4bff"
+  slot-thaw: "#7fd4ff"
+  slot-prep: "#111111"
+typography:
+  display:
+    fontFamily: "Hanken Grotesk, Zen Kaku Gothic New, Hiragino Kaku Gothic ProN, Noto Sans JP, system-ui, sans-serif"
+    fontSize: "7.5rem"
+    fontWeight: 800
+    lineHeight: 0.8
+    letterSpacing: "-0.04em"
+    fontFeature: "pnum"
+  headline:
+    fontFamily: "Hanken Grotesk, Zen Kaku Gothic New, Hiragino Kaku Gothic ProN, Noto Sans JP, system-ui, sans-serif"
+    fontSize: "2.25rem"
+    fontWeight: 800
+    lineHeight: 1.05
+    letterSpacing: "-0.03em"
+  headline-desktop:
+    fontFamily: "Hanken Grotesk, Zen Kaku Gothic New, Hiragino Kaku Gothic ProN, Noto Sans JP, system-ui, sans-serif"
+    fontSize: "3rem"
+    fontWeight: 800
+    lineHeight: 1.05
+    letterSpacing: "-0.03em"
+  title:
+    fontFamily: "Hanken Grotesk, Zen Kaku Gothic New, Hiragino Kaku Gothic ProN, Noto Sans JP, system-ui, sans-serif"
+    fontSize: "1.5rem"
+    fontWeight: 800
+    lineHeight: 1.15
+    letterSpacing: "-0.015em"
+  subtitle:
+    fontFamily: "Hanken Grotesk, Zen Kaku Gothic New, Hiragino Kaku Gothic ProN, Noto Sans JP, system-ui, sans-serif"
+    fontSize: "1.125rem"
+    fontWeight: 700
+    lineHeight: 1.3
+  body:
+    fontFamily: "Hanken Grotesk, Zen Kaku Gothic New, Hiragino Kaku Gothic ProN, Noto Sans JP, system-ui, sans-serif"
+    fontSize: "1rem"
+    fontWeight: 400
+    lineHeight: 1.5
+    fontFeature: "tnum"
+  label:
+    fontFamily: "Hanken Grotesk, Zen Kaku Gothic New, Hiragino Kaku Gothic ProN, Noto Sans JP, system-ui, sans-serif"
+    fontSize: "0.875rem"
+    fontWeight: 600
+  dateline:
+    fontFamily: "Hanken Grotesk, Zen Kaku Gothic New, Hiragino Kaku Gothic ProN, Noto Sans JP, system-ui, sans-serif"
+    fontSize: "0.75rem"
+    fontWeight: 600
+    letterSpacing: "0.08em"
+  stamp:
+    fontFamily: "Hanken Grotesk, Zen Kaku Gothic New, Hiragino Kaku Gothic ProN, Noto Sans JP, system-ui, sans-serif"
+    fontSize: "0.75rem"
+    fontWeight: 800
+    lineHeight: 1.25
+    letterSpacing: "0.08em"
+  mono:
+    fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace"
+    fontSize: "0.875rem"
+rounded:
+  none: "0"
+spacing:
+  space-1: "0.25rem"
+  space-2: "0.5rem"
+  space-3: "0.75rem"
+  space-4: "1rem"
+  space-5: "1.5rem"
+  space-6: "2.5rem"
+  space-7: "4rem"
+  grid-phone: "1.5rem"
+  grid-desktop: "2.5rem"
+  tap: "2.75rem"
+  rule: "2px"
+  measure: "50rem"
+  rail: "12.5rem"
+components:
+  button-primary:
+    backgroundColor: "{colors.fill}"
+    textColor: "{colors.on-fill}"
+    typography: "{typography.label}"
+    rounded: "{rounded.none}"
+    padding: "0 1.5rem"
+    height: "{spacing.tap}"
+  button-primary-hover:
+    backgroundColor: "{colors.fill-hover}"
+    textColor: "{colors.on-fill}"
+  button-text:
+    backgroundColor: "transparent"
+    textColor: "{colors.ink}"
+    padding: "0 0.5rem"
+    height: "{spacing.tap}"
+  button-text-disabled:
+    textColor: "{colors.soft-ink}"
+  input:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.none}"
+    padding: "0.5rem 0.75rem"
+    height: "{spacing.tap}"
+  tab:
+    backgroundColor: "{colors.ground}"
+    textColor: "{colors.ink}"
+    height: "4rem"
+  tab-current:
+    backgroundColor: "{colors.fill}"
+    textColor: "{colors.on-fill}"
+  segment-chosen:
+    backgroundColor: "{colors.fill}"
+    textColor: "{colors.on-fill}"
+    height: "{spacing.tap}"
+  stamp:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    typography: "{typography.stamp}"
+    rounded: "{rounded.none}"
+    padding: "0.125rem 0.375rem"
+  stamp-plain:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+  stamp-tentative:
+    textColor: "{colors.soft-ink}"
+  stamp-succeeded:
+    backgroundColor: "{colors.fill}"
+    textColor: "{colors.on-fill}"
+  stamp-void:
+    backgroundColor: "{colors.void}"
+    textColor: "{colors.on-fill}"
+  stamp-on-ink:
+    backgroundColor: "transparent"
+    textColor: "{colors.on-fill}"
+  filter-chip:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.none}"
+    padding: "0 0 0 0.5rem"
+  filter-chip-clear-hover:
+    backgroundColor: "{colors.fill}"
+    textColor: "{colors.on-fill}"
+  alert:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    padding: "0.75rem 1rem"
+  notice:
+    backgroundColor: "{colors.fill}"
+    textColor: "{colors.on-fill}"
+    width: "24rem"
+  fab:
+    backgroundColor: "{colors.fill}"
+    textColor: "{colors.on-fill}"
+    rounded: "{rounded.none}"
+    size: "3.5rem"
+  sheet:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    width: "min(44rem, 60vw)"
+  slot-key:
+    backgroundColor: "{colors.slot-dinner}"
+    width: "0.375rem"
+    height: "1.75rem"
+  panel-sheet:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    padding: "1rem 1rem 1.5rem"
+    width: "22rem"
+  plan-grid-slot-column:
+    backgroundColor: "{colors.surface}"
+    width: "6.25rem"
+  plan-grid-cell:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    padding: "0.5rem 0.25rem"
+    width: "5.5rem"
+    height: "4.25rem"
+  plan-grid-today:
+    backgroundColor: "{colors.fill}"
+    textColor: "{colors.on-fill}"
+  grid-mark:
+    backgroundColor: "{colors.slot-prep}"
+    size: "0.625rem"
+  proposal-band:
+    backgroundColor: "{colors.fill}"
+    textColor: "{colors.on-fill}"
+    padding: "0.75rem 1.5rem"
+  button-on-ink:
+    backgroundColor: "{colors.on-fill}"
+    textColor: "{colors.fill}"
+    rounded: "{rounded.none}"
+    height: "{spacing.tap}"
+  button-on-ink-hover:
+    backgroundColor: "{colors.grid-hairline}"
+    textColor: "{colors.fill}"
+  run-facts:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.none}"
+    padding: "0.5rem 0.75rem"
+  say-model:
+    backgroundColor: "{colors.grid-hairline}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.none}"
+    padding: "0.5rem 0.75rem"
+    width: "38rem"
+  say-dandori:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.none}"
+    padding: "0.5rem 0.75rem"
+    width: "38rem"
+  conversation-live:
+    backgroundColor: "{colors.next}"
+    textColor: "{colors.next-text}"
+    typography: "{typography.label}"
+    height: "0.5rem"
+  run-panel:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.none}"
+    padding: "0.75rem 1rem"
+    width: "22rem"
+---
+
+# Design System: Dandori
+
+The frontmatter holds the tokens and is normative. The prose says where each one goes and why.
+
+This file says how each thing looks, to the exact size and timing. How a page is built (the CSS token names, the templ components, the CI guardrails) is in `docs/design.md`. A change to a page's look updates both, and one to a token, a named rule or a Do or Don't then rebuilds the `DESIGN.md` map with `mise run design-map`.
+
+## Overview
+
+**Creative North Star: "The Grid Specimen"**
+
+A day and a Cycle are grids of time, so the interface shows its grid. Every page sits on white, ruled with faint hairlines one cell apart, and big things line up with those cells. Ink sets the type and draws the rules. Whatever is current is reversed into an ink block. Content reads like a departures board: a heading on a heavy rule, then hairline rows straight under it.
+
+Colour is scarce and each colour means one thing: orange for next/now, red for VOID, and one colour per Slot. Everything else is ink and white. State is printed as a word in a square (a Stamp), not carried by hue. The density is that of an operating tool, with one grotesque, tabular numerals, square corners and no shadows. The world refuses the meal-planner default of a week of rounded cards.
+
+**Key Characteristics:**
+- A visible construction grid behind every page; big things land on its cells.
+- Ink on white: 2px rules under headings and round boxes, 1px hairlines between rows.
+- The current thing is reversed: white on an ink block.
+- Colour is semantic and scarce: orange for next/now, red for VOID, one colour per Slot.
+- State is a printed Stamp in bold capitals.
+- Square corners, flat colour, no drop shadows.
+
+## Colors
+
+Ink on white, with three reserved signals: orange for time, red for failure, and the Slots' own colours.
+
+### Primary
+- **Ink** (`ink`, `rule`, `fill`): type, 2px rules, a field's box, a sheet's edge, and every reversed block (primary button, current tab, chosen segment, Notice, add button). 18.9:1 on white.
+- **Lifted Ink** (`fill-hover`): a primary or add button under the pointer, and the second stripe of a busy button. White on it is 11:1.
+
+### Secondary
+- **Signal Orange** (`next`): the next time on Today and the now line. It is 3.3:1, so it is for large type only.
+- **Burnt Signal** (`next-text`): next/now set small. 5.1:1.
+
+### Tertiary
+- **VOID Red** (`void`): the VOID stamp, an Alert's box, a refused field's box and error line, a failed Trace Event's kind, and the urgent row's Seal. 5.8:1.
+
+### Slot Colours
+Breakfast Yellow, Lunch Green, Snack Pink, Dinner Blue, Thaw Ice (a thaw and the freezer), and Prep Ink (a Prep Session is an ink block). They colour a Slot key, a block on a day's strip, a Plan grid row's head bar, the small square of the Delivery day's freezer mark (Thaw Ice), and the Kitchen's Freezer heading (Thaw Ice) and a Portion Lot's next Slot.
+
+### Neutral
+- **Paper White** (`ground`, `surface`): the ground, and fields, segments, sheets, stamps and open rows on it.
+- **Grid Hairline** (`grid-hairline`): the construction grid.
+- **Row Hairline** (`row-hairline`): between rows and table cells, darker than the grid under it.
+- **Soft Ink** (`soft-ink`): hints, metadata, a row's details, `dt`, dashed stamps, a disabled text button. 7:1.
+- **Hatch Grey** (`hatch`): the lines of a hatched cell.
+- **Veil** (`veil`, ink at 40%): behind an open sheet.
+
+### Named Rules
+**The Next/Now Rule.** Orange marks next and now, and nothing else. A selected day is outlined in ink.
+
+**The VOID Rule.** Red means VOID: a failure, a broken hard rule or a refused field. A Delete button is ink with a double underline, and the step that asks first is what protects it.
+
+**The Slot Ownership Rule.** The Slot colours belong to the Slots, and a Slot's name always goes with its colour, shown or `sr-only`.
+
+**The Hatched Miss Rule.** A soft miss on a Target is a hatched cell (1px grey lines at 135°, 6px apart), never red: on the Plan, a day's value more than 25% off, or the average off at all, with a 0.75rem up or down arrow icon after the figure. A Portion eaten back to back is a 0.5rem strip hatched at 45°, 4px apart, along its cell's foot, which the legend's checkbox hides, remembered by the browser. Words over the miss hatch keep a white ground of their own, and a legend under the grid shows each hatch as a swatch beside what it means. In forced colours, which drop the hatches, a miss is a dotted box inside its cell, apart from the chosen day's outline, back to back is a dotted rule along the foot, and today's head stays reversed in system colours.
+
+## Typography
+
+Hanken Grotesk (variable 100–900, self-hosted, `font-display: optional`, preloaded) does all the work. Zen Kaku Gothic New 700 sets the Japanese, subset to the kana and kanji the pages show. Weight and size make the hierarchy, and numerals are tabular so times and quantities line up.
+
+### Hierarchy
+- **Display**: the monumental next time on Today, after an "@" at 0.7 of its size on the digits' baseline, in Signal Orange, 14rem from 900px. Its figures are proportional, as a tabular 1 leaves a gap this large. In a column narrower than its widest ("@ 10:00 pm") it shrinks to fit. It has no other use.
+- **Headline**: a page's only `h1`, balanced.
+- **Title**: a Section's heading over its 2px rule, and a sheet's title.
+- **Subtitle**: a Group's `h3`, the last heading step.
+- **Body**: everything else. A row's title is set at 600. A hint is soft ink at 0.875rem, the floor.
+- **Label**: field labels, tab names, table heads (at 700).
+- **Dateline**: the page's Japanese name (at 0.875rem, untracked) and today's short date, in capitals on one line (`台所 · MON, DEC 7`). It sits in the shell, never over a title: under the wordmark in the rail, and in the phone's top bar.
+- **Stamp**: a Stamp's word, uppercase.
+- **Wordmark**: 段取り at 700 over "dandori", lowercase at 400 in soft ink, its letters spread to the kanji's width: 1.25rem over 0.875rem in the phone's top bar, 1.5rem over 1rem at the rail's head.
+
+### Named Rules
+**The Floor Rule.** Nothing a User reads to act on is set under 0.875rem. Only 0.75rem capitals go below it: a Stamp and the dateline.
+
+**The Tracking Rule.** Letter-spacing opens only the small capitals (+0.08em) and tightens only the titles (the display -0.04em, `h1` -0.03em, `h2` and a Section's heading -0.015em). The wordmark's "dandori" is spread to fit the kanji, not tracked.
+
+## Layout
+
+`body` draws the grid across the whole screen. From 900px a fixed left rail five cells wide holds the wordmark and the dateline at its head (three cells tall), the tabs as words, and Runs at its foot. The page starts one cell after the rail and one cell down, in a single left-aligned column twenty cells wide. On a phone the page has 1.5rem of top padding and 1rem at the sides, under a 3rem top bar (the wordmark left, the dateline right) and over a fixed 4rem bottom tab bar. A page with a floating add button ends far enough below it for its last row to scroll clear of the button. Runs is not a phone tab: the Profile links it. A page header is at least three cells tall on a phone and two on desktop (Today's, whose title is unseen, takes no room), so the first Section's rule lands on a line of the grid. Only that one: a later Section's rule falls where the content above it ends, which is a known limit of the build, not a licence to break the grid elsewhere. From 1200px a page with a decision beside a long list adds a sticky side column (20–26rem), one cell to the right of the main one.
+
+Sections are 2.5rem apart, and the page header ends 2.5rem above the first. Rows have 0.75rem vertical padding. A form's fields stack 1rem apart, with its actions 1.5rem below. Every target is at least 44px. On a phone a table's column gaps narrow to 8px so four figures fit in 360px.
+
+A wide table sits in a 2px ink box of its own that scrolls sideways, never the page: the Plan grid's box holds a sticky Slot column (7.75rem, wide enough for a Target's average on one line; 5.25rem on a phone with the Slot's colour down its start) at its start and days of at least 5.5rem sharing the room, and it opens scrolled to the day asked for, or else today. While the days don't all fit, they widen so a whole number fills the room after the sticky column, and the box comes to rest on a whole day, never one cut at an edge. From 1440px, where the grid beside it still holds a week, the Plan widens past the measure into a board: the grid on the left and a standing day panel (18–22rem) one cell to its right.
+
+Breakpoints: 640px (a component leaves its phone layout: board lines, a row's action, tables, cell labels), 900px (rail and desktop grid), 1200px (side column), 1440px (the Plan's standing PanelSheet).
+
+## Elevation & Depth
+
+**The Flat Ground Rule.** Rules, reversal and the veil carry all depth. A drop shadow never does. An open edit row lifts by being boxed in a 2px ink rule on white. A refused field thickens its red box with a 1px inset line. Overlays stack by z-order and the top layer, each a flat block with a 2px ink edge or an ink fill. A sticky column draws its edge as a flat 2px inset ink line, because collapsed borders stay behind as it sticks; that line is a rule, not a shadow.
+
+## Shapes
+
+Every corner is square, including the icons. Line weight sets rank: a 2px ink rule for a heading, a box, an edge or a stamp; a 1px ink line for a Group or a rows caption; a 1px grey hairline between rows. A dashed line means not yet sure. A double line means sent back, or destructive. Icons sit on a 20×20 grid with a 2-unit square-ended stroke, in straight lines on whole units, with squares where circles would be. The only patterns are hard-stop lines: the grid, the hatches and the busy stripes.
+
+## Components
+
+### Buttons
+Each form has one ink block. Every other action is underlined words.
+- **Primary:** an ink block with a 2px border in its fill. It moves down 1px when pressed. Under the pointer it turns Lifted Ink (0.15s).
+- **Focus** (every control): a 3px ink ring with a 2px gap, so a focused field never reads as refused.
+- **Busy:** after 300ms, ink/lifted-ink stripes run along a primary button (0.4s loop). A text button turns soft with a dotted underline.
+- **Text:** a 1.5px underline at 0.2em offset, 3px under the pointer. A negative margin returns its padding, so the text lines up with the column. Disabled, it is soft ink with no underline.
+- **Destructive:** a text button with a double underline, in ink. In the removal dialog, where it is the one thing asked, it is the dialog's block of ink edged with a double rule (2px white, then 2px ink), at the far end after Back.
+- **Add (FAB):** fixed at the bottom right, a white + on ink. An optional chevron segment, split off by a 1px white line, opens a flat menu boxed in a 2px ink rule, its options split by hairlines, the chosen one reversed in ink.
+
+### Stamps
+- **Style:** bold capitals in a 2px ink square on white. Every printed state is a Stamp: a short label on a row (NEW, STAPLE) is a plain one.
+- **States:** PLAIN in ink, a fact neither unsure nor a verdict (ORDERED, WAITING FOR YOU); ASSUMED and TENTATIVE dashed in soft ink; CHANGED in ink; SENT BACK with a 4px double ink line; SUCCEEDED reversed in ink; VOID reversed in red.
+- **On ink:** inside an ink band a Stamp keeps its 2px square, drawn white on the ink with no ground of its own.
+- **Seal:** a 0.75rem square of VOID red before an urgent row's title, always with text that says why.
+- **Filter chip:** what a list is narrowed by (the Library filtered by an Ingredient), in plain words, not capitals, in a 2px ink square on white like a Stamp's, then a 44px cross that clears it, reversed in ink under the pointer. It names a filter, not a state, so it is never a Stamp.
+
+### Rows and Sections
+- **Section:** a Title heading on a 2px ink rule, content straight under it, unnumbered.
+- **Row:** a hairline-separated line at least 44px tall: the title at 600, the figure in soft ink, details as a soft 0.875rem second line. From 640px an action ends the first line.
+- **Meta line:** details joined by a middle dot keep the dot with the words before it (a no-break space before "·"), so a wrapped line never starts with the dot.
+- **Edit row:** opens in place, boxed in a 2px ink rule while open, its summary on a dashed hairline. Its chevron turns over 0.15s.
+- **Group:** an `h3` that folds, over a 1px ink rule.
+- **Figures:** equal-width tabular columns under a soft head line naming the value and unit over its Target.
+- **Fold row:** a row that opens in place to read, unboxed, its chevron turning.
+- **Rows head:** a small 700 caption over a list, on a 1px ink line.
+- **Disclosure:** a group a click away, its summary a quiet 600 line on a hairline with a chevron that turns over when open.
+- **Fold:** a line that opens in place, its 0.75rem chevron pointing right while closed; the body lines up after the chevron.
+
+### Fields
+- **Style:** a 2px ink box, the label 4px above at 600 0.875rem, then a hint in soft ink, which carries the unit.
+- **Error:** the box turns red with a 1px inset line; the error line below is red, 600, 0.875rem, led by a bold "!".
+- **Search:** the same box with the square magnifier inside on the left.
+- **Segmented:** square toggles in one 2px ink box, split by 2px rules, the box's own ink in a rule-wide gap, so a set that wraps keeps its rules and each option grows to fill its line. An option not chosen underlines under the pointer.
+- **Check:** a 1.25rem checkbox, a square in 2px ink reversed with a white check when ticked (soft ink while disabled), before its label, the whole line its target. Checks fill as many 10rem columns as the width allows.
+- **Field row:** Fields side by side (at least 5.5rem each) share their label, control and error rows, so the controls line up when a label wraps.
+
+### Navigation
+- **Desktop rail:** a 2px ink right edge. Tabs are words at 1rem 600, 44px tall. The current tab is a full-width ink block; under the pointer a tab is underlined.
+- **Phone:** the top bar has a 2px ink bottom rule and holds the wordmark and the dateline (the page's Japanese name and today's date). The bottom bar has five tabs, each an icon over a 0.875rem 600 name. Before a Language is chosen it is hidden.
+- **Rail's head:** the wordmark, a 1px hairline and the dateline, centred in it together and left-aligned. The hairline runs from the wordmark's left edge to 1.5rem before the rail's edge, whatever the date's length. The dateline is never boxed: a thin box with small capitals is a Stamp.
+- **Page header:** the `h1`, with nothing above it. What a page is of may sit beside the title at 400 1rem in soft ink after a dot, under it without the dot on a narrow screen.
+- **Language switch:** on the pages before signing in, each Language named in itself at 0.875rem in soft ink, the current one ink at 700.
+
+### Sheets, Alerts, Notices
+- **Sheet:** a modal `<dialog>` over the veil. On a phone it rises from the bottom (max 90dvh, 2px ink top edge); on desktop it slides from the right (full height, 2px ink left edge). Its scrollbar is ink on white, as the page's is. It moves 0.22s on cubic-bezier(0.2, 0.8, 0.2, 1). Its head is the title on a 2px rule with Close at the end. A removal step is the one centred dialog.
+- **Panel sheet:** the same sheet, standing open from 1440px as a sticky panel beside the page's main content, boxed in a 2px ink rule, its Close hidden; its heading is a Title on a 2px rule. Opened as a sheet, its Close stands at the end of that Title's line, on its rule. Below 1440px it is a closed sheet that a link swaps and opens; without JS its content shows in place under the page.
+- **Alert:** a 2px VOID red border; the first line bold.
+- **Verbatim:** a paste or a Trace Event's data, kept as written, in a 1px hairline box.
+- **Notice:** at the top of the screen, holding the check, the text and Close. A 2px white inner line drains clockwise over 5s, pausing while hovered or focused. It drops in and rises out.
+- **Busy bar:** 4px across the top, ink blocks 1rem wide on a 2rem period marching right (0.6s loop), shown only after 300ms.
+- **Reduced motion:** every transition and animation is off. The busy bar stands still and whole and still waits its 300ms; a Notice appears and goes without moving, its line whole.
+
+### Slot Key
+A bar before what fills the Slot, with the Slot's name for a screen reader. A Slot nothing fills keeps its place as an empty bar outlined in Row Hairline.
+
+### Today
+- **Next time:** the time comes first: the display at 800, line-height 0.8, -0.04em, proportional figures, with "am"/"pm" at 2.25rem. Under it, "NEXT · PREP SESSION · IN 40 MIN" or "NOW · LUNCH" in 1rem 800 capitals (1.25rem from 900px) at +0.08em in Burnt Signal; then its title (an `h2`, 1.5rem, 3rem from 900px), its details in soft ink, and its actions: "Open the steps" (the ink button, when it has a Recipe) and "It went otherwise…" (a text button, disabled until Deviations are logged). The `h1` is for screen readers only. The markup puts what and when before the time, so a screen reader says "Now · lunch @ 1:00 pm"; the visual order is set in CSS (the time's flex `order`).
+- **Day strip:** the day's 24 hours, two cells tall in a 2px ink box. Each Slot a Portion fills is an hour-wide block in its colour; a Prep Session is ink from its start to its Slot; tonight's thaws sit on a half-cell lane underneath, at dinner, in Thaw Ice. A 3px orange now line crosses both, with the hours 0, 6, 12, 18, 24 under it in soft ink. It is hidden from screen readers, as the board lists the same.
+- **Board row:** fixed columns: the time (4.5rem, 700) and the Slot key down both lines, the Slot's name with its Stamp at the line's end, and under them what fills it and where it comes from. What has passed is soft ink at 400, stamped ASSUMED unless nothing filled it or the kitchen didn't hold its Portion. A Slot that prepares a Prep Session of a Recipe is split in two: the line opens the Prep Session's sheet, and the pencil at its end, a target of its own, opens the Slot's; the Stamps and icons still end on the same edges as the other rows'.
+- **Before a Plan:** "No Plan yet" at headline size, the next step as the one ink button, then what planning needs as rows of links.
+
+### Plan
+- **Cycle head:** the title Cycle, its dates beside it. Under it one line of how the Delivery and the Plan stand (each Stamp plain, DELIVERED included, then its words), then the Cycle's actions as text buttons on a line of their own, the link to the other Cycle ("Upcoming Cycle · dates →" with a Stamp of how planning it stands, or "← Current Cycle · dates") apart at the end. A day planned from a later Slot says "from lunch" in its head in the grid. Drop the Cycle (double-underlined) sits under the grid and what follows it, away from the decisions above.
+- **Plan grid:** the Cycle as one table, every cell ruled in 1px ink inside the 2px box. A column per day, its head the weekday at 700 over the date at 400, the whole head a link to the day's panel. Today's head is reversed in ink and its column runs between 2px rules; days past are soft ink; the chosen day's column is boxed in one 2px ink rule, none doubling between rows (cell by cell in forced colours). A row per kind of Slot, its head the Slot's colour as a bar over its name at 700, then each cell, the whole of it the day's link, the Portion's name in at most three lines at 0.875rem (four on a phone), broken between words only, a line of marks under it: a 1rem ink flame where a Prep Session of a Recipe is cooked at the Slot, whatever it is eaten at, with "cooking at this Slot" for a screen reader (the one thing the grid says of where food comes from: whether the Slot takes cooking time; the rest is the day panel's), a struck flame and "Not prepared", and CHANGED where a Plan Proposal changes it. A Deviation's cell is its icon and kind in soft ink (a door for Meal Out, a struck square for Skipped, two arrows for Swapped); a Slot of a planned day with nothing planned is a soft dash. Under a 2px rule, a row per Target: its name at 700 over its bounds in soft ink over "Average" at 400 and the average of the days judged at 700, hatched to the head's edges when it misses, then each day's figure at 700 in tabular numerals, soft at 400 on a day planned from a later Slot, which isn't judged. The legend names the flame and the soft figure only when the grid shows one.
+- **Legend:** under the grid in soft ink at 0.875rem, each hatch as a small ruled swatch before its meaning.
+- **Proposal band:** a pending Plan Proposal reversed into an ink band above the grid: its title at 1.25rem with a WAITING FOR YOU Stamp on ink, "Read the planner's note" as a white text button, the note clamped to two lines until read whole, then Approve, the band's one primary button reversed again to a white block with ink text (grid-hairline grey under the pointer), and Reject as a white text button. From 900px the decision sits beside the text, and moves below it while a rejection is open, so its form never squashes the note. The focus ring on the band is white.
+- **Day panel:** the chosen day as a PanelSheet: its date as a Title on a 2px rule, then its Slots as rows led by Slot keys, its Prep Sessions, thaws and Target values; a value off its Target is hatched as in the grid. A Prep Session of a Recipe is one row (its name, Portions × size and minutes) with an open book at its end where a Slot has its pencil, the details under the title and figure.
+- **Prep Session sheet:** a side sheet named after the Prep Session: its facts as a lede, its Ingredients scaled to the Plan, what is eaten later, the Recipe's steps as written (headed with the Portions they were written for when the Prep Session cooks another amount), then "Not prepared…", opening its sheet over this one, and a link to the Recipe.
+- **Grocery List:** the Cycle's header (the Delivery's Stamp and line, Back to the Cycle beside it), then its Sections fourteen cells wide from 900px. Each line to buy is a board line: while the Delivery is tentative, a 1.25rem checkbox kept only in the page, the whole line its label, the name at 600, the quantity at 700 in tabular numerals end-aligned; a name that wraps keeps both on its first line. A ticked line is done: soft ink at 400, its name struck through. Once it is ordered the checkboxes and the hint go; once it arrives the Section is "In the Delivery". A Staple's line has where it is usually kept in soft 0.875rem at the end.
+
+### Kitchen
+- **Kitchen search:** the search field over what the kitchen holds, twelve cells wide from 900px. It filters as the User types and works as a GET form without JS. A list listed again after a write keeps what was typed.
+- **Stock lines:** each Storage Location is a Section of board lines in fixed columns: a 0.375rem key, the name at 600, how much at 700 in tabular numerals (7rem, end-aligned), then 14rem of soft 0.875rem for when a Stock Item was counted or the next Slot a Portion Lot fills ("Fri, Nov 6 · Snack"). On a phone that last column goes under the name and the key runs down both lines. A Portion Lot's key is its next Slot's colour, or an empty bar outlined in Row Hairline when it fills none. A Stock Item has no key. The whole line opens its sheet and underlines the name under the pointer. The Freezer Section's heading is led by a Thaw Ice bar, keying all it holds.
+- **Item sheet:** a row opens a sheet named after the item ("rice · Pantry"). It shows how much it holds at 2.25rem 800 in tabular numerals, a Lot's values per Portion in soft ink, then Count as the ink button and Move as a text button. Then its Movements under a rows head that says they go by where it is kept, the Storage Locations as segmented links under it switching which one's are shown. Count and Move open their own sheets over it. It is listed again after each write while it is open.
+- **Count sheet:** its search lists the Ingredients it finds as stock lines with no key: the name at 600, and where it is usually kept in soft 0.875rem at the end, on one line at every width. The whole line opens its form. The form's quantity field names the Ingredient's unit after its label, "How much is there (g)", as Move's does.
+
+### Recipes and Ingredients
+- **Library lines:** board lines of fixed columns under soft column heads (Total, Per Portion): the Recipe's Slot kinds as Slot keys side by side in four 0.375rem lanes, breakfast to dinner, so a kind always sits in its own lane and an empty lane is a gap; its name at 600; total minutes (5rem); then kcal per Portion at 700 in tabular numerals with "per Portion" in soft ink (9rem, end-aligned). On a phone the minutes and kcal go under the name and the keys run down both lines. Recipe Drafts to check sit above as lines of their own, stamped WAITING FOR YOU.
+- **Recipe facts:** a Recipe's page opens with a band boxed in a 2px ink rule, its cells split by 2px ink rules, as a Run's: Makes, Active, Total, Eaten at (each kind a `SlotBar` before its name), and Needs when it needs an Appliance; three cells to a row on a phone.
+- **Per Portion:** the six values as equal columns of figures (three on a phone): the name at 700 with its unit in soft ink, over the value at 2.25rem 800 in tabular numerals, through `Amount`.
+- **Method:** the Ingredients as lines, each quantity at 700 end-aligned, then the steps as numbered lines, each number at 800 in a 2rem column. From 1200px the Ingredients stand beside the steps, sticky, and the page widens.
+- **Recipe form:** each Ingredient row is the name, then the quantity with its unit after the input in soft ink, then Remove, under column heads; on a phone the heads go and each field keeps its own label.
+- **Ingredient lines:** the Ingredients sheet lists each as a stock line: the name at 600 with a STAPLE Stamp when it is one, kcal per its unit at 700 in tabular numerals with "per 100 g" in soft ink, then where it is usually kept in soft 0.875rem (under the name on a phone). The whole line opens its own sheet over the list, named after it ("rice · Pantry"), holding its edit form, Save as the ink button and Delete. Saving closes it and lists the Ingredients again, as searched. Deleting asks in the centred dialog and closes both, handing the focus to the search.
+- **Removal step:** the one centred dialog, as tall as what it holds: the question, then Back and the destructive block at the far end. Back closes it; Close in its head does the same.
+
+### Runs
+- **Run search:** the search field beside the kind of Run as segmented links, wrapping under it when narrow; the field is as tall as the segments' 2px box.
+- **Run lines:** board lines of fixed columns on a 2px ink top rule, split by hairlines: when it started (10rem, soft 0.875rem), its title at 700 over its kind and what it made in soft 0.875rem, set apart by a middle dot that a wrapped line drops (the kind is left out when the title already is it), its status Stamp at the end. On a phone when goes under the title.
+- **Run status Stamps:** GOING tentative (dashed), SUCCEEDED reversed in ink, FAILED in VOID red, CANCELLED plain.
+- **Facts band:** a Run's page opens with one band boxed in a 2px ink rule, its cells split by 2px ink rules: Status (its Stamp), Took, It made, each a 700 label over a 700 value (1.25rem from 900px); Nothing made is soft ink at 400, an absence. It made takes the rest of the band, its things linked and stamped with what became of them: a Plan Proposal WAITING FOR YOU plain, APPROVED reversed in ink, REJECTED and REPLACED plain. On a phone It made has a row of its own under a 2px rule.
+- **Run actions:** under the band, Technical details (a text-button fold opening onto a 0.875rem list of its own line) beside the kind's own actions as text buttons. Why Dandori cancelled a Run reads above them.
+- **Conversation:** two fixed columns under sticky column heads (the model left, Dandori right, 0.875rem 800 on a 2px ink rule, on the ground so lines scroll under them, under the top bar on a phone). Messages are square blocks at most 38rem wide, 0.5rem apart, an exchange (the model's turn after Dandori's answer) 1.25rem from the one before, one cell short of the far side. The model's are flat Grid Hairline grey with no rule; Dandori's are white in a 2px ink rule, each answer led by its Stamp: DRAFTED and a plain CHECKED in ink, CHECKED (keeps every hard rule) and STORED reversed in ink, SENT BACK with the double line, BREAKS RULES in VOID red.
+- **Details:** what a message says verbatim is a soft underlined 0.875rem link at the block's end, ink under the pointer, its target 44px tall with negative margins so the line does not grow; open, a Verbatim box on a line of its own, at most 24rem tall, scrolling.
+- **Run line:** a line of the Run's own (a retry, why it failed, its end stamped with its status) runs across both columns on a hairline, in soft 0.875rem.
+- **Thought:** what the model thought in a turn is a note on its side, not a block: "Thought for 2:28" as a Details link, opening to the summary in soft ink.
+- **Live line:** a going Run ends in the model at work in Burnt Signal 700 0.875rem in tabular numerals, after a mark of four 0.5rem square cells outlined in 1px Signal Orange, 3px apart, an orange fill stepping along them once a second (1s, cubic-bezier(0.16, 1, 0.3, 1)), each fading after it; under reduced motion the first cell stands lit and still. The step and how long it has taken are bold; when the model last sent something follows at 400 in soft ink, in ink after 30s of silence, ticking each second. It is the Run's now, the one orange on the page.
+- **Live thought:** while the model thinks, the latest paragraph of its summary in soft 0.875rem under the live line's words, lined up after the mark, rewritten in place outside the log.
+- **In this Run:** what the Run made, boxed in a 2px ink rule on white, its heading at 1.25rem over a hairline, each kind of thing split by hairlines. From 1200px it stands beside the conversation (16–22rem, one cell to the right), sticky one cell from the top; below, it follows the conversation.
+
+### Profile
+- **Sections:** each a Section with its own Save, in the order Language, Times of day, Targets, Meal Out estimate, Exclusions and allergies, Appliances, Planning Brief, then Signing in. Sign out is a text button on its own line under who is signed in.
+- **Times of day:** each kind of Slot's field label is led by its Slot key (1rem tall), two by two on a phone.
+- **Appliances:** a line per kind on a hairline under 700 column heads on a 1px ink line (Appliance, Model): the Check, then its Model field only while it is ticked. Unticked, the field is hidden but still posts. On a phone the heads go and the field sits under its Check.
+- **Contents:** from 1200px a column six cells wide to the right, sticky, a rows head ("On this page") over the sections as 600 links on hairlines. Narrower it is hidden.
+- **Runs link:** on a phone only, a line at the page's foot between a 2px rule and a hairline, the activity icon before "See your Runs".
+
+### Before signing in
+- **Rail:** from 900px the empty rail holds the Language switch in place of the tabs, each Language a tab and the current one reversed in ink. On a phone the switch stays at the page's top right.
+
+### Error pages
+- **Kinds:** a page request answered with a plain-text error gets a page in the shell, keeping its status: 404 不在 "Nothing here" stamped NOT FOUND (plain); any other 4xx 不可 "Refused" stamped SENT BACK; a 5xx 故障 "Something went wrong" stamped FAILED (VOID). A request swapping part of a page keeps the bare text.
+- **Layout:** the header with the status beside the title, the Stamp, the lede saying what to do, then one ink button: Go to Today signed in (the tabs shown, none current), Sign in signed out. A failure adds a Section with its trace in a Verbatim box, mono 600 1rem, selected whole on a click.
+
+### App icon
+- 段 in Zen Kaku Gothic New 700, white on an ink square, inside the maskable safe zone: reversed as the current tab is. The manifest and `theme-color` stay the ground's white.
+- **Favicon:** the browser tab has its own, the same 段 on ink nearly filling the square (0.95 of it, centred by its ink), as a tab masks nothing. It is drawn at 16px and 32px, so its strokes can be made out at 1x and 2x.
+
+## Do's and Don'ts
+
+### Do:
+- **Do** let the grid, rules and hairlines separate things, all straight on the ground.
+- **Do** line big things up with the grid cell.
+- **Do** reverse the current thing (tab, chosen segment, primary button) into an ink block.
+- **Do** print a state as a Stamp, its word in the User's Language.
+- **Do** give each form one primary ink button. Every other action is underlined text.
+- **Do** write every colour as a token in the `:root` block of `internal/web/static/app.css`.
+- **Do** give a table too wide for the column a ruled box of its own that scrolls sideways, its label column sticky.
+- **Do** reverse a primary button to a white block when it sits on an ink band.
+
+### Don't:
+- **Don't** use orange for a button, a link, a selection or a heading.
+- **Don't** make a destructive action or a soft miss red.
+- **Don't** use a Slot colour as decoration, or without the Slot's name.
+- **Don't** add rounded corners, drop shadows, blending gradients, a second grotesque, or an icon font.
+- **Don't** build cards: rows and sections on the grid replace them.
+- **Don't** nest a heading under a Group (the ladder is `h1`, `h2`, `h3`).
+- **Don't** carry state by hue alone.
+- **Don't** put an eyebrow or kicker over a title, a Section, a sheet or a row.

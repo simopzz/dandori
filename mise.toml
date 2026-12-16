@@ -88,6 +88,10 @@ run = "go run ./scripts/wrap"
 description = "Write docs/agents/seed.md from the dev seed's states table, which TestTheSeedDocIsUpToDate checks"
 run = "go run ./scripts/seeddoc"
 
+[tasks.design-map]
+description = "Rebuild DESIGN.md, the map the Impeccable design skill reads, from .impeccable/design-full.md after a token, a named rule or a Do or Don't there changes (needs the skill installed)"
+run = "cp .impeccable/design-full.md DESIGN.md && rm .impeccable/design-full.md && .claude/skills/impeccable/scripts/impeccable design-compact --write"
+
 [tasks.tour]
 description = "Screenshot every page and sheet of the dev seed's states table, at desktop and phone widths, into .tour/ with an index.html: against DANDORI_DEV_SEED=story mise run dev (docs/agents/seed.md)"
 run = "go run ./scripts/tour"
