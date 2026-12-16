@@ -3,8 +3,9 @@
 # /srv/dandori and writes the .env next to them with DANDORI_IMAGE,
 # DANDORI_DOMAIN, DANDORI_DATABASE_URL, the Supabase project's URL and
 # publishable key, Grafana Cloud's OTLP endpoint and token, the Claude API
-# key, the model (empty for the app's default) and the Faro collector's URL
-# (empty for no browser telemetry) on every deploy.
+# key, the model (empty for the app's default), the Faro collector's URL
+# (empty for no browser telemetry) and Grafana Cloud Profiles' URL, user and
+# token (empty for no profiles) on every deploy.
 services:
   app:
     image: ${DANDORI_IMAGE:?}
@@ -18,6 +19,9 @@ services:
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:?}
       DANDORI_MODEL: ${DANDORI_MODEL:-}
       DANDORI_FARO_URL: ${DANDORI_FARO_URL:-}
+      DANDORI_PYROSCOPE_URL: ${DANDORI_PYROSCOPE_URL:-}
+      DANDORI_PYROSCOPE_USER: ${DANDORI_PYROSCOPE_USER:-}
+      DANDORI_PYROSCOPE_TOKEN: ${DANDORI_PYROSCOPE_TOKEN:-}
       # Tells production's spans and logs from those of `mise run dev`, tagged dev.
       OTEL_RESOURCE_ATTRIBUTES: deployment.environment.name=prod
 

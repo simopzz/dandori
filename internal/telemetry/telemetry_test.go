@@ -5,6 +5,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"runtime/pprof"
 	"strings"
 	"sync"
 	"testing"
@@ -113,6 +114,70 @@ func TestWithAnEndpointSpansAndLogsAreSentThere(t *testing.T) {
 	}
 }
 
+// Without the Pyroscope URL, as locally and in tests, nothing is profiled: a root span
+// carries no span_id for a profile to link to.
+func TestWithoutAPyroscopeURLNothingIsProfiled(t *testing.T) {
+	srv := httptest.NewServer(&fakeCollector{})
+	defer srv.Close()
+	t.Setenv("OTEL_EXPORTER_OTLP_ENDPOINT", srv.URL+"/otlp")
+	t.Setenv("DANDORI_PYROSCOPE_URL", "")
+
+	tel, err := telemetry.Setup(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, span := tel.TracerProvider.Tracer("test").Start(t.Context(), "request")
+	span.End()
+	if err := tel.Shutdown(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+
+	if id, ok := pprof.Label(ctx, "span_id"); ok {
+		t.Errorf("a root span carries span_id %q without a Pyroscope URL", id)
+	}
+}
+
+// With the Pyroscope URL, its user and token set beside OTLP's endpoint, as
+// in production.
+func TestWithAPyroscopeURLProfilesTaggedLikeSpansAreSentThereAndRootSpansLinkToThem(t *testing.T) {
+	collector := &fakeCollector{}
+	srv := httptest.NewServer(collector)
+	defer srv.Close()
+	t.Setenv("OTEL_EXPORTER_OTLP_ENDPOINT", srv.URL+"/otlp")
+	t.Setenv("OTEL_RESOURCE_ATTRIBUTES", "deployment.environment.name=prod")
+	t.Setenv("DANDORI_PYROSCOPE_URL", srv.URL+"/pyroscope")
+	t.Setenv("DANDORI_PYROSCOPE_USER", "1234")
+	t.Setenv("DANDORI_PYROSCOPE_TOKEN", "glc_token")
+
+	tel, err := telemetry.Setup(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, span := tel.TracerProvider.Tracer("test").Start(t.Context(), "request")
+	id, _ := pprof.Label(ctx, "span_id")
+	if want := span.SpanContext().SpanID().String(); id != want {
+		t.Errorf("the root span carries span_id %q, want %q", id, want)
+	}
+	span.End()
+	if err := tel.Shutdown(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+
+	auth, ok := collector.received("/pyroscope/ingest")
+	if !ok {
+		t.Fatalf("no profile was sent; received %v", collector.paths())
+	}
+	if want := "Basic MTIzNDpnbGNfdG9rZW4="; auth != want {
+		t.Errorf("profiles were sent with Authorization %q, want %q", auth, want)
+	}
+	name := collector.lastProfileName()
+	for _, tag := range []string{"dandori{", "service.version=dev", "deployment.environment.name=prod"} {
+		if !strings.Contains(name, tag) {
+			t.Errorf("profiles were sent as %q, want %s in it", name, tag)
+		}
+	}
+}
+
 type recordExporter struct {
 	mu      sync.Mutex
 	records []sdklog.Record
@@ -136,11 +201,12 @@ func (e *recordExporter) all() []sdklog.Record {
 	return e.records
 }
 
-// fakeCollector stands in for Grafana Cloud's OTLP endpoint: it accepts every export and
-// keeps the Authorization each path was sent with.
+// fakeCollector stands in for Grafana Cloud's OTLP and Profiles endpoints: it accepts
+// every export and keeps the Authorization each path was sent with.
 type fakeCollector struct {
-	mu   sync.Mutex
-	auth map[string]string
+	mu          sync.Mutex
+	auth        map[string]string
+	profileName string
 }
 
 func (c *fakeCollector) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -150,6 +216,9 @@ func (c *fakeCollector) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		c.auth = map[string]string{}
 	}
 	c.auth[r.URL.Path] = r.Header.Get("Authorization")
+	if name := r.URL.Query().Get("name"); name != "" {
+		c.profileName = name
+	}
 	w.Header().Set("Content-Type", "application/x-protobuf")
 }
 
@@ -158,6 +227,13 @@ func (c *fakeCollector) received(path string) (auth string, ok bool) {
 	defer c.mu.Unlock()
 	auth, ok = c.auth[path]
 	return auth, ok
+}
+
+// As Pyroscope's ingest takes it: the application name with its tags.
+func (c *fakeCollector) lastProfileName() string {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.profileName
 }
 
 func (c *fakeCollector) paths() []string {

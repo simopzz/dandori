@@ -1,6 +1,6 @@
 ---
 name: grafana-debugging
-description: Use when investigating what Dandori's server or a User's browser did, in prod or a `mise run dev` run: a User's report ("saw X at about 14:00"), a slow page, an error or a quoted trace id, a JavaScript error, a refused form, a page in the wrong language or translated, a slow or costly Run, a beat, an alert email.
+description: Use when investigating what Dandori's server or a User's browser did, in prod or a `mise run dev` run: a User's report ("saw X at about 14:00"), a slow page, memory or goroutines that keep growing, an error or a quoted trace id, a JavaScript error, a refused form, a page in the wrong language or translated, a slow or costly Run, a beat, an alert email.
 ---
 
 # Debugging through Grafana
@@ -70,6 +70,12 @@ Then the slow requests of one route, and `get_tempo_trace` on one of them to see
 ```
 { resource.service.name = "dandori" && resource.deployment.environment.name = "prod" && kind = server && span.http.route = "/recipes" && duration > 500ms }
 ```
+
+If the time went to neither, the server spent it computing: in prod, `query_pyroscope` on `grafanacloud-profiles` with the CPU type and `{service_name="dandori"}` over the slow requests' window shows which functions (`docs/agents/grafana.md`, Profiles). A request's own profile is too short to hold many samples.
+
+### A growing process
+
+Memory or goroutines that keep climbing across hours, in prod: `query_pyroscope` with `query_type` `metrics` on `memory:inuse_space:bytes:space:bytes` or `goroutine:goroutine:count:goroutine:count` and `{service_name="dandori"}`, then `profile` over the climb to see what holds them. A drop at each deploy is the restart, not a fix.
 
 ### An error
 
