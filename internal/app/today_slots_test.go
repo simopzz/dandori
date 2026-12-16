@@ -37,7 +37,9 @@ func TestATodaySlotCookingForLaterSaysWhenToStart(t *testing.T) {
 	s.At("Fri 19:40")
 	s.Open("/")
 	s.Sees("Now · preparing for dinner @ 8:00 pm Rice bowl For dinner at 8:00 pm · 25 min Open the steps")
-	s.Sees("8:00 pm Dinner yogurt · set out 150 g · start at 7:35 pm Rice bowl Open the steps")
+	s.Sees("8:00 pm Dinner yogurt · set out 150 g · Rice bowl · start at 7:35 pm Report a change")
+	s.Follows("8:00 pm Dinner yogurt · set out 150 g · Rice bowl · start at 7:35 pm")
+	s.Sees("Rice bowl Back to Today 2 at 1× · 25 min · 10 active")
 }
 
 // From a Prep Session's start time until its Slot's, Today sets its Slot's time large,
@@ -76,7 +78,7 @@ func TestATodaySlotWhosePortionWasCountedAwayIsNotInTheKitchen(t *testing.T) {
 }
 
 // Today's main path in a browser: the lunch being prepared, set large with the way to its
-// Prep Session, and its Slot on the board, opening to the same, whose sheet lists its
+// Prep Session, and its Slot's row on the board, opening the same, whose sheet lists its
 // Ingredients and steps, with a link to the Recipe.
 func TestBrowserOpensTodaysPrepSession(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
@@ -87,10 +89,7 @@ func TestBrowserOpensTodaysPrepSession(t *testing.T) {
 	b.Open(t, "/")
 	b.SeesInTurn(t, "NOW · PREPARING FOR LUNCH", "1:00 pm", "Rice bowl", "Open the steps", "Lunch", "Rice bowl · cooked then · start at 12:35 pm")
 
-	if err := b.Locator("summary", playwright.PageLocatorOptions{HasText: "cooked then"}).Click(); err != nil {
-		t.Fatalf("open the lunch's Slot: %v", err)
-	}
-	if err := b.Locator("details[open] a[data-sheet=prep-session]").Click(); err != nil {
+	if err := b.Locator("a[data-sheet=prep-session]", playwright.PageLocatorOptions{HasText: "cooked then"}).Click(); err != nil {
 		t.Fatalf("open the lunch's Prep Session: %v", err)
 	}
 	sheet := b.Locator("#prep-session")

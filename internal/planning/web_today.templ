@@ -365,36 +365,48 @@ templ boardLine(at time.Time, class, title, meta string, passed, assumed bool) {
 
 // A Slot with a Prep Session of a Recipe and no Portion takes the Prep Session's name,
 // after its Deviation, if it has one. A `passed` one is stamped assumed once the
-// scheduler has recorded its Portion eaten.
+// scheduler has recorded its Portion eaten. A Slot eating something else names the Prep
+// Session too. Its row opens the Prep Session's sheet, with the Slot's pencil beside it;
+// a Slot with several folds open to a row for each.
 templ slotRow(f FilledSlot, times domain.SlotTimesByDay, passed bool, from deviationOrigin) {
 	{{ at, kind := f.Slot.At(times), web.Capitalised(web.T(ctx, web.SlotKindNames[f.Slot.Kind])) }}
 	{{ assumed := passed && f.PortionEaten }}
 	{{ cooked := recipePrepSessions(f.PrepSessions) }}
 	if len(cooked) > 0 {
-		{{ what, source := f.PortionName, portionSourceText(ctx, f) }}
+		{{ what, source, cooking := f.PortionName, portionSourceText(ctx, f), "" }}
 		if f.Deviation != nil {
 			{{ what, source = deviationText(ctx, *f.Deviation), cooked[0].Name() }}
 		} else if what == "" {
 			{{ what, source = cooked[0].Name(), "" }}
+		} else if what != cooked[0].Name() {
+			{{ cooking = cooked[0].Name() }}
 		}
 		{{ start, _ := cooked[0].Start(times) }}
-		@web.FoldRow(boardLine(at, "slot-"+string(f.Slot.Kind), kind, metaLine(what, source, web.Tf(ctx, msgStartAt, web.Time(ctx, start))), passed, assumed)) {
-			for _, ps := range cooked {
-				if ps.LoggedNotPrepared {
-					@web.RowsHead(notPreparedText(ctx, ps.Name()))
-				} else {
-					@web.RowsHead(ps.Name())
+		{{ line := boardLine(at, "slot-"+string(f.Slot.Kind), kind, metaLine(what, source, cooking, web.Tf(ctx, msgStartAt, web.Time(ctx, start))), passed, assumed) }}
+		if len(cooked) == 1 {
+			<li class="row row-split">
+				@web.SheetRowLink("board-link", prepSessionSheetID, prepSessionURL(cooked[0].ID, "", from), prepSessionURL(cooked[0].ID, "/sheet", from)) {
+					@line
 				}
-				@prepSessionLink(ps.ID, from)
-				if ps.OpensNotPrepared() {
-					@notPreparedLink(ps.ID, from) {
-						{ notPreparedLinkText(ctx, ps.Name(), len(cooked) > 1) }
+				if f.Opens() {
+					@deviationRowLink("row-split-edit", f.Slot, from, f.Deviation != nil)
+				}
+			</li>
+		} else {
+			@web.FoldRow(line) {
+				@web.LineRows() {
+					for _, ps := range cooked {
+						if ps.LoggedNotPrepared {
+							@recipePrepSessionRow(ps.PrepSession, notPreparedText(ctx, ps.Name()), false, from)
+						} else {
+							@recipePrepSessionRow(ps.PrepSession, ps.Name(), false, from)
+						}
 					}
 				}
-			}
-			if f.Opens() {
-				@deviationLink(f.Slot, from) {
-					{ web.T(ctx, msgWentOtherwise) }
+				if f.Opens() {
+					@deviationLink(f.Slot, from) {
+						{ web.T(ctx, msgWentOtherwise) }
+					}
 				}
 			}
 		}

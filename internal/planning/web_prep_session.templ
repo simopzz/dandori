@@ -25,10 +25,13 @@ templ prepSessionButton(id int64, from deviationOrigin) {
 	}
 }
 
-templ prepSessionLink(id int64, from deviationOrigin) {
-	@web.SheetTextLink(prepSessionSheetID, prepSessionURL(id, "", from), prepSessionURL(id, "/sheet", from)) {
-		{ web.T(ctx, msgOpenSteps) }
-	}
+// prepSessionIcon ends a row that opens the Prep Session's sheet, where a Slot's row has
+// its pencil.
+templ prepSessionIcon() {
+	<span class="row-edit">
+		@web.Icon("book-open")
+		<span class="sr-only">{ web.T(ctx, msgOpenSteps) }</span>
+	</span>
 }
 
 func prepSessionTitle(ctx context.Context, v PrepSessionView) string {
