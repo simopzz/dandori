@@ -58,16 +58,17 @@ func Setup(ctx context.Context) (*Telemetry, error) {
 	tp := sdktrace.NewTracerProvider(sdktrace.WithBatcher(spans), sdktrace.WithResource(res))
 	lp := sdklog.NewLoggerProvider(sdklog.WithProcessor(sdklog.NewBatchProcessor(records)), sdklog.WithResource(res))
 	t := &Telemetry{TracerProvider: tp, LoggerProvider: lp, shutdown: []func(context.Context) error{tp.Shutdown, lp.Shutdown}}
-	if os.Getenv("DANDORI_PYROSCOPE_URL") == "" {
+	profilesURL := os.Getenv("DANDORI_PYROSCOPE_URL")
+	if profilesURL == "" {
 		return t, nil
 	}
 	profiler, err := pyroscope.Start(pyroscope.Config{
 		ApplicationName:   "dandori",
 		Tags:              profileTags(res),
-		ServerAddress:     os.Getenv("DANDORI_PYROSCOPE_URL"),
+		ServerAddress:     profilesURL,
 		BasicAuthUser:     os.Getenv("DANDORI_PYROSCOPE_USER"),
 		BasicAuthPassword: os.Getenv("DANDORI_PYROSCOPE_TOKEN"),
-		Logger:            errorsOnly{Logger(os.Stderr, lp)},
+		Logger:            uploadErrorLogger{Logger(os.Stderr, lp)},
 		ProfileTypes: []pyroscope.ProfileType{
 			pyroscope.ProfileCPU,
 			pyroscope.ProfileAllocObjects, pyroscope.ProfileAllocSpace,
@@ -80,7 +81,10 @@ func Setup(ctx context.Context) (*Telemetry, error) {
 	}
 	t.TracerProvider = otelpyroscope.NewTracerProvider(tp)
 	// The profiler goes first, so its last upload is logged while the logs still export.
-	t.shutdown = append([]func(context.Context) error{func(context.Context) error { return profiler.Stop() }}, t.shutdown...)
+	// Stop alone drops the last window's heap and goroutine profiles, and may drop queued
+	// uploads: Flush waits for them.
+	stop := func(context.Context) error { profiler.Flush(true); return profiler.Stop() }
+	t.shutdown = append([]func(context.Context) error{stop}, t.shutdown...)
 	return t, nil
 }
 
@@ -96,12 +100,12 @@ func profileTags(res *resource.Resource) map[string]string {
 	return tags
 }
 
-// errorsOnly logs pyroscope-go's failed uploads and drops its chatter.
-type errorsOnly struct{ log *slog.Logger }
+// pyroscope-go's info and debug lines are dropped.
+type uploadErrorLogger struct{ log *slog.Logger }
 
-func (l errorsOnly) Infof(string, ...any)  {}
-func (l errorsOnly) Debugf(string, ...any) {}
-func (l errorsOnly) Errorf(format string, args ...any) {
+func (l uploadErrorLogger) Infof(string, ...any)  {}
+func (l uploadErrorLogger) Debugf(string, ...any) {}
+func (l uploadErrorLogger) Errorf(format string, args ...any) {
 	l.log.Error("profiles: " + fmt.Sprintf(format, args...))
 }
 

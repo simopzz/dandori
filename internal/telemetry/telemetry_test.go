@@ -137,10 +137,9 @@ func TestWithoutAPyroscopeURLNothingIsProfiled(t *testing.T) {
 	}
 }
 
-// With the Pyroscope URL, its user and token set, as in production, profiles are pushed
-// there by the time Shutdown returns, tagged like the spans, and a root span carries its
-// span_id so Tempo opens its profile.
-func TestWithAPyroscopeURLProfilesAreSentThere(t *testing.T) {
+// With the Pyroscope URL, its user and token set beside OTLP's endpoint, as
+// in production.
+func TestWithAPyroscopeURLProfilesTaggedLikeSpansAreSentThereAndRootSpansLinkToThem(t *testing.T) {
 	collector := &fakeCollector{}
 	srv := httptest.NewServer(collector)
 	defer srv.Close()
@@ -171,7 +170,7 @@ func TestWithAPyroscopeURLProfilesAreSentThere(t *testing.T) {
 	if want := "Basic MTIzNDpnbGNfdG9rZW4="; auth != want {
 		t.Errorf("profiles were sent with Authorization %q, want %q", auth, want)
 	}
-	name := collector.name()
+	name := collector.lastProfileName()
 	for _, tag := range []string{"dandori{", "service.version=dev", "deployment.environment.name=prod"} {
 		if !strings.Contains(name, tag) {
 			t.Errorf("profiles were sent as %q, want %s in it", name, tag)
@@ -205,9 +204,9 @@ func (e *recordExporter) all() []sdklog.Record {
 // fakeCollector stands in for Grafana Cloud's OTLP and Profiles endpoints: it accepts
 // every export and keeps the Authorization each path was sent with.
 type fakeCollector struct {
-	mu       sync.Mutex
-	auth     map[string]string
-	profiled string
+	mu          sync.Mutex
+	auth        map[string]string
+	profileName string
 }
 
 func (c *fakeCollector) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -218,7 +217,7 @@ func (c *fakeCollector) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	c.auth[r.URL.Path] = r.Header.Get("Authorization")
 	if name := r.URL.Query().Get("name"); name != "" {
-		c.profiled = name
+		c.profileName = name
 	}
 	w.Header().Set("Content-Type", "application/x-protobuf")
 }
@@ -230,12 +229,11 @@ func (c *fakeCollector) received(path string) (auth string, ok bool) {
 	return auth, ok
 }
 
-// name is the last profile's application name with its tags, as Pyroscope's ingest
-// takes it.
-func (c *fakeCollector) name() string {
+// As Pyroscope's ingest takes it: the application name with its tags.
+func (c *fakeCollector) lastProfileName() string {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	return c.profiled
+	return c.profileName
 }
 
 func (c *fakeCollector) paths() []string {
