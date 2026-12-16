@@ -32,10 +32,15 @@ func (s *Service) PrepSession(ctx context.Context, id int64, now time.Time) (v P
 			return err
 		}
 		cycles, err := loadCycles(ctx, tx, now.Location())
-		if i := slices.IndexFunc(cycles, func(c domain.Cycle) bool { return c.ID == cycleID }); i >= 0 {
-			c = cycles[i]
+		if err != nil {
+			return err
 		}
-		return err
+		i := slices.IndexFunc(cycles, func(c domain.Cycle) bool { return c.ID == cycleID })
+		if i < 0 {
+			return ErrNoPrepSession
+		}
+		c = cycles[i]
+		return nil
 	})
 	if err != nil {
 		return v, err

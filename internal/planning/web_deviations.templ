@@ -41,6 +41,14 @@ const todayPath = "/"
 // holds since when it lists what Dandori assumed; `today` reads it as its own.
 const assumedSinceParam = "since"
 
+// planURL is the page a sheet opened from `from` goes back to.
+func (from deviationOrigin) planURL() string {
+	if from.today {
+		return todayURL(from.assumedSince)
+	}
+	return "/plan"
+}
+
 func todayURL(assumedSince time.Time) string {
 	if assumedSince.IsZero() {
 		return todayPath
@@ -165,17 +173,23 @@ templ emptySlotLine(kind domain.SlotKind, class, text string) {
 	<span class="row-meta"><span>{ web.Capitalised(web.T(ctx, web.SlotKindNames[kind])) }</span></span>
 }
 
+// backLink goes back to the page a sheet was opened from, at `href`, for a browser
+// without htmx.
+templ backLink(from deviationOrigin, href string) {
+	@web.TextLink(templ.Attributes{"href": href}) {
+		if from.today {
+			{ web.T(ctx, msgBackToToday) }
+		} else {
+			{ web.T(ctx, msgBackToTheCycle) }
+		}
+	}
+}
+
 // deviationPage is for a browser without htmx.
 templ deviationPage(now time.Time, f deviationForm) {
 	@web.Layout(web.T(ctx, msgDeviationTitle), web.CycleTab) {
 		@web.PageHeaderBeside("献立", web.T(ctx, msgDeviation), slotName(ctx, f.Slot), now) {
-			@web.TextLink(templ.Attributes{"href": f.backURL()}) {
-				if f.From.today {
-					{ web.T(ctx, msgBackToToday) }
-				} else {
-					{ web.T(ctx, msgBackToTheCycle) }
-				}
-			}
+			@backLink(f.From, f.backURL())
 		}
 		<div id={ web.SheetBodyID(deviationSheetID) }>
 			@deviationBody(f)

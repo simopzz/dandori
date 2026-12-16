@@ -2,7 +2,6 @@ package planning
 
 import (
 	"context"
-	"fmt"
 	"strconv"
 	"time"
 
@@ -43,17 +42,11 @@ func prepSessionTitle(ctx context.Context, v PrepSessionView) string {
 templ prepSessionPage(now time.Time, v PrepSessionView, from deviationOrigin) {
 	@web.Layout(v.Name(), web.CycleTab) {
 		@web.PageHeader("献立", prepSessionTitle(ctx, v), now) {
-			if from.today {
-				@web.TextLink(templ.Attributes{"href": todayURL(from.assumedSince)}) {
-					{ web.T(ctx, msgBackToToday) }
-				}
-			} else {
-				@web.TextLink(templ.Attributes{"href": "/plan"}) {
-					{ web.T(ctx, msgBackToTheCycle) }
-				}
-			}
+			@backLink(from, from.planURL())
 		}
-		@prepSessionBody(v, from)
+		<div id={ web.SheetBodyID(prepSessionSheetID) }>
+			@prepSessionBody(v, from)
+		</div>
 	}
 }
 
@@ -62,11 +55,16 @@ templ prepSessionSheetBody(v PrepSessionView, from deviationOrigin) {
 	@prepSessionBody(v, from)
 }
 
+// stepsTitle compares sizes exactly, as the Plan Verdict allows only quarters.
 func stepsTitle(ctx context.Context, v PrepSessionView) string {
-	if float64(len(v.Portions))*v.Size == float64(v.Recipe.PortionsAsWritten) {
+	switch written := v.Recipe.PortionsAsWritten; {
+	case float64(len(v.Portions))*v.Size == float64(written):
 		return web.T(ctx, msgSteps)
+	case written == 1:
+		return web.T(ctx, msgStepsAsWrittenForOne)
+	default:
+		return web.Tf(ctx, msgStepsAsWritten, written)
 	}
-	return web.Tf(ctx, msgStepsAsWritten, v.Recipe.PortionsAsWritten)
 }
 
 // prepSessionBody's steps are as written: amounts in them aren't scaled, so they say what
@@ -100,7 +98,7 @@ templ prepSessionBody(v PrepSessionView, from deviationOrigin) {
 				}
 			}
 			if !rec.IsDraft() {
-				@web.TextLink(templ.Attributes{"href": fmt.Sprintf("/recipes/%d", rec.ID)}) {
+				@web.TextLink(templ.Attributes{"href": recipes.URL(rec.ID)}) {
 					{ web.T(ctx, msgRecipeAsWritten) }
 				}
 			}

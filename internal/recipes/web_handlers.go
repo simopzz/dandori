@@ -154,7 +154,7 @@ func (h Handlers) deletion(ctx context.Context, id int64) (removal, error) {
 	rec, err := h.Service.Find(ctx, id)
 	return removal{
 		Title: msgDeleteRecipe, Remove: msgDelete, Question: web.Tf(ctx, msgDeleteAsk, rec.Name),
-		Action: recipeURL(id) + "/delete", Back: recipeURL(id) + "/edit",
+		Action: URL(id) + "/delete", Back: URL(id) + "/edit",
 	}, err
 }
 
@@ -466,7 +466,7 @@ func (h Handlers) save(w http.ResponseWriter, r *http.Request, id, recipeDraftID
 		httpx.ServerError(w, r, h.Log, "save a Recipe", err)
 		return
 	}
-	web.Answer{Notice: web.Tf(ctx, notice, rec.Name), RedirectTo: recipeURL(id)}.Write(w, r, h.Log)
+	web.Answer{Notice: web.Tf(ctx, notice, rec.Name), RedirectTo: URL(id)}.Write(w, r, h.Log)
 }
 
 func withRow(f RecipeForm) RecipeForm {
@@ -490,6 +490,6 @@ func unrefused(f RecipeForm) RecipeForm {
 	return f
 }
 
-func recipeURL(id int64) string { return "/recipes/" + strconv.FormatInt(id, 10) }
+func URL(id int64) string { return "/recipes/" + strconv.FormatInt(id, 10) }
 
 func recipeDraftURL(id int64) string { return "/recipe-drafts/" + strconv.FormatInt(id, 10) }
