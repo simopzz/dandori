@@ -121,8 +121,10 @@ npx --yes "https://github.com/Egonex-AI/Understand-Anything/releases/download/v$
 
 [tasks."grafana:pull"]
 description = "Export the Dandori folder's dashboards, alert rules and Synthetic Monitoring check from the Grafana stack into deploy/grafana (gcx login dandori first)"
-# Afresh, so a resource gone from the stack is gone from the files. Dashboards in
-# v1, the schema the stack stores them in: pushing v2 would convert them.
+# gcx pull never deletes a file, so the folder is emptied first: a resource gone
+# from the stack, or from the list, then leaves the files too. Dashboards are pulled
+# in v1, the schema the stack stores them in: plain `dashboards` gives v2, which a
+# push would convert them to.
 run = '''
 rm -rf deploy/grafana
 gcx --context dandori resources pull -p deploy/grafana -o yaml \
@@ -130,7 +132,8 @@ gcx --context dandori resources pull -p deploy/grafana -o yaml \
   dashboards.v1.dashboard.grafana.app/dandori-overview,dandori-long-range \
   alertrules/dandori-down,dandori-errors,dandori-run-failed,dandori-near-ceiling \
   checks.syntheticmonitoring/dandori-healthz-97962
-# Stamped on every write, a push too: kept, a round trip would never come back clean.
+# Grafana rewrites these on every write, a push too: left in, a push then a pull
+# would never come back with an empty diff.
 sed -i '/grafana.com\/updateTimestamp: \|grafana.com\/updatedBy: /d' deploy/grafana/*/*.yaml
 '''
 
