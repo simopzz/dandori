@@ -146,7 +146,6 @@ type Walk struct {
 	Prepared []Portion
 	Arrivals []ArrivingDelivery
 	ledger   KitchenLedger
-	takes    map[int64]map[int64][]StorageLocation
 	lists    map[int64][]GroceryLine
 	portions []Portion
 	known    []Ingredient
@@ -166,6 +165,3 @@ func (w Walk) Thaws(day time.Time) []Thaw {
 	}
 	return ThawsOf(thawed, w.known, w.portions)
 }
-
-// TakesFrom is nil for a Prep Session the walk doesn't reach.
-func (w Walk) TakesFrom(ps PrepSession) map[int64][]StorageLocation { return w.takes[ps.ID] }

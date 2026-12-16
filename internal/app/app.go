@@ -192,6 +192,8 @@ func (a *App) Handler() http.Handler {
 	mux.Handle("GET /plan/slots/{on}/{kind}/deviation/sheet", signedIn(plan.ShowDeviationSheet))
 	mux.Handle("POST /plan/slots/{on}/{kind}/deviation", signedIn(plan.LogDeviation))
 	mux.Handle("POST /plan/slots/{on}/{kind}/deviation/remove", signedIn(plan.RemoveDeviation))
+	mux.Handle("GET /plan/prep-sessions/{id}", signedIn(plan.ShowPrepSession))
+	mux.Handle("GET /plan/prep-sessions/{id}/sheet", signedIn(plan.ShowPrepSessionSheet))
 	mux.Handle("GET /plan/prep-sessions/{id}/not-prepared", signedIn(plan.ShowNotPrepared))
 	mux.Handle("GET /plan/prep-sessions/{id}/not-prepared/sheet", signedIn(plan.ShowNotPreparedSheet))
 	mux.Handle("POST /plan/prep-sessions/{id}/not-prepared", signedIn(plan.LogNotPrepared))

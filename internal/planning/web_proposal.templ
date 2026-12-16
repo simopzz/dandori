@@ -269,7 +269,7 @@ templ dayBody(d gridDay) {
 		@web.Rows() {
 			for i, ps := range d.prepSessions {
 				if ofRecipe(ps) {
-					@recipePrepSessionRow(ps, d.changedPrepSessions[i], d.canLogNotPrepared[ps.ID])
+					@recipePrepSessionRow(ps, d.changedPrepSessions[i])
 				} else if d.canLogNotPrepared[ps.ID] {
 					@notPreparedRow(ps, web.T(ctx, msgNotPreparedOpen))
 				}
@@ -313,33 +313,14 @@ func source(ctx context.Context, f filledSlot, on time.Time) string {
 	return web.Tf(ctx, msgCookedOn, web.ShortDate(ctx, f.prepSession.Slot.On), web.T(ctx, web.InLocations[f.storageLocation]))
 }
 
-templ recipePrepSessionRow(ps domain.PrepSession, changed, canLogNotPrepared bool) {
-	@web.FoldRow(recipePrepSessionLine(ps, changed)) {
-		@web.RowsHead(web.T(ctx, msgIngredients))
-		@web.IngredientRows(ps.Ingredients())
-		if later := eatenLater(ps); len(later) > 0 {
-			@web.RowsHead(web.T(ctx, msgEatenLater))
-			@web.Rows() {
-				for _, pp := range later {
-					@web.Row() {
-						<span class="row-title">{ laterSlot(ctx, pp) }</span>
-						<span class="row-meta">{ web.Capitalised(web.T(ctx, web.InLocations[pp.Location])) }</span>
-					}
-				}
-			}
-		}
-		if canLogNotPrepared {
-			@notPreparedLink(ps.ID, fromPlan) {
-				{ web.T(ctx, msgNotPreparedOpen) }
-			}
+templ recipePrepSessionRow(ps domain.PrepSession, changed bool) {
+	@web.LineRow() {
+		@web.SheetRowLink("row-static", prepSessionSheetID, prepSessionURL(ps.ID, "", fromPlan), prepSessionURL(ps.ID, "/sheet", fromPlan)) {
+			@web.RowTitle(ps.Name(), ps.Recipe.IsDraft(), web.T(ctx, msgNewRecipeSource), changed)
+			<span class="row-figure">{ web.Tf(ctx, msgPortionsSized, len(ps.Portions), size(ctx, ps.Size)) }</span>
+			<span class="row-meta">{ web.Tf(ctx, msgTotalActive, ps.Recipe.TotalMinutes, ps.Recipe.ActiveMinutes) }</span>
 		}
 	}
-}
-
-templ recipePrepSessionLine(ps domain.PrepSession, changed bool) {
-	@web.RowTitle(ps.Name(), ps.Recipe.IsDraft(), web.T(ctx, msgNewRecipeSource), changed)
-	<span class="row-figure">{ web.Tf(ctx, msgPortionsSized, len(ps.Portions), size(ctx, ps.Size)) }</span>
-	<span class="row-meta">{ web.Tf(ctx, msgTotalActive, ps.Recipe.TotalMinutes, ps.Recipe.ActiveMinutes) }</span>
 }
 
 func eatenLater(ps domain.PrepSession) []domain.PlannedPortion {

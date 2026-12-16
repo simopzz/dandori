@@ -201,8 +201,9 @@ func TestBrowserShowsATenDayPlanProposalVerdictFirst(t *testing.T) {
 // Through a browser: the day panel starts on the Plan Proposal's first day; choosing
 // Friday in the grid opens it there, outlining its column, without leaving the page: its
 // Slots, each with its Portion's calories and protein and where it comes from, then its
-// Prep Sessions of a Recipe, each opening to its Ingredients and the Portions it leaves
-// for later. The apple, one Ingredient as it is, shows only as its Slot.
+// Prep Sessions of a Recipe, each opening its sheet: the Lentil soup's says where the
+// Portion it leaves for later goes. The apple, one Ingredient as it is, shows only as
+// its Slot.
 func TestBrowserOpensADayOfATenDayPlanProposal(t *testing.T) {
 	s := tenDayKitchen(t, "ada@example.com", "English")
 	plansTenDays(t, s, tenDays)
@@ -230,18 +231,21 @@ func TestBrowserOpensADayOfATenDayPlanProposal(t *testing.T) {
 	if err != nil || fmt.Sprint(current) != "[Fri 6 Friday, November 6 page]" {
 		t.Errorf("the grid's current links are %v, want Friday's head alone (%v)", current, err)
 	}
-	b.Opens(t, "Porridge")
-	b.Opens(t, "Lentil soup")
 	b.SeesInTurn(t, "Friday, November 6", "Slots",
 		"Porridge 1.25× · 519 kcal · 25 g protein Breakfast cooked",
 		"lasagne 620 kcal · 32 g protein Lunch already in the kitchen",
 		"apple 80 kcal · 0 g protein Snack in the pantry",
 		"Lentil soup 1.25× · 414 kcal · 25 g protein Dinner cooked",
-		"Prep Sessions", "Porridge 1 at 1.25× 10 min · 5 active", "Ingredients oats 62.5 g",
+		"Prep Sessions", "Porridge 1 at 1.25× 10 min · 5 active",
 		"Lentil soup 2 at 1.25× 40 min · 10 active",
-		"Ingredients red lentils", "Eaten later Lunch on Sun, Nov 8 In the fridge",
 		"Against your Targets",
 	)
+	if err := b.GetByText("Lentil soup 2 at 1.25×").Click(); err != nil {
+		t.Fatalf("open the Lentil soup's Prep Session: %v", err)
+	}
+	if err := playwright.NewPlaywrightAssertions().Locator(b.Locator("#prep-session")).ToContainText("Lunch on Sun, Nov 8"); err != nil {
+		t.Errorf("the Lentil soup's sheet doesn't say where its second Portion goes: %v", err)
+	}
 }
 
 // Through a browser: at 390px, in either Language and with every fold open, a ten-day

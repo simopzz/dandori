@@ -168,7 +168,7 @@ templ recipePage(now time.Time, rec domain.Recipe) {
 					@web.IngredientRows(rec.Ingredients)
 				</div>
 			}
-			@recipeSteps(rec.Steps)
+			@Steps(web.T(ctx, msgSteps), rec.Steps)
 		</div>
 	}
 }
@@ -177,7 +177,7 @@ templ ProposalRecipeDraftDetails(rec domain.Recipe) {
 	@web.Section(rec.Name) {
 		@web.IngredientRowsWith(rec.Ingredients, newIngredientNutrition)
 	}
-	@recipeSteps(rec.Steps)
+	@Steps(web.T(ctx, msgSteps), rec.Steps)
 }
 
 // newIngredientNutrition is nil for an Ingredient that isn't new.
@@ -569,9 +569,10 @@ templ recipeFacts(rec domain.Recipe) {
 	</dl>
 }
 
-templ recipeSteps(steps []string) {
+// Steps are under `title`, as a Prep Session says what they are written for.
+templ Steps(title string, steps []string) {
 	if len(steps) > 0 {
-		@web.Section(web.T(ctx, msgSteps)) {
+		@web.Section(title) {
 			<ol class="step-lines">
 				for _, step := range steps {
 					<li>{ step }</li>

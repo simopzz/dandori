@@ -25,26 +25,8 @@ func TestTodayShowsEachSlotsPortionAndWhereItComesFrom(t *testing.T) {
 	s.DoesNotSee("preparing")
 }
 
-// Opened, a Prep Session of a Recipe lists its Ingredients scaled to it, each with where
-// it is taken from, and links to the Recipe for its steps.
-func TestTodaysPrepSessionOpensToItsIngredientsAndRecipe(t *testing.T) {
-	s := plannerWithKitchen(t, "ada@example.com")
-	approvesFriday(t, s)
-
-	s.At("Fri 07:00")
-	s.Open("/")
-	s.Sees("Rice bowl rice 375 g in the pantry The Recipe's steps")
-	s.Follows("The Recipe's steps")
-	s.Sees("Rinse the rice. Cook it.")
-
-	s.At("Fri 13:05") // lunch is now: its Prep Session took the rice
-	s.Open("/")
-	s.Sees("Rice bowl rice 375 g The Recipe's steps")
-	s.DoesNotSee("not in the kitchen")
-}
-
 // A Slot whose Prep Session cooks only for later still says when to start it and opens to
-// its Ingredients: Friday's dinner eats yogurt while a Rice bowl is cooked for
+// the Prep Session: Friday's dinner eats yogurt while a Rice bowl is cooked for
 // the freezer.
 func TestATodaySlotCookingForLaterSaysWhenToStart(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
@@ -55,7 +37,7 @@ func TestATodaySlotCookingForLaterSaysWhenToStart(t *testing.T) {
 	s.At("Fri 19:40")
 	s.Open("/")
 	s.Sees("Now · preparing for dinner @ 8:00 pm Rice bowl For dinner at 8:00 pm · 25 min Open the steps")
-	s.Sees("8:00 pm Dinner yogurt · set out 150 g · start at 7:35 pm Rice bowl rice 200 g in the pantry")
+	s.Sees("8:00 pm Dinner yogurt · set out 150 g · start at 7:35 pm Rice bowl Open the steps")
 }
 
 // From a Prep Session's start time until its Slot's, Today sets its Slot's time large,
@@ -94,8 +76,8 @@ func TestATodaySlotWhosePortionWasCountedAwayIsNotInTheKitchen(t *testing.T) {
 }
 
 // Today's main path in a browser: the lunch being prepared, set large with the way to its
-// Recipe's steps, and its Slot on the board, opening to its Ingredients and where each is
-// taken from, with a link to the Recipe.
+// Prep Session, and its Slot on the board, opening to the same, whose sheet lists its
+// Ingredients and steps, with a link to the Recipe.
 func TestBrowserOpensTodaysPrepSession(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesFriday(t, s)
@@ -105,19 +87,18 @@ func TestBrowserOpensTodaysPrepSession(t *testing.T) {
 	b.Open(t, "/")
 	b.SeesInTurn(t, "NOW · PREPARING FOR LUNCH", "1:00 pm", "Rice bowl", "Open the steps", "Lunch", "Rice bowl · cooked then · start at 12:35 pm")
 
-	expect := playwright.NewPlaywrightAssertions()
-	pantry := b.GetByText("in the pantry")
-	if err := expect.Locator(pantry).Not().ToBeVisible(); err != nil {
-		t.Errorf("the Prep Session's Ingredients show before it is opened: %v", err)
-	}
 	if err := b.Locator("summary", playwright.PageLocatorOptions{HasText: "cooked then"}).Click(); err != nil {
 		t.Fatalf("open the lunch's Slot: %v", err)
 	}
-	if err := expect.Locator(pantry).ToBeVisible(); err != nil {
-		t.Errorf("opened, the lunch's Slot doesn't show where the rice is taken from: %v", err)
+	if err := b.Locator("details[open] a[data-sheet=prep-session]").Click(); err != nil {
+		t.Fatalf("open the lunch's Prep Session: %v", err)
+	}
+	sheet := b.Locator("#prep-session")
+	if err := playwright.NewPlaywrightAssertions().Locator(sheet).ToContainText("rice 375 g"); err != nil {
+		t.Errorf("the Prep Session's sheet doesn't list its rice scaled: %v", err)
 	}
 	b.Shot(t, "today-prep-session")
-	if err := b.GetByRole("link", playwright.PageGetByRoleOptions{Name: "The Recipe's steps"}).Click(); err != nil {
+	if err := sheet.GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "The Recipe as written"}).Click(); err != nil {
 		t.Fatalf("follow the link to the Recipe: %v", err)
 	}
 	b.IsAt(t, "/recipes/1")

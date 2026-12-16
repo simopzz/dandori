@@ -102,10 +102,8 @@ templ hero(now time.Time, n heroItem, from deviationOrigin) {
 			<p class="hero-details">{ details }</p>
 		}
 		@web.Actions() {
-			if r := heroRecipe(n); r != nil {
-				@web.ButtonLink(templ.Attributes{"href": fmt.Sprintf("/recipes/%d", r.ID)}) {
-					{ web.T(ctx, msgOpenSteps) }
-				}
+			if ps := heroPrepSession(n); ps != nil {
+				@prepSessionButton(ps.ID, from)
 			}
 			if n.thaws == nil && n.slot.Opens() {
 				@deviationLink(n.slot.Slot, from) {
@@ -184,13 +182,13 @@ func heroDetails(ctx context.Context, n heroItem) string {
 	return portionSourceText(ctx, n.slot)
 }
 
-// heroRecipe falls back to the first Recipe cooked at the Slot.
-func heroRecipe(n heroItem) *domain.Recipe {
+// heroPrepSession falls back to the first Prep Session of a Recipe at the Slot.
+func heroPrepSession(n heroItem) *TodayPrepSession {
 	if n.prep != nil {
-		return n.prep.Recipe
+		return n.prep
 	}
 	if cooked := recipePrepSessions(n.slot.PrepSessions); len(cooked) > 0 {
-		return cooked[0].Recipe
+		return &cooked[0]
 	}
 	return nil
 }
@@ -387,10 +385,7 @@ templ slotRow(f FilledSlot, times domain.SlotTimesByDay, passed bool, from devia
 				} else {
 					@web.RowsHead(ps.Name())
 				}
-				@web.IngredientRowsWith(ps.Ingredients(), takenFromLocations(ps.TakesFrom))
-				@web.TextLink(templ.Attributes{"href": fmt.Sprintf("/recipes/%d", ps.Recipe.ID)}) {
-					{ web.T(ctx, msgRecipeSteps) }
-				}
+				@prepSessionLink(ps.ID, from)
 				if ps.OpensNotPrepared() {
 					@notPreparedLink(ps.ID, from) {
 						{ notPreparedLinkText(ctx, ps.Name(), len(cooked) > 1) }
@@ -433,30 +428,6 @@ func emptySlotText(ctx context.Context, f FilledSlot) string {
 // it, so a line that wraps never starts with the dot.
 func metaLine(parts ...string) string {
 	return strings.Join(slices.DeleteFunc(parts, func(p string) bool { return p == "" }), "\u00a0· ")
-}
-
-// takenFromLocations is nothing for a Staple, or once `from` is nil, its Slot's
-// time passed.
-func takenFromLocations(from map[int64][]domain.StorageLocation) func(domain.Ingredient) templ.Component {
-	return func(ing domain.Ingredient) templ.Component {
-		locations, ok := from[ing.ID]
-		if !ok {
-			return nil
-		}
-		return storageLocationsText(locations)
-	}
-}
-
-templ storageLocationsText(locations []domain.StorageLocation) {
-	if len(locations) == 0 {
-		{ web.T(ctx, msgNotInTheKitchen) }
-	} else {
-		{{ var words []string }}
-		for _, l := range locations {
-			{{ words = append(words, web.T(ctx, web.InLocations[l])) }}
-		}
-		{ strings.Join(words, ", ") }
-	}
 }
 
 func recipePrepSessions(sessions []TodayPrepSession) []TodayPrepSession {

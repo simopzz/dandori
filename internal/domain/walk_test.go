@@ -511,27 +511,3 @@ func TestTheEveningBeforeThaws(t *testing.T) {
 		})
 	}
 }
-
-// Where each of a Slot's Prep Sessions would take its Ingredients from: in use-up order,
-// each after the one before took its share, none for one held nowhere, and no entry for
-// a Staple.
-func TestWhereAPrepSessionTakesItsIngredientsFrom(t *testing.T) {
-	lunch := slot(6, domain.Lunch)
-	salt := domain.Ingredient{ID: 9, Name: "salt", Unit: domain.Grams, Staple: true}
-	l := domain.NewLedger([]domain.Movement{holds(plainRice, domain.Fridge, 100), holds(plainRice, domain.Pantry, 100)})
-	got := l.TakesFrom(at(6, "12:00"), []domain.PrepSession{
-		session(1, lunch, plainRice, 150, planned(11, domain.Fridge, nil)),
-		session(2, lunch, plainRice, 50, planned(12, domain.Fridge, nil)),
-		session(3, lunch, plainYogurt, 50, planned(13, domain.Fridge, nil)),
-		session(4, lunch, salt, 5, planned(14, domain.Fridge, nil)),
-	})
-	want := []map[int64][]domain.StorageLocation{
-		{plainRice.ID: {domain.Pantry, domain.Fridge}},
-		{plainRice.ID: {domain.Fridge}},
-		{plainYogurt.ID: {}},
-		{},
-	}
-	if !reflect.DeepEqual(got, want) {
-		t.Errorf("takes from %v, want %v", got, want)
-	}
-}

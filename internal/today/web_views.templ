@@ -30,6 +30,7 @@ templ page(now time.Time, d DayView) {
 		}
 		if d.HasPlan || len(d.AssumedMovements.Days) > 0 {
 			@planning.DeviationSheet()
+			@planning.PrepSessionSheet()
 			@planning.NotPreparedSheet()
 		}
 		if d.DeliveryPutAway != nil || len(d.AssumedMovements.Days) > 0 {

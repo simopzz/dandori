@@ -207,4 +207,5 @@ var (
 	seenFailed      = words{"Failed", "Fallita"}
 	seenWithRice    = words{"With basmati rice", "Con riso basmati"}
 	seenNewInDraft  = words{"dried pasta", "pasta secca"}
+	seenAsWritten   = words{"The Recipe as written", "La Ricetta come è scritta"}
 )

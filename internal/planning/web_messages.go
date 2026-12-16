@@ -552,7 +552,9 @@ var (
 	msgOutOfTheFreezer     = web.Message{En: "Out of the freezer: %s", It: "Dal congelatore: %s"}
 	msgPreparedPortions    = web.Message{En: "%s prepared", It: "%s: preparazione"}
 	msgPrepFor             = web.Message{En: "For %s at %s · %d min", It: "Per %s alle %s · %d min"}
-	msgRecipeSteps         = web.Message{En: "The Recipe's steps", It: "I passaggi della Ricetta"}
+	msgRecipeAsWritten     = web.Message{En: "The Recipe as written", It: "La Ricetta come è scritta"}
+	msgSteps               = web.Message{En: "Steps", It: "Passaggi"}
+	msgStepsAsWritten      = web.Message{En: "Steps as written for %d Portions", It: "Passaggi come scritti per %d Porzioni"}
 	msgSetOut              = web.Message{En: "set out %s %s", It: "tira fuori %s di %s"}
 	msgSetOutIt            = web.Message{En: "set out %s", It: "tira fuori %s"}
 	msgSinceYouLooked      = web.Message{En: "Since you last looked", It: "Da quando hai guardato"}

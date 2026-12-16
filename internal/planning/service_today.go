@@ -49,9 +49,6 @@ type FilledSlot struct {
 
 type TodayPrepSession struct {
 	domain.PrepSession
-	// TakesFrom is nil once the Slot's time has passed, as the Prep Session took its
-	// Ingredients (domain.Walk.TakesFrom).
-	TakesFrom map[int64][]domain.StorageLocation
 	// LoggedNotPrepared is whether it was logged not prepared, and CanLogNotPrepared
 	// whether it can be, false once it was.
 	LoggedNotPrepared, CanLogNotPrepared bool
@@ -62,20 +59,15 @@ func (ps TodayPrepSession) OpensNotPrepared() bool {
 }
 
 // prepSessionsAt lists those logged not prepared last, as the Deviations laid over `plan`
-// took them out. Those still to come say where they would take their Ingredients from
-// by `w`.
-func (t timeline) prepSessionsAt(slot domain.Slot, plan domain.Plan, w domain.Walk, now time.Time) []TodayPrepSession {
+// took them out.
+func (t timeline) prepSessionsAt(slot domain.Slot, plan domain.Plan, now time.Time) []TodayPrepSession {
 	k := t.kitchen
 	var sessions []TodayPrepSession
 	for _, ps := range plan.PrepSessions {
 		if !ps.Slot.Equal(slot) {
 			continue
 		}
-		session := TodayPrepSession{PrepSession: ps, CanLogNotPrepared: canLogNotPrepared(k.Ledger, ps, now)}
-		if slot.At(k.Times).After(now) {
-			session.TakesFrom = w.TakesFrom(ps)
-		}
-		sessions = append(sessions, session)
+		sessions = append(sessions, TodayPrepSession{PrepSession: ps, CanLogNotPrepared: canLogNotPrepared(k.Ledger, ps, now)})
 	}
 	for _, c := range k.Cycles {
 		for _, ps := range c.Plan.PrepSessions {
@@ -188,7 +180,7 @@ func (t timeline) filledSlotsAt(now time.Time, slots []domain.Slot) (filled []Fi
 		f := &filled[i]
 		f.DeviationStatus = deviationStatusOf(f.Slot, k.Deviations, t.cycles, k.Times, now)
 		fill(f, plan, k.Portions)
-		f.PrepSessions = t.prepSessionsAt(f.Slot, plan, w, now)
+		f.PrepSessions = t.prepSessionsAt(f.Slot, plan, now)
 		id, ok := plan.FillingPortionID(f.Slot, k.PortionIDByPlannedID)
 		if !ok {
 			continue // nothing fills it, or not prepared yet
