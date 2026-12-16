@@ -29,9 +29,9 @@ type State struct {
 }
 
 type twinIDs struct {
-	currentCycleID, nextCycleID, discardID, notPreparedSessionID string
-	recipeDraftID, recipeID, chickenID, riceID                   string
-	firstRunID, rejectedRunID, failedRunID, nextCyclePlanRunID   string
+	currentCycleID, nextCycleID, discardID, notPreparedSessionID, lunchSessionID string
+	recipeDraftID, recipeID, chickenID, riceID                                   string
+	firstRunID, rejectedRunID, failedRunID, nextCyclePlanRunID                   string
 }
 
 func twinStates(m CastMember, ids twinIDs) []State {
@@ -46,6 +46,8 @@ func twinStates(m CastMember, ids twinIDs) []State {
 		{m, "/plan/cycles/" + ids.nextCycleID + "/grocery-list", "The next Cycle's Grocery List, to mark ordered.", "", nil, ""},
 		{m, "/plan/slots/2026-11-23/dinner/deviation", "Monday's dinner, its Meal Out logged ahead.", "", nil, ""},
 		{m, "/plan/slots/2026-11-26/dinner/deviation/sheet", "The sheet reporting a change to Thursday's dinner, still to come.", "", []string{"/plan/cycles/" + ids.currentCycleID + "?day=2026-11-26"}, ""},
+		{m, "/plan/prep-sessions/" + ids.lunchSessionID + "/sheet?from=today", "The sheet of the lunch being prepared, opened from Today: its Ingredients scaled to the Plan, its steps as written.", in(seenAsWritten), []string{"/"}, ""},
+		{m, "/plan/prep-sessions/" + ids.lunchSessionID + "/sheet", "The same sheet, opened from Wednesday's row in the day panel.", in(seenAsWritten), []string{"/plan/cycles/" + ids.currentCycleID + "?day=2026-11-25"}, ""},
 		{m, "/plan/prep-sessions/" + ids.notPreparedSessionID + "/not-prepared", "Tuesday's breakfast, logged not prepared.", "", nil, ""},
 		{m, "/kitchen", "Pantry, fridge and freezer: Stock Items, some counted, and Portion Lots in the freezer.", "", nil, ""},
 		{m, "/kitchen/movements?ingredient=" + ids.chickenID + "&location=fridge", "Chicken in the fridge: Counted, Moved to the freezer, Thawed, Delivered, Used up.", in(seenThawed), nil, ""},
@@ -74,11 +76,11 @@ func twinStates(m CastMember, ids twinIDs) []State {
 
 var States = concat(
 	twinStates(Regular, twinIDs{
-		currentCycleID: "7", nextCycleID: "12", discardID: "7", notPreparedSessionID: "168",
+		currentCycleID: "7", nextCycleID: "12", discardID: "7", notPreparedSessionID: "168", lunchSessionID: "173",
 		recipeDraftID: "1", recipeID: "3", chickenID: "6", riceID: "10", firstRunID: "1", rejectedRunID: "9", failedRunID: "5", nextCyclePlanRunID: "26",
 	}),
 	twinStates(Italian, twinIDs{
-		currentCycleID: "8", nextCycleID: "13", discardID: "8", notPreparedSessionID: "214",
+		currentCycleID: "8", nextCycleID: "13", discardID: "8", notPreparedSessionID: "214", lunchSessionID: "219",
 		recipeDraftID: "2", recipeID: "13", chickenID: "31", riceID: "35", firstRunID: "2", rejectedRunID: "11", failedRunID: "6", nextCyclePlanRunID: "27",
 	}),
 	[]State{

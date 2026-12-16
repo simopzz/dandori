@@ -48,10 +48,8 @@ func (l KitchenLedger) MovementsUpTo(p Plan, portionIDByPlannedID map[int64]int6
 	return w.Written, w.Prepared
 }
 
-// walk is MovementsUpTo, with the KitchenLedger it leaves and where each Prep Session it
-// walks takes its Ingredients from, by its id.
+// walk is MovementsUpTo, with the KitchenLedger it leaves.
 func (l KitchenLedger) walk(p Plan, portionIDByPlannedID map[int64]int64, arrivals []Arrival, times SlotTimesByDay, from, to time.Time) (w Walk) {
-	w.takes = map[int64]map[int64][]StorageLocation{}
 	in := func(s Slot) bool { t := s.At(times); return t.After(from) && !t.After(to) }
 	var happenings []happening
 	for _, a := range arrivals {
@@ -102,7 +100,6 @@ func (l KitchenLedger) walk(p Plan, portionIDByPlannedID map[int64]int64, arriva
 			}
 			ms = l.Deliver(e.at, put)
 		case usesUp:
-			w.takes[e.session.ID] = l.TakesFrom(l.writeAt(e.at), []PrepSession{e.session})[0]
 			ms = l.usesUp(e.at, e.session)
 		case prepares:
 			var portions []Portion
@@ -196,27 +193,6 @@ func (l KitchenLedger) usesUp(now time.Time, ps PrepSession) []Movement {
 		}
 	}
 	return used
-}
-
-// TakesFrom is where each of `sessions`, in turn, takes each Ingredient from, by its id:
-// none for one the kitchen holds none of once those before it took their share. A Staple
-// has no entry.
-func (l KitchenLedger) TakesFrom(at time.Time, sessions []PrepSession) []map[int64][]StorageLocation {
-	stock := l.stock(at)
-	out := make([]map[int64][]StorageLocation, len(sessions))
-	for i, ps := range sessions {
-		out[i] = map[int64][]StorageLocation{}
-		for _, ri := range ps.Ingredients() {
-			if ri.Ingredient.Staple {
-				continue
-			}
-			out[i][ri.Ingredient.ID] = []StorageLocation{}
-			for _, t := range usesFrom(stock, ri) {
-				out[i][ri.Ingredient.ID] = append(out[i][ri.Ingredient.ID], t.Key.Location)
-			}
-		}
-	}
-	return out
 }
 
 func (l KitchenLedger) stock(at time.Time) map[StockKey]Quantity {

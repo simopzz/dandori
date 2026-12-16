@@ -42,7 +42,7 @@ func (h Handlers) describeRuns(ctx context.Context, list []runs.Run) (map[int64]
 			case DraftAdded:
 				output.Stamp, output.Word = web.StampSucceeded, msgAddedWord
 				if d.RecipeID != 0 {
-					output.Items[0].Href = recipeURL(d.RecipeID)
+					output.Items[0].Href = URL(d.RecipeID)
 				}
 			case DraftDiscarded:
 				output.Stamp, output.Word = web.StampPlain, msgDiscardedWord

@@ -112,8 +112,8 @@ var fridayFromTheFridge = apptest.Plan{
 // Opening a Cycle lands on the Kitchen Check, listing what the kitchen holds with a Count
 // for each; its button starts a planning Run whose Trace shows, and which ends in a
 // pending Plan Proposal at the top of the Cycle page: each Slot with its Portion, each
-// Prep Session with its Portions' size, its Ingredients scaled, its minutes and where
-// each Portion goes, and the planner's summary.
+// Prep Session with its Portions' size and its minutes, opening to its Ingredients scaled
+// and where each Portion goes, and the planner's summary.
 func TestPlanningACycleEndsInAPendingPlanProposal(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	s.DraftsPlan(fridayPlan, "Rice bowls for Friday, with yogurt and the lasagne.")
@@ -140,8 +140,9 @@ func TestPlanningACycleEndsInAPendingPlanProposal(t *testing.T) {
 	s.Sees("Rice bowl 1.25× · 438 kcal · 9 g protein Lunch cooked")
 	s.Sees("lasagne 620 kcal · 32 g protein Snack already in the kitchen")
 	s.Sees("Rice bowl 1.25× · 438 kcal · 9 g protein Dinner cooked")
-	s.Sees("Rice bowl 3 at 1.25× 25 min · 10 active Ingredients rice 375 g Eaten later After the Cycle In the freezer")
 	s.DoesNotSee("yogurt 150 g")
+	s.Follows("Rice bowl 3 at 1.25× 25 min · 10 active")
+	s.Sees("rice 375 g Eaten later After the Cycle In the freezer")
 }
 
 // A Plan a test names by its Recipes, Ingredients and Portions is drafted through the

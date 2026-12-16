@@ -1,0 +1,110 @@
+package planning
+
+import (
+	"context"
+	"strconv"
+	"time"
+
+	"github.com/simopzz/dandori/internal/recipes"
+	"github.com/simopzz/dandori/internal/web"
+)
+
+const prepSessionSheetID = "prep-session"
+
+func prepSessionURL(id int64, then string, from deviationOrigin) templ.SafeURL {
+	return from.url("/plan/prep-sessions/" + strconv.FormatInt(id, 10) + then)
+}
+
+templ PrepSessionSheet() {
+	@web.TitledSideSheet(prepSessionSheetID)
+}
+
+templ prepSessionButton(id int64, from deviationOrigin) {
+	@web.SheetButtonLink(prepSessionSheetID, prepSessionURL(id, "", from), prepSessionURL(id, "/sheet", from)) {
+		{ web.T(ctx, msgOpenSteps) }
+	}
+}
+
+// prepSessionIcon ends a row that opens the Prep Session's sheet, where a Slot's row has
+// its pencil.
+templ prepSessionIcon() {
+	<span class="row-edit">
+		@web.Icon("book-open")
+		<span class="sr-only">{ web.T(ctx, msgOpenSteps) }</span>
+	</span>
+}
+
+func prepSessionTitle(ctx context.Context, v PrepSessionView) string {
+	if v.NotPrepared {
+		return notPreparedText(ctx, v.Name())
+	}
+	return v.Name()
+}
+
+// prepSessionPage is for a browser without htmx.
+templ prepSessionPage(now time.Time, v PrepSessionView, from deviationOrigin) {
+	@web.Layout(v.Name(), web.CycleTab) {
+		@web.PageHeader("献立", prepSessionTitle(ctx, v), now) {
+			@backLink(from, from.planURL())
+		}
+		<div id={ web.SheetBodyID(prepSessionSheetID) }>
+			@prepSessionBody(v, from)
+		</div>
+	}
+}
+
+templ prepSessionSheetBody(v PrepSessionView, from deviationOrigin) {
+	@web.SheetHead(prepSessionSheetID, prepSessionTitle(ctx, v))
+	@prepSessionBody(v, from)
+}
+
+// stepsTitle compares sizes exactly, as the Plan Verdict allows only quarters.
+func stepsTitle(ctx context.Context, v PrepSessionView) string {
+	switch written := v.Recipe.PortionsAsWritten; {
+	case float64(len(v.Portions))*v.Size == float64(written):
+		return web.T(ctx, msgSteps)
+	case written == 1:
+		return web.T(ctx, msgStepsAsWrittenForOne)
+	default:
+		return web.Tf(ctx, msgStepsAsWritten, written)
+	}
+}
+
+// prepSessionBody's steps are as written: amounts in them aren't scaled, so they say what
+// they are written for unless the Prep Session cooks just that.
+templ prepSessionBody(v PrepSessionView, from deviationOrigin) {
+	{{ rec := v.Recipe }}
+	<div class="stack">
+		<p class="lede">{ metaLine(web.Tf(ctx, msgPortionsSized, len(v.Portions), size(ctx, v.Size)), web.Tf(ctx, msgTotalActive, rec.TotalMinutes, rec.ActiveMinutes)) }</p>
+		<div>
+			@web.RowsHead(web.T(ctx, msgIngredients))
+			@web.IngredientRows(v.Ingredients())
+		</div>
+		if later := eatenLater(v.PrepSession); len(later) > 0 {
+			<div>
+				@web.RowsHead(web.T(ctx, msgEatenLater))
+				@web.Rows() {
+					for _, pp := range later {
+						@web.Row() {
+							<span class="row-title">{ laterSlot(ctx, pp) }</span>
+							<span class="row-meta">{ web.Capitalised(web.T(ctx, web.InLocations[pp.Location])) }</span>
+						}
+					}
+				}
+			</div>
+		}
+		@recipes.Steps(stepsTitle(ctx, v), rec.Steps)
+		@web.Actions() {
+			if v.CanLogNotPrepared {
+				@notPreparedLink(v.ID, from) {
+					{ web.T(ctx, msgNotPreparedOpen) }
+				}
+			}
+			if !rec.IsDraft() {
+				@web.TextLink(templ.Attributes{"href": recipes.URL(rec.ID)}) {
+					{ web.T(ctx, msgRecipeAsWritten) }
+				}
+			}
+		}
+	</div>
+}

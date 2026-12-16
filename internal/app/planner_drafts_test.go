@@ -83,7 +83,7 @@ func TestAPlannersRecipeDraftShowsOnThePlanProposalOnly(t *testing.T) {
 	s.Open("/plan")
 	s.Sees("New Recipe: Miso salmon · 2 new Ingredients")
 	s.Sees("Miso salmon 1× · 593 kcal · 37 g protein Dinner new Recipe")
-	s.Sees("Miso salmon new Recipe 1 at 1× 25 min · 15 active Ingredients salmon New 150 g miso New 15 g rice 75 g")
+	s.Sees("Miso salmon new Recipe 1 at 1× 25 min · 15 active")
 	sheet := s.HTMXGet(t, apptest.SheetSource(t, s.Page().Body, "New Recipe: Miso salmon"))
 	if shown := apptest.Text(sheet.Body); sheet.StatusCode != http.StatusOK || strings.Contains(sheet.Body, "<html") || !strings.Contains(shown, "Miso salmon salmon New 300 g") {
 		t.Errorf("the Recipe Draft's sheet answered %d:\n%s", sheet.StatusCode, sheet.Body)
@@ -93,6 +93,12 @@ func TestAPlannersRecipeDraftShowsOnThePlanProposalOnly(t *testing.T) {
 	s.Sees("salmon New 300 g per 100 g: 200 kcal protein 20 g carbs 0 g fat 13 g fibre 0 g sugar 0 g")
 	s.Sees("miso New 30 g per 100 g: 200 kcal protein 12 g carbs 26 g fat 6 g fibre – unknown sugar – unknown rice 150 g")
 	s.Sees("Brush the salmon with miso.")
+
+	s.Open("/plan")
+	s.Follows("15 active") // the Miso salmon's Prep Session
+	s.Sees("salmon New 150 g miso New 15 g rice 75 g")
+	s.Sees("Brush the salmon with miso.")
+	s.DoesNotSee("The Recipe as written")
 
 	s.Open("/recipes")
 	s.DoesNotSee("Miso salmon")
@@ -180,7 +186,8 @@ func TestDraftRecipeProblemsGoBackToTheModel(t *testing.T) {
 	s.DoesNotSee("Drafted Recipe -2")
 
 	s.Open("/plan")
-	s.Sees("Miso salmon new Recipe 1 at 1× 25 min · 15 active Ingredients salmon New 75 g")
+	s.Follows("15 active") // the Miso salmon's Prep Session
+	s.Sees("salmon New 75 g")
 }
 
 // Deleting a Recipe that a pending Plan Proposal, and then a Plan, prepares is refused,

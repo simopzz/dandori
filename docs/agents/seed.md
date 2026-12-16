@@ -58,6 +58,8 @@ Each page and sheet the screenshot tour visits, as its User sees it at "now". A 
 | `/plan/cycles/12/grocery-list` | The next Cycle's Grocery List, to mark ordered. |
 | `/plan/slots/2026-11-23/dinner/deviation` | Monday's dinner, its Meal Out logged ahead. |
 | `/plan/slots/2026-11-26/dinner/deviation/sheet`, over `/plan/cycles/7?day=2026-11-26` | The sheet reporting a change to Thursday's dinner, still to come. |
+| `/plan/prep-sessions/173/sheet?from=today`, over `/` | The sheet of the lunch being prepared, opened from Today: its Ingredients scaled to the Plan, its steps as written. |
+| `/plan/prep-sessions/173/sheet`, over `/plan/cycles/7?day=2026-11-25` | The same sheet, opened from Wednesday's row in the day panel. |
 | `/plan/prep-sessions/168/not-prepared` | Tuesday's breakfast, logged not prepared. |
 | `/kitchen` | Pantry, fridge and freezer: Stock Items, some counted, and Portion Lots in the freezer. |
 | `/kitchen/movements?ingredient=6&location=fridge` | Chicken in the fridge: Counted, Moved to the freezer, Thawed, Delivered, Used up. |
@@ -95,6 +97,8 @@ Each page and sheet the screenshot tour visits, as its User sees it at "now". A 
 | `/plan/cycles/13/grocery-list` | The next Cycle's Grocery List, to mark ordered. |
 | `/plan/slots/2026-11-23/dinner/deviation` | Monday's dinner, its Meal Out logged ahead. |
 | `/plan/slots/2026-11-26/dinner/deviation/sheet`, over `/plan/cycles/8?day=2026-11-26` | The sheet reporting a change to Thursday's dinner, still to come. |
+| `/plan/prep-sessions/219/sheet?from=today`, over `/` | The sheet of the lunch being prepared, opened from Today: its Ingredients scaled to the Plan, its steps as written. |
+| `/plan/prep-sessions/219/sheet`, over `/plan/cycles/8?day=2026-11-25` | The same sheet, opened from Wednesday's row in the day panel. |
 | `/plan/prep-sessions/214/not-prepared` | Tuesday's breakfast, logged not prepared. |
 | `/kitchen` | Pantry, fridge and freezer: Stock Items, some counted, and Portion Lots in the freezer. |
 | `/kitchen/movements?ingredient=31&location=fridge` | Chicken in the fridge: Counted, Moved to the freezer, Thawed, Delivered, Used up. |

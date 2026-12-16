@@ -614,6 +614,17 @@ func cycleOfProposal(ctx context.Context, q db.Querier, id int64) (cycleID int64
 	return cycleID, err
 }
 
+// cycleOfPrepSession is ErrNoPrepSession when the User has no such Prep Session.
+func cycleOfPrepSession(ctx context.Context, q db.Querier, id int64) (cycleID int64, err error) {
+	err = q.QueryRow(ctx, `
+		SELECT cr.cycle_id FROM prep_session s JOIN plan_proposal pp ON pp.id = s.plan_proposal_id
+		JOIN cycle_run cr ON cr.run_id = pp.run_id WHERE s.id = $1`, id).Scan(&cycleID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return 0, ErrNoPrepSession
+	}
+	return cycleID, err
+}
+
 // decide is ErrNoProposal unless `proposalID` is pending.
 func decide(ctx context.Context, q db.Querier, proposalID int64, status domain.PlanProposalStatus, at time.Time) error {
 	tag, err := q.Exec(ctx, `UPDATE plan_proposal SET status = $2, decided_at = $3 WHERE id = $1 AND status = $4`, proposalID, status, at, domain.Pending)

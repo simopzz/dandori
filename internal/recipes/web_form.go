@@ -93,8 +93,8 @@ func newForm(f RecipeForm) RecipeForm {
 	f.Action, f.Title, f.Heading, f.Submit = "/recipes", msgWriteTitle, msgWrite, msgSave
 	switch {
 	case f.ID != 0:
-		f.Action, f.Title, f.Heading = recipeURL(f.ID), msgEditTitle, msgEditHeading
-		f.RemoveStep, f.Remove, f.RemoveTitle = recipeURL(f.ID)+"/delete", msgDelete, msgDeleteRecipe
+		f.Action, f.Title, f.Heading = URL(f.ID), msgEditTitle, msgEditHeading
+		f.RemoveStep, f.Remove, f.RemoveTitle = URL(f.ID)+"/delete", msgDelete, msgDeleteRecipe
 	case f.RecipeDraftID != 0:
 		f.Action, f.Title, f.Heading, f.Submit = recipeDraftURL(f.RecipeDraftID), msgRecipeDraftTitle, msgRecipeDraftName, msgAccept
 		f.RemoveStep, f.Remove, f.RemoveTitle = recipeDraftURL(f.RecipeDraftID)+"/discard", msgDiscard, msgDiscardDraft

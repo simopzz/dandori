@@ -705,7 +705,7 @@ legend.section-heading + * { clear: both; }
 }
 
 @media (hover: hover) {
-  :is(.row summary, .board-link, .slot-link):hover .row-title { text-decoration: underline; text-underline-offset: 0.2em; }
+  :is(.row summary, .board-link, .slot-link, .row-link):hover .row-title { text-decoration: underline; text-underline-offset: 0.2em; }
 }
 
 .row details[open] summary { border-bottom: 1px dashed var(--color-hairline); }
@@ -776,6 +776,23 @@ a.row-title { display: flex; align-items: center; min-height: var(--tap); }
 .line-rows { margin: 0; }
 
 .row-link { color: inherit; text-decoration: none; }
+
+/* A row that opens a sheet: its icon in a column at the end, as a Slot's pencil, the
+   details under the title and figure. */
+.row-link.row-static:has(> .row-edit) { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: baseline; row-gap: var(--space-1); }
+
+.row-link.row-static:has(> .row-edit) > .row-meta { grid-column: 1 / span 2; grid-row: 2; }
+
+.row-link.row-static:has(> .row-edit) > .row-edit { grid-column: 3; grid-row: 1 / span 2; }
+
+/* A board row split in two: the line opens one sheet, the pencil at its end another. The
+   pencil's tap target reaches back over the two gaps a board link keeps before its own
+   pencil, so the Stamps and the icons end on the same edges as theirs. */
+.row-split { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+
+.row-split > .board-link { grid-template-columns: minmax(0, 1fr); }
+
+.row-split-edit { display: flex; align-items: center; justify-content: flex-end; padding-left: calc(2 * var(--space-4)); }
 
 .line {
   --line-name: 1;
@@ -874,9 +891,9 @@ a.row-title { display: flex; align-items: center; min-height: var(--tap); }
 
 .stack { display: grid; gap: var(--space-4); }
 
-/* The gap spaces a stack: a paragraph's own margin would add to it, so a hint before the
-   actions stood further from them than a field did. */
-.stack > p { margin: 0; }
+/* The gap spaces a stack: a paragraph's or a Section's own margin would add to it, so a
+   hint before the actions stood further from them than a field did. */
+.stack > :is(p, .section) { margin: 0; }
 
 .field { display: grid; gap: var(--space-1); align-content: start; }
 

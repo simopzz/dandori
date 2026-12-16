@@ -384,9 +384,11 @@ the same; and the board's `board-line`, a row's time, Slot colour, what fills
 it and its Stamp in fixed columns, what has passed soft and stamped ASSUMED. A
 Slot is a `board-link`, the same line as a `SheetRowLink` with a
 pencil where a `FoldRow` has its chevron, opening the Slot's sheet to log a
-Deviation; one that folds open has "It went otherwise…" in its body instead, as each
-Slot of what Dandori assumed does, and "Not prepared…" under each Prep Session it
-prepared, opening that one's not-prepared sheet. A
+Deviation. A Slot that prepares a Prep Session of a Recipe is a `row-split`: its line
+opens that Prep Session's sheet, as the hero's button does, naming the Prep Session in
+its details when the Slot eats something else, and the pencil after it, a link of its
+own, the Slot's; "Not prepared…" is in the Prep Session's sheet. A Slot preparing
+several folds open to a row for each, as the day panel's, and "It went otherwise…". A
 Deviation reads in the Portion's place, "Meal Out · 1000 kcal" or "Skipped", and
 a Slot without either "nothing planned". The reminder that a Plan needs a new Plan
 Proposal ends with Plan again, a `TextButton` that starts planning at once, and the one
@@ -425,7 +427,12 @@ Today's. A Slot no Portion fills has an empty key there, as on Today's board, it
 Deviation in the Portion's place, or "Nothing planned" in soft ink, `slot-unplanned`.
 The sheet of a Slot with a Deviation opens on it as an `item-held`, then Remove
 and Change, with no Remove once the Slot of one logged ahead has passed; logging one has Log a Meal Out as its ink button and Skip this Slot
-beside it. A Prep Session prepared opens "Not prepared…" from its row's fold; one logged
+beside it. A Prep Session of a Recipe is one row, its name, Portions × size and minutes, a
+`SheetRowLink` with an open book at its end where a Slot has its pencil, opening its sheet, a `TitledSideSheet` named after it: its facts as a
+`lede`, its Ingredients scaled to the Plan, "Eaten later", the Recipe's steps as written
+(headed "Steps as written for 4 Portions" when the Prep Session cooks another amount),
+then "Not prepared…", opening that sheet over it, once prepared, and a link to the
+Recipe as written, none for a Recipe Draft. One logged
 so is a row of its own under the Prep Sessions, its name and "Not prepared", opening the
 same sheet. That sheet lists, as a `FieldGroup` each, the Slots that ate one of its
 Portions, each a `Segmented` Meal Out or Skipped over the Meal Out's fields, under one

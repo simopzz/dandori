@@ -100,7 +100,7 @@ templ recipeList(recipes []domain.Recipe, search LibrarySearch) {
 			</li>
 			for _, rec := range recipes {
 				@web.LineRow() {
-					<a class="row-link recipe-line" href={ templ.SafeURL(recipeURL(rec.ID)) }>
+					<a class="row-link recipe-line" href={ templ.SafeURL(URL(rec.ID)) }>
 						@slotKindKeys(rec.SlotKinds)
 						<span class="recipe-line-name">{ rec.Name }</span>
 						<span class="recipe-line-minutes">{ " " + web.Tf(ctx, msgMinutes, rec.TotalMinutes) }</span>
@@ -153,7 +153,7 @@ templ recipePage(now time.Time, rec domain.Recipe) {
 	@web.Layout(web.Tf(ctx, msgRecipeTitle, rec.Name), web.RecipesTab) {
 		@web.PageHeader("レシピ", rec.Name, now) {
 			<p class="lede">
-				@web.TextLink(templ.Attributes{"href": recipeURL(rec.ID) + "/edit"}) {
+				@web.TextLink(templ.Attributes{"href": URL(rec.ID) + "/edit"}) {
 					{ web.T(ctx, msgEdit) }
 				}
 			</p>
@@ -168,7 +168,7 @@ templ recipePage(now time.Time, rec domain.Recipe) {
 					@web.IngredientRows(rec.Ingredients)
 				</div>
 			}
-			@recipeSteps(rec.Steps)
+			@Steps(web.T(ctx, msgSteps), rec.Steps)
 		</div>
 	}
 }
@@ -177,7 +177,7 @@ templ ProposalRecipeDraftDetails(rec domain.Recipe) {
 	@web.Section(rec.Name) {
 		@web.IngredientRowsWith(rec.Ingredients, newIngredientNutrition)
 	}
-	@recipeSteps(rec.Steps)
+	@Steps(web.T(ctx, msgSteps), rec.Steps)
 }
 
 // newIngredientNutrition is nil for an Ingredient that isn't new.
@@ -273,7 +273,7 @@ templ recipeForm(f RecipeForm) {
 					<input id="name" name="name" value={ f.Name } required autocomplete="off" { web.InvalidAttrs(f.Errs["name"])... }/>
 				}
 				if f.TakenRecipeID != 0 {
-					@web.TextLink(templ.Attributes{"href": recipeURL(f.TakenRecipeID)}) {
+					@web.TextLink(templ.Attributes{"href": URL(f.TakenRecipeID)}) {
 						{ f.TakenRecipeName }
 					}
 				}
@@ -569,9 +569,10 @@ templ recipeFacts(rec domain.Recipe) {
 	</dl>
 }
 
-templ recipeSteps(steps []string) {
+// `title` names what the steps are written for.
+templ Steps(title string, steps []string) {
 	if len(steps) > 0 {
-		@web.Section(web.T(ctx, msgSteps)) {
+		@web.Section(title) {
 			<ol class="step-lines">
 				for _, step := range steps {
 					<li>{ step }</li>

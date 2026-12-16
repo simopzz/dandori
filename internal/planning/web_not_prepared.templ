@@ -32,12 +32,7 @@ func notPreparedURL(id int64, then string, from deviationOrigin) templ.SafeURL {
 	return from.url("/plan/prep-sessions/" + strconv.FormatInt(id, 10) + "/not-prepared" + then)
 }
 
-func (f notPreparedForm) backURL() string {
-	if f.From.today {
-		return todayURL(f.From.assumedSince)
-	}
-	return "/plan"
-}
+func (f notPreparedForm) backURL() string { return f.From.planURL() }
 
 templ NotPreparedSheet() {
 	@web.TitledSideSheet(notPreparedSheetID)
@@ -62,13 +57,7 @@ func notPreparedTitle(ctx context.Context, sh PrepSessionStatus) string {
 templ notPreparedPage(now time.Time, f notPreparedForm) {
 	@web.Layout(web.T(ctx, msgNotPreparedPageTitle), web.CycleTab) {
 		@web.PageHeaderBeside("献立", web.T(ctx, msgNotPrepared), notPreparedTitle(ctx, f.PrepSessionStatus), now) {
-			@web.TextLink(templ.Attributes{"href": f.backURL()}) {
-				if f.From.today {
-					{ web.T(ctx, msgBackToToday) }
-				} else {
-					{ web.T(ctx, msgBackToTheCycle) }
-				}
-			}
+			@backLink(f.From, f.backURL())
 		}
 		<div id={ web.SheetBodyID(notPreparedSheetID) }>
 			@notPreparedBody(f)

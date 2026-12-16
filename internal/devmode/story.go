@@ -462,10 +462,11 @@ func (a *actor) didNotPrepareFirstPrepSession() {
 		if err != nil {
 			return err
 		}
-		if links == nil {
+		i := slices.IndexFunc(links, func(l string) bool { return strings.Contains(l, "/not-prepared") })
+		if i < 0 {
 			return errors.New("today shows no Prep Session to log not prepared")
 		}
-		path := links[0]
+		path := links[i]
 		f, err := a.browser.form(path, "log-not-prepared")
 		if err != nil {
 			return err

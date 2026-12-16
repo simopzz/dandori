@@ -110,7 +110,8 @@ func TestNotPreparedOnAPrepSessionTheUpcomingPlanCountsOnMarksIt(t *testing.T) {
 	s.DoesNotSee("What carries over changed")
 
 	s.Open(cyclePath("2026-11-06"))
-	opensNotPreparedAfter(t, s, "10 active") // the Rice bowl's row, past the yogurts'
+	s.Follows("10 active") // the Rice bowl's row, past the yogurts'
+	s.Follows("Not prepared…")
 	s.Submits("log-not-prepared")
 	s.SeesNotice("Rice bowl on Fri, Nov 6 not prepared.")
 	s.Open("/")
