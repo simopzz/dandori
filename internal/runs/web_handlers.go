@@ -262,7 +262,8 @@ func (h Handlers) Cancel(w http.ResponseWriter, r *http.Request) {
 
 // Stream sends the stored Trace Events after the last the browser has (Last-Event-ID,
 // else ?after=), then each as it happens until the Run ends, then an "end" event. Trace
-// Events are unnamed messages, the only ones htmx's hx-sse swaps in.
+// Events, and the model's thinking as it streams, are unnamed messages, the only ones
+// htmx's hx-sse swaps in; a phaseEvent follows each, saying what the Run is doing.
 func (h Handlers) Stream(w http.ResponseWriter, r *http.Request) {
 	id, ok := httpx.PathID(w, r)
 	if !ok {
@@ -306,6 +307,24 @@ func (h Handlers) Stream(w http.ResponseWriter, r *http.Request) {
 		after = ev.Seq
 		return true
 	}
+	// show sends no id, so a reconnect goes on from the last Trace Event stored. It
+	// clears the thinking shown once the model is no longer thinking.
+	thinkingShown := false
+	show := func(p Phase) bool {
+		if p.Thinking != "" || thinkingShown {
+			var b bytes.Buffer
+			if err := liveThought(lastParagraph(p.Thinking)).Render(ctx, &b); err != nil {
+				h.Log.ErrorContext(ctx, "render the model's thinking", "err", err)
+				return false
+			}
+			writeSSE(w, "", "", b.String())
+			thinkingShown = p.Thinking != ""
+		}
+		if p.Kind != "" {
+			writeSSE(w, "", phaseEvent, phaseData(ctx, h.Clock.Now(), p))
+		}
+		return true
+	}
 	catchUp := func() bool {
 		stored, err := h.Engine.TraceAfter(ctx, id, after)
 		if err != nil {
@@ -324,7 +343,7 @@ func (h Handlers) Stream(w http.ResponseWriter, r *http.Request) {
 	}
 	for following {
 		select {
-		case ev, open := <-live:
+		case u, open := <-live:
 			if !open { // the Run ended, or this fell behind: catch up from what is stored
 				if !catchUp() {
 					return
@@ -332,7 +351,7 @@ func (h Handlers) Stream(w http.ResponseWriter, r *http.Request) {
 				following = false
 				continue
 			}
-			if !send(ev) || flusher.Flush() != nil {
+			if u.Stored != nil && !send(*u.Stored) || !show(u.Phase) || flusher.Flush() != nil {
 				return
 			}
 		case <-ctx.Done():

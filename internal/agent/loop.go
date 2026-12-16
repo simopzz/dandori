@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -91,8 +92,28 @@ func (l Loop) Run(ctx context.Context, b Brief, tr Trace) error {
 
 func (l Loop) send(ctx context.Context, req Request, tr Trace) (Response, error) {
 	wait := l.Backoff
+	var thinking strings.Builder
+	thought := func() {
+		if text := strings.TrimSpace(thinking.String()); text != "" {
+			tr.Emit(TraceEvent{Kind: ModelThought, Text: text})
+		}
+		thinking.Reset()
+	}
+	// What the model thought is kept as soon as it goes on to write, or when it fails
+	// before, as its tokens were spent.
+	req.Live = func(ev Sign) {
+		if ev.Kind == SignThought {
+			thinking.WriteString(ev.Text)
+			ev.Text = thinking.String()
+		} else {
+			thought()
+		}
+		tr.Live(ev)
+	}
 	for attempt := 1; ; attempt++ {
+		tr.Live(Sign{Kind: SignAsked})
 		resp, err := l.LLM.Send(ctx, req)
+		thought()
 		if err == nil {
 			return resp, nil
 		}

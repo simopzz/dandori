@@ -151,7 +151,7 @@ func (e *Engine) Start(ctx context.Context, kind Kind, askedText string, b agent
 		telemetry.RunID.Int64(id), telemetry.RunKind.String(string(kind)), telemetry.UserID.String(userID)))
 	runCtx := oteltrace.ContextWithSpan(context.WithValue(context.WithValue(db.WithUser(e.ctx, userID), idKey{}, id), kindKey{}, kind), span)
 	runCtx, cancelRun := context.WithCancel(runCtx)
-	tr := &liveRun{e: e, userID: userID, runID: id, kind: kind, cancel: cancelRun, spanCtx: runCtx, subs: map[chan StoredTraceEvent]struct{}{}, done: make(chan struct{})}
+	tr := &liveRun{e: e, userID: userID, runID: id, kind: kind, cancel: cancelRun, spanCtx: runCtx, subs: map[chan RunUpdate]struct{}{}, done: make(chan struct{})}
 	e.live[id] = tr
 	e.wg.Add(1)
 	go e.execute(runCtx, tr, b)
@@ -307,9 +307,40 @@ func (e *Engine) TraceAfter(ctx context.Context, id int64, afterSeq int) (traceE
 	return traceEvents, err
 }
 
-// Follow's channel closes once the Run has ended, or falls behind. `ok` is false when the
-// Run isn't going in this process.
-func (e *Engine) Follow(id int64) (traceEvents <-chan StoredTraceEvent, stop func(), ok bool) {
+// RunUpdate is a Trace Event as it is stored, or nil, and what the Run is doing after it.
+type RunUpdate struct {
+	Stored *StoredTraceEvent
+	Phase  Phase
+}
+
+// Phase is what a Run going is doing, since At. Heard is when the model last sent
+// something while asked, zero before it has; Thinking its thinking's summary so far,
+// while it thinks.
+type Phase struct {
+	Kind     PhaseKind
+	At       time.Time
+	Heard    time.Time
+	Thinking string
+}
+
+type PhaseKind string
+
+const (
+	PhaseAsking   PhaseKind = "asking"
+	PhaseThinking PhaseKind = "thinking"
+	PhaseWriting  PhaseKind = "writing"
+	PhaseTool     PhaseKind = "tool"
+	PhaseRetrying PhaseKind = "retrying"
+)
+
+// modelAsked is whether a call to the model is open.
+func (k PhaseKind) modelAsked() bool {
+	return k == PhaseAsking || k == PhaseThinking || k == PhaseWriting
+}
+
+// Follow's channel closes once the Run has ended, or falls behind on what is stored. `ok`
+// is false when the Run isn't going in this process.
+func (e *Engine) Follow(id int64) (updates <-chan RunUpdate, stop func(), ok bool) {
 	tr := e.running(id)
 	if tr == nil {
 		return nil, nil, false
@@ -384,17 +415,33 @@ type liveRun struct {
 	spanCtx        context.Context
 	leaveOnSuccess func(ctx context.Context, tx pgx.Tx) error
 
-	mu   sync.Mutex
-	seq  int
-	subs map[chan StoredTraceEvent]struct{}
-	done chan struct{} // closed once the Run has ended
+	mu    sync.Mutex
+	seq   int
+	subs  map[chan RunUpdate]struct{}
+	done  chan struct{} // closed once the Run has ended
+	asked time.Time     // when the model was last asked
+	phase Phase
 }
 
 func (t *liveRun) Emit(ev agent.TraceEvent) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	t.seq++
-	stored := StoredTraceEvent{Seq: t.seq, At: t.e.clock.Now(), TraceEvent: ev}
+	now := t.e.clock.Now()
+	switch ev.Kind {
+	case agent.RunStarted:
+		t.phase = Phase{Kind: PhaseAsking, At: now}
+	case agent.ModelThought:
+		ev.ThoughtMillis = max(now.Sub(t.asked), 0).Milliseconds()
+		t.enter(PhaseWriting, now)
+	case agent.ModelSaid:
+		t.enter(PhaseWriting, now)
+	case agent.ToolCalled:
+		t.enter(PhaseTool, now)
+	case agent.ModelRetrying:
+		t.enter(PhaseRetrying, now)
+	}
+	stored := StoredTraceEvent{Seq: t.seq, At: now, TraceEvent: ev}
 	ctx, cancel := t.storeContext()
 	defer cancel()
 	err := db.AsUser(ctx, t.e.pool, func(tx pgx.Tx) error {
@@ -403,17 +450,51 @@ func (t *liveRun) Emit(ev agent.TraceEvent) {
 	if err != nil {
 		t.e.log.ErrorContext(t.spanCtx, "store a Trace Event", "run", t.runID, "seq", t.seq, "err", err)
 	}
+	t.send(RunUpdate{Stored: &stored, Phase: t.phase})
+}
+
+func (t *liveRun) Live(ev agent.Sign) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	now := t.e.clock.Now()
+	switch ev.Kind {
+	case agent.SignAsked:
+		t.asked, t.phase = now, Phase{Kind: PhaseAsking, At: now}
+	case agent.SignThought:
+		t.enter(PhaseThinking, now)
+		t.phase.Heard, t.phase.Thinking = now, ev.Text
+	case agent.SignWritten:
+		t.enter(PhaseWriting, now)
+		t.phase.Heard = now
+	}
+	t.send(RunUpdate{Phase: t.phase})
+}
+
+// enter keeps when the model was last heard from.
+func (t *liveRun) enter(k PhaseKind, now time.Time) {
+	if t.phase.Kind != k {
+		t.phase = Phase{Kind: k, At: now, Heard: t.phase.Heard}
+	}
+}
+
+// send drops a follower too slow to keep up with what is stored, which catches up from
+// the stored Trace. An update storing nothing skips a follower half behind, so it never
+// crowds out one that does: the next catches it up.
+func (t *liveRun) send(u RunUpdate) {
 	for ch := range t.subs {
+		if u.Stored == nil && len(ch) >= cap(ch)/2 {
+			continue
+		}
 		select {
-		case ch <- stored:
-		default: // too slow to keep up: it catches up from the stored Trace
+		case ch <- u:
+		default:
 			delete(t.subs, ch)
 			close(ch)
 		}
 	}
 }
 
-func (t *liveRun) subscribe() (<-chan StoredTraceEvent, func(), bool) {
+func (t *liveRun) subscribe() (<-chan RunUpdate, func(), bool) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	select {
@@ -421,7 +502,10 @@ func (t *liveRun) subscribe() (<-chan StoredTraceEvent, func(), bool) {
 		return nil, nil, false
 	default:
 	}
-	ch := make(chan StoredTraceEvent, 64)
+	ch := make(chan RunUpdate, 64)
+	if t.phase.Kind != "" { // a page opened while the Run goes shows what it does at once
+		ch <- RunUpdate{Phase: t.phase}
+	}
 	t.subs[ch] = struct{}{}
 	return ch, func() {
 		t.mu.Lock()

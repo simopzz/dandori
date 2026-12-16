@@ -78,7 +78,7 @@ Each page and sheet the screenshot tour visits, as its User sees it at "now". A 
 | `/recipe-drafts/1` | The pasted Recipe Draft, pending: its new Ingredients to confirm. |
 | `/recipes/paste` | Pasting a recipe. |
 | `/runs` | Every Run: planning Runs and parses, one failed. |
-| `/runs/1` | The planning Run of the first Cycle, three weeks ago. |
+| `/runs/1` | The planning Run of the first Cycle, three weeks ago: what the model thought, folded, before its first tool call. |
 | `/runs/9` | The planning Run whose Plan Proposal was rejected with a Planning Note. |
 | `/runs/5` | A parse that failed, the model unreachable. |
 | `/runs/26` | The planning Run of the next Cycle's pending Plan Proposal. |
@@ -117,7 +117,7 @@ Each page and sheet the screenshot tour visits, as its User sees it at "now". A 
 | `/recipe-drafts/2` | The pasted Recipe Draft, pending: its new Ingredients to confirm. |
 | `/recipes/paste` | Pasting a recipe. |
 | `/runs` | Every Run: planning Runs and parses, one failed. |
-| `/runs/2` | The planning Run of the first Cycle, three weeks ago. |
+| `/runs/2` | The planning Run of the first Cycle, three weeks ago: what the model thought, folded, before its first tool call. |
 | `/runs/11` | The planning Run whose Plan Proposal was rejected with a Planning Note. |
 | `/runs/6` | A parse that failed, the model unreachable. |
 | `/runs/27` | The planning Run of the next Cycle's pending Plan Proposal. |
@@ -171,9 +171,9 @@ Each page and sheet the screenshot tour visits, as its User sees it at "now". A 
 | `/plan/cycles/14/grocery-list` | A long Grocery List. |
 | `/runs` | 15 Runs: succeeded, failed, cancelled and one still going. |
 | `/runs/36` | A planning Run whose Plan Proposal a Meal Out replaced. |
-| `/runs/40` | A parse that failed, the model out of tokens: its one turn wrote all 64000 it could. |
+| `/runs/40` | A parse that failed, the model out of tokens: its one turn wrote all 64000 it could, after what it thought, folded. |
 | `/runs/41` | A parse cancelled while it went. |
-| `/runs/52` | A parse still going. |
+| `/runs/52` | A parse still going, the model thinking: its latest paragraph in place, and the working line. |
 | `/recipes` | 11 Recipes, one with a 70-character name. |
 | `/recipes/27` | That Recipe: 20 Ingredient rows, 15 steps. |
 | `/recipes/27/edit` | Editing it. |

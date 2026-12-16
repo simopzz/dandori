@@ -56,6 +56,10 @@ func (l *LLM) Send(ctx context.Context, req agent.Request) (agent.Response, erro
 		// for every Run of one User.
 		CacheControl: sdk.NewBetaCacheControlEphemeralParam(),
 		OutputConfig: sdk.BetaOutputConfigParam{Effort: sdk.BetaOutputConfigEffort(req.Effort)},
+		// The default, omitted, streams nothing while the model thinks (ADR 0024).
+		Thinking: sdk.BetaThinkingConfigParamUnion{OfAdaptive: &sdk.BetaThinkingConfigAdaptiveParam{
+			Display: sdk.BetaThinkingConfigAdaptiveDisplaySummarized,
+		}},
 	}
 	if req.System != "" {
 		params.System = []sdk.BetaTextBlockParam{{Text: req.System, CacheControl: sdk.NewBetaCacheControlEphemeralParam()}}
@@ -79,8 +83,12 @@ func (l *LLM) Send(ctx context.Context, req agent.Request) (agent.Response, erro
 	defer stream.Close()
 	var msg sdk.BetaMessage
 	var err error
+	thoughts := 0
 	for err == nil && stream.Next() {
-		err = msg.Accumulate(stream.Current())
+		ev := stream.Current()
+		if err = msg.Accumulate(ev); err == nil && req.Live != nil {
+			live(req.Live, ev, &thoughts)
+		}
 	}
 	err = cmp.Or(err, stream.Err())
 	if err == nil && msg.StopReason == "" {
@@ -133,6 +141,31 @@ func (l *LLM) Send(ctx context.Context, req agent.Request) (agent.Response, erro
 		resp.Content = append(resp.Content, block)
 	}
 	return resp, nil
+}
+
+// live passes on the thinking's text, each thinking block after the first a paragraph
+// apart, and the start and each piece of what follows; `thoughts` counts the thinking
+// blocks begun.
+func live(send func(agent.Sign), ev sdk.BetaRawMessageStreamEventUnion, thoughts *int) {
+	switch e := ev.AsAny().(type) {
+	case sdk.BetaRawContentBlockStartEvent:
+		switch e.ContentBlock.AsAny().(type) {
+		case sdk.BetaThinkingBlock, sdk.BetaRedactedThinkingBlock:
+			if *thoughts++; *thoughts > 1 {
+				send(agent.Sign{Kind: agent.SignThought, Text: "\n\n"})
+			}
+		default:
+			send(agent.Sign{Kind: agent.SignWritten})
+		}
+	case sdk.BetaRawContentBlockDeltaEvent:
+		switch d := e.Delta.AsAny().(type) {
+		case sdk.BetaThinkingDelta:
+			send(agent.Sign{Kind: agent.SignThought, Text: d.Thinking})
+		case sdk.BetaSignatureDelta:
+		default:
+			send(agent.Sign{Kind: agent.SignWritten})
+		}
+	}
 }
 
 func toolParam(t agent.ToolSpec) (sdk.BetaToolUnionParam, error) {

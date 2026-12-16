@@ -2169,6 +2169,21 @@ html:has(dialog:modal) { overflow: hidden; }
 
 .say-run .say-details[open] { flex-basis: 100%; }
 
+/* What the model thought: a note on its side, not a message, quieter than what it says.
+   Live, its latest paragraph rewrites itself in place; once the model goes on, the whole
+   summary folds under how long it took. */
+.say-thought .say-details { margin-right: var(--grid); max-width: min(100%, 38rem); }
+
+.say-thought .say-details > summary { margin-block: -0.5rem; }
+
+.say-thought .prose { color: var(--color-text-soft); }
+
+.say-thought-live { max-width: min(100%, 38rem); margin: var(--space-2) var(--grid) 0 0; color: var(--color-text-soft); font-size: var(--text-sm); }
+
+.say-thought-live:empty { display: none; }
+
+.say-thought-live .prose > :last-child { margin-bottom: 0; }
+
 /* A Run going: the model at work, the live line in orange, as now is. */
 .conversation-live { display: flex; align-items: center; gap: var(--space-2); margin: var(--space-3) 0 0; color: var(--color-next-text); font-size: var(--text-sm); font-weight: 700; }
 

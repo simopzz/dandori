@@ -519,9 +519,13 @@ right, held at the top as it scrolls: each `say` a square block, the model's fla
 grid's grey, Dandori's white in a 2px ink rule led by its Stamp (DRAFTED, CHECKED, STORED,
 SENT BACK, BREAKS RULES in VOID); a line of the Run's own (a retry, why it failed, its end
 stamped with its status) runs across both on a hairline. What a message tells verbatim is a small `Details`
-link away, its target reaching 44px without growing the line. A Run going ends in
+link away, its target reaching 44px without growing the line. What the model thought in a
+turn is a note on its side, no block: "Thought for 2:28", a link of the same kind, opening
+to the summary in soft ink. A Run going ends in `say-thought-live`, while the model thinks
+the latest paragraph of its summary in soft ink, rewritten in place outside the log, then
 `conversation-live`, the model at work in orange, as it is now, its blocks running
-(standing still under reduced motion).
+(standing still under reduced motion), with the step, how long it has taken and when the
+model last sent something, ticking each second.
 
 ## Accessibility baseline
 
