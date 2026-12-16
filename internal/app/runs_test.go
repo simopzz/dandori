@@ -1,11 +1,13 @@
 package app_test
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/mxschmitt/playwright-go"
 
@@ -53,6 +55,38 @@ func TestARunsPageWithoutJavaScriptShowsItsTraceSoFarAndALink(t *testing.T) {
 	s.Sees("Parsed the lasagne.")
 	s.Follows("Recipe Draft")
 	draftHolds(t, s, map[string]string{"name": "Lasagne"})
+}
+
+// The model thinks before it answers, for two and a half minutes: the Run's page keeps
+// what it thought, folded under how long that took, before what it went on to do.
+func TestARunKeepsWhatTheModelThoughtFoldedUnderHowLongItTook(t *testing.T) {
+	s := kitchenWith(t, rice)
+	asked, release := make(chan struct{}), make(chan struct{})
+	s.Model.Script(
+		asksAgain(asked, fakellm.CallTool("submit_recipe", submittedLasagne()).
+			Thinks("**Reading the recipe**\n\n", "Four portions of lasagne.").After(release)),
+		fakellm.Reply("Parsed the lasagne."))
+	s.StartsPastingRecipe(pastedLasagne)
+	run := s.Page().Path
+	<-asked
+	s.Clock.Set(s.Clock.Now().Add(2*time.Minute + 28*time.Second))
+	close(release)
+	s.Settle()
+
+	s.Open(run)
+	s.Sees("Thought for 2:28 Reading the recipe Four portions of lasagne. The model Here is the Recipe: Lasagne")
+}
+
+// A Run that fails while the model thinks still keeps what it thought, each attempt's.
+func TestARunThatFailsWhileTheModelThinksKeepsWhatItThought(t *testing.T) {
+	s := kitchenWith(t, rice)
+	s.Model.Script(
+		fakellm.Overloaded().Thinks("Four portions."),
+		fakellm.Fail(errors.New("the model is unreachable")).Thinks("Four portions, ", "of lasagne."))
+	s.PastesRecipe(pastedLasagne)
+
+	s.Sees("Thought for 0:00 Four portions. Asking the model again")
+	s.Sees("Thought for 0:00 Four portions, of lasagne. Asking the model failed: the model is unreachable")
 }
 
 // Cancelling a Run going ends it as cancelled, and the Recipe Draft its model had already
@@ -210,6 +244,68 @@ func TestBrowserARunsTraceStreamsLiveAndThePageGoesToItsRecipeDraft(t *testing.T
 	close(reply)
 	b.LandsAt(t, regexp.MustCompile(`/recipe-drafts/[^/]+$`))
 	b.Sees(t, "Recipe Draft")
+}
+
+// Ada pastes a recipe the model thinks over for a minute and a half without a word more,
+// and opens its Run's page again meanwhile.
+func TestBrowserTheModelsThinkingShowsInPlaceThenFolds(t *testing.T) {
+	h := apptest.Start(t)
+	h.Invite("ada@example.com")
+	b := h.Browser(t)
+	b.SignUp(t, "ada@example.com")
+	answer := make(chan struct{})
+	r := submittedLasagne()
+	r["ingredients"] = r["ingredients"].([]map[string]any)[:4] // Ada has no rice
+	h.Model.Script(
+		fakellm.CallTool("submit_recipe", r).Thinks("**Reading the recipe**\n\n", "Four portions of lasagne.").After(answer),
+		fakellm.Reply("Parsed the lasagne.").After(make(chan struct{})))
+
+	pastesInTheSheet(t, b, pastedLasagne)
+	b.LandsAt(t, regexp.MustCompile(`/runs/[^/]+$`))
+	expect := playwright.NewPlaywrightAssertions()
+	live, log := b.Locator("#run-thought"), b.Locator(".conversation-lines")
+	if err := expect.Locator(live).ToHaveText("Four portions of lasagne."); err != nil {
+		t.Fatal(err)
+	}
+	if err := expect.Locator(b.Locator("#run-live")).ToContainText("The model is working · thinking · 0:0"); err != nil {
+		t.Fatal(err)
+	}
+	if err := expect.Locator(log).Not().ToContainText("Four portions"); err != nil {
+		t.Fatal(err)
+	}
+	b.Shot(t, "run-thinking")
+	h.Clock.Set(h.Clock.Now().Add(95 * time.Second))
+	again, err := b.Context().NewPage()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := again.Goto(b.URL()); err != nil {
+		t.Fatal(err)
+	}
+	if err := expect.Locator(again.Locator("#run-thought")).ToHaveText("Four portions of lasagne."); err != nil {
+		t.Fatal(err)
+	}
+	// Its clock goes on from the server's, and fails nothing.
+	quiet := regexp.MustCompile(`thinking · 1:3\d\. Nothing from the model for 1:3\d: it may still be working`)
+	if err := expect.Locator(again.Locator("#run-live")).ToContainText(quiet); err != nil {
+		t.Fatal(err)
+	}
+	if err := again.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	close(answer)
+	if err := expect.Locator(log.Locator(".say-thought")).ToContainText("Thought for 1:35"); err != nil {
+		t.Fatal(err)
+	}
+	if err := expect.Locator(live).ToBeEmpty(); err != nil {
+		t.Fatal(err)
+	}
+	if err := expect.Locator(b.Locator("#run-live")).ToContainText("waiting for the model · 0:00, nothing from it yet"); err != nil {
+		t.Fatal(err)
+	}
+	b.Sees(t, "Saved as a Recipe Draft for you to check.")
+	b.Shot(t, "run-thought-folded")
 }
 
 // A planning Run's page tells its exchanges with the model in plain words, each answer

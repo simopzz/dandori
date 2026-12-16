@@ -1,10 +1,10 @@
 package runs
 
 import (
+	"encoding/json"
 	"bytes"
 	"cmp"
 	"context"
-	"encoding/json"
 	"fmt"
 	"net/url"
 	"slices"
@@ -226,10 +226,10 @@ templ runPage(now time.Time, r Run, k KindPage, about Description, tryAgainURL s
 					</ol>
 				</div>
 				if r.Status == Going {
-					<p class="conversation-live">
-						<span class="conversation-live-mark" aria-hidden="true"></span>
-						{ web.T(ctx, msgWorking) }
-					</p>
+					<div class="conversation-now">
+						@workingLine()
+						<div id={ liveThoughtID } class="say-thought-live"></div>
+					</div>
 				}
 			</section>
 			if len(about.Outputs) > 0 {
@@ -237,6 +237,96 @@ templ runPage(now time.Time, r Run, k KindPage, about Description, tryAgainURL s
 			}
 		</div>
 	}
+}
+
+// liveThoughtID is outside the conversation's log, so a screen reader isn't read each
+// rewrite: only the folded thought, once, as the log grows.
+const liveThoughtID = "run-thought"
+
+// liveThought puts the latest paragraph of the model's thinking in its place, or
+// clears it.
+templ liveThought(paragraph string) {
+	<hx-partial hx-target={ "#" + liveThoughtID } hx-swap="innerHTML">
+		@web.Markdown(paragraph)
+	</hx-partial>
+}
+
+// lastParagraph is the last that isn't blank, or "".
+func lastParagraph(text string) string {
+	paragraphs := strings.Split(strings.TrimSpace(text), "\n\n")
+	return paragraphs[len(paragraphs)-1]
+}
+
+// phaseEvent's data is phaseData: what the Run is doing, and a line to show after
+// msgWorking, for how many seconds, how many since the model was last heard from (null
+// before it has), and whether it is asked.
+const phaseEvent = "run-phase"
+
+func phaseData(ctx context.Context, now time.Time, p Phase) string {
+	var heard *int
+	if !p.Heard.IsZero() {
+		secs := int(now.Sub(p.Heard).Seconds())
+		heard = &secs
+	}
+	data, _ := json.Marshal(struct {
+		Kind  PhaseKind `json:"kind"`
+		Line  string `json:"line"`
+		For   int    `json:"for"`
+		Heard *int   `json:"heard"`
+		Asked bool   `json:"asked"`
+	}{p.Kind, web.T(ctx, phaseNames[p.Kind]), int(now.Sub(p.At).Seconds()), heard, p.Kind.modelAsked()})
+	return string(data)
+}
+
+// workingLine is a sign of life: workingScript ticks it each second from each phaseEvent.
+// Without JavaScript it says only that the model works.
+templ workingLine() {
+	<p
+		class="conversation-live"
+		id="run-live"
+		data-working={ web.T(ctx, msgWorking) }
+		data-last-word={ web.T(ctx, msgLastWord) }
+		data-no-word={ web.T(ctx, msgNoWordYet) }
+		data-silent={ web.T(ctx, msgSilent) }
+	>
+		<span class="conversation-live-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+		<span class="conversation-live-text"><span>{ web.T(ctx, msgWorking) }</span><span class="conversation-live-rest"></span></span>
+	</p>
+	@workingScript()
+}
+
+// workingScript counts in the browser from each phaseEvent's seconds, so it ticks on
+// whatever clock the server runs, and says so plainly after 30 s without a word.
+templ workingScript() {
+	<script>
+		(() => {
+			const live = document.getElementById("run-live");
+			const log = live.closest(".conversation").querySelector(".conversation-lines");
+			const [lead, rest] = live.querySelector(".conversation-live-text").children;
+			const clock = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+			const ago = (ms) => ms < 60000 ? Math.max(0, Math.floor(ms / 1000)) + " s" : clock(ms);
+			let phase, phaseAt, heardAt, timer;
+			const show = () => {
+				if (!live.isConnected) return clearInterval(timer);
+				if (!phase) return;
+				const now = Date.now();
+				lead.textContent = live.dataset.working + " · " + phase.line + " · " + clock(now - phaseAt);
+				const quiet = phase.asked ? now - (heardAt ?? phaseAt) : 0;
+				rest.textContent = !phase.asked ? "" : quiet >= 30000 ? ". " + live.dataset.silent.replace("%s", ago(quiet))
+					: ", " + (heardAt == null ? live.dataset.noWord : live.dataset.lastWord.replace("%s", ago(quiet)));
+				live.toggleAttribute("data-quiet", quiet >= 30000);
+			};
+			log.addEventListener({{ phaseEvent }}, (e) => {
+				const now = Date.now(), next = JSON.parse(e.detail.data);
+				// In one phase the earlier start wins: a clock standing still says 0.
+				phaseAt = Math.min(next.kind === phase?.kind ? phaseAt : Infinity, now - next.for * 1000);
+				phase = next;
+				heardAt = phase.heard == null ? null : now - phase.heard * 1000;
+				show();
+			});
+			timer = setInterval(show, 1000);
+		})();
+	</script>
 }
 
 // runFacts links each thing unless gone. One that links to no page of its own names its
@@ -329,6 +419,12 @@ func duration(ctx context.Context, d time.Duration) string {
 		return web.Tf(ctx, msgMinutes, int(d.Minutes()))
 	}
 	return web.Tf(ctx, msgHours, int(d.Hours()), int(d.Minutes())%60)
+}
+
+// minutesSeconds is as a stopwatch shows it: 2:28.
+func minutesSeconds(d time.Duration) string {
+	secs := int(d.Seconds())
+	return fmt.Sprintf("%d:%02d", secs/60, secs%60)
 }
 
 // inThisRun links a thing while it is there. A kind whose things are named links
@@ -496,6 +592,13 @@ templ traceEvent(ev StoredTraceEvent, zone *time.Location, k KindPage) {
 					@sayDetails(web.T(ctx, msgSeeWhatISent), ev.Text)
 				}
 			}
+		case agent.ModelThought:
+			<li class="say say-model say-thought" id={ fmt.Sprintf("say-%d", ev.Seq) }>
+				<details class="say-details">
+					<summary>{ web.Tf(ctx, msgThoughtFor, minutesSeconds(time.Duration(ev.ThoughtMillis)*time.Millisecond)) }</summary>
+					@web.Markdown(ev.Text)
+				</details>
+			</li>
 		case agent.ModelSaid:
 			@modelSays(ev) {
 				@web.Markdown(ev.Text)

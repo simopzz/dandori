@@ -56,12 +56,13 @@ func (f *LLM) RequestsOnceScripted() []agent.Request {
 }
 
 type Step struct {
-	then  func(req agent.Request) Step
-	turn  func(f *LLM) agent.Response
-	err   error
-	hang  bool
-	after <-chan struct{}
-	wait  time.Duration
+	then   func(req agent.Request) Step
+	turn   func(f *LLM) agent.Response
+	err    error
+	hang   bool
+	after  <-chan struct{}
+	wait   time.Duration
+	thinks []string
 }
 
 func Reply(text string) Step {
@@ -129,6 +130,13 @@ func (s Step) After(ch <-chan struct{}) Step {
 	return s
 }
 
+// Thinks streams `parts` of a summary of the model's thinking before anything else the
+// step does.
+func (s Step) Thinks(parts ...string) Step {
+	s.thinks = parts
+	return s
+}
+
 func (s Step) Wait(d time.Duration) Step {
 	s.wait = d
 	return s
@@ -152,6 +160,11 @@ func (f *LLM) Send(ctx context.Context, req agent.Request) (agent.Response, erro
 	f.mu.Unlock()
 	if step.then != nil {
 		step = step.then(req)
+	}
+	for _, p := range step.thinks {
+		if req.Live != nil {
+			req.Live(agent.Sign{Kind: agent.SignThought, Text: p})
+		}
 	}
 
 	if step.hang {

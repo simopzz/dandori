@@ -25,10 +25,20 @@ var (
 	promptSetOut   = regexp.MustCompile(`(?m)^- Ingredient (\d+): .+?, in (\w+), usually in the fridge`)
 )
 
+// plannerThinking is a summary of the planner's thinking as the API streams it, a
+// paragraph at a time.
+var plannerThinking = []string{
+	"**Reading the Cycle**\n\nThe Cycle runs a week, four Slots a day. ",
+	"Breakfast and the snack want one Portion each, eaten as they are made.\n\n",
+	"**Batching dinners**\n\nEach dinner can make two Portions: one eaten then, the other at lunch three days on, ",
+	"so lunches are never back to back with the dinner they came from.\n\n",
+	"**Checking the draft**\n\nI'll rotate the Recipe Library through the dinners and check the draft before submitting it.",
+}
+
 const deviationsHeading = "Deviations on the Slots to plan:"
 
-// PlanningTurns call check_plan with what draftPlan builds from the Run's prompt, then
-// submit_plan, then say `summary`.
+// PlanningTurns think, then call check_plan with what draftPlan builds from the Run's
+// prompt, then submit_plan, then say `summary`.
 func PlanningTurns(summary string, size float64) []fakellm.Step {
 	return []fakellm.Step{
 		fakellm.Then(func(req agent.Request) fakellm.Step {
@@ -36,7 +46,7 @@ func PlanningTurns(summary string, size float64) []fakellm.Step {
 			if err != nil {
 				return fakellm.Fail(fmt.Errorf("the seed's planner: %w", err))
 			}
-			return fakellm.CallTool("check_plan", draft)
+			return fakellm.CallTool("check_plan", draft).Thinks(plannerThinking...)
 		}),
 		fakellm.CallTool("submit_plan", map[string]any{"draft_id": 1}),
 		fakellm.Reply(summary),

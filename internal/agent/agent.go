@@ -19,7 +19,28 @@ type Request struct {
 	Messages []Message
 	Tools    []ToolSpec
 	Effort   Effort
+	// Live, if set, is given each piece of the model's turn as it streams.
+	Live func(Sign)
 }
+
+// Sign is a sign of life of a Run, shown as it happens and not kept.
+type Sign struct {
+	Kind SignKind
+	// Text is a piece of the summary of the model's thinking when the LLM streams it, and
+	// the whole summary so far when the Loop passes it on to the Trace.
+	Text string
+}
+
+type SignKind string
+
+const (
+	// SignAsked: the model is asked, again after a retry.
+	SignAsked SignKind = "asked"
+	// SignThought: the model thinks Text.
+	SignThought SignKind = "thought"
+	// SignWritten: the model writes a piece of a message or a tool call.
+	SignWritten SignKind = "written"
+)
 
 // Effort is as the API names it.
 type Effort string

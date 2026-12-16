@@ -53,6 +53,13 @@ var (
 	msgDetails      = web.Message{En: "Details", It: "Dettagli"}
 	msgOpening      = web.Message{En: "Here is what to do, and what you need for it.", It: "Ecco cosa fare, e quello che ti serve."}
 	msgWorking      = web.Message{En: "The model is working", It: "Il modello sta lavorando"}
+	msgThoughtFor   = web.Message{En: "Thought for %s", It: "Ha ragionato per %s"}
+	msgLastWord     = web.Message{En: "last word %s ago", It: "ultima parola %s fa"}
+	msgNoWordYet    = web.Message{En: "nothing from it yet", It: "ancora niente"}
+	msgSilent       = web.Message{
+		En: "Nothing from the model for %s: it may still be working, and nothing has failed.",
+		It: "Niente dal modello da %s: potrebbe star ancora lavorando, e niente è fallito.",
+	}
 	// A tool no kind tells of, by its name, and Dandori's answer to it.
 	msgToolAsked    = web.Message{En: "The model asks Dandori: %s", It: "Il modello chiede a Dandori: %s"}
 	msgAnswered     = web.Message{En: "Dandori answers.", It: "Dandori risponde."}
@@ -63,6 +70,15 @@ var (
 	msgWaitedMs     = web.Message{En: "%d ms", It: "%d ms"}
 	msgEndedAt      = web.Message{En: "Ended at %s", It: "Finita alle %s"}
 )
+
+// phaseNames follow "The model is working · ".
+var phaseNames = map[PhaseKind]web.Message{
+	PhaseAsking:   {En: "waiting for the model", It: "in attesa del modello"},
+	PhaseThinking: {En: "thinking", It: "ragiona"},
+	PhaseWriting:  {En: "writing", It: "scrive"},
+	PhaseTool:     {En: "waiting for Dandori", It: "in attesa di Dandori"},
+	PhaseRetrying: {En: "waiting to ask again", It: "in attesa di richiedere"},
+}
 
 var statusNames = map[Status]web.Message{
 	Going:     {En: "Going", It: "In corso"},

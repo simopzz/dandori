@@ -12,6 +12,9 @@ const (
 	// ModelAsked: the model is asked for its Turn, and on the first Text is what the Run
 	// was asked, such as the pasted recipe, after the Brief's StablePrompt if it has one.
 	ModelAsked TraceEventKind = "asked"
+	// ModelThought: the model thought Text, a summary, before it went on in one attempt
+	// at a turn, for ThoughtMillis from when the attempt began, which the Trace measures.
+	ModelThought TraceEventKind = "thought"
 	// ModelSaid: the model said Text.
 	ModelSaid TraceEventKind = "said"
 	// ToolCalled: the model called Tool with the input Text.
@@ -41,15 +44,18 @@ type TraceEvent struct {
 	Attempt       int            `json:"attempt,omitempty"`
 	Retries       int            `json:"retries,omitempty"`
 	WaitMillis    int64          `json:"wait_millis,omitempty"`
+	ThoughtMillis int64          `json:"thought_millis,omitempty"`
 	Usage         *Usage         `json:"usage,omitempty"`
 	FailureReason FailureReason  `json:"reason,omitempty"`
 	RunStatus     string         `json:"status,omitempty"`
 }
 
-// Trace receives a Run's Trace Events as they happen. Emit must work after the Run's
-// context is cancelled, so a cancellation can still be recorded.
+// Trace receives a Run's Trace Events as they happen, and what is shown live of it. Emit
+// must work after the Run's context is cancelled, so a cancellation can still
+// be recorded.
 type Trace interface {
 	Emit(TraceEvent)
+	Live(Sign)
 }
 
 // FailureReason is why a Run failed, shown as a Message.

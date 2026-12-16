@@ -602,7 +602,7 @@ func (a *actor) plansAndRejectsAtLength() {
 			StopReason: agent.StopMaxTokens,
 			Content:    []agent.Block{{Type: agent.BlockText}},
 			Usage:      agent.Usage{Input: 1500, Output: 64000, Thinking: 61000, Ceiling: 64000},
-		}))
+		}).Thinks("**Reading the text**\n\nIt names no ingredients and no steps. ", "I'll try reading it as a list of steps, one at a time."))
 		a.settles()
 		return err
 	})
@@ -620,7 +620,7 @@ func (a *actor) plansAndRejectsAtLength() {
 // leavesARunGoing must be the story's last step, as no Settle can wait for it.
 func (a *actor) leavesARunGoing() {
 	a.do(func() error {
-		_, err := a.paste("A recipe still being read", fakellm.Hang())
+		_, err := a.paste("A recipe still being read", fakellm.Hang().Thinks("**Reading the recipe**\n\n", "It has no quantities: I'll estimate them from how many it serves."))
 		return err
 	})
 }

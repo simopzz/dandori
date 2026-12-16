@@ -9,6 +9,7 @@ import (
 	"maps"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -58,7 +59,8 @@ func api(t *testing.T, status int, reply string) (*LLM, *[]sent) {
 }
 
 // streamed is `message` sent as the API streams it: each block opens empty, its text,
-// input or signature comes in a delta, and the stop and usage come last.
+// input or signature comes in a delta, a thinking's text in a delta for each paragraph
+// before its signature, and the stop and usage come last.
 func streamed(t *testing.T, message string) string {
 	t.Helper()
 	var msg map[string]any
@@ -82,16 +84,24 @@ func streamed(t *testing.T, message string) string {
 	for i, c := range content {
 		block, _ := c.(map[string]any)
 		var delta map[string]any
+		var thoughts []string
 		switch block["type"] {
 		case "text":
 			delta, block["text"] = map[string]any{"type": "text_delta", "text": block["text"]}, ""
 		case "thinking":
-			delta, block["signature"] = map[string]any{"type": "signature_delta", "signature": block["signature"]}, ""
+			thinking, _ := block["thinking"].(string)
+			thoughts = strings.SplitAfter(thinking, "\n\n")
+			delta, block["signature"], block["thinking"] = map[string]any{"type": "signature_delta", "signature": block["signature"]}, "", ""
 		case "tool_use":
 			input, _ := json.Marshal(block["input"])
 			delta, block["input"] = map[string]any{"type": "input_json_delta", "partial_json": string(input)}, map[string]any{}
 		}
 		send("content_block_start", map[string]any{"index": i, "content_block": block})
+		for _, th := range thoughts {
+			if th != "" {
+				send("content_block_delta", map[string]any{"index": i, "delta": map[string]any{"type": "thinking_delta", "thinking": th}})
+			}
+		}
 		if delta != nil {
 			send("content_block_delta", map[string]any{"index": i, "delta": delta})
 		}
@@ -206,6 +216,42 @@ func TestEveryCallStreamsUnderOneCeiling(t *testing.T) {
 		if b := (*got)[0].body; b["stream"] != true || b["max_tokens"] != 64000.0 {
 			t.Errorf("stream = %v, max_tokens = %v, want true and 64000", b["stream"], b["max_tokens"])
 		}
+	}
+}
+
+// Every call asks for a summary of the model's thinking, and passes on each piece of it
+// as it streams, then each piece of what the model goes on to write.
+func TestThinkingIsSummarizedAndPassedOnAsItStreams(t *testing.T) {
+	llm, got := api(t, 200, `{"id":"msg_1","type":"message","role":"assistant","model":"m","stop_reason":"tool_use",
+		"content":[{"type":"thinking","thinking":"**Reading**\n\nFour portions.","signature":"sig"},
+			{"type":"thinking","thinking":"Then the steps.","signature":"sig2"},
+			{"type":"text","text":"Reading it."},
+			{"type":"tool_use","id":"tu_1","name":"submit_recipe","input":{"name":"Pasta"}}],
+		"usage":{"input_tokens":1,"output_tokens":1}}`)
+	var heard []agent.Sign
+	req := parse
+	req.Live = func(ev agent.Sign) { heard = append(heard, ev) }
+	resp, err := llm.Send(context.Background(), req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if th, _ := (*got)[0].body["thinking"].(map[string]any); th["type"] != "adaptive" || th["display"] != "summarized" {
+		t.Errorf("thinking = %v, want adaptive and summarized", (*got)[0].body["thinking"])
+	}
+	thought, written := agent.Sign{Kind: agent.SignThought}, agent.Sign{Kind: agent.SignWritten}
+	want := []agent.Sign{
+		{Kind: agent.SignThought, Text: "**Reading**\n\n"}, {Kind: agent.SignThought, Text: "Four portions."},
+		thought, // a second thinking block, a paragraph apart
+		{Kind: agent.SignThought, Text: "Then the steps."},
+		written, written, written, written,
+	}
+	thought.Text = "\n\n"
+	want[2] = thought
+	if !slices.Equal(heard, want) {
+		t.Errorf("heard %q, want %q", heard, want)
+	}
+	if len(resp.Content) != 4 || resp.Content[2].Text != "Reading it." {
+		t.Errorf("content = %+v", resp.Content)
 	}
 }
 
