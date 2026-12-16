@@ -203,19 +203,19 @@
           "#ffd7d5"
         ]
       },
-      "hatch": {
-        "role": "neutral",
-        "displayName": "Hatch Grey",
-        "canonical": "#8c8c8c",
+      "miss": {
+        "role": "tertiary",
+        "displayName": "Miss Olive",
+        "canonical": "#e6ebbf",
         "tonalRamp": [
-          "#0b0b0b",
-          "#252525",
-          "#424242",
-          "#616161",
-          "#828282",
-          "#a5a5a5",
-          "#c9c9c9",
-          "#eeeeee"
+          "#101105",
+          "#343812",
+          "#5d6520",
+          "#88942e",
+          "#b5c341",
+          "#cad477",
+          "#dfe5ad",
+          "#f4f6e4"
         ]
       },
       "veil": {
@@ -445,16 +445,6 @@
         "purpose": "The construction grid behind every page."
       },
       {
-        "name": "hatch-miss",
-        "value": "repeating-linear-gradient(135deg, #8c8c8c 0 1px, transparent 1px 6px)",
-        "purpose": "A soft Target miss."
-      },
-      {
-        "name": "hatch-repeat",
-        "value": "repeating-linear-gradient(45deg, #8c8c8c 0 1px, transparent 1px 4px)",
-        "purpose": "A Portion eaten back to back."
-      },
-      {
         "name": "live-run-blocks",
         "value": "linear-gradient(90deg, #ff4f1f 0 50%, transparent 50%) 0 0 / 0.75rem 100%",
         "purpose": "The live line's mark, one cell wide and 0.375rem tall: hard-stop orange blocks, a going Run's now."
@@ -508,7 +498,7 @@
       "refersTo": "section",
       "description": "A heading on a 2px ink rule, hairline rows straight under it, each led by its Slot key: the board, in place of cards.",
       "html": "<section class=\"ds-sec\"><h2 class=\"ds-sh\">Later today</h2><ul class=\"ds-rows\"><li class=\"ds-row\"><span class=\"ds-key\" style=\"--k:var(--color-slot-lunch,#00b37a)\"></span><span class=\"ds-t\">Chicken rice bowl</span><span class=\"ds-f\">494 kcal</span><span class=\"ds-stamp2\">Assumed</span></li><li class=\"ds-row\"><span class=\"ds-key\" style=\"--k:var(--color-slot-dinner,#3a4bff)\"></span><span class=\"ds-t\">Lentil stew</span><span class=\"ds-f\">610 kcal</span></li><li class=\"ds-row ds-miss\"><span class=\"ds-key\" style=\"--k:var(--color-slot-snack,#ff8fb1)\"></span><span class=\"ds-t\">Yoghurt</span><span class=\"ds-f\">under Target</span></li></ul></section>",
-      "css": ".ds-sec{font-family: var(--font-body);background-image:linear-gradient(var(--color-grid,#ececec) 1px,transparent 1px),linear-gradient(90deg,var(--color-grid,#ececec) 1px,transparent 1px);background-size:1.5rem 1.5rem;padding:1.5rem}.ds-sh{font-weight:800;font-size:1.5rem;line-height:1.15;letter-spacing:-.015em;margin:0;padding-bottom:.5rem;border-bottom:2px solid var(--color-rule,#111)}.ds-rows{list-style:none;margin:0;padding:0}.ds-row{display:flex;align-items:center;gap:1rem;min-height:2.75rem;padding:.75rem 0;border-bottom:1px solid var(--color-hairline,#bdbdbd);font-variant-numeric:tabular-nums}.ds-key{width:.375rem;height:1.75rem;background:var(--k)}.ds-t{flex:1;font-weight:600}.ds-f{color:var(--color-text-soft,#595959)}.ds-miss .ds-f{padding:0 .375rem;background-image:repeating-linear-gradient(135deg,var(--color-hatch,#8c8c8c) 0 1px,transparent 1px 6px)}.ds-stamp2{padding:.125rem .375rem;border:2px dashed var(--color-text-soft,#595959);color:var(--color-text-soft,#595959);font-weight:800;font-size:.75rem;letter-spacing:.08em;text-transform:uppercase}"
+      "css": ".ds-sec{font-family: var(--font-body);background-image:linear-gradient(var(--color-grid,#ececec) 1px,transparent 1px),linear-gradient(90deg,var(--color-grid,#ececec) 1px,transparent 1px);background-size:1.5rem 1.5rem;padding:1.5rem}.ds-sh{font-weight:800;font-size:1.5rem;line-height:1.15;letter-spacing:-.015em;margin:0;padding-bottom:.5rem;border-bottom:2px solid var(--color-rule,#111)}.ds-rows{list-style:none;margin:0;padding:0}.ds-row{display:flex;align-items:center;gap:1rem;min-height:2.75rem;padding:.75rem 0;border-bottom:1px solid var(--color-hairline,#bdbdbd);font-variant-numeric:tabular-nums}.ds-key{width:.375rem;height:1.75rem;background:var(--k)}.ds-t{flex:1;font-weight:600}.ds-f{color:var(--color-text-soft,#595959)}.ds-miss .ds-f{padding:0 .375rem;background:var(--color-miss,#e6ebbf)}.ds-stamp2{padding:.125rem .375rem;border:2px dashed var(--color-text-soft,#595959);color:var(--color-text-soft,#595959);font-weight:800;font-size:.75rem;letter-spacing:.08em;text-transform:uppercase}"
     },
     {
       "name": "Segmented Choice",
@@ -538,7 +528,7 @@
       "name": "Plan Grid",
       "kind": "custom",
       "refersTo": "plan-grid-cell",
-      "description": "The Cycle as one ink-ruled table in a sideways-scrolling box: sticky Slot column, today reversed between heavier rules, the chosen day outlined, marks as coloured squares, misses hatched at 135 degrees and repeats at 45.",
+      "description": "The Cycle as one ink-ruled table in a sideways-scrolling box: sticky Slot column, today reversed between heavier rules, the chosen day outlined, marks as coloured squares, misses filled olive and repeats a repeat icon among the marks.",
       "html": "<div class=\"ds-grid-box\"><table class=\"ds-grid\"><thead><tr><th class=\"ds-corner\"></th><th class=\"ds-day ds-today\">Tue<br><span>10</span></th><th class=\"ds-day ds-chosen\">Wed<br><span>11</span></th></tr></thead><tbody><tr><th class=\"ds-corner\"><span class=\"ds-key\" style=\"background:#3a4bff\"></span>Dinner</th><td class=\"ds-cell ds-repeat\"><span class=\"ds-name\">Chicken rice bowl</span><span class=\"ds-mark\" style=\"--c:#7fd4ff\">thawed</span></td><td class=\"ds-cell ds-chosen\"><span class=\"ds-name\">Turkey chilli</span><span class=\"ds-mark\" style=\"--c:#111\">prep</span></td></tr><tr><th class=\"ds-corner\">Calories, kcal<span class=\"ds-bounds\">2024-2376</span></th><td class=\"ds-cell ds-miss\"><b class=\"ds-name\">2835 <svg viewBox=\"0 0 20 20\" width=\"12\" height=\"12\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"square\"><path d=\"M4 13l6-6 6 6\"/></svg></b></td><td class=\"ds-cell ds-chosen\"><b class=\"ds-name\">2310</b></td></tr></tbody></table></div>",
       "css": ".ds-grid-box{overflow-x:auto;border:2px solid #111;background:#fff;max-width:20rem}.ds-grid{border-collapse:collapse;table-layout:fixed;min-width:17.25rem;font-size:.875rem;line-height:1.3}.ds-grid th,.ds-grid td{border:1px solid #111;padding:.5rem .25rem;vertical-align:top;text-align:left;width:5.5rem}.ds-corner{position:sticky;left:0;background:#fff;width:6.25rem!important;font-weight:700;box-shadow:inset -2px 0 0 #111}.ds-key{display:block;height:.5rem;margin-bottom:.5rem}.ds-bounds{display:block;font-weight:400;color:#595959}.ds-day{font-weight:700}.ds-day span{font-weight:400}.ds-today{background:#111;color:#fff}.ds-chosen{outline:2px solid #111;outline-offset:-2px}.ds-cell{height:4.25rem}.ds-name{background:#fff;-webkit-box-decoration-break:clone;box-decoration-break:clone}.ds-mark{display:flex;align-items:center;gap:.25rem;width:fit-content;margin-top:.25rem;color:#595959;background:#fff}.ds-mark::before{content:'';width:.625rem;height:.625rem;background:var(--c)}.ds-miss{background-image:repeating-linear-gradient(135deg,#8c8c8c 0 1px,transparent 1px 6px)}.ds-repeat{background-image:repeating-linear-gradient(45deg,#8c8c8c 0 1px,transparent 1px 4px)}"
     },
@@ -603,8 +593,8 @@
         "section": "colors"
       },
       {
-        "name": "The Hatched Miss Rule",
-        "body": "A soft miss on a Target is a hatched cell (1px grey lines at 135°, 6px apart), never red: on the Plan, a day's value more than 25% off, or the average off at all, with a 0.75rem up or down arrow icon after the figure. A Portion eaten back to back is hatched at 45°, 4px apart. Words over a hatch keep a white ground of their own, and a legend under the grid shows each hatch as a swatch beside what it means.",
+        "name": "The Olive Miss Rule",
+        "body": "A soft miss on a Target is an olive cell, never red: on the Plan, a day's value more than 25% off, or the average off at all, the whole cell filled, its figure in ink with a 1rem outlined up or down arrow icon after it. A Portion eaten back to back is a repeat icon among its cell's marks. A legend under the grid shows an olive swatch beside what a miss means.",
         "section": "colors"
       },
       {

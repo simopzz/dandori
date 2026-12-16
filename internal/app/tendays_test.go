@@ -156,7 +156,7 @@ var tenDayPlan = func() apptest.Plan {
 // planned only from lunch on, puts the decision first: the Cycle's dates and Delivery,
 // then the Plan Proposal's band, the planner's summary over Approve and Reject; then its
 // grid, each Slot's Portion, one eaten back to back marked so, and each Target's row of
-// the days' values and the average, those missing it hatched; the soft misses the grid
+// the days' values and the average, those missing it olive; the soft misses the grid
 // doesn't show under it; and its first day open in the day panel.
 func TestBrowserShowsATenDayPlanProposalVerdictFirst(t *testing.T) {
 	s := tenDayKitchen(t, "ada@example.com", "English")
@@ -187,14 +187,14 @@ func TestBrowserShowsATenDayPlanProposalVerdictFirst(t *testing.T) {
 		"Drop the Cycle",
 		"Thursday, November 5, from lunch Slots lasagne",
 	)
-	hatched, err := b.Evaluate(`() => [...document.querySelectorAll(".grid-fit .grid-miss")].map(td => td.innerText.replace(/\s+/g, " ").trim())`)
+	missed, err := b.Evaluate(`() => [...document.querySelectorAll(".grid-fit .grid-miss")].map(td => td.innerText.replace(/\s+/g, " ").trim())`)
 	if err != nil {
-		t.Fatalf("read the hatched values: %v", err)
+		t.Fatalf("read the missed values: %v", err)
 	}
 	want := []any{"Average 1826 under", "calories 1633 under", "Average 99 under", "protein 82 under", "protein 73 under",
 		"protein 74 under", "Average at least 52+ over"}
-	if !slices.Equal(hatched.([]any), want) {
-		t.Errorf("the hatched values are %v, want %v", hatched, want)
+	if !slices.Equal(missed.([]any), want) {
+		t.Errorf("the missed values are %v, want %v", missed, want)
 	}
 }
 
