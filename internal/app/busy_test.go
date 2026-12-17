@@ -106,6 +106,23 @@ func TestBrowserShowsAFailedWriteIsNoLongerBusy(t *testing.T) {
 	}
 }
 
+// A button whose request is cancelled before it is sent isn't left busy.
+func TestBrowserLeavesACancelledWriteNotBusy(t *testing.T) {
+	b := signedUpBrowser(t)
+	b.Open(t, "/profile")
+	if _, err := b.Evaluate(`() => document.addEventListener("htmx:before:request", (e) => e.preventDefault())`); err != nil {
+		t.Fatalf("cancel every request: %v", err)
+	}
+
+	b.ChooseLanguage(t, "English", "Save Language")
+	if _, err := b.Evaluate(`() => new Promise((done) => setTimeout(done, 500))`); err != nil {
+		t.Fatalf("wait past the busy delay: %v", err)
+	}
+	if err := playwright.NewPlaywrightAssertions().Locator(saveLanguageButton(b)).Not().ToHaveAttribute("aria-busy", "true"); err != nil {
+		t.Errorf("Save stays busy after its request was cancelled: %v", err)
+	}
+}
+
 // A double click on a write sends it once.
 func TestBrowserSendsADoubleClickedWriteOnce(t *testing.T) {
 	b := signedUpBrowser(t)

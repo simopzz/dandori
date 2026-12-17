@@ -102,7 +102,9 @@ Rules code review checks against. Each says what it protects.
   `internal/web/static/app.js` is the app's one hand-written script, which
   `Layout` loads blocking after htmx (ADR 0002). A template has no inline
   `<script>` body and no `hx-on` attribute, and Go code holds no JavaScript:
-  the only `<script>` elements load a file by `src`.
+  the only `<script>` elements load a file by `src`. An `hx-trigger`
+  filter, one expression in `[…]`, is the one exception, as htmx evaluates
+  it before the request: no statement, no handler.
   `internal/web/script_test.go` fails CI on either in a `.templ` file.
   Biome lints and formats `app.js` with its recommended rules in `mise run
   guardrails`; `biome check --write` fixes the format. *Protects: script
