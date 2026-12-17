@@ -186,7 +186,7 @@ components:
     width: "22rem"
   plan-grid-slot-column:
     backgroundColor: "{colors.surface}"
-    width: "6.25rem"
+    width: "7.75rem"
   plan-grid-cell:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
