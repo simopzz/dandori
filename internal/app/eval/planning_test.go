@@ -4,6 +4,7 @@ package eval_test
 
 import (
 	"cmp"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -111,6 +112,10 @@ func TestEvalPlanning(t *testing.T) {
 	}
 	model := cmp.Or(os.Getenv("EVAL_MODEL"), runs.DefaultModel)
 	judgeModel := cmp.Or(os.Getenv("EVAL_JUDGE_MODEL"), defaultJudgeModel)
+	effort := agent.Effort(os.Getenv("EVAL_EFFORT"))
+	if effort != "" && !slices.Contains([]agent.Effort{agent.EffortLow, agent.EffortMedium, agent.EffortHigh, agent.EffortXHigh, agent.EffortMax}, effort) {
+		t.Fatalf("EVAL_EFFORT = %q, want low, medium, high, xhigh or max", effort)
+	}
 
 	fixtures := map[string]evalFixture{}
 	for _, name := range evalFixtures {
@@ -142,7 +147,7 @@ func TestEvalPlanning(t *testing.T) {
 			}
 			for i := range repeat {
 				t.Run(fmt.Sprintf("%s/%d", name, i+1), func(t *testing.T) {
-					r := planFixture(t, name, f, model)
+					r := planFixture(t, name, f, model, effort)
 					if r.Status == runs.Succeeded {
 						r.Judgement, r.JudgeErr = judge(judgeModel, r)
 					}
@@ -180,7 +185,7 @@ func TestEvalPlanning(t *testing.T) {
 	}
 	slices.SortFunc(planned, func(a, b *evalRun) int { return cmp.Compare(a.Fixture, b.Fixture) })
 	path, err := writeEvalReport(evalReport{
-		At: clock.Real(evalZone(t)).Now(), Model: model, JudgeModel: judgeModel, RunsPerFixture: repeat,
+		At: clock.Real(evalZone(t)).Now(), Model: model, Effort: effort, JudgeModel: judgeModel, RunsPerFixture: repeat,
 		Runs: planned, Tags: tags,
 	})
 	if err != nil {
@@ -190,11 +195,15 @@ func TestEvalPlanning(t *testing.T) {
 }
 
 // planFixture loads `f` for a new User, opens the fixed Cycle, plans it with `model` and
-// approves the Plan Proposal.
-func planFixture(t *testing.T, name string, f evalFixture, model string) *evalRun {
+// approves the Plan Proposal. An `effort` replaces the planner's own.
+func planFixture(t *testing.T, name string, f evalFixture, model string, effort agent.Effort) *evalRun {
 	start := time.Date(2026, time.October, 31, 12, 0, 0, 0, evalZone(t))
 	s := apptest.NewScenario(t, apptest.WithClockAt(start), apptest.WithConfig(func(c *app.Config) {
-		c.Runs = runs.Config{LLM: anthropic.New(), Model: model}
+		var llm agent.LLM = anthropic.New()
+		if effort != "" {
+			llm = effortLLM{llm, effort}
+		}
+		c.Runs = runs.Config{LLM: llm, Model: model}
 	}))
 	const email = "eval@example.com"
 	s.Invite(email)
@@ -383,4 +392,16 @@ func runCost(model string, usage []agent.Usage) float64 {
 		cost += float64(u.Input)*p.input + float64(u.Output)*p.output + float64(u.CacheRead)*p.cacheRead + float64(u.CacheWrite)*p.input*1.25
 	}
 	return cost / 1e6
+}
+
+// effortLLM sends every request at `effort`, so the eval tries another effort without the
+// planner's changing.
+type effortLLM struct {
+	agent.LLM
+	effort agent.Effort
+}
+
+func (l effortLLM) Send(ctx context.Context, req agent.Request) (agent.Response, error) {
+	req.Effort = l.effort
+	return l.LLM.Send(ctx, req)
 }
