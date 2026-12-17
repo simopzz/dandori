@@ -2,6 +2,8 @@ package today
 
 import (
 	"fmt"
+	"net/url"
+	"strconv"
 	"time"
 
 	"github.com/simopzz/dandori/internal/domain"
@@ -13,34 +15,76 @@ import (
 // page leads with what planning needs instead while the User has no Plan.
 templ page(now time.Time, d DayView) {
 	@web.Layout(web.T(ctx, msgTodayTitle), web.TodayTab) {
-		@web.PageHeaderUnseen("今日", web.T(ctx, msgToday), now)
-		if d.HasPlan {
-			@planning.TodayPlan(now, d.Plan, d.AssumedMovements.Since)
-		} else {
-			@noPlan(d)
-		}
-		if d.DeliveryDueCycle != nil {
-			@deliveryDue(d.DeliveryDueCycle)
-		}
-		if d.DeliveryPutAway != nil {
-			@deliveryPutAway(d.DeliveryPutAway)
-		}
-		if len(d.AssumedMovements.Days) > 0 {
-			@planning.AssumedList(now, d.Plan.SlotTimes, d.AssumedMovements)
-		}
-		if d.HasPlan || len(d.AssumedMovements.Days) > 0 {
-			@planning.DeviationSheet()
-			@planning.PrepSessionSheet()
-			@planning.NotPreparedSheet()
-		}
-		if d.DeliveryPutAway != nil || len(d.AssumedMovements.Days) > 0 {
-			@kitchen.StockItemSheets()
-		}
-		if d.HasPlan {
-			@reminders(d)
-		}
-		@kitchen.LastBeat(now, d.LastBeat, d.EverBeaten)
+		<div id={ todayID } hx-get={ refreshURL(now, d.AssumedMovements.Since) } { refreshTriggers... }>
+			@content(now, d)
+		</div>
 	}
+}
+
+const todayID = "today"
+
+// refreshTriggers refresh Today as docs/design.md's Refreshing says. htmx's trigger
+// filters can't hold a comma, so the check that the User is idle cancels the
+// request instead.
+var refreshTriggers = templ.Attributes{
+	"hx-trigger":                 "visibilitychange[" + pageVisible + "] from:document, pageshow[persisted] from:window, every 5m[" + pageVisible + "]",
+	"hx-on:htmx:before:request":  "if (event.target == this && !(" + userIdle + ")) event.preventDefault()",
+	"hx-on:htmx:before:response": "if (event.target == this && event.detail.ctx.response.raw.redirected) event.preventDefault()",
+	"hx-select":                  "#" + todayID,
+	"hx-swap":                    "outerMorph",
+	"hx-status:4xx":              "swap:none",
+	"hx-status:5xx":              "swap:none",
+	"data-quiet":                 true,
+}
+
+const pageVisible = "document.visibilityState == 'visible'"
+
+// userIdle is no sheet open, no field outside one changed and no other request in flight.
+const userIdle = "!document.querySelector('dialog[open], .htmx-request:not([data-quiet])')" +
+	" && ![...document.querySelectorAll('main :is(input, textarea):not(dialog *)')]" +
+	".some(e => e.type == 'checkbox' || e.type == 'radio' ? e.checked != e.defaultChecked : e.value != e.defaultValue)"
+
+// refreshURL asks for Today as rendered at `now`, from the start of the list it shows:
+// the start of `now`'s day while `assumedSince` is zero.
+func refreshURL(now, assumedSince time.Time) string {
+	if assumedSince.IsZero() {
+		y, m, d := now.Date()
+		assumedSince = time.Date(y, m, d, 0, 0, 0, 0, now.Location())
+	}
+	return "/?" + url.Values{
+		assumedSinceParam: {strconv.FormatInt(assumedSince.Unix(), 10)},
+		renderedParam:     {strconv.FormatInt(now.Unix(), 10)},
+	}.Encode()
+}
+
+templ content(now time.Time, d DayView) {
+	@web.PageHeaderUnseen("今日", web.T(ctx, msgToday), now)
+	if d.HasPlan {
+		@planning.TodayPlan(now, d.Plan, d.AssumedMovements.Since)
+	} else {
+		@noPlan(d)
+	}
+	if d.DeliveryDueCycle != nil {
+		@deliveryDue(d.DeliveryDueCycle)
+	}
+	if d.DeliveryPutAway != nil {
+		@deliveryPutAway(d.DeliveryPutAway)
+	}
+	if len(d.AssumedMovements.Days) > 0 {
+		@planning.AssumedList(now, d.Plan.SlotTimes, d.AssumedMovements)
+	}
+	if d.HasPlan || len(d.AssumedMovements.Days) > 0 {
+		@planning.DeviationSheet()
+		@planning.PrepSessionSheet()
+		@planning.NotPreparedSheet()
+	}
+	if d.DeliveryPutAway != nil || len(d.AssumedMovements.Days) > 0 {
+		@kitchen.StockItemSheets()
+	}
+	if d.HasPlan {
+		@reminders(d)
+	}
+	@kitchen.LastBeat(now, d.LastBeat, d.EverBeaten)
 }
 
 // noPlan's one button is the next step: opening a Cycle, or setting the Targets planning
