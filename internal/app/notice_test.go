@@ -142,3 +142,59 @@ func TestBrowserANoticeKeepsItsTimeAsTheSheetCloses(t *testing.T) {
 		t.Errorf("the Notice's time started again as the sheet closed")
 	}
 }
+
+// A floating Notice over the page moves into an open sheet as a swap there adds one,
+// keeping its time, and closed from its Close there hands focus back to the sheet.
+func TestBrowserANoticeKeepsItsTimeAsItMovesIntoASheet(t *testing.T) {
+	b := signedUpBrowser(t)
+	b.Open(t, "/kitchen")
+	addsRiceInTheBrowser(t, b)
+	expect := playwright.NewPlaywrightAssertions()
+	added := b.Notices().Filter(playwright.LocatorFilterOptions{HasText: "Added rice."})
+	if err := expect.Locator(added).ToBeVisible(); err != nil {
+		t.Fatalf("adding rice's Notice isn't over the page: %v", err)
+	}
+	// A second of its time has gone, and it stands there until it moves.
+	if _, err := added.Evaluate(`(n) => n.getAnimations({ subtree: true }).forEach((a) => { a.currentTime = 1000; a.pause() })`, nil); err != nil {
+		t.Fatalf("move the Notice's time on: %v", err)
+	}
+
+	sheet := b.GetByRole("dialog", playwright.PageGetByRoleOptions{Name: "Count"})
+	if err := b.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Count"}).First().Click(); err != nil {
+		t.Fatalf("open the Count sheet: %v", err)
+	}
+	if err := sheet.GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "rice"}).Click(); err != nil {
+		t.Fatalf("choose rice: %v", err)
+	}
+	if err := sheet.GetByLabel("How much is there").Fill("700"); err != nil {
+		t.Fatalf("state the quantity: %v", err)
+	}
+	if err := sheet.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Count"}).Click(); err != nil {
+		t.Fatalf("save the Count: %v", err)
+	}
+	b.SeesNotice(t, "Counted rice: 700 g in the pantry.")
+	if err := expect.Locator(sheet.Locator("#notices").GetByText("Added rice.")).ToBeVisible(); err != nil {
+		t.Fatalf("adding rice's Notice didn't move into the Count sheet: %v", err)
+	}
+	kept, err := added.Evaluate(`(n) => n.getAnimations().find((a) => a.animationName === "notice-time")?.currentTime >= 1000`, nil)
+	if err != nil {
+		t.Fatalf("read the Notice's time: %v", err)
+	}
+	if kept != true {
+		t.Errorf("the Notice's time started again as it moved into the sheet")
+	}
+
+	if err := added.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Close notice"}).Click(); err != nil {
+		t.Fatalf("close the Notice: %v", err)
+	}
+	if err := expect.Locator(added).ToHaveCount(0); err != nil {
+		t.Errorf("Close doesn't close the Notice: %v", err)
+	}
+	focused, err := sheet.Evaluate(`(s) => s.querySelector("[autofocus], input, select, textarea, button") === document.activeElement`, nil)
+	if err != nil {
+		t.Fatalf("read what has focus: %v", err)
+	}
+	if focused != true {
+		t.Errorf("closing the focused Notice doesn't hand focus back to the Count sheet's first field")
+	}
+}

@@ -219,8 +219,8 @@ answered or failed. Neither needs anything from a page.
   the button that sent the request, a form's submitter, is marked
   `aria-busy="true"`: a primary `Button`'s stripes run along, a
   `TextButton` or `DestructiveButton` turns soft ink with a dotted underline.
-  CSS can't tell which button was pressed, so `Layout`'s `busyButton` script
-  marks it.
+  CSS can't tell which button was pressed, so a listener in `app.js` marks
+  it.
 
 A request no one waits on, marked `data-quiet`, shows neither: Today refreshing
 itself.
@@ -271,7 +271,7 @@ wrong: a refusal stays on its field, and a failure is an `Alert`.
   `web.FragmentWithNotice(fragment, text)` (an `<hx-partial>` into `#notices`),
   or passes no fragment to only confirm. A page that confirms with no write, such
   as the Ingredient just picked, renders with `web.WithNotice(ctx, text)`.
-- **Its script**: `Layout`'s `showNotices` raises the Notices into the top
+- **Its script**: `app.js` raises the Notices into the top
   layer as a popover, after the sheets, as a page loads and after each swap.
   An open sheet makes the rest of the page inert, so they go inside the top
   sheet, still drawn over it, and leave it as it starts to close (on
