@@ -2,7 +2,7 @@
 
 `mise run eval-planning` plans the same kitchens several times with the real model and scores the Plans, so a change to the planner's prompt or model is judged by numbers, not by eye (#646). It spends real money on Anthropic, OpenAI and TypeSafe, so `mise run check` never runs it: it is `TestEvalPlanning` in `internal/app/eval_test.go`, behind the `eval` build tag. It needs the test database (`mise run testdb`).
 
-For each fixture in `.eval/`, it starts the app in-process as the Seam-1 tests do, with the real Anthropic client in place of the fake model. It loads the fixture for a new User, opens a fixed Cycle, plans it from its first Slot, and approves the Plan Proposal, which turns its Recipe Drafts into Recipes. It does this `EVAL_RUNS` times, all in parallel. Every Run plans the same 40 Slots, Sun 1 to Tue 10 November 2026: the Delivery comes Saturday 31 October, 10 to 11pm, after any dinner.
+For each fixture in `.eval/`, it starts the app in-process as the Seam-1 tests do, with the real Anthropic client in place of the fake model. It loads the fixture for a new User, opens a fixed Cycle, plans it from its first Slot, and approves the Plan Proposal, which turns its Recipe Drafts into Recipes. It does this `EVAL_RUNS` times, all in parallel. The fixture goes in, and the approved Plan comes out, through SQL (`h.Exec`, `h.Scan`): no page imports a User or shows what a Portion holds. `scorePlate`, which turns the Plan into the food-group measures, has no build tag, so `mise run check` tests it for free. Every Run plans the same 40 Slots, Sun 1 to Tue 10 November 2026: the Delivery comes Saturday 31 October, 10 to 11pm, after any dinner.
 
 ## Settings
 
@@ -64,6 +64,6 @@ Each eval run writes `.eval/report-<time>.md` and `.json`, and the task prints t
 
   A ml counts as a gram and a piece as 50 g. Jev (TypeSafe, `jev-1.16.0`) tags each Ingredient with one food group, in one request per eval run of one Choice per Ingredient name. The appendix lists every tag with Jev's probability, so a wrong tag shows.
 - **The judge**: one call per Plan to the OpenAI model, which scores `rubric` in `eval_judges_test.go` from 1 to 5 as absolute scores: everyday supermarket Ingredients, easy breakfasts, appeal, and balance of the plate. It sees only the Plan, never which model or prompt made it. Its reasons follow each fixture's table.
-- **Regression guards**: whether the Run failed, each Target and soft rule the Plan Verdict reports as missed (`miss: <rule> <target>`), Recipes drafted, active minutes a day, and the Run's cost in dollars.
+- **Regression guards**: whether the Run failed, each Target and soft rule the Plan Verdict reports as missed (`miss: <rule> <target>`), the Plan's daily mean of each Target (kcal, protein, fibre, sugar), Recipes drafted, active minutes a day, and the Run's cost in dollars.
 
 Keep a baseline report of the current prompt in `.eval/`, then compare the report after a change with it.

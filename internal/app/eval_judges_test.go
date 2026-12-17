@@ -12,6 +12,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/simopzz/dandori/internal/domain"
 )
 
 // defaultJudgeModel is OpenAI's flagship as its models page gave it in December 2026: a
@@ -23,8 +25,8 @@ const jevModel = "jev-1.16.0"
 
 var evalHTTP = &http.Client{Timeout: 10 * time.Minute}
 
-// The food groups Jev tags each Ingredient with (#646), as its Choice's options: the
-// scores of a Plan the planning eval reads only from these. The app has none.
+// The food groups Jev tags each Ingredient with, as its Choice's options: the scores of a
+// Plan the planning eval reads only from these. The app has none.
 var foodGroups = []struct{ name, criterion string }{
 	{"vegetable", "Vegetables and leafy greens, fresh, frozen or canned: tomatoes, spinach, carrots, onions, courgettes, tomato passata"},
 	{"fruit", "Fruit, fresh, frozen or dried: apples, bananas, berries, raisins, lemons"},
@@ -171,12 +173,14 @@ func judge(model string, r *evalRun) (*judgement, string) {
 	return nil, "the judge gave no text"
 }
 
-var slotOrder = []string{"breakfast", "lunch", "snack", "dinner"}
-
 // planText is the Plan as the judge reads it: what is eaten at each Slot, then what each
 // Prep Session makes, with what one Portion holds.
 func planText(r *evalRun) string {
-	type eating struct{ on, kind, name string }
+	type eating struct {
+		on   string
+		kind domain.SlotKind
+		name string
+	}
 	var eaten []eating
 	for _, s := range r.Sessions {
 		for _, e := range s.Eaten {
@@ -187,7 +191,7 @@ func planText(r *evalRun) string {
 		if a.on != b.on {
 			return strings.Compare(a.on, b.on)
 		}
-		return slices.Index(slotOrder, a.kind) - slices.Index(slotOrder, b.kind)
+		return slices.Index(domain.SlotKinds, a.kind) - slices.Index(domain.SlotKinds, b.kind)
 	})
 	var b strings.Builder
 	b.WriteString("What is eaten:\n")

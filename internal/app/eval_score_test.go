@@ -3,6 +3,8 @@ package app_test
 import (
 	"math"
 	"testing"
+
+	"github.com/simopzz/dandori/internal/domain"
 )
 
 // mainGroups are those whose lunches and dinners the eval counts: one counts for a group
@@ -16,13 +18,13 @@ const groupGrams = 30
 const pieceGrams = 50
 
 type evalIngredient struct {
-	Name     string  `json:"name"`
-	Unit     string  `json:"unit"`
-	Quantity float64 `json:"quantity"`
+	Name     string      `json:"name"`
+	Unit     domain.Unit `json:"unit"`
+	Quantity float64     `json:"quantity"`
 }
 
 func (i evalIngredient) grams() float64 {
-	if i.Unit == "piece" {
+	if i.Unit == domain.Pieces {
 		return i.Quantity * pieceGrams
 	}
 	return i.Quantity
@@ -83,8 +85,8 @@ func share(part, whole float64) float64 {
 
 func TestScorePlateCountsEachPortionEatenOfAGroup(t *testing.T) {
 	group := map[string]string{"chickpeas": "legume", "spinach": "vegetable", "pasta": "refined grain", "whole pasta": "whole grain", "anchovies": "fish", "egg": "egg"}
-	stew := evalPortion{"Chickpea stew", []evalIngredient{{"chickpeas", "g", 120}, {"spinach", "g", 80}}}
-	pasta := evalPortion{"Pasta", []evalIngredient{{"pasta", "g", 60}, {"whole pasta", "g", 20}, {"anchovies", "g", 10}, {"egg", "piece", 1}}}
+	stew := evalPortion{"Chickpea stew", []evalIngredient{{"chickpeas", domain.Grams, 120}, {"spinach", domain.Grams, 80}}}
+	pasta := evalPortion{"Pasta", []evalIngredient{{"pasta", domain.Grams, 60}, {"whole pasta", domain.Grams, 20}, {"anchovies", domain.Grams, 10}, {"egg", domain.Pieces, 1}}}
 
 	got := scorePlate([]evalPortion{stew, stew, stew, pasta}, 7, group)
 
@@ -103,7 +105,7 @@ func TestScorePlateCountsEachPortionEatenOfAGroup(t *testing.T) {
 }
 
 func TestScorePlateIsPerSevenDaysAndNaNWithoutGrains(t *testing.T) {
-	fish := evalPortion{"Salmon", []evalIngredient{{"salmon", "g", 150}}}
+	fish := evalPortion{"Salmon", []evalIngredient{{"salmon", domain.Grams, 150}}}
 
 	got := scorePlate([]evalPortion{fish, fish}, 10, map[string]string{"salmon": "fish"})
 

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"math"
 	"os"
 	"path/filepath"
@@ -22,6 +23,7 @@ import (
 	"github.com/simopzz/dandori/internal/app"
 	"github.com/simopzz/dandori/internal/apptest"
 	"github.com/simopzz/dandori/internal/clock"
+	"github.com/simopzz/dandori/internal/domain"
 	"github.com/simopzz/dandori/internal/runs"
 )
 
@@ -53,17 +55,18 @@ type evalFixture struct {
 // evalRun is what one planning Run gave, read from the app's database once its Plan
 // Proposal is approved.
 type evalRun struct {
-	Fixture  string             `json:"fixture"`
-	Status   string             `json:"status"`
-	Summary  string             `json:"summary"`
-	Misses   []evalMiss         `json:"misses"`
-	Drafts   int                `json:"recipe_drafts"`
-	Usage    []agent.Usage      `json:"usage"`
-	Sessions []evalSession      `json:"prep_sessions"`
-	Judged   *judgement         `json:"judgement,omitempty"`
-	JudgeErr string             `json:"judge_error,omitempty"`
-	Scores   *plateScores       `json:"scores,omitempty"`
-	Measures map[string]float64 `json:"measures,omitempty"`
+	Fixture   string             `json:"fixture"`
+	Status    runs.Status        `json:"status"`
+	Summary   string             `json:"summary"`
+	Misses    []evalMiss         `json:"misses"`
+	Drafts    int                `json:"recipe_drafts"`
+	Usage     []agent.Usage      `json:"usage"`
+	Sessions  []evalSession      `json:"prep_sessions"`
+	Days      []domain.PlanDay   `json:"days"`
+	Judgement *judgement         `json:"judgement,omitempty"`
+	JudgeErr  string             `json:"judge_error,omitempty"`
+	Scores    *plateScores       `json:"scores,omitempty"`
+	Measures  map[string]float64 `json:"measures,omitempty"`
 }
 
 type evalMiss struct {
@@ -75,13 +78,13 @@ type evalMiss struct {
 // is eaten.
 type evalSession struct {
 	On            string           `json:"on"`
-	Kind          string           `json:"kind"`
+	Kind          domain.SlotKind  `json:"kind"`
 	Name          string           `json:"name"`
 	ActiveMinutes float64          `json:"active_minutes"`
 	Ingredients   []evalIngredient `json:"ingredients"`
 	Eaten         []struct {
-		On   string `json:"on"`
-		Kind string `json:"kind"`
+		On   string          `json:"on"`
+		Kind domain.SlotKind `json:"kind"`
 	} `json:"eaten"`
 }
 
@@ -138,8 +141,8 @@ func TestEvalPlanning(t *testing.T) {
 			for i := range repeat {
 				t.Run(fmt.Sprintf("%s/%d", name, i+1), func(t *testing.T) {
 					r := planFixture(t, name, f, model)
-					if r.Status == "succeeded" {
-						r.Judged, r.JudgeErr = judge(judgeModel, r)
+					if r.Status == runs.Succeeded {
+						r.Judgement, r.JudgeErr = judge(judgeModel, r)
 					}
 					mu.Lock()
 					planned = append(planned, r)
@@ -157,22 +160,17 @@ func TestEvalPlanning(t *testing.T) {
 			}
 		}
 	}
-	tags, err := tagFoodGroups(slices.Sorted(func(yield func(string) bool) {
-		for n := range names {
-			if !yield(n) {
-				return
-			}
-		}
-	}))
+	// A failed Jev still leaves the report of the Runs paid for, without their scores.
+	tags, err := tagFoodGroups(slices.Sorted(maps.Keys(names)))
 	if err != nil {
-		t.Fatalf("Jev: %v", err)
+		t.Errorf("Jev: %v", err)
 	}
 	group := map[string]string{}
 	for _, tag := range tags {
 		group[tag.Name] = tag.Group
 	}
 	for _, r := range planned {
-		if r.Status == "succeeded" {
+		if r.Status == runs.Succeeded && err == nil {
 			s := scorePlate(r.eaten(), evalCycleDays, group)
 			r.Scores = &s
 		}
@@ -180,7 +178,7 @@ func TestEvalPlanning(t *testing.T) {
 	}
 	slices.SortFunc(planned, func(a, b *evalRun) int { return cmp.Compare(a.Fixture, b.Fixture) })
 	path, err := writeEvalReport(evalReport{
-		At: clock.Real(evalZone(t)).Now(), Model: model, JudgeModel: judgeModel, Repeat: repeat,
+		At: clock.Real(evalZone(t)).Now(), Model: model, JudgeModel: judgeModel, RunsPerFixture: repeat,
 		Runs: planned, Tags: tags,
 	})
 	if err != nil {
@@ -206,7 +204,8 @@ func planFixture(t *testing.T, name string, f evalFixture, model string) *evalRu
 	s.StartsPlanning()
 	s.Settle()
 	s.Open(cyclePath)
-	if strings.Contains(s.Page().Body, `id="approve"`) {
+	approved := strings.Contains(s.Page().Body, `id="approve"`)
+	if approved {
 		s.Submits("approve")
 	}
 
@@ -215,6 +214,9 @@ func planFixture(t *testing.T, name string, f evalFixture, model string) *evalRu
 	r := &evalRun{Fixture: name}
 	if err := json.Unmarshal(doc, r); err != nil {
 		t.Fatal(err)
+	}
+	if r.Status == runs.Succeeded && !approved {
+		t.Fatalf("the planning Run succeeded, and %s offers no Plan Proposal to approve", cyclePath)
 	}
 	return r
 }
@@ -262,13 +264,14 @@ func loadFixture(t *testing.T, h *apptest.Harness, email string, f evalFixture) 
 }
 
 // planSQL reads the User's one planning Run. Each Prep Session holds what one of its
-// Portions does: a Recipe's quantities scaled by its size, or what it sets out shared
-// among the Portions it gives.
+// Portions does: a Recipe's quantities scaled by its size, or the quantity it sets out
+// for each.
 const planSQL = `
 SELECT jsonb_build_object(
 	'status', r.status,
 	'summary', coalesce(pp.summary, ''),
 	'misses', coalesce(pp.misses, '[]'),
+	'days', coalesce(pp.days, '[]'),
 	'recipe_drafts', coalesce(cardinality(pp.recipe_draft_names), 0),
 	'usage', coalesce((SELECT jsonb_agg(te.data->'usage' ORDER BY te.seq) FROM trace_event te WHERE te.run_id = r.id AND te.kind = 'tokens'), '[]'),
 	'prep_sessions', coalesce((
@@ -277,8 +280,7 @@ SELECT jsonb_build_object(
 			'name', coalesce(rc.name, i.name),
 			'active_minutes', coalesce(rc.active_minutes, 0),
 			'ingredients', CASE WHEN rc.id IS NULL
-				THEN jsonb_build_array(jsonb_build_object('name', i.name, 'unit', i.unit,
-					'quantity', s.quantity / greatest((SELECT count(*) FROM planned_portion p WHERE p.prep_session_id = s.id), 1)))
+				THEN jsonb_build_array(jsonb_build_object('name', i.name, 'unit', i.unit, 'quantity', s.quantity))
 				ELSE (SELECT jsonb_agg(jsonb_build_object('name', ri_i.name, 'unit', ri.unit, 'quantity', ri.quantity * s.size / rc.portions) ORDER BY ri.position)
 					FROM recipe_ingredient ri JOIN ingredient ri_i ON ri_i.id = ri.ingredient_id WHERE ri.recipe_id = rc.id)
 				END,
@@ -300,7 +302,7 @@ func (r *evalRun) eaten() []evalPortion {
 	var out []evalPortion
 	for _, s := range r.Sessions {
 		for _, e := range s.Eaten {
-			if e.Kind == "lunch" || e.Kind == "dinner" {
+			if e.Kind == domain.Lunch || e.Kind == domain.Dinner {
 				out = append(out, evalPortion{Name: s.Name, Ingredients: s.Ingredients})
 			}
 		}
@@ -311,7 +313,7 @@ func (r *evalRun) eaten() []evalPortion {
 // measures are the Run's numbers the report ranges over, by name.
 func (r *evalRun) measures(model string) map[string]float64 {
 	m := map[string]float64{"run failed": 0, "cost ($)": runCost(model, r.Usage)}
-	if r.Status != "succeeded" {
+	if r.Status != runs.Succeeded {
 		m["run failed"] = 1
 		return m
 	}
@@ -322,7 +324,22 @@ func (r *evalRun) measures(model string) map[string]float64 {
 	}
 	m["active minutes a day"] = active / evalCycleDays
 	for _, miss := range r.Misses {
-		m["miss: "+strings.TrimSpace(miss.Rule+" "+miss.Target)]++
+		m[missMeasure+strings.TrimSpace(miss.Rule+" "+miss.Target)]++
+	}
+	for _, target := range []struct {
+		name   string
+		amount func(domain.Nutrition) domain.Amount
+	}{
+		{"kcal", func(n domain.Nutrition) domain.Amount { return n.Kcal }},
+		{"protein (g)", func(n domain.Nutrition) domain.Amount { return n.Protein }},
+		{"fibre (g)", func(n domain.Nutrition) domain.Amount { return n.Fibre }},
+		{"sugar (g)", func(n domain.Nutrition) domain.Amount { return n.Sugar }},
+	} {
+		var sum float64
+		for _, d := range r.Days {
+			sum += target.amount(d.Nutrition.Nutrition).Value
+		}
+		m["daily "+target.name] = sum / float64(len(r.Days))
 	}
 	if s := r.Scores; s != nil {
 		for _, g := range mainGroups {
@@ -331,13 +348,17 @@ func (r *evalRun) measures(model string) map[string]float64 {
 		m["vegetable share of the plate"] = s.VegetableShare
 		m["whole-grain share of grains"] = s.WholeGrainShare
 	}
-	if j := r.Judged; j != nil {
+	if j := r.Judgement; j != nil {
 		for _, c := range rubric {
 			m["judge: "+c.name] = float64(j.score(c.name))
 		}
 	}
 	return m
 }
+
+// missMeasure begins the name of each measure counting a Miss: the report counts it 0 in
+// a Run without it.
+const missMeasure = "miss: "
 
 // claudePrices are dollars per million tokens, from the Claude API's pricing as of
 // December 2026; a cache write is 1.25 times input, for the five minutes the app caches.
