@@ -12,11 +12,10 @@ import (
 	"github.com/simopzz/dandori/internal/web"
 )
 
-// page leads with what planning needs instead while the User has no Plan. It refreshes
-// itself (refreshes).
+// page leads with what planning needs instead while the User has no Plan.
 templ page(now time.Time, d DayView) {
 	@web.Layout(web.T(ctx, msgTodayTitle), web.TodayTab) {
-		<div id={ todayID } hx-get={ refreshURL(now, d.AssumedMovements.Since) } { refreshes... }>
+		<div id={ todayID } hx-get={ refreshURL(now, d.AssumedMovements.Since) } { refreshTriggers... }>
 			@content(now, d)
 		</div>
 	}
@@ -24,25 +23,24 @@ templ page(now time.Time, d DayView) {
 
 const todayID = "today"
 
-// refreshes morphs Today in place, keeping the scroll and what is open, when it becomes
-// visible again (the 204 of a page rendered under a minute ago swaps nothing) and every 5
-// minutes while visible, as often as the beat. It never interrupts the User: not while a
-// sheet is open, a field outside one is changed or another request is in flight. A
-// failure, or the redirect to sign-in after an expired session, leaves the page as it is.
-// The quiet check cancels the request: htmx's trigger filters can't hold a comma.
-var refreshes = templ.Attributes{
-	"hx-trigger":                 "visibilitychange[" + visible + "] from:document, pageshow[persisted] from:window, every 5m[" + visible + "]",
-	"hx-on:htmx:before:request":  "if (event.target == this && !(" + refreshQuiet + ")) event.preventDefault()",
+// refreshTriggers refresh Today as docs/design.md's Refreshing says. htmx's trigger
+// filters can't hold a comma, so the check that the User is idle cancels the
+// request instead.
+var refreshTriggers = templ.Attributes{
+	"hx-trigger":                 "visibilitychange[" + pageVisible + "] from:document, pageshow[persisted] from:window, every 5m[" + pageVisible + "]",
+	"hx-on:htmx:before:request":  "if (event.target == this && !(" + userIdle + ")) event.preventDefault()",
 	"hx-on:htmx:before:response": "if (event.target == this && event.detail.ctx.response.raw.redirected) event.preventDefault()",
 	"hx-select":                  "#" + todayID,
 	"hx-swap":                    "outerMorph",
 	"hx-status:4xx":              "swap:none",
 	"hx-status:5xx":              "swap:none",
+	"data-quiet":                 true,
 }
 
-const visible = "document.visibilityState == 'visible'"
+const pageVisible = "document.visibilityState == 'visible'"
 
-const refreshQuiet = "!document.querySelector('dialog[open], .htmx-request:not(#" + todayID + ")')" +
+// userIdle is no sheet open, no field outside one changed and no other request in flight.
+const userIdle = "!document.querySelector('dialog[open], .htmx-request:not([data-quiet])')" +
 	" && ![...document.querySelectorAll('main :is(input, textarea):not(dialog *)')]" +
 	".some(e => e.type == 'checkbox' || e.type == 'radio' ? e.checked != e.defaultChecked : e.value != e.defaultValue)"
 

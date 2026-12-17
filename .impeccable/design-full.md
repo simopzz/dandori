@@ -391,7 +391,7 @@ Each form has one ink block. Every other action is underlined words.
 - **Alert:** a 2px VOID red border; the first line bold.
 - **Verbatim:** a paste or a Trace Event's data, kept as written, in a 1px hairline box.
 - **Notice:** at the top of the screen, holding the check, the text and Close. A 2px white inner line drains clockwise over 5s, pausing while hovered or focused. It drops in and rises out.
-- **Busy bar:** 4px across the top, ink blocks 1rem wide on a 2rem period marching right (0.6s loop), shown only after 300ms.
+- **Busy bar:** 4px across the top, ink blocks 1rem wide on a 2rem period marching right (0.6s loop), shown only after 300ms, and never for a request no one waits on (Today refreshing itself).
 - **Reduced motion:** every transition and animation is off. The busy bar stands still and whole and still waits its 300ms; a Notice appears and goes without moving, its line whole.
 
 ### Slot Key

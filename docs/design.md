@@ -216,8 +216,24 @@ answered or failed. Neither needs anything from a page.
   CSS can't tell which button was pressed, so `Layout`'s `busyButton` script
   marks it: the one script for presentation.
 
+A request no one waits on, marked `data-quiet`, shows neither: Today refreshing
+itself.
+
 Don't add an `hx-indicator` of a page's own for a slow request. Work that calls
 the model is a Run, and shows its Trace instead.
+
+## Refreshing
+
+Today keeps itself current while it stays open, without the User asking: when
+it becomes visible again (a tab brought back, an app resumed, a Back restored
+from the cache) if rendered a minute ago or more, or on an earlier day (the
+server answers 204 otherwise), and every 5 minutes while visible, as often as
+the kitchen beat. It morphs in place, keeping the scroll, the folds and sheets
+left open (`morphIgnore` holds `open`), with no busy bar. It never interrupts:
+not while a sheet is open, a field is changed or another request is in flight.
+A failure, or the redirect to sign-in of an expired session, leaves the page as
+it is, silently. It asks with the `since` it shows and is no visit, so "Since
+you last looked" only grows on an open page.
 
 ## Notices
 

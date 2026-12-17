@@ -16,6 +16,21 @@ func comesBack(t *testing.T, b *apptest.Browser) {
 	}
 }
 
+// listensForRefresh returns a wait for Today's refresh to reach `stage`, an htmx
+// lifecycle name.
+func listensForRefresh(t *testing.T, b *apptest.Browser, stage string) func() {
+	t.Helper()
+	if _, err := b.Evaluate(`e => void (window.refreshed = new Promise(r => document.addEventListener(e, () => setTimeout(r), { once: true })))`, stage); err != nil {
+		t.Fatalf("listen for the refresh: %v", err)
+	}
+	return func() {
+		t.Helper()
+		if _, err := b.Evaluate(`window.refreshed`); err != nil {
+			t.Fatalf("wait for the refresh: %v", err)
+		}
+	}
+}
+
 // Today brought back the next afternoon shows the Slot now, and keeps listing what was
 // assumed since the evening before. A reload after it lists the same: the refresh was
 // no visit.
@@ -94,13 +109,30 @@ func TestBrowserTodayStaysWhenItsRefreshIsSentToSignIn(t *testing.T) {
 	if err := b.Context().ClearCookies(); err != nil {
 		t.Fatalf("sign out: %v", err)
 	}
-	if _, err := b.Evaluate(`void (window.refreshed = new Promise(r => document.addEventListener("htmx:before:response", () => setTimeout(r), { once: true })))`); err != nil {
-		t.Fatalf("listen for the refresh: %v", err)
-	}
+	refreshed := listensForRefresh(t, b, "htmx:before:response")
 	s.At("Fri 15:00")
 	comesBack(t, b)
-	if _, err := b.Evaluate(`window.refreshed`); err != nil {
-		t.Fatalf("wait for the refresh: %v", err)
-	}
+	refreshed()
 	b.SeesInTurn(t, "NOW · LUNCH", "Rice bowl", "Since you last looked")
+}
+
+// A row of what was assumed, opened, stays open through a refresh.
+func TestBrowserTodayRefreshKeepsARowOpen(t *testing.T) {
+	s := plannerWithKitchen(t, "ada@example.com")
+	approvesFriday(t, s)
+	s.At("Fri 14:00")
+	b := s.Browser(t)
+	b.SignIn(t, "ada@example.com")
+	b.Open(t, "/")
+	if err := b.Locator("summary", playwright.PageLocatorOptions{HasText: "Rice bowl prepared"}).Click(); err != nil {
+		t.Fatalf("open the lunch's row: %v", err)
+	}
+	refreshed := listensForRefresh(t, b, "htmx:after:swap")
+	s.At("Fri 15:00")
+	comesBack(t, b)
+	refreshed()
+	usedUp := b.Locator("details", playwright.PageLocatorOptions{HasText: "Rice bowl prepared"}).GetByText("Used up")
+	if err := playwright.NewPlaywrightAssertions().Locator(usedUp).ToBeVisible(); err != nil {
+		t.Errorf("the lunch's row closes on a refresh: %v", err)
+	}
 }

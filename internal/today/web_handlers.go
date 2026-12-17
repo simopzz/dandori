@@ -20,8 +20,8 @@ type Handlers struct {
 // Dandori assumed: `planning` links here with it, so the list keeps what it showed.
 const assumedSinceParam = "since"
 
-// renderedParam is when the page refreshing itself was rendered: Today asks for itself
-// with it, and only then (refreshURL). Such a refresh is no visit.
+// renderedParam is when the Today refreshing itself was rendered. A request with it is
+// no visit.
 const renderedParam = "rendered"
 
 // Show lists what Dandori assumed since the moment its URL names, if any. A refresh of a
