@@ -1,9 +1,8 @@
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");
 
-// app.js loads blocking, so on a full page load it runs before the body is parsed, and an
-// element upgrades at its opening tag, before its children: whenParsed holds `start`, a
-// read of the page or of an element's children, until they are. A boosted swap inserts
-// whole fragments, so it starts at once.
+// app.js loads blocking, before the body is parsed, and an element upgrades at its opening
+// tag: whenParsed holds `start`, a read of the page or of an element's children, until
+// they are parsed. A boosted swap inserts whole fragments, so it starts at once.
 const whenParsed = (start, signal) => {
 	if (document.readyState === "loading") {
 		document.addEventListener("DOMContentLoaded", start, {
@@ -15,12 +14,11 @@ const whenParsed = (start, signal) => {
 	}
 };
 
-// ---- The Plan grid -------------------------------------------------------------------
+// ---- The Plan grid ----
 
-// d-plan-grid is the grid's scrolling box. It widens the days so a whole number of them
-// fills the box after the Slot column, starts scrolled to the chosen day or else today,
-// and works the bar before it, which counts the days out of view on each side and slides
-// a page of them. It reads the days each time, as choosing one morphs them.
+// d-plan-grid, the grid's scrolling box, fits a whole number of days, starts at the chosen
+// day or today, and works the bar before it, which counts and slides the days out of view.
+// It reads the days each time, as choosing one morphs them.
 customElements.define(
 	"d-plan-grid",
 	class extends HTMLElement {
@@ -146,13 +144,11 @@ customElements.define(
 		connectedCallback() {
 			this.stop = new AbortController();
 			whenParsed(() => {
+				const key = "dandori.show-repeats";
 				const box = this.querySelector("input");
-				box.checked = localStorage.getItem("dandori.show-repeats") !== "no";
+				box.checked = localStorage.getItem(key) !== "no";
 				box.onchange = () =>
-					localStorage.setItem(
-						"dandori.show-repeats",
-						box.checked ? "yes" : "no",
-					);
+					localStorage.setItem(key, box.checked ? "yes" : "no");
 			}, this.stop.signal);
 		}
 
@@ -162,10 +158,10 @@ customElements.define(
 	},
 );
 
-// ---- end of the Plan grid ------------------------------------------------------------
+// ---- Sheets: the shared sheet components in web/components.templ ----
 
-// Sheets: the shared sheet components in web/components.templ. A PanelSheet is a sheet
-// too, but standing open from 1440px it neither tracks changes nor closes on close-sheet.
+// A PanelSheet is a sheet too, but standing open from 1440px it neither tracks changes nor
+// closes on close-sheet.
 {
 	const changeable = ".sheet:not(.panel-sheet)";
 	const wide = () => matchMedia("(min-width: 1440px)").matches;
@@ -245,9 +241,10 @@ customElements.define(
 
 	// close-sheet, which an answer triggers with HX-Trigger (web.CloseSheet), closes the
 	// sheet the form is in, not one open beneath it.
-	document.addEventListener("close-sheet", (e) =>
-		e.target.closest?.(changeable)?.close(),
-	);
+	document.addEventListener("close-sheet", (e) => {
+		e.stopPropagation();
+		e.target.closest?.(changeable)?.close();
+	});
 
 	// A button marked data-closes-dialog closes the dialog it is in.
 	document.addEventListener("click", (e) =>
@@ -267,11 +264,9 @@ customElements.define(
 		}
 	});
 
-	// After a swap, in the order the event bubbles: a sheet link opens its sheet and focuses
-	// its autofocus field or its first; a link marked data-panel-sheet opens its PanelSheet,
-	// below 1440px only. A swap into a SheetBody, as the target, opens its sheet and focuses
-	// the field in error, or else autofocus; a swap into a part of it leaves the focus. A
-	// SectionBody focuses the field in error alone.
+	// After a swap a sheet link opens its sheet at its first field, a data-panel-sheet link
+	// its PanelSheet below 1440px. A swap into a whole SheetBody or SectionBody focuses its
+	// field in error (a SheetBody's autofocus failing that); one into a part leaves the focus.
 	document.addEventListener("htmx:after:swap", (e) => {
 		const target = e.detail.ctx.target;
 		const link = e.target.closest?.("[data-sheet]");
@@ -312,7 +307,8 @@ customElements.define(
 	});
 }
 
-// The Ingredients: ingredients/web_views.templ.
+// ---- The Ingredients: ingredients/web_views.templ ----
+
 {
 	// A select marked data-disables disables and unchecks the field it names in its form
 	// unless it chooses data-unless. The capture runs it before anything reads the form.
@@ -345,10 +341,9 @@ customElements.define(
 		else search();
 	});
 
-	// A list marked data-keeps-focus, listed again, keeps the focus on the line holding it,
-	// the one whose sheet just closed on a save handed it back, or hands it to the search it
-	// names when that line no longer matches. A swap a line starts, opening its sheet,
-	// bubbles here too, and isn't the list's.
+	// A list marked data-keeps-focus, listed again, keeps the focus on its line, or hands it
+	// to the search it names when that line no longer matches. A swap a line starts, opening
+	// its sheet, bubbles here too, and isn't the list's.
 	const listed = (e) => {
 		const list = e.target.closest?.("[data-keeps-focus]");
 		return list && e.detail.ctx.target === list ? list : null;
@@ -374,7 +369,9 @@ customElements.define(
 	});
 }
 
-// The Run's live line (#661): counts in the browser from each phase event's seconds, so it
+// ---- The Run's live line ----
+
+// d-run-live counts in the browser from each phase event's seconds, so it
 // ticks on whatever clock the server runs, and says so plainly after 30 s without a word.
 customElements.define(
 	"d-run-live",
@@ -385,13 +382,13 @@ customElements.define(
 		}
 
 		start() {
-			this.log = this.closest(".conversation").querySelector(
-				".conversation-lines",
-			);
 			[this.lead, this.rest] = this.querySelector(
 				".conversation-live-text",
 			).children;
-			this.onPhase = (e) => {
+			const log = this.closest(".conversation").querySelector(
+				".conversation-lines",
+			);
+			const onPhase = (e) => {
 				const now = Date.now();
 				const next = JSON.parse(e.detail.data);
 				// In one phase the earlier start wins: a clock standing still says 0.
@@ -405,14 +402,15 @@ customElements.define(
 				this.heardAt = next.heard == null ? null : now - next.heard * 1000;
 				this.show();
 			};
-			this.log.addEventListener(this.dataset.event, this.onPhase);
+			log.addEventListener(this.dataset.event, onPhase, {
+				signal: this.stop.signal,
+			});
 			this.timer = setInterval(() => this.show(), 1000);
 		}
 
 		disconnectedCallback() {
 			this.stop.abort();
 			clearInterval(this.timer);
-			this.log?.removeEventListener(this.dataset.event, this.onPhase);
 		}
 
 		show() {
@@ -431,12 +429,12 @@ customElements.define(
 				this.rest.textContent = `. ${this.dataset.silent.replace("%s", ago(quiet))}`;
 			else
 				this.rest.textContent = `, ${this.heardAt == null ? this.dataset.noWord : this.dataset.lastWord.replace("%s", ago(quiet))}`;
-			this.toggleAttribute("data-quiet", quiet >= 30000);
+			this.toggleAttribute("data-gone-silent", quiet >= 30000);
 		}
 	},
 );
 
-// ---- Layout: the busy button, the page's lang and the Notices (#658) ----
+// ---- Layout: the busy button, the page's lang and the Notices ----
 
 // A pressed button, the form's submitter or the button itself, is aria-busy once its
 // request has taken 300 ms (the busy bar's delay in app.css) until it ends. CSS can't
@@ -465,14 +463,16 @@ document.addEventListener("htmx:after:swap", () => {
 	if (lang) document.documentElement.lang = lang;
 });
 
-// The Notices rise into the top layer, over an open sheet, and each goes when its time
-// runs out (its animation's end in app.css) or its Close is pressed. A sheet open makes
-// the rest of the page inert, so they go into the top one, keeping their time. They go
-// before a swap adds one, so a screen reader hears it in a live region already in place.
+// Each Notice goes when its time (its animation in app.css) runs out or its Close is
+// pressed. An open sheet makes the page inert, so they move into the top one, keeping their
+// time, and do so before a swap adds one, so a screen reader hears it in a live region.
 {
+	const lastModal = (but) =>
+		[...document.querySelectorAll("dialog:modal")]
+			.filter((d) => d !== but)
+			.pop();
 	const top = () =>
-		document.activeElement?.closest("dialog:modal") ??
-		[...document.querySelectorAll("dialog:modal")].pop();
+		document.activeElement?.closest("dialog:modal") ?? lastModal();
 	// place puts the Notices in `host`, the top sheet or body, keeping their time.
 	const place = (host = top() ?? document.body) => {
 		const box = document.getElementById("notices");
@@ -520,11 +520,7 @@ document.addEventListener("htmx:after:swap", () => {
 				!sheet.contains(document.getElementById("notices"))
 			)
 				return;
-			const box = place(
-				[...document.querySelectorAll("dialog:modal")]
-					.filter((d) => d !== sheet)
-					.pop() ?? document.body,
-			);
+			const box = place(lastModal(sheet) ?? document.body);
 			if (box.children.length) box.showPopover();
 		},
 		true,
@@ -549,7 +545,7 @@ document.addEventListener("htmx:after:swap", () => {
 	});
 }
 
-// ---- Today: its self-refresh (#653, moved in #658) ----
+// ---- Today: its self-refresh ----
 
 // Today's refresh, marked data-refresh-when-idle, is cancelled unless the User is idle:
 // no sheet open, no field outside one changed and no other request in flight. A

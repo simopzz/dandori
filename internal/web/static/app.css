@@ -2175,7 +2175,7 @@ d-show-repeats { display: contents; }
    full strength, as it says nothing has failed. */
 .conversation-live-rest { color: var(--color-text-soft); font-weight: 400; }
 
-.conversation-live[data-quiet] .conversation-live-rest { color: var(--color-text); }
+.conversation-live[data-gone-silent] .conversation-live-rest { color: var(--color-text); }
 
 /* Four cells on the grid, an orange fill stepping along them once a second, as the clock
    beside it ticks, each fading after it as a board's lamps do. */
