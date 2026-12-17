@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-16T15:48:11+00:00",
+  "generatedAt": "2026-12-17T14:54:28+00:00",
   "title": "Design System: Dandori",
   "seededFrom": {
     "world": "crouwel-grid-specimen",
@@ -205,23 +205,23 @@
       },
       "miss": {
         "role": "tertiary",
-        "displayName": "Miss Olive",
-        "canonical": "#e6ebbf",
+        "displayName": "Miss Highlighter",
+        "canonical": "#fdf2b0",
         "tonalRamp": [
-          "#101105",
-          "#343812",
-          "#5d6520",
-          "#88942e",
-          "#b5c341",
-          "#cad477",
-          "#dfe5ad",
-          "#f4f6e4"
+          "#0e0b02",
+          "#2a2609",
+          "#4b4315",
+          "#6d6323",
+          "#928430",
+          "#b8a745",
+          "#d8cc86",
+          "#f8f0c1"
         ]
       },
       "veil": {
         "role": "neutral",
         "displayName": "Veil",
-        "canonical": "#11111166 (ink at 40% alpha)",
+        "canonical": "#11111166",
         "tonalRamp": [
           "#0b0b0b",
           "#252525",
@@ -235,17 +235,17 @@
       },
       "slot-breakfast": {
         "role": "slot",
-        "displayName": "Breakfast Yellow",
-        "canonical": "#ffd400",
+        "displayName": "Breakfast Pink",
+        "canonical": "#ff6fb5",
         "tonalRamp": [
-          "#110a00",
-          "#322300",
-          "#563f00",
-          "#7d5d00",
-          "#a67d00",
-          "#c3a214",
-          "#e0c872",
-          "#ffeeb5"
+          "#17040c",
+          "#3d1528",
+          "#672947",
+          "#953f68",
+          "#c5578c",
+          "#f672b1",
+          "#feafd1",
+          "#ffe7f0"
         ]
       },
       "slot-lunch": {
@@ -265,17 +265,17 @@
       },
       "slot-snack": {
         "role": "slot",
-        "displayName": "Snack Pink",
-        "canonical": "#ff8fb1",
+        "displayName": "Snack Purple",
+        "canonical": "#8a3ffc",
         "tonalRamp": [
-          "#17050a",
-          "#3c1623",
-          "#662b3f",
-          "#94425d",
-          "#c35b7d",
-          "#de87a0",
-          "#f9b2c5",
-          "#ffdfec"
+          "#0d051e",
+          "#29184c",
+          "#492e7e",
+          "#6b46b6",
+          "#905ff0",
+          "#ae90fe",
+          "#cec0ff",
+          "#efebfe"
         ]
       },
       "slot-dinner": {
@@ -497,8 +497,8 @@
       "kind": "card",
       "refersTo": "section",
       "description": "A heading on a 2px ink rule, hairline rows straight under it, each led by its Slot key: the board, in place of cards.",
-      "html": "<section class=\"ds-sec\"><h2 class=\"ds-sh\">Later today</h2><ul class=\"ds-rows\"><li class=\"ds-row\"><span class=\"ds-key\" style=\"--k:var(--color-slot-lunch,#00b37a)\"></span><span class=\"ds-t\">Chicken rice bowl</span><span class=\"ds-f\">494 kcal</span><span class=\"ds-stamp2\">Assumed</span></li><li class=\"ds-row\"><span class=\"ds-key\" style=\"--k:var(--color-slot-dinner,#3a4bff)\"></span><span class=\"ds-t\">Lentil stew</span><span class=\"ds-f\">610 kcal</span></li><li class=\"ds-row ds-miss\"><span class=\"ds-key\" style=\"--k:var(--color-slot-snack,#ff8fb1)\"></span><span class=\"ds-t\">Yoghurt</span><span class=\"ds-f\">under Target</span></li></ul></section>",
-      "css": ".ds-sec{font-family: var(--font-body);background-image:linear-gradient(var(--color-grid,#ececec) 1px,transparent 1px),linear-gradient(90deg,var(--color-grid,#ececec) 1px,transparent 1px);background-size:1.5rem 1.5rem;padding:1.5rem}.ds-sh{font-weight:800;font-size:1.5rem;line-height:1.15;letter-spacing:-.015em;margin:0;padding-bottom:.5rem;border-bottom:2px solid var(--color-rule,#111)}.ds-rows{list-style:none;margin:0;padding:0}.ds-row{display:flex;align-items:center;gap:1rem;min-height:2.75rem;padding:.75rem 0;border-bottom:1px solid var(--color-hairline,#bdbdbd);font-variant-numeric:tabular-nums}.ds-key{width:.375rem;height:1.75rem;background:var(--k)}.ds-t{flex:1;font-weight:600}.ds-f{color:var(--color-text-soft,#595959)}.ds-miss .ds-f{padding:0 .375rem;background:var(--color-miss,#e6ebbf)}.ds-stamp2{padding:.125rem .375rem;border:2px dashed var(--color-text-soft,#595959);color:var(--color-text-soft,#595959);font-weight:800;font-size:.75rem;letter-spacing:.08em;text-transform:uppercase}"
+      "html": "<section class=\"ds-sec\"><h2 class=\"ds-sh\">Later today</h2><ul class=\"ds-rows\"><li class=\"ds-row\"><span class=\"ds-key\" style=\"--k:var(--color-slot-lunch,#00b37a)\"></span><span class=\"ds-t\">Chicken rice bowl</span><span class=\"ds-f\">494 kcal</span><span class=\"ds-stamp2\">Assumed</span></li><li class=\"ds-row\"><span class=\"ds-key\" style=\"--k:var(--color-slot-dinner,#3a4bff)\"></span><span class=\"ds-t\">Lentil stew</span><span class=\"ds-f\">610 kcal</span></li><li class=\"ds-row ds-miss\"><span class=\"ds-key\" style=\"--k:var(--color-slot-snack,#8a3ffc)\"></span><span class=\"ds-t\">Yoghurt</span><span class=\"ds-f\">under Target</span></li></ul></section>",
+      "css": ".ds-sec{font-family: var(--font-body);background-image:linear-gradient(var(--color-grid,#ececec) 1px,transparent 1px),linear-gradient(90deg,var(--color-grid,#ececec) 1px,transparent 1px);background-size:1.5rem 1.5rem;padding:1.5rem}.ds-sh{font-weight:800;font-size:1.5rem;line-height:1.15;letter-spacing:-.015em;margin:0;padding-bottom:.5rem;border-bottom:2px solid var(--color-rule,#111)}.ds-rows{list-style:none;margin:0;padding:0}.ds-row{display:flex;align-items:center;gap:1rem;min-height:2.75rem;padding:.75rem 0;border-bottom:1px solid var(--color-hairline,#bdbdbd);font-variant-numeric:tabular-nums}.ds-key{width:.375rem;height:1.75rem;background:var(--k)}.ds-t{flex:1;font-weight:600}.ds-f{color:var(--color-text-soft,#595959)}.ds-miss .ds-f{padding:0 .375rem;background:var(--color-miss,#fdf2b0)}.ds-stamp2{padding:.125rem .375rem;border:2px dashed var(--color-text-soft,#595959);color:var(--color-text-soft,#595959);font-weight:800;font-size:.75rem;letter-spacing:.08em;text-transform:uppercase}"
     },
     {
       "name": "Segmented Choice",
@@ -528,9 +528,9 @@
       "name": "Plan Grid",
       "kind": "custom",
       "refersTo": "plan-grid-cell",
-      "description": "The Cycle as one ink-ruled table in a sideways-scrolling box: sticky Slot column, today reversed between heavier rules, the chosen day outlined, marks as coloured squares, misses filled olive and repeats a repeat icon among the marks.",
-      "html": "<div class=\"ds-grid-box\"><table class=\"ds-grid\"><thead><tr><th class=\"ds-corner\"></th><th class=\"ds-day ds-today\">Tue<br><span>10</span></th><th class=\"ds-day ds-chosen\">Wed<br><span>11</span></th></tr></thead><tbody><tr><th class=\"ds-corner\"><span class=\"ds-key\" style=\"background:#3a4bff\"></span>Dinner</th><td class=\"ds-cell ds-repeat\"><span class=\"ds-name\">Chicken rice bowl</span><span class=\"ds-mark\" style=\"--c:#7fd4ff\">thawed</span></td><td class=\"ds-cell ds-chosen\"><span class=\"ds-name\">Turkey chilli</span><span class=\"ds-mark\" style=\"--c:#111\">prep</span></td></tr><tr><th class=\"ds-corner\">Calories, kcal<span class=\"ds-bounds\">2024-2376</span></th><td class=\"ds-cell ds-miss\"><b class=\"ds-name\">2835 <svg viewBox=\"0 0 20 20\" width=\"12\" height=\"12\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"square\"><path d=\"M4 13l6-6 6 6\"/></svg></b></td><td class=\"ds-cell ds-chosen\"><b class=\"ds-name\">2310</b></td></tr></tbody></table></div>",
-      "css": ".ds-grid-box{overflow-x:auto;border:2px solid #111;background:#fff;max-width:20rem}.ds-grid{border-collapse:collapse;table-layout:fixed;min-width:17.25rem;font-size:.875rem;line-height:1.3}.ds-grid th,.ds-grid td{border:1px solid #111;padding:.5rem .25rem;vertical-align:top;text-align:left;width:5.5rem}.ds-corner{position:sticky;left:0;background:#fff;width:6.25rem!important;font-weight:700;box-shadow:inset -2px 0 0 #111}.ds-key{display:block;height:.5rem;margin-bottom:.5rem}.ds-bounds{display:block;font-weight:400;color:#595959}.ds-day{font-weight:700}.ds-day span{font-weight:400}.ds-today{background:#111;color:#fff}.ds-chosen{outline:2px solid #111;outline-offset:-2px}.ds-cell{height:4.25rem}.ds-name{background:#fff;-webkit-box-decoration-break:clone;box-decoration-break:clone}.ds-mark{display:flex;align-items:center;gap:.25rem;width:fit-content;margin-top:.25rem;color:#595959;background:#fff}.ds-mark::before{content:'';width:.625rem;height:.625rem;background:var(--c)}.ds-miss{background-image:repeating-linear-gradient(135deg,#8c8c8c 0 1px,transparent 1px 6px)}.ds-repeat{background-image:repeating-linear-gradient(45deg,#8c8c8c 0 1px,transparent 1px 4px)}"
+      "description": "The Cycle as one ink-ruled table in a sideways-scrolling box: sticky Slot column, today reversed between heavier rules, the chosen day outlined, marks as coloured squares, misses filled yellow and repeats a repeat icon among the marks.",
+      "html": "<div class=\"ds-grid-box\"><table class=\"ds-grid\"><thead><tr><th class=\"ds-corner\"></th><th class=\"ds-day ds-today\">Tue<br><span>10</span></th><th class=\"ds-day ds-chosen\">Wed<br><span>11</span></th></tr></thead><tbody><tr><th class=\"ds-corner\"><span class=\"ds-key\" style=\"background:var(--color-slot-dinner,#3a4bff)\"></span>Dinner</th><td class=\"ds-cell\"><span class=\"ds-name\">Chicken rice bowl</span><span class=\"ds-marks\"><span class=\"ds-mark\" style=\"--c:var(--color-slot-thaw,#7fd4ff)\">thawed</span><svg viewBox=\"0 0 20 20\" width=\"12\" height=\"12\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"square\"><path d=\"M3 7h13 M13 4l3 3-3 3 M17 13H4 M7 10l-3 3 3 3\"/></svg></span></td><td class=\"ds-cell ds-chosen\"><span class=\"ds-name\">Turkey chilli</span><span class=\"ds-marks\"><span class=\"ds-mark\" style=\"--c:var(--color-slot-prep,#111111)\">prep</span></span></td></tr><tr><th class=\"ds-corner\">Calories, kcal<span class=\"ds-bounds\">2024-2376</span></th><td class=\"ds-cell ds-miss\"><b class=\"ds-name\">2835 <svg viewBox=\"0 0 20 20\" width=\"12\" height=\"12\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"square\"><path d=\"M4 14h12l-6-8z\"/></svg></b></td><td class=\"ds-cell ds-chosen\"><b class=\"ds-name\">2310</b></td></tr></tbody></table></div>",
+      "css": ".ds-grid-box{overflow-x:auto;border:2px solid var(--color-rule,#111111);background:var(--color-surface,#ffffff);max-width:20rem}.ds-grid{border-collapse:collapse;table-layout:fixed;min-width:17.25rem;font-size:.875rem;line-height:1.3;color:var(--color-text,#111111)}.ds-grid th,.ds-grid td{border:1px solid var(--color-rule,#111111);padding:.5rem .25rem;vertical-align:top;text-align:left;width:5.5rem}.ds-corner{position:sticky;left:0;background:var(--color-surface,#ffffff);width:7.75rem!important;font-weight:700;box-shadow:inset -2px 0 0 var(--color-rule,#111111)}.ds-key{display:block;height:.5rem;margin-bottom:.5rem}.ds-bounds{display:block;font-weight:400;color:var(--color-text-soft,#595959)}.ds-day{font-weight:700}.ds-day span{font-weight:400}.ds-today{background:var(--color-fill,#111111);color:var(--color-on-fill,#ffffff)}.ds-chosen{outline:2px solid var(--color-rule,#111111);outline-offset:-2px}.ds-cell{height:4.25rem}.ds-name{display:block}.ds-marks{display:flex;align-items:center;gap:.25rem;margin-top:.25rem;color:var(--color-text-soft,#595959)}.ds-mark{display:flex;align-items:center;gap:.25rem}.ds-mark::before{content:\"\";width:.625rem;height:.625rem;background:var(--c)}.ds-miss{background:var(--color-miss,#fdf2b0)}"
     },
     {
       "name": "Proposal Band",
@@ -567,12 +567,12 @@
   ],
   "narrative": {
     "northStar": "The Grid Specimen",
-    "overview": "A day and a Cycle are grids of time, so the interface shows its grid. Every page sits on white, ruled with faint hairlines one cell apart, and big things line up with those cells. Ink sets the type and draws the rules. Whatever is current is reversed into an ink block. Content reads like a departures board: a heading on a heavy rule, then hairline rows straight under it.\n\nColour is scarce and each colour means one thing: orange for next/now, red for VOID, and one colour per Slot. Everything else is ink and white. State is printed as a word in a square (a Stamp), not carried by hue. The density is that of an operating tool, with one grotesque, tabular numerals, square corners and no shadows. The world refuses the meal-planner default of a week of rounded cards.",
+    "overview": "A day and a Cycle are grids of time, so the interface shows its grid. Every page sits on white, ruled with faint hairlines one cell apart, and big things line up with those cells. Ink sets the type and draws the rules. Whatever is current is reversed into an ink block. Content reads like a departures board: a heading on a heavy rule, then hairline rows straight under it.\n\nColour is scarce and each colour means one thing: orange for next/now, red for VOID, highlighter yellow for a Target missed, and one colour per Slot, each cool, purple or pink. Everything else is ink and white. State is printed as a word in a square (a Stamp), not carried by hue. The density is that of an operating tool, with one grotesque, tabular numerals, square corners and no shadows. The world refuses the meal-planner default of a week of rounded cards.",
     "keyCharacteristics": [
       "A visible construction grid behind every page; big things land on its cells.",
       "Ink on white: 2px rules under headings and round boxes, 1px hairlines between rows.",
       "The current thing is reversed: white on an ink block.",
-      "Colour is semantic and scarce: orange for next/now, red for VOID, one colour per Slot.",
+      "Colour is semantic and scarce: orange for next/now, red for VOID, yellow for a Target missed, one cool, purple or pink colour per Slot.",
       "State is a printed Stamp in bold capitals.",
       "Square corners, flat colour, no drop shadows."
     ],
@@ -593,8 +593,13 @@
         "section": "colors"
       },
       {
-        "name": "The Olive Miss Rule",
-        "body": "A soft miss on a Target is an olive cell, never red: on the Plan, a day's value more than 25% off, or the average off at all, the whole cell filled, its figure in ink with a 1rem outlined up or down arrow icon after it. A Portion eaten back to back is a repeat icon among its cell's marks. A legend under the grid shows an olive swatch beside what a miss means.",
+        "name": "The Warm Signal Rule",
+        "body": "Warm hues are signals: red for VOID, orange for next/now, yellow for a miss. A Slot never takes red, orange or yellow, so a signal never reads as a meal. A Slot's colour never carries it alone: its name goes with it (a key, a grid row's head, a board row), or its place on the hours (the strip, which repeats the named board under it), so a User who can't tell two Slot colours apart still reads every Slot.",
+        "section": "colors"
+      },
+      {
+        "name": "The Highlighter Miss Rule",
+        "body": "A soft miss on a Target is a highlighter-yellow cell, never red: on the Plan, a day's value more than 25% off, or the average off at all, the whole cell filled, so a missed day stands out across the row. Its figure stays ink, followed by a 1rem outlined up or down arrow icon in ink that says which way, for colour-blind users and in forced colours. A legend under the grid shows a yellow swatch beside what it means. In forced colours, which drop the yellow, a miss is a dotted box inside its cell, apart from the chosen day's outline, and today's head stays reversed in system colours.",
         "section": "colors"
       },
       {
@@ -604,7 +609,7 @@
       },
       {
         "name": "The Tracking Rule",
-        "body": "Letter-spacing opens only the small capitals (+0.08em) and tightens only the titles (the display -0.04em, `h1` -0.03em, `h2` and a Section's heading -0.015em).",
+        "body": "Letter-spacing opens only the small capitals (+0.08em) and tightens only the titles (the display -0.04em, `h1` -0.03em, `h2` and a Section's heading -0.015em). The wordmark's \"dandori\" is spread to fit the kanji, not tracked.",
         "section": "typography"
       },
       {
@@ -625,7 +630,8 @@
     ],
     "donts": [
       "**Don't** use orange for a button, a link, a selection or a heading.",
-      "**Don't** make a destructive action or a soft miss red.",
+      "**Don't** make a destructive action or a soft miss red, or hatch a miss: fill its cell yellow.",
+      "**Don't** give a Slot a red, orange or yellow colour: warm hues are signals.",
       "**Don't** use a Slot colour as decoration, or without the Slot's name.",
       "**Don't** add rounded corners, drop shadows, blending gradients, a second grotesque, or an icon font.",
       "**Don't** build cards: rows and sections on the grid replace them.",

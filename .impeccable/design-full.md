@@ -16,11 +16,11 @@ colors:
   next: "#ff4f1f"
   next-text: "#c93a0c"
   void: "#cc0033"
-  miss: "#e6ebbf"
+  miss: "#fdf2b0"
   veil: "#11111166"
-  slot-breakfast: "#ffd400"
+  slot-breakfast: "#ff6fb5"
   slot-lunch: "#00b37a"
-  slot-snack: "#ff8fb1"
+  slot-snack: "#8a3ffc"
   slot-dinner: "#3a4bff"
   slot-thaw: "#7fd4ff"
   slot-prep: "#111111"
@@ -186,7 +186,7 @@ components:
     width: "22rem"
   plan-grid-slot-column:
     backgroundColor: "{colors.surface}"
-    width: "6.25rem"
+    width: "7.75rem"
   plan-grid-cell:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
@@ -253,19 +253,19 @@ This file says how each thing looks, to the exact size and timing. How a page is
 
 A day and a Cycle are grids of time, so the interface shows its grid. Every page sits on white, ruled with faint hairlines one cell apart, and big things line up with those cells. Ink sets the type and draws the rules. Whatever is current is reversed into an ink block. Content reads like a departures board: a heading on a heavy rule, then hairline rows straight under it.
 
-Colour is scarce and each colour means one thing: orange for next/now, red for VOID, olive for a Target missed, and one colour per Slot. Everything else is ink and white. State is printed as a word in a square (a Stamp), not carried by hue. The density is that of an operating tool, with one grotesque, tabular numerals, square corners and no shadows. The world refuses the meal-planner default of a week of rounded cards.
+Colour is scarce and each colour means one thing: orange for next/now, red for VOID, highlighter yellow for a Target missed, and one colour per Slot, each cool, purple or pink. Everything else is ink and white. State is printed as a word in a square (a Stamp), not carried by hue. The density is that of an operating tool, with one grotesque, tabular numerals, square corners and no shadows. The world refuses the meal-planner default of a week of rounded cards.
 
 **Key Characteristics:**
 - A visible construction grid behind every page; big things land on its cells.
 - Ink on white: 2px rules under headings and round boxes, 1px hairlines between rows.
 - The current thing is reversed: white on an ink block.
-- Colour is semantic and scarce: orange for next/now, red for VOID, olive for a Target missed, one colour per Slot.
+- Colour is semantic and scarce: orange for next/now, red for VOID, yellow for a Target missed, one cool, purple or pink colour per Slot.
 - State is a printed Stamp in bold capitals.
 - Square corners, flat colour, no drop shadows.
 
 ## Colors
 
-Ink on white, with four reserved signals: orange for time, red for failure, olive for a Target missed, and the Slots' own colours.
+Ink on white, with four reserved signals: orange for time, red for failure, yellow for a Target missed, and the Slots' own colours. Warm means look, cool means when: the warm hues are the signals, and the Slots are cool, purple or pink.
 
 ### Primary
 - **Ink** (`ink`, `rule`, `fill`): type, 2px rules, a field's box, a sheet's edge, and every reversed block (primary button, current tab, chosen segment, Notice, add button). 18.9:1 on white.
@@ -279,10 +279,10 @@ Ink on white, with four reserved signals: orange for time, red for failure, oliv
 - **VOID Red** (`void`): the VOID stamp, an Alert's box, a refused field's box and error line, a failed Trace Event's kind, and the urgent row's Seal. 5.8:1.
 
 ### Miss
-- **Miss Olive** (`miss`): a cell, a Target's average or a day panel's row whose value missed a Target softly, and the legend's swatch of it, and nothing else, over or under. Ink on it is 15.3:1. It is not close to any Slot colour.
+- **Miss Highlighter** (`miss`): a cell, a Target's average or a day panel's row whose value missed a Target softly, and the legend's swatch of it, and nothing else, over or under. Ink on it is 16.6:1. No Slot is yellow, so it is not close to any Slot colour.
 
 ### Slot Colours
-Breakfast Yellow, Lunch Green, Snack Pink, Dinner Blue, Thaw Ice (a thaw and the freezer), and Prep Ink (a Prep Session is an ink block). They colour a Slot key, a block on a day's strip, a Plan grid row's head bar, the small square of the Delivery day's freezer mark (Thaw Ice), and the Kitchen's Freezer heading (Thaw Ice) and a Portion Lot's next Slot.
+Breakfast Pink, Lunch Green, Snack Purple, Dinner Blue, Thaw Ice (a thaw and the freezer), and Prep Ink (a Prep Session is an ink block). They colour a Slot key, a block on a day's strip, a Plan grid row's head bar, the small square of the Delivery day's freezer mark (Thaw Ice), and the Kitchen's Freezer heading (Thaw Ice) and a Portion Lot's next Slot.
 
 ### Neutral
 - **Paper White** (`ground`, `surface`): the ground, and fields, segments, sheets, stamps and open rows on it.
@@ -298,7 +298,9 @@ Breakfast Yellow, Lunch Green, Snack Pink, Dinner Blue, Thaw Ice (a thaw and the
 
 **The Slot Ownership Rule.** The Slot colours belong to the Slots, and a Slot's name always goes with its colour, shown or `sr-only`.
 
-**The Olive Miss Rule.** A soft miss on a Target is an olive cell, never red: on the Plan, a day's value more than 25% off, or the average off at all, the whole cell filled, so a missed day stands out across the row. Its figure stays ink, followed by a 1rem outlined up or down arrow icon in ink that says which way, for colour-blind users and in forced colours. A legend under the grid shows an olive swatch beside what it means. In forced colours, which drop the olive, a miss is a dotted box inside its cell, apart from the chosen day's outline, and today's head stays reversed in system colours.
+**The Warm Signal Rule.** Warm hues are signals: red for VOID, orange for next/now, yellow for a miss. A Slot never takes red, orange or yellow, so a signal never reads as a meal. A Slot's colour never carries it alone: its name goes with it (a key, a grid row's head, a board row), or its place on the hours (the strip, which repeats the named board under it), so a User who can't tell two Slot colours apart still reads every Slot.
+
+**The Highlighter Miss Rule.** A soft miss on a Target is a highlighter-yellow cell, never red: on the Plan, a day's value more than 25% off, or the average off at all, the whole cell filled, so a missed day stands out across the row. Its figure stays ink, followed by a 1rem outlined up or down arrow icon in ink that says which way, for colour-blind users and in forced colours. A legend under the grid shows a yellow swatch beside what it means. In forced colours, which drop the yellow, a miss is a dotted box inside its cell, apart from the chosen day's outline, and today's head stays reversed in system colours.
 
 ## Typography
 
@@ -403,10 +405,10 @@ A bar before what fills the Slot, with the Slot's name for a screen reader. A Sl
 
 ### Plan
 - **Cycle head:** the title Cycle, its dates beside it. Under it one line of how the Delivery and the Plan stand (each Stamp plain, DELIVERED included, then its words), then the Cycle's actions as text buttons on a line of their own, the link to the other Cycle ("Upcoming Cycle · dates →" with a Stamp of how planning it stands, or "← Current Cycle · dates") apart at the end. A day planned from a later Slot says "from lunch" in its head in the grid. Drop the Cycle (double-underlined) sits under the grid and what follows it, away from the decisions above.
-- **Plan grid:** the Cycle as one table, every cell ruled in 1px ink inside the 2px box. A column per day, its head the weekday at 700 over the date at 400, the whole head a link to the day's panel. Today's head is reversed in ink and its column runs between 2px rules; days past are soft ink; the chosen day's column is boxed in one 2px ink rule, none doubling between rows (cell by cell in forced colours). A row per kind of Slot, its head the Slot's colour as a bar over its name at 700, then each cell, the whole of it the day's link, the Portion's name in at most three lines at 0.875rem (four on a phone), broken between words only, a line of marks under it: a 1rem ink flame where a Prep Session of a Recipe is cooked at the Slot, whatever it is eaten at, with "cooking at this Slot" for a screen reader (the one thing the grid says of where food comes from: whether the Slot takes cooking time; the rest is the day panel's), a struck flame and "Not prepared", a `repeat` icon and "eaten back to back" for a screen reader where the Portion is eaten back to back, an icon the legend's checkbox hides, remembered by the browser, and CHANGED where a Plan Proposal changes it. A Deviation's cell is its icon and kind in soft ink (a door for Meal Out, a struck square for Skipped, two arrows for Swapped); a Slot of a planned day with nothing planned is a soft dash. Under a 2px rule, a row per Target: its name at 700 over its bounds in soft ink over "Average" at 400 and the average of the days judged at 700, olive to the head's edges when it misses, then each day's figure at 700 in tabular numerals, soft at 400 on a day planned from a later Slot, which isn't judged. The legend names the flame and the soft figure only when the grid shows one.
-- **Legend:** under the grid in soft ink at 0.875rem, an olive ruled swatch before what a miss means, and each icon before its meaning, the `repeat` icon in the checkbox that shows or hides it.
+- **Plan grid:** the Cycle as one table, every cell ruled in 1px ink inside the 2px box. A column per day, its head the weekday at 700 over the date at 400, the whole head a link to the day's panel. Today's head is reversed in ink and its column runs between 2px rules; days past are soft ink; the chosen day's column is boxed in one 2px ink rule, none doubling between rows (cell by cell in forced colours). A row per kind of Slot, its head the Slot's colour as a bar over its name at 700, then each cell, the whole of it the day's link, the Portion's name in at most three lines at 0.875rem (four on a phone), broken between words only, a line of marks under it: a 1rem ink flame where a Prep Session of a Recipe is cooked at the Slot, whatever it is eaten at, with "cooking at this Slot" for a screen reader (the one thing the grid says of where food comes from: whether the Slot takes cooking time; the rest is the day panel's), a struck flame and "Not prepared", a `repeat` icon and "eaten back to back" for a screen reader where the Portion is eaten back to back, an icon the legend's checkbox hides, remembered by the browser, and CHANGED where a Plan Proposal changes it. A Deviation's cell is its icon and kind in soft ink (a door for Meal Out, a struck square for Skipped, two arrows for Swapped); a Slot of a planned day with nothing planned is a soft dash. Under a 2px rule, a row per Target: its name at 700 over its bounds in soft ink over "Average" at 400 and the average of the days judged at 700, yellow to the head's edges when it misses, then each day's figure at 700 in tabular numerals, soft at 400 on a day planned from a later Slot, which isn't judged. The legend names the flame and the soft figure only when the grid shows one.
+- **Legend:** under the grid in soft ink at 0.875rem, a yellow ruled swatch before what a miss means, and each icon before its meaning, the `repeat` icon in the checkbox that shows or hides it.
 - **Proposal band:** a pending Plan Proposal reversed into an ink band above the grid: its title at 1.25rem with a WAITING FOR YOU Stamp on ink, "Read the planner's note" as a white text button, the note clamped to two lines until read whole, then Approve, the band's one primary button reversed again to a white block with ink text (grid-hairline grey under the pointer), and Reject as a white text button. From 900px the decision sits beside the text, and moves below it while a rejection is open, so its form never squashes the note. The focus ring on the band is white.
-- **Day panel:** the chosen day as a PanelSheet: its date as a Title on a 2px rule, then its Slots as rows led by Slot keys, its Prep Sessions, thaws and Target values; a value off its Target is olive as in the grid. A Prep Session of a Recipe is one row (its name, Portions × size and minutes) with an open book at its end where a Slot has its pencil, the details under the title and figure.
+- **Day panel:** the chosen day as a PanelSheet: its date as a Title on a 2px rule, then its Slots as rows led by Slot keys, its Prep Sessions, thaws and Target values; a value off its Target is yellow as in the grid. A Prep Session of a Recipe is one row (its name, Portions × size and minutes) with an open book at its end where a Slot has its pencil, the details under the title and figure.
 - **Prep Session sheet:** a side sheet named after the Prep Session: its facts as a lede, its Ingredients scaled to the Plan, what is eaten later, the Recipe's steps as written (headed with the Portions they were written for when the Prep Session cooks another amount), then "Not prepared…", opening its sheet over this one, and a link to the Recipe.
 - **Grocery List:** the Cycle's header (the Delivery's Stamp and line, Back to the Cycle beside it), then its Sections fourteen cells wide from 900px. Each line to buy is a board line: while the Delivery is tentative, a 1.25rem checkbox kept only in the page, the whole line its label, the name at 600, the quantity at 700 in tabular numerals end-aligned; a name that wraps keeps both on its first line. A ticked line is done: soft ink at 400, its name struck through. Once it is ordered the checkboxes and the hint go; once it arrives the Section is "In the Delivery". A Staple's line has where it is usually kept in soft 0.875rem at the end.
 
@@ -471,7 +473,8 @@ A bar before what fills the Slot, with the Slot's name for a screen reader. A Sl
 
 ### Don't:
 - **Don't** use orange for a button, a link, a selection or a heading.
-- **Don't** make a destructive action or a soft miss red, or hatch a miss: fill its cell olive.
+- **Don't** make a destructive action or a soft miss red, or hatch a miss: fill its cell yellow.
+- **Don't** give a Slot a red, orange or yellow colour: warm hues are signals.
 - **Don't** use a Slot colour as decoration, or without the Slot's name.
 - **Don't** add rounded corners, drop shadows, blending gradients, a second grotesque, or an icon font.
 - **Don't** build cards: rows and sections on the grid replace them.

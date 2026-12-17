@@ -20,13 +20,13 @@
   --color-next: #ff4f1f;            /* next / now: the monumental time, the now line; 3.3:1, large type only */
   --color-next-text: #c93a0c;       /* next / now set small, 5.1:1 on bg */
   --color-void: #cc0033;            /* VOID only: a failure or a broken hard rule, 5.8:1 on bg */
-  --color-miss: #e6ebbf;            /* a soft Target miss, and nothing else; ink on it 15.3:1 */
+  --color-miss: #fdf2b0;            /* a soft Target miss, and nothing else; ink on it 16.6:1 */
   --color-veil: #11111166;          /* over the page behind a sheet */
 
   /* the Slots' colours, the same on every page */
-  --color-slot-breakfast: #ffd400;
+  --color-slot-breakfast: #ff6fb5;
   --color-slot-lunch: #00b37a;
-  --color-slot-snack: #ff8fb1;
+  --color-slot-snack: #8a3ffc;
   --color-slot-dinner: #3a4bff;
   --color-slot-thaw: #7fd4ff;       /* a thaw, the freezer */
   --color-slot-prep: #111111;       /* a Prep Session is an ink block */
@@ -1785,13 +1785,13 @@ html:has(dialog:modal) { overflow: hidden; }
   .grid-slot-key { position: absolute; inset-block: 0; left: 0; width: var(--space-1); height: auto; margin: 0; }
 }
 
-/* A cell that missed a Target softly is olive, the whole cell. The legend's checkbox hides
-   the icons of Portions eaten back to back, but not their words. */
+/* A cell that missed a Target softly is highlighter yellow, the whole cell. The legend's
+   checkbox hides the icons of Portions eaten back to back, but not their words. */
 .grid-miss { background: var(--color-miss); }
 
 .plan-board:has(#show-repeats:not(:checked)) .grid-back-to-back .icon { display: none; }
 
-/* Forced colours drop the olive: a miss is boxed in dots instead, drawn apart from the
+/* Forced colours drop the yellow: a miss is boxed in dots instead, drawn apart from the
    chosen day's outline so a cell keeps both. Today's head stays reversed, in system
    colours. */
 @media (forced-colors: active) {
@@ -1857,7 +1857,7 @@ html:has(dialog:modal) { overflow: hidden; }
 .grid-swatch.grid-unjudged { display: inline-grid; place-items: center; width: auto; height: auto; padding-inline: var(--space-1); border: 0; font-size: var(--text-sm); }
 
 /* The Targets' rows: each head names the Target over its bounds, each cell the day's
-   value, olive when more than 25% off; the average closes the row. */
+   value, yellow when more than 25% off; the average closes the row. */
 .grid-fit tr:first-child > * { border-top: var(--rule) solid var(--color-rule); }
 
 .grid-fit th { font-weight: 700; }
@@ -1870,7 +1870,7 @@ html:has(dialog:modal) { overflow: hidden; }
 .grid-value .icon,
 .fit-row .icon { width: 1rem; height: 1rem; margin-left: var(--space-1); vertical-align: -0.2em; }
 
-/* A Target's average, in its head under the Target: the word, then the figure, olive
+/* A Target's average, in its head under the Target: the word, then the figure, yellow
    as a day's is when it misses. */
 .grid-head-average { display: block; margin: var(--space-2) calc(-1 * var(--space-2)) calc(-1 * var(--space-2)); padding: var(--space-1) var(--space-2) var(--space-2); font-weight: 400; }
 
@@ -1907,8 +1907,8 @@ html:has(dialog:modal) { overflow: hidden; }
 
 .fit-row .row-figure { font-weight: 700; color: var(--color-text); font-variant-numeric: tabular-nums; }
 
-/* A missed value's olive runs past the row's edges, so its words keep the other rows'
-   edge and a margin inside the olive. */
+/* A missed value's yellow runs past the row's edges, so its words keep the other rows'
+   edge and a margin inside the yellow. */
 .fit-row.grid-miss { margin-inline: calc(-1 * var(--space-2)); padding-inline: var(--space-2); }
 
 /* The Plan Proposal's band: reversed in ink above the grid, its note two lines until read

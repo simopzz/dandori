@@ -13,9 +13,9 @@ Audience and task: one person cooking for themselves, on a phone and a desktop e
 
 THESIS: a day and a Cycle are grids of time, so the interface shows its grid. One visible construction grid holds every page; the next thing to do is set monumental, and every Slot carries the colour of its time of day. Refuses the meal-planner default of a week of rounded cards.
 
-OWN-WORLD: white ground under faint grid hairlines; ink #111 for type, 2px rules, the current tab and today's column, reversed; one signal orange for next / now only. Slot colours, the same on every page: breakfast yellow, lunch green, snack pink, dinner blue, thaw/freezer ice; a Prep Session is an ink block. Flat colour blocks, square corners, no shadows. One grotesque (Hanken Grotesk) at a real type scale, tabular numerals; 段取り in a Japanese gothic (Zen Kaku Gothic New).
+OWN-WORLD: white ground under faint grid hairlines; ink #111 for type, 2px rules, the current tab and today's column, reversed; one signal orange for next / now only. Slot colours, the same on every page: breakfast pink, lunch green, snack purple, dinner blue, thaw/freezer ice; a Prep Session is an ink block. Flat colour blocks, square corners, no shadows. One grotesque (Hanken Grotesk) at a real type scale, tabular numerals; 段取り in a Japanese gothic (Zen Kaku Gothic New).
 
-STATE: printed words, not hue. Stamps: ASSUMED (dashed), CHANGED, TENTATIVE (dashed), SUCCEEDED, SENT BACK, VOID. Red only for VOID. A soft Target miss is an olive cell, never red.
+STATE: printed words, not hue. Stamps: ASSUMED (dashed), CHANGED, TENTATIVE (dashed), SUCCEEDED, SENT BACK, VOID. Red only for VOID. A soft Target miss is a highlighter-yellow cell, never red. Warm hues are signals; a Slot is cool, purple or pink.
 
 STORY: open Dandori, see what's next and when without reading; the day and the Cycle are one glance away; correct only what went otherwise.
 
