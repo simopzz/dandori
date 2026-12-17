@@ -55,9 +55,7 @@ templ Layout(title string, current Tab) {
 			// Run's page unfollowed. Run while it loads, it waits for DOMContentLoaded.
 			<script src="/static/htmx.min.js"></script>
 			<script src="/static/hx-sse.min.js"></script>
-			<script>
-				if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");
-			</script>
+			<script src="/static/app.js" defer></script>
 			@showNotices()
 			<script>
 				// A boosted swap replaces the body, not <html>, whose lang would stay the
@@ -104,8 +102,7 @@ templ Layout(title string, current Tab) {
 
 // busyButton marks the button that sent a request, the form's submitter or the button
 // itself, aria-busy once the request has taken 300 ms (the busy bar's delay in app.css)
-// until it ends. CSS can't tell which button was pressed, so this is a script for
-// presentation, one of the two docs/design.md allows.
+// until it ends. CSS can't tell which button was pressed.
 templ busyButton() {
 	<script>
 		document.addEventListener("htmx:before:request", (e) => {

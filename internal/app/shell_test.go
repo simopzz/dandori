@@ -65,6 +65,18 @@ func TestAppShellLinksAnInstallableManifest(t *testing.T) {
 	}
 }
 
+func TestBrowserAppShellRegistersItsServiceWorker(t *testing.T) {
+	b := apptest.Start(t).Browser(t)
+	b.Open(t, "/sign-in")
+	scope, err := b.Evaluate(`Promise.race([
+		navigator.serviceWorker.ready.then((r) => new URL(r.scope).pathname),
+		new Promise((resolve) => setTimeout(() => resolve("none in 5s"), 5000)),
+	])`)
+	if err != nil || scope != "/" {
+		t.Errorf("service worker scope = %v (err %v), want /", scope, err)
+	}
+}
+
 func TestTodayIsServedInTheAppShell(t *testing.T) {
 	h := apptest.Start(t)
 	h.Invite("ada@example.com")
