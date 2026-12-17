@@ -566,3 +566,34 @@ func TestBrowserHidesTheBackToBackIcons(t *testing.T) {
 	}
 	b.Shot(t, "back-to-back-hidden")
 }
+
+// Through a browser: a Plan's grid widens its days so a whole number of them fills the
+// box after the Slot column, and fits them again when the window is resized.
+func TestBrowserFitsWholeDaysInAPlansGrid(t *testing.T) {
+	s := tenDayKitchen(t, "ada@example.com", "English")
+	approvesTenDays(t, s, tenDays)
+
+	b := s.Browser(t)
+	b.SignIn(t, "ada@example.com")
+	fits := func(width int) {
+		t.Helper()
+		if err := b.SetViewportSize(width, 900); err != nil {
+			t.Fatalf("resize to %d: %v", width, err)
+		}
+		if _, err := b.WaitForFunction(`() => {
+			const box = document.querySelector(".plan-grid-box");
+			const room = box.clientWidth - box.querySelector(".grid-corner").offsetWidth;
+			const shown = room / box.querySelector("thead .grid-day").getBoundingClientRect().width;
+			return shown >= 1 && Math.abs(shown - Math.round(shown)) < 0.02;
+		}`, nil); err != nil {
+			t.Errorf("at %dpx the grid's box doesn't hold a whole number of days: %v", width, err)
+		}
+	}
+	if err := b.SetViewportSize(1280, 900); err != nil {
+		t.Fatalf("resize to 1280: %v", err)
+	}
+	b.Open(t, "/plan")
+	fits(1280)
+	fits(1100)
+	fits(390)
+}

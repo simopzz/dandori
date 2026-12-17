@@ -100,23 +100,26 @@ Rules code review checks against. Each says what it protects.
 
 - **Script lives in `app.js`, never in a template.**
   `internal/web/static/app.js` is the app's one hand-written script, which
-  `Layout` loads with `defer` after htmx. A template has no inline `<script>`
-  body and no `hx-on` attribute, and Go code holds no JavaScript: the only
-  `<script>` elements load a file by `src`. `internal/web/script_test.go`
-  fails CI on either in a `.templ` file, but for the files on its allow-list,
-  still to move (#656), which only shrinks. Biome lints and formats `app.js`
-  with its recommended rules in `mise run guardrails`; `biome check --write`
-  fixes the format. *Protects: script that is linted, formatted, found in one
-  place and edited with the editor's JavaScript support.*
+  `Layout` loads blocking after htmx (ADR 0002). A template has no inline
+  `<script>` body and no `hx-on` attribute, and Go code holds no JavaScript:
+  the only `<script>` elements load a file by `src`.
+  `internal/web/script_test.go` fails CI on either in a `.templ` file, but
+  for the files on its allow-list, still to move (#656), which only shrinks.
+  Biome lints and formats `app.js` with its recommended rules in `mise run
+  guardrails`; `biome check --write` fixes the format. *Protects: script
+  that is linted, formatted, found in one place and edited with the editor's
+  JavaScript support.*
 - **One element's behaviour is a custom element; the page's is a listener
   delegated on `document`.** A custom element is named `d-…`, starts what it
-  needs (an observer, a timer, a listener) in `connectedCallback` and stops it
-  in `disconnectedCallback`, so a boosted swap that removes it stops it. A
-  listener delegated on `document`, added once as `app.js` loads, acts on the
-  elements a `data-` attribute or an existing class marks, so it works across
-  boosted swaps without running again. A sheet stays a `<dialog class="sheet">`:
-  Safari has no customized built-ins (`is=`). *Protects: nothing left running
-  for a page that's gone, and nothing added twice.*
+  needs (an observer, a timer, a listener) in `connectedCallback` and stops
+  it in `disconnectedCallback`, so a boosted swap that removes it stops it.
+  One that reads its children starts through `whenParsed`, as on a full page
+  load it upgrades before they are parsed. A listener delegated on
+  `document`, added once as `app.js` loads, acts on the elements a `data-`
+  attribute or an existing class marks, so it works across boosted swaps
+  without running again. A sheet stays a `<dialog class="sheet">`: Safari
+  has no customized built-ins (`is=`). *Protects: nothing left running for a
+  page that's gone, and nothing added twice.*
 - **Server values reach script as `data-` attributes** on the element
   concerned: a translated string, an event name, an element id. *Protects:
   templates that stay markup, and script that stays script.*

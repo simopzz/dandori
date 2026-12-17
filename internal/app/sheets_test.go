@@ -328,3 +328,38 @@ func TestBrowserATapOnTheVeilKeepsAChangedForm(t *testing.T) {
 	tapsTheVeil()
 	closes("a tap on the veil, after a save,")
 }
+
+// Below 1440px the day panel is a sheet: a page asked for a day opens it as one, and so
+// does a day chosen in the grid.
+func TestBrowserTheDayPanelOpensAsASheetOnAPhone(t *testing.T) {
+	s := plannerWithKitchen(t, "ada@example.com")
+	approvesWeekend(t, s)
+	b := s.Browser(t)
+	if err := b.SetViewportSize(390, 844); err != nil {
+		t.Fatal(err)
+	}
+	b.SignIn(t, "ada@example.com")
+	expect := playwright.NewPlaywrightAssertions()
+	sheet := b.Locator("#plan-day:modal")
+
+	b.Open(t, cyclePath("2026-11-06"))
+	if err := expect.Locator(sheet).ToBeVisible(); err != nil {
+		t.Errorf("the day the page asks for doesn't open as a sheet: %v", err)
+	}
+	if err := b.Keyboard().Press("Escape"); err != nil {
+		t.Fatalf("press Esc: %v", err)
+	}
+	if err := expect.Locator(sheet).ToBeHidden(); err != nil {
+		t.Fatalf("Esc doesn't close the day's sheet: %v", err)
+	}
+
+	if err := b.Locator("#plan-grid thead a", playwright.PageLocatorOptions{HasText: "Saturday, November 7"}).Click(); err != nil {
+		t.Fatalf("choose Saturday: %v", err)
+	}
+	if err := expect.Locator(sheet).ToBeVisible(); err != nil {
+		t.Errorf("a day chosen in the grid doesn't open as a sheet: %v", err)
+	}
+	if err := expect.Locator(b.Locator("#plan-day-title")).ToHaveText("Saturday, November 7"); err != nil {
+		t.Errorf("Saturday doesn't open in the day's sheet: %v", err)
+	}
+}
