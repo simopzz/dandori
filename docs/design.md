@@ -18,6 +18,12 @@ that names it: `internal/web/classes_test.go` fails CI on one in `app.css` that 
 template or Go code gives an element. A component's template counts even when
 nothing calls the component, so delete an unused component with its rules.
 
+HTML and CSS come first, and script does only what they can't: say which button
+was pressed, open a `<dialog>` as a modal, round a width to whole columns, keep a
+choice across pages. All of it lives in one hand-written file,
+`internal/web/static/app.js`, served beside `app.css`; none of it in a template
+(see [coding standards](agents/coding-standards.md#script)).
+
 This file says how a page is built. How each thing looks, to the exact size and
 timing, is in `.impeccable/design-full.md`, which the Impeccable design skill reads
 through its map, the root `DESIGN.md`. A change to a page's look updates both
@@ -214,7 +220,7 @@ answered or failed. Neither needs anything from a page.
   `aria-busy="true"`: a primary `Button`'s stripes run along, a
   `TextButton` or `DestructiveButton` turns soft ink with a dotted underline.
   CSS can't tell which button was pressed, so `Layout`'s `busyButton` script
-  marks it: the one script for presentation.
+  marks it.
 
 A request no one waits on, marked `data-quiet`, shows neither: Today refreshing
 itself.
@@ -608,12 +614,5 @@ rewritten in place outside the log.
   without `Amount`.
 - **Don't** add rounded corners, shadows, gradients that blend, a second
   grotesque, or an icon font.
-- **Don't** add runtime JS for presentation (the busy button's and the floating
-  Notices' scripts are the exceptions, with the Plan grid's four, which widen its days
-  to a whole number in view, start its box scrolled to the day asked for or today,
-  count the days out of view, and remember in the browser whether its legend shows the
-  strips of back to back: CSS can't round a width to a whole number of columns, set
-  where a box starts scrolled, count what it hides, nor keep a choice across pages, and
-  the `PanelSheet`'s, which opens it as a modal below 1440px, on load for a page
-  asked for what it shows and after a link swaps its body: a dialog opens modal
-  only from script).
+- **Don't** script what HTML or CSS can do, or write script in a template: it
+  goes in `app.js`.
