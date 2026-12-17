@@ -14,7 +14,6 @@ var scriptNotYetMoved = map[string]bool{
 	"ingredients/web_views.templ": true,
 	"recipes/web_views.templ":     true,
 	"today/web_views.templ":       true,
-	"web/components.templ":        true,
 	"web/layout.templ":            true,
 }
 
