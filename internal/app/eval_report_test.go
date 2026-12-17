@@ -84,7 +84,7 @@ func (r evalReport) markdown() string {
 			case run.JudgeErr != "":
 				fmt.Fprintf(&b, "Run %d: not judged, %s\n", i+1, run.JudgeErr)
 			default:
-				fmt.Fprintf(&b, "Run %d: not judged, the Run %s\n", i+1, run.Status)
+				fmt.Fprintf(&b, "Run %d: not judged, the Run %s: %s\n", i+1, run.Status, run.Failure)
 			}
 			b.WriteString("\n")
 		}

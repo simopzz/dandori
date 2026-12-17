@@ -55,8 +55,10 @@ type evalFixture struct {
 // evalRun is what one planning Run gave, read from the app's database once its Plan
 // Proposal is approved.
 type evalRun struct {
-	Fixture   string             `json:"fixture"`
-	Status    runs.Status        `json:"status"`
+	Fixture string      `json:"fixture"`
+	Status  runs.Status `json:"status"`
+	// Failure is the failed Run's reason and text, as its Trace tells them.
+	Failure   string             `json:"failure,omitempty"`
 	Summary   string             `json:"summary"`
 	Misses    []evalMiss         `json:"misses"`
 	Drafts    int                `json:"recipe_drafts"`
@@ -270,6 +272,7 @@ const planSQL = `
 SELECT jsonb_build_object(
 	'status', r.status,
 	'summary', coalesce(pp.summary, ''),
+	'failure', coalesce((SELECT concat_ws(': ', te.data->>'reason', te.data->>'text') FROM trace_event te WHERE te.run_id = r.id AND te.kind = 'failed' ORDER BY te.seq DESC LIMIT 1), ''),
 	'misses', coalesce(pp.misses, '[]'),
 	'days', coalesce(pp.days, '[]'),
 	'recipe_drafts', coalesce(cardinality(pp.recipe_draft_names), 0),
