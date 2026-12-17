@@ -26,7 +26,7 @@ func TestAPlanProposalShowsItsSoftMissesAndItsDays(t *testing.T) {
 
 	s.Open("/plan")
 	s.Sees("Plan Proposal Waiting for you Read the planner's note Friday.")
-	s.Sees("Breakfast yogurt Lunch Rice bowl eaten back to back cooking at this Slot Snack lasagne Dinner Rice bowl eaten back to back Calories")
+	s.Sees("Breakfast yogurt Lunch Rice bowl cooking at this Slot eaten back to back Snack lasagne Dinner Rice bowl eaten back to back Calories")
 	s.Sees(fridayFit)
 	s.Sees("lasagne: 2 of 3 left unused, in the freezer Rice bowl: 1 made for after the Cycle, in the freezer")
 	s.Sees("Friday, November 6 Slots yogurt 90 kcal · 15 g protein Breakfast in the fridge")
@@ -112,7 +112,7 @@ func TestAPendingPlanProposalKeepsItsVerdictWhenARecipeIsEdited(t *testing.T) {
 
 	s.Open("/plan")
 	s.Sees(fridayFit)
-	s.Sees("Lunch Rice bowl eaten back to back cooking at this Slot")
+	s.Sees("Lunch Rice bowl cooking at this Slot eaten back to back")
 }
 
 // An approved Plan's days follow an edit to a Recipe it has yet to prepare: editing a

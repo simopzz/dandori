@@ -48,7 +48,7 @@ dark mode, out of scope for now, can later be one `prefers-color-scheme` block.
 | `--color-void` | `#cc0033` | **VOID only**: a failure or a broken hard rule, 5.8:1 |
 | `--color-slot-breakfast` … `-dinner` | yellow `#ffd400`, green `#00b37a`, pink `#ff8fb1`, blue `#3a4bff` | each Slot's colour, the same on every page |
 | `--color-slot-thaw` / `--color-slot-prep` | ice `#7fd4ff` / ink | a thaw and the freezer / a Prep Session, an ink block |
-| `--color-hatch`, `--hatch-miss`, `--hatch-repeat` | `#8c8c8c` lines | a soft Target miss (135°), a Portion eaten back to back (45°) |
+| `--color-miss` | `#e6ebbf` olive | **a soft Target miss only**: the whole cell, ink on it 15.3:1 |
 | `--color-veil` | ink at 40% | over the page behind a sheet |
 
 **Orange means next / now**, and nothing else: the next time on Today, the now
@@ -57,9 +57,12 @@ where orange is everywhere has lost its next thing. A selected day is outlined
 in ink.
 
 **Red means VOID**: a failure or a broken hard rule, a refused field. Not a
-destructive action: what protects one is the dialog that asks first. A soft Target miss is never red: it is a **hatched**
-cell (`hatch-miss`), worth weighing, not wrong. Forced colours drop the hatches, so there a
-miss is outlined in dots and back to back is a dotted rule along the cell's foot.
+destructive action: what protects one is the dialog that asks first. A soft Target miss is never red: it is an **olive**
+cell (`grid-miss`), worth weighing, not wrong. Forced colours drop the olive, so there a
+miss is outlined in dots.
+
+**Olive means a Target missed**, and nothing else, over or under: the figure on it stays
+ink, followed by an `under` or `over` icon that says which way.
 
 **State is printed words, not hue**: a `Stamp` (see below) says ASSUMED,
 CHANGED, TENTATIVE, SUCCEEDED, SENT BACK or VOID.
@@ -416,14 +419,15 @@ splits; a row per kind of Slot, led by its colour as a bar over its name, each
 cell the Portion's name, up to three lines, under it a 1rem flame where a Prep Session
 of a Recipe is cooked at the Slot, whatever it is eaten at, so the Slot takes cooking
 time, its words `sr-only` ("cooking at this Slot"; where a Portion comes from is the
-day panel's to say), a struck flame and "Not prepared" for one logged so, and CHANGED
-for what a Plan Proposal changes, a 0.5rem strip hatched at 45° along the cell's foot when it is eaten back
-to back, which the legend's checkbox hides, the browser remembering it; then a row per Target, its head the unit over the bounds over "Average" and the
+day panel's to say), a struck flame and "Not prepared" for one logged so, and a `repeat`
+icon with "eaten back to back" `sr-only` after it when the Portion is eaten back to back,
+an icon the legend's checkbox hides, the browser remembering it, and CHANGED for what a
+Plan Proposal changes; then a row per Target, its head the unit over the bounds over "Average" and the
 average of the days judged, so it stays in view in the sticky column, each day's
 value through `Amount`, soft at 400 for a day planned from a later Slot (not judged),
-hatched at 135° with a down or up arrow icon when more than 25% off (the average,
+olive with a 1rem `under` or `over` icon after it when more than 25% off (the average,
 the head's last line, when off at all). The
-`grid-legend` under it says what each hatching means, and each icon, a soft figure
+`grid-legend` under it says what olive means, and each icon, a soft figure
 and a "+" when the grid shows one. A Slot with a Deviation shows its icon and kind
 in soft ink in the cell, and one a planned day lists with nothing planned a dash, and an unplanned Cycle has the grid without
 its Targets and legend. In the day panel a Slot still to come, or of the last seven days, is a `slot-link`,
@@ -557,7 +561,7 @@ rewritten in place outside the log.
 - Meaning is never carried by colour alone: an error says what is wrong and
   is marked `!`, an invalid field has a heavier box and `aria-invalid`, an
   urgent row has the seal *and* text, a state is a `Stamp`'s word, a soft miss
-  is hatched and says so, the current tab is reversed *and* `aria-current`.
+  is olive and says so, the current tab is reversed *and* `aria-current`.
 - Icons, the seal and the Slot key's bar are `aria-hidden` or carry `sr-only`
   words; what they mean is said in text.
 
@@ -568,15 +572,15 @@ rewritten in place outside the log.
 - **Do** use tokens for every colour, space and radius.
 - **Do** let the grid and the rules separate things: a 2px rule under a
   heading, hairlines between rows, all over the grid; not cards.
-- **Do** keep orange for next / now, red for VOID, and the Slot colours for the
-  Slots.
+- **Do** keep orange for next / now, red for VOID, olive for a Target missed,
+  and the Slot colours for the Slots.
 - **Do** give every form one primary `Button`; everything else is a
   `TextButton` or `DestructiveButton`.
 - **Do** print a state as a `Stamp`.
 - **Don't** write a colour value outside the token block, or in a template.
 - **Don't** restyle base elements for one feature (`.profile input`,
   `.stock-form select`): change the base style or add a component.
-- **Don't** mark a soft Target miss red: hatch it.
+- **Don't** mark a soft Target miss red, or hatch it: fill its cell olive.
 - **Don't** nest a heading under a `Group`, or write a nutritional value
   without `Amount`.
 - **Don't** add rounded corners, shadows, gradients that blend, a second

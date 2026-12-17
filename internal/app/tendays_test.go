@@ -156,7 +156,7 @@ var tenDayPlan = func() apptest.Plan {
 // planned only from lunch on, puts the decision first: the Cycle's dates and Delivery,
 // then the Plan Proposal's band, the planner's summary over Approve and Reject; then its
 // grid, each Slot's Portion, one eaten back to back marked so, and each Target's row of
-// the days' values and the average, those missing it hatched; the soft misses the grid
+// the days' values and the average, those missing it olive; the soft misses the grid
 // doesn't show under it; and its first day open in the day panel.
 func TestBrowserShowsATenDayPlanProposalVerdictFirst(t *testing.T) {
 	s := tenDayKitchen(t, "ada@example.com", "English")
@@ -187,14 +187,14 @@ func TestBrowserShowsATenDayPlanProposalVerdictFirst(t *testing.T) {
 		"Drop the Cycle",
 		"Thursday, November 5, from lunch Slots lasagne",
 	)
-	hatched, err := b.Evaluate(`() => [...document.querySelectorAll(".grid-fit .hatch-miss")].map(td => td.innerText.replace(/\s+/g, " ").trim())`)
+	missed, err := b.Evaluate(`() => [...document.querySelectorAll(".grid-fit .grid-miss")].map(td => td.innerText.replace(/\s+/g, " ").trim())`)
 	if err != nil {
-		t.Fatalf("read the hatched values: %v", err)
+		t.Fatalf("read the missed values: %v", err)
 	}
 	want := []any{"Average 1826 under", "calories 1633 under", "Average 99 under", "protein 82 under", "protein 73 under",
 		"protein 74 under", "Average at least 52+ over"}
-	if !slices.Equal(hatched.([]any), want) {
-		t.Errorf("the hatched values are %v, want %v", hatched, want)
+	if !slices.Equal(missed.([]any), want) {
+		t.Errorf("the missed values are %v, want %v", missed, want)
 	}
 }
 
@@ -527,9 +527,10 @@ func TestReportedChangesSayTheyWaitOnTheUpcomingCyclesPlanProposal(t *testing.T)
 	s.DoesNotSee("Plan around it")
 }
 
-// Through a browser: a Portion eaten back to back is a strip at its cell's foot, which
-// the legend's checkbox hides, and the browser remembers it hidden on the next visit.
-func TestBrowserHidesTheBackToBackStrips(t *testing.T) {
+// Through a browser: a Portion eaten back to back is a repeat icon among its cell's
+// marks, which the legend's checkbox hides, and the browser remembers it hidden on the
+// next visit; a screen reader still hears it.
+func TestBrowserHidesTheBackToBackIcons(t *testing.T) {
 	s := tenDayKitchen(t, "ada@example.com", "English")
 	approvesTwoDays(t, s, twoDays)
 	plansTenDays(t, s, tenDays)
@@ -538,26 +539,30 @@ func TestBrowserHidesTheBackToBackStrips(t *testing.T) {
 	b := s.Browser(t)
 	b.SignIn(t, "ada@example.com")
 	b.Open(t, "/plan/cycles/2")
-	strip := func() string {
+	mark := b.Locator(".grid-marks .grid-back-to-back").First()
+	icon := func() bool {
 		t.Helper()
-		got, err := b.Evaluate(`() => getComputedStyle(document.querySelector(".grid-cell.hatch-repeat")).backgroundImage`)
+		shown, err := mark.Locator(".icon").IsVisible()
 		if err != nil {
-			t.Fatalf("read a back-to-back cell's background: %v", err)
+			t.Fatalf("read a back-to-back cell's icon: %v", err)
 		}
-		return fmt.Sprint(got)
+		return shown
 	}
-	if strip() == "none" {
-		t.Fatalf("a Portion eaten back to back shows no strip")
+	if !icon() {
+		t.Fatalf("a Portion eaten back to back shows no repeat icon")
 	}
 	if err := b.GetByLabel("Show eaten back to back").Uncheck(); err != nil {
-		t.Fatalf("hide the back-to-back strips: %v", err)
+		t.Fatalf("hide the back-to-back icons: %v", err)
 	}
-	if got := strip(); got != "none" {
-		t.Errorf("hidden, a back-to-back cell's background is %s, want none", got)
+	if icon() {
+		t.Errorf("hidden, a back-to-back cell still shows its repeat icon")
 	}
 	b.Open(t, "/plan/cycles/2")
-	if got := strip(); got != "none" {
-		t.Errorf("on the next visit a back-to-back cell's background is %s, want none", got)
+	if icon() {
+		t.Errorf("on the next visit a back-to-back cell shows its repeat icon")
+	}
+	if got, err := mark.TextContent(); err != nil || strings.TrimSpace(got) != "eaten back to back" {
+		t.Errorf("hidden, a back-to-back cell reads %q (%v), want eaten back to back", got, err)
 	}
 	b.Shot(t, "back-to-back-hidden")
 }

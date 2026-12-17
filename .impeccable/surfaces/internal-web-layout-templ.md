@@ -15,7 +15,7 @@ THESIS: a day and a Cycle are grids of time, so the interface shows its grid. On
 
 OWN-WORLD: white ground under faint grid hairlines; ink #111 for type, 2px rules, the current tab and today's column, reversed; one signal orange for next / now only. Slot colours, the same on every page: breakfast yellow, lunch green, snack pink, dinner blue, thaw/freezer ice; a Prep Session is an ink block. Flat colour blocks, square corners, no shadows. One grotesque (Hanken Grotesk) at a real type scale, tabular numerals; 段取り in a Japanese gothic (Zen Kaku Gothic New).
 
-STATE: printed words, not hue. Stamps: ASSUMED (dashed), CHANGED, TENTATIVE (dashed), SUCCEEDED, SENT BACK, VOID. Red only for VOID. A soft Target miss is a hatched cell, never red.
+STATE: printed words, not hue. Stamps: ASSUMED (dashed), CHANGED, TENTATIVE (dashed), SUCCEEDED, SENT BACK, VOID. Red only for VOID. A soft Target miss is an olive cell, never red.
 
 STORY: open Dandori, see what's next and when without reading; the day and the Cycle are one glance away; correct only what went otherwise.
 

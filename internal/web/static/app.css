@@ -20,7 +20,7 @@
   --color-next: #ff4f1f;            /* next / now: the monumental time, the now line; 3.3:1, large type only */
   --color-next-text: #c93a0c;       /* next / now set small, 5.1:1 on bg */
   --color-void: #cc0033;            /* VOID only: a failure or a broken hard rule, 5.8:1 on bg */
-  --color-hatch: #8c8c8c;           /* the lines of a hatched cell */
+  --color-miss: #e6ebbf;            /* a soft Target miss, and nothing else; ink on it 15.3:1 */
   --color-veil: #11111166;          /* over the page behind a sheet */
 
   /* the Slots' colours, the same on every page */
@@ -30,10 +30,6 @@
   --color-slot-dinner: #3a4bff;
   --color-slot-thaw: #7fd4ff;       /* a thaw, the freezer */
   --color-slot-prep: #111111;       /* a Prep Session is an ink block */
-
-  /* hatching: a soft Target miss (never red), and a Portion eaten back to back */
-  --hatch-miss: repeating-linear-gradient(135deg, var(--color-hatch) 0 1px, transparent 1px 6px);
-  --hatch-repeat: repeating-linear-gradient(45deg, var(--color-hatch) 0 1px, transparent 1px 4px);
 
   /* type: one grotesque at a real scale; 段取り and the dateline's kanji fall through to
      the Japanese gothic */
@@ -72,7 +68,7 @@
   --fab-size: 3.5rem;
   --measure: 50rem;                 /* twenty desktop cells */
   --icon: 1.25rem;
-  --icon-small: 0.75rem;            /* a fold's chevron, a miss's mark */
+  --icon-small: 0.75rem;            /* a fold's chevron */
   --slot-key: 0.375rem;             /* the Slot key's width, and its column's */
   --sheet-width: min(44rem, 60vw);
 }
@@ -1789,34 +1785,24 @@ html:has(dialog:modal) { overflow: hidden; }
   .grid-slot-key { position: absolute; inset-block: 0; left: 0; width: var(--space-1); height: auto; margin: 0; }
 }
 
-/* hatching: a cell that missed a Target softly, the whole cell; a Portion eaten back to
-   back, a strip along the cell's foot, so it marks the pair without veiling its words.
-   The legend's checkbox hides the strips. */
-.hatch-miss { background-image: var(--hatch-miss); }
-.hatch-repeat { background: var(--hatch-repeat) bottom / 100% var(--space-2) no-repeat; }
+/* A cell that missed a Target softly is olive, the whole cell. The legend's checkbox hides
+   the icons of Portions eaten back to back, but not their words. */
+.grid-miss { background: var(--color-miss); }
 
-.plan-board:has(#show-repeats:not(:checked)) .grid-cell.hatch-repeat { background: none; }
+.plan-board:has(#show-repeats:not(:checked)) .grid-back-to-back .icon { display: none; }
 
-.grid-cell.hatch-repeat { padding-bottom: calc(2 * var(--space-2)); }
-
-/* Forced colours drop the hatches with every background image: a miss is boxed in dots
-   instead, drawn apart from the chosen day's outline so a cell keeps both, and back to
-   back is a dotted rule along the foot. Today's head stays reversed, in system colours. */
+/* Forced colours drop the olive: a miss is boxed in dots instead, drawn apart from the
+   chosen day's outline so a cell keeps both. Today's head stays reversed, in system
+   colours. */
 @media (forced-colors: active) {
-  .hatch-miss { position: relative; }
+  .grid-miss { position: relative; }
 
-  .hatch-miss::before { content: ""; position: absolute; inset: var(--space-1); border: 2px dotted CanvasText; pointer-events: none; }
+  .grid-miss::before { content: ""; position: absolute; inset: var(--space-1); border: 2px dotted CanvasText; pointer-events: none; }
 
   .grid-today.grid-day { forced-color-adjust: none; background: CanvasText; color: Canvas; }
 
   /* Forced colours drop box shadows: the chosen day is outlined cell by cell. */
   .grid-chosen { outline: var(--rule) solid CanvasText; outline-offset: calc(-1 * var(--rule)); }
-
-  .hatch-repeat { position: relative; }
-
-  .hatch-repeat::after { content: ""; position: absolute; inset: auto 0 var(--space-1); border-top: 2px dotted CanvasText; }
-
-  .plan-board:has(#show-repeats:not(:checked)) .grid-cell.hatch-repeat::after { display: none; }
 }
 
 .grid-legend .grid-repeats { gap: var(--space-2); }
@@ -1824,7 +1810,7 @@ html:has(dialog:modal) { overflow: hidden; }
 /* A Slot: its Portion's name, at most three lines, or its Deviation's icon and name in
    soft ink, or a dash for nothing planned; under it a line of marks, each a small icon
    (where the Portion comes from, a Prep Session cooked for later or not prepared), with
-   a day or a word after it. Over hatching the words keep a ground of their own. */
+   a day or a word after it. */
 .grid-cell { position: relative; height: 4.25rem; padding-inline: var(--space-1); }
 
 /* The link's name is the Portion's, its target the whole cell. */
@@ -1841,8 +1827,6 @@ html:has(dialog:modal) { overflow: hidden; }
   overflow: hidden;
   overflow-wrap: break-word;
 }
-
-.hatch-miss :is(.grid-name, .grid-mark, .grid-value, .grid-state, .grid-source) { background: var(--color-surface); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 
 .grid-mark { display: flex; align-items: center; gap: var(--space-1); width: fit-content; max-width: 100%; hyphens: auto; overflow-wrap: anywhere; margin-top: var(--space-1); color: var(--color-text-soft); }
 
@@ -1873,7 +1857,7 @@ html:has(dialog:modal) { overflow: hidden; }
 .grid-swatch.grid-unjudged { display: inline-grid; place-items: center; width: auto; height: auto; padding-inline: var(--space-1); border: 0; font-size: var(--text-sm); }
 
 /* The Targets' rows: each head names the Target over its bounds, each cell the day's
-   value, hatched when more than 25% off; the average closes the row. */
+   value, olive when more than 25% off; the average closes the row. */
 .grid-fit tr:first-child > * { border-top: var(--rule) solid var(--color-rule); }
 
 .grid-fit th { font-weight: 700; }
@@ -1884,15 +1868,15 @@ html:has(dialog:modal) { overflow: hidden; }
 
 /* The mark of a miss, in a cell and in the day panel. */
 .grid-value .icon,
-.fit-row .icon { width: var(--icon-small); height: var(--icon-small); margin-left: var(--space-1); vertical-align: -0.05em; }
+.fit-row .icon { width: 1rem; height: 1rem; margin-left: var(--space-1); vertical-align: -0.2em; }
 
-/* A Target's average, in its head under the Target: the word, then the figure, hatched
+/* A Target's average, in its head under the Target: the word, then the figure, olive
    as a day's is when it misses. */
 .grid-head-average { display: block; margin: var(--space-2) calc(-1 * var(--space-2)) calc(-1 * var(--space-2)); padding: var(--space-1) var(--space-2) var(--space-2); font-weight: 400; }
 
 .grid-head-average .grid-figure { white-space: nowrap; }
 
-/* The legend under the grid: each hatching after a swatch of it. */
+/* The legend under the grid: each mark before its meaning. */
 .grid-legend { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); margin: var(--space-3) 0 var(--space-5); font-size: var(--text-sm); color: var(--color-text-soft); }
 
 .grid-legend > span { display: inline-flex; align-items: center; gap: var(--space-2); }
@@ -1923,8 +1907,9 @@ html:has(dialog:modal) { overflow: hidden; }
 
 .fit-row .row-figure { font-weight: 700; color: var(--color-text); font-variant-numeric: tabular-nums; }
 
-.fit-row.hatch-miss .row-title,
-.fit-row.hatch-miss .row-figure { background: var(--color-surface); }
+/* A missed value's olive runs past the row's edges, so its words keep the other rows'
+   edge and a margin inside the olive. */
+.fit-row.grid-miss { margin-inline: calc(-1 * var(--space-2)); padding-inline: var(--space-2); }
 
 /* The Plan Proposal's band: reversed in ink above the grid, its note two lines until read
    whole, its decision at the end; on ink, its primary button reverses again to white. */

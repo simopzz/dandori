@@ -91,7 +91,7 @@ func TestAPlanProposalMarksWhatItChangesOfThePlan(t *testing.T) {
 
 	s.Open("/plan")
 	s.Sees("changed Changes from the Plan: Fri, Nov 6")
-	s.Sees("Breakfast yogurt Lunch Rice bowl eaten back to back cooking at this Slot changed Snack lasagne Dinner Rice bowl eaten back to back changed")
+	s.Sees("Breakfast yogurt Lunch Rice bowl cooking at this Slot eaten back to back changed Snack lasagne Dinner Rice bowl eaten back to back changed")
 	s.Sees("Friday, November 6 changed")
 	s.Sees("yogurt 90 kcal · 15 g protein Breakfast in the fridge")
 	s.Sees("Rice bowl changed 1× · 350 kcal · 7 g protein Lunch cooked")
