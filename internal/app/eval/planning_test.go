@@ -1,6 +1,6 @@
 //go:build eval
 
-package app_test
+package eval_test
 
 import (
 	"cmp"
@@ -28,7 +28,7 @@ import (
 )
 
 // evalDir is .eval at the repo's root, which git ignores.
-const evalDir = "../../.eval"
+const evalDir = "../../../.eval"
 
 var evalFixtures = []string{"realistic", "empty"}
 

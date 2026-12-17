@@ -1,4 +1,4 @@
-package app_test
+package eval_test
 
 import (
 	"math"

@@ -36,7 +36,7 @@ run = "go test ./..."
 description = "Plan each fixture in .eval EVAL_RUNS times (default 3) with the real model and write a scored report there, spending real money: never part of check (docs/agents/eval.md; needs the test database)"
 depends = ["generate"]
 run = [
-  "go test -tags eval -count=1 -timeout 0 -run '^TestEvalPlanning$' ./internal/app",
+  "go test -tags eval -count=1 -timeout 0 -run '^TestEvalPlanning$' ./internal/app/eval",
   "ls -t .eval/report-*.md | head -1",
 ]
 

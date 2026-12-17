@@ -1,6 +1,6 @@
 //go:build eval
 
-package app_test
+package eval_test
 
 import (
 	"encoding/json"
