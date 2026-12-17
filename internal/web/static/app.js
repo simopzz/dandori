@@ -1,1 +1,149 @@
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js");
+
+// Sheets: the shared sheet components in web/components.templ. A PanelSheet is a sheet
+// too, but standing open from 1440px it neither tracks changes nor closes on close-sheet.
+{
+	const changeable = ".sheet:not(.panel-sheet)";
+	const wide = () => matchMedia("(min-width: 1440px)").matches;
+	const firstField = (s) =>
+		s.querySelector(".sheet-body [autofocus]") ??
+		s.querySelector(
+			".sheet-body :is(input:not([type=hidden]), select, textarea):not(details:not([open]) *)",
+		);
+
+	// A sheet a page asks for with data-open opens as it loads, or as a boosted swap
+	// brings it: a PanelSheet only below 1440px, any other with focus on its field in error.
+	const opensAsked = (root) => {
+		for (const s of root.querySelectorAll(".sheet[data-open]")) {
+			if (s.open) continue;
+			if (!s.matches(".panel-sheet")) {
+				s.showModal();
+				s.querySelector("[aria-invalid=true]")?.focus();
+			} else if (!wide()) s.showModal();
+		}
+	};
+	opensAsked(document);
+	document.addEventListener("htmx:after:swap", (e) => {
+		const target = e.detail.ctx.target;
+		if (target instanceof Element) opensAsked(target);
+	});
+
+	// Once the User types or chooses in a sheet's form, a search aside, the veil no longer
+	// closes it, until it closes or a form in it saves. It sets the attribute: setting
+	// closedBy would add the property the veil's press checks.
+	const changed = (s, is) => {
+		s.changed = is;
+		s.setAttribute("closedby", is ? "closerequest" : "any");
+	};
+	document.addEventListener("input", (e) => {
+		const s = e.target.closest(changeable);
+		if (s && !e.target.closest("[role=search]")) changed(s, true);
+	});
+	// close doesn't bubble: the capture sees it.
+	document.addEventListener(
+		"close",
+		(e) => {
+			if (e.target.matches?.(changeable)) changed(e.target, false);
+		},
+		true,
+	);
+	document.addEventListener("htmx:after:request", (e) => {
+		const { request, response, hx } = e.detail.ctx;
+		if (request.method === "POST" && response?.status < 400) {
+			const s = e.target.closest?.(changeable);
+			if (s) changed(s, false);
+		}
+		// A form marked data-closes-on-location closes its sheet once its answer is an HX-Location.
+		if (e.target.matches?.("[data-closes-on-location]") && hx.location)
+			e.target.closest(".sheet")?.close();
+	});
+
+	// A browser that doesn't know closedby closes a sheet on a press that starts and ends on
+	// its veil, outside its box, so dragging out of a field doesn't close it.
+	const onVeil = (e, s) => {
+		const r = s.getBoundingClientRect();
+		return (
+			e.target === s &&
+			(e.clientX < r.left ||
+				e.clientX > r.right ||
+				e.clientY < r.top ||
+				e.clientY > r.bottom)
+		);
+	};
+	document.addEventListener("pointerdown", (e) => {
+		const s = e.target.closest(".sheet");
+		if (s) s.veilPressed = !("closedBy" in s) && !s.changed && onVeil(e, s);
+	});
+	document.addEventListener("click", (e) => {
+		const s = e.target.closest(".sheet");
+		if (s?.veilPressed && onVeil(e, s)) s.close();
+	});
+
+	// close-sheet, which an answer triggers with HX-Trigger (web.CloseSheet), closes the
+	// sheet the form is in, not one open beneath it.
+	document.addEventListener("close-sheet", (e) =>
+		e.target.closest?.(changeable)?.close(),
+	);
+
+	// A button marked data-closes-dialog closes the dialog it is in.
+	document.addEventListener("click", (e) =>
+		e.target.closest("[data-closes-dialog]")?.closest("dialog")?.close(),
+	);
+
+	// A sheet link (data-sheet) opens its sheet over its own. To a sheet open beneath its
+	// own, it closes its own, going back; once the form there has changed, without asking
+	// for the body again, so what was typed is kept.
+	document.addEventListener("htmx:before:request", (e) => {
+		const link = e.target.closest?.("[data-sheet]");
+		if (!link) return;
+		const s = document.getElementById(link.dataset.sheet);
+		if (s.open && s.changed && !s.contains(link)) {
+			e.preventDefault();
+			link.closest("dialog")?.close();
+		}
+	});
+
+	// After a swap, in the order the event bubbles: a sheet link opens its sheet and focuses
+	// its autofocus field or its first; a link marked data-panel-sheet opens its PanelSheet,
+	// below 1440px only. A swap into a SheetBody, as the target, opens its sheet and focuses
+	// the field in error, or else autofocus; a swap into a part of it leaves the focus. A
+	// SectionBody focuses the field in error alone.
+	document.addEventListener("htmx:after:swap", (e) => {
+		const target = e.detail.ctx.target;
+		const link = e.target.closest?.("[data-sheet]");
+		if (link) {
+			const s = document.getElementById(link.dataset.sheet);
+			if (!s.open) s.showModal();
+			else if (!s.contains(link)) link.closest("dialog")?.close();
+			firstField(s)?.focus();
+		}
+		const panel = e.target.closest?.("[data-panel-sheet]");
+		if (panel) {
+			const s = document.getElementById(panel.dataset.panelSheet);
+			if (!s.open && !wide()) s.showModal();
+		}
+		const body = e.target.closest?.("[data-sheet-body]");
+		if (body && body === target) {
+			const s = body.closest(".sheet");
+			if (!s.open) s.showModal();
+			(
+				body.querySelector("[aria-invalid=true]") ??
+				body.querySelector("[autofocus]")
+			)?.focus();
+		}
+		const section = e.target.closest?.("[data-section-body]");
+		if (section && section === target)
+			section.querySelector("[aria-invalid=true]")?.focus();
+	});
+
+	// The AddButton's menu of choices closes on a choice and leaves focus on the + it made,
+	// which sits in the fab-group at the same place as its option in the menu.
+	document.addEventListener("change", (e) => {
+		const menu = e.target.closest(".fab-menu");
+		if (!menu) return;
+		menu.hidePopover();
+		menu.previousElementSibling.children[
+			[...menu.children].indexOf(e.target.closest("label"))
+		].focus();
+	});
+}
