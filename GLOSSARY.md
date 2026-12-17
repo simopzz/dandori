@@ -57,7 +57,7 @@ _Avoid_: Eating out, craving, cheat meal
 ### Cooking and food
 
 **Recipe**:
-A reusable description of a dish: its Ingredients with their quantities, steps, the kinds of appliance it needs, how many Portions it makes as written, the kinds of Slot its Portions may be eaten at (a breakfast Recipe may also fill a snack, never a lunch), and two times: its active minutes, spent at it, and its total minutes, from starting to eating, the appliances' unattended time included.
+A reusable description of a dish: its Ingredients with their quantities, steps, the kinds of appliance it needs, how many Portions it makes as written, the kinds of Slot its Portions may be eaten at (a breakfast Recipe may also fill a snack, never a lunch), and two times: its active minutes, spent at it, and its total minutes, from starting to eating, the appliances' unattended time included. Since a Slot holds one Portion, a lunch or dinner Recipe is a whole meal, its vegetables and starch included.
 _Avoid_: Dish
 
 **Recipe Draft**:
