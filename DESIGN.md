@@ -18,9 +18,9 @@ colors:
   void: "#cc0033"
   miss: "#fdf2b0"
   veil: "#11111166"
-  slot-breakfast: "#ad86dc"
+  slot-breakfast: "#ff6fb5"
   slot-lunch: "#00b37a"
-  slot-snack: "#a3239a"
+  slot-snack: "#8a3ffc"
   slot-dinner: "#3a4bff"
   slot-thaw: "#7fd4ff"
   slot-prep: "#111111"
@@ -246,7 +246,7 @@ components:
 <!-- impeccable:design-map -->
 Name: Dandori
 World: crouwel-grid-specimen
-Colors: primary: ink #111111; secondary: next #ff4f1f; tertiary: void #cc0033; neutral: ground #ffffff; slot: slot-breakfast #ad86dc; primary: fill #111111; primary: fill-hover #3b3b3b (+14 more in the sidecar)
+Colors: primary: ink #111111; secondary: next #ff4f1f; tertiary: void #cc0033; neutral: ground #ffffff; slot: slot-breakfast #ff6fb5; primary: fill #111111; primary: fill-hover #3b3b3b (+14 more in the sidecar)
 Fonts: Hanken Grotesk (display, headline, headline-desktop, title, subtitle, body, label, dateline, stamp); ui-monospace (mono)
 Spacing: space-1 0.25rem, space-2 0.5rem, space-3 0.75rem, space-4 1rem, space-5 1.5rem, space-6 2.5rem, space-7 4rem, grid-phone 1.5rem, grid-desktop 2.5rem, tap 2.75rem, rule 2px, measure 50rem (+1 more in the frontmatter)
 Radius: none 0

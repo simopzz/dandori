@@ -235,17 +235,17 @@
       },
       "slot-breakfast": {
         "role": "slot",
-        "displayName": "Breakfast Lavender",
-        "canonical": "#ad86dc",
+        "displayName": "Breakfast Pink",
+        "canonical": "#ff6fb5",
         "tonalRamp": [
-          "#0d0814",
-          "#2a1f37",
-          "#4a395e",
-          "#6c5589",
-          "#9173b6",
-          "#b793e3",
-          "#d7bcfc",
-          "#f2eafe"
+          "#17040c",
+          "#3d1528",
+          "#672947",
+          "#953f68",
+          "#c5578c",
+          "#f672b1",
+          "#feafd1",
+          "#ffe7f0"
         ]
       },
       "slot-lunch": {
@@ -265,17 +265,17 @@
       },
       "slot-snack": {
         "role": "slot",
-        "displayName": "Snack Magenta",
-        "canonical": "#a3239a",
+        "displayName": "Snack Purple",
+        "canonical": "#8a3ffc",
         "tonalRamp": [
-          "#130612",
-          "#361933",
-          "#5c2f57",
-          "#86477f",
-          "#b35faa",
-          "#df7cd4",
-          "#faacf0",
-          "#fee6fa"
+          "#0d051e",
+          "#29184c",
+          "#492e7e",
+          "#6b46b6",
+          "#905ff0",
+          "#ae90fe",
+          "#cec0ff",
+          "#efebfe"
         ]
       },
       "slot-dinner": {
@@ -497,7 +497,7 @@
       "kind": "card",
       "refersTo": "section",
       "description": "A heading on a 2px ink rule, hairline rows straight under it, each led by its Slot key: the board, in place of cards.",
-      "html": "<section class=\"ds-sec\"><h2 class=\"ds-sh\">Later today</h2><ul class=\"ds-rows\"><li class=\"ds-row\"><span class=\"ds-key\" style=\"--k:var(--color-slot-lunch,#00b37a)\"></span><span class=\"ds-t\">Chicken rice bowl</span><span class=\"ds-f\">494 kcal</span><span class=\"ds-stamp2\">Assumed</span></li><li class=\"ds-row\"><span class=\"ds-key\" style=\"--k:var(--color-slot-dinner,#3a4bff)\"></span><span class=\"ds-t\">Lentil stew</span><span class=\"ds-f\">610 kcal</span></li><li class=\"ds-row ds-miss\"><span class=\"ds-key\" style=\"--k:var(--color-slot-snack,#a3239a)\"></span><span class=\"ds-t\">Yoghurt</span><span class=\"ds-f\">under Target</span></li></ul></section>",
+      "html": "<section class=\"ds-sec\"><h2 class=\"ds-sh\">Later today</h2><ul class=\"ds-rows\"><li class=\"ds-row\"><span class=\"ds-key\" style=\"--k:var(--color-slot-lunch,#00b37a)\"></span><span class=\"ds-t\">Chicken rice bowl</span><span class=\"ds-f\">494 kcal</span><span class=\"ds-stamp2\">Assumed</span></li><li class=\"ds-row\"><span class=\"ds-key\" style=\"--k:var(--color-slot-dinner,#3a4bff)\"></span><span class=\"ds-t\">Lentil stew</span><span class=\"ds-f\">610 kcal</span></li><li class=\"ds-row ds-miss\"><span class=\"ds-key\" style=\"--k:var(--color-slot-snack,#8a3ffc)\"></span><span class=\"ds-t\">Yoghurt</span><span class=\"ds-f\">under Target</span></li></ul></section>",
       "css": ".ds-sec{font-family: var(--font-body);background-image:linear-gradient(var(--color-grid,#ececec) 1px,transparent 1px),linear-gradient(90deg,var(--color-grid,#ececec) 1px,transparent 1px);background-size:1.5rem 1.5rem;padding:1.5rem}.ds-sh{font-weight:800;font-size:1.5rem;line-height:1.15;letter-spacing:-.015em;margin:0;padding-bottom:.5rem;border-bottom:2px solid var(--color-rule,#111)}.ds-rows{list-style:none;margin:0;padding:0}.ds-row{display:flex;align-items:center;gap:1rem;min-height:2.75rem;padding:.75rem 0;border-bottom:1px solid var(--color-hairline,#bdbdbd);font-variant-numeric:tabular-nums}.ds-key{width:.375rem;height:1.75rem;background:var(--k)}.ds-t{flex:1;font-weight:600}.ds-f{color:var(--color-text-soft,#595959)}.ds-miss .ds-f{padding:0 .375rem;background:var(--color-miss,#fdf2b0)}.ds-stamp2{padding:.125rem .375rem;border:2px dashed var(--color-text-soft,#595959);color:var(--color-text-soft,#595959);font-weight:800;font-size:.75rem;letter-spacing:.08em;text-transform:uppercase}"
     },
     {
@@ -567,12 +567,12 @@
   ],
   "narrative": {
     "northStar": "The Grid Specimen",
-    "overview": "A day and a Cycle are grids of time, so the interface shows its grid. Every page sits on white, ruled with faint hairlines one cell apart, and big things line up with those cells. Ink sets the type and draws the rules. Whatever is current is reversed into an ink block. Content reads like a departures board: a heading on a heavy rule, then hairline rows straight under it.\n\nColour is scarce and each colour means one thing: orange for next/now, red for VOID, highlighter yellow for a Target missed, and one colour per Slot, each cool or purple. Everything else is ink and white. State is printed as a word in a square (a Stamp), not carried by hue. The density is that of an operating tool, with one grotesque, tabular numerals, square corners and no shadows. The world refuses the meal-planner default of a week of rounded cards.",
+    "overview": "A day and a Cycle are grids of time, so the interface shows its grid. Every page sits on white, ruled with faint hairlines one cell apart, and big things line up with those cells. Ink sets the type and draws the rules. Whatever is current is reversed into an ink block. Content reads like a departures board: a heading on a heavy rule, then hairline rows straight under it.\n\nColour is scarce and each colour means one thing: orange for next/now, red for VOID, highlighter yellow for a Target missed, and one colour per Slot, each cool, purple or pink. Everything else is ink and white. State is printed as a word in a square (a Stamp), not carried by hue. The density is that of an operating tool, with one grotesque, tabular numerals, square corners and no shadows. The world refuses the meal-planner default of a week of rounded cards.",
     "keyCharacteristics": [
       "A visible construction grid behind every page; big things land on its cells.",
       "Ink on white: 2px rules under headings and round boxes, 1px hairlines between rows.",
       "The current thing is reversed: white on an ink block.",
-      "Colour is semantic and scarce: orange for next/now, red for VOID, yellow for a Target missed, one cool or purple colour per Slot.",
+      "Colour is semantic and scarce: orange for next/now, red for VOID, yellow for a Target missed, one cool, purple or pink colour per Slot.",
       "State is a printed Stamp in bold capitals.",
       "Square corners, flat colour, no drop shadows."
     ],
@@ -594,7 +594,7 @@
       },
       {
         "name": "The Warm Signal Rule",
-        "body": "Warm hues are signals: red for VOID, orange for next/now, yellow for a miss. A Slot never takes red, orange or yellow, so a signal never reads as a meal. The Slot colours stay apart under deuteranopia, protanopia and tritanopia: breakfast a light purple and snack a dark magenta, split by lightness, as one mid violet turns blue or pink. Change one only after checking it under all three.",
+        "body": "Warm hues are signals: red for VOID, orange for next/now, yellow for a miss. A Slot never takes red, orange or yellow, so a signal never reads as a meal. A Slot's colour never carries it alone: its name goes with it (a key, a grid row's head, a board row), or its place on the hours (the strip, which repeats the named board under it), so a User who can't tell two Slot colours apart still reads every Slot.",
         "section": "colors"
       },
       {

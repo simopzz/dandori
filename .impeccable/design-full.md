@@ -18,9 +18,9 @@ colors:
   void: "#cc0033"
   miss: "#fdf2b0"
   veil: "#11111166"
-  slot-breakfast: "#ad86dc"
+  slot-breakfast: "#ff6fb5"
   slot-lunch: "#00b37a"
-  slot-snack: "#a3239a"
+  slot-snack: "#8a3ffc"
   slot-dinner: "#3a4bff"
   slot-thaw: "#7fd4ff"
   slot-prep: "#111111"
@@ -253,19 +253,19 @@ This file says how each thing looks, to the exact size and timing. How a page is
 
 A day and a Cycle are grids of time, so the interface shows its grid. Every page sits on white, ruled with faint hairlines one cell apart, and big things line up with those cells. Ink sets the type and draws the rules. Whatever is current is reversed into an ink block. Content reads like a departures board: a heading on a heavy rule, then hairline rows straight under it.
 
-Colour is scarce and each colour means one thing: orange for next/now, red for VOID, highlighter yellow for a Target missed, and one colour per Slot, each cool or purple. Everything else is ink and white. State is printed as a word in a square (a Stamp), not carried by hue. The density is that of an operating tool, with one grotesque, tabular numerals, square corners and no shadows. The world refuses the meal-planner default of a week of rounded cards.
+Colour is scarce and each colour means one thing: orange for next/now, red for VOID, highlighter yellow for a Target missed, and one colour per Slot, each cool, purple or pink. Everything else is ink and white. State is printed as a word in a square (a Stamp), not carried by hue. The density is that of an operating tool, with one grotesque, tabular numerals, square corners and no shadows. The world refuses the meal-planner default of a week of rounded cards.
 
 **Key Characteristics:**
 - A visible construction grid behind every page; big things land on its cells.
 - Ink on white: 2px rules under headings and round boxes, 1px hairlines between rows.
 - The current thing is reversed: white on an ink block.
-- Colour is semantic and scarce: orange for next/now, red for VOID, yellow for a Target missed, one cool or purple colour per Slot.
+- Colour is semantic and scarce: orange for next/now, red for VOID, yellow for a Target missed, one cool, purple or pink colour per Slot.
 - State is a printed Stamp in bold capitals.
 - Square corners, flat colour, no drop shadows.
 
 ## Colors
 
-Ink on white, with four reserved signals: orange for time, red for failure, yellow for a Target missed, and the Slots' own colours. Warm means look, cool means when: the warm hues are the signals, and the Slots are cool or purple.
+Ink on white, with four reserved signals: orange for time, red for failure, yellow for a Target missed, and the Slots' own colours. Warm means look, cool means when: the warm hues are the signals, and the Slots are cool, purple or pink.
 
 ### Primary
 - **Ink** (`ink`, `rule`, `fill`): type, 2px rules, a field's box, a sheet's edge, and every reversed block (primary button, current tab, chosen segment, Notice, add button). 18.9:1 on white.
@@ -282,7 +282,7 @@ Ink on white, with four reserved signals: orange for time, red for failure, yell
 - **Miss Highlighter** (`miss`): a cell, a Target's average or a day panel's row whose value missed a Target softly, and the legend's swatch of it, and nothing else, over or under. Ink on it is 16.6:1. No Slot is yellow, so it is not close to any Slot colour.
 
 ### Slot Colours
-Breakfast Lavender (dawn), Lunch Green, Snack Magenta, Dinner Blue, Thaw Ice (a thaw and the freezer), and Prep Ink (a Prep Session is an ink block). They colour a Slot key, a block on a day's strip, a Plan grid row's head bar, the small square of the Delivery day's freezer mark (Thaw Ice), and the Kitchen's Freezer heading (Thaw Ice) and a Portion Lot's next Slot.
+Breakfast Pink, Lunch Green, Snack Purple, Dinner Blue, Thaw Ice (a thaw and the freezer), and Prep Ink (a Prep Session is an ink block). They colour a Slot key, a block on a day's strip, a Plan grid row's head bar, the small square of the Delivery day's freezer mark (Thaw Ice), and the Kitchen's Freezer heading (Thaw Ice) and a Portion Lot's next Slot.
 
 ### Neutral
 - **Paper White** (`ground`, `surface`): the ground, and fields, segments, sheets, stamps and open rows on it.
@@ -298,7 +298,7 @@ Breakfast Lavender (dawn), Lunch Green, Snack Magenta, Dinner Blue, Thaw Ice (a 
 
 **The Slot Ownership Rule.** The Slot colours belong to the Slots, and a Slot's name always goes with its colour, shown or `sr-only`.
 
-**The Warm Signal Rule.** Warm hues are signals: red for VOID, orange for next/now, yellow for a miss. A Slot never takes red, orange or yellow, so a signal never reads as a meal. The Slot colours stay apart under deuteranopia, protanopia and tritanopia: breakfast a light purple and snack a dark magenta, split by lightness, as one mid violet turns blue or pink. Change one only after checking it under all three.
+**The Warm Signal Rule.** Warm hues are signals: red for VOID, orange for next/now, yellow for a miss. A Slot never takes red, orange or yellow, so a signal never reads as a meal. A Slot's colour never carries it alone: its name goes with it (a key, a grid row's head, a board row), or its place on the hours (the strip, which repeats the named board under it), so a User who can't tell two Slot colours apart still reads every Slot.
 
 **The Highlighter Miss Rule.** A soft miss on a Target is a highlighter-yellow cell, never red: on the Plan, a day's value more than 25% off, or the average off at all, the whole cell filled, so a missed day stands out across the row. Its figure stays ink, followed by a 1rem outlined up or down arrow icon in ink that says which way, for colour-blind users and in forced colours. A legend under the grid shows a yellow swatch beside what it means. In forced colours, which drop the yellow, a miss is a dotted box inside its cell, apart from the chosen day's outline, and today's head stays reversed in system colours.
 

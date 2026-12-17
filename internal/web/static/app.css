@@ -24,9 +24,9 @@
   --color-veil: #11111166;          /* over the page behind a sheet */
 
   /* the Slots' colours, the same on every page */
-  --color-slot-breakfast: #ad86dc;
+  --color-slot-breakfast: #ff6fb5;
   --color-slot-lunch: #00b37a;
-  --color-slot-snack: #a3239a;
+  --color-slot-snack: #8a3ffc;
   --color-slot-dinner: #3a4bff;
   --color-slot-thaw: #7fd4ff;       /* a thaw, the freezer */
   --color-slot-prep: #111111;       /* a Prep Session is an ink block */

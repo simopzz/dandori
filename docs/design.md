@@ -46,7 +46,7 @@ dark mode, out of scope for now, can later be one `prefers-color-scheme` block.
 | `--color-next` | `#ff4f1f` signal orange | **next / now only**: the monumental time, the now line; 3.3:1, so large type only |
 | `--color-next-text` | `#c93a0c` | next / now set small, 5.1:1 |
 | `--color-void` | `#cc0033` | **VOID only**: a failure or a broken hard rule, 5.8:1 |
-| `--color-slot-breakfast` … `-dinner` | lavender `#ad86dc`, green `#00b37a`, magenta `#a3239a`, blue `#3a4bff` | each Slot's colour, the same on every page |
+| `--color-slot-breakfast` … `-dinner` | pink `#ff6fb5`, green `#00b37a`, purple `#8a3ffc`, blue `#3a4bff` | each Slot's colour, the same on every page |
 | `--color-slot-thaw` / `--color-slot-prep` | ice `#7fd4ff` / ink | a thaw and the freezer / a Prep Session, an ink block |
 | `--color-miss` | `#fdf2b0` highlighter yellow | **a soft Target miss only**: the whole cell, ink on it 16.6:1 |
 | `--color-veil` | ink at 40% | over the page behind a sheet |
@@ -66,9 +66,10 @@ ink, followed by an `under` or `over` icon that says which way.
 
 **Warm means look, cool means when.** The warm hues are signals: red for VOID,
 orange for next / now, yellow for a miss. A Slot never takes red, orange or yellow:
-the Slots are cool or purple, so a signal never reads as a meal. The Slot colours were
-chosen to stay apart under deuteranopia, protanopia and tritanopia too; change
-one only after checking it under all three.
+the Slots are cool, purple or pink, so a signal never reads as a meal. A Slot's
+colour never carries it alone: its name goes with it (a key, a grid row's head, a
+board row), or its place on the hours (the strip, which repeats the named board under
+it), so a User who can't tell two Slot colours apart still reads every Slot.
 
 **State is printed words, not hue**: a `Stamp` (see below) says ASSUMED,
 CHANGED, TENTATIVE, SUCCEEDED, SENT BACK or VOID.
