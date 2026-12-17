@@ -10,10 +10,7 @@ import (
 
 // scriptNotYetMoved are the templates whose script is still to move into app.js (#656). A
 // file leaves the list as its script moves, and the list only shrinks.
-var scriptNotYetMoved = map[string]bool{
-	"today/web_views.templ": true,
-	"web/layout.templ":      true,
-}
+var scriptNotYetMoved = map[string]bool{}
 
 var (
 	scriptTag = regexp.MustCompile(`<script\b[^>]*>`)

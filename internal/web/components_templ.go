@@ -4754,8 +4754,8 @@ func ErrorSummary(refusedFields []RefusedField) templ.Component {
 }
 
 // notices is where floating Notices show, at the top of the screen: `n`, when its text is
-// set, is the one the page shows as it loads. It is shown without JS; Layout's
-// showNotices only raises it into the top layer, over an open sheet, as a popover.
+// set, is the one the page shows as it loads. It is shown without JS; app.js only raises
+// it into the top layer, over an open sheet, as a popover.
 func notices(n floatingNotice) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
