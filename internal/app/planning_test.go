@@ -267,7 +267,7 @@ func TestThePlannerIsToldTheProfileTheLibraryTheBriefTheKitchenAndTheLanguage(t 
 		"- Portion 1: lasagne, freezer, each 620 kcal", "- Portion 3: lasagne",
 		"- 800 g rice (Ingredient 1), pantry",
 	)
-	if sys := s.Model.Requests()[0].System; strings.Contains(sys, "English") || strings.Contains(sys, "Fish") {
+	if sys := s.Model.Requests()[0].System; strings.Contains(sys, "English") || strings.Contains(sys, "Fish twice a week.") {
 		t.Errorf("the system prompt varies with the User:\n%s", sys)
 	}
 
