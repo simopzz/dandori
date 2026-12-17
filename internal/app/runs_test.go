@@ -270,6 +270,10 @@ func TestBrowserTheModelsThinkingShowsInPlaceThenFolds(t *testing.T) {
 	if err := expect.Locator(b.Locator("#run-live")).ToContainText("The model is working · thinking · 0:0"); err != nil {
 		t.Fatal(err)
 	}
+	// It ticks each second from when the model was last heard from.
+	if err := expect.Locator(b.Locator("#run-live")).ToContainText(regexp.MustCompile(`thinking · 0:0[2-9], last word [2-9] s ago`)); err != nil {
+		t.Fatal(err)
+	}
 	if err := expect.Locator(log).Not().ToContainText("Four portions"); err != nil {
 		t.Fatal(err)
 	}
@@ -306,6 +310,45 @@ func TestBrowserTheModelsThinkingShowsInPlaceThenFolds(t *testing.T) {
 	}
 	b.Sees(t, "Saved as a Recipe Draft for you to check.")
 	b.Shot(t, "run-thought-folded")
+}
+
+// Ada leaves a Run's page by a boosted link while the Run goes on: its live line's clock
+// stops with it.
+func TestBrowserLeavingARunsPageStopsItsLiveClock(t *testing.T) {
+	h := apptest.Start(t)
+	h.Invite("ada@example.com")
+	b := h.Browser(t)
+	// Counts the one-second timers running, across boosted swaps, which keep the window.
+	if err := b.AddInitScript(playwright.Script{Content: playwright.String(`
+		window.secondTimers = new Set();
+		const set = window.setInterval, clear = window.clearInterval;
+		window.setInterval = (fn, ms, ...rest) => {
+			const id = set(fn, ms, ...rest);
+			if (ms === 1000) secondTimers.add(id);
+			return id;
+		};
+		window.clearInterval = (id) => { secondTimers.delete(id); clear(id); };`)}); err != nil {
+		t.Fatal(err)
+	}
+	b.SignUp(t, "ada@example.com")
+	h.Model.Script(fakellm.Reply("Not a recipe.").After(make(chan struct{})))
+
+	pastesInTheSheet(t, b, pastedLasagne)
+	b.LandsAt(t, regexp.MustCompile(`/runs/[^/]+$`))
+	if err := playwright.NewPlaywrightAssertions().Locator(b.Locator("#run-live")).ToContainText("The model is working · "); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := b.Evaluate(`secondTimers.size`); err != nil || n != 1 {
+		t.Fatalf("on the Run's page %v one-second timers run, want 1: %v", n, err)
+	}
+
+	if err := b.GetByRole("link", playwright.PageGetByRoleOptions{Name: "Profile"}).Click(); err != nil {
+		t.Fatal(err)
+	}
+	b.IsAt(t, "/profile")
+	if n, err := b.Evaluate(`secondTimers.size`); err != nil || n != 0 {
+		t.Fatalf("after leaving the Run's page %v one-second timers run, want none: %v", n, err)
+	}
 }
 
 // A planning Run's page tells its exchanges with the model in plain words, each answer
