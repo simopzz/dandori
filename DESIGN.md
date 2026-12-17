@@ -16,11 +16,11 @@ colors:
   next: "#ff4f1f"
   next-text: "#c93a0c"
   void: "#cc0033"
-  miss: "#e6ebbf"
+  miss: "#fdf2b0"
   veil: "#11111166"
-  slot-breakfast: "#ffd400"
+  slot-breakfast: "#ad86dc"
   slot-lunch: "#00b37a"
-  slot-snack: "#ff8fb1"
+  slot-snack: "#a3239a"
   slot-dinner: "#3a4bff"
   slot-thaw: "#7fd4ff"
   slot-prep: "#111111"
@@ -246,7 +246,7 @@ components:
 <!-- impeccable:design-map -->
 Name: Dandori
 World: crouwel-grid-specimen
-Colors: primary: ink #111111; secondary: next #ff4f1f; tertiary: void #cc0033; neutral: ground #ffffff; slot: slot-breakfast #ffd400; primary: fill #111111; primary: fill-hover #3b3b3b (+14 more in the sidecar)
+Colors: primary: ink #111111; secondary: next #ff4f1f; tertiary: void #cc0033; neutral: ground #ffffff; slot: slot-breakfast #ad86dc; primary: fill #111111; primary: fill-hover #3b3b3b (+14 more in the sidecar)
 Fonts: Hanken Grotesk (display, headline, headline-desktop, title, subtitle, body, label, dateline, stamp); ui-monospace (mono)
 Spacing: space-1 0.25rem, space-2 0.5rem, space-3 0.75rem, space-4 1rem, space-5 1.5rem, space-6 2.5rem, space-7 4rem, grid-phone 1.5rem, grid-desktop 2.5rem, tap 2.75rem, rule 2px, measure 50rem (+1 more in the frontmatter)
 Radius: none 0
@@ -255,13 +255,15 @@ Rules:
 - The Next/Now Rule. Orange marks next and now, and nothing else.
 - The VOID Rule. Red means VOID: a failure, a broken hard rule or a refused field.
 - The Slot Ownership Rule. The Slot colours belong to the Slots, and a Slot's name always goes with its colour, shown or `sr-only`.
-- The Olive Miss Rule. A soft miss on a Target is an olive cell, never red: on the Plan, a day's value more than 25% off, or the average off at all, the whole cell filled, so a missed day stands out across the row.
+- The Warm Signal Rule. Warm hues are signals: red for VOID, orange for next/now, yellow for a miss. A Slot never takes red, orange or yellow, so a signal never reads as a meal.
+- The Highlighter Miss Rule. A soft miss on a Target is a highlighter-yellow cell, never red: on the Plan, a day's value more than 25% off, or the average off at all, the whole cell filled, so a missed day stands out across the row.
 - The Floor Rule. Nothing a User reads to act on is set under 0.875rem.
 - The Tracking Rule. Letter-spacing opens only the small capitals (+0.08em) and tightens only the titles (the display -0.04em, `h1` -0.03em, `h2` and a Section's heading -0.015em).
 - The Flat Ground Rule. Rules, reversal and the veil carry all depth.
 Don't:
 - Don't use orange for a button, a link, a selection or a heading.
-- Don't make a destructive action or a soft miss red, or hatch a miss: fill its cell olive.
+- Don't make a destructive action or a soft miss red, or hatch a miss: fill its cell yellow.
+- Don't give a Slot a red, orange or yellow colour: warm hues are signals.
 - Don't use a Slot colour as decoration, or without the Slot's name.
 - Don't add rounded corners, drop shadows, blending gradients, a second grotesque, or an icon font.
 - Don't build cards: rows and sections on the grid replace them.

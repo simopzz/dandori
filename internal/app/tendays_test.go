@@ -156,7 +156,7 @@ var tenDayPlan = func() apptest.Plan {
 // planned only from lunch on, puts the decision first: the Cycle's dates and Delivery,
 // then the Plan Proposal's band, the planner's summary over Approve and Reject; then its
 // grid, each Slot's Portion, one eaten back to back marked so, and each Target's row of
-// the days' values and the average, those missing it olive; the soft misses the grid
+// the days' values and the average, those missing it yellow; the soft misses the grid
 // doesn't show under it; and its first day open in the day panel.
 func TestBrowserShowsATenDayPlanProposalVerdictFirst(t *testing.T) {
 	s := tenDayKitchen(t, "ada@example.com", "English")
