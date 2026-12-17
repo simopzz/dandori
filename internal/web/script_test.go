@@ -11,9 +11,7 @@ import (
 // scriptNotYetMoved are the templates whose script is still to move into app.js (#656). A
 // file leaves the list as its script moves, and the list only shrinks.
 var scriptNotYetMoved = map[string]bool{
-	"ingredients/web_views.templ":  true,
 	"planning/web_plan_grid.templ": true,
-	"recipes/web_views.templ":      true,
 	"today/web_views.templ":        true,
 	"web/layout.templ":             true,
 }

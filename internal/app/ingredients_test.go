@@ -1325,3 +1325,75 @@ func TestTheIngredientsSheetRefusesAndConfirmsEditsInPlace(t *testing.T) {
 	s.Open("/kitchen")
 	s.Sees("Pantry eggs 6 pieces")
 }
+
+// An Ingredient kept anywhere but the freezer can't be used from frozen: choosing another
+// place unchecks and disables it.
+func TestBrowserUseFromFrozenOnlyInTheFreezer(t *testing.T) {
+	b := signedUpBrowser(t)
+	b.Open(t, "/ingredients/new")
+	usual, frozen := b.Locator("#ingredient-add [name=usual]"), b.Locator("#ingredient-add [name=use_from_frozen]")
+	freezerOnly(t, usual, frozen)
+}
+
+// freezerOnly checks `frozen` is enabled once `usual` is the freezer, and unchecked and
+// disabled once it is the fridge.
+func freezerOnly(t *testing.T, usual, frozen playwright.Locator) {
+	t.Helper()
+	expect := playwright.NewPlaywrightAssertions()
+	if _, err := usual.SelectOption(playwright.SelectOptionValues{Labels: &[]string{"Freezer"}}); err != nil {
+		t.Fatalf("choose the freezer: %v", err)
+	}
+	if err := frozen.Check(); err != nil {
+		t.Fatalf("use it from frozen: %v", err)
+	}
+	if _, err := usual.SelectOption(playwright.SelectOptionValues{Labels: &[]string{"Fridge"}}); err != nil {
+		t.Fatalf("choose the fridge: %v", err)
+	}
+	if err := expect.Locator(frozen).ToBeDisabled(); err != nil {
+		t.Errorf("use from frozen stays enabled in the fridge: %v", err)
+	}
+	if err := expect.Locator(frozen).Not().ToBeChecked(); err != nil {
+		t.Errorf("use from frozen stays checked in the fridge: %v", err)
+	}
+}
+
+// An edit that takes an Ingredient out of the search hands the focus to the search, as
+// its line isn't listed again.
+func TestBrowserAnEditOutOfTheSearchFocusesIt(t *testing.T) {
+	b := signedUpBrowser(t)
+	b.Open(t, "/kitchen")
+	if err := b.Locator("main").GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "Ingredients"}).First().Click(); err != nil {
+		t.Fatalf("open the Ingredients: %v", err)
+	}
+	sheet := b.GetByRole("dialog", playwright.PageGetByRoleOptions{Name: "Ingredients"})
+	fillsIngredient(t, sheet, "rice")
+	b.SeesNotice(t, "Added rice.")
+
+	expect := playwright.NewPlaywrightAssertions()
+	search := sheet.GetByRole("searchbox")
+	if err := search.Fill("rice"); err != nil {
+		t.Fatalf("search rice: %v", err)
+	}
+	// Listed for the search, its line carries it.
+	line := sheet.Locator(`a.ingredient-line[href*="q=rice"]`)
+	if err := expect.Locator(line).ToHaveCount(1); err != nil {
+		t.Fatalf("the search doesn't find rice: %v", err)
+	}
+	if err := line.Click(); err != nil {
+		t.Fatalf("open rice's line: %v", err)
+	}
+	edit := b.GetByRole("dialog", playwright.PageGetByRoleOptions{Name: "rice · Pantry"})
+	if err := edit.Locator("input[name=name]").Fill("beans"); err != nil {
+		t.Fatalf("rename rice: %v", err)
+	}
+	if err := edit.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Save"}).Click(); err != nil {
+		t.Fatalf("save beans: %v", err)
+	}
+	b.SeesNotice(t, "Saved beans.")
+	if err := expect.Locator(sheet.Locator("a.ingredient-line")).ToHaveCount(0); err != nil {
+		t.Fatalf("the search still lists beans: %v", err)
+	}
+	if err := expect.Locator(search).ToBeFocused(); err != nil {
+		t.Errorf("the focus isn't handed to the search: %v", err)
+	}
+}

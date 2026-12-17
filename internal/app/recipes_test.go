@@ -1124,3 +1124,17 @@ func TestBrowserTheAddButtonsReachTheirFormsWithoutJS(t *testing.T) {
 		t.Errorf("Add doesn't reach the add form: %v", err)
 	}
 }
+
+// A new Ingredient's row in a Recipe can't be used from frozen outside the freezer.
+func TestBrowserARowsUseFromFrozenOnlyInTheFreezer(t *testing.T) {
+	b := signedUpBrowser(t)
+	b.Open(t, "/recipes/new")
+	field := b.Locator(`[name="ing_name_0"]`)
+	if err := field.Fill("tofu"); err != nil {
+		t.Fatalf("name the row: %v", err)
+	}
+	if err := field.Blur(); err != nil {
+		t.Fatalf("leave the name: %v", err)
+	}
+	freezerOnly(t, b.Locator(`[name="ing_usual_0"]`), b.Locator(`[name="ing_use_from_frozen_0"]`))
+}
