@@ -270,7 +270,7 @@ func (row IngredientRow) refused() bool { return len(row.Errs) > 0 || row.Ingred
 
 func (row IngredientRow) typed() ingredients.NewIngredientForm {
 	ing := row.Ingredient
-	ing.Focus, ing.UnitAttrs, ing.UsualLocationAttrs = row.Confirming, followRow(), followUsualLocationRow()
+	ing.Focus, ing.UnitAttrs, ing.UsualLocationAttrs = row.Confirming, followRow(), followRow()
 	return ing
 }
 
