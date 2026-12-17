@@ -55,7 +55,9 @@ templ Layout(title string, current Tab) {
 			// Run's page unfollowed. Run while it loads, it waits for DOMContentLoaded.
 			<script src="/static/htmx.min.js"></script>
 			<script src="/static/hx-sse.min.js"></script>
-			<script src="/static/app.js" defer></script>
+			// Not deferred either: a deferred script can run after the first paint, which
+			// would show the Plan grid unfitted and unscrolled (ADR 0002).
+			<script src="/static/app.js"></script>
 			@showNotices()
 			<script>
 				// A boosted swap replaces the body, not <html>, whose lang would stay the
