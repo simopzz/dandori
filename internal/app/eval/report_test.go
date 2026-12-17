@@ -12,15 +12,18 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/simopzz/dandori/internal/agent"
 )
 
 type evalReport struct {
-	At             time.Time  `json:"at"`
-	Model          string     `json:"model"`
-	JudgeModel     string     `json:"judge_model"`
-	RunsPerFixture int        `json:"runs_per_fixture"`
-	Runs           []*evalRun `json:"runs"`
-	Tags           []foodTag  `json:"food_groups"`
+	At             time.Time    `json:"at"`
+	Model          string       `json:"model"`
+	Effort         agent.Effort `json:"effort,omitempty"`
+	JudgeModel     string       `json:"judge_model"`
+	RunsPerFixture int          `json:"runs_per_fixture"`
+	Runs           []*evalRun   `json:"runs"`
+	Tags           []foodTag    `json:"food_groups"`
 }
 
 // writeEvalReport writes `r` to .eval as markdown and as JSON, named for when it ran, and
@@ -40,7 +43,11 @@ func writeEvalReport(r evalReport) (string, error) {
 func (r evalReport) markdown() string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "# Planning eval, %s\n\n", r.At.Format("2 Jan 2006 15:04"))
-	fmt.Fprintf(&b, "Planner: `%s`. Judge: `%s`. Food groups: `%s`. %d Runs per fixture, each planning the same %d days.\n\n", r.Model, r.JudgeModel, jevModel, r.RunsPerFixture, evalCycleDays)
+	effort := "the planner's own effort"
+	if r.Effort != "" {
+		effort = "`" + string(r.Effort) + "` effort"
+	}
+	fmt.Fprintf(&b, "Planner: `%s` at %s. Judge: `%s`. Food groups: `%s`. %d Runs per fixture, each planning the same %d days.\n\n", r.Model, effort, r.JudgeModel, jevModel, r.RunsPerFixture, evalCycleDays)
 	b.WriteString("Each measure is its range over a fixture's Runs, then its mean. Where two reports' ranges overlap, read the measure as unchanged.\n")
 	byFixture := map[string][]*evalRun{}
 	for _, run := range r.Runs {

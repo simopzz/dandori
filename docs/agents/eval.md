@@ -8,6 +8,7 @@ For each fixture in `.eval/`, it starts the app in-process as the Seam-1 tests d
 
 - `EVAL_RUNS`: Runs per fixture, default 3. Three show only large effects: where two reports' ranges overlap, read the measure as unchanged.
 - `EVAL_MODEL`: the planner's model, default production's (`runs.DefaultModel`). Its cost comes from `claudePrices` in `planning_test.go`. A model missing from it costs NaN, so add its prices there.
+- `EVAL_EFFORT`: the effort every model request is sent at (`low`, `medium`, `high`, `xhigh`, `max`), default the planner's own (`planEffort`). The report names it.
 - `EVAL_JUDGE_MODEL`: the OpenAI model that judges each Plan, default `gpt-6.3-astra`. It is outside Claude's family, so no Claude planner is judged by its own.
 - `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `TYPESAFE_API_KEY` in `.env`. The eval stops before planning when any of them is missing.
 
