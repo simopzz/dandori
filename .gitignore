@@ -19,6 +19,9 @@ bin/
 # The screenshot tour's output: mise run tour.
 .tour/
 
+# The planning eval's fixtures and reports, of a real User: mise run eval-planning.
+.eval/
+
 # Snapshots and network captures the Playwright MCP server writes.
 .playwright-mcp/
 .env.provision

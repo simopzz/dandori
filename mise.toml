@@ -32,6 +32,14 @@ description = "Run the full test suite (needs the test database)"
 depends = ["generate"]
 run = "go test ./..."
 
+[tasks.eval-planning]
+description = "Plan each fixture in .eval EVAL_RUNS times (default 3) with the real model and write a scored report there, spending real money: never part of check (docs/agents/eval.md; needs the test database)"
+depends = ["generate"]
+run = [
+  "go test -tags eval -count=1 -timeout 0 -run '^TestEvalPlanning$' ./internal/app",
+  "ls -t .eval/report-*.md | head -1",
+]
+
 [tasks.testdb]
 description = "Start the disposable Postgres + pgvector test server afresh, replacing one already running (docker needs sudo)"
 # A script, not inline: CI starts it before mise is installed (scripts/testdb.sh).
