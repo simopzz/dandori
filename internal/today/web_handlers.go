@@ -20,19 +20,40 @@ type Handlers struct {
 // Dandori assumed: `planning` links here with it, so the list keeps what it showed.
 const assumedSinceParam = "since"
 
-// Show lists what Dandori assumed since the moment its URL names, if any.
+// renderedParam is when the page refreshing itself was rendered: Today asks for itself
+// with it, and only then (refreshURL). Such a refresh is no visit.
+const renderedParam = "rendered"
+
+// Show lists what Dandori assumed since the moment its URL names, if any. A refresh of a
+// page rendered less than a minute ago, the same day, answers nothing to swap.
 func (h Handlers) Show(w http.ResponseWriter, r *http.Request) {
 	now := h.Clock.Now()
-	var since time.Time
-	if seconds, err := strconv.ParseInt(r.URL.Query().Get(assumedSinceParam), 10, 64); err == nil {
-		since = time.Unix(seconds, 0)
+	since, _ := unixParam(r, assumedSinceParam)
+	rendered, refresh := unixParam(r, renderedParam)
+	if refresh && now.Sub(rendered) < time.Minute && sameDay(rendered.In(now.Location()), now) {
+		w.WriteHeader(http.StatusNoContent)
+		return
 	}
-	day, err := h.Service.DayViewAt(r.Context(), since, now)
+	day, err := h.Service.DayViewAt(r.Context(), since, now, !refresh)
 	if err != nil {
 		httpx.ServerError(w, r, h.Log, "load Today", err)
 		return
 	}
 	httpx.Render(w, r, h.Log, http.StatusOK, page(now, day))
+}
+
+func unixParam(r *http.Request, name string) (time.Time, bool) {
+	seconds, err := strconv.ParseInt(r.URL.Query().Get(name), 10, 64)
+	if err != nil {
+		return time.Time{}, false
+	}
+	return time.Unix(seconds, 0), true
+}
+
+func sameDay(a, b time.Time) bool {
+	ay, am, ad := a.Date()
+	by, bm, bd := b.Date()
+	return ay == by && am == bm && ad == bd
 }
 
 // ShowDeliveryPutAway is nothing once Today shows none.

@@ -24,9 +24,9 @@ const (
 
 // Layout boosts every link and form, a form's buttons disabled while its request is in
 // flight; ADR 0009 says why a rejection keeps its address and why settling is off. A
-// request slower than 300 ms shows the busy bar along the top. With a Faro url, the page
-// loads Faro first (static/faro.js), and its shell carries the signed-in User's id
-// for it.
+// request slower than 300 ms, but Today refreshing itself, shows the busy bar along the
+// top. With a Faro url, the page loads Faro first (static/faro.js), and its shell carries
+// the signed-in User's id for it.
 templ Layout(title string, current Tab) {
 	<!DOCTYPE html>
 	<html lang={ string(LanguageOf(ctx)) } translate="no">

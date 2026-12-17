@@ -54,14 +54,17 @@ type DayView struct {
 	AssumedMovements planning.AssumedMovements
 }
 
-// recordVisitAndAssumedMovements is what Dandori assumed since the visit before, or
-// `assumedSince` if that is earlier and not zero, and at least since the start of
-// `now`'s day.
-func (s *Service) recordVisitAndAssumedMovements(ctx context.Context, assumedSince, now time.Time) (a planning.AssumedMovements, err error) {
+// visitAndAssumedMovements is what Dandori assumed since the visit before, or
+// `assumedSince` if that is earlier and not zero, and at least since the start of `now`'s
+// day. Only the User `looking` records a visit, and only it reads the one before.
+func (s *Service) visitAndAssumedMovements(ctx context.Context, assumedSince, now time.Time, looking bool) (a planning.AssumedMovements, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		previousVisit, ok, err := recordVisit(ctx, tx, now)
-		if err != nil {
-			return err
+		var previousVisit time.Time
+		var ok bool
+		if looking {
+			if previousVisit, ok, err = recordVisit(ctx, tx, now); err != nil {
+				return err
+			}
 		}
 		y, m, d := now.Date()
 		since, kept := time.Date(y, m, d, 0, 0, 0, 0, now.Location()), time.Time{}
@@ -142,9 +145,10 @@ func openCycleOffer(current, upcoming *domain.Cycle, now time.Time) OpenCycleOff
 	return NoOffer
 }
 
-// DayViewAt records `now` as the User's visit, and lists what it assumed from
-// `assumedSince` on, if that is earlier and not zero.
-func (s *Service) DayViewAt(ctx context.Context, assumedSince, now time.Time) (DayView, error) {
+// DayViewAt lists what Dandori assumed from `assumedSince` on, if that is earlier and not
+// zero. With the User `looking` it records `now` as their visit: Today refreshing itself
+// is not looking.
+func (s *Service) DayViewAt(ctx context.Context, assumedSince, now time.Time, looking bool) (DayView, error) {
 	times, err := s.profile.SlotTimesChange(ctx)
 	if err != nil {
 		return DayView{}, err
@@ -183,7 +187,7 @@ func (s *Service) DayViewAt(ctx context.Context, assumedSince, now time.Time) (D
 		}
 	}
 	// Last, so a visit is recorded only once everything else Today shows has loaded.
-	if d.AssumedMovements, err = s.recordVisitAndAssumedMovements(ctx, assumedSince, now); err != nil {
+	if d.AssumedMovements, err = s.visitAndAssumedMovements(ctx, assumedSince, now, looking); err != nil {
 		return DayView{}, err
 	}
 	return d, nil

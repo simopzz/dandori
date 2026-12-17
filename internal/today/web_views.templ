@@ -2,6 +2,8 @@ package today
 
 import (
 	"fmt"
+	"net/url"
+	"strconv"
 	"time"
 
 	"github.com/simopzz/dandori/internal/domain"
@@ -10,37 +12,81 @@ import (
 	"github.com/simopzz/dandori/internal/web"
 )
 
-// page leads with what planning needs instead while the User has no Plan.
+// page leads with what planning needs instead while the User has no Plan. It refreshes
+// itself (refreshes).
 templ page(now time.Time, d DayView) {
 	@web.Layout(web.T(ctx, msgTodayTitle), web.TodayTab) {
-		@web.PageHeaderUnseen("今日", web.T(ctx, msgToday), now)
-		if d.HasPlan {
-			@planning.TodayPlan(now, d.Plan, d.AssumedMovements.Since)
-		} else {
-			@noPlan(d)
-		}
-		if d.DeliveryDueCycle != nil {
-			@deliveryDue(d.DeliveryDueCycle)
-		}
-		if d.DeliveryPutAway != nil {
-			@deliveryPutAway(d.DeliveryPutAway)
-		}
-		if len(d.AssumedMovements.Days) > 0 {
-			@planning.AssumedList(now, d.Plan.SlotTimes, d.AssumedMovements)
-		}
-		if d.HasPlan || len(d.AssumedMovements.Days) > 0 {
-			@planning.DeviationSheet()
-			@planning.PrepSessionSheet()
-			@planning.NotPreparedSheet()
-		}
-		if d.DeliveryPutAway != nil || len(d.AssumedMovements.Days) > 0 {
-			@kitchen.StockItemSheets()
-		}
-		if d.HasPlan {
-			@reminders(d)
-		}
-		@kitchen.LastBeat(now, d.LastBeat, d.EverBeaten)
+		<div id={ todayID } hx-get={ refreshURL(now, d.AssumedMovements.Since) } { refreshes... }>
+			@content(now, d)
+		</div>
 	}
+}
+
+const todayID = "today"
+
+// refreshes morphs Today in place, keeping the scroll and what is open, when it becomes
+// visible again (the 204 of a page rendered under a minute ago swaps nothing) and every 5
+// minutes while visible, as often as the beat. It never interrupts the User: not while a
+// sheet is open, a field outside one is changed or another request is in flight. A
+// failure, or the redirect to sign-in after an expired session, leaves the page as it is.
+// The quiet check cancels the request: htmx's trigger filters can't hold a comma.
+var refreshes = templ.Attributes{
+	"hx-trigger":                 "visibilitychange[" + visible + "] from:document, pageshow[persisted] from:window, every 5m[" + visible + "]",
+	"hx-on:htmx:before:request":  "if (event.target == this && !(" + refreshQuiet + ")) event.preventDefault()",
+	"hx-on:htmx:before:response": "if (event.target == this && event.detail.ctx.response.raw.redirected) event.preventDefault()",
+	"hx-select":                  "#" + todayID,
+	"hx-swap":                    "outerMorph",
+	"hx-status:4xx":              "swap:none",
+	"hx-status:5xx":              "swap:none",
+}
+
+const visible = "document.visibilityState == 'visible'"
+
+const refreshQuiet = "!document.querySelector('dialog[open], .htmx-request:not(#" + todayID + ")')" +
+	" && ![...document.querySelectorAll('main :is(input, textarea):not(dialog *)')]" +
+	".some(e => e.type == 'checkbox' || e.type == 'radio' ? e.checked != e.defaultChecked : e.value != e.defaultValue)"
+
+// refreshURL asks for Today as rendered at `now`, from the start of the list it shows:
+// the start of `now`'s day while `assumedSince` is zero.
+func refreshURL(now, assumedSince time.Time) string {
+	if assumedSince.IsZero() {
+		y, m, d := now.Date()
+		assumedSince = time.Date(y, m, d, 0, 0, 0, 0, now.Location())
+	}
+	return "/?" + url.Values{
+		assumedSinceParam: {strconv.FormatInt(assumedSince.Unix(), 10)},
+		renderedParam:     {strconv.FormatInt(now.Unix(), 10)},
+	}.Encode()
+}
+
+templ content(now time.Time, d DayView) {
+	@web.PageHeaderUnseen("今日", web.T(ctx, msgToday), now)
+	if d.HasPlan {
+		@planning.TodayPlan(now, d.Plan, d.AssumedMovements.Since)
+	} else {
+		@noPlan(d)
+	}
+	if d.DeliveryDueCycle != nil {
+		@deliveryDue(d.DeliveryDueCycle)
+	}
+	if d.DeliveryPutAway != nil {
+		@deliveryPutAway(d.DeliveryPutAway)
+	}
+	if len(d.AssumedMovements.Days) > 0 {
+		@planning.AssumedList(now, d.Plan.SlotTimes, d.AssumedMovements)
+	}
+	if d.HasPlan || len(d.AssumedMovements.Days) > 0 {
+		@planning.DeviationSheet()
+		@planning.PrepSessionSheet()
+		@planning.NotPreparedSheet()
+	}
+	if d.DeliveryPutAway != nil || len(d.AssumedMovements.Days) > 0 {
+		@kitchen.StockItemSheets()
+	}
+	if d.HasPlan {
+		@reminders(d)
+	}
+	@kitchen.LastBeat(now, d.LastBeat, d.EverBeaten)
 }
 
 // noPlan's one button is the next step: opening a Cycle, or setting the Targets planning

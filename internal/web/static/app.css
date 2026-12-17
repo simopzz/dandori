@@ -1092,7 +1092,7 @@ a.btn-text,
 /* busy: a request slower than 300 ms shows the bar across the top of the screen,
    rail included, and its pressed button busy (aria-busy, set by layout.templ's
    busyButton after the same 300 ms): a primary button's stripes run along, a text button
-   turns soft with a dotted underline. */
+   turns soft with a dotted underline. Today refreshing itself (#today) shows nothing. */
 
 .busy-bar {
   position: fixed;
@@ -1104,7 +1104,7 @@ a.btn-text,
   pointer-events: none;
 }
 
-body:has(.htmx-request) .busy-bar { visibility: visible; transition: visibility 0s 300ms; }
+body:has(.htmx-request:not(#today)) .busy-bar { visibility: visible; transition: visibility 0s 300ms; }
 
 /* Ink blocks march along the whole bar, one period wider than it, so the loop is
    seamless; a transform, so a busy page doesn't stall it. */
@@ -1116,7 +1116,7 @@ body:has(.htmx-request) .busy-bar { visibility: visible; transition: visibility 
   background: repeating-linear-gradient(90deg, var(--color-fill) 0 calc(var(--busy-period) / 2), transparent 0 var(--busy-period));
 }
 
-body:has(.htmx-request) .busy-bar::before { animation: busy-march 0.6s linear infinite; }
+body:has(.htmx-request:not(#today)) .busy-bar::before { animation: busy-march 0.6s linear infinite; }
 
 @keyframes busy-march { to { transform: translateX(var(--busy-period)); } }
 
@@ -1134,7 +1134,7 @@ body:has(.htmx-request) .busy-bar::before { animation: busy-march 0.6s linear in
 @media (prefers-reduced-motion: reduce) {
   .busy-bar::before { transform: none; }
 
-  body:has(.htmx-request) .busy-bar { transition: visibility 0s 300ms !important; }
+  body:has(.htmx-request:not(#today)) .busy-bar { transition: visibility 0s 300ms !important; }
 }
 
 /* segmented choice: square toggles for one of a few options, the chosen one reversed */
