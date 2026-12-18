@@ -436,10 +436,11 @@ func TestBrowserPlanAgainIsAFilledButton(t *testing.T) {
 		t.Fatalf("type the Planning Note: %v", err)
 	}
 	s.DraftsPlan(fridayPlan, "Friday, no lasagne.")
-	if err := b.Locator("#plan-again").GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Plan again"}).Click(); err != nil {
-		t.Fatalf("plan again: %v", err)
-	}
-	b.FollowsRun(t)
+	b.FollowsRun(t, func() {
+		if err := b.Locator("#plan-again").GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Plan again"}).Click(); err != nil {
+			t.Fatalf("plan again: %v", err)
+		}
+	})
 	lastPromptHolds(t, s, []string{"<note>\nNo lasagne.\n</note>"})
 }
 

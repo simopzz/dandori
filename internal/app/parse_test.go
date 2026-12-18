@@ -612,8 +612,7 @@ func TestBrowserARunsInputAndTraceDataAreFoldedUntilOpened(t *testing.T) {
 	r["ingredients"] = r["ingredients"].([]map[string]any)[:4] // Ada has no rice
 	h.Model.Script(fakellm.CallTool("submit_recipe", r), fakellm.Reply("Parsed the lasagne."))
 
-	pastesInTheSheet(t, b, pastedLasagne)
-	b.FollowsRun(t)
+	b.FollowsRun(t, func() { pastesInTheSheet(t, b, pastedLasagne) })
 	expect := playwright.NewPlaywrightAssertions()
 	paste := b.Locator("pre", playwright.PageLocatorOptions{HasText: "Lasagne for 4"}).First()
 	prompt := b.GetByText("Known Ingredients:")
