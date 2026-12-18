@@ -167,7 +167,7 @@ func TestBrowserASlotPassedOpensItsStepsAndWhatWasAssumed(t *testing.T) {
 
 	expect := playwright.NewPlaywrightAssertions()
 	lunch := b.Locator("#today-plan .row-split").Nth(1)
-	steps, report := b.Locator("#prep-session"), b.Locator("#slot-deviation")
+	steps, report := b.Locator("#prep-session:modal"), b.Locator("#slot-deviation:modal")
 	opensSteps := func() {
 		t.Helper()
 		if err := lunch.Locator(".board-link").Click(); err != nil {
