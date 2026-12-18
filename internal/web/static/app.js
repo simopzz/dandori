@@ -14,150 +14,6 @@ const whenParsed = (start, signal) => {
 	}
 };
 
-// ---- The Plan grid ----
-
-// d-plan-grid, the grid's scrolling box, fits a whole number of days, starts at the chosen
-// day or today, and works the bar before it, which counts and slides the days out of view.
-// It reads the days each time, as choosing one morphs them.
-customElements.define(
-	"d-plan-grid",
-	class extends HTMLElement {
-		connectedCallback() {
-			this.stop = new AbortController();
-			whenParsed(() => this.start(), this.stop.signal);
-		}
-
-		start() {
-			const { signal } = this.stop;
-			const bar = this.previousElementSibling;
-			const [earlier, more] = bar.children;
-			const corner = () => this.querySelector(".grid-corner");
-
-			const fit = () => {
-				this.style.removeProperty("--day-column");
-				const day = this.querySelector("thead .grid-day");
-				if (
-					!day ||
-					this.querySelector("table").offsetWidth <= this.clientWidth + 1
-				)
-					return;
-				const room = this.clientWidth - corner().offsetWidth;
-				const shown = Math.max(1, Math.floor(room / day.offsetWidth));
-				this.style.setProperty("--day-column", `${room / shown}px`);
-			};
-
-			const today =
-				this.querySelector("thead .grid-chosen") ??
-				this.querySelector("thead .grid-today");
-			const toToday = () => {
-				const sticky = corner().getBoundingClientRect().right;
-				// To, not by: snapping takes a scroll by even a fraction to the next day.
-				if (today && this.scrollWidth > this.clientWidth) {
-					this.scrollTo({
-						left: this.scrollLeft + today.getBoundingClientRect().left - sticky,
-						behavior: "instant",
-					});
-				}
-			};
-
-			// A day cut at an edge counts as out of view.
-			const read = () => {
-				const days = [...this.querySelectorAll("thead .grid-day")].map((th) =>
-					th.getBoundingClientRect(),
-				);
-				const start = corner().getBoundingClientRect().right;
-				const end =
-					this.getBoundingClientRect().left +
-					this.clientLeft +
-					this.clientWidth;
-				return {
-					days,
-					start,
-					room: end - start,
-					before: days.filter((d) => d.left < start - 1),
-					after: days.filter((d) => d.right > end + 1),
-				};
-			};
-			const say = (button, n) => {
-				if (!n && button === document.activeElement)
-					this.focus({ preventScroll: true });
-				button.style.visibility = n ? "" : "hidden";
-				button.querySelector("span").textContent = (
-					n === 1 ? button.dataset.one : button.dataset.many
-				).replace("%d", n);
-			};
-			const count = () => {
-				const { days, room, before, after } = read();
-				bar.hidden =
-					!days.length || days.at(-1).right - days[0].left <= room + 1;
-				say(earlier, before.length);
-				say(more, after.length);
-			};
-			const slideTo = (day, start) =>
-				day && this.scrollBy({ left: day.left - start });
-			earlier.addEventListener(
-				"click",
-				() => {
-					const { days, start, room, before } = read();
-					const last = before.at(-1);
-					slideTo(
-						last && (days.find((d) => last.right - d.left <= room + 1) ?? last),
-						start,
-					);
-				},
-				{ signal },
-			);
-			more.addEventListener(
-				"click",
-				() => {
-					const { start, after } = read();
-					slideTo(after[0], start);
-				},
-				{ signal },
-			);
-
-			fit();
-			toToday();
-			addEventListener("load", toToday, { once: true, signal });
-			this.addEventListener("scroll", count, { passive: true, signal });
-			this.resized = new ResizeObserver(() => {
-				fit();
-				count();
-			});
-			this.resized.observe(this);
-			count();
-		}
-
-		disconnectedCallback() {
-			this.stop.abort();
-			this.resized?.disconnect();
-		}
-	},
-);
-
-// d-show-repeats keeps the legend's show-repeats choice in this browser, and sets its
-// checkbox as the legend loads, a swap included: the choice is the User's own, of how
-// the grid looks.
-customElements.define(
-	"d-show-repeats",
-	class extends HTMLElement {
-		connectedCallback() {
-			this.stop = new AbortController();
-			whenParsed(() => {
-				const key = "dandori.show-repeats";
-				const box = this.querySelector("input");
-				box.checked = localStorage.getItem(key) !== "no";
-				box.onchange = () =>
-					localStorage.setItem(key, box.checked ? "yes" : "no");
-			}, this.stop.signal);
-		}
-
-		disconnectedCallback() {
-			this.stop.abort();
-		}
-	},
-);
-
 // ---- Sheets: the shared sheet components in web/components.templ ----
 
 // A PanelSheet is a sheet too, but standing open from 1440px it neither tracks changes nor
@@ -307,131 +163,20 @@ customElements.define(
 	});
 }
 
-// ---- The Ingredients: ingredients/web_views.templ ----
+// ---- Forms: a select that disables a field ----
 
-{
-	// A select marked data-disables disables and unchecks the field it names in its form
-	// unless it chooses data-unless. The capture runs it before anything reads the form.
-	document.addEventListener(
-		"change",
-		(e) => {
-			const { disables, unless } = e.target.dataset ?? {};
-			const field = disables && e.target.form?.elements[disables];
-			if (!field) return;
-			field.disabled = e.target.value !== unless;
-			if (field.disabled) field.checked = false;
-		},
-		true,
-	);
-
-	// A delete marked data-deleted-closes closes that sheet once it is deleted and hands the
-	// focus to the search data-deleted-focuses names, once the step asking first has closed
-	// too, as each closing hands it back to what opened it, which went with them.
-	document.addEventListener("htmx:after:swap", (e) => {
-		const form = e.target.closest?.("[data-deleted-closes]");
-		if (!form || e.detail.ctx.response?.status >= 400) return;
-		const search = () =>
-			document
-				.getElementById(form.dataset.deletedFocuses)
-				?.querySelector("input")
-				?.focus();
-		const asks = form.closest("dialog");
-		document.getElementById(form.dataset.deletedCloses)?.close();
-		if (asks?.open) asks.addEventListener("close", search, { once: true });
-		else search();
-	});
-
-	// A list marked data-keeps-focus, listed again, keeps the focus on its line, or hands it
-	// to the search it names when that line no longer matches. A swap a line starts, opening
-	// its sheet, bubbles here too, and isn't the list's.
-	const listed = (e) => {
-		const list = e.target.closest?.("[data-keeps-focus]");
-		return list && e.detail.ctx.target === list ? list : null;
-	};
-	document.addEventListener("htmx:before:swap", (e) => {
-		const list = listed(e);
-		if (!list) return;
-		const at = document.activeElement;
-		list.focused = list.contains(at) ? at.getAttribute("href") : "";
-	});
-	document.addEventListener("htmx:after:swap", (e) => {
-		const list = listed(e);
-		if (!list?.focused) return;
-		const href = list.focused;
-		list.focused = "";
-		const line = [...list.querySelectorAll("a.ingredient-line")].find(
-			(a) => a.getAttribute("href") === href,
-		);
-		(
-			line ??
-			document.getElementById(list.dataset.keepsFocus)?.querySelector("input")
-		)?.focus();
-	});
-}
-
-// ---- The Run's live line ----
-
-// d-run-live counts in the browser from each phase event's seconds, so it
-// ticks on whatever clock the server runs, and says so plainly after 30 s without a word.
-customElements.define(
-	"d-run-live",
-	class extends HTMLElement {
-		connectedCallback() {
-			this.stop = new AbortController();
-			whenParsed(() => this.start(), this.stop.signal);
-		}
-
-		start() {
-			[this.lead, this.rest] = this.querySelector(
-				".conversation-live-text",
-			).children;
-			const log = this.closest(".conversation").querySelector(
-				".conversation-lines",
-			);
-			const onPhase = (e) => {
-				const now = Date.now();
-				const next = JSON.parse(e.detail.data);
-				// In one phase the earlier start wins: a clock standing still says 0.
-				this.phaseAt = Math.min(
-					next.kind === this.phase?.kind
-						? this.phaseAt
-						: Number.POSITIVE_INFINITY,
-					now - next.for * 1000,
-				);
-				this.phase = next;
-				this.heardAt = next.heard == null ? null : now - next.heard * 1000;
-				this.show();
-			};
-			log.addEventListener(this.dataset.event, onPhase, {
-				signal: this.stop.signal,
-			});
-			this.timer = setInterval(() => this.show(), 1000);
-		}
-
-		disconnectedCallback() {
-			this.stop.abort();
-			clearInterval(this.timer);
-		}
-
-		show() {
-			if (!this.phase) return;
-			const clock = (ms) => {
-				const s = Math.max(0, Math.floor(ms / 1000));
-				return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-			};
-			const ago = (ms) =>
-				ms < 60000 ? `${Math.max(0, Math.floor(ms / 1000))} s` : clock(ms);
-			const now = Date.now();
-			const quiet = this.phase.asked ? now - (this.heardAt ?? this.phaseAt) : 0;
-			this.lead.textContent = `${this.dataset.working} · ${this.phase.line} · ${clock(now - this.phaseAt)}`;
-			if (!this.phase.asked) this.rest.textContent = "";
-			else if (quiet >= 30000)
-				this.rest.textContent = `. ${this.dataset.silent.replace("%s", ago(quiet))}`;
-			else
-				this.rest.textContent = `, ${this.heardAt == null ? this.dataset.noWord : this.dataset.lastWord.replace("%s", ago(quiet))}`;
-			this.toggleAttribute("data-gone-silent", quiet >= 30000);
-		}
+// A select marked data-disables disables and unchecks the field it names in its form
+// unless it chooses data-unless. The capture runs it before anything reads the form.
+document.addEventListener(
+	"change",
+	(e) => {
+		const { disables, unless } = e.target.dataset ?? {};
+		const field = disables && e.target.form?.elements[disables];
+		if (!field) return;
+		field.disabled = e.target.value !== unless;
+		if (field.disabled) field.checked = false;
 	},
+	true,
 );
 
 // ---- Layout: the busy button, the page's lang and the Notices ----
@@ -542,33 +287,5 @@ document.addEventListener("htmx:after:swap", () => {
 	document.addEventListener("click", (e) => {
 		const close = e.target.closest(".notice-close");
 		if (close) dismiss(close.closest(".notice"));
-	});
-}
-
-// ---- Today: its self-refresh ----
-
-// Today's refresh, marked data-refresh-when-idle, is cancelled unless the User is idle:
-// no sheet open, no field outside one changed and no other request in flight. A
-// response that was redirected, as to sign-in, is ignored.
-{
-	const userIdle = () =>
-		!document.querySelector("dialog[open], .htmx-request:not([data-quiet])") &&
-		![
-			...document.querySelectorAll("main :is(input, textarea):not(dialog *)"),
-		].some((e) =>
-			e.type === "checkbox" || e.type === "radio"
-				? e.checked !== e.defaultChecked
-				: e.value !== e.defaultValue,
-		);
-	document.addEventListener("htmx:before:request", (e) => {
-		if (e.target.matches("[data-refresh-when-idle]") && !userIdle())
-			e.preventDefault();
-	});
-	document.addEventListener("htmx:before:response", (e) => {
-		if (
-			e.target.matches("[data-refresh-when-idle]") &&
-			e.detail.ctx.response.raw.redirected
-		)
-			e.preventDefault();
 	});
 }

@@ -113,8 +113,8 @@ func page(now time.Time, d DayView) templ.Component {
 const todayID = "today"
 
 // refreshTriggers refresh Today as docs/design.md's Refreshing says. htmx's trigger
-// filters can't hold a comma, so app.js cancels the request unless the User is idle,
-// on data-refresh-when-idle.
+// filters can't hold a comma, so web_views.js cancels the request unless the User is
+// idle, on data-refresh-when-idle.
 var refreshTriggers = templ.Attributes{
 	"hx-trigger":             "visibilitychange[" + pageVisible + "] from:document, pageshow[persisted] from:window, every 5m[" + pageVisible + "]",
 	"hx-select":              "#" + todayID,

@@ -526,8 +526,8 @@ func (g cycleGrid) legend() legendShown {
 
 const showRepeatsID = "show-repeats"
 
-// moreDays shows while the grid's days don't all fit. d-plan-grid, in app.js, fills it in
-// and works it.
+// moreDays shows while the grid's days don't all fit. d-plan-grid, in web_plan_grid.js,
+// fills it in and works it.
 func moreDays() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context

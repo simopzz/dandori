@@ -277,8 +277,8 @@ func deleteAttrs(id int64, overPage bool) templ.Attributes {
 }
 
 // deleteSwap closes the Ingredient's sheet and hands the focus to the search, as what
-// opened the step went with it (app.js); a refusal swaps the Ingredient's sheet instead,
-// where it says why.
+// opened the step went with it (web_views.js); a refusal swaps the Ingredient's sheet
+// instead, where it says why.
 func deleteSwap(id int64) templ.Attributes {
 	return templ.Attributes{
 		"hx-post":              ingredientURL(id, "/delete"),

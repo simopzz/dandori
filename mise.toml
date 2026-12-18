@@ -51,7 +51,7 @@ description = "Install the Chromium the browser tests drive (CI adds --with-deps
 run = "go run github.com/mxschmitt/playwright-go/cmd/playwright install chromium"
 
 [tasks.check]
-description = "Run every check CI runs: gofmt, golangci-lint, actionlint, Biome on app.js and the full test suite"
+description = "Run every check CI runs: gofmt, golangci-lint, actionlint, Biome on our scripts and the full test suite"
 depends = ["generate"]
 run = [
   'unformatted=$(gofmt -l .); if [ -n "$unformatted" ]; then echo "gofmt needed:"; echo "$unformatted"; exit 1; fi',
@@ -62,7 +62,7 @@ run = [
 ]
 
 [tasks.guardrails]
-description = "Run the checks that need no database, in seconds: gofmt, templ output up to date, golangci-lint, actionlint, Biome on app.js and the guardrail tests"
+description = "Run the checks that need no database, in seconds: gofmt, templ output up to date, golangci-lint, actionlint, Biome on our scripts and the guardrail tests"
 depends = ["generate"]
 run = [
   'unformatted=$(gofmt -l .); if [ -n "$unformatted" ]; then echo "gofmt needed:"; echo "$unformatted"; exit 1; fi',

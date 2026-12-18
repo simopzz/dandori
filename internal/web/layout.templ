@@ -58,6 +58,9 @@ templ Layout(title string, current Tab) {
 			// Not deferred either: a deferred script can run after the first paint, which
 			// would show the Plan grid unfitted and unscrolled (ADR 0002).
 			<script src="/static/app.js"></script>
+			for _, path := range featureScripts() {
+				<script src={ "/static/" + path }></script>
+			}
 		</head>
 		<body hx-boost:inherited="true" hx-disable:inherited="findAll button" hx-status:422:inherited="push:false">
 			<div
