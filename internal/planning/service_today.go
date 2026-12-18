@@ -28,8 +28,8 @@ type AssumedMovements struct {
 	Deviations []domain.Deviation
 }
 
-// at is nil with none assumed at `slot`; a thaw that evening isn't one.
-func (a AssumedMovements) at(slot domain.Slot) *domain.AssumedMovementsAtSlot {
+// slotMovements is nil with none assumed at `slot`; a thaw that evening isn't one.
+func (a AssumedMovements) slotMovements(slot domain.Slot) *domain.AssumedMovementsAtSlot {
 	for _, day := range a.Days {
 		for i, r := range day.Rows {
 			if !r.AreThaws && r.Slot.Equal(slot) {
@@ -145,9 +145,8 @@ type Today struct {
 // A Cycle whose Plan needs a new Plan Proposal and has reported changes awaiting one is
 // reminded of twice, the need first.
 type Reminder struct {
-	CycleID  int64
-	Upcoming bool
-	// DeliveryOn is its Cycle's Delivery date.
+	CycleID        int64
+	Upcoming       bool
 	DeliveryOn     time.Time
 	PlanningStatus PlanningStatus
 	// AwaitingChanges is more than 0 only while PlanningStatus is ChangesAwaiting.

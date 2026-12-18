@@ -42,6 +42,23 @@ func TestATodaySlotCookingForLaterSaysWhenToStart(t *testing.T) {
 	s.Sees("Rice bowl Back to Today 2 at 1× · 25 min · 10 active")
 }
 
+// With two Prep Sessions at a Slot, the dish eaten there says its own start, and the
+// longer one, for the freezer, says its own after it.
+func TestATodaySlotWithTwoPrepSessionsSaysWhenToStartEach(t *testing.T) {
+	s := plannerWithKitchen(t, "ada@example.com")
+	stew := riceBowl()
+	stew.Name, stew.TotalMinutes = "Rice stew", "90"
+	s.WritesRecipe(stew)
+	s.ApprovesPlan(friday, apptest.Plan{PrepSessions: append(yogurtSetOut([]string{"2026-11-06"}, "2026-11-06 dinner"),
+		apptest.PrepSession{At: "2026-11-06 dinner", Recipe: "Rice bowl", Size: 1, Portions: []apptest.PlannedPortion{portion("fridge", "2026-11-06 dinner"), portion("freezer", "")}},
+		apptest.PrepSession{At: "2026-11-06 dinner", Recipe: "Rice stew", Size: 1, Portions: []apptest.PlannedPortion{portion("freezer", ""), portion("freezer", "")}},
+	)})
+
+	s.At("Fri 07:00")
+	s.Open("/")
+	s.Sees("8:00 pm Rice bowl Dinner · start at 7:35 pm · Rice stew · start at 6:30 pm")
+}
+
 // From a Prep Session's start time until its Slot's, Today sets its Slot's time large,
 // being prepared, also while another Slot is now: with breakfast at 12:20, lunch's Rice
 // bowl starts at 12:35 while breakfast is now.

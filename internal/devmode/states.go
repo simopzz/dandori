@@ -38,6 +38,7 @@ func twinStates(m CastMember, ids twinIDs) []State {
 	in := func(w words) string { return w.in(m.Language) }
 	return []State{
 		{m, "/", "Today at lunch, which is now; dinner later. Breakfast and lunch fold open to what was assumed. Tuesday's breakfast logged not prepared; reported changes await a Plan Proposal; the next Cycle's Plan Proposal waits.", "", nil, ""},
+		{m, "/", "Lunch folded open to what was assumed there, under its steps.", in(seenWentOtherwise), nil, in(lunchFold)},
 		{m, "/plan", "The current Cycle half-way: delivered on Sunday and planned from its lunch, so Sunday's figures are soft and not judged; a Meal Out on Monday's dinner, Tuesday's breakfast skipped and not prepared, Thursday's lunch a dash with nothing planned; a flame on each Slot that cooks; the chicken with rice of Sunday's lunch, Sunday's dinner and Monday's lunch eaten back to back, a repeat icon in each cell's marks; Misses in the grid, Portion Lots left unused.", in(seenMealOut), nil, ""},
 		{m, "/plan/cycles/" + ids.currentCycleID + "?day=2026-11-23", "Monday open in the day panel: its dinner a Meal Out.", in(seenMealOut), nil, ""},
 		{m, "/plan/cycles/" + ids.currentCycleID + "?day=2026-11-24", "Tuesday open in the day panel: its breakfast's Prep Session not prepared.", in(seenNotPrepared), nil, ""},

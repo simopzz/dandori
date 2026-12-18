@@ -531,7 +531,7 @@ var (
 	msgAssumed              = web.Message{En: "assumed", It: "presunto"}
 	msgCookedThen           = web.Message{En: "cooked then", It: "cucinata al momento"}
 	msgDeliveryOn           = web.Message{En: "Delivery %s", It: "Consegna %s"}
-	msgTodaysSlots          = web.Message{En: "Today's Slots", It: "Gli Slot di oggi"}
+	msgTodaysSlots          = web.Message{En: "Today's Slots", It: "I Pasti di oggi"}
 	msgReminders            = web.Message{En: "Reminders", It: "Promemoria"}
 	msgEatenCount           = web.Message{En: "%d eaten", It: "%d mangiata"}
 	msgEatenPortions        = web.Message{En: "%s eaten", It: "%s: porzione mangiata"}

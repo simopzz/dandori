@@ -134,6 +134,18 @@ func TestTodaySaysToOpenTheNextCycleFromThreeDaysBeforeItsEnd(t *testing.T) {
 	s.DoesNotSee("Open the next Cycle")
 }
 
+// A Plan Proposal waiting for the current Cycle takes the page's button, but opening the
+// next Cycle is still offered near the current one's end.
+func TestTodayOffersTheNextCycleUnderAPlanProposalWaiting(t *testing.T) {
+	s := plannerWithKitchen(t, "ada@example.com")
+	plansFriday(s, "Rice bowls for Friday.")
+	s.At("Thu 20:30") // delivered, so its Cycle is current
+	s.Open("/")
+	s.Sees("Your Plan Proposal is ready Review it Reminders Open the next Cycle")
+	s.Follows("Open the next Cycle")
+	s.IsAt("/plan/open")
+}
+
 // Once the next Cycle is open, Today says how planning it stands, linking to the Cycle
 // page: waiting to be planned, with its Delivery date, being planned, failed, or, led by
 // it while there is no Plan, a Plan Proposal waiting, straight to the Plan Proposal.
