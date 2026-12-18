@@ -65,8 +65,7 @@ func TestStaticFilesAreDownloadedOnceWhileUnchanged(t *testing.T) {
 	}
 }
 
-// Each feature's script sits beside its templates and is handed to web.AddScript: every
-// page loads them all, in the head and blocking, after app.js, whose whenParsed they use.
+// They come after app.js, whose whenParsed they use.
 func TestEveryPageLoadsEachFeaturesScript(t *testing.T) {
 	h := apptest.Start(t)
 

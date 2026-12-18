@@ -615,4 +615,4 @@ rewritten in place outside the log.
 - **Don't** add rounded corners, shadows, gradients that blend, a second
   grotesque, or an icon font.
 - **Don't** script what HTML or CSS can do, or write script in a template: it
-  goes in a `.js` file beside it.
+  goes in a `.js` file beside it, or in `app.js` if features share it.
