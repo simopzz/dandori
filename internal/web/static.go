@@ -15,12 +15,6 @@ type staticFile struct {
 	etag string
 }
 
-// The ETag is weak because Caddy compresses text: it rewrites a strong one for each
-// encoding, and leaves a weak one as it is.
-func newStaticFile(body []byte) staticFile {
-	return staticFile{body, fmt.Sprintf(`W/"%x"`, sha256.Sum256(body))}
-}
-
 func staticFiles(files fs.FS) (map[string]staticFile, error) {
 	served := map[string]staticFile{}
 	err := fs.WalkDir(files, ".", func(path string, d fs.DirEntry, err error) error {
@@ -34,7 +28,9 @@ func staticFiles(files fs.FS) (map[string]staticFile, error) {
 		if path == "app.css" {
 			body = cutCSSComments(body)
 		}
-		served[path] = newStaticFile(body)
+		// The ETag is weak because Caddy compresses text: it rewrites a strong one for
+		// each encoding, and leaves a weak one as it is.
+		served[path] = staticFile{body, fmt.Sprintf(`W/"%x"`, sha256.Sum256(body))}
 		return nil
 	})
 	return served, err

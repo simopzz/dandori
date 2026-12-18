@@ -6,8 +6,11 @@ import (
 	"context"
 	"embed"
 	"io/fs"
+	"maps"
 	"net/http"
 	"sync"
+
+	"github.com/simopzz/dandori/internal"
 )
 
 // static holds the vendored htmx.min.js, which is htmx 4.0.1 (BSD-2-Clause) from
@@ -78,25 +81,22 @@ var servedStaticFiles = sync.OnceValues(func() (map[string]staticFile, error) {
 	if err != nil {
 		return nil, err
 	}
-	for _, s := range scripts {
-		files[s.name] = newStaticFile(s.body)
+	scripts, err := staticFiles(internal.Scripts)
+	if err != nil {
+		return nil, err
 	}
+	maps.Copy(files, scripts)
 	return files, nil
 })
 
-type script struct {
-	name string
-	body []byte
-}
-
-var scripts []script
-
-// AddScript has every page load a feature's script from /static/`name`, after app.js. A
-// feature calls it from an init, as the pages and the files served are fixed from
-// then on.
-func AddScript(name string, body []byte) {
-	scripts = append(scripts, script{name, body})
-}
+// featureScripts are the features' scripts, by their paths under /static/.
+var featureScripts = sync.OnceValue(func() []string {
+	paths, err := fs.Glob(internal.Scripts, "*/*.js")
+	if err != nil {
+		panic(err)
+	}
+	return paths
+})
 
 func serveBytes(contentType string, body []byte) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {

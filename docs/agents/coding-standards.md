@@ -100,10 +100,10 @@ Rules code review checks against. Each says what it protects.
 
 - **Script lives in a `.js` file beside the templates that use it, never in
   a template.** A feature's is in its package, named after its `.templ` file
-  (`planning/web_plan_grid.js`), embedded and handed to `web.AddScript`.
-  What features share is in `internal/web/static/app.js`: `whenParsed`, the
-  sheets, a select that disables a field, the busy button, the page's `lang`
-  and the Notices. `Layout` loads every file on every
+  (`planning/web_plan_grid.js`): `internal/scripts.go` embeds every
+  `web_*.js`. What features share is in `internal/web/static/app.js`:
+  `whenParsed`, the sheets, a select that disables a field, the busy button,
+  the page's `lang` and the Notices. `Layout` loads every file on every
   page, blocking, `app.js` first after htmx (ADR 0002);
   `internal/app/static_test.go` fails CI on a feature's file no page loads.
   The files share one global scope, so a file's own names go in a block. A

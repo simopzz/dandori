@@ -103,7 +103,7 @@ func TestEveryPageLoadsEachFeaturesScript(t *testing.T) {
 			t.Fatal(err)
 		}
 		if _, ok := loaded[string(src)]; !ok {
-			t.Errorf("no page loads %s: embed it and hand it to web.AddScript", path)
+			t.Errorf("no page loads %s: name it web_*.js, which internal/scripts.go embeds", path)
 		}
 	}
 }
