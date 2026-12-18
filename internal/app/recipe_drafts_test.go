@@ -408,8 +408,7 @@ func TestBrowserARecipeDraftIsShortOnAPhone(t *testing.T) {
 	r := submittedLasagne()
 	r["ingredients"] = r["ingredients"].([]map[string]any)[:4] // Ada has no rice
 	h.Model.Script(fakellm.CallTool("submit_recipe", r), fakellm.Reply("Done."))
-	pastesInTheSheet(t, b, pastedLasagne)
-	b.FollowsRun(t)
+	b.FollowsRun(t, func() { pastesInTheSheet(t, b, pastedLasagne) })
 	if err := b.GetByRole("link", playwright.PageGetByRoleOptions{Name: "Recipe Draft"}).Click(); err != nil {
 		t.Fatalf("open the Recipe Draft: %v", err)
 	}
