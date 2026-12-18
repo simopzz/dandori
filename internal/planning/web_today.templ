@@ -22,20 +22,20 @@ const remindersID = "today-reminders"
 // TodayPlan loads again with the Reminders once a Deviation is logged or removed, morphed
 // so that focus stays on the row whose sheet it was logged in. The sheet a Slot opens is
 // outside it, so a swap leaves an open one be. It loads Today as it was opened, from
-// `a.Since` (todayURL).
-templ TodayPlan(now time.Time, d TodayDay, a AssumedMovements) {
+// `assumedSince` (todayURL).
+templ TodayPlan(now time.Time, d TodayDay, assumedSince time.Time) {
 	<div
 		id={ todayPlanID }
-		hx-get={ todayURL(a.Since) }
+		hx-get={ todayURL(assumedSince) }
 		hx-trigger={ DeviationSaved + " from:body" }
 		hx-select={ "#" + todayPlanID + "-content" }
 		hx-select-oob={ "#" + remindersID }
 		hx-swap="innerMorph"
 	>
 		<div id={ todayPlanID + "-content" }>
-			@hero(now, heroItemOf(now, d), fromToday(a.Since))
+			@hero(now, heroItemOf(now, d), fromToday(assumedSince))
 			@strip(now, d)
-			@board(now, d, a, fromToday(a.Since))
+			@board(now, d, fromToday(assumedSince))
 		</div>
 	</div>
 }
@@ -320,15 +320,15 @@ func hoursInto(now, at time.Time) float64 {
 	return days + float64(h) + float64(minute)/60
 }
 
-templ board(now time.Time, d TodayDay, a AssumedMovements, from deviationOrigin) {
+templ board(now time.Time, d TodayDay, from deviationOrigin) {
 	<h2 class="sr-only">{ web.T(ctx, msgTodaysSlots) }</h2>
 	@web.Rows() {
 		for _, f := range d.PassedSlots {
-			@slotRow(now, f, d.SlotTimes, true, a, from)
+			@slotRow(f, d.SlotTimes, true, from)
 		}
 		for _, f := range d.FilledSlots {
 			if sameDay(f.Slot.On, now) {
-				@slotRow(now, f, d.SlotTimes, false, a, from)
+				@slotRow(f, d.SlotTimes, false, from)
 			}
 		}
 		for _, t := range d.Thaws {
@@ -349,16 +349,14 @@ func thawText(ctx context.Context, t domain.Thaw) string {
 	return web.Tf(ctx, msgThawFor, what, web.T(ctx, web.SlotKindNames[t.Slot().Kind]))
 }
 
-// boardRow is a line of the board. Its link, if any, opens `Cooks` when that isn't "",
-// and else its `Title`.
+// boardRow is a line of the board.
 type boardRow struct {
 	At              time.Time
 	KeyClass, Title string
 	// Meta leads with the Slot's name, as its key says it by colour alone.
 	Meta []string
-	// Start is when to start the Title. Cooks is a Prep Session there that isn't the
-	// Title, and CooksStart when to start that one.
-	Start, Cooks, CooksStart string
+	// Start is when to start the Title, "" when nothing says.
+	Start           string
 	Passed, Assumed bool
 }
 
@@ -367,19 +365,13 @@ templ boardLine(r boardRow) {
 		<span class="board-time">{ web.Time(ctx, r.At) }</span>
 		<span class={ "slot-key", r.KeyClass } aria-hidden="true"></span>
 		<span class="board-what">
-			<span class={ "row-title", templ.KV("board-opens", r.Cooks == "") }>{ r.Title }</span>
+			<span class="row-title">{ r.Title }</span>
 			<span class="row-meta">
 				<span>
 					{ metaLine(r.Meta...) }
 					if r.Start != "" {
 						{ "· " }
 						<span class="board-start">{ r.Start }</span>
-					}
-					if r.Cooks != "" {
-						{ "· " }
-						<span class="board-opens">{ r.Cooks }</span>
-						{ "· " }
-						<span class="board-start">{ r.CooksStart }</span>
 					}
 				</span>
 			</span>
@@ -392,64 +384,51 @@ templ boardLine(r boardRow) {
 	</span>
 }
 
-// slotBoardRow takes the first of `cooked` for its title while no Portion fills the Slot,
-// after its Deviation, if it has one. A Portion cooked then says when to start instead.
-func slotBoardRow(ctx context.Context, f FilledSlot, cooked []TodayPrepSession, times domain.SlotTimesByDay, passed bool) boardRow {
-	kind := web.Capitalised(web.T(ctx, web.SlotKindNames[f.Slot.Kind]))
-	r := boardRow{At: f.Slot.At(times), KeyClass: "slot-" + string(f.Slot.Kind), Title: f.PortionName, Meta: []string{kind}, Passed: passed, Assumed: passed && f.PortionEaten}
-	startOf := func(ps domain.PrepSession) string {
-		start, _ := ps.Start(times)
-		return web.Tf(ctx, msgStartAt, web.Time(ctx, start))
+// slotBoardRow's Title is what fills the Slot, or the first of `cooked` while nothing
+// does. `own` is the index in `cooked` of the Prep Session it names, -1 for none.
+func slotBoardRow(ctx context.Context, f FilledSlot, cooked []TodayPrepSession, times domain.SlotTimesByDay, passed bool) (r boardRow, own int) {
+	r = boardRow{
+		At: f.Slot.At(times), KeyClass: "slot-" + string(f.Slot.Kind), Title: f.PortionName,
+		Meta: []string{web.Capitalised(web.T(ctx, web.SlotKindNames[f.Slot.Kind]))}, Passed: passed, Assumed: passed && f.PortionEaten,
 	}
+	own = -1
 	switch {
-	case f.Deviation != nil:
-		r.Title = deviationText(ctx, *f.Deviation)
-	case f.PortionName == "" && len(cooked) > 0:
-		r.Title = cooked[0].Name()
-	case f.PortionName == "":
-		r.Title = web.Capitalised(web.T(ctx, msgSlotNothingPlanned))
-	case !f.cookedThen():
-		r.Meta = append(r.Meta, portionSourceText(ctx, f))
+	case f.Deviation == nil && f.PortionName == "" && len(cooked) > 0:
+		own = 0
+	case f.Deviation != nil || f.PortionName == "":
+		r.Title = web.Capitalised(emptySlotText(ctx, f))
+	case f.cookedThen():
+		own = slices.IndexFunc(cooked, func(ps TodayPrepSession) bool { return ps.ID == f.PortionPrepSession.ID })
 	default:
-		r.Start = startOf(*f.PortionPrepSession)
+		r.Meta = append(r.Meta, portionSourceText(ctx, f))
 	}
-	if len(cooked) > 0 {
-		if name, start := cooked[0].Name(), startOf(cooked[0].PrepSession); r.Title == name {
-			r.Start = start
-		} else {
-			r.Cooks, r.CooksStart = name, start
-		}
+	if own >= 0 {
+		r.Title, r.Start = cookedText(ctx, cooked[own], times)
 	}
 	if len(cooked) == 0 && f.PortionName == "" {
 		r.KeyClass = "slot-none"
 	}
-	return r
+	return r, own
 }
 
-templ slotRow(now time.Time, f FilledSlot, times domain.SlotTimesByDay, passed bool, a AssumedMovements, from deviationOrigin) {
+// cookedText has no start for a Prep Session logged not prepared.
+func cookedText(ctx context.Context, ps TodayPrepSession, times domain.SlotTimesByDay) (name, start string) {
+	if ps.LoggedNotPrepared {
+		return notPreparedText(ctx, ps.Name()), ""
+	}
+	at, _ := ps.Start(times)
+	return ps.Name(), web.Tf(ctx, msgStartAt, web.Time(ctx, at))
+}
+
+// slotRow never folds: each Prep Session of a Recipe is one press from its steps, also
+// once the Slot has passed.
+templ slotRow(f FilledSlot, times domain.SlotTimesByDay, passed bool, from deviationOrigin) {
 	{{ cooked := recipePrepSessions(f.PrepSessions) }}
-	{{ r := slotBoardRow(ctx, f, cooked, times, passed) }}
-	if assumed := a.slotMovements(f.Slot); assumed != nil {
-		{{ r.Title, r.Meta, r.Start, r.Cooks = assumedTitle(ctx, a, *assumed), r.Meta[:1], "", "" }}
-		@web.FoldRow(boardLine(r)) {
-			if len(cooked) > 0 {
-				@cookedRows(cooked, from)
-			}
-			@assumedMovements(now, a, *assumed, from)
-		}
-	} else if len(cooked) > 1 {
-		@web.FoldRow(boardLine(r)) {
-			@cookedRows(cooked, from)
-			if f.Opens() {
-				@deviationLink(f.Slot, from) {
-					{ web.T(ctx, msgWentOtherwise) }
-				}
-			}
-		}
-	} else {
-		<li class="row row-split">
-			if len(cooked) == 1 {
-				@web.SheetRowLink("board-link", prepSessionSheetID, prepSessionURL(cooked[0].ID, "", from), prepSessionURL(cooked[0].ID, "/sheet", from)) {
+	{{ r, own := slotBoardRow(ctx, f, cooked, times, passed) }}
+	<li class="row row-split">
+		<div>
+			if own >= 0 {
+				@cookedLink("board-link", cooked[own], from) {
 					@boardLine(r)
 				}
 			} else {
@@ -457,22 +436,29 @@ templ slotRow(now time.Time, f FilledSlot, times domain.SlotTimesByDay, passed b
 					@boardLine(r)
 				</div>
 			}
-			if f.Opens() {
-				@deviationRowLink("row-split-edit", f.Slot, from, f.Deviation != nil)
+			for i, ps := range cooked {
+				if i != own {
+					{{ name, start := cookedText(ctx, ps, times) }}
+					@cookedLink("board-link board-also", ps, from) {
+						<span class={ templ.KV("board-passed", passed) }>
+							<span class="row-title">{ name }</span>
+							if start != "" {
+								<span class="board-start">{ start }</span>
+							}
+						</span>
+					}
+				}
 			}
-		</li>
-	}
+		</div>
+		if f.Opens() {
+			@deviationRowLink("row-split-edit", f.Slot, from, f.Deviation != nil)
+		}
+	</li>
 }
 
-templ cookedRows(cooked []TodayPrepSession, from deviationOrigin) {
-	@web.LineRows() {
-		for _, ps := range cooked {
-			if ps.LoggedNotPrepared {
-				@recipePrepSessionRow(ps.PrepSession, notPreparedText(ctx, ps.Name()), false, from)
-			} else {
-				@recipePrepSessionRow(ps.PrepSession, ps.Name(), false, from)
-			}
-		}
+templ cookedLink(class string, ps TodayPrepSession, from deviationOrigin) {
+	@web.SheetRowLink(class, prepSessionSheetID, prepSessionURL(ps.ID, "", from), prepSessionURL(ps.ID, "/sheet", from)) {
+		{ children... }
 	}
 }
 
@@ -559,11 +545,15 @@ templ assumedMovements(now time.Time, a AssumedMovements, r domain.AssumedMoveme
 		@deviationLink(r.Slot, from) {
 			{ web.T(ctx, msgWentOtherwise) }
 		}
-		for _, p := range r.Portions() {
-			if p.PrepSessionID != 0 {
-				@notPreparedLink(p.PrepSessionID, from) {
-					{ notPreparedLinkText(ctx, a.PortionNames[p.PortionID], len(r.Portions()) > 1) }
-				}
+		@notPreparedLinks(a, r, from)
+	}
+}
+
+templ notPreparedLinks(a AssumedMovements, r domain.AssumedMovementsAtSlot, from deviationOrigin) {
+	for _, p := range r.Portions() {
+		if p.PrepSessionID != 0 {
+			@notPreparedLink(p.PrepSessionID, from) {
+				{ notPreparedLinkText(ctx, a.PortionNames[p.PortionID], len(r.Portions()) > 1) }
 			}
 		}
 	}
@@ -599,19 +589,24 @@ func assumedTitle(ctx context.Context, a AssumedMovements, r domain.AssumedMovem
 			parts = append(parts, web.Tf(ctx, msgEatenPortions, name))
 			continue
 		}
-		part := []string{web.Tf(ctx, msgPreparedPortions, name)}
-		if p.EatenCount > 0 {
-			part = append(part, web.Tf(ctx, msgEatenCount, p.EatenCount))
-		}
-		if kept := p.PreparedCount - p.EatenCount; kept > 0 {
-			part = append(part, web.Tf(ctx, msgKeptCount, kept))
-		}
+		part := append([]string{web.Tf(ctx, msgPreparedPortions, name)}, eatenAndKept(ctx, p)...)
 		parts = append(parts, strings.Join(part, ", "))
 	}
 	if len(parts) == 0 {
 		return web.Capitalised(web.T(ctx, web.SlotKindNames[r.Slot.Kind]))
 	}
 	return strings.Join(parts, "; ")
+}
+
+func eatenAndKept(ctx context.Context, p domain.AssumedPortions) []string {
+	var counts []string
+	if p.EatenCount > 0 {
+		counts = append(counts, web.Tf(ctx, msgEatenCount, p.EatenCount))
+	}
+	if kept := p.PreparedCount - p.EatenCount; kept > 0 {
+		counts = append(counts, web.Tf(ctx, msgKeptCount, kept))
+	}
+	return counts
 }
 
 // notPreparedLinkText names the Prep Session only when several are beside it.

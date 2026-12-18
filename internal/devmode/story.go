@@ -182,7 +182,7 @@ func PlayStory(ctx context.Context, st Stage) error {
 	stress.signsUpStressed()
 	p.at("2026-11-24 21:00")
 	for _, a := range twins {
-		a.didNotPrepareFirstPrepSession()
+		a.didNotPrepareBreakfast("2026-11-24")
 	}
 	p.at("2026-11-25 08:00")
 	for _, a := range twins {
@@ -450,11 +450,11 @@ func (a *actor) logs(on, kind, form string) {
 	})
 }
 
-// didNotPrepareFirstPrepSession logs the first Prep Session Today shows not prepared:
-// breakfast's, which fills nothing later.
-func (a *actor) didNotPrepareFirstPrepSession() {
+// didNotPrepareBreakfast logs not prepared the Prep Session of the breakfast on the day
+// `on`, YYYY-MM-DD, which fills nothing later.
+func (a *actor) didNotPrepareBreakfast(on string) {
 	a.do(func() error {
-		page, err := a.browser.get("/")
+		page, err := a.browser.get("/plan/slots/" + on + "/breakfast/deviation")
 		if err != nil {
 			return err
 		}
@@ -464,7 +464,7 @@ func (a *actor) didNotPrepareFirstPrepSession() {
 		}
 		i := slices.IndexFunc(links, func(l string) bool { return strings.Contains(l, "/not-prepared") })
 		if i < 0 {
-			return errors.New("today shows no Prep Session to log not prepared")
+			return errors.New("the breakfast's page shows no Prep Session to log not prepared")
 		}
 		path := links[i]
 		f, err := a.browser.form(path, "log-not-prepared")

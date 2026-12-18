@@ -37,13 +37,33 @@ func TestATodaySlotCookingForLaterSaysWhenToStart(t *testing.T) {
 	s.At("Fri 19:40")
 	s.Open("/")
 	s.Sees("Now · preparing for 8:00 pm @ 8:00 pm Rice bowl For dinner at 8:00 pm · 25 min Open the steps")
-	s.Sees("8:00 pm yogurt Dinner · set out 150 g · Rice bowl · start at 7:35 pm Report a change: dinner")
-	s.Follows("8:00 pm yogurt Dinner · set out 150 g · Rice bowl · start at 7:35 pm")
+	s.Sees("8:00 pm yogurt Dinner · set out 150 g Rice bowl start at 7:35 pm Report a change: dinner")
+	s.Follows("Rice bowl start at 7:35 pm")
 	s.Sees("Rice bowl Back to Today 2 at 1× · 25 min · 10 active")
 }
 
-// With two Prep Sessions at a Slot, the dish eaten there says its own start, and the
-// longer one, for the freezer, says its own after it.
+// A dish's row opens its steps in one press all day: while it is prepared, at its Slot,
+// and once the Slot has passed.
+func TestATodaySlotOpensItsStepsAllDay(t *testing.T) {
+	s := plannerWithKitchen(t, "ada@example.com")
+	approvesFriday(t, s)
+
+	for _, at := range []struct{ time, row string }{
+		{"Fri 07:00", "1:00 pm Rice bowl Lunch · start at 12:35 pm"},
+		{"Fri 12:40", "1:00 pm Rice bowl Lunch · start at 12:35 pm"},
+		{"Fri 13:10", "1:00 pm Rice bowl Lunch · start at 12:35 pm"},
+		{"Fri 21:00", "1:00 pm Rice bowl Lunch · start at 12:35 pm assumed"},
+	} {
+		s.At(at.time)
+		s.Open("/")
+		s.Follows(at.row)
+		s.Sees("Steps")
+		s.Sees("Rinse the rice. Cook it.")
+	}
+}
+
+// With two Prep Sessions at a Slot, the dish eaten there and the longer one, for the
+// freezer, each say their own start and open their own steps.
 func TestATodaySlotWithTwoPrepSessionsSaysWhenToStartEach(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	stew := riceBowl()
@@ -56,7 +76,17 @@ func TestATodaySlotWithTwoPrepSessionsSaysWhenToStartEach(t *testing.T) {
 
 	s.At("Fri 07:00")
 	s.Open("/")
-	s.Sees("8:00 pm Rice bowl Dinner · start at 7:35 pm · Rice stew · start at 6:30 pm")
+	s.Sees("8:00 pm Rice bowl Dinner · start at 7:35 pm Rice stew start at 6:30 pm")
+	s.Follows("8:00 pm Rice bowl Dinner · start at 7:35 pm")
+	s.Sees("Rice bowl Back to Today 2 at 1×")
+	s.Open("/")
+	s.Follows("Rice stew start at 6:30 pm")
+	s.Sees("Rice stew Back to Today 2 at 1×")
+
+	s.At("Fri 21:00")
+	s.Open("/")
+	s.Follows("Report a change: dinner")
+	s.Sees("Assumed Used rice 400 g Portions Rice bowl: 2 prepared, 1 eaten, 1 kept; Rice stew: 2 prepared, 2 kept Rice bowl not prepared… Rice stew not prepared…")
 }
 
 // From a Prep Session's start time until its Slot's, Today sets its Slot's time large,
@@ -75,7 +105,7 @@ func TestTodaySaysToStartPreparingFromTheStartTimeToTheSlots(t *testing.T) {
 	s.At("Fri 12:35")
 	s.Open("/")
 	s.Sees("Now · preparing for 1:00 pm @ 1:00 pm Rice bowl For lunch at 1:00 pm · 25 min")
-	s.Sees("12:20 pm yogurt prepared, 1 eaten Breakfast")
+	s.Sees("12:20 pm yogurt Breakfast · set out 150 g")
 	s.At("Fri 13:00")
 	s.Open("/")
 	s.DoesNotSee("preparing")

@@ -550,9 +550,11 @@ var (
 	msgNotInTheKitchen      = web.Message{En: "not in the kitchen", It: "non in cucina"}
 	msgNowPreparing         = web.Message{En: "Now · preparing for %s", It: "Ora · in preparazione per le %s"}
 	msgNowSlot              = web.Message{En: "Now · %s", It: "Ora · %s"}
+	msgOnePrepared          = web.Message{En: "1 prepared", It: "1 preparata"}
 	msgOpenSteps            = web.Message{En: "Open the steps", It: "Apri i passaggi"}
 	msgOrderingUpcoming     = web.Message{En: "Order the next Delivery", It: "Ordina la prossima Consegna"}
 	msgOutOfTheFreezer      = web.Message{En: "Out of the freezer: %s", It: "Dal congelatore: %s"}
+	msgPreparedCount        = web.Message{En: "%d prepared", It: "%d preparate"}
 	msgPreparedPortions     = web.Message{En: "%s prepared", It: "%s: porzioni preparate"}
 	msgPrepFor              = web.Message{En: "For %s at %s · %d min", It: "Per %s alle %s · %d min"}
 	msgRecipeAsWritten      = web.Message{En: "The Recipe as written", It: "La Ricetta come è scritta"}
@@ -566,6 +568,7 @@ var (
 	msgStartAt              = web.Message{En: "start at %s", It: "inizia alle %s"}
 	msgThaw                 = web.Message{En: "Out of the freezer tonight", It: "Dal congelatore stasera"}
 	msgThawFor              = web.Message{En: "%s, for %s tomorrow", It: "%s, per %s di domani"}
+	msgUsedHead             = web.Message{En: "Used", It: "Usato"}
 	msgWaitMinutes          = web.Message{En: "%d min", It: "%d min"}
 	msgWentOtherwise        = web.Message{En: "It went otherwise…", It: "È andata diversamente…"}
 	msgCurrentUnplanned     = web.Message{En: "The current Cycle is waiting to be planned", It: "Il Ciclo in corso aspetta di essere pianificato"}

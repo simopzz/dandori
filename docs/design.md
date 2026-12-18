@@ -423,18 +423,17 @@ start, tonight's thaws on a thin lane under it at dinner, the orange now line
 and the hours under it, hidden from a screen reader as the board under it lists
 the same; and the board's `board-line`, a row's time, Slot colour, what fills
 it and its Stamp in fixed columns, what has passed soft and stamped ASSUMED. What fills the
-Slot is the title; the Slot's name leads the details under it, then where a Portion not
-cooked then comes from, then when to start it (`board-start`), in ink, and last
-another Prep Session there with its own start. A Slot is a
-`row-split`, its pencil a link of its own opening the Slot's sheet to log a Deviation. Where it
-prepares a Prep Session of a Recipe, its line is a `board-link` opening that Prep
-Session's sheet, as the hero's button does, with what it opens (`board-opens`)
-underlined: the title, or, when the Slot eats something else, the Prep Session named in the
-details; "Not prepared…" is in that sheet. Any other line is plain (`board-static`). A Slot
-preparing several folds open to a row for each, as the day panel's, and "It went
-otherwise…". One with assumed Movements sums them up as its title and folds open to
-them, after its Prep Sessions and before the ways to correct them, so "Since you last
-looked" lists only what the board doesn't show: the days before, and thaws. A
+Slot is the title, named once; the Slot's name leads the details under it, then where a
+Portion not cooked then comes from, or when to start it (`board-start`), in ink. A Slot is a
+`row-split` that never folds and works the same all day. Where a Prep Session of a Recipe
+fills it, its line is a `board-link`, the title underlined, opening that Prep Session's
+sheet, as the hero's button does, so the steps are one press away before, during and after;
+"Not prepared…" is in that sheet. Any other line is plain (`board-static`). Each other Prep
+Session of a Recipe there is a link on a line of its own under it (`board-also`), with its
+own start. The pencil, a link of its own, opens the Slot's sheet to log a Deviation, which
+starts, once the Slot has passed, with what Dandori assumed there (`assumed-facts`): what was
+used, then the Portions, never mixed. So "Since you last looked" lists only what the board
+doesn't show: the days before, and thaws. A
 Deviation reads in the Portion's place, "Meal Out · 1000 kcal" or "Skipped", and
 a Slot without either "Nothing planned". Under the board comes what awaits the User, a
 Delivery due and the reminders, one of the next Cycle with its Delivery date, and then what

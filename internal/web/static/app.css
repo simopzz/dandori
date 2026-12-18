@@ -786,7 +786,7 @@ a.row-title { display: flex; align-items: center; min-height: var(--tap); }
    pencil, so the Stamps and the icons end on the same edges as theirs. */
 .row-split { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
 
-.row-split > .board-link { grid-template-columns: minmax(0, 1fr); }
+.row-split .board-link { grid-template-columns: minmax(0, 1fr); }
 
 .board-static { display: grid; align-items: center; padding: var(--space-3) 0; min-height: var(--tap); }
 
@@ -1625,13 +1625,34 @@ html:has(dialog:modal) { overflow: hidden; }
 
 .board-passed :is(.board-time, .row-title) { font-weight: 400; color: var(--color-text-soft); }
 
-/* What the line's link opens is underlined at rest, as the pencil alone is a link on the
-   board's other lines. */
-.board-link .board-opens { text-decoration: underline; text-decoration-thickness: var(--underline); text-underline-offset: 0.2em; }
+/* What a link opens is underlined at rest, as the pencil alone is a link on the board's
+   other lines. */
+.board-link .row-title { text-decoration: underline; text-decoration-thickness: var(--underline); text-underline-offset: 0.2em; }
+
+/* Another Prep Session cooked at the Slot, in line with what fills it. */
+.row-split .board-also { align-items: center; padding-block: var(--space-2); padding-inline-start: calc(4.5rem + var(--slot-key) + 2 * var(--space-3)); font-size: var(--text-sm); }
+
+.board-also .row-title { margin-inline-end: var(--space-2); }
 
 .board-start { font-weight: 600; color: var(--color-text); white-space: nowrap; }
 
-.board-passed .board-start { font-weight: 400; color: inherit; }
+.board-passed .board-start { font-weight: 400; color: var(--color-text-soft); }
+
+/* With more lines under it, the pencil stays by what fills the Slot. */
+.row-split:has(.board-also) > .row-split-edit { padding-top: var(--space-3); }
+
+.row-split:has(.board-also) .row-edit { align-self: flex-start; }
+
+/* What Dandori assumed at a Slot, in its sheet. */
+.assumed-facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-1) var(--space-4); margin: var(--space-2) 0; }
+
+.assumed-facts dt { font-weight: 600; }
+
+.assumed-facts dd { margin: 0; }
+
+.assumed-facts + .actions { flex-direction: column; align-items: flex-start; gap: 0; margin-top: var(--space-2); }
+
+.assumed-facts + .actions > .btn-text { margin-inline: calc(-1 * var(--space-2)); }
 
 /* Before a Plan: what is missing, large, over the next step. */
 .no-plan { margin: 0 0 var(--space-3); font: 800 var(--text-2xl)/1.05 var(--font-body); }

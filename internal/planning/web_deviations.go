@@ -61,6 +61,11 @@ func (h Handlers) deviationFormOf(ctx context.Context, slot domain.Slot, from de
 	if f.DeviationStatus, err = h.Service.DeviationStatusAt(ctx, slot, h.Clock.Now()); err != nil {
 		return f, err
 	}
+	if f.Passed {
+		if f.Assumed, err = h.Service.AssumedMovementsSince(ctx, slot.On, h.Clock.Now()); err != nil {
+			return f, err
+		}
+	}
 	if f.Refusal = f.RefusalToLog(); f.Refusal != nil {
 		return f, nil
 	}

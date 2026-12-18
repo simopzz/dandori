@@ -59,7 +59,7 @@ templ content(now time.Time, d DayView) {
 	@web.PageHeaderUnseen("今日", web.T(ctx, msgToday), now)
 	if d.HasPlan {
 		{{ assumed = assumed.OffTheBoard(now) }}
-		@planning.TodayPlan(now, d.Plan, d.AssumedMovements)
+		@planning.TodayPlan(now, d.Plan, d.AssumedMovements.Since)
 	} else {
 		@noPlan(d)
 	}

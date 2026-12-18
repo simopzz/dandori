@@ -16,13 +16,10 @@ const fridaysBowlKind = "2026-11-06_dinner_kind"
 // dinner prepared.
 const fridaysBowlSheet = "/plan/prep-sessions/1/not-prepared/sheet"
 
-func opensNotPreparedAfter(t *testing.T, s *apptest.Scenario, text string) {
-	t.Helper()
-	_, after, ok := strings.Cut(s.Page().Body, text)
-	if !ok {
-		t.Fatalf("the page doesn't show %q", text)
-	}
-	s.Open(apptest.Link(t, after, "Not prepared…"))
+func opensFridaysBowlNotPrepared(s *apptest.Scenario) {
+	s.Open("/")
+	s.Follows("8:00 pm Rice bowl Dinner · start at 7:35 pm assumed")
+	s.Follows("Not prepared…")
 }
 
 // The Rice bowl Friday's dinner prepared wasn't, after all. Logged so from what Dandori
@@ -37,8 +34,7 @@ func TestAPrepSessionNotPrepared(t *testing.T) {
 	s.At("Fri 21:30")
 	s.Open("/kitchen")
 	s.Sees("Pantry rice 500 g")
-	s.Open("/")
-	opensNotPreparedAfter(t, s, "Rice bowl prepared")
+	opensFridaysBowlNotPrepared(s)
 	s.Sees("Rice bowl on Fri, Nov 6")
 	s.Sees("Dinner on Friday, November 6 What happened instead Meal Out Skipped")
 
@@ -47,14 +43,13 @@ func TestAPrepSessionNotPrepared(t *testing.T) {
 	s.Open("/kitchen")
 	s.Sees("Fridge Rice bowl × 1")
 
-	s.Open("/")
-	opensNotPreparedAfter(t, s, "Rice bowl prepared")
+	opensFridaysBowlNotPrepared(s)
 	s.SubmitsWith("log-not-prepared", map[string]string{"2026-11-06_dinner_kcal": "1300"})
 	s.SeesNotice("Rice bowl on Fri, Nov 6 not prepared.")
 	s.Sees("Not prepared")
 	s.Sees("Add Portions")
 	s.Open("/")
-	s.Sees("8:00 pm Meal Out · 1300 kcal; Rice bowl not prepared Dinner")
+	s.Sees("8:00 pm Meal Out · 1300 kcal Dinner Rice bowl not prepared Change what you reported: dinner")
 	s.Sees("1 reported change awaits a Plan Proposal")
 	s.Open("/kitchen")
 	s.Sees("Pantry rice 800 g")
@@ -84,8 +79,7 @@ func TestNotPreparedUndoneFromItsNotice(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesWeekend(t, s)
 	s.At("Fri 21:30")
-	s.Open("/")
-	opensNotPreparedAfter(t, s, "Rice bowl prepared")
+	opensFridaysBowlNotPrepared(s)
 	s.SubmitsWith("log-not-prepared", map[string]string{fridaysBowlKind: "skipped"})
 	s.SeesNotice("Rice bowl on Fri, Nov 6 not prepared.")
 	s.UndoesFromNotice()

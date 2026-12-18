@@ -34,8 +34,7 @@ func TestBrowserAnEntryShowsWhatAFoldHidesOnlyByOpeningIt(t *testing.T) {
 		w.Header().Set("Content-Type", "text/html")
 		_, _ = io.WriteString(w, `<main><p style="text-transform: uppercase">A label</p><textarea>typed</textarea>
 			<details><summary>Reject</summary>elsewhere</details>
-			<details><summary>Reject with a note <svg></svg></summary><p>the note</p></details>
-			<details><summary><span>1:00 pm</span><span>Rice bowl</span></summary>assumed</details></main>`)
+			<details><summary>Reject with a note <svg></svg></summary><p>the note</p></details></main>`)
 	}))
 	defer server.Close()
 	defer func(p *float64) { patience = p }(patience)
@@ -50,7 +49,6 @@ func TestBrowserAnEntryShowsWhatAFoldHidesOnlyByOpeningIt(t *testing.T) {
 		{"", "the note", false},
 		{"Reject with a note", "the note", true},
 		{"Reject", "the note", false},
-		{"1:00 pm Rice bowl", "assumed", true},
 		{"Ask for changes", "the note", false},
 	} {
 		desktopFile, phoneFile := filepath.Join(t.TempDir(), "desktop.png"), filepath.Join(t.TempDir(), "phone.png")

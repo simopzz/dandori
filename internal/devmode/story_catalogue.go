@@ -209,7 +209,5 @@ var (
 	seenNewInDraft  = words{"dried pasta", "pasta secca"}
 	seenAsWritten   = words{"The Recipe as written", "La Ricetta come è scritta"}
 
-	seenWentOtherwise = words{"It went otherwise", "È andata diversamente"}
-	// lunchFold is the summary of the board's line for the lunch being prepared now.
-	lunchFold = words{"12:30 pm Red lentil soup prepared, 1 eaten Lunch", "12:30 Pasta e ceci: porzioni preparate, 1 mangiata Pranzo"}
+	seenAssumedPortions = words{"1 prepared, 1 eaten", "1 preparata, 1 mangiata"}
 )

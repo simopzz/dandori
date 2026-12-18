@@ -102,6 +102,14 @@ func (s *Service) DeviationStatusAt(ctx context.Context, slot domain.Slot, now t
 	return se, err
 }
 
+func (s *Service) AssumedMovementsSince(ctx context.Context, since, now time.Time) (a AssumedMovements, err error) {
+	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
+		a, err = LoadAssumedMovements(ctx, tx, since, now)
+		return err
+	})
+	return a, err
+}
+
 // One without a Cycle or a Deviation may have no Profile: their Slot is in no Cycle.
 func loadDeviationStatus(ctx context.Context, q db.Querier, slot domain.Slot, now time.Time) (DeviationStatus, error) {
 	cycles, err := loadCycles(ctx, q, now.Location())

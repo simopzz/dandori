@@ -30,7 +30,7 @@ func TestTodayShowsTheSlotNowOrNext(t *testing.T) {
 	s.At("Fri 13:30")
 	s.Open("/")
 	s.Sees("Now · lunch @ 1:00 pm Rice bowl")
-	s.Sees("8:00 am yogurt prepared, 1 eaten Breakfast assumed")
+	s.Sees("8:00 am yogurt Breakfast · set out 150 g assumed")
 
 	s.At("Fri 21:00")
 	s.Open("/")

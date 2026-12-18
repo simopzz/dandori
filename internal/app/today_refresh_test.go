@@ -52,7 +52,7 @@ func TestBrowserTodayRefreshesWhenItComesBack(t *testing.T) {
 	if err := expect.Locator(hero).ToHaveAttribute("datetime", "2026-11-06T13:00"); err != nil {
 		t.Errorf("Today brought back doesn't lead with lunch: %v", err)
 	}
-	b.SeesInTurn(t, "Rice bowl prepared", "Since you last looked", "Thursday, November 5", "Out of the freezer: lasagne")
+	b.SeesInTurn(t, "1:00 pm", "Rice bowl", "Since you last looked", "Thursday, November 5", "Out of the freezer: lasagne")
 
 	b.Open(t, "/")
 	b.SeesInTurn(t, "Since you last looked", "Thursday, November 5", "Out of the freezer: lasagne")
@@ -116,7 +116,7 @@ func TestBrowserTodayStaysWhenItsRefreshIsSentToSignIn(t *testing.T) {
 	s.At("Fri 15:00")
 	comesBack(t, b)
 	refreshed()
-	b.SeesInTurn(t, "NOW · LUNCH", "Rice bowl", "Rice bowl prepared")
+	b.SeesInTurn(t, "NOW · LUNCH", "Rice bowl", "Today's Slots", "Rice bowl")
 }
 
 // Today left while its refresh is in flight, whose answer htmx then reports on the
@@ -141,16 +141,16 @@ func TestBrowserTodayRefreshKeepsARowOpen(t *testing.T) {
 	s.At("Fri 14:00")
 	b := s.Browser(t)
 	b.SignIn(t, "ada@example.com")
-	b.Open(t, "/")
-	if err := b.Locator("summary", playwright.PageLocatorOptions{HasText: "Rice bowl prepared"}).Click(); err != nil {
-		t.Fatalf("open the lunch's row: %v", err)
+	b.Open(t, todaySinceThursday)
+	thaw := playwright.PageLocatorOptions{HasText: "Out of the freezer: lasagne"}
+	if err := b.Locator("summary", thaw).Click(); err != nil {
+		t.Fatalf("open the thaw's row: %v", err)
 	}
 	refreshed := listensForRefresh(t, b, "htmx:after:swap")
 	s.At("Fri 15:00")
 	comesBack(t, b)
 	refreshed()
-	usedUp := b.Locator("details", playwright.PageLocatorOptions{HasText: "Rice bowl prepared"}).GetByText("Used up")
-	if err := playwright.NewPlaywrightAssertions().Locator(usedUp).ToBeVisible(); err != nil {
-		t.Errorf("the lunch's row closes on a refresh: %v", err)
+	if err := playwright.NewPlaywrightAssertions().Locator(b.Locator("details", thaw).GetByText("Thawed")).ToBeVisible(); err != nil {
+		t.Errorf("the thaw's row closes on a refresh: %v", err)
 	}
 }
