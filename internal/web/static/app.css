@@ -1090,8 +1090,8 @@ a.btn-text,
 }
 
 /* busy: a request slower than 300 ms shows the bar across the top of the screen,
-   rail included, and its pressed button busy (aria-busy, set by layout.templ's
-   busyButton after the same 300 ms): a primary button's stripes run along, a text button
+   rail included, and its pressed button busy (aria-busy, set by app.js
+   after the same 300 ms): a primary button's stripes run along, a text button
    turns soft with a dotted underline. A request no one waits on (data-quiet) shows nothing. */
 
 .busy-bar {
@@ -1195,8 +1195,8 @@ body:has(.htmx-request:not([data-quiet])) .busy-bar::before { animation: busy-ma
 .alert > :last-child { margin-bottom: 0; }
 
 /* floating notices: what happened as asked, at the top of the screen on every width
-   (the keyboard would cover the bottom), newest first. Shown without JS; layout.templ's
-   showNotices raises them into the top layer, over an open sheet, and takes each away
+   (the keyboard would cover the bottom), newest first. Shown without JS; app.js
+   raises them into the top layer, over an open sheet, and takes each away
    at the end of its notice-time. Each is an ink block, its time a white line round its
    inside edge that drains clockwise; hovering or focusing it stops the time. */
 
@@ -1671,6 +1671,7 @@ html:has(dialog:modal) { overflow: hidden; }
    Today's column runs between heavier rules under its reversed head; the chosen day's
    cells are outlined. */
 .plan-grid-box {
+  display: block;
   --slot-column: 7.75rem; /* wide enough for a Target's average, "Average 2376 ▾", on one line */
   --day-column: 5.5rem;
   position: relative; /* holds the sr-only words of its cells, which would widen the page */
@@ -1805,6 +1806,7 @@ html:has(dialog:modal) { overflow: hidden; }
   .grid-chosen { outline: var(--rule) solid CanvasText; outline-offset: calc(-1 * var(--rule)); }
 }
 
+d-show-repeats { display: contents; }
 .grid-legend .grid-repeats { gap: var(--space-2); }
 
 /* A Slot: its Portion's name, at most three lines, or its Deviation's icon and name in
@@ -2173,7 +2175,7 @@ html:has(dialog:modal) { overflow: hidden; }
    full strength, as it says nothing has failed. */
 .conversation-live-rest { color: var(--color-text-soft); font-weight: 400; }
 
-.conversation-live[data-quiet] .conversation-live-rest { color: var(--color-text); }
+.conversation-live[data-gone-silent] .conversation-live-rest { color: var(--color-text); }
 
 /* Four cells on the grid, an orange fill stepping along them once a second, as the clock
    beside it ticks, each fading after it as a board's lamps do. */

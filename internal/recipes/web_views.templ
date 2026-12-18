@@ -412,14 +412,6 @@ func followRow() templ.Attributes {
 	}
 }
 
-// followUsualLocationRow disables and clears Use from frozen when the location is no
-// longer the freezer.
-func followUsualLocationRow() templ.Attributes {
-	attrs := followRow()
-	attrs["hx-on:change"] = "const c = this.closest('.ingredient-row').querySelector('[name^=ing_use_from_frozen_]'); c.disabled = this.value !== 'freezer'; if (c.disabled) c.checked = false"
-	return attrs
-}
-
 // quantityUnit is "" until the row's Ingredient has a unit.
 func quantityUnit(ctx context.Context, row IngredientRow) string {
 	if unit, ok := ingredients.QuantityUnitNames[domain.Unit(row.Unit)]; ok {

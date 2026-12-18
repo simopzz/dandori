@@ -278,12 +278,13 @@ func phaseData(ctx context.Context, now time.Time, p Phase) string {
 	return string(data)
 }
 
-// workingLine is a sign of life: workingScript ticks it each second from each phaseEvent.
-// Without JavaScript it says only that the model works.
+// workingLine is a sign of life: d-run-live in web_views.js ticks it each second from
+// each phaseEvent. Without JavaScript it says only that the model works.
 templ workingLine() {
-	<p
+	<d-run-live
 		class="conversation-live"
 		id="run-live"
+		data-event={ phaseEvent }
 		data-working={ web.T(ctx, msgWorking) }
 		data-last-word={ web.T(ctx, msgLastWord) }
 		data-no-word={ web.T(ctx, msgNoWordYet) }
@@ -291,42 +292,7 @@ templ workingLine() {
 	>
 		<span class="conversation-live-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
 		<span class="conversation-live-text"><span>{ web.T(ctx, msgWorking) }</span><span class="conversation-live-rest"></span></span>
-	</p>
-	@workingScript()
-}
-
-// workingScript counts in the browser from each phaseEvent's seconds, so it ticks on
-// whatever clock the server runs, and says so plainly after 30 s without a word.
-templ workingScript() {
-	<script>
-		(() => {
-			const live = document.getElementById("run-live");
-			const log = live.closest(".conversation").querySelector(".conversation-lines");
-			const [lead, rest] = live.querySelector(".conversation-live-text").children;
-			const clock = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
-			const ago = (ms) => ms < 60000 ? Math.max(0, Math.floor(ms / 1000)) + " s" : clock(ms);
-			let phase, phaseAt, heardAt, timer;
-			const show = () => {
-				if (!live.isConnected) return clearInterval(timer);
-				if (!phase) return;
-				const now = Date.now();
-				lead.textContent = live.dataset.working + " · " + phase.line + " · " + clock(now - phaseAt);
-				const quiet = phase.asked ? now - (heardAt ?? phaseAt) : 0;
-				rest.textContent = !phase.asked ? "" : quiet >= 30000 ? ". " + live.dataset.silent.replace("%s", ago(quiet))
-					: ", " + (heardAt == null ? live.dataset.noWord : live.dataset.lastWord.replace("%s", ago(quiet)));
-				live.toggleAttribute("data-quiet", quiet >= 30000);
-			};
-			log.addEventListener({{ phaseEvent }}, (e) => {
-				const now = Date.now(), next = JSON.parse(e.detail.data);
-				// In one phase the earlier start wins: a clock standing still says 0.
-				phaseAt = Math.min(next.kind === phase?.kind ? phaseAt : Infinity, now - next.for * 1000);
-				phase = next;
-				heardAt = phase.heard == null ? null : now - phase.heard * 1000;
-				show();
-			});
-			timer = setInterval(show, 1000);
-		})();
-	</script>
+	</d-run-live>
 }
 
 // runFacts links each thing unless gone. One that links to no page of its own names its

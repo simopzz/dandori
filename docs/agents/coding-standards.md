@@ -92,9 +92,44 @@ Rules code review checks against. Each says what it protects.
   happening, the same way on every page.*
 - **Use a shipped extension before writing JS.** Streaming, preloading and
   similar behaviour come from htmx's own extensions (`hx-sse.js` for SSE),
-  vendored next to `htmx.min.js`; a JS island is for what htmx can't do
-  (Cooking Mode's Wake Lock and timers). *Protects: one way to talk to the
+  vendored next to `htmx.min.js`; hand-written script is for what htmx can't
+  do ([Script](#script)). *Protects: one way to talk to the
   server, and less hand-rolled code to maintain.*
+
+## Script
+
+- **Script lives in a `.js` file beside the templates that use it, never in
+  a template.** A feature's is in its package, named after its `.templ` file
+  (`planning/web_plan_grid.js`): `internal/scripts.go` embeds every
+  `web_*.js`. What features share is in `internal/web/static/app.js`:
+  `whenParsed`, the sheets, a select that disables a field, the busy button,
+  the page's `lang` and the Notices. `Layout` loads every file on every
+  page, blocking, `app.js` first after htmx (ADR 0002);
+  `internal/app/static_test.go` fails CI on a feature's file no page loads.
+  The files share one global scope, so a file's own names go in a block. A
+  template has no inline `<script>` body and no `hx-on` attribute, and Go
+  code holds no JavaScript: the only `<script>` elements load a file by
+  `src`. An `hx-trigger` filter, one expression in `[…]`, is the one
+  exception, as htmx evaluates it before the request: no statement, no
+  handler. `internal/web/script_test.go` fails CI on either in a `.templ`
+  file. Biome lints and formats every `.js` file but the vendored ones with
+  its recommended rules in `mise run guardrails`; `biome check --write`
+  fixes the format. *Protects: script that is linted, formatted, found
+  beside its markup and edited with the editor's JavaScript support.*
+- **One element's behaviour is a custom element; the page's is a listener
+  delegated on `document`.** A custom element is named `d-…`, starts what it
+  needs (an observer, a timer, a listener) in `connectedCallback` and stops
+  it in `disconnectedCallback`, so a boosted swap that removes it stops it.
+  One that reads its children starts through `whenParsed`, as on a full page
+  load it upgrades before they are parsed. A listener delegated on
+  `document`, added once as its file loads, acts on the elements a `data-`
+  attribute or an existing class marks, so it works across boosted swaps
+  without running again. A sheet stays a `<dialog class="sheet">`: Safari
+  has no customized built-ins (`is=`). *Protects: nothing left running for a
+  page that's gone, and nothing added twice.*
+- **Server values reach script as `data-` attributes** on the element
+  concerned: a translated string, an event name, an element id. *Protects:
+  templates that stay markup, and script that stays script.*
 
 ## Files
 

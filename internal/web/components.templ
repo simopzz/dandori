@@ -2,7 +2,6 @@ package web
 
 import (
 	"context"
-	"fmt"
 	"net/url"
 	"slices"
 	"strings"
@@ -748,7 +747,7 @@ templ RemoveStep(question, removeLabel string, action, back templ.SafeURL, attrs
 					{ T(ctx, msgBack) }
 				}
 			} else {
-				@TextButton(templ.Attributes{"type": "button", "hx-on:click": "this.closest('dialog')?.close()"}) {
+				@TextButton(templ.Attributes{"type": "button", "data-closes-dialog": true}) {
 					{ T(ctx, msgBack) }
 				}
 			}
@@ -853,8 +852,8 @@ templ ErrorSummary(refusedFields []RefusedField) {
 }
 
 // notices is where floating Notices show, at the top of the screen: `n`, when its text is
-// set, is the one the page shows as it loads. It is shown without JS; Layout's
-// showNotices only raises it into the top layer, over an open sheet, as a popover.
+// set, is the one the page shows as it loads. It is shown without JS; app.js only raises
+// it into the top layer, over an open sheet, as a popover.
 templ notices(n floatingNotice) {
 	<div id="notices" class="notices" popover="manual" role="status">
 		if n.Text != "" {
@@ -931,7 +930,7 @@ templ AddButton(choices []AddChoice) {
 		}
 	</div>
 	if len(choices) > 1 {
-		<div id="add-choices" class="fab-menu" popover { choosesAdd... }>
+		<div id="add-choices" class="fab-menu" popover>
 			for i, c := range choices {
 				<label class="fab-option">
 					<input type="radio" name="add-choice" autocomplete="off" checked?={ i == 0 }/>
@@ -950,25 +949,11 @@ templ addFace(c AddChoice, severalChoices bool) {
 	}
 }
 
-// choosesAdd closes the menu of choices on a choice and leaves focus on the + it made,
-// which sits in the fab-group at the same place as its option in the menu.
-var choosesAdd = templ.Attributes{
-	"hx-on:change": "this.hidePopover(); this.previousElementSibling.children[[...this.children].indexOf(event.target.closest('label'))].focus()",
-}
-
 // AddSheet's `open` shows it open, for a rejected submission, with focus on the first
 // rejected field.
 templ AddSheet(id, title string, open bool) {
 	@sheet(id, "sheet", title, open) {
 		{ children... }
-	}
-	if open {
-		<script>
-			for (const sheet of document.querySelectorAll(".sheet[data-open]")) {
-				sheet.showModal();
-				sheet.querySelector("[aria-invalid=true]")?.focus();
-			}
-		</script>
 	}
 }
 
@@ -998,8 +983,8 @@ templ SheetHead(id, title string) {
 
 // sheet closes on the veil by closedby="any" where the browser knows it; where it
 // doesn't, a press that both starts and ends on the veil does, so dragging out of a field
-// doesn't close it. Once its form is changed the veil no longer closes it (keepsChanges).
-// With no `title`, its body brings its SheetHead.
+// doesn't close it. Once its form is changed the veil no longer closes it. app.js does
+// both. With no `title`, its body brings its SheetHead.
 templ sheet(id, class, title string, open bool) {
 	<dialog
 		id={ id }
@@ -1007,9 +992,6 @@ templ sheet(id, class, title string, open bool) {
 		closedby="any"
 		aria-labelledby={ id + "-title" }
 		data-open?={ open }
-		{ veilCloses... }
-		{ closesOnDone... }
-		{ keepsChanges... }
 	>
 		if title != "" {
 			@SheetHead(id, title)
@@ -1018,38 +1000,10 @@ templ sheet(id, class, title string, open bool) {
 	</dialog>
 }
 
-// veilCloses closes a sheet on a press that starts and ends on its veil, for a browser
-// that doesn't know closedby.
-var veilCloses = templ.Attributes{
-	"hx-on:pointerdown": "this.veilPressed = !('closedBy' in this) && !this.changed && " + onVeil,
-	"hx-on:click":       "if (this.veilPressed && " + onVeil + ") this.close()",
-}
-
-// keepsChanges keeps a sheet open on the veil once the User types or chooses in its form,
-// a search aside, until it closes or a form in it saves: Esc and Close still close it. It
-// sets the attribute: setting closedBy would add the property veilCloses checks.
-var keepsChanges = templ.Attributes{
-	"hx-on:input":              "if (!event.target.closest('[role=search]')) " + sheetChanged(true),
-	"hx-on:close":              sheetChanged(false),
-	"hx-on:htmx:after:request": "if (event.detail.ctx.request.method === 'POST' && event.detail.ctx.response?.status < 400) " + sheetChanged(false),
-}
-
-func sheetChanged(changed bool) string {
-	return "{ this.changed = " + fmt.Sprint(changed) + "; this.setAttribute('closedby', this.changed ? 'closerequest' : 'any') }"
-}
-
 // CloseSheet is the event an answer to a form in a sheet triggers, with HX-Trigger, to
-// close that sheet: the form's work is done, and a floating Notice says so.
+// close that sheet: the form's work is done, and a floating Notice says so. app.js
+// listens for it by this name.
 const CloseSheet = "close-sheet"
-
-// closesOnDone closes a sheet when the answer to a form in it triggers CloseSheet, and
-// only that sheet, not one open beneath it.
-var closesOnDone = templ.Attributes{
-	"hx-on:" + CloseSheet: "event.stopPropagation(); this.close()",
-}
-
-// onVeil is whether the pointer event, on a sheet, is outside its box: on its backdrop.
-const onVeil = `event.target === this && ((r) => event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom)(this.getBoundingClientRect())`
 
 // Each swap into SheetBody opens the sheet, if it isn't open, and focuses the first field
 // marked aria-invalid, or else autofocus, so a rejected form is shown again in place. A
@@ -1058,7 +1012,7 @@ templ SheetBody(id string) {
 	<div
 		id={ SheetBodyID(id) }
 		class="sheet-body"
-		hx-on:htmx:after:swap="if (event.detail.ctx.target !== this) return; const s = this.closest('.sheet'); if (!s.open) s.showModal(); (this.querySelector('[aria-invalid=true]') ?? this.querySelector('[autofocus]'))?.focus()"
+		data-sheet-body
 	>
 		{ children... }
 	</div>
@@ -1069,7 +1023,7 @@ templ SheetBody(id string) {
 templ SectionBody(id string) {
 	<div
 		id={ id }
-		hx-on:htmx:after:swap="if (event.detail.ctx.target === this) this.querySelector('[aria-invalid=true]')?.focus()"
+		data-section-body
 	>
 		{ children... }
 	</div>
@@ -1115,7 +1069,7 @@ templ SheetRowLink(class, id string, href, src templ.SafeURL) {
 
 // sheetLink is a link of `class` that opens the sheet `id`, as SideSheetLink does. With
 // that sheet already open beneath the link's own, it goes back down to it, closing its
-// own; once the User has changed the form there (see keepsChanges), it goes back without
+// own; once the User has changed the form there (see sheet), it goes back without
 // swapping the body, so what they typed is kept.
 templ sheetLink(class, id string, href, src templ.SafeURL, attrs templ.Attributes) {
 	<a
@@ -1125,8 +1079,6 @@ templ sheetLink(class, id string, href, src templ.SafeURL, attrs templ.Attribute
 		hx-target={ "#" + SheetBodyID(id) }
 		hx-swap="innerHTML"
 		data-sheet={ id }
-		hx-on:htmx:before:request="const s = document.getElementById(this.dataset.sheet); if (s.open && s.changed && !s.contains(this)) { event.preventDefault(); this.closest('dialog')?.close() }"
-		hx-on:htmx:after:swap="const s = document.getElementById(this.dataset.sheet); if (!s.open) s.showModal(); else if (!s.contains(this)) this.closest('dialog')?.close(); (s.querySelector('.sheet-body [autofocus]') ?? s.querySelector('.sheet-body :is(input:not([type=hidden]), select, textarea):not(details:not([open]) *)'))?.focus()"
 		{ attrs... }
 	>
 		{ children... }
@@ -1144,7 +1096,6 @@ templ PanelSheet(id string, open bool) {
 		closedby="any"
 		aria-labelledby={ id + "-title" }
 		data-open?={ open }
-		{ veilCloses... }
 	>
 		<div class="sheet-head">
 			<button type="button" class="btn-text" commandfor={ id } command="close">{ T(ctx, msgClose) }</button>
@@ -1153,21 +1104,13 @@ templ PanelSheet(id string, open bool) {
 			{ children... }
 		</div>
 	</dialog>
-	if open {
-		<script>
-			for (const sheet of document.querySelectorAll(".panel-sheet[data-open]")) {
-				if (!sheet.open && !matchMedia("(min-width: 1440px)").matches) sheet.showModal();
-			}
-		</script>
-	}
 }
 
 // PanelSheetOpens opens the sheet only below 1440px, the width from which it stands open,
 // as app.css has it.
 func PanelSheetOpens(id string) templ.Attributes {
 	return templ.Attributes{
-		"data-sheet":            id,
-		"hx-on:htmx:after:swap": "const s = document.getElementById(this.dataset.sheet); if (!s.open && !matchMedia('(min-width: 1440px)').matches) s.showModal()",
+		"data-panel-sheet": id,
 	}
 }
 

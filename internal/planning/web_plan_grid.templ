@@ -244,12 +244,13 @@ templ gridLegend(g cycleGrid) {
 	<p class="grid-legend">
 		<span><span class="grid-swatch grid-miss" aria-hidden="true"></span>{ web.Tf(ctx, msgLegendMiss) }</span>
 		if shown.repeats {
-			<label class="check grid-repeats">
-				<input type="checkbox" id={ showRepeatsID } checked/>
-				@web.Icon("repeat")
-				<span><span class="sr-only">{ web.T(ctx, msgShow) + " " }</span>{ web.T(ctx, msgEatenBackToBack) }</span>
-			</label>
-			@remembersRepeats()
+			<d-show-repeats>
+				<label class="check grid-repeats">
+					<input type="checkbox" id={ showRepeatsID } checked/>
+					@web.Icon("repeat")
+					<span><span class="sr-only">{ web.T(ctx, msgShow) + " " }</span>{ web.T(ctx, msgEatenBackToBack) }</span>
+				</label>
+			</d-show-repeats>
 		}
 		if shown.cooks {
 			<span>
@@ -298,20 +299,8 @@ func (g cycleGrid) legend() legendShown {
 
 const showRepeatsID = "show-repeats"
 
-// remembersRepeats keeps the choice in the browser, and sets the checkbox as the legend
-// loads, a swap included: the choice is the User's own, of how the grid looks.
-templ remembersRepeats() {
-	<script>
-		(() => {
-			const box = document.getElementById({{ showRepeatsID }});
-			box.checked = localStorage.getItem("dandori.show-repeats") !== "no";
-			box.addEventListener("change", () => localStorage.setItem("dandori.show-repeats", box.checked ? "yes" : "no"));
-		})();
-	</script>
-}
-
-// moreDays shows while the grid's days don't all fit. countsHiddenDays fills it in and
-// works it.
+// moreDays shows while the grid's days don't all fit. d-plan-grid, in web_plan_grid.js,
+// fills it in and works it.
 templ moreDays() {
 	<div class="grid-more" hidden>
 		@web.TextButton(templ.Attributes{"type": "button", "data-one": web.T(ctx, msgEarlierDay), "data-many": web.T(ctx, msgEarlierDays)}) {
@@ -327,7 +316,7 @@ templ moreDays() {
 
 templ planGrid(c domain.Cycle, g cycleGrid) {
 	@moreDays()
-	<div class="plan-grid-box" role="region" aria-label={ web.T(ctx, msgDays) } tabindex="0">
+	<d-plan-grid class="plan-grid-box" role="region" aria-label={ web.T(ctx, msgDays) } tabindex="0">
 		<table
 			id={ gridID }
 			class="plan-grid"
@@ -373,10 +362,7 @@ templ planGrid(c domain.Cycle, g cycleGrid) {
 				@gridFit(g)
 			}
 		</table>
-		@fitsWholeDays()
-		@scrollsToToday()
-		@countsHiddenDays()
-	</div>
+	</d-plan-grid>
 }
 
 // gridFit's heads are in the sticky Slot column, so the average stays in view as the
@@ -421,90 +407,6 @@ templ averageOf(avg domain.NutritionWithFloors, target domain.TargetKind, missed
 			</span>
 		</span>
 	</span>
-}
-
-// fitsWholeDays widens the days so a whole number of them fills the box after the Slot
-// column: scrolled to rest on a day, the box then cuts none at its far end.
-templ fitsWholeDays() {
-	<script>
-		(() => {
-			const box = document.currentScript.parentElement;
-			const fit = () => {
-				box.style.removeProperty("--day-column");
-				const day = box.querySelector("thead .grid-day");
-				if (!day || box.querySelector("table").offsetWidth <= box.clientWidth + 1) return;
-				const room = box.clientWidth - box.querySelector(".grid-corner").offsetWidth;
-				const shown = Math.max(1, Math.floor(room / day.offsetWidth));
-				box.style.setProperty("--day-column", `${room / shown}px`);
-			};
-			fit();
-			new ResizeObserver(fit).observe(box);
-		})();
-	</script>
-}
-
-// scrollsToToday scrolls to the chosen day, or else today, as the grid loads: CSS can't
-// set where a box starts scrolled.
-templ scrollsToToday() {
-	<script>
-		(() => {
-			const box = document.currentScript.parentElement;
-			const today = box.querySelector("thead .grid-chosen") ?? box.querySelector("thead .grid-today");
-			const toToday = () => {
-				const sticky = box.querySelector(".grid-corner").getBoundingClientRect().right;
-				// To, not by: snapping takes a scroll by even a fraction to the next day.
-				if (today && box.scrollWidth > box.clientWidth) box.scrollTo({ left: box.scrollLeft + today.getBoundingClientRect().left - sticky, behavior: "instant" });
-			};
-			toToday();
-			addEventListener("load", toToday, { once: true });
-		})();
-	</script>
-}
-
-// countsHiddenDays counts a day cut at an edge as out of view. It reads the days each
-// time, as choosing one morphs them.
-templ countsHiddenDays() {
-	<script>
-		(() => {
-			const box = document.currentScript.parentElement;
-			const bar = box.previousElementSibling;
-			const [earlier, more] = bar.children;
-			const read = () => {
-				const days = [...box.querySelectorAll("thead .grid-day")].map((th) => th.getBoundingClientRect());
-				const start = box.querySelector(".grid-corner").getBoundingClientRect().right;
-				const end = box.getBoundingClientRect().left + box.clientLeft + box.clientWidth;
-				return {
-					days, start, room: end - start,
-					before: days.filter((d) => d.left < start - 1),
-					after: days.filter((d) => d.right > end + 1),
-				};
-			};
-			const say = (button, n) => {
-				if (!n && button === document.activeElement) box.focus({ preventScroll: true });
-				button.style.visibility = n ? "" : "hidden";
-				button.querySelector("span").textContent = (n === 1 ? button.dataset.one : button.dataset.many).replace("%d", n);
-			};
-			const count = () => {
-				const { days, room, before, after } = read();
-				bar.hidden = !days.length || days.at(-1).right - days[0].left <= room + 1;
-				say(earlier, before.length);
-				say(more, after.length);
-			};
-			const slideTo = (day, start) => day && box.scrollBy({ left: day.left - start });
-			earlier.addEventListener("click", () => {
-				const { days, start, room, before } = read();
-				const last = before.at(-1);
-				slideTo(last && (days.find((d) => last.right - d.left <= room + 1) ?? last), start);
-			});
-			more.addEventListener("click", () => {
-				const { start, after } = read();
-				slideTo(after[0], start);
-			});
-			box.addEventListener("scroll", count, { passive: true });
-			new ResizeObserver(count).observe(box);
-			count();
-		})();
-	</script>
 }
 
 func dayClasses(d gridDay, chosen time.Time, class string) string {

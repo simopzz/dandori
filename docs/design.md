@@ -18,6 +18,12 @@ that names it: `internal/web/classes_test.go` fails CI on one in `app.css` that 
 template or Go code gives an element. A component's template counts even when
 nothing calls the component, so delete an unused component with its rules.
 
+HTML and CSS come first, and script does only what they can't: say which button
+was pressed, open a `<dialog>` as a modal, round a width to whole columns, keep
+a choice across pages. A feature's script sits beside its templates and what
+features share in `internal/web/static/app.js`; none of it is in a template (see
+[coding standards](agents/coding-standards.md#script)).
+
 This file says how a page is built. How each thing looks, to the exact size and
 timing, is in `.impeccable/design-full.md`, which the Impeccable design skill reads
 through its map, the root `DESIGN.md`. A change to a page's look updates both
@@ -213,8 +219,8 @@ answered or failed. Neither needs anything from a page.
   the button that sent the request, a form's submitter, is marked
   `aria-busy="true"`: a primary `Button`'s stripes run along, a
   `TextButton` or `DestructiveButton` turns soft ink with a dotted underline.
-  CSS can't tell which button was pressed, so `Layout`'s `busyButton` script
-  marks it: the one script for presentation.
+  CSS can't tell which button was pressed, so a listener in `app.js` marks
+  it.
 
 A request no one waits on, marked `data-quiet`, shows neither: Today refreshing
 itself.
@@ -265,7 +271,7 @@ wrong: a refusal stays on its field, and a failure is an `Alert`.
   `web.FragmentWithNotice(fragment, text)` (an `<hx-partial>` into `#notices`),
   or passes no fragment to only confirm. A page that confirms with no write, such
   as the Ingredient just picked, renders with `web.WithNotice(ctx, text)`.
-- **Its script**: `Layout`'s `showNotices` raises the Notices into the top
+- **Its script**: `app.js` raises the Notices into the top
   layer as a popover, after the sheets, as a page loads and after each swap.
   An open sheet makes the rest of the page inert, so they go inside the top
   sheet, still drawn over it, and leave it as it starts to close (on
@@ -608,12 +614,5 @@ rewritten in place outside the log.
   without `Amount`.
 - **Don't** add rounded corners, shadows, gradients that blend, a second
   grotesque, or an icon font.
-- **Don't** add runtime JS for presentation (the busy button's and the floating
-  Notices' scripts are the exceptions, with the Plan grid's four, which widen its days
-  to a whole number in view, start its box scrolled to the day asked for or today,
-  count the days out of view, and remember in the browser whether its legend shows the
-  strips of back to back: CSS can't round a width to a whole number of columns, set
-  where a box starts scrolled, count what it hides, nor keep a choice across pages, and
-  the `PanelSheet`'s, which opens it as a modal below 1440px, on load for a page
-  asked for what it shows and after a link swaps its body: a dialog opens modal
-  only from script).
+- **Don't** script what HTML or CSS can do, or write script in a template: it
+  goes in a `.js` file beside it, or in `app.js` if features share it.

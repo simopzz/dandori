@@ -53,15 +53,6 @@ templ deleteBody(ing domain.Ingredient, q string, overPage bool) {
 	}
 }
 
-// deletedFocus closes the Ingredient's sheet once it is deleted and hands the focus to
-// the search once the step asking first has closed too, as each closing hands it back to
-// what opened it, which went with them.
-const deletedFocus = "if (event.detail.ctx.response?.status >= 400) return; " +
-	"const search = () => document.getElementById('" + searchID + "')?.querySelector('input')?.focus(); " +
-	"const asks = this.closest('dialog'); " +
-	"document.getElementById('" + ingredientSheetID + "')?.close(); " +
-	"if (asks?.open) asks.addEventListener('close', search, {once: true}); else search()"
-
 func deleteAttrs(id int64, overPage bool) templ.Attributes {
 	if overPage {
 		return nil
@@ -70,15 +61,16 @@ func deleteAttrs(id int64, overPage bool) templ.Attributes {
 }
 
 // deleteSwap closes the Ingredient's sheet and hands the focus to the search, as what
-// opened the step went with it; a refusal swaps the Ingredient's sheet instead, where it
-// says why.
+// opened the step went with it (web_views.js); a refusal swaps the Ingredient's sheet
+// instead, where it says why.
 func deleteSwap(id int64) templ.Attributes {
 	return templ.Attributes{
 		"hx-post":               ingredientURL(id, "/delete"),
 		"hx-target":             "#" + web.SheetBodyID(sheetID),
 		"hx-swap":               "innerHTML",
 		"hx-status:422":         "target:#" + web.SheetBodyID(ingredientSheetID) + " swap:innerHTML",
-		"hx-on:htmx:after:swap": deletedFocus,
+		"data-deleted-closes":   ingredientSheetID,
+		"data-deleted-focuses":  searchID,
 	}
 }
 
@@ -154,27 +146,12 @@ templ listing(ings []domain.Ingredient, view sheetView) {
 			hx-get="/ingredients/list"
 			hx-trigger={ IngredientSaved + " from:body" }
 			hx-include={ "#" + searchID }
-			{ templ.Attributes{"hx-on:htmx:before:swap": listedFocusKept, "hx-on:htmx:after:swap": listedFocusHanded}... }
+			data-keeps-focus={ searchID }
 		>
 			@list(ings, view.Q)
 		</div>
 	}
 }
-
-// listedFocusKept remembers the line holding the focus as the list is listed again: the
-// one whose sheet just closed on a save handed it back. A swap a line starts, opening its
-// sheet, bubbles here too, and isn't the list's.
-const listedFocusKept = "if (event.detail.ctx.target !== this) return; " +
-	"const at = document.activeElement; " +
-	"this.dataset.focused = this.contains(at) ? at.getAttribute('href') : ''"
-
-// listedFocusHanded gives the focus back to that line, listed again, or to the search
-// when it no longer matches.
-const listedFocusHanded = "if (event.detail.ctx.target !== this) return; " +
-	"const href = this.dataset.focused; if (!href) return; " +
-	"this.dataset.focused = ''; " +
-	"const line = [...this.querySelectorAll('a.ingredient-line')].find(a => a.getAttribute('href') === href); " +
-	"(line ?? document.getElementById('" + searchID + "')?.querySelector('input'))?.focus()"
 
 const listID = "ingredient-list"
 
@@ -356,7 +333,7 @@ templ addForm(f AddForm) {
 		hx-target={ "#" + web.SheetBodyID(sheetID) }
 		hx-swap="innerHTML"
 		if f.Counting {
-			hx-on:htmx:after:request="if (event.target === this && event.detail.ctx.hx.location) this.closest('.sheet')?.close()"
+			data-closes-on-location
 		}
 	>
 		if f.Counting {
@@ -428,16 +405,23 @@ func locationChoices(ctx context.Context) []web.Choice {
 
 // usualAttrs make it required, and take use-from-frozen away unless it is the freezer.
 func usualAttrs() templ.Attributes {
-	return templ.Attributes{
-		"id": "usual", "required": true,
-		"hx-on:change": "const c = this.closest('form').querySelector('[name=use_from_frozen]'); c.disabled = this.value !== 'freezer'; if (c.disabled) c.checked = false",
-	}
+	a := freezerOnly("use_from_frozen")
+	a["id"], a["required"] = "usual", true
+	return a
+}
+
+// freezerOnly's select disables and unchecks the field named `field` in its form unless
+// it chooses the freezer (app.js).
+func freezerOnly(field string) templ.Attributes {
+	return templ.Attributes{"data-disables": field, "data-unless": string(domain.Freezer)}
 }
 
 // withAttrs' control takes the focus a refused form hands over when `confirm`.
-func withAttrs(id string, confirm bool, more templ.Attributes) templ.Attributes {
+func withAttrs(id string, confirm bool, more ...templ.Attributes) templ.Attributes {
 	a := templ.Attributes{"id": id, "data-confirm": confirm}
-	maps.Copy(a, more)
+	for _, m := range more {
+		maps.Copy(a, m)
+	}
 	return a
 }
 
@@ -454,7 +438,7 @@ templ NewIngredientFields(named func(string) string, ing NewIngredientForm) {
 			@web.Select(named("unit"), web.T(ctx, msgChoose), unitChoices(ctx), ing.Unit, ing.Errs["unit"], withAttrs(named("unit"), ing.Focus, ing.UnitAttrs))
 		}
 		@web.FieldInfo(web.T(ctx, msgUsual), web.T(ctx, msgUsualInfo), "", ing.Errs["usual"], named("usual")) {
-			@web.Select(named("usual"), web.T(ctx, msgChoose), locationChoices(ctx), ing.UsualLocation, ing.Errs["usual"], withAttrs(named("usual"), false, ing.UsualLocationAttrs))
+			@web.Select(named("usual"), web.T(ctx, msgChoose), locationChoices(ctx), ing.UsualLocation, ing.Errs["usual"], withAttrs(named("usual"), false, ing.UsualLocationAttrs, freezerOnly(named("use_from_frozen"))))
 		}
 		@web.FieldInfoCheck(web.T(ctx, msgUseFromFrozen), web.T(ctx, msgUseFromFrozenInfo), ing.Errs["use_from_frozen"], named("use_from_frozen")) {
 			<input id={ named("use_from_frozen") } name={ named("use_from_frozen") } type="checkbox" value="on" checked?={ ing.UseFromFrozen } disabled?={ ing.UsualLocation != string(domain.Freezer) }/>
