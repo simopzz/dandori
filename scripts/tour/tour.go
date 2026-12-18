@@ -292,7 +292,9 @@ func show(page playwright.Page, s devmode.State) (shownIn string, problems []str
 		}
 	}
 	if s.Fold != "" {
-		summary := playwright.LocatorFilterOptions{HasText: regexp.MustCompile(`^\s*` + regexp.QuoteMeta(s.Fold) + `\s*$`)}
+		// The browser puts no space between the texts of elements side by side.
+		fold := strings.ReplaceAll(regexp.QuoteMeta(s.Fold), " ", `\s*`)
+		summary := playwright.LocatorFilterOptions{HasText: regexp.MustCompile(`^\s*` + fold + `\s*$`)}
 		if err := page.Locator(shownIn + " details > summary").Filter(summary).First().Click(playwright.LocatorClickOptions{Timeout: patience}); err != nil {
 			return "", []string{fmt.Sprintf("no fold %q to open", s.Fold)}
 		}
