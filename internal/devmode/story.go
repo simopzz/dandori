@@ -160,6 +160,7 @@ func PlayStory(ctx context.Context, st Stage) error {
 	p.at("2026-11-20 10:00")
 	delivered.signsUp()
 	delivered.readiesKitchen()
+	delivered.breakfastsPreparedOn = "2026-11-25"
 	deliveredCycle := delivered.plans("2026-11-24", "18:00", "20:00", "2026-11-30", "Rice bowls for the week, with oats every morning.", 1)
 	delivered.approves(deliveredCycle)
 	recounted.signsUp()
@@ -182,7 +183,7 @@ func PlayStory(ctx context.Context, st Stage) error {
 	stress.signsUpStressed()
 	p.at("2026-11-24 21:00")
 	for _, a := range twins {
-		a.didNotPrepareFirstPrepSession()
+		a.didNotPrepareBreakfast("2026-11-24")
 	}
 	p.at("2026-11-25 08:00")
 	for _, a := range twins {
@@ -232,6 +233,9 @@ type actor struct {
 	member   CastMember
 	language domain.Language
 	browser  *visitor
+	// breakfastsPreparedOn is the date whose dinner their Plans prepare the next two
+	// breakfasts at too, "" for none.
+	breakfastsPreparedOn string
 }
 
 func (a *actor) do(step func() error) {
@@ -381,7 +385,7 @@ func (a *actor) plans(delivery, from, to, ends, summary string, size float64) (c
 }
 
 func (a *actor) plansFromCheck(cycleID, summary string, size float64) error {
-	a.play.st.Model.Queue(a.member.ID, PlanningTurns(summary, size)...)
+	a.play.st.Model.Queue(a.member.ID, PlanningTurns(summary, size, a.breakfastsPreparedOn)...)
 	run, err := a.browser.submit("/plan/cycles/"+cycleID+"/check", "plan-cycle", nil)
 	if err != nil {
 		return err
@@ -425,7 +429,7 @@ func (a *actor) approves(cycleID string) {
 // at `size`.
 func (a *actor) rejects(cycleID, note, summary string, size float64) {
 	a.do(func() error {
-		a.play.st.Model.Queue(a.member.ID, PlanningTurns(summary, size)...)
+		a.play.st.Model.Queue(a.member.ID, PlanningTurns(summary, size, a.breakfastsPreparedOn)...)
 		run, err := a.browser.submit("/plan/cycles/"+cycleID, "reject", url.Values{"note": {note}})
 		if err != nil {
 			return err
@@ -450,11 +454,11 @@ func (a *actor) logs(on, kind, form string) {
 	})
 }
 
-// didNotPrepareFirstPrepSession logs the first Prep Session Today shows not prepared:
-// breakfast's, which fills nothing later.
-func (a *actor) didNotPrepareFirstPrepSession() {
+// didNotPrepareBreakfast logs not prepared the Prep Session of the breakfast on the day
+// `on`, YYYY-MM-DD, which fills nothing later.
+func (a *actor) didNotPrepareBreakfast(on string) {
 	a.do(func() error {
-		page, err := a.browser.get("/")
+		page, err := a.browser.get("/plan/slots/" + on + "/breakfast/deviation")
 		if err != nil {
 			return err
 		}
@@ -464,7 +468,7 @@ func (a *actor) didNotPrepareFirstPrepSession() {
 		}
 		i := slices.IndexFunc(links, func(l string) bool { return strings.Contains(l, "/not-prepared") })
 		if i < 0 {
-			return errors.New("today shows no Prep Session to log not prepared")
+			return errors.New("the breakfast's page shows no Prep Session to log not prepared")
 		}
 		path := links[i]
 		f, err := a.browser.form(path, "log-not-prepared")

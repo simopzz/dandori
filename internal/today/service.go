@@ -19,6 +19,7 @@ import (
 	"github.com/simopzz/dandori/internal/ledger"
 	"github.com/simopzz/dandori/internal/planning"
 	"github.com/simopzz/dandori/internal/profile"
+	"github.com/simopzz/dandori/internal/recipes"
 )
 
 type Service struct {
@@ -42,10 +43,12 @@ type DayView struct {
 	// false until it first has.
 	LastBeat   time.Time
 	EverBeaten bool
-	// PlanningReminders and CycleToOrderID are planning's (planning.Today).
+	// PlanningReminders and CycleToOrder are planning's (planning.Today).
 	PlanningReminders []planning.Reminder
-	CycleToOrderID    int64
+	CycleToOrder      *domain.Cycle
 	OpenCycleOffer    OpenCycleOffer
+	// SetUpSteps are those still to do while the User has no Plan, nil once they have.
+	SetUpSteps []SetUpStep
 	// DeliveryPutAway is nil while Today shows none.
 	DeliveryPutAway *kitchen.PutAway
 	// DeliveryDueCycle is the upcoming Cycle on its Delivery's day until the Delivery
@@ -114,6 +117,42 @@ func (s *Service) shownPutAway(ctx context.Context, p planning.DeliveryPutAway, 
 	return shown, err
 }
 
+type SetUpStep int
+
+const (
+	CountKitchen SetUpStep = iota
+	AddRecipes
+	SetTargets
+)
+
+func (s *Service) setUpSteps(ctx context.Context, now time.Time) (steps []SetUpStep, err error) {
+	held, err := s.kitchen.Contents(ctx, now)
+	if err != nil {
+		return nil, err
+	}
+	if len(held.StockItems) == 0 && len(held.Portions) == 0 {
+		steps = append(steps, CountKitchen)
+	}
+	var recipeCount int
+	if err := db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
+		recipeCount, err = recipes.CountRecipes(ctx, tx)
+		return err
+	}); err != nil {
+		return nil, err
+	}
+	if recipeCount == 0 {
+		steps = append(steps, AddRecipes)
+	}
+	targets, err := s.profile.Targets(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if !targets.Saved() {
+		steps = append(steps, SetTargets)
+	}
+	return steps, nil
+}
+
 type OpenCycleOffer int
 
 const (
@@ -168,7 +207,7 @@ func (s *Service) DayViewAt(ctx context.Context, assumedSince, now time.Time, vi
 			PassedSlots: p.Filled[:len(passed)], FilledSlots: p.Filled[len(passed):], Thaws: p.Thaws,
 		},
 		LastBeat: beat, EverBeaten: beaten, HasPlan: p.HasPlan,
-		PlanningReminders: p.Reminders, CycleToOrderID: p.CycleToOrderID, DeliveryDueCycle: p.DeliveryDue,
+		PlanningReminders: p.Reminders, CycleToOrder: p.CycleToOrder, DeliveryDueCycle: p.DeliveryDue,
 		OpenCycleOffer: openCycleOffer(p.Current, p.Upcoming, now),
 	}
 	if d.OpenCycleOffer != NoOffer {
@@ -178,6 +217,11 @@ func (s *Service) DayViewAt(ctx context.Context, assumedSince, now time.Time, vi
 		}
 		if !targets.Saved() {
 			d.OpenCycleOffer = TargetsFirst
+		}
+	}
+	if !d.HasPlan {
+		if d.SetUpSteps, err = s.setUpSteps(ctx, now); err != nil {
+			return DayView{}, err
 		}
 	}
 	if p.DeliveryPutAway != nil {

@@ -63,6 +63,8 @@ type deviationForm struct {
 	Swap    swapForm
 	Refusal error
 	From    deviationOrigin
+	// AssumedMovements holds the Slot's, once it has passed, and maybe others'.
+	AssumedMovements AssumedMovements
 }
 
 type swapForm struct {
@@ -132,9 +134,9 @@ templ deviationRowLink(class string, s domain.Slot, from deviationOrigin, standi
 			@web.Icon("pencil")
 			<span class="sr-only">
 				if standing {
-					{ web.T(ctx, msgOpenDeviation) }
+					{ web.Tf(ctx, msgOpenDeviation, web.T(ctx, web.SlotKindNames[s.Kind])) }
 				} else {
-					{ web.T(ctx, msgOpenToLog) }
+					{ web.Tf(ctx, msgOpenToLog, web.T(ctx, web.SlotKindNames[s.Kind])) }
 				}
 			</span>
 		</span>
@@ -210,6 +212,9 @@ templ deviationBody(f deviationForm) {
 				<p>{ web.T(ctx, msg) }</p>
 			}
 		}
+		if r := f.AssumedMovements.slotMovements(f.Slot); r != nil {
+			@slotAssumedMovements(f, *r)
+		}
 		if f.Deviation != nil {
 			<div>
 				<p class="item-held">{ deviationText(ctx, *f.Deviation) }</p>
@@ -241,6 +246,75 @@ templ deviationBody(f deviationForm) {
 			@logForms(f)
 		}
 	</div>
+}
+
+// slotAssumedMovements sums up what Dandori assumed at the Slot, what was used apart from
+// what it made.
+templ slotAssumedMovements(f deviationForm, r domain.AssumedMovementsAtSlot) {
+	<div>
+		@web.RowsHead(web.Capitalised(web.T(ctx, msgAssumed)))
+		<dl class="assumed-facts">
+			if used := usedText(ctx, f.AssumedMovements, r); used != "" {
+				<dt>{ web.T(ctx, msgUsedHead) }</dt>
+				<dd>{ used }</dd>
+			}
+			if portions := portionsText(ctx, f.AssumedMovements, r); portions != "" {
+				<dt>{ web.T(ctx, msgPortionsHead) }</dt>
+				<dd>{ portions }</dd>
+			}
+		</dl>
+		if !f.TooOld {
+			@web.Actions() {
+				@notPreparedLinks(f.AssumedMovements, r, f.From)
+			}
+		}
+	</div>
+}
+
+// usedText is how much of each Ingredient was used, without what a Prep Session logged
+// not prepared gave back. A quantity holds together where the line wraps.
+func usedText(ctx context.Context, a AssumedMovements, r domain.AssumedMovementsAtSlot) string {
+	var ids []int64
+	used := map[int64]domain.Quantity{}
+	for _, m := range r.Movements {
+		if m.Cause != domain.UsedUp || domain.NotPreparedOf(a.Deviations, m.PrepSessionID) != nil {
+			continue
+		}
+		id := m.StockKey.IngredientID
+		if _, ok := used[id]; !ok {
+			ids = append(ids, id)
+		}
+		used[id] -= m.Change
+	}
+	parts := make([]string, len(ids))
+	for i, id := range ids {
+		parts[i] = a.Ingredients[id].Name + "\u00a0" + strings.ReplaceAll(web.Quantity(ctx, used[id], a.Ingredients[id].Unit), " ", "\u00a0")
+	}
+	return metaLine(parts...)
+}
+
+// portionsText names the Portions only when they are of several kinds.
+func portionsText(ctx context.Context, a AssumedMovements, r domain.AssumedMovementsAtSlot) string {
+	var parts []string
+	for _, p := range r.Portions() {
+		name := a.PortionNames[p.PortionID]
+		if domain.NotPreparedOf(a.Deviations, p.PrepSessionID) != nil {
+			parts = append(parts, notPreparedText(ctx, name))
+			continue
+		}
+		var counts []string
+		if p.PreparedCount == 1 {
+			counts = append(counts, web.T(ctx, msgOnePrepared))
+		} else if p.PreparedCount > 1 {
+			counts = append(counts, web.Tf(ctx, msgPreparedCount, p.PreparedCount))
+		}
+		counts = append(counts, eatenAndKept(ctx, p)...)
+		if len(r.Portions()) > 1 {
+			counts[0] = name + ": " + counts[0]
+		}
+		parts = append(parts, strings.Join(counts, ", "))
+	}
+	return strings.Join(parts, "; ")
 }
 
 // Skipping needs no field, so its button stands beside the Meal Out's, and its form shows

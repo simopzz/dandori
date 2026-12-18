@@ -255,7 +255,7 @@ Rules:
 - The Next/Now Rule. Orange marks next and now, and nothing else.
 - The VOID Rule. Red means VOID: a failure, a broken hard rule or a refused field.
 - The Slot Ownership Rule. The Slot colours belong to the Slots, and a Slot's name always goes with its colour, shown or `sr-only`.
-- The Warm Signal Rule. Warm hues are signals: red for VOID, orange for next/now, yellow for a miss. A Slot never takes red, orange or yellow, so a signal never reads as a meal.
+- The Warm Signal Rule. Warm hues are signals: red for VOID, orange for next/now, yellow for a miss.
 - The Highlighter Miss Rule. A soft miss on a Target is a highlighter-yellow cell, never red: on the Plan, a day's value more than 25% off, or the average off at all, the whole cell filled, so a missed day stands out across the row.
 - The Floor Rule. Nothing a User reads to act on is set under 0.875rem.
 - The Tracking Rule. Letter-spacing opens only the small capitals (+0.08em) and tightens only the titles (the display -0.04em, `h1` -0.03em, `h2` and a Section's heading -0.015em).
@@ -270,10 +270,6 @@ Don't:
 - Don't nest a heading under a Group (the ladder is `h1`, `h2`, `h3`).
 - Don't carry state by hue alone.
 - Don't put an eyebrow or kicker over a title, a Section, a sheet or a row.
-Do:
-- Do let the grid, rules and hairlines separate things, all straight on the ground.
-- Do line big things up with the grid cell.
-- (+6 more)
 Map: docs/design.md
 Map: DESIGN.md
 Map: internal/web/static/app.css

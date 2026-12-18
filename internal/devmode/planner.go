@@ -39,10 +39,10 @@ const deviationsHeading = "Deviations on the Slots to plan:"
 
 // PlanningTurns think, then call check_plan with what draftPlan builds from the Run's
 // prompt, then submit_plan, then say `summary`.
-func PlanningTurns(summary string, size float64) []fakellm.Step {
+func PlanningTurns(summary string, size float64, breakfastsPreparedOn string) []fakellm.Step {
 	return []fakellm.Step{
 		fakellm.Then(func(req agent.Request) fakellm.Step {
-			draft, err := draftPlan(firstTurnOf(req), size)
+			draft, err := draftPlan(firstTurnOf(req), size, breakfastsPreparedOn)
 			if err != nil {
 				return fakellm.Fail(fmt.Errorf("the seed's planner: %w", err))
 			}
@@ -70,8 +70,9 @@ func firstTurnOf(req agent.Request) string {
 // first dinner's second Portion is eaten at the next day's lunch instead, back to back,
 // so each Plan shows that soft miss once. A lunch no dinner fills prepares its own, and a
 // Slot no Recipe is for sets out an Ingredient usually in the fridge. A Slot with a
-// Deviation is left empty.
-func draftPlan(prompt string, size float64) (map[string]any, error) {
+// Deviation is left empty. The dinner of `breakfastsPreparedOn`, a date or "" for none,
+// prepares the next two breakfasts too.
+func draftPlan(prompt string, size float64, breakfastsPreparedOn string) (map[string]any, error) {
 	slots, err := slotsToPlan(prompt)
 	if err != nil {
 		return nil, err
@@ -154,6 +155,19 @@ func draftPlan(prompt string, size float64) (map[string]any, error) {
 		}
 		session["portions"] = portions
 		sessions = append(sessions, session)
+		if s.Kind == domain.Dinner && session["on"] == breakfastsPreparedOn {
+			id, ok := next(domain.Breakfast, "")
+			if !ok {
+				return nil, errors.New("no Recipe is for breakfast")
+			}
+			sessions = append(sessions, map[string]any{
+				"on": session["on"], "kind": session["kind"], "size": size, "recipe_id": id,
+				"portions": []map[string]any{
+					portion(domain.Slot{On: s.On.AddDate(0, 0, 1), Kind: domain.Breakfast}),
+					portion(domain.Slot{On: s.On.AddDate(0, 0, 2), Kind: domain.Breakfast}),
+				},
+			})
+		}
 	}
 	return map[string]any{"prep_sessions": sessions}, nil
 }

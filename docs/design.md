@@ -203,7 +203,10 @@ instead. A new kind of line gets its own icon here before it lands on a page.
 - **How a row says it opens**, the same everywhere: a name that goes
   somewhere is underlined, as a link, whether to a page or a sheet (a sheet
   has a page of its own without JS); what opens inside the row (`EditRow`,
-  `FoldRow`, `Disclosure`, `Fold`, `Group`) has a chevron instead.
+  `FoldRow`, `Disclosure`, `Fold`, `Group`) has a chevron instead. A board whose
+  every line opens (`LineRows`: the Kitchen, the Recipes, the Grocery List)
+  underlines a name on hover only; on Today's, where some lines don't, what a
+  line opens is underlined at rest.
 
 ## Busy
 
@@ -316,7 +319,7 @@ elements themselves.
 | `FieldGroup(legend, hint)` | A group of a form's fields, a `Section` as a fieldset. `hint` follows the legend in brackets, as a `Field`'s does: `optional` for a group that may be left empty (a Recipe's Steps). |
 | `FieldGroupAction(id, legend, action)` | A `FieldGroup` with a secondary action beside its legend, for one that changes what the legend names (the Count form's `Choose another`); on a long legend it drops to the next line, at the far end. `id` is the legend text's, which alone names the group. |
 | `Hint()` | A quiet paragraph explaining what follows. |
-| `Empty()` | What a list or a page says when it has nothing in it: it says what would be here, why it isn't, and links the one action that fills it. Today, before it has a Plan, says so large over the next step's button instead, then each thing planning needs, a link named for its action. |
+| `Empty()` | What a list or a page says when it has nothing in it: it says what would be here, why it isn't, and links the one action that fills it. Today, before it has a Plan, says so large over the next step's button instead, then each thing planning still needs, a link named for its action. |
 | `Disclosure(summary, open)` | A group of a page's content a click away (the add form above the Ingredients side sheet's list): a quiet summary line with a chevron, closed until opened, or open when it holds what the User is at, such as a refused form. |
 | `Fold(summary, hasBody)` | A line that opens in place to show what it holds: a chevron at its start points right while closed and down while open, and it starts closed. When not `hasBody` it is the line alone, aligned with its neighbours. |
 | `Group(title, meta, open)` | A part of a `Section` that folds: a `<details>` whose summary is an `h3`, `title`, with `meta`, a component or nil, under it (a soft line) and a chevron at the end, over a 1px ink rule, weaker than a Section's and stronger than a row's hairline (a day of a Plan). Closed unless it holds what the User is at, such as a refused form. It holds `Rows`, never a deeper heading. |
@@ -409,7 +412,8 @@ what it is, as a `SearchField`'s does, a hidden label naming it for a screen
 reader at every width. The note shows only while its kind is ticked; hidden, it
 still posts; the Recipe form (`ingredient-grid`, `ingredient-heads`, `ingredient-row`, `quantity-input`, `ingredient-details`, `draft-steps`), and `cycle-switch`, the link from a Cycle to the other open one at the end of
 its actions, its Stamp wrapping under its dates where it doesn't fit. Today adds four, its own: the `no-plan` heading, what is missing
-while the User has no Plan, large over its next step; the `hero`, the next time monumental in
+while the User has no Plan, large over its next step, or that their Plan Proposal is ready, over
+Review it; the `hero`, the next time monumental in
 orange (`hero-time`, the one display use, an "@" before it at 0.7 of its size, so it doesn't
 read as the time now; the line shrinks to fit a column narrower than it, its "am" or "pm" small after it), with what it is and when in
 orange capitals (`hero-when`) under it, first in the markup so a screen reader
@@ -418,16 +422,23 @@ Slot a Portion fills in the Slot's colour, a Prep Session in ink from its
 start, tonight's thaws on a thin lane under it at dinner, the orange now line
 and the hours under it, hidden from a screen reader as the board under it lists
 the same; and the board's `board-line`, a row's time, Slot colour, what fills
-it and its Stamp in fixed columns, what has passed soft and stamped ASSUMED. A
-Slot is a `board-link`, the same line as a `SheetRowLink` with a
-pencil where a `FoldRow` has its chevron, opening the Slot's sheet to log a
-Deviation. A Slot that prepares a Prep Session of a Recipe is a `row-split`: its line
-opens that Prep Session's sheet, as the hero's button does, naming the Prep Session in
-its details when the Slot eats something else, and the pencil after it, a link of its
-own, the Slot's; "Not prepared…" is in the Prep Session's sheet. A Slot preparing
-several folds open to a row for each, as the day panel's, and "It went otherwise…". A
+it and its Stamp in fixed columns, what has passed soft and stamped ASSUMED. What fills the
+Slot is the title, named once; the Slot's name leads the details under it, then where a
+Portion not cooked then comes from, or when to start it (`board-start`), in ink: the first
+until it is assumed eaten, the second until the Slot's time. A Slot is a
+`row-split` that never folds and works the same all day. Where a Prep Session of a Recipe
+fills it, its line is a `board-link`, the title underlined, opening that Prep Session's
+sheet, as the hero's button does, so the steps are one press away before, during and after;
+"Not prepared…" is in that sheet. Any other line is plain (`board-static`). Each other Prep
+Session of a Recipe there is a link on a line of its own under it (`board-also`), with its
+own start. The pencil, a link of its own, opens the Slot's sheet to log a Deviation, which
+starts, once the Slot has passed, with what Dandori assumed there (`assumed-facts`): what was
+used, then the Portions, never mixed. So "Since you last looked" lists only what the board
+doesn't show: the days before, and thaws. A
 Deviation reads in the Portion's place, "Meal Out · 1000 kcal" or "Skipped", and
-a Slot without either "nothing planned". The reminder that a Plan needs a new Plan
+a Slot without either "Nothing planned". Under the board comes what awaits the User, a
+Delivery due and the reminders, one of the next Cycle with its Delivery date, and then what
+they only look up: the put-away and "Since you last looked". The reminder that a Plan needs a new Plan
 Proposal ends with Plan again, a `TextButton` that starts planning at once, and the one
 that reported changes await one with Plan around it.
 

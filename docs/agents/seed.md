@@ -57,6 +57,7 @@ Each page and sheet the screenshot tour visits, as its User sees it at "now". A 
 | `/plan/cycles/12` | The next Cycle, its Delivery tentative, with a pending Plan Proposal: Approve, Reject with a note. |
 | `/plan/cycles/12/grocery-list` | The next Cycle's Grocery List, to mark ordered. |
 | `/plan/slots/2026-11-23/dinner/deviation` | Monday's dinner, its Meal Out logged ahead. |
+| `/plan/slots/2026-11-25/lunch/deviation/sheet?from=today`, over `/` | The sheet reporting a change to the lunch just eaten, opened from Today: what was assumed there, used apart from its Portions. |
 | `/plan/slots/2026-11-26/dinner/deviation/sheet`, over `/plan/cycles/7?day=2026-11-26` | The sheet reporting a change to Thursday's dinner, still to come. |
 | `/plan/prep-sessions/173/sheet?from=today`, over `/` | The sheet of the lunch being prepared, opened from Today: its Ingredients scaled to the Plan, its steps as written. |
 | `/plan/prep-sessions/173/sheet`, over `/plan/cycles/7?day=2026-11-25` | The same sheet, opened from Wednesday's row in the day panel. |
@@ -96,6 +97,7 @@ Each page and sheet the screenshot tour visits, as its User sees it at "now". A 
 | `/plan/cycles/13` | The next Cycle, its Delivery tentative, with a pending Plan Proposal: Approve, Reject with a note. |
 | `/plan/cycles/13/grocery-list` | The next Cycle's Grocery List, to mark ordered. |
 | `/plan/slots/2026-11-23/dinner/deviation` | Monday's dinner, its Meal Out logged ahead. |
+| `/plan/slots/2026-11-25/lunch/deviation/sheet?from=today`, over `/` | The sheet reporting a change to the lunch just eaten, opened from Today: what was assumed there, used apart from its Portions. |
 | `/plan/slots/2026-11-26/dinner/deviation/sheet`, over `/plan/cycles/8?day=2026-11-26` | The sheet reporting a change to Thursday's dinner, still to come. |
 | `/plan/prep-sessions/219/sheet?from=today`, over `/` | The sheet of the lunch being prepared, opened from Today: its Ingredients scaled to the Plan, its steps as written. |
 | `/plan/prep-sessions/219/sheet`, over `/plan/cycles/8?day=2026-11-25` | The same sheet, opened from Wednesday's row in the day panel. |
@@ -127,7 +129,7 @@ Each page and sheet the screenshot tour visits, as its User sees it at "now". A 
 
 | Page | Shows |
 |---|---|
-| `/` | Put the Delivery away, with its lines; lunch being prepared now. |
+| `/` | Put the Delivery away, with its lines; lunch being prepared now; two Prep Sessions at dinner, the second making the next two breakfasts. |
 | `/today/put-away` | The Delivery's lines, to put away. |
 | `/plan` | The current Cycle, delivered yesterday, its Plan approved: a flame on each Slot that cooks, a lunch eaten back to back with the next day's. |
 | `/kitchen` | The kitchen with the Delivery in it. |
@@ -164,7 +166,7 @@ Each page and sheet the screenshot tour visits, as its User sees it at "now". A 
 
 | Page | Shows |
 |---|---|
-| `/` | Today, nothing planned for it. |
+| `/` | No Plan yet, and a Plan Proposal waiting, which Today leads with; everything else is set up. |
 | `/plan/cycles/14` | A pending Plan Proposal of small Portions, missing the Targets every day, planned from the Delivery's lunch, so its first day isn't judged; Tuesday's Slots each a Deviation's icon and name. |
 | `/plan/cycles/14`, "Reject with a note" opened | 8 earlier Planning Notes, one a single unbroken 300-character line, over the form rejecting the Plan Proposal. |
 | `/plan/cycles/14?day=2026-12-01` | Tuesday open: a Deviation in every Slot. |

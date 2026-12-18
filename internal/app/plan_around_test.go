@@ -171,7 +171,7 @@ func TestReportedChangesAwaitAPlanProposal(t *testing.T) {
 	skips(s, sundaysLunch)
 	s.Sees("2 reported changes await a Plan Proposal.")
 	s.Open("/")
-	s.Sees("2 reported changes await a Plan Proposal for the next Cycle Plan around it")
+	s.Sees("2 reported changes await a Plan Proposal for the next Cycle Delivery Thu, Nov 5 Plan around it")
 	s.DoesNotSee("Order the next Delivery")
 	s.Open("/plan/cycles/1/grocery-list")
 	s.Sees("This list follows a Plan that is out of date")

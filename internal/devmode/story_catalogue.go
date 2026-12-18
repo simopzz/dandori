@@ -208,4 +208,6 @@ var (
 	seenWithRice    = words{"With basmati rice", "Con riso basmati"}
 	seenNewInDraft  = words{"dried pasta", "pasta secca"}
 	seenAsWritten   = words{"The Recipe as written", "La Ricetta come è scritta"}
+
+	seenAssumedPortions = words{"1 prepared, 1 eaten", "1 preparata, 1 mangiata"}
 )
