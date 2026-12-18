@@ -424,7 +424,8 @@ and the hours under it, hidden from a screen reader as the board under it lists
 the same; and the board's `board-line`, a row's time, Slot colour, what fills
 it and its Stamp in fixed columns, what has passed soft and stamped ASSUMED. What fills the
 Slot is the title, named once; the Slot's name leads the details under it, then where a
-Portion not cooked then comes from, or when to start it (`board-start`), in ink. A Slot is a
+Portion not cooked then comes from, or when to start it (`board-start`), in ink: the first
+until it is assumed eaten, the second until the Slot's time. A Slot is a
 `row-split` that never folds and works the same all day. Where a Prep Session of a Recipe
 fills it, its line is a `board-link`, the title underlined, opening that Prep Session's
 sheet, as the hero's button does, so the steps are one press away before, during and after;

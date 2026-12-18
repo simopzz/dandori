@@ -18,7 +18,7 @@ const fridaysBowlSheet = "/plan/prep-sessions/1/not-prepared/sheet"
 
 func opensFridaysBowlNotPrepared(s *apptest.Scenario) {
 	s.Open("/")
-	s.Follows("8:00 pm Rice bowl Dinner · start at 7:35 pm assumed")
+	s.Follows("8:00 pm Rice bowl Dinner assumed")
 	s.Follows("Not prepared…")
 }
 

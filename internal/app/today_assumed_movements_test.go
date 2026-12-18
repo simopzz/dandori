@@ -25,9 +25,9 @@ func TestTodayListsWhatWasAssumedByDay(t *testing.T) {
 	s.Open("/")
 	s.Sees("Since you last looked Thursday, November 5 Out of the freezer: lasagne Dinner 8:00 pm for tomorrow lasagne × 1 Thawed in the fridge")
 	s.DoesNotSee("Friday, November 6")
-	s.Sees("8:00 am yogurt Breakfast · set out 150 g assumed")
-	s.Sees("1:00 pm Rice bowl Lunch · start at 12:35 pm assumed")
-	s.Sees("5:00 pm lasagne Snack · already in the kitchen assumed")
+	s.Sees("8:00 am yogurt Breakfast assumed")
+	s.Sees("1:00 pm Rice bowl Lunch assumed")
+	s.Sees("5:00 pm lasagne Snack assumed")
 	s.Sees("8:00 pm Rice bowl Dinner · from lunch, in the fridge")
 	s.DoesNotSee("Delivered")
 	for _, c := range []struct{ slot, assumed string }{
@@ -65,7 +65,7 @@ func TestTodayListsWhatWasAssumedSinceTheLastVisit(t *testing.T) {
 		s.Open("/")
 		s.DoesNotSee("Thursday, November 5")
 		s.DoesNotSee("Since you last looked")
-		s.Sees("8:00 am yogurt Breakfast · set out 150 g assumed")
+		s.Sees("8:00 am yogurt Breakfast assumed")
 	}
 }
 
@@ -83,7 +83,7 @@ func TestTodayListsEveryDayAssumedWhileAway(t *testing.T) {
 	s.Sees("Since you last looked Friday, November 6 yogurt prepared, 1 eaten Breakfast 8:00 am")
 	s.Sees("Saturday, November 7 yogurt prepared, 1 eaten Breakfast")
 	s.DoesNotSee("Sunday, November 8")
-	s.Sees("8:00 am yogurt Breakfast · set out 150 g assumed")
+	s.Sees("8:00 am yogurt Breakfast assumed")
 }
 
 // Each Movement listed links to its Stock Item or Portion Lot on the Kitchen page.

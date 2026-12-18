@@ -49,7 +49,7 @@ func TestUndoFromTheNoticeOfADeviationAfterTheFact(t *testing.T) {
 
 	s.UndoesFromNotice()
 	s.SeesNotice("Reported change removed from dinner on Fri, Nov 6.")
-	s.Sees("8:00 pm Rice bowl Dinner · start at 7:35 pm assumed")
+	s.Sees("8:00 pm Rice bowl Dinner assumed")
 	s.DoesNotSee("reported change awaits")
 	s.Open("/kitchen")
 	s.Sees("Fridge Rice bowl × 1")

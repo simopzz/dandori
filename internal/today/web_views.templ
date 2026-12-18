@@ -120,13 +120,15 @@ templ noPlan(d DayView) {
 	</section>
 	{{ steps := slices.DeleteFunc(slices.Clone(d.SetUpSteps), func(s SetUpStep) bool { return s == SetTargets && d.OpenCycleOffer == TargetsFirst }) }}
 	if len(steps) > 0 {
-		@web.Rows() {
-			for _, step := range steps {
-				@web.Row() {
-					<a class="row-title" href={ templ.SafeURL(setUpLinks[step].href) }>{ web.T(ctx, setUpLinks[step].text) }</a>
+		<div class="section">
+			@web.Rows() {
+				for _, step := range steps {
+					@web.Row() {
+						<a class="row-title" href={ templ.SafeURL(setUpLinks[step].href) }>{ web.T(ctx, setUpLinks[step].text) }</a>
+					}
 				}
 			}
-		}
+		</div>
 	}
 }
 

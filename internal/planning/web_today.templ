@@ -167,6 +167,9 @@ func heroDetails(ctx context.Context, n heroItem) string {
 		}
 		return strings.Join(texts, "; ")
 	}
+	if n.now && n.prep != nil { // its Slot's time is said twice over it
+		return metaLine(web.Capitalised(web.T(ctx, web.SlotKindNames[n.slot.Slot.Kind])), web.Tf(ctx, msgWaitMinutes, n.prep.Recipe.TotalMinutes))
+	}
 	if n.prep != nil {
 		return web.Tf(ctx, msgPrepFor, web.T(ctx, web.SlotKindNames[n.slot.Slot.Kind]), web.Time(ctx, n.slotAt), n.prep.Recipe.TotalMinutes)
 	}
@@ -324,11 +327,11 @@ templ board(now time.Time, d TodayDay, from deviationOrigin) {
 	<h2 class="sr-only">{ web.T(ctx, msgTodaysSlots) }</h2>
 	@web.Rows() {
 		for _, f := range d.PassedSlots {
-			@slotRow(f, d.SlotTimes, true, from)
+			@slotRow(now, f, d.SlotTimes, true, from)
 		}
 		for _, f := range d.FilledSlots {
 			if sameDay(f.Slot.On, now) {
-				@slotRow(f, d.SlotTimes, false, from)
+				@slotRow(now, f, d.SlotTimes, false, from)
 			}
 		}
 		for _, t := range d.Thaws {
@@ -355,7 +358,7 @@ type boardRow struct {
 	KeyClass, Title string
 	// Meta leads with the Slot's name, as its key says it by colour alone.
 	Meta []string
-	// Start is when to start the Title, "" when nothing says.
+	// Start is when to start the Title, "" when nothing says or its Slot has come.
 	Start           string
 	Passed, Assumed bool
 }
@@ -374,19 +377,19 @@ templ boardLine(r boardRow) {
 						<span class="board-start">{ r.Start }</span>
 					}
 				</span>
+				if r.Assumed {
+					@web.Stamp(web.StampAssumed) {
+						{ web.T(ctx, msgAssumed) }
+					}
+				}
 			</span>
 		</span>
-		if r.Assumed {
-			@web.Stamp(web.StampAssumed) {
-				{ web.T(ctx, msgAssumed) }
-			}
-		}
 	</span>
 }
 
 // slotBoardRow's Title is what fills the Slot, or the first of `cooked` while nothing
 // does. `own` is the index in `cooked` of the Prep Session it names, -1 for none.
-func slotBoardRow(ctx context.Context, f FilledSlot, cooked []TodayPrepSession, times domain.SlotTimesByDay, passed bool) (r boardRow, own int) {
+func slotBoardRow(ctx context.Context, now time.Time, f FilledSlot, cooked []TodayPrepSession, times domain.SlotTimesByDay, passed bool) (r boardRow, own int) {
 	r = boardRow{
 		At: f.Slot.At(times), KeyClass: "slot-" + string(f.Slot.Kind), Title: f.PortionName,
 		Meta: []string{web.Capitalised(web.T(ctx, web.SlotKindNames[f.Slot.Kind]))}, Passed: passed, Assumed: passed && f.PortionEaten,
@@ -399,11 +402,11 @@ func slotBoardRow(ctx context.Context, f FilledSlot, cooked []TodayPrepSession, 
 		r.Title = web.Capitalised(emptySlotText(ctx, f))
 	case f.cookedThen():
 		own = slices.IndexFunc(cooked, func(ps TodayPrepSession) bool { return ps.ID == f.PortionPrepSession.ID })
-	default:
+	case !r.Assumed: // once eaten, where it comes from no longer holds
 		r.Meta = append(r.Meta, portionSourceText(ctx, f))
 	}
 	if own >= 0 {
-		r.Title, r.Start = cookedText(ctx, cooked[own], times)
+		r.Title, r.Start = cookedText(ctx, now, cooked[own], times)
 	}
 	if len(cooked) == 0 && f.PortionName == "" {
 		r.KeyClass = "slot-none"
@@ -411,10 +414,13 @@ func slotBoardRow(ctx context.Context, f FilledSlot, cooked []TodayPrepSession, 
 	return r, own
 }
 
-// cookedText has no start for a Prep Session logged not prepared.
-func cookedText(ctx context.Context, ps TodayPrepSession, times domain.SlotTimesByDay) (name, start string) {
+// cookedText has no start for a Prep Session logged not prepared, or whose Slot has come.
+func cookedText(ctx context.Context, now time.Time, ps TodayPrepSession, times domain.SlotTimesByDay) (name, start string) {
 	if ps.LoggedNotPrepared {
 		return notPreparedText(ctx, ps.Name()), ""
+	}
+	if !now.Before(ps.Slot.At(times)) {
+		return ps.Name(), ""
 	}
 	at, _ := ps.Start(times)
 	return ps.Name(), web.Tf(ctx, msgStartAt, web.Time(ctx, at))
@@ -422,9 +428,9 @@ func cookedText(ctx context.Context, ps TodayPrepSession, times domain.SlotTimes
 
 // slotRow never folds: each Prep Session of a Recipe is one press from its steps, also
 // once the Slot has passed.
-templ slotRow(f FilledSlot, times domain.SlotTimesByDay, passed bool, from deviationOrigin) {
+templ slotRow(now time.Time, f FilledSlot, times domain.SlotTimesByDay, passed bool, from deviationOrigin) {
 	{{ cooked := recipePrepSessions(f.PrepSessions) }}
-	{{ r, own := slotBoardRow(ctx, f, cooked, times, passed) }}
+	{{ r, own := slotBoardRow(ctx, now, f, cooked, times, passed) }}
 	<li class="row row-split">
 		<div>
 			if own >= 0 {
@@ -438,7 +444,7 @@ templ slotRow(f FilledSlot, times domain.SlotTimesByDay, passed bool, from devia
 			}
 			for i, ps := range cooked {
 				if i != own {
-					{{ name, start := cookedText(ctx, ps, times) }}
+					{{ name, start := cookedText(ctx, now, ps, times) }}
 					@cookedLink("board-link board-also", ps, from) {
 						<span class={ templ.KV("board-passed", passed) }>
 							<span class="row-title">{ name }</span>
@@ -486,6 +492,7 @@ func recipePrepSessions(sessions []TodayPrepSession) []TodayPrepSession {
 	return out
 }
 
+// portionSourceText is "" for a Portion cooked then.
 func portionSourceText(ctx context.Context, f FilledSlot) string {
 	switch {
 	case f.NotInKitchen:
@@ -493,7 +500,7 @@ func portionSourceText(ctx context.Context, f FilledSlot) string {
 	case f.PortionPrepSession == nil:
 		return web.T(ctx, msgInTheKitchen)
 	case f.cookedThen():
-		return web.T(ctx, msgCookedThen)
+		return ""
 	case f.PortionPrepSession.Slot.Equal(f.Slot):
 		ri := f.PortionPrepSession.Ingredients()[0] // one without a Recipe sets out its one Ingredient
 		if ri.Ingredient.Name == f.PortionName {

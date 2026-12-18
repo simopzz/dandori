@@ -1060,7 +1060,7 @@ func assumedHere(f deviationForm, r domain.AssumedMovementsAtSlot) templ.Compone
 }
 
 // usedText is how much of each Ingredient was used, without what a Prep Session logged
-// not prepared gave back.
+// not prepared gave back. A quantity holds together where the line wraps.
 func usedText(ctx context.Context, a AssumedMovements, r domain.AssumedMovementsAtSlot) string {
 	var ids []int64
 	used := map[int64]domain.Quantity{}
@@ -1076,7 +1076,7 @@ func usedText(ctx context.Context, a AssumedMovements, r domain.AssumedMovements
 	}
 	parts := make([]string, len(ids))
 	for i, id := range ids {
-		parts[i] = a.Ingredients[id].Name + " " + web.Quantity(ctx, used[id], a.Ingredients[id].Unit)
+		parts[i] = a.Ingredients[id].Name + "\u00a0" + strings.ReplaceAll(web.Quantity(ctx, used[id], a.Ingredients[id].Unit), " ", "\u00a0")
 	}
 	return metaLine(parts...)
 }

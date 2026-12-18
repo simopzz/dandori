@@ -36,7 +36,7 @@ func TestATodaySlotCookingForLaterSaysWhenToStart(t *testing.T) {
 
 	s.At("Fri 19:40")
 	s.Open("/")
-	s.Sees("Now · preparing for 8:00 pm @ 8:00 pm Rice bowl For dinner at 8:00 pm · 25 min Open the steps")
+	s.Sees("Now · preparing for 8:00 pm @ 8:00 pm Rice bowl Dinner · 25 min Open the steps")
 	s.Sees("8:00 pm yogurt Dinner · set out 150 g Rice bowl start at 7:35 pm Report a change: dinner")
 	s.Follows("Rice bowl start at 7:35 pm")
 	s.Sees("Rice bowl Back to Today 2 at 1× · 25 min · 10 active")
@@ -51,8 +51,8 @@ func TestATodaySlotOpensItsStepsAllDay(t *testing.T) {
 	for _, at := range []struct{ time, row string }{
 		{"Fri 07:00", "1:00 pm Rice bowl Lunch · start at 12:35 pm"},
 		{"Fri 12:40", "1:00 pm Rice bowl Lunch · start at 12:35 pm"},
-		{"Fri 13:10", "1:00 pm Rice bowl Lunch · start at 12:35 pm"},
-		{"Fri 21:00", "1:00 pm Rice bowl Lunch · start at 12:35 pm assumed"},
+		{"Fri 13:10", "1:00 pm Rice bowl Lunch"},
+		{"Fri 21:00", "1:00 pm Rice bowl Lunch assumed"},
 	} {
 		s.At(at.time)
 		s.Open("/")
@@ -104,7 +104,7 @@ func TestTodaySaysToStartPreparingFromTheStartTimeToTheSlots(t *testing.T) {
 	s.DoesNotSee("preparing")
 	s.At("Fri 12:35")
 	s.Open("/")
-	s.Sees("Now · preparing for 1:00 pm @ 1:00 pm Rice bowl For lunch at 1:00 pm · 25 min")
+	s.Sees("Now · preparing for 1:00 pm @ 1:00 pm Rice bowl Lunch · 25 min")
 	s.Sees("12:20 pm yogurt Breakfast · set out 150 g")
 	s.At("Fri 13:00")
 	s.Open("/")
