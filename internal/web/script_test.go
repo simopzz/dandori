@@ -14,7 +14,7 @@ var (
 )
 
 // A template holds no script: no inline <script> body and no hx-on attribute. Script
-// lives in static/app.js. See docs/agents/coding-standards.md.
+// lives in a .js file. See docs/agents/coding-standards.md.
 func TestTemplatesHoldNoScript(t *testing.T) {
 	for path, src := range ownFrontendSources(t) {
 		if !strings.HasSuffix(path, ".templ") {
@@ -28,7 +28,7 @@ func TestTemplatesHoldNoScript(t *testing.T) {
 				continue
 			}
 			line := strings.Count(src[:at[0]], "\n") + 1
-			t.Errorf("%s holds script, which belongs in static/app.js, at line %d: %s", file, line, found)
+			t.Errorf("%s holds script, which belongs in a .js file, at line %d: %s", file, line, found)
 		}
 	}
 }

@@ -299,8 +299,8 @@ func (g cycleGrid) legend() legendShown {
 
 const showRepeatsID = "show-repeats"
 
-// moreDays shows while the grid's days don't all fit. d-plan-grid, in app.js, fills it in
-// and works it.
+// moreDays shows while the grid's days don't all fit. d-plan-grid, in web_plan_grid.js,
+// fills it in and works it.
 templ moreDays() {
 	<div class="grid-more" hidden>
 		@web.TextButton(templ.Attributes{"type": "button", "data-one": web.T(ctx, msgEarlierDay), "data-many": web.T(ctx, msgEarlierDays)}) {

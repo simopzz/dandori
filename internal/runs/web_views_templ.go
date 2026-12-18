@@ -1126,8 +1126,8 @@ func phaseData(ctx context.Context, now time.Time, p Phase) string {
 	return string(data)
 }
 
-// workingLine is a sign of life: d-run-live in app.js ticks it each second from each
-// phaseEvent. Without JavaScript it says only that the model works.
+// workingLine is a sign of life: d-run-live in web_views.js ticks it each second from
+// each phaseEvent. Without JavaScript it says only that the model works.
 func workingLine() templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context

@@ -74,8 +74,29 @@ var servedStaticFiles = sync.OnceValues(func() (map[string]staticFile, error) {
 	if err != nil {
 		return nil, err
 	}
-	return staticFiles(sub)
+	files, err := staticFiles(sub)
+	if err != nil {
+		return nil, err
+	}
+	for _, s := range scripts {
+		files[s.name] = newStaticFile(s.body)
+	}
+	return files, nil
 })
+
+type script struct {
+	name string
+	body []byte
+}
+
+var scripts []script
+
+// AddScript has every page load a feature's script from /static/`name`, after app.js. A
+// feature calls it from an init, as the pages and the files served are fixed from
+// then on.
+func AddScript(name string, body []byte) {
+	scripts = append(scripts, script{name, body})
+}
 
 func serveBytes(contentType string, body []byte) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {

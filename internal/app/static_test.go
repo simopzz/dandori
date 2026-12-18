@@ -4,6 +4,8 @@ import (
 	"io/fs"
 	"net/http"
 	"os"
+	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -60,6 +62,50 @@ func TestStaticFilesAreDownloadedOnceWhileUnchanged(t *testing.T) {
 
 	if res := h.Get(t, "/static/missing.css"); res.StatusCode != http.StatusNotFound {
 		t.Errorf("GET a missing static file: status = %d, want 404", res.StatusCode)
+	}
+}
+
+// Each feature's script sits beside its templates and is handed to web.AddScript: every
+// page loads them all, in the head and blocking, after app.js, whose whenParsed they use.
+func TestEveryPageLoadsEachFeaturesScript(t *testing.T) {
+	h := apptest.Start(t)
+
+	written, err := filepath.Glob("../*/*.js")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(written) == 0 {
+		t.Fatal("no feature script found")
+	}
+	head, _, _ := strings.Cut(h.Get(t, "/sign-in").Body, "</head>")
+	shared := []string{
+		`<script src="/static/htmx.min.js"></script>`,
+		`<script src="/static/hx-sse.min.js"></script>`,
+		`<script src="/static/app.js"></script>`,
+	}
+	_, features, ok := strings.Cut(head, strings.Join(shared, ""))
+	if !ok {
+		t.Fatalf("the head doesn't load %v in this order: %s", shared, head)
+	}
+	loaded := map[string]string{}
+	for _, tag := range regexp.MustCompile(`<script src="([^"]+)"></script>`).FindAllStringSubmatch(features, -1) {
+		res := h.Get(t, tag[1])
+		loaded[res.Body] = tag[1]
+		if cc := res.Header.Get("Cache-Control"); cc != "no-cache" {
+			t.Errorf("%s Cache-Control = %q, want no-cache", tag[1], cc)
+		}
+		if again := h.GetIfNoneMatch(t, tag[1], res.Header.Get("ETag")); again.StatusCode != http.StatusNotModified {
+			t.Errorf("GET %s with its ETag: status = %d, want 304", tag[1], again.StatusCode)
+		}
+	}
+	for _, path := range written {
+		src, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, ok := loaded[string(src)]; !ok {
+			t.Errorf("no page loads %s: embed it and hand it to web.AddScript", path)
+		}
 	}
 }
 

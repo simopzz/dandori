@@ -19,10 +19,10 @@ template or Go code gives an element. A component's template counts even when
 nothing calls the component, so delete an unused component with its rules.
 
 HTML and CSS come first, and script does only what they can't: say which button
-was pressed, open a `<dialog>` as a modal, round a width to whole columns, keep a
-choice across pages. All of it lives in one hand-written file,
-`internal/web/static/app.js`, served beside `app.css`; none of it in a template
-(see [coding standards](agents/coding-standards.md#script)).
+was pressed, open a `<dialog>` as a modal, round a width to whole columns, keep
+a choice across pages. A feature's script sits beside its templates and what
+features share in `internal/web/static/app.js`; none of it is in a template (see
+[coding standards](agents/coding-standards.md#script)).
 
 This file says how a page is built. How each thing looks, to the exact size and
 timing, is in `.impeccable/design-full.md`, which the Impeccable design skill reads
@@ -615,4 +615,4 @@ rewritten in place outside the log.
 - **Don't** add rounded corners, shadows, gradients that blend, a second
   grotesque, or an icon font.
 - **Don't** script what HTML or CSS can do, or write script in a template: it
-  goes in `app.js`.
+  goes in a `.js` file beside it.
