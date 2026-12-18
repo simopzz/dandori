@@ -75,6 +75,32 @@ func TestAskingForChangesReplansFromTheFirstSlotNotYetPrepared(t *testing.T) {
 	s.DoesNotSee("lasagne 620 kcal")
 }
 
+// Friday's breakfast, lasagne thawed the evening before, and its lunch went as planned
+// when a replan from the snack replaces the lasagne planned there.
+func TestAPlanProposalFromMiddayShowsWhatThePlanHadBefore(t *testing.T) {
+	s := plannerWithKitchen(t, "ada@example.com")
+	s.ApprovesPlan(friday, fridayFromTheFreezer)
+	s.At("Fri 14:00")
+	s.Counts("yogurt", "", "500", "")
+	s.DraftsPlan(fridayFromSnack, "Yogurt at the snack.")
+	s.Open("/plan")
+	s.AsksForChanges("No lasagne at the snack.")
+	s.Settle()
+
+	s.Open("/plan?day=2026-11-06")
+	s.Sees("Plan Proposal")
+	s.Sees("Breakfast lasagne Lunch Rice bowl cooking at this Slot")
+	s.Sees("Friday, November 6, from snack")
+	s.Sees("lasagne 620 kcal · 32 g protein Breakfast already in the kitchen")
+	s.Sees("Rice bowl 1× · 350 kcal · 7 g protein Lunch cooked")
+	s.Sees("Prep Sessions Rice bowl 2 at 1×")
+	s.Sees("yogurt changed 90 kcal · 15 g protein Snack in the fridge")
+	s.DoesNotSee("Snack already in the kitchen")
+
+	s.Open("/plan?day=2026-11-05")
+	s.Sees("lasagne for breakfast tomorrow")
+}
+
 // A Plan Proposal from asking for changes marks what it changes of the Plan: one line in
 // its band with the days, each changed Slot in the grid, and in the day panel each
 // changed day, Slot and Prep Session; the rest is unmarked.

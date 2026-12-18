@@ -72,7 +72,7 @@ type cycleGrid struct {
 
 func dayKey(t time.Time) string { return t.Format(time.DateOnly) }
 
-// gridOf fills the days before `shown`'s first from `earlier`, the approved Plan beneath
+// gridOf fills the Slots before `shown`'s first from `earlier`, the approved Plan beneath
 // a Plan Proposal, unless nil. An unplanned Cycle's `shown` is empty, and `chosen` is
 // zero when no day is asked for.
 func gridOf(c domain.Cycle, shown PlanProposalView, earlier *PlanProposalView, slots []CycleSlot, now time.Time, chosen time.Time) cycleGrid {
@@ -81,7 +81,10 @@ func gridOf(c domain.Cycle, shown PlanProposalView, earlier *PlanProposalView, s
 		byDay[dayKey(d.On)] = d
 	}
 	beforeDay := map[string]proposalDay{}
+	thaws := shown.Thaws
 	if earlier != nil {
+		kept := slices.DeleteFunc(slices.Clone(earlier.Thaws), func(th domain.Thaw) bool { return !th.Slot().Before(shown.FirstSlot) })
+		thaws = append(kept, thaws...)
 		for _, d := range proposalDays(c, *earlier) {
 			beforeDay[dayKey(d.On)] = d
 		}
@@ -100,16 +103,12 @@ func gridOf(c domain.Cycle, shown PlanProposalView, earlier *PlanProposalView, s
 		k := dayKey(on)
 		gd := gridDay{proposalDay: proposalDay{PlanDay: domain.PlanDay{On: on}, filledDay: filledDay{on: on}}}
 		if d, ok := byDay[k]; ok {
-			gd.proposalDay = d
+			gd.proposalDay = d.withSlotsBefore(shown.FirstSlot, beforeDay[k])
 		} else if d, ok := beforeDay[k]; ok && len(d.filledSlots) > 0 {
 			gd.proposalDay, gd.before = d, true
 		}
 		gd.past, gd.today, gd.delivery = k < today, k == today, k == dayKey(c.Delivery.On)
-		from := shown.Thaws
-		if gd.before {
-			from = earlier.Thaws
-		}
-		for _, th := range from {
+		for _, th := range thaws {
 			if dayKey(th.Slot().On) == k {
 				gd.thaws = append(gd.thaws, th)
 			}
@@ -136,6 +135,27 @@ func gridOf(c domain.Cycle, shown PlanProposalView, earlier *PlanProposalView, s
 	}
 	g.chosen = chooseDay(g.days, chosen, today)
 	return g
+}
+
+// withSlotsBefore adds what `earlier`, the same day of the approved Plan, has
+// before `first`.
+func (d proposalDay) withSlotsBefore(first domain.Slot, earlier proposalDay) proposalDay {
+	var filled []filledSlot
+	for _, f := range earlier.filledSlots {
+		if (domain.Slot{On: d.On, Kind: f.kind}).Before(first) {
+			filled = append(filled, f)
+		}
+	}
+	var prepSessions []domain.PrepSession
+	for _, ps := range earlier.prepSessions {
+		if ps.Slot.Before(first) {
+			prepSessions = append(prepSessions, ps)
+		}
+	}
+	d.filledSlots = append(filled, d.filledSlots...)
+	d.prepSessions = append(prepSessions, d.prepSessions...)
+	d.changedPrepSessions = append(make([]bool, len(prepSessions)), d.changedPrepSessions...)
+	return d
 }
 
 // daySlots leaves out an empty Slot before `first` once its time has passed, or when an
