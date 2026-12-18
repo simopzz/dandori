@@ -170,7 +170,7 @@ func content(now time.Time, d DayView) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		if d.HasPlan {
-			assumed = assumed.OffTheBoard(now)
+			assumed = assumed.EarlierDaysAndThaws(now)
 			templ_7745c5c3_Err = planning.TodayPlan(now, d.Plan, d.AssumedMovements.Since).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err

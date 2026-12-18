@@ -28,11 +28,12 @@ type AssumedMovements struct {
 	Deviations []domain.Deviation
 }
 
-// slotMovements is nil with none assumed at `slot`; a thaw that evening isn't one.
+// slotMovements is nil with none assumed at `slot`, as once its Deviation left its only
+// Portion uneaten; a thaw that evening isn't one.
 func (a AssumedMovements) slotMovements(slot domain.Slot) *domain.AssumedMovementsAtSlot {
 	for _, day := range a.Days {
 		for i, r := range day.Rows {
-			if !r.AreThaws && r.Slot.Equal(slot) {
+			if !r.AreThaws && len(r.Movements) > 0 && r.Slot.Equal(slot) {
 				return &day.Rows[i]
 			}
 		}
@@ -40,9 +41,8 @@ func (a AssumedMovements) slotMovements(slot domain.Slot) *domain.AssumedMovemen
 	return nil
 }
 
-// OffTheBoard are those the board of `now`'s day doesn't show: the days before,
-// and thaws.
-func (a AssumedMovements) OffTheBoard(now time.Time) AssumedMovements {
+// EarlierDaysAndThaws are those the board of `now`'s day doesn't show.
+func (a AssumedMovements) EarlierDaysAndThaws(now time.Time) AssumedMovements {
 	var days []domain.AssumedMovementsDay
 	for _, day := range a.Days {
 		if sameDay(day.On, now) {

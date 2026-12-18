@@ -160,6 +160,7 @@ func PlayStory(ctx context.Context, st Stage) error {
 	p.at("2026-11-20 10:00")
 	delivered.signsUp()
 	delivered.readiesKitchen()
+	delivered.breakfastsPreparedOn = "2026-11-25"
 	deliveredCycle := delivered.plans("2026-11-24", "18:00", "20:00", "2026-11-30", "Rice bowls for the week, with oats every morning.", 1)
 	delivered.approves(deliveredCycle)
 	recounted.signsUp()
@@ -232,6 +233,9 @@ type actor struct {
 	member   CastMember
 	language domain.Language
 	browser  *visitor
+	// breakfastsPreparedOn is the date whose dinner their Plans prepare the next two
+	// breakfasts at too, "" for none.
+	breakfastsPreparedOn string
 }
 
 func (a *actor) do(step func() error) {
@@ -381,7 +385,7 @@ func (a *actor) plans(delivery, from, to, ends, summary string, size float64) (c
 }
 
 func (a *actor) plansFromCheck(cycleID, summary string, size float64) error {
-	a.play.st.Model.Queue(a.member.ID, PlanningTurns(summary, size)...)
+	a.play.st.Model.Queue(a.member.ID, PlanningTurns(summary, size, a.breakfastsPreparedOn)...)
 	run, err := a.browser.submit("/plan/cycles/"+cycleID+"/check", "plan-cycle", nil)
 	if err != nil {
 		return err
@@ -425,7 +429,7 @@ func (a *actor) approves(cycleID string) {
 // at `size`.
 func (a *actor) rejects(cycleID, note, summary string, size float64) {
 	a.do(func() error {
-		a.play.st.Model.Queue(a.member.ID, PlanningTurns(summary, size)...)
+		a.play.st.Model.Queue(a.member.ID, PlanningTurns(summary, size, a.breakfastsPreparedOn)...)
 		run, err := a.browser.submit("/plan/cycles/"+cycleID, "reject", url.Values{"note": {note}})
 		if err != nil {
 			return err

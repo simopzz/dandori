@@ -85,7 +85,7 @@ var States = concat(
 		recipeDraftID: "2", recipeID: "13", chickenID: "31", riceID: "35", firstRunID: "2", rejectedRunID: "11", failedRunID: "6", nextCyclePlanRunID: "27",
 	}),
 	[]State{
-		{JustDelivered, "/", "Put the Delivery away, with its lines; lunch being prepared now.", "Put the Delivery away", nil, ""},
+		{JustDelivered, "/", "Put the Delivery away, with its lines; lunch being prepared now; two Prep Sessions at dinner, the second making the next two breakfasts.", "Overnight oats start at", nil, ""},
 		{JustDelivered, "/today/put-away", "The Delivery's lines, to put away.", "", nil, ""},
 		{JustDelivered, "/plan", "The current Cycle, delivered yesterday, its Plan approved: a flame on each Slot that cooks, a lunch eaten back to back with the next day's.", "", nil, ""},
 		{JustDelivered, "/kitchen", "The kitchen with the Delivery in it.", "", nil, ""},

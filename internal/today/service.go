@@ -117,7 +117,6 @@ func (s *Service) shownPutAway(ctx context.Context, p planning.DeliveryPutAway, 
 	return shown, err
 }
 
-// SetUpStep is something planning needs of the User.
 type SetUpStep int
 
 const (

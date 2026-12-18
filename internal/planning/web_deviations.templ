@@ -63,8 +63,8 @@ type deviationForm struct {
 	Swap    swapForm
 	Refusal error
 	From    deviationOrigin
-	// Assumed holds the Slot's, once it has passed, and maybe others'.
-	Assumed AssumedMovements
+	// AssumedMovements holds the Slot's, once it has passed, and maybe others'.
+	AssumedMovements AssumedMovements
 }
 
 type swapForm struct {
@@ -212,8 +212,8 @@ templ deviationBody(f deviationForm) {
 				<p>{ web.T(ctx, msg) }</p>
 			}
 		}
-		if r := f.Assumed.slotMovements(f.Slot); r != nil {
-			@assumedHere(f, *r)
+		if r := f.AssumedMovements.slotMovements(f.Slot); r != nil {
+			@slotAssumedMovements(f, *r)
 		}
 		if f.Deviation != nil {
 			<div>
@@ -248,24 +248,24 @@ templ deviationBody(f deviationForm) {
 	</div>
 }
 
-// assumedHere sums up what Dandori assumed at the Slot, what was used apart from what
-// it made.
-templ assumedHere(f deviationForm, r domain.AssumedMovementsAtSlot) {
+// slotAssumedMovements sums up what Dandori assumed at the Slot, what was used apart from
+// what it made.
+templ slotAssumedMovements(f deviationForm, r domain.AssumedMovementsAtSlot) {
 	<div>
 		@web.RowsHead(web.Capitalised(web.T(ctx, msgAssumed)))
 		<dl class="assumed-facts">
-			if used := usedText(ctx, f.Assumed, r); used != "" {
+			if used := usedText(ctx, f.AssumedMovements, r); used != "" {
 				<dt>{ web.T(ctx, msgUsedHead) }</dt>
 				<dd>{ used }</dd>
 			}
-			if portions := portionsText(ctx, f.Assumed, r); portions != "" {
+			if portions := portionsText(ctx, f.AssumedMovements, r); portions != "" {
 				<dt>{ web.T(ctx, msgPortionsHead) }</dt>
 				<dd>{ portions }</dd>
 			}
 		</dl>
 		if !f.TooOld {
 			@web.Actions() {
-				@notPreparedLinks(f.Assumed, r, f.From)
+				@notPreparedLinks(f.AssumedMovements, r, f.From)
 			}
 		}
 	</div>

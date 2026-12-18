@@ -71,8 +71,8 @@ type deviationForm struct {
 	Swap    swapForm
 	Refusal error
 	From    deviationOrigin
-	// Assumed holds the Slot's, once it has passed, and maybe others'.
-	Assumed AssumedMovements
+	// AssumedMovements holds the Slot's, once it has passed, and maybe others'.
+	AssumedMovements AssumedMovements
 }
 
 type swapForm struct {
@@ -748,8 +748,8 @@ func deviationBody(f deviationForm) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		if r := f.Assumed.slotMovements(f.Slot); r != nil {
-			templ_7745c5c3_Err = assumedHere(f, *r).Render(ctx, templ_7745c5c3_Buffer)
+		if r := f.AssumedMovements.slotMovements(f.Slot); r != nil {
+			templ_7745c5c3_Err = slotAssumedMovements(f, *r).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -924,9 +924,9 @@ func deviationBody(f deviationForm) templ.Component {
 	})
 }
 
-// assumedHere sums up what Dandori assumed at the Slot, what was used apart from what
-// it made.
-func assumedHere(f deviationForm, r domain.AssumedMovementsAtSlot) templ.Component {
+// slotAssumedMovements sums up what Dandori assumed at the Slot, what was used apart from
+// what it made.
+func slotAssumedMovements(f deviationForm, r domain.AssumedMovementsAtSlot) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -959,7 +959,7 @@ func assumedHere(f deviationForm, r domain.AssumedMovementsAtSlot) templ.Compone
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		if used := usedText(ctx, f.Assumed, r); used != "" {
+		if used := usedText(ctx, f.AssumedMovements, r); used != "" {
 			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 22, "<dt>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -991,7 +991,7 @@ func assumedHere(f deviationForm, r domain.AssumedMovementsAtSlot) templ.Compone
 				return templ_7745c5c3_Err
 			}
 		}
-		if portions := portionsText(ctx, f.Assumed, r); portions != "" {
+		if portions := portionsText(ctx, f.AssumedMovements, r); portions != "" {
 			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 25, "<dt>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -1040,7 +1040,7 @@ func assumedHere(f deviationForm, r domain.AssumedMovementsAtSlot) templ.Compone
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				templ_7745c5c3_Err = notPreparedLinks(f.Assumed, r, f.From).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = notPreparedLinks(f.AssumedMovements, r, f.From).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

@@ -62,7 +62,7 @@ func (h Handlers) deviationFormOf(ctx context.Context, slot domain.Slot, from de
 		return f, err
 	}
 	if f.Passed {
-		if f.Assumed, err = h.Service.AssumedMovementsSince(ctx, slot.On, h.Clock.Now()); err != nil {
+		if f.AssumedMovements, err = h.Service.AssumedMovementsSince(ctx, slot.On, h.Clock.Now()); err != nil {
 			return f, err
 		}
 	}

@@ -129,7 +129,7 @@ Each page and sheet the screenshot tour visits, as its User sees it at "now". A 
 
 | Page | Shows |
 |---|---|
-| `/` | Put the Delivery away, with its lines; lunch being prepared now. |
+| `/` | Put the Delivery away, with its lines; lunch being prepared now; two Prep Sessions at dinner, the second making the next two breakfasts. |
 | `/today/put-away` | The Delivery's lines, to put away. |
 | `/plan` | The current Cycle, delivered yesterday, its Plan approved: a flame on each Slot that cooks, a lunch eaten back to back with the next day's. |
 | `/kitchen` | The kitchen with the Delivery in it. |

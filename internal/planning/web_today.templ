@@ -352,7 +352,6 @@ func thawText(ctx context.Context, t domain.Thaw) string {
 	return web.Tf(ctx, msgThawFor, what, web.T(ctx, web.SlotKindNames[t.Slot().Kind]))
 }
 
-// boardRow is a line of the board.
 type boardRow struct {
 	At              time.Time
 	KeyClass, Title string
@@ -387,31 +386,34 @@ templ boardLine(r boardRow) {
 	</span>
 }
 
-// slotBoardRow's Title is what fills the Slot, or the first of `cooked` while nothing
-// does. `own` is the index in `cooked` of the Prep Session it names, -1 for none.
-func slotBoardRow(ctx context.Context, now time.Time, f FilledSlot, cooked []TodayPrepSession, times domain.SlotTimesByDay, passed bool) (r boardRow, own int) {
+// slotBoardRow's Title is what fills the Slot, or while nothing does, the first Prep
+// Session of a Recipe there. `titleSession` is the Prep Session it names, nil for none.
+func slotBoardRow(ctx context.Context, now time.Time, f FilledSlot, times domain.SlotTimesByDay, passed bool) (r boardRow, titleSession *TodayPrepSession, otherSessions []TodayPrepSession) {
+	otherSessions = recipePrepSessions(f.PrepSessions)
 	r = boardRow{
 		At: f.Slot.At(times), KeyClass: "slot-" + string(f.Slot.Kind), Title: f.PortionName,
 		Meta: []string{web.Capitalised(web.T(ctx, web.SlotKindNames[f.Slot.Kind]))}, Passed: passed, Assumed: passed && f.PortionEaten,
 	}
-	own = -1
+	if len(otherSessions) == 0 && f.PortionName == "" {
+		r.KeyClass = "slot-none"
+	}
+	i := -1
 	switch {
-	case f.Deviation == nil && f.PortionName == "" && len(cooked) > 0:
-		own = 0
+	case f.Deviation == nil && f.PortionName == "" && len(otherSessions) > 0:
+		i = 0
 	case f.Deviation != nil || f.PortionName == "":
 		r.Title = web.Capitalised(emptySlotText(ctx, f))
 	case f.cookedThen():
-		own = slices.IndexFunc(cooked, func(ps TodayPrepSession) bool { return ps.ID == f.PortionPrepSession.ID })
+		i = slices.IndexFunc(otherSessions, func(ps TodayPrepSession) bool { return ps.ID == f.PortionPrepSession.ID })
 	case !r.Assumed: // once eaten, where it comes from no longer holds
 		r.Meta = append(r.Meta, portionSourceText(ctx, f))
 	}
-	if own >= 0 {
-		r.Title, r.Start = cookedText(ctx, now, cooked[own], times)
+	if i >= 0 {
+		titleSession = &otherSessions[i]
+		r.Title, r.Start = cookedText(ctx, now, *titleSession, times)
+		otherSessions = slices.Concat(otherSessions[:i], otherSessions[i+1:])
 	}
-	if len(cooked) == 0 && f.PortionName == "" {
-		r.KeyClass = "slot-none"
-	}
-	return r, own
+	return r, titleSession, otherSessions
 }
 
 // cookedText has no start for a Prep Session logged not prepared, or whose Slot has come.
@@ -429,12 +431,11 @@ func cookedText(ctx context.Context, now time.Time, ps TodayPrepSession, times d
 // slotRow never folds: each Prep Session of a Recipe is one press from its steps, also
 // once the Slot has passed.
 templ slotRow(now time.Time, f FilledSlot, times domain.SlotTimesByDay, passed bool, from deviationOrigin) {
-	{{ cooked := recipePrepSessions(f.PrepSessions) }}
-	{{ r, own := slotBoardRow(ctx, now, f, cooked, times, passed) }}
+	{{ r, titleSession, otherSessions := slotBoardRow(ctx, now, f, times, passed) }}
 	<li class="row row-split">
 		<div>
-			if own >= 0 {
-				@cookedLink("board-link", cooked[own], from) {
+			if titleSession != nil {
+				@cookedLink("board-link", *titleSession, from) {
 					@boardLine(r)
 				}
 			} else {
@@ -442,17 +443,15 @@ templ slotRow(now time.Time, f FilledSlot, times domain.SlotTimesByDay, passed b
 					@boardLine(r)
 				</div>
 			}
-			for i, ps := range cooked {
-				if i != own {
-					{{ name, start := cookedText(ctx, now, ps, times) }}
-					@cookedLink("board-link board-also", ps, from) {
-						<span class={ templ.KV("board-passed", passed) }>
-							<span class="row-title">{ name }</span>
-							if start != "" {
-								<span class="board-start">{ start }</span>
-							}
-						</span>
-					}
+			for _, ps := range otherSessions {
+				{{ name, start := cookedText(ctx, now, ps, times) }}
+				@cookedLink("board-link board-also", ps, from) {
+					<span class={ templ.KV("board-passed", passed) }>
+						<span class="row-title">{ name }</span>
+						if start != "" {
+							<span class="board-start">{ start }</span>
+						}
+					</span>
 				}
 			}
 		</div>

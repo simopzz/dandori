@@ -41,7 +41,6 @@ func TestTodayListsWhatWasAssumedByDay(t *testing.T) {
 	}
 }
 
-// A Slot still to come has nothing assumed to show.
 func TestASlotToComeHasNothingAssumed(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesFriday(t, s)
@@ -49,6 +48,37 @@ func TestASlotToComeHasNothingAssumed(t *testing.T) {
 	s.Open("/")
 	s.Follows("Report a change: lunch")
 	s.DoesNotSee("Assumed")
+}
+
+// Friday's snack ate a lasagne from the freezer. A Meal Out logged there leaves it
+// uneaten, and it is all that was assumed there.
+func TestASlotWithNothingLeftAssumedDoesNotSayAssumed(t *testing.T) {
+	s := plannerWithKitchen(t, "ada@example.com")
+	approvesFriday(t, s)
+	s.At("Fri 18:00")
+	s.Open("/")
+	s.Follows("Report a change: snack")
+	s.Sees("Assumed Portions 1 eaten")
+	s.Submits("log-meal-out")
+	s.Follows("Change what you reported: snack")
+	s.Sees("Meal Out · 1000 kcal")
+	s.DoesNotSee("Assumed")
+}
+
+// Friday's breakfast ate a lasagne before the next Cycle's Delivery arrived, with no Plan
+// yet. With a Meal Out logged there, no Plan fills any of Friday's Slots.
+func TestTodayWithNoPlanListsWhatWasAssumedToday(t *testing.T) {
+	s := plannerWithKitchen(t, "ada@example.com")
+	s.ApprovesPlan(friday, fridayFromTheFreezer)
+	s.At("Thu 21:00")
+	s.OpensCycle(apptest.CycleFormValues{DeliveryOn: "11/06/2026", DeliveryFrom: "9am", DeliveryTo: "10am", Ends: "11/08/2026"})
+	s.At("Fri 11:00")
+	s.Open("/")
+	s.Follows("Report a change: breakfast")
+	s.Submits("log-meal-out")
+	s.Open("/")
+	s.Sees("No Plan yet")
+	s.SeesInSection("Since you last looked", "Friday, November 6 Meal Out · 1000 kcal Breakfast 8:00 am")
 }
 
 // Visiting again lists only what was assumed since, and the day's own stays on the board:
