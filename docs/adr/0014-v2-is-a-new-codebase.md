@@ -1,6 +1,6 @@
-# v2 is a new codebase on its own branch
+# v2 is a new codebase
 
-Using v1 for a real Cycle showed that its core assumptions were wrong in ways that touch everything: the kitchen as mutable state, time measured in days, one user on a local machine. v2 adds Users, a cloud deployment and a Kitchen Ledger, which together reach every table, query and page, so it starts as a new codebase on an orphan branch `v2` instead of being evolved in place. It starts with a walking skeleton that reaches the cloud (sign-in, Profile with Language, an empty Today, scheduler, clock and scenario harness), then adds one feature at a time. `main` is frozen as v1, readable for porting code, and is tagged `v1` when `v2` replaces it. `GLOSSARY.md`, the ADRs and the issues carry over.
+Using v1 for a real Cycle showed that its core assumptions were wrong in ways that touch everything: the kitchen as mutable state, time measured in days, one user on a local machine. v2 adds Users, a cloud deployment and a Kitchen Ledger, which together reach every table, query and page, so it started as a new codebase on an orphan branch instead of being evolved in place. It started with a walking skeleton that reaches the cloud (sign-in, Profile with Language, an empty Today, scheduler, clock and scenario harness), then added one feature at a time. Once milestone M1 was done, in December 2026, that branch became `main`. v1 is the tag `v1`, readable for porting code, and shares no history with `main`. `GLOSSARY.md`, the ADRs and the issues carried over.
 
 ## Considered Options
 

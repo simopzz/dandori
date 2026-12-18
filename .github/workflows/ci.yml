@@ -3,8 +3,8 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [v2]
-  # Deploys v2 whatever changed, e.g. after a secret or variable changes.
+    branches: [main]
+  # Deploys main whatever changed, e.g. after a secret or variable changes.
   workflow_dispatch:
 
 jobs:
@@ -24,9 +24,9 @@ jobs:
       # finished, which "Test database is up" shows.
       - name: Start the test database
         run: &testdb-start '{ scripts/testdb.sh start && date -u +"started at %T"; } >"$TESTDB_LOG" 2>&1 &'
-      # A save never overwrites a key, so each v2 run saves under its own commit, and
-      # a run restores the latest for its go.sum, else the latest of any. Only v2 saves
-      # ("Save the caches"), so PRs restore v2's, and their own caches never evict v2's
+      # A save never overwrites a key, so each main run saves under its own commit, and
+      # a run restores the latest for its go.sum, else the latest of any. Only main saves
+      # ("Save the caches"), so PRs restore main's, and their own caches never evict main's
       # from the repo's 10 GB. Each job keeps its own, as each builds different things.
       # Before mise: when its own cache misses, it installs the go: tools, whose
       # modules, read-only, would make tar fail to restore over them.
@@ -58,7 +58,7 @@ jobs:
         run: mise run check
       # Only after every step passed. A rerun of the same commit already has its key.
       - name: Save the caches
-        if: &save-caches github.ref == 'refs/heads/v2' && github.event_name != 'pull_request' && steps.cache.outputs.cache-hit != 'true'
+        if: &save-caches github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && steps.cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
           path: *check-cache
@@ -133,11 +133,11 @@ jobs:
           path: *browser-cache
           key: ${{ steps.cache.outputs.cache-primary-key }}
 
-  # Whether a push to v2 changes what a deploy ships (scripts/ships.sh). Docs alone
+  # Whether a push to main changes what a deploy ships (scripts/ships.sh). Docs alone
   # deploy nothing. A push whose base isn't in the history, such as a force push,
   # deploys, as does a run started by hand.
   changes:
-    if: github.ref == 'refs/heads/v2' && github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     outputs:
       deploy: ${{ steps.diff.outputs.deploy }}
@@ -155,11 +155,11 @@ jobs:
           fi
           echo "deploy=$deploy" | tee -a "$GITHUB_OUTPUT"
 
-  # A merge to v2 that changes what runs deploys once every check passes (ADR-0017):
+  # A merge to main that changes what runs deploys once every check passes (ADR-0017):
   # the image goes to GHCR, and the VPS pulls it. The app migrates its database on
   # start, and the deploy fails unless it comes up healthy. A deploy joins the group
   # only once its checks pass, so merges seconds apart can reach it out of order:
-  # each deploys only what v2's tip would, so the tip's is the one that lasts.
+  # each deploys only what main's tip would, so the tip's is the one that lasts.
   deploy:
     if: needs.changes.outputs.deploy == 'true'
     needs: [check, browser, changes]
@@ -174,13 +174,13 @@ jobs:
       IMAGE: ghcr.io/${{ github.repository }}:${{ github.sha }}
     steps:
       - uses: actions/checkout@v7
-      # Skips the rest when a later commit on v2 changes what ships: that commit
+      # Skips the rest when a later commit on main changes what ships: that commit
       # deploys it in its own run, after this one.
       - id: tip
         run: |
-          git fetch -q origin refs/heads/v2
+          git fetch -q origin refs/heads/main
           if scripts/ships.sh "$GITHUB_SHA" FETCH_HEAD; then
-            echo "Skipped deploying $GITHUB_SHA: v2's tip, $(git rev-parse FETCH_HEAD), ships changes after it and deploys them in its own run." >> "$GITHUB_STEP_SUMMARY"
+            echo "Skipped deploying $GITHUB_SHA: main's tip, $(git rev-parse FETCH_HEAD), ships changes after it and deploys them in its own run." >> "$GITHUB_STEP_SUMMARY"
             echo skip=true >> "$GITHUB_OUTPUT"
           fi
       - if: steps.tip.outputs.skip != 'true'
@@ -197,9 +197,7 @@ jobs:
           context: .
           push: true
           build-args: VERSION=${{ github.sha }}
-          tags: |
-            ${{ env.IMAGE }}
-            ghcr.io/${{ github.repository }}:v2
+          tags: ${{ env.IMAGE }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
       - name: SSH to the server

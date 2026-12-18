@@ -1,6 +1,6 @@
 # Vision
 
-> v1's original pitch is kept on `main`. Where this differs from `GLOSSARY.md` or `docs/adr/`, those win.
+> v1's original pitch is kept at the tag `v1`. Where this differs from `GLOSSARY.md` or `docs/adr/`, those win.
 
 Dandori is a meal-planning co-pilot for one person cooking for themselves, who wants to eat structured, healthy meals without planning and cooking becoming a second job. It plans batch-cooked meals around one supermarket Delivery at a time, knows what is in the kitchen and when, tells you what to do today, and adapts when the week doesn't go to plan. A few invited Users each have their own Dandori: their own kitchen, Recipes and Language, sharing nothing.
 
@@ -26,7 +26,7 @@ Dandori is a meal-planning co-pilot for one person cooking for themselves, who w
 
 ## Features
 
-**M1: one real Cycle on v2, v1 retired**
+**M1: one real Cycle on v2, v1 retired** (done)
 
 - Ingredients with their nutrition (calories, protein, carbs, fat, fibre, sugar), usual Storage Location and Staples. The Kitchen Ledger, and Counts to correct it.
 - Recipes pasted and parsed by the agent into Recipe Drafts you check, with active and total minutes and the kinds of Slot they suit. Every Run with its live Trace.

@@ -18,11 +18,11 @@ clone() { git clone -q "$T/origin.git" "$T/$1"; cd "$T/$1"; }
 reject() { printf '#!/bin/sh\nexit 1\n' > "$1/hooks/pre-receive"; chmod +x "$1/hooks/pre-receive"; }
 allow() { rm -f "$1/hooks/pre-receive"; }
 
-git init -q --bare -b v2 "$T/origin.git"
+git init -q --bare -b main "$T/origin.git"
 git clone -q "$T/origin.git" "$T/a" 2>/dev/null # empty-repo warning
 cd "$T/a"
 printf '.ua\n/.ua.bak-*\n' > .gitignore
-git add .gitignore && git commit -q -m init && git push -q origin HEAD:v2
+git add .gitignore && git commit -q -m init && git push -q origin HEAD:main
 
 setup_publishes_only_allowlist() {
   cd "$T/a"
@@ -180,11 +180,11 @@ unreachable_origin_is_an_error() {
 }
 
 failed_first_publish_rolls_back() {
-  git init -q --bare -b v2 "$T/origin2.git"
+  git init -q --bare -b main "$T/origin2.git"
   git clone -q "$T/origin2.git" "$T/e" 2>/dev/null # empty-repo warning
   cd "$T/e"
   printf '.ua\n/.ua.bak-*\n' > .gitignore
-  git add .gitignore && git commit -q -m init && git push -q origin HEAD:v2
+  git add .gitignore && git commit -q -m init && git push -q origin HEAD:main
   mkdir .ua && meta 7777777 .ua/meta.json
   reject "$T/origin2.git"
   local c; c=$(code "$SYNC" setup)
