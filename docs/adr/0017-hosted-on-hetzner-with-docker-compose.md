@@ -1,6 +1,6 @@
 # Hosted on a Hetzner VPS with Docker Compose
 
-v2 runs as one binary on a small Hetzner VPS in Germany, behind Caddy, with Docker Compose, deployed by GitHub Actions on every merge to `v2`; its database is a Supabase project in Frankfurt (eu-central-1). Planning Runs and Known Catalog seeds are agent loops of several minutes running in the background, and the scheduler runs in the same process, so the app has to stay up. Serverless containers would have to move them onto a separate jobs product. The User data stays in the EU.
+v2 runs as one binary on a small Hetzner VPS in Germany, behind Caddy, with Docker Compose, deployed by GitHub Actions on every merge to `main`; its database is a Supabase project in Frankfurt (eu-central-1). Planning Runs and Known Catalog seeds are agent loops of several minutes running in the background, and the scheduler runs in the same process, so the app has to stay up. Serverless containers would have to move them onto a separate jobs product. The User data stays in the EU.
 
 ## Considered Options
 

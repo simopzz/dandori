@@ -1,6 +1,6 @@
 ---
 name: graph
-description: Bring the understand-anything knowledge graph up to date with v2 and publish it to the understand-graph branch.
+description: Bring the understand-anything knowledge graph up to date with main and publish it to the understand-graph branch.
 disable-model-invocation: true
 ---
 
@@ -24,10 +24,10 @@ Done when `status` reports `ua=worktree`.
 
 ## 2. Preflight
 
-1. Run `git fetch origin`. The graph tracks `v2`, so the checkout must be on branch `v2`, at `origin/v2`, with a clean tree (`git status --porcelain` empty). If any of the three fails, tell the user which. Offer `git switch v2 && git pull --ff-only` only when the tree is clean; otherwise ask how to proceed.
+1. Run `git fetch origin`. The graph tracks `main`, so the checkout must be on branch `main`, at `origin/main`, with a clean tree (`git status --porcelain` empty). If any of the three fails, tell the user which. Offer `git switch main && git pull --ff-only` only when the tree is clean; otherwise ask how to proceed.
 2. Run `sync.sh pull`. On exit 3, `.ua` holds uncommitted graph files, for example a graph a refused push left behind. Show the `git -C .ua status --short` output and ask whether to discard them (`sync.sh discard && sync.sh pull`) or stop.
 
-Done when the checkout is `v2` at `origin/v2` and `sync.sh pull` exited 0.
+Done when the checkout is `main` at `origin/main` and `sync.sh pull` exited 0.
 
 ## 3. Update
 

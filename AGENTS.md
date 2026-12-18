@@ -1,8 +1,8 @@
 ## Working on an issue
 
-Implement each issue on its own feature branch off `v2`, named `<issue>-<slug>` (e.g. `6-profile`), created before the first commit. `v2` takes work only through PRs. This overrides any skill step that says to commit to the current branch.
+Implement each issue on its own feature branch off `main`, named `<issue>-<slug>` (e.g. `6-profile`), created before the first commit. `main` takes work only through PRs. This overrides any skill step that says to commit to the current branch.
 
-`main` is v1, frozen: read it to port code whose model hasn't changed, never commit to it. See `docs/adr/0014-v2-is-a-new-codebase.md`.
+The tag `v1` is the codebase before this one, with no history in common: read it (`git show v1:<path>`) to port code whose model hasn't changed. See `docs/adr/0014-v2-is-a-new-codebase.md`.
 
 Before writing code, list the domain decisions the issue leaves open (behaviour it implies but doesn't state) and confirm them with the user.
 
