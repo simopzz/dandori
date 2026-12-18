@@ -18,10 +18,10 @@ func TestTodayShowsEachSlotsPortionAndWhereItComesFrom(t *testing.T) {
 	s.At("Fri 07:00")
 	s.Open("/")
 	s.Sees("Next · breakfast · in 1 h @ 8:00 am yogurt set out 150 g")
-	s.Sees("8:00 am Breakfast yogurt · set out 150 g")
-	s.Sees("1:00 pm Lunch Rice bowl · cooked then · start at 12:35 pm")
-	s.Sees("5:00 pm Snack lasagne · already in the kitchen")
-	s.Sees("8:00 pm Dinner Rice bowl · from lunch, in the fridge")
+	s.Sees("8:00 am yogurt Breakfast · set out 150 g")
+	s.Sees("1:00 pm Rice bowl Lunch · start at 12:35 pm")
+	s.Sees("5:00 pm lasagne Snack · already in the kitchen")
+	s.Sees("8:00 pm Rice bowl Dinner · from lunch, in the fridge")
 	s.DoesNotSee("preparing")
 }
 
@@ -36,9 +36,9 @@ func TestATodaySlotCookingForLaterSaysWhenToStart(t *testing.T) {
 
 	s.At("Fri 19:40")
 	s.Open("/")
-	s.Sees("Now · preparing for dinner @ 8:00 pm Rice bowl For dinner at 8:00 pm · 25 min Open the steps")
-	s.Sees("8:00 pm Dinner yogurt · set out 150 g · Rice bowl · start at 7:35 pm Report a change")
-	s.Follows("8:00 pm Dinner yogurt · set out 150 g · Rice bowl · start at 7:35 pm")
+	s.Sees("Now · preparing for 8:00 pm @ 8:00 pm Rice bowl For dinner at 8:00 pm · 25 min Open the steps")
+	s.Sees("8:00 pm yogurt Dinner · set out 150 g · Rice bowl · start at 7:35 pm Report a change: dinner")
+	s.Follows("8:00 pm yogurt Dinner · set out 150 g · Rice bowl · start at 7:35 pm")
 	s.Sees("Rice bowl Back to Today 2 at 1× · 25 min · 10 active")
 }
 
@@ -57,8 +57,8 @@ func TestTodaySaysToStartPreparingFromTheStartTimeToTheSlots(t *testing.T) {
 	s.DoesNotSee("preparing")
 	s.At("Fri 12:35")
 	s.Open("/")
-	s.Sees("Now · preparing for lunch @ 1:00 pm Rice bowl For lunch at 1:00 pm · 25 min")
-	s.Sees("12:20 pm Breakfast yogurt · set out 150 g")
+	s.Sees("Now · preparing for 1:00 pm @ 1:00 pm Rice bowl For lunch at 1:00 pm · 25 min")
+	s.Sees("12:20 pm yogurt prepared, 1 eaten Breakfast")
 	s.At("Fri 13:00")
 	s.Open("/")
 	s.DoesNotSee("preparing")
@@ -73,7 +73,7 @@ func TestATodaySlotWhosePortionWasCountedAwayIsNotInTheKitchen(t *testing.T) {
 	s.CountsPortions(countLasagne, "0", "")
 	s.At("Fri 07:00")
 	s.Open("/")
-	s.Sees("5:00 pm Snack lasagne · not in the kitchen")
+	s.Sees("5:00 pm lasagne Snack · not in the kitchen")
 	s.DoesNotSee("already in the kitchen")
 }
 
@@ -87,9 +87,9 @@ func TestBrowserOpensTodaysPrepSession(t *testing.T) {
 	b := s.Browser(t)
 	b.SignIn(t, "ada@example.com")
 	b.Open(t, "/")
-	b.SeesInTurn(t, "NOW · PREPARING FOR LUNCH", "1:00 pm", "Rice bowl", "Open the steps", "Lunch", "Rice bowl · cooked then · start at 12:35 pm")
+	b.SeesInTurn(t, "NOW · PREPARING FOR 1:00 PM", "1:00 pm", "Rice bowl", "Open the steps", "Rice bowl", "Lunch · start at 12:35 pm")
 
-	if err := b.Locator("a[data-sheet=prep-session]", playwright.PageLocatorOptions{HasText: "cooked then"}).Click(); err != nil {
+	if err := b.Locator("a[data-sheet=prep-session]", playwright.PageLocatorOptions{HasText: "start at 12:35 pm"}).Click(); err != nil {
 		t.Fatalf("open the lunch's Prep Session: %v", err)
 	}
 	sheet := b.Locator("#prep-session")

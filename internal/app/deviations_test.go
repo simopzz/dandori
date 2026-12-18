@@ -50,12 +50,12 @@ func TestAMealOutLoggedAheadEmptiesItsSlotAndThoseItsPrepSessionFilled(t *testin
 
 	s.At("Fri 12:00")
 	s.Open("/")
-	s.Sees("8:00 pm Dinner Meal Out · 1000 kcal")
+	s.Sees("8:00 pm Meal Out · 1000 kcal Dinner")
 	s.DoesNotSee("Rice bowl")
 
 	s.At("Sun 13:30")
 	s.Open("/")
-	s.Sees("1:00 pm Lunch nothing planned")
+	s.Sees("1:00 pm Nothing planned Lunch")
 	s.Open("/kitchen")
 	s.Sees("rice 800 g")
 	s.DoesNotSee("Rice bowl")
@@ -127,11 +127,11 @@ func TestADeviationIsChangedAndRemovedFromItsRow(t *testing.T) {
 
 	s.At("Fri 12:00")
 	s.Open("/")
-	s.Follows("Skipped")
+	s.Follows("Change what you reported: dinner")
 	s.Submits("remove-deviation")
 	s.SeesNotice("Reported change removed from dinner on Fri, Nov 6.")
 	s.IsAt("/")
-	s.Sees("8:00 pm Dinner Rice bowl · cooked then")
+	s.Sees("8:00 pm Rice bowl Dinner · start at")
 	s.Open(cyclePath("2026-11-08"))
 	s.Sees("Rice bowl 1× · 350 kcal · 7 g protein Lunch from Fri, Nov 6, in the fridge")
 }
@@ -311,10 +311,10 @@ func TestBrowserLogsADeviationFromTheCyclePageAndToday(t *testing.T) {
 	}
 
 	b.Open(t, "/")
-	press("the snack's row", b.Locator(".board-link", playwright.PageLocatorOptions{HasText: "Snack"}))
+	press("the snack's pencil", b.Locator(".row-split-edit", playwright.PageLocatorOptions{HasText: "snack"}))
 	press("Skip this Slot", button("Skip this Slot"))
 	shows("#today-plan", "Skipped")
-	keepsFocus(".board-link", "Skipped")
+	keepsFocus(".row-split-edit", "Change what you reported: snack")
 	shows("#today-reminders", "1 reported change awaits a Plan Proposal")
 	b.Shot(t, "deviation-today")
 }

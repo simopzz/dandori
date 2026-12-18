@@ -132,9 +132,9 @@ templ deviationRowLink(class string, s domain.Slot, from deviationOrigin, standi
 			@web.Icon("pencil")
 			<span class="sr-only">
 				if standing {
-					{ web.T(ctx, msgOpenDeviation) }
+					{ web.Tf(ctx, msgOpenDeviation, web.T(ctx, web.SlotKindNames[s.Kind])) }
 				} else {
-					{ web.T(ctx, msgOpenToLog) }
+					{ web.Tf(ctx, msgOpenToLog, web.T(ctx, web.SlotKindNames[s.Kind])) }
 				}
 			</span>
 		</span>

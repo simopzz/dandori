@@ -28,6 +28,34 @@ type AssumedMovements struct {
 	Deviations []domain.Deviation
 }
 
+// at is nil with none assumed at `slot`; a thaw that evening isn't one.
+func (a AssumedMovements) at(slot domain.Slot) *domain.AssumedMovementsAtSlot {
+	for _, day := range a.Days {
+		for i, r := range day.Rows {
+			if !r.AreThaws && r.Slot.Equal(slot) {
+				return &day.Rows[i]
+			}
+		}
+	}
+	return nil
+}
+
+// OffTheBoard are those the board of `now`'s day doesn't show: the days before,
+// and thaws.
+func (a AssumedMovements) OffTheBoard(now time.Time) AssumedMovements {
+	var days []domain.AssumedMovementsDay
+	for _, day := range a.Days {
+		if sameDay(day.On, now) {
+			day.Rows = slices.DeleteFunc(slices.Clone(day.Rows), func(r domain.AssumedMovementsAtSlot) bool { return !r.AreThaws })
+		}
+		if len(day.Rows) > 0 {
+			days = append(days, day)
+		}
+	}
+	a.Days = days
+	return a
+}
+
 type FilledSlot struct {
 	Slot domain.Slot
 	// A Deviation standing empties the Slot.
@@ -45,6 +73,19 @@ type FilledSlot struct {
 	// scheduler assumes once its Slot's time has passed.
 	PortionEaten bool
 	PrepSessions []TodayPrepSession
+}
+
+// cookedThen is whether a Prep Session of a Recipe at the Slot itself prepares
+// its Portion.
+func (f FilledSlot) cookedThen() bool {
+	ps := f.PortionPrepSession
+	return ps != nil && ps.Recipe != nil && ps.Slot.Equal(f.Slot)
+}
+
+func sameDay(a, b time.Time) bool {
+	ay, am, ad := a.Date()
+	by, bm, bd := b.Date()
+	return ay == by && am == bm && ad == bd
 }
 
 type TodayPrepSession struct {
@@ -93,10 +134,10 @@ type Today struct {
 	// Reminders are the current and upcoming Cycles still to plan, in that order; a Cycle
 	// with a Plan needing no new Plan Proposal, and nothing pending or going, has none.
 	Reminders []Reminder
-	// CycleToOrderID is the id of the upcoming Cycle while its Delivery waits to be
-	// ordered: it is planned, its Plan needing no new Plan Proposal, with nothing pending
-	// or going, and its Delivery tentative and not due; 0 when none is.
-	CycleToOrderID int64
+	// CycleToOrder is the upcoming Cycle while its Delivery waits to be ordered: it is
+	// planned, its Plan needing no new Plan Proposal, with nothing pending or going, and
+	// its Delivery tentative and not due; nil when none is.
+	CycleToOrder *domain.Cycle
 	// DeliveryPutAway is nil while Today shows none.
 	DeliveryPutAway *DeliveryPutAway
 }
@@ -104,8 +145,10 @@ type Today struct {
 // A Cycle whose Plan needs a new Plan Proposal and has reported changes awaiting one is
 // reminded of twice, the need first.
 type Reminder struct {
-	CycleID        int64
-	Upcoming       bool
+	CycleID  int64
+	Upcoming bool
+	// DeliveryOn is its Cycle's Delivery date.
+	DeliveryOn     time.Time
 	PlanningStatus PlanningStatus
 	// AwaitingChanges is more than 0 only while PlanningStatus is ChangesAwaiting.
 	AwaitingChanges int
@@ -132,18 +175,18 @@ func (s *Service) TodayAt(ctx context.Context, now time.Time, slots []domain.Slo
 		}
 		st := t.status[c.ID]
 		d.HasPlan = d.HasPlan || st == Planned || st == PlanNeedsProposal || st == ChangesAwaiting
-		r := Reminder{CycleID: c.ID, Upcoming: c == t.upcoming, PlanningStatus: st}
+		r := Reminder{CycleID: c.ID, Upcoming: c == t.upcoming, DeliveryOn: c.Delivery.On, PlanningStatus: st}
 		switch {
 		case st == ChangesAwaiting:
 			if c.NeedsProposal() { // a Slot is to come, or no change would await
-				d.Reminders = append(d.Reminders, Reminder{CycleID: c.ID, Upcoming: r.Upcoming, PlanningStatus: PlanNeedsProposal})
+				d.Reminders = append(d.Reminders, Reminder{CycleID: c.ID, Upcoming: r.Upcoming, DeliveryOn: r.DeliveryOn, PlanningStatus: PlanNeedsProposal})
 			}
 			r.AwaitingChanges = c.AwaitingChanges
 			d.Reminders = append(d.Reminders, r)
 		case st != Planned:
 			d.Reminders = append(d.Reminders, r)
 		case c.Delivery.State == domain.Tentative && !c.Delivery.ArrivedBy(now) && d.DeliveryDue == nil: // a Delivery due links its list itself
-			d.CycleToOrderID = c.ID
+			d.CycleToOrder = c
 		}
 	}
 	for i, r := range d.Reminders {

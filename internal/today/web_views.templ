@@ -3,6 +3,7 @@ package today
 import (
 	"fmt"
 	"net/url"
+	"slices"
 	"strconv"
 	"time"
 
@@ -51,21 +52,28 @@ func refreshURL(now, assumedSince time.Time) string {
 	}.Encode()
 }
 
+// What awaits the User comes before what they only look up: a Delivery due and the
+// reminders, then the put-away and what Dandori assumed.
 templ content(now time.Time, d DayView) {
+	{{ assumed := d.AssumedMovements }}
 	@web.PageHeaderUnseen("今日", web.T(ctx, msgToday), now)
 	if d.HasPlan {
-		@planning.TodayPlan(now, d.Plan, d.AssumedMovements.Since)
+		{{ assumed = assumed.OffTheBoard(now) }}
+		@planning.TodayPlan(now, d.Plan, d.AssumedMovements)
 	} else {
 		@noPlan(d)
 	}
 	if d.DeliveryDueCycle != nil {
 		@deliveryDue(d.DeliveryDueCycle)
 	}
+	if d.HasPlan {
+		@reminders(d)
+	}
 	if d.DeliveryPutAway != nil {
 		@deliveryPutAway(d.DeliveryPutAway)
 	}
-	if len(d.AssumedMovements.Days) > 0 {
-		@planning.AssumedList(now, d.Plan.SlotTimes, d.AssumedMovements)
+	if len(assumed.Days) > 0 {
+		@planning.AssumedList(now, d.Plan.SlotTimes, assumed)
 	}
 	if d.HasPlan || len(d.AssumedMovements.Days) > 0 {
 		@planning.DeviationSheet()
@@ -75,35 +83,47 @@ templ content(now time.Time, d DayView) {
 	if d.DeliveryPutAway != nil || len(d.AssumedMovements.Days) > 0 {
 		@kitchen.StockItemSheets()
 	}
-	if d.HasPlan {
-		@reminders(d)
-	}
 	@kitchen.LastBeat(now, d.LastBeat, d.EverBeaten)
 }
 
-// noPlan's one button is the next step: opening a Cycle, or setting the Targets planning
-// needs first.
+// noPlan's one button is the next step: deciding on the Plan Proposal waiting, opening a
+// Cycle, or setting the Targets planning needs first. Nothing else repeats it.
 templ noPlan(d DayView) {
+	{{ isWaiting := func(r planning.Reminder) bool { return r.PlanningStatus == planning.ProposalWaiting } }}
+	{{ waiting := slices.IndexFunc(d.PlanningReminders, isWaiting) }}
+	{{ others := slices.DeleteFunc(slices.Clone(d.PlanningReminders), isWaiting) }}
 	<section class="section">
-		<h2 class="no-plan">{ web.T(ctx, msgNoPlanYet) }</h2>
-		if d.OpenCycleOffer == TargetsFirst {
-			<p class="lede">{ web.T(ctx, msgNeedsTargets) }</p>
-		}
-		if o, ok := offers[d.OpenCycleOffer]; ok {
+		if waiting >= 0 {
+			<h2 class="no-plan">{ web.T(ctx, msgProposalReady) }</h2>
 			@web.Actions() {
-				@web.ButtonLink(templ.Attributes{"href": o.href}) {
-					{ web.T(ctx, o.action) }
+				@web.ButtonLink(templ.Attributes{"href": string(planning.ReminderURL(d.PlanningReminders[waiting]))}) {
+					{ web.T(ctx, msgReviewIt) }
+				}
+			}
+		} else {
+			<h2 class="no-plan">{ web.T(ctx, msgNoPlanYet) }</h2>
+			if d.OpenCycleOffer == TargetsFirst {
+				<p class="lede">{ web.T(ctx, msgNeedsTargets) }</p>
+			}
+			if o, ok := offers[d.OpenCycleOffer]; ok {
+				@web.Actions() {
+					@web.ButtonLink(templ.Attributes{"href": o.href}) {
+						{ web.T(ctx, o.action) }
+					}
 				}
 			}
 		}
-		if len(d.PlanningReminders) > 0 || d.CycleToOrderID != 0 {
-			@planning.Reminders(d.PlanningReminders, d.CycleToOrderID, false)
+		if len(others) > 0 || d.CycleToOrder != nil {
+			@planning.Reminders(others, d.CycleToOrder, false)
 		}
 	</section>
-	@web.Rows() {
-		for _, step := range setUp {
-			@web.Row() {
-				<a class="row-title" href={ templ.SafeURL(step.href) }>{ web.T(ctx, step.text) }</a>
+	{{ steps := slices.DeleteFunc(slices.Clone(d.SetUpSteps), func(s SetUpStep) bool { return s == SetTargets && d.OpenCycleOffer == TargetsFirst }) }}
+	if len(steps) > 0 {
+		@web.Rows() {
+			for _, step := range steps {
+				@web.Row() {
+					<a class="row-title" href={ templ.SafeURL(setUpLinks[step].href) }>{ web.T(ctx, setUpLinks[step].text) }</a>
+				}
 			}
 		}
 	}
@@ -111,7 +131,7 @@ templ noPlan(d DayView) {
 
 templ reminders(d DayView) {
 	{{ o, ok := offers[d.OpenCycleOffer] }}
-	@planning.Reminders(d.PlanningReminders, d.CycleToOrderID, ok) {
+	@planning.Reminders(d.PlanningReminders, d.CycleToOrder, ok) {
 		if ok {
 			@web.Row() {
 				@web.Icon(o.icon)

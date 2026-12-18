@@ -788,6 +788,8 @@ a.row-title { display: flex; align-items: center; min-height: var(--tap); }
 
 .row-split > .board-link { grid-template-columns: minmax(0, 1fr); }
 
+.board-static { display: grid; align-items: center; padding: var(--space-3) 0; min-height: var(--tap); }
+
 .row-split-edit { display: flex; align-items: center; justify-content: flex-end; padding-left: calc(2 * var(--space-4)); }
 
 .line {
@@ -1409,7 +1411,7 @@ body:has(.htmx-request:not([data-quiet])) .busy-bar::before { animation: busy-ma
 /* the page behind an open sheet holds still */
 html:has(dialog:modal) { overflow: hidden; }
 
-.sheet-link { display: inline-flex; align-items: center; min-height: var(--tap); }
+.sheet-link { display: inline-flex; align-items: center; min-height: var(--tap); min-width: var(--tap); }
 
 .sheet-head {
   display: flex;
@@ -1602,8 +1604,8 @@ html:has(dialog:modal) { overflow: hidden; }
   column-gap: var(--space-3);
 }
 
-/* The time and the key run down both lines; the Stamp ends the title's, so what fills
-   the Slot has the rest of the row under them. */
+/* The time and the key run down both lines; the Stamp ends the details', so what fills
+   the Slot has the whole line over them. */
 .board-time,
 .board-line > .slot-key { grid-row: 1 / span 2; }
 
@@ -1611,17 +1613,25 @@ html:has(dialog:modal) { overflow: hidden; }
 
 .board-what { display: contents; }
 
-.row .board-line .row-title { grid-column: 3; grid-row: 1; }
+.row .board-line .row-title { grid-column: 3 / -1; grid-row: 1; }
 
-.row .board-line .row-meta { grid-column: 3 / -1; grid-row: 2; }
+.row .board-line .row-meta { grid-column: 3; grid-row: 2; }
 
-.board-line > .stamp { grid-column: 4; grid-row: 1; justify-self: end; }
+.board-line > .stamp { grid-column: 4; grid-row: 2; justify-self: end; }
 
 /* A line that doesn't fold keeps the room of a FoldRow's chevron and its two gaps, so
    every Stamp on the board ends on the same edge. */
 .row-static > .board-line { margin-inline-end: calc(2 * var(--space-4) + var(--icon)); }
 
 .board-passed :is(.board-time, .row-title) { font-weight: 400; color: var(--color-text-soft); }
+
+/* What the line's link opens is underlined at rest, as the pencil alone is a link on the
+   board's other lines. */
+.board-link .board-opens { text-decoration: underline; text-decoration-thickness: var(--underline); text-underline-offset: 0.2em; }
+
+.board-start { font-weight: 600; color: var(--color-text); white-space: nowrap; }
+
+.board-passed .board-start { font-weight: 400; color: inherit; }
 
 /* Before a Plan: what is missing, large, over the next step. */
 .no-plan { margin: 0 0 var(--space-3); font: 800 var(--text-2xl)/1.05 var(--font-body); }

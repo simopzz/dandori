@@ -8,6 +8,8 @@ var (
 	msgToday         = web.Message{En: "Today", It: "Oggi"}
 	msgTodayTitle    = web.Message{En: "Today · Dandori", It: "Oggi · Dandori"}
 	msgNoPlanYet     = web.Message{En: "No Plan yet", It: "Ancora nessun Piano"}
+	msgProposalReady = web.Message{En: "Your Plan Proposal is ready", It: "La tua Proposta di Piano è pronta"}
+	msgReviewIt      = web.Message{En: "Review it", It: "Esaminala"}
 	msgCountKitchen  = web.Message{En: "Count your kitchen", It: "Conta la tua cucina"}
 	msgAddRecipes    = web.Message{En: "Add Recipes", It: "Aggiungi Ricette"}
 	msgSetTargets    = web.Message{En: "Set your Targets", It: "Imposta i tuoi Obiettivi"}
@@ -28,12 +30,12 @@ var offers = map[OpenCycleOffer]struct {
 	TargetsFirst: {msgNeedsTargets, msgSetTargets, "/profile#targets", "user"},
 }
 
-// setUp's links are each named for what the User does there.
-var setUp = []struct {
+// setUpLinks are each named for what the User does there.
+var setUpLinks = map[SetUpStep]struct {
 	href string
 	text web.Message
 }{
-	{"/kitchen/count", msgCountKitchen},
-	{"/recipes", msgAddRecipes},
-	{"/profile#targets", msgSetTargets},
+	CountKitchen: {"/kitchen/count", msgCountKitchen},
+	AddRecipes:   {"/recipes", msgAddRecipes},
+	SetTargets:   {"/profile#targets", msgSetTargets},
 }

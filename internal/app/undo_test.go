@@ -49,7 +49,7 @@ func TestUndoFromTheNoticeOfADeviationAfterTheFact(t *testing.T) {
 
 	s.UndoesFromNotice()
 	s.SeesNotice("Reported change removed from dinner on Fri, Nov 6.")
-	s.Sees("Rice bowl prepared, 1 eaten, 2 kept Dinner 8:00 pm")
+	s.Sees("8:00 pm Rice bowl prepared, 1 eaten, 2 kept Dinner")
 	s.DoesNotSee("reported change awaits")
 	s.Open("/kitchen")
 	s.Sees("Fridge Rice bowl × 1")
@@ -136,8 +136,8 @@ func TestBrowserUndoesAMealOutFromItsNotice(t *testing.T) {
 	sheet := b.Locator("#slot-deviation")
 
 	b.Open(t, "/")
-	if err := b.Locator(".board-link", playwright.PageLocatorOptions{HasText: "Snack"}).Click(); err != nil {
-		t.Fatalf("press the snack's row: %v", err)
+	if err := b.Locator(".row-split-edit", playwright.PageLocatorOptions{HasText: "snack"}).Click(); err != nil {
+		t.Fatalf("press the snack's pencil: %v", err)
 	}
 	if err := sheet.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Log a Meal Out"}).Click(); err != nil {
 		t.Fatalf("log a Meal Out: %v", err)

@@ -52,7 +52,7 @@ func TestBrowserTodayRefreshesWhenItComesBack(t *testing.T) {
 	if err := expect.Locator(hero).ToHaveAttribute("datetime", "2026-11-06T13:00"); err != nil {
 		t.Errorf("Today brought back doesn't lead with lunch: %v", err)
 	}
-	b.SeesInTurn(t, "Since you last looked", "Thursday, November 5", "Out of the freezer: lasagne", "Friday, November 6", "Rice bowl prepared")
+	b.SeesInTurn(t, "Rice bowl prepared", "Since you last looked", "Thursday, November 5", "Out of the freezer: lasagne")
 
 	b.Open(t, "/")
 	b.SeesInTurn(t, "Since you last looked", "Thursday, November 5", "Out of the freezer: lasagne")
@@ -67,7 +67,10 @@ func TestBrowserTodayKeepsStillWhileASheetIsOpen(t *testing.T) {
 	b := s.Browser(t)
 	b.SignIn(t, "ada@example.com")
 	b.Open(t, "/")
-	if err := b.Locator(".board-link", playwright.PageLocatorOptions{HasText: "Snack"}).Click(); err != nil {
+	if n, err := b.Locator(".board-link", playwright.PageLocatorOptions{HasText: "Snack"}).Count(); err != nil || n != 0 {
+		t.Errorf("the snack's line, with no steps to open, is %d links (%v), want only its pencil", n, err)
+	}
+	if err := b.Locator(".row-split-edit", playwright.PageLocatorOptions{HasText: "snack"}).Click(); err != nil {
 		t.Fatalf("open the snack's sheet: %v", err)
 	}
 	sheet := b.Locator("#slot-deviation")
@@ -113,7 +116,7 @@ func TestBrowserTodayStaysWhenItsRefreshIsSentToSignIn(t *testing.T) {
 	s.At("Fri 15:00")
 	comesBack(t, b)
 	refreshed()
-	b.SeesInTurn(t, "NOW · LUNCH", "Rice bowl", "Since you last looked")
+	b.SeesInTurn(t, "NOW · LUNCH", "Rice bowl", "Rice bowl prepared")
 }
 
 // Today left while its refresh is in flight, whose answer htmx then reports on the

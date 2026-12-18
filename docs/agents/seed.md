@@ -49,7 +49,7 @@ Each page and sheet the screenshot tour visits, as its User sees it at "now". A 
 
 | Page | Shows |
 |---|---|
-| `/` | Today at lunch, which is now; dinner later. Tuesday's breakfast logged not prepared; reported changes await a Plan Proposal; the next Cycle's Plan Proposal waits. |
+| `/` | Today at lunch, which is now; dinner later. Breakfast and lunch fold open to what was assumed. Tuesday's breakfast logged not prepared; reported changes await a Plan Proposal; the next Cycle's Plan Proposal waits. |
 | `/plan` | The current Cycle half-way: delivered on Sunday and planned from its lunch, so Sunday's figures are soft and not judged; a Meal Out on Monday's dinner, Tuesday's breakfast skipped and not prepared, Thursday's lunch a dash with nothing planned; a flame on each Slot that cooks; the chicken with rice of Sunday's lunch, Sunday's dinner and Monday's lunch eaten back to back, a repeat icon in each cell's marks; Misses in the grid, Portion Lots left unused. |
 | `/plan/cycles/7?day=2026-11-23` | Monday open in the day panel: its dinner a Meal Out. |
 | `/plan/cycles/7?day=2026-11-24` | Tuesday open in the day panel: its breakfast's Prep Session not prepared. |
@@ -88,7 +88,7 @@ Each page and sheet the screenshot tour visits, as its User sees it at "now". A 
 
 | Page | Shows |
 |---|---|
-| `/` | Today at lunch, which is now; dinner later. Tuesday's breakfast logged not prepared; reported changes await a Plan Proposal; the next Cycle's Plan Proposal waits. |
+| `/` | Today at lunch, which is now; dinner later. Breakfast and lunch fold open to what was assumed. Tuesday's breakfast logged not prepared; reported changes await a Plan Proposal; the next Cycle's Plan Proposal waits. |
 | `/plan` | The current Cycle half-way: delivered on Sunday and planned from its lunch, so Sunday's figures are soft and not judged; a Meal Out on Monday's dinner, Tuesday's breakfast skipped and not prepared, Thursday's lunch a dash with nothing planned; a flame on each Slot that cooks; the chicken with rice of Sunday's lunch, Sunday's dinner and Monday's lunch eaten back to back, a repeat icon in each cell's marks; Misses in the grid, Portion Lots left unused. |
 | `/plan/cycles/8?day=2026-11-23` | Monday open in the day panel: its dinner a Meal Out. |
 | `/plan/cycles/8?day=2026-11-24` | Tuesday open in the day panel: its breakfast's Prep Session not prepared. |
@@ -164,7 +164,7 @@ Each page and sheet the screenshot tour visits, as its User sees it at "now". A 
 
 | Page | Shows |
 |---|---|
-| `/` | Today, nothing planned for it. |
+| `/` | No Plan yet, and a Plan Proposal waiting, which Today leads with; everything else is set up. |
 | `/plan/cycles/14` | A pending Plan Proposal of small Portions, missing the Targets every day, planned from the Delivery's lunch, so its first day isn't judged; Tuesday's Slots each a Deviation's icon and name. |
 | `/plan/cycles/14`, "Reject with a note" opened | 8 earlier Planning Notes, one a single unbroken 300-character line, over the form rejecting the Plan Proposal. |
 | `/plan/cycles/14?day=2026-12-01` | Tuesday open: a Deviation in every Slot. |

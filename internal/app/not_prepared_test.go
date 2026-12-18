@@ -54,7 +54,7 @@ func TestAPrepSessionNotPrepared(t *testing.T) {
 	s.Sees("Not prepared")
 	s.Sees("Add Portions")
 	s.Open("/")
-	s.Sees("Meal Out · 1300 kcal; Rice bowl not prepared Dinner 8:00 pm")
+	s.Sees("8:00 pm Meal Out · 1300 kcal; Rice bowl not prepared Dinner")
 	s.Sees("1 reported change awaits a Plan Proposal")
 	s.Open("/kitchen")
 	s.Sees("Pantry rice 800 g")
