@@ -32,7 +32,7 @@
 			new SessionInstrumentation(),
 		],
 		// Read as each signal is sent, so after a boosted swap they are the new page's: its
-		// lang, as the Layout's own script sets it, and its User, from the shell's data-user.
+		// lang, as app.js sets it, and its User, from the shell's data-user.
 		metas: [
 			() => ({
 				page: {

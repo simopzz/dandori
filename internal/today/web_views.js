@@ -12,12 +12,12 @@
 				: e.value !== e.defaultValue,
 		);
 	document.addEventListener("htmx:before:request", (e) => {
-		if (e.target.matches("[data-refresh-when-idle]") && !userIdle())
+		if (e.target.matches?.("[data-refresh-when-idle]") && !userIdle())
 			e.preventDefault();
 	});
 	document.addEventListener("htmx:before:response", (e) => {
 		if (
-			e.target.matches("[data-refresh-when-idle]") &&
+			e.target.matches?.("[data-refresh-when-idle]") &&
 			e.detail.ctx.response.raw.redirected
 		)
 			e.preventDefault();

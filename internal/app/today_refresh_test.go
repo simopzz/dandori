@@ -116,6 +116,21 @@ func TestBrowserTodayStaysWhenItsRefreshIsSentToSignIn(t *testing.T) {
 	b.SeesInTurn(t, "NOW · LUNCH", "Rice bowl", "Since you last looked")
 }
 
+// Today left while its refresh is in flight, whose answer htmx then reports on the
+// document, throws nothing: Browser fails the test on a page error.
+func TestBrowserTodayLeftDuringItsRefreshThrowsNothing(t *testing.T) {
+	s := plannerWithKitchen(t, "ada@example.com")
+	b := s.Browser(t)
+	b.SignIn(t, "ada@example.com")
+	b.Open(t, "/")
+	if _, err := b.Evaluate(`() => document.addEventListener("htmx:before:request", () => document.querySelector("#today").remove(), { once: true })`); err != nil {
+		t.Fatalf("leave Today as its refresh is sent: %v", err)
+	}
+	refreshed := listensForRefresh(t, b, "htmx:finally:request")
+	comesBack(t, b)
+	refreshed()
+}
+
 // A row of what was assumed, opened, stays open through a refresh.
 func TestBrowserTodayRefreshKeepsARowOpen(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")

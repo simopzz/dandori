@@ -1090,8 +1090,8 @@ a.btn-text,
 }
 
 /* busy: a request slower than 300 ms shows the bar across the top of the screen,
-   rail included, and its pressed button busy (aria-busy, set by layout.templ's
-   busyButton after the same 300 ms): a primary button's stripes run along, a text button
+   rail included, and its pressed button busy (aria-busy, set by app.js
+   after the same 300 ms): a primary button's stripes run along, a text button
    turns soft with a dotted underline. A request no one waits on (data-quiet) shows nothing. */
 
 .busy-bar {
@@ -1195,8 +1195,8 @@ body:has(.htmx-request:not([data-quiet])) .busy-bar::before { animation: busy-ma
 .alert > :last-child { margin-bottom: 0; }
 
 /* floating notices: what happened as asked, at the top of the screen on every width
-   (the keyboard would cover the bottom), newest first. Shown without JS; layout.templ's
-   showNotices raises them into the top layer, over an open sheet, and takes each away
+   (the keyboard would cover the bottom), newest first. Shown without JS; app.js
+   raises them into the top layer, over an open sheet, and takes each away
    at the end of its notice-time. Each is an ink block, its time a white line round its
    inside edge that drains clockwise; hovering or focusing it stops the time. */
 
