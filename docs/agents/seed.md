@@ -40,6 +40,7 @@ It changes nothing it doesn't have to: it signs in through `/_test/as` without o
 | `stress@example.com` | English | Everything at its longest: 8 rejections, 2 Replaced Plan Proposals, a day of Deviations, 60 Ingredients, 15 Runs. |
 | `recounted@example.com` | English | Their current Cycle half-way; counting down a Portion its Plan still needs replaced the next Cycle's Plan Proposal. |
 | `notes@example.com` | English | Two Cycles, each Plan approved after 8 rejections with a Planning Note; a Meal Out logged ahead on the current one. |
+| `modificato@example.com` | Italian | A first Cycle planned in Italian, and a pending Plan Proposal changing its Plan around a Meal Out. |
 
 ## The states
 
@@ -175,7 +176,7 @@ Each page and sheet the screenshot tour visits, as its User sees it at "now". A 
 | `/runs/36` | A planning Run whose Plan Proposal a Meal Out replaced. |
 | `/runs/40` | A parse that failed, the model out of tokens: its one turn wrote all 64000 it could, after what it thought, folded. |
 | `/runs/41` | A parse cancelled while it went. |
-| `/runs/52` | A parse still going, the model thinking: its latest paragraph in place, and the working line. |
+| `/runs/54` | A parse still going, the model thinking: its latest paragraph in place, and the working line. |
 | `/recipes` | 11 Recipes, one with a 70-character name. |
 | `/recipes/27` | That Recipe: 20 Ingredient rows, 15 steps. |
 | `/recipes/27/edit` | Editing it. |
@@ -197,3 +198,9 @@ Each page and sheet the screenshot tour visits, as its User sees it at "now". A 
 | `/plan/cycles/11` | The current Cycle, a Meal Out logged ahead on Friday's breakfast: the reported change awaits a Plan Proposal. |
 | `/plan/cycles/11`, "Plan around it" opened | 8 earlier Planning Notes, one a single unbroken 300-character line, over the form planning around the Meal Out. |
 | `/plan/cycles/16`, "Ask for changes" opened | The upcoming Cycle, its Plan approved: 8 earlier Planning Notes, one a single unbroken 300-character line, over the form asking for changes. |
+
+### `modificato@example.com`
+
+| Page | Shows |
+|---|---|
+| `/plan/cycles/17` | A pending Plan Proposal changing the Plan around Monday's Meal Out, in Italian: a solid square in the cell of each changed Slot, named in the legend. |

@@ -115,7 +115,7 @@ var States = concat(
 		{Stress, "/runs/36", "A planning Run whose Plan Proposal a Meal Out replaced.", "replaced by the Meal Out", nil, ""},
 		{Stress, "/runs/40", "A parse that failed, the model out of tokens: its one turn wrote all 64000 it could, after what it thought, folded.", "ran too long", nil, ""},
 		{Stress, "/runs/41", "A parse cancelled while it went.", "Cancelled", nil, ""},
-		{Stress, "/runs/52", "A parse still going, the model thinking: its latest paragraph in place, and the working line.", "Going", nil, ""},
+		{Stress, "/runs/54", "A parse still going, the model thinking: its latest paragraph in place, and the working line.", "Going", nil, ""},
 		{Stress, "/recipes", "11 Recipes, one with a 70-character name.", "", nil, ""},
 		{Stress, "/recipes/27", "That Recipe: 20 Ingredient rows, 15 steps.", stressRecipe().name.en, nil, ""},
 		{Stress, "/recipes/27/edit", "Editing it.", "", nil, ""},
@@ -129,6 +129,8 @@ var States = concat(
 		{Noted, "/plan/cycles/11", "The current Cycle, a Meal Out logged ahead on Friday's breakfast: the reported change awaits a Plan Proposal.", "1 reported change awaits a Plan Proposal", nil, ""},
 		{Noted, "/plan/cycles/11", "8 earlier Planning Notes, one a single unbroken 300-character line, over the form planning around the Meal Out.", stressNotes[3], nil, "Plan around it"},
 		{Noted, "/plan/cycles/16", "The upcoming Cycle, its Plan approved: 8 earlier Planning Notes, one a single unbroken 300-character line, over the form asking for changes.", stressNotes[3], nil, "Ask for changes"},
+
+		{Replanned, "/plan/cycles/17", "A pending Plan Proposal changing the Plan around Monday's Meal Out, in Italian: a solid square in the cell of each changed Slot, named in the legend.", seenChanged.in(Replanned.Language), nil, ""},
 	},
 )
 

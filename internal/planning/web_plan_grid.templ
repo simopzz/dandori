@@ -278,6 +278,12 @@ templ gridLegend(g cycleGrid) {
 				{ web.T(ctx, msgLegendCooks) }
 			</span>
 		}
+		if shown.changed {
+			<span>
+				@web.Icon("changed")
+				{ web.T(ctx, msgLegendChanged) }
+			</span>
+		}
 		if shown.unjudged {
 			<span><span class="grid-swatch grid-unjudged" aria-hidden="true">29</span>{ web.T(ctx, msgLegendUnjudged) }</span>
 		}
@@ -288,7 +294,7 @@ templ gridLegend(g cycleGrid) {
 }
 
 type legendShown struct {
-	cooks, repeats, unjudged, floor bool
+	cooks, repeats, changed, unjudged, floor bool
 }
 
 // legend shows an entry only where a cell or value of `g` needs it.
@@ -305,7 +311,9 @@ func (g cycleGrid) legend() legendShown {
 		for _, c := range d.cells {
 			shown.cooks = shown.cooks || (c.cooks && !c.notPrepared)
 			shown.repeats = shown.repeats || c.repeated
+			shown.changed = shown.changed || c.changed
 		}
+		shown.changed = shown.changed || d.changesFreezerSplits
 		if d.FilledSlots > 0 {
 			shown.unjudged = shown.unjudged || d.PartlyPlanned
 			withFloor(d.Nutrition)
@@ -479,7 +487,7 @@ templ gridCellOf(cycleID int64, d gridDay, cell gridCell, chosen time.Time) {
 					</span>
 				}
 				if cell.changed {
-					@web.Changed()
+					@changedMark()
 				}
 			</span>
 		}
@@ -522,11 +530,20 @@ templ freezerMark(d gridDay) {
 			} else {
 				{ web.T(ctx, msgNothingToFreezer) }
 			}
+			if d.changesFreezerSplits {
+				{ " " }
+				@changedMark()
+			}
 		</span>
-		if d.changesFreezerSplits {
-			@web.Changed()
-		}
 	}
+}
+
+// changedMark stands in the grid for web.Changed, whose word is wider than a day.
+templ changedMark() {
+	<span class="grid-source">
+		@web.Icon("changed")
+		<span class="sr-only">{ web.T(ctx, msgLegendChanged) }</span>
+	</span>
 }
 
 templ missMark(under bool) {

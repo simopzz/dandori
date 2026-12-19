@@ -168,7 +168,8 @@ var (
 		{"Chicken twice at most, as you asked, and the lentil soup kept for the weekend.", "Pollo al massimo due volte, come hai chiesto, e la zuppa di lenticchie tenuta per il fine settimana."},
 		{"Next week starts with the chilli, then fish on Wednesday.", "La prossima settimana comincia con il chili, poi pesce mercoledì."},
 	}
-	regularPaste = words{
+	replannedSummary = words{"The dinners move around Monday's Meal Out.", "Le cene si spostano attorno al Pasto Fuori di lunedì."}
+	regularPaste     = words{
 		"Banana bread\n\nServes 8. 3 ripe bananas, 250 g flour, 2 eggs, 80 g butter, 100 g sugar, 1 tsp baking soda.\nMash the bananas, mix everything, bake 50 minutes at 180 °C.",
 		"Pane alla banana\n\nPer 8. 3 banane mature, 250 g di farina, 2 uova, 80 g di burro, 100 g di zucchero, 1 cucchiaino di bicarbonato.\nSchiaccia le banane, mescola tutto, inforna 50 minuti a 180 °C.",
 	}
@@ -207,6 +208,7 @@ var (
 	seenFailed      = words{"Failed", "Fallita"}
 	seenWithRice    = words{"With basmati rice", "Con riso basmati"}
 	seenNewInDraft  = words{"dried pasta", "pasta secca"}
+	seenChanged     = words{"changed from the Plan", "modificato rispetto al Piano"}
 	seenAsWritten   = words{"The Recipe as written", "La Ricetta come è scritta"}
 
 	seenAssumedPortions = words{"1 prepared, 1 eaten", "1 preparata, 1 mangiata"}

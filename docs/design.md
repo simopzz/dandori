@@ -370,7 +370,7 @@ elements themselves.
 | `ErrorSummary(refusedFields)` | The top of a rejected form longer than a screen (see [Refusals](#refusals)): an `Alert` linking to each `web.RefusedField`'s control by its id, taking focus as the page loads. A refused `Checks` or `Segmented` gives its first box its `name` as id to link to. |
 | Floating Notice | Something happened as asked ("Profile saved."), floating at the top of the screen: `web.RedirectWithNotice` for a plain post, `web.FragmentWithNotice` for an htmx answer, `web.WithNotice` for a page. An `Answer`'s `NoticeAction` makes it offer an action, as Undo, and hold. `Layout` shows it; see [Notices](#notices). There is no in-flow notice: one in the page or sheet it confirms pushed the form down, and the list changing behind a sheet may be off-screen. |
 | `ButtonLink(attrs)` | A `Button` that is a link: a state's one step forward when it only goes to another page (Open a Cycle, Plan the Cycle). Dropping sits apart after it, in `ActionsApart`. |
-| `Changed()` | What a Plan Proposal changes of the Plan it replaces, worth weighing: a CHANGED `Stamp`, after a changed day's, Slot's, Prep Session's or freezer split's title. |
+| `Changed()` | What a Plan Proposal changes of the Plan it replaces, worth weighing: a CHANGED `Stamp`, after a changed day's, Slot's, Prep Session's or freezer split's title. Not in the Plan's grid, where a day is narrower than its word: there the `changed` icon says it. |
 | `FilterChip(label, clearLabel, clear)` | What a list is narrowed by (the Library filtered by an Ingredient), `label` in plain words in a 2px ink square on white, and an `x` cross that links to `clear`, the list unfiltered, `clearLabel` its `sr-only` words. Not a Stamp: it names a filter, not a state. |
 | `Stamp(kind)` | A state printed in bold capitals in a 2px square, the children its word in the User's Language, agreeing with what it stamps (a Delivery *provvisoria*, a Run *riuscita*): `StampPlain` in ink, a fact neither unsure nor a verdict (a Delivery ORDERED, a Plan Proposal WAITING FOR YOU); `StampAssumed` and `StampTentative` dashed in soft ink, as not yet sure; `StampChanged` in ink; `StampSentBack` a double ink line; `StampSucceeded` reversed in ink; `StampVoid` reversed in VOID red, a failure or a broken hard rule. The word is the state: never colour alone. |
 | `SlotKey(kind)` | A Slot's colour as a bar, its name for a screen reader, before what fills the Slot on a board row or a Plan's row (`SlotLine` leads with the bar, decorative there as its name is shown). A thaw or a Prep Session on a strip uses the `slot-thaw` and `slot-prep` classes. |
@@ -461,8 +461,10 @@ of a Recipe is cooked at the Slot, whatever it is eaten at, so the Slot takes co
 time, its words `sr-only` ("cooking at this Slot"; where a Portion comes from is the
 day panel's to say), a struck flame and "Not prepared" for one logged so, and a `repeat`
 icon with "eaten back to back" `sr-only` after it when the Portion is eaten back to back,
-an icon the legend's checkbox hides, the browser remembering it, and CHANGED for what a
-Plan Proposal changes; then a row per Target, its head the unit over the bounds over "Average" and the
+an icon the legend's checkbox hides, the browser remembering it, and the `changed` icon,
+"changed from the Plan" `sr-only`, for what a Plan Proposal changes, freezer splits in a
+day's head included: the CHANGED Stamp is wider than a day, so it stays out of the grid;
+then a row per Target, its head the unit over the bounds over "Average" and the
 average of the days judged, so it stays in view in the sticky column, each day's
 value through `Amount`, soft at 400 for a day planned from a later Slot (not judged),
 yellow with a 1rem `under` or `over` icon after it when more than 25% off (the average,
