@@ -475,19 +475,13 @@ templ gridCellOf(cycleID int64, d gridDay, cell gridCell, chosen time.Time) {
 						{ web.T(ctx, msgNotPrepared) }
 					</span>
 				} else if cell.cooks {
-					<span class="grid-source">
-						@web.Icon("flame")
-						<span class="sr-only">{ web.T(ctx, msgLegendCooks) }</span>
-					</span>
+					@iconMark("flame", msgLegendCooks, "")
 				}
 				if cell.repeated {
-					<span class="grid-source grid-back-to-back">
-						@web.Icon("repeat")
-						<span class="sr-only">{ web.T(ctx, msgEatenBackToBack) }</span>
-					</span>
+					@iconMark("repeat", msgEatenBackToBack, "grid-back-to-back")
 				}
 				if cell.changed {
-					@changedMark()
+					@iconMark("changed", msgLegendChanged, "")
 				}
 			</span>
 		}
@@ -532,17 +526,18 @@ templ freezerMark(d gridDay) {
 			}
 			if d.changesFreezerSplits {
 				{ " " }
-				@changedMark()
+				@iconMark("changed", msgLegendChanged, "")
 			}
 		</span>
 	}
 }
 
-// changedMark stands in the grid for web.Changed, whose word is wider than a day.
-templ changedMark() {
-	<span class="grid-source">
-		@web.Icon("changed")
-		<span class="sr-only">{ web.T(ctx, msgLegendChanged) }</span>
+// iconMark says `meaning` to a screen reader alone, as a day is narrower than most words:
+// the legend says it to everyone else.
+templ iconMark(icon string, meaning web.Message, class string) {
+	<span class={ "grid-source", class }>
+		@web.Icon(icon)
+		<span class="sr-only">{ web.T(ctx, meaning) }</span>
 	</span>
 }
 

@@ -160,8 +160,8 @@ func TestAPlanProposalMarksTheFreezerSplitsItChanges(t *testing.T) {
 	s.Sees("Thursday, November 5 changed To the freezer at put-away Nothing to the freezer")
 }
 
-// Through a browser: every mark of a Plan Proposal that changes every Slot and the
-// freezer splits stays inside its cell, whatever the Language, and none widens the grid.
+// Through a browser: a Plan Proposal changes the size of every Prep Session of a Recipe,
+// up to the last day's, and the Delivery's freezer splits.
 func TestBrowserKeepsAPlansMarksInsideTheirCells(t *testing.T) {
 	smaller := withFreezerSplit(tenDayPlan, "chicken breast", 300)
 	smaller.PrepSessions = slices.Clone(tenDayPlan.PrepSessions)
@@ -197,7 +197,7 @@ func TestBrowserKeepsAPlansMarksInsideTheirCells(t *testing.T) {
 					await document.fonts.ready;
 					const grid = document.querySelector("#plan-grid");
 					const says = el => el.textContent.includes(changed);
-					const marks = [...grid.querySelectorAll(".grid-marks > *, .grid-day > :not(.grid-link, .sr-only)")];
+					const marks = [...grid.querySelectorAll(".grid-marks > *, .grid-day > :not(.grid-link, .sr-only), .grid-day .grid-source")];
 					const wrong = marks.filter(m => {
 						const mark = m.getBoundingClientRect(), cell = m.closest("td, th").getBoundingClientRect();
 						return mark.left < cell.left || mark.right > cell.right;

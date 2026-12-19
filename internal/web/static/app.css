@@ -1847,6 +1847,8 @@ html:has(dialog:modal) { overflow: hidden; }
 
   .grid-today.grid-day { forced-color-adjust: none; background: CanvasText; color: Canvas; }
 
+  .grid-today.grid-day > .grid-mark { color: Canvas; }
+
   /* Forced colours drop box shadows: the chosen day is outlined cell by cell. */
   .grid-chosen { outline: var(--rule) solid CanvasText; outline-offset: calc(-1 * var(--rule)); }
 }
@@ -1891,7 +1893,7 @@ d-show-repeats { display: contents; }
 
 .grid-source .icon { color: var(--color-text); }
 
-/* In a day's head a mark keeps the head's ink, today's reversed. */
+/* In a day's head an icon has the ink of the words it follows, today's reversed. */
 .grid-day .grid-source,
 :is(.grid-soft, .grid-day) .grid-source .icon { color: inherit; }
 

@@ -395,8 +395,13 @@ func (a *actor) plans(delivery, from, to, ends, summary string, size float64) (c
 }
 
 func (a *actor) plansFromCheck(cycleID, summary string, size float64) error {
+	return a.plansBy("/check", "plan-cycle", nil, cycleID, summary, size)
+}
+
+// plansBy submits `form`, on the Cycle's page at `under`, which starts a planning Run.
+func (a *actor) plansBy(under, form string, set url.Values, cycleID, summary string, size float64) error {
 	a.play.st.Model.Queue(a.member.ID, PlanningTurns(summary, size, a.breakfastsPreparedOn)...)
-	run, err := a.browser.submit("/plan/cycles/"+cycleID+"/check", "plan-cycle", nil)
+	run, err := a.browser.submit("/plan/cycles/"+cycleID+under, form, set)
 	if err != nil {
 		return err
 	}
@@ -439,26 +444,14 @@ func (a *actor) approves(cycleID string) {
 // at `size`.
 func (a *actor) rejects(cycleID, note, summary string, size float64) {
 	a.do(func() error {
-		a.play.st.Model.Queue(a.member.ID, PlanningTurns(summary, size, a.breakfastsPreparedOn)...)
-		run, err := a.browser.submit("/plan/cycles/"+cycleID, "reject", url.Values{"note": {note}})
-		if err != nil {
-			return err
-		}
-		return a.proposed(cycleID, run)
+		return a.plansBy("", "reject", url.Values{"note": {note}}, cycleID, summary, size)
 	})
 }
 
 // plansAround plans the Cycle around its reported changes into a Plan Proposal summed up
 // as `summary`, its Recipes at `size`.
 func (a *actor) plansAround(cycleID, summary string, size float64) {
-	a.do(func() error {
-		a.play.st.Model.Queue(a.member.ID, PlanningTurns(summary, size, a.breakfastsPreparedOn)...)
-		run, err := a.browser.submit("/plan/cycles/"+cycleID, "plan-around-it", nil)
-		if err != nil {
-			return err
-		}
-		return a.proposed(cycleID, run)
-	})
+	a.do(func() error { return a.plansBy("", "plan-around-it", nil, cycleID, summary, size) })
 }
 
 func (a *actor) marksOrdered(cycleID string) {
