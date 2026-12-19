@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<meta name="robots" content="noindex">
+<title>Dandori</title>
+<link rel="icon" href="app/favicon-32.png">
+<link rel="preload" href="app/fonts/hanken-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app/app.css">
+<link rel="stylesheet" href="landing.css">
+<script src="copy.js" defer></script>
+<script src="landing.js" defer></script>
+</head>
+<body>
+<noscript><p>This prototype fills in its words with JavaScript.</p></noscript>
+<a class="skip" href="#main" data-t="skip"></a>
+
+<!-- Direction 1: the page is one Wednesday -->
+<div data-variant="day" class="day" hidden>
+  <header class="top">
+    <span class="wordmark" data-part="wordmark"></span>
+    <div class="top-end"><span data-part="langs"></span><a href="#signin" data-placeholder="signin" data-t="signin"></a></div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="opening">
+      <h1 data-t="dayTitle"></h1>
+      <div class="opening-words">
+        <p class="say" data-t="dayLede"></p>
+        <div data-part="demo"></div>
+      </div>
+      <div data-part="video"></div>
+    </section>
+
+    <section class="hours" aria-labelledby="hours">
+      <h2 id="hours" data-t="hoursTitle"></h2>
+
+      <div class="clock" aria-hidden="true">
+        <p class="clock-time"><span id="clock"></span><small id="clock-half"></small></p>
+        <p class="clock-day" id="clock-day"></p>
+        <div class="clock-strip">
+          <i class="slot-breakfast" style="--from:7.5;--to:8.5"></i>
+          <i class="slot-lunch" style="--from:12.5;--to:13.5"></i>
+          <i class="slot-snack" style="--from:16.5;--to:17.5"></i>
+          <i class="slot-prep wed" style="--from:18.917;--to:19.5"></i>
+          <i class="slot-dinner" style="--from:19.5;--to:20.5"></i>
+          <b id="now"></b>
+          <span style="--from:7.5" data-t="breakfast"></span>
+          <span style="--from:12.5" data-t="lunch"></span>
+          <span style="--from:16.5" data-t="snack"></span>
+          <span style="--from:19.5" data-t="dinner"></span>
+        </div>
+      </div>
+
+      <article class="hour hour-breakfast" data-at="450">
+        <div class="hour-words"><h3 data-t="h1"></h3><p data-t="p1"></p></div>
+        <figure class="shot" data-shot="assumed"></figure>
+      </article>
+
+      <article class="hour hour-lunch" data-at="750">
+        <h3 data-t="h2"></h3>
+        <figure class="shot" data-shot="plan" data-batch></figure>
+        <div class="hour-words"><p data-t="p2"></p><p class="note" data-t="batchNote"></p></div>
+      </article>
+
+      <article class="hour hour-change" data-at="900">
+        <div class="hour-words"><h3 data-t="h3"></h3><p data-t="p3"></p></div>
+        <figure class="shot" data-shot="change"></figure>
+      </article>
+
+      <article class="hour hour-dinner" data-at="1135">
+        <figure class="shot" data-shot="day"></figure>
+        <div class="hour-words"><h3 data-t="h4"></h3><p data-t="p4"></p><p class="note" data-t="dayNote"></p></div>
+      </article>
+
+      <article class="hour hour-ai" data-at="1980">
+        <h3 data-t="h5"></h3>
+        <dl class="roles" data-part="roles"></dl>
+        <figure class="shot" data-shot="run"></figure>
+      </article>
+    </section>
+  </main>
+  <footer data-part="about" class="about"></footer>
+</div>
+
+<!-- Direction 1, bolder: the clock is the page -->
+<div data-variant="clock" class="big" hidden>
+  <header class="top">
+    <span class="wordmark" data-part="wordmark"></span>
+    <div class="top-end"><span data-part="langs"></span><a href="#signin" data-placeholder="signin" data-t="signin"></a></div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="big-opening" data-at="360">
+      <h1 data-t="clockTitle"></h1>
+      <div class="big-words">
+        <p class="say" data-t="dayLede"></p>
+        <div data-part="demo"></div>
+      </div>
+      <div data-part="video" data-phone></div>
+    </section>
+
+    <section class="panes" aria-labelledby="hours">
+      <h2 id="hours" class="sr-only" data-t="hoursTitle"></h2>
+      <div class="stage" aria-hidden="true">
+        <p class="stage-day" id="clock-day"></p>
+        <p class="stage-time"><span id="clock"></span><small id="clock-half"></small></p>
+      </div>
+
+      <article class="pane pane-breakfast" data-at="450">
+        <h3 data-t="h1"></h3>
+        <div class="hour-words"><p data-t="p1"></p></div>
+        <figure class="shot" data-shot="assumed"></figure>
+      </article>
+      <article class="pane pane-lunch" data-at="750">
+        <h3 data-t="h2"></h3>
+        <div class="hour-words"><p data-t="p2"></p><p class="note" data-t="batchNote"></p></div>
+        <figure class="shot" data-shot="plan" data-batch></figure>
+      </article>
+      <article class="pane pane-change" data-at="900">
+        <h3 data-t="h3"></h3>
+        <div class="hour-words"><p data-t="p3"></p></div>
+        <figure class="shot" data-shot="change"></figure>
+      </article>
+      <article class="pane pane-dinner" data-at="1135">
+        <h3 data-t="h4"></h3>
+        <div class="hour-words"><p data-t="p4"></p><p class="note" data-t="dayNote"></p></div>
+        <figure class="shot" data-shot="day"></figure>
+      </article>
+      <article class="pane pane-ai" data-at="1980">
+        <h3 data-t="h5"></h3>
+        <dl class="roles" data-part="roles"></dl>
+        <figure class="shot" data-shot="run"></figure>
+      </article>
+    </section>
+  </main>
+  <footer data-part="about" class="about"></footer>
+</div>
+
+<!-- Direction 1, bolder: walking through the strip -->
+<div data-variant="strip" class="long" hidden>
+  <header class="top">
+    <span class="wordmark" data-part="wordmark"></span>
+    <div class="top-end"><span data-part="langs"></span><a href="#signin" data-placeholder="signin" data-t="signin"></a></div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="long-opening">
+      <h1><span class="slot-prep" data-t="cookAt"></span> <span class="slot-dinner" data-t="dinnerAt"></span></h1>
+      <div class="long-words">
+        <p class="say" data-t="dayLede"></p>
+        <div data-part="demo"></div>
+      </div>
+      <div data-part="video"></div>
+    </section>
+
+    <section class="walk" id="walk" aria-labelledby="hours">
+      <div class="walk-view">
+        <div class="walk-bar" id="walk-bar" aria-hidden="true">
+          <p class="clock-time"><span id="clock"></span><small id="clock-half"></small></p>
+          <p class="clock-day" id="clock-day"></p>
+        </div>
+        <b class="walk-now" id="now-line" aria-hidden="true"></b>
+        <div class="walk-track" id="track">
+          <div class="leg leg-dawn" data-at="360"><h2 id="hours" data-t="hoursTitle"></h2></div>
+
+          <div class="field slot-breakfast" data-at="450" aria-hidden="true"><p data-t="breakfast"></p></div>
+          <article class="leg">
+            <div class="hour-words"><h3 data-t="h1"></h3><p data-t="p1"></p></div>
+            <figure class="shot" data-shot="assumed"></figure>
+          </article>
+
+          <div class="field slot-lunch" data-at="750" aria-hidden="true"><p data-t="lunch"></p></div>
+          <article class="leg">
+            <div class="hour-words"><h3 data-t="h2"></h3><p data-t="p2"></p><p class="note" data-t="batchNote"></p></div>
+            <figure class="shot" data-shot="plan" data-batch></figure>
+          </article>
+
+          <article class="leg leg-change" data-at="900">
+            <div class="hour-words"><h3 data-t="h3"></h3><p data-t="p3"></p></div>
+            <figure class="shot" data-shot="change"></figure>
+          </article>
+
+          <div class="field slot-snack" data-at="990" aria-hidden="true"><p data-t="snack"></p></div>
+          <div class="leg leg-gap" aria-hidden="true"></div>
+          <div class="field slot-prep" data-at="1135" aria-hidden="true"><p data-t="cooking"></p></div>
+          <article class="leg">
+            <div class="hour-words"><h3 data-t="h4"></h3><p data-t="p4"></p><p class="note" data-t="dayNote"></p></div>
+            <figure class="shot" data-shot="day"></figure>
+          </article>
+          <div class="field slot-dinner" data-at="1170" aria-hidden="true"><p data-t="dinner"></p></div>
+          <div class="leg leg-gap" data-at="1440" aria-hidden="true"></div>
+          <article class="leg leg-ai" data-at="1980">
+            <div class="hour-words"><h3 data-t="h5"></h3><dl class="roles" data-part="roles"></dl></div>
+            <figure class="shot" data-shot="run"></figure>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer data-part="about" class="about"></footer>
+</div>
+
+<!-- Direction 2: one sheet, four objections -->
+<div data-variant="sheet" class="onesheet" hidden>
+  <header class="rail">
+    <span class="wordmark" data-part="wordmark"></span>
+    <div class="rail-words">
+      <h1 data-t="sheetTitle"></h1>
+      <p class="say" data-t="sheetLede"></p>
+      <div data-part="demo"></div>
+    </div>
+    <div class="top-end"><span data-part="langs"></span><a href="#signin" data-placeholder="signin" data-t="signin"></a></div>
+  </header>
+
+  <div class="sheet-body">
+    <main id="main" tabindex="-1">
+      <div data-part="video"></div>
+
+      <section class="doubts" aria-labelledby="doubts">
+        <h2 id="doubts" data-t="doubtsTitle"></h2>
+        <details open><summary><h3 data-t="q1"></h3><p data-t="a1"></p><svg class="icon" aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 8l5 5 5-5"/></svg></summary><div><p data-t="d1"></p><figure class="shot" data-shot="day"></figure></div></details>
+        <details><summary><h3 data-t="q2"></h3><p data-t="a2"></p><svg class="icon" aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 8l5 5 5-5"/></svg></summary><div><p data-t="p2"></p><figure class="shot" data-shot="plan"></figure></div></details>
+        <details><summary><h3 data-t="q3"></h3><p data-t="a3"></p><svg class="icon" aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 8l5 5 5-5"/></svg></summary><div><p data-t="p3"></p><figure class="shot" data-shot="change"></figure></div></details>
+        <details><summary><h3 data-t="q4"></h3><p data-t="a4"></p><svg class="icon" aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 8l5 5 5-5"/></svg></summary><div><p data-t="p1"></p><figure class="shot" data-shot="assumed"></figure></div></details>
+      </section>
+
+      <section class="say-so" aria-labelledby="sayso">
+        <h2 id="sayso" data-t="saysoTitle"></h2>
+        <p class="say" data-t="saysoLede"></p>
+        <table id="powers"></table>
+        <p data-t="rules"></p>
+        <p data-t="steps"></p>
+        <figure class="shot" data-shot="run"></figure>
+      </section>
+    </main>
+    <footer data-part="about" class="about"></footer>
+  </div>
+</div>
+
+<!-- Shared by both -->
+<template id="part-wordmark"><span lang="ja">段取り</span><span class="wordmark-latin" aria-hidden="true" translate="no"><span>d</span><span>a</span><span>n</span><span>d</span><span>o</span><span>r</span><span>i</span></span><span class="sr-only">Dandori</span></template>
+<template id="part-langs"><nav class="langs" data-label="language"><a data-lang="en" lang="en" hreflang="en">English</a><a data-lang="it" lang="it" hreflang="it">Italiano</a></nav></template>
+<template id="part-demo"><a class="btn demo" href="#demo" data-placeholder="demo" data-t="demo"></a><p class="demo-note" data-t="demoNote"></p><p class="by" data-t="by"></p></template>
+<template id="part-roles">
+  <div><dt data-t="r1"></dt><dd data-t="r1p"></dd></div>
+  <div><dt data-t="r2"></dt><dd data-t="r2p"></dd></div>
+  <div><dt data-t="r3"></dt><dd data-t="r3p"></dd></div>
+</template>
+<template id="part-video">
+  <div class="video">
+    <button type="button" data-placeholder="video"><svg class="icon" aria-hidden="true" viewBox="0 0 20 20" fill="currentColor"><path d="M5 3l12 7-12 7z"/></svg><span data-t="play"></span><small data-t="playNote"></small></button>
+    <figure class="shot" data-shot="today" data-eager></figure>
+  </div>
+</template>
+<template id="part-batch"><span class="batch" aria-hidden="true"><span data-t="batch"></span><svg class="icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10h13M11 5l5 5-5 5"/></svg></span></template>
+<template id="part-about">
+  <h2><span lang="ja">段取り</span> <span data-t="meaning"></span></h2>
+  <div class="about-words">
+    <p data-t="me"></p>
+    <p data-t="invite"></p>
+    <ul>
+      <li><a href="https://simopzz.dev" data-t="aboutMe"></a></li>
+      <li><a href="https://github.com/simopzz/dandori#how-its-built" data-t="howBuilt"></a></li>
+      <li><a href="https://github.com/simopzz/dandori" data-t="code"></a></li>
+    </ul>
+  </div>
+  <a class="btn demo" href="#demo" data-placeholder="demo" data-t="demo"></a>
+  <p class="note" data-t="madeUp"></p>
+</template>
+
+<!-- Not part of the design -->
+<aside lang="en" class="proto" aria-label="Prototype controls"><p role="status" id="proto-says"></p><nav><a data-go="day">Day</a><a data-go="clock">Clock</a><a data-go="strip">Strip</a><a data-go="sheet">Sheet</a></nav></aside>
+</body>
+</html>
