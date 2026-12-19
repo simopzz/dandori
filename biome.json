@@ -1,4 +1,4 @@
 {
 	"$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
-	"files": { "includes": ["internal/**/*.js", "!**/*.min.js"] }
+	"files": { "includes": ["internal/**/*.js", "!**/*.min.js", "!!.claude"] }
 }
