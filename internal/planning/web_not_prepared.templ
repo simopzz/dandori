@@ -60,17 +60,17 @@ templ notPreparedPage(now time.Time, f notPreparedForm) {
 			@backLink(f.From, f.backURL())
 		}
 		<div id={ web.SheetBodyID(notPreparedSheetID) }>
-			@notPreparedBody(f)
+			@notPreparedBody(f, false)
 		</div>
 	}
 }
 
 templ notPreparedSheetBody(f notPreparedForm) {
 	@web.SheetHead(notPreparedSheetID, notPreparedTitle(ctx, f.PrepSessionStatus))
-	@notPreparedBody(f)
+	@notPreparedBody(f, true)
 }
 
-templ notPreparedBody(f notPreparedForm) {
+templ notPreparedBody(f notPreparedForm, inSheet bool) {
 	<div class="stack">
 		if msg, ok := alertOf(notPreparedRefusals, cmp.Or(f.Refusal, f.RefusalToLog(), f.RefusalToRemove())); ok {
 			@web.Alert() {
@@ -93,7 +93,7 @@ templ notPreparedBody(f notPreparedForm) {
 				}
 			}
 			if f.RefusalToRemove() == nil {
-				@postNotPrepared("remove-not-prepared", f, "/remove") {
+				@postNotPrepared("remove-not-prepared", f, "/remove", inSheet) {
 					@web.Actions() {
 						@web.DestructiveButton(templ.Attributes{"type": "submit"}) {
 							{ web.T(ctx, msgRemoveDeviation) }
@@ -105,7 +105,7 @@ templ notPreparedBody(f notPreparedForm) {
 			@web.Hint() {
 				{ web.T(ctx, msgNotPreparedHint) }
 			}
-			@postNotPrepared("log-not-prepared", f, "") {
+			@postNotPrepared("log-not-prepared", f, "", inSheet) {
 				for _, s := range f.Slots {
 					@slotDeviationFields(s, f.SlotDeviations[s])
 				}
@@ -129,18 +129,21 @@ templ slotDeviationFields(s domain.Slot, sf slotDeviationForm) {
 	}
 }
 
-// While htmx posts it, every button of the sheet's body is disabled.
-templ postNotPrepared(id string, f notPreparedForm, then string) {
+// On its page the form is boosted, and lands where the change shows. While htmx posts it
+// from the sheet, every button of the sheet's body is disabled.
+templ postNotPrepared(id string, f notPreparedForm, then string, inSheet bool) {
 	<form
 		novalidate
 		id={ id }
 		class="stack"
 		method="post"
 		action={ notPreparedURL(f.PrepSessionID, then, f.From) }
-		hx-post={ string(notPreparedURL(f.PrepSessionID, then, f.From)) }
-		hx-target={ "#" + web.SheetBodyID(notPreparedSheetID) }
-		hx-swap="innerHTML"
-		hx-disable={ "#" + web.SheetBodyID(notPreparedSheetID) + " button" }
+		if inSheet {
+			hx-post={ string(notPreparedURL(f.PrepSessionID, then, f.From)) }
+			hx-target={ "#" + web.SheetBodyID(notPreparedSheetID) }
+			hx-swap="innerHTML"
+			hx-disable={ "#" + web.SheetBodyID(notPreparedSheetID) + " button" }
+		}
 	>
 		{ children... }
 	</form>

@@ -114,7 +114,7 @@ func (h Handlers) ShowCountSheet(w http.ResponseWriter, r *http.Request) {
 		httpx.ServerError(w, r, h.Log, "start a Count", err)
 		return
 	}
-	httpx.Render(w, r, h.Log, http.StatusOK, countBody(f))
+	httpx.Render(w, r, h.Log, http.StatusOK, countBody(f, true))
 }
 
 func (h Handlers) ShowCountList(w http.ResponseWriter, r *http.Request) {
@@ -153,7 +153,7 @@ func (h Handlers) Count(w http.ResponseWriter, r *http.Request) {
 	if len(f.Errs) > 0 {
 		f.Believed = rec.QuantityByLocation
 		httpx.Refused(r, refusedCount, f.Errs)
-		web.Answer{Status: http.StatusUnprocessableEntity, Page: countPage(now, f), Fragment: countBody(f)}.Write(w, r, h.Log)
+		web.Answer{Status: http.StatusUnprocessableEntity, Page: countPage(now, f), Fragment: countBody(f, true)}.Write(w, r, h.Log)
 		return
 	}
 	a := web.Answer{
@@ -166,7 +166,7 @@ func (h Handlers) Count(w http.ResponseWriter, r *http.Request) {
 			httpx.ServerError(w, r, h.Log, "start a Count", err)
 			return
 		}
-		a.Fragment = countBody(cleared)
+		a.Fragment = countBody(cleared, true)
 	}
 	a.Write(w, r, h.Log)
 }
@@ -269,7 +269,7 @@ func (h Handlers) ShowPortionCount(w http.ResponseWriter, r *http.Request) {
 
 func (h Handlers) ShowPortionCountSheet(w http.ResponseWriter, r *http.Request) {
 	if f := h.startLotForm(w, r); f != nil {
-		httpx.Render(w, r, h.Log, http.StatusOK, portionCountForm(*f))
+		httpx.Render(w, r, h.Log, http.StatusOK, portionCountForm(*f, true))
 	}
 }
 
@@ -290,7 +290,7 @@ func (h Handlers) AnswerPortionCount(w http.ResponseWriter, r *http.Request, key
 		f := postedLotForm(r, key.PortionID, rec.Lot, "stated")
 		f.Errs["stated"] = web.T(ctx, web.ProblemMessage(problem, portionCountProblemMessages))
 		httpx.Refused(r, refusedPortionCount, f.Errs)
-		web.Answer{Status: http.StatusUnprocessableEntity, Page: portionCountPage(now, f), Fragment: portionCountForm(f)}.Write(w, r, h.Log)
+		web.Answer{Status: http.StatusUnprocessableEntity, Page: portionCountPage(now, f), Fragment: portionCountForm(f, true)}.Write(w, r, h.Log)
 		return
 	}
 	var notice string
@@ -318,7 +318,7 @@ func (h Handlers) ShowPortionMove(w http.ResponseWriter, r *http.Request) {
 
 func (h Handlers) ShowPortionMoveSheet(w http.ResponseWriter, r *http.Request) {
 	if f := h.startLotMove(w, r); f != nil {
-		httpx.Render(w, r, h.Log, http.StatusOK, portionMoveForm(*f))
+		httpx.Render(w, r, h.Log, http.StatusOK, portionMoveForm(*f, true))
 	}
 }
 
@@ -339,7 +339,7 @@ func (h Handlers) AnswerPortionMove(w http.ResponseWriter, r *http.Request, key 
 			f.To = ""
 		}
 		httpx.Refused(r, refusedPortionMove, f.Errs)
-		web.Answer{Status: http.StatusUnprocessableEntity, Page: portionMovePage(now, f), Fragment: portionMoveForm(f)}.Write(w, r, h.Log)
+		web.Answer{Status: http.StatusUnprocessableEntity, Page: portionMovePage(now, f), Fragment: portionMoveForm(f, true)}.Write(w, r, h.Log)
 		return
 	}
 	web.Answer{
@@ -357,7 +357,7 @@ func (h Handlers) ShowMove(w http.ResponseWriter, r *http.Request) {
 
 func (h Handlers) ShowMoveSheet(w http.ResponseWriter, r *http.Request) {
 	if f := h.startMove(w, r); f != nil {
-		httpx.Render(w, r, h.Log, http.StatusOK, moveForm(*f))
+		httpx.Render(w, r, h.Log, http.StatusOK, moveForm(*f, true))
 	}
 }
 
@@ -410,7 +410,7 @@ func (h Handlers) Move(w http.ResponseWriter, r *http.Request) {
 	if len(rec.Problems) > 0 {
 		f := postedMoveForm(r, ing, from, rec.QuantityByLocation, rec.Problems)
 		httpx.Refused(r, refusedMove, f.Errs)
-		web.Answer{Status: http.StatusUnprocessableEntity, Page: movePage(now, f), Fragment: moveForm(f)}.Write(w, r, h.Log)
+		web.Answer{Status: http.StatusUnprocessableEntity, Page: movePage(now, f), Fragment: moveForm(f, true)}.Write(w, r, h.Log)
 		return
 	}
 	web.Answer{

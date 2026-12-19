@@ -124,7 +124,7 @@ templ addPage(today time.Time, f AddForm) {
 	@web.Layout(web.T(ctx, msgAddTitle), web.KitchenTab) {
 		@web.PageHeader("食材", web.T(ctx, msgAddIngredient), today)
 		<div id={ web.SheetBodyID(sheetID) }>
-			@addForm(f)
+			@addForm(f, false)
 		</div>
 	}
 }
@@ -132,7 +132,7 @@ templ addPage(today time.Time, f AddForm) {
 // sheetBody's add form is closed until the User opens it or has begun it.
 templ sheetBody(ings []domain.Ingredient, view sheetView) {
 	@web.Disclosure(web.T(ctx, msgAddIngredient), view.Add.Counting || view.Add.Name != "" || len(view.Add.Errs) > 0) {
-		@addForm(view.Add)
+		@addForm(view.Add, true)
 	}
 	@listing(ings, view)
 }
@@ -322,16 +322,19 @@ func ingredientURL(id int64, rest string) string {
 func editFormID(id int64) string { return "ingredient-edit-" + strconv.FormatInt(id, 10) }
 
 // Added to count, addForm's answer is an HX-Location to the count sheet under this one:
-// the form closes its sheet, and the count sheet's body, swapped, takes the focus.
-templ addForm(f AddForm) {
+// the form closes its sheet, and the count sheet's body, swapped, takes the focus. On its
+// page it is boosted, and lands on the Ingredients or the Count page.
+templ addForm(f AddForm, inSheet bool) {
 	<form
 		novalidate
 		id="ingredient-add"
 		method="post"
 		action="/ingredients"
-		hx-post="/ingredients"
-		hx-target={ "#" + web.SheetBodyID(sheetID) }
-		hx-swap="innerHTML"
+		if inSheet {
+			hx-post="/ingredients"
+			hx-target={ "#" + web.SheetBodyID(sheetID) }
+			hx-swap="innerHTML"
+		}
 		if f.Counting {
 			data-closes-on-location
 		}

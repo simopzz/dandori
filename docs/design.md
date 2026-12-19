@@ -250,10 +250,12 @@ A **floating Notice** says something happened as asked ("Moved 300 g of rice
 to the freezer."), the same way on every page. It never says something went
 wrong: a refusal stays on its field, and a failure is an `Alert`.
 
-- **Where**: at the top of the screen on every width, above everything, an
-  open sheet included: sheets rise from the bottom on a phone, where the
-  keyboard would cover it. On desktop it is centred over the column, right of
-  the rail. Several stack, newest first.
+- **Where**: at the top of the screen on every width, above everything; on
+  desktop it is centred over the column, right of the rail. Over an open sheet
+  it sits at the sheet's foot on every width, so the title and `Close` stay
+  free, and a phone's keyboard lifts it. While one offering an action holds
+  there, the sheet keeps room for it under its last control. Several stack,
+  newest first.
 - **What**: an ink block, the check, white text and a `Close` with the
   44px target; a white line round its inside edge is its time, draining
   clockwise. It drops in, and after about 5 seconds rises out and is
@@ -274,18 +276,22 @@ wrong: a refusal stays on its field, and a failure is an `Alert`.
   `web.FragmentWithNotice(fragment, text)` (an `<hx-partial>` into `#notices`),
   or passes no fragment to only confirm. A page that confirms with no write, such
   as the Ingredient just picked, renders with `web.WithNotice(ctx, text)`.
-- **Its script**: `app.js` raises the Notices into the top
-  layer as a popover, after the sheets, as a page loads and after each swap.
-  An open sheet makes the rest of the page inert, so they go inside the top
-  sheet, still drawn over it, and leave it as it starts to close (on
-  `beforetoggle`, while they still have their animations), keeping their time.
-  They move before a swap adds a Notice, so it lands in a live region already
-  in place, and is announced. It
-  takes a Notice away when its time (the `notice-time` animation in `app.css`)
-  ends, or on `Close`. With no JS the Notice still shows, stops while hovered
-  and goes when its time runs out, all in CSS; only `Close` needs the script.
+- **Its script**: `app.js` raises the Notices into the top layer as a popover,
+  after the sheets, as a page loads and after each swap. An open sheet makes
+  the rest of the page inert, so they go inside the top sheet, still drawn
+  over it, and leave it as it starts to close (on `beforetoggle`, while they
+  still have their animations), keeping their time. They move before a swap
+  adds a Notice, so it lands in a live region already in place, and is
+  announced. It takes a Notice away when its time (the `notice-time` animation
+  in `app.css`) ends, or on `Close`. It keeps the height a phone's keyboard
+  covers in `--keyboard-height`, which lifts a sheet's Notices. With no JS the
+  Notice still shows, stops while hovered and goes when its time runs out, all
+  in CSS; only `Close` needs the script.
 - **Closing a sheet with it**: an answer to a form in a sheet that is done, as a
   move is, triggers `web.CloseSheet` with `HX-Trigger`, and that sheet closes.
+  The same form on a page of its own has no sheet to close: it takes `inSheet`
+  and has no `hx-post` there, so it is boosted and redirects to where the
+  change shows, with the Notice.
 
 ## Refusals
 
@@ -368,7 +374,7 @@ elements themselves.
 | `SegmentLink(current, attrs)` | One option of `SegmentedLinks`, marked `aria-current` and shown as the chosen segment when `current`. `attrs` give its `href`, and in a sheet the swap of its body. |
 | `Alert()` | Something went wrong: a rejected form, a failure. Boxed in VOID red, its first line bold. |
 | `ErrorSummary(refusedFields)` | The top of a rejected form longer than a screen (see [Refusals](#refusals)): an `Alert` linking to each `web.RefusedField`'s control by its id, taking focus as the page loads. A refused `Checks` or `Segmented` gives its first box its `name` as id to link to. |
-| Floating Notice | Something happened as asked ("Profile saved."), floating at the top of the screen: `web.RedirectWithNotice` for a plain post, `web.FragmentWithNotice` for an htmx answer, `web.WithNotice` for a page. An `Answer`'s `NoticeAction` makes it offer an action, as Undo, and hold. `Layout` shows it; see [Notices](#notices). There is no in-flow notice: one in the page or sheet it confirms pushed the form down, and the list changing behind a sheet may be off-screen. |
+| Floating Notice | Something happened as asked ("Profile saved."), floating at the top of the screen, or at the foot of an open sheet: `web.RedirectWithNotice` for a plain post, `web.FragmentWithNotice` for an htmx answer, `web.WithNotice` for a page. An `Answer`'s `NoticeAction` makes it offer an action, as Undo, and hold. `Layout` shows it; see [Notices](#notices). There is no in-flow notice: one in the page or sheet it confirms pushed the form down, and the list changing behind a sheet may be off-screen. |
 | `ButtonLink(attrs)` | A `Button` that is a link: a state's one step forward when it only goes to another page (Open a Cycle, Plan the Cycle). Dropping sits apart after it, in `ActionsApart`. |
 | `Changed()` | What a Plan Proposal changes of the Plan it replaces, worth weighing: a CHANGED `Stamp`, after a changed day's, Slot's, Prep Session's or freezer split's title. Not in the Plan's grid, where a day is narrower than its word: there the `changed` icon says it. |
 | `FilterChip(label, clearLabel, clear)` | What a list is narrowed by (the Library filtered by an Ingredient), `label` in plain words in a 2px ink square on white, and an `x` cross that links to `clear`, the list unfiltered, `clearLabel` its `sr-only` words. Not a Stamp: it names a filter, not a state. |

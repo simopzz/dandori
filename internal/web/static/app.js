@@ -208,6 +208,25 @@ document.addEventListener("htmx:after:swap", () => {
 	if (lang) document.documentElement.lang = lang;
 });
 
+// A phone's keyboard covers the foot of a sheet without resizing the page, so app.css lifts
+// the Notices there by its height. Zoomed in, the visual viewport is smaller for another
+// reason.
+{
+	const viewport = window.visualViewport;
+	const measure = () => {
+		const covered =
+			viewport.scale > 1
+				? 0
+				: window.innerHeight - viewport.height - viewport.offsetTop;
+		document.documentElement.style.setProperty(
+			"--keyboard-height",
+			`${Math.max(0, covered)}px`,
+		);
+	};
+	viewport.addEventListener("resize", measure);
+	viewport.addEventListener("scroll", measure);
+}
+
 // Each Notice goes when its time (its animation in app.css) runs out or its Close is
 // pressed. An open sheet makes the page inert, so they move into the top one, keeping their
 // time, and do so before a swap adds one, so a screen reader hears it in a live region.
@@ -240,6 +259,11 @@ document.addEventListener("htmx:after:swap", () => {
 		if (!box) return;
 		if (box.matches(":popover-open")) box.hidePopover();
 		if (box.children.length) box.showPopover();
+		// A sheet keeps this much room for those it holds (app.css).
+		document.documentElement.style.setProperty(
+			"--notices-height",
+			`${box.offsetHeight}px`,
+		);
 	};
 	const dismiss = (notice) => {
 		const focused = notice.contains(document.activeElement);

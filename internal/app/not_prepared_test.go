@@ -25,9 +25,9 @@ func opensFridaysBowlNotPrepared(s *apptest.Scenario) {
 // The Rice bowl Friday's dinner prepared wasn't, after all. Logged so from what Dandori
 // assumed, its form asks what happened at Friday's dinner, which ate one of its bowls,
 // and refuses it unsaid. Said, it gives the rice back to the pantry and takes the bowls
-// away, Sunday's lunch, which counted on one, left empty, and points to adding Portions.
-// Removed, the bowls are back, but for the dinner's, which its Meal Out, staying,
-// keeps uneaten.
+// away, Sunday's lunch, which counted on one, left empty, and leads back to Today, where
+// it was opened. Removed, the bowls are back, but for the dinner's, which its Meal Out,
+// staying, keeps uneaten, and it leads back to that day in the Cycle.
 func TestAPrepSessionNotPrepared(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesWeekend(t, s)
@@ -46,9 +46,7 @@ func TestAPrepSessionNotPrepared(t *testing.T) {
 	opensFridaysBowlNotPrepared(s)
 	s.SubmitsWith("log-not-prepared", map[string]string{"2026-11-06_dinner_kcal": "1300"})
 	s.SeesNotice("Rice bowl on Fri, Nov 6 not prepared.")
-	s.Sees("Not prepared")
-	s.Sees("Add Portions")
-	s.Open("/")
+	s.IsAt("/")
 	s.Sees("8:00 pm Meal Out · 1300 kcal Dinner Rice bowl not prepared Change what you reported: dinner")
 	s.Sees("1 reported change awaits a Plan Proposal")
 	s.Open("/kitchen")
@@ -64,6 +62,7 @@ func TestAPrepSessionNotPrepared(t *testing.T) {
 	s.Follows("Rice bowl Not prepared")
 	s.Submits("remove-not-prepared")
 	s.SeesNotice("Not prepared removed from Rice bowl on Fri, Nov 6.")
+	s.IsAt("/plan/cycles/1")
 	s.Open("/kitchen")
 	s.Sees("Pantry rice 500 g")
 	s.Sees("Fridge Rice bowl × 2")

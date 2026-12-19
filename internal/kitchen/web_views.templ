@@ -52,7 +52,7 @@ templ page(now time.Time, contents Contents, f CountForm, q string) {
 		})
 		@web.AddSheet(countSheetID, web.T(ctx, msgCount), false) {
 			@web.SheetBody(countSheetID) {
-				@countBody(f)
+				@countBody(f, true)
 			}
 			// Outside the body, so htmx tells this swap to it, and the body doesn't open
 			// the sheet that has just closed.
@@ -168,7 +168,7 @@ templ countPage(now time.Time, f CountForm) {
 	@web.Layout(web.T(ctx, msgCountTitle), web.KitchenTab) {
 		@web.PageHeader("台所", web.T(ctx, msgCount), now)
 		<div id={ web.SheetBodyID(countSheetID) }>
-			@countBody(f)
+			@countBody(f, false)
 		</div>
 		@web.TitledSideSheet(movementsSheetID)
 		@ingredients.Sheet()
@@ -387,9 +387,9 @@ func countedText(ctx context.Context, now, countedAt time.Time) string {
 	return web.Tf(ctx, msgCountedOn, web.DateTime(ctx, now, countedAt))
 }
 
-templ countBody(f CountForm) {
+templ countBody(f CountForm, inSheet bool) {
 	if f.Ingredient != nil {
-		@countForm(f)
+		@countForm(f, inSheet)
 	} else {
 		@countSearch(f.Query)
 		<div
@@ -453,16 +453,18 @@ func ingredientURL(path string, ing domain.Ingredient) templ.SafeURL {
 // countForm's Storage Locations show what Dandori believes each holds, with no request to
 // choose it. Choose another changes what the legend names, so it stands beside it.
 // Movements opens the Storage Location chosen, which htmx includes; without htmx, the one
-// the form started on.
-templ countForm(f CountForm) {
+// the form started on. On its page the form is boosted, and lands on its Back.
+templ countForm(f CountForm, inSheet bool) {
 	<form
 		novalidate
 		id="count-form"
 		method="post"
 		action="/kitchen/count"
-		hx-post="/kitchen/count"
-		hx-target={ "#" + web.SheetBodyID(countSheetID) }
-		hx-swap="innerHTML"
+		if inSheet {
+			hx-post="/kitchen/count"
+			hx-target={ "#" + web.SheetBodyID(countSheetID) }
+			hx-swap="innerHTML"
+		}
 	>
 		<input type="hidden" name="ingredient" value={ strconv.FormatInt(f.Ingredient.ID, 10) }/>
 		@backField(f.Back)
@@ -710,20 +712,22 @@ templ portionCountPage(now time.Time, f PortionLotForm) {
 	@web.Layout(web.T(ctx, msgCountTitle), web.KitchenTab) {
 		@web.PageHeader("台所", web.T(ctx, msgCount), now)
 		<div id={ web.SheetBodyID(countSheetID) }>
-			@portionCountForm(f)
+			@portionCountForm(f, false)
 		</div>
 	}
 }
 
-templ portionCountForm(f PortionLotForm) {
+templ portionCountForm(f PortionLotForm, inSheet bool) {
 	<form
 		novalidate
 		id="count-form"
 		method="post"
 		action="/kitchen/portions/count"
-		hx-post="/kitchen/portions/count"
-		hx-target={ "#" + web.SheetBodyID(countSheetID) }
-		hx-swap="innerHTML"
+		if inSheet {
+			hx-post="/kitchen/portions/count"
+			hx-target={ "#" + web.SheetBodyID(countSheetID) }
+			hx-swap="innerHTML"
+		}
 	>
 		<input type="hidden" name="portion" value={ strconv.FormatInt(f.PortionID, 10) }/>
 		<input type="hidden" name="location" value={ string(f.Lot.Location) }/>
@@ -768,22 +772,24 @@ templ portionMovePage(now time.Time, f PortionLotForm) {
 	@web.Layout(web.T(ctx, msgMoveTitle), web.KitchenTab) {
 		@web.PageHeader("台所", web.T(ctx, msgMove), now)
 		<div id={ web.SheetBodyID(moveSheetID) }>
-			@portionMoveForm(f)
+			@portionMoveForm(f, false)
 		</div>
 	}
 }
 
 // portionMoveForm's target starts unchosen, so nothing goes to the wrong place
 // by default.
-templ portionMoveForm(f PortionLotForm) {
+templ portionMoveForm(f PortionLotForm, inSheet bool) {
 	<form
 		novalidate
 		id="move-form"
 		method="post"
 		action="/kitchen/portions/move"
-		hx-post="/kitchen/portions/move"
-		hx-target={ "#" + web.SheetBodyID(moveSheetID) }
-		hx-swap="innerHTML"
+		if inSheet {
+			hx-post="/kitchen/portions/move"
+			hx-target={ "#" + web.SheetBodyID(moveSheetID) }
+			hx-swap="innerHTML"
+		}
 	>
 		<input type="hidden" name="portion" value={ strconv.FormatInt(f.PortionID, 10) }/>
 		<input type="hidden" name="location" value={ string(f.Lot.Location) }/>
@@ -809,21 +815,23 @@ templ movePage(now time.Time, f MoveForm) {
 	@web.Layout(web.T(ctx, msgMoveTitle), web.KitchenTab) {
 		@web.PageHeader("台所", web.T(ctx, msgMove), now)
 		<div id={ web.SheetBodyID(moveSheetID) }>
-			@moveForm(f)
+			@moveForm(f, false)
 		</div>
 	}
 }
 
 // moveForm's target starts unchosen, so stock can't go to the wrong place by default.
-templ moveForm(f MoveForm) {
+templ moveForm(f MoveForm, inSheet bool) {
 	<form
 		novalidate
 		id="move-form"
 		method="post"
 		action="/kitchen/move"
-		hx-post="/kitchen/move"
-		hx-target={ "#" + web.SheetBodyID(moveSheetID) }
-		hx-swap="innerHTML"
+		if inSheet {
+			hx-post="/kitchen/move"
+			hx-target={ "#" + web.SheetBodyID(moveSheetID) }
+			hx-swap="innerHTML"
+		}
 	>
 		<input type="hidden" name="ingredient" value={ strconv.FormatInt(f.Ingredient.ID, 10) }/>
 		<input type="hidden" name="location" value={ string(f.From) }/>

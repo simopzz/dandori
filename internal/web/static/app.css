@@ -1208,8 +1208,8 @@ body:has(.htmx-request:not([data-quiet])) .busy-bar::before { animation: busy-ma
 
 .alert > :last-child { margin-bottom: 0; }
 
-/* floating notices: what happened as asked, at the top of the screen on every width
-   (the keyboard would cover the bottom), newest first. Shown without JS; app.js
+/* floating notices: what happened as asked, at the top of the screen on every width,
+   and at the foot of an open sheet, newest first. Shown without JS; app.js
    raises them into the top layer, over an open sheet, and takes each away
    at the end of its notice-time. Each is an ink block, its time a white line round its
    inside edge that drains clockwise; hovering or focusing it stops the time. */
@@ -1232,6 +1232,20 @@ body:has(.htmx-request:not([data-quiet])) .busy-bar::before { animation: busy-ma
   overflow: visible;
   pointer-events: none;
 }
+
+/* Raised into a sheet, they sit at its foot, clear of its title and Close, and of a phone's
+   keyboard, whose height app.js keeps in --keyboard-height. */
+.sheet {
+  --foot-clear: max(var(--keyboard-height, 0px), env(safe-area-inset-bottom));
+  --notices-inset: var(--space-4);
+}
+
+.sheet .notices { inset: auto var(--notices-inset) calc(var(--notices-inset) + var(--foot-clear)); }
+
+/* One offering an action holds until the User acts, so the sheet keeps room under its last
+   control, by the height app.js keeps in --notices-height. One that leaves by itself gets
+   none: the sheet would move as it goes. */
+.sheet:has(> .notices > .notice-held) { padding-bottom: calc(var(--notices-height, 0px) + 2 * var(--notices-inset) + var(--foot-clear)); }
 
 .notice {
   --notice-time: 5s;
@@ -1316,8 +1330,9 @@ body:has(.htmx-request:not([data-quiet])) .busy-bar::before { animation: busy-ma
 @media (min-width: 900px) {
   .notices { inset: var(--space-5) var(--space-6) auto calc(var(--rail-width) + var(--space-6)); }
 
-  /* Raised into a side sheet, they sit at its foot, clear of its title and Close. */
-  .sheet .notices { inset: auto var(--grid) var(--grid) auto; width: calc(var(--sheet-width) - 2 * var(--grid)); }
+  .sheet { --notices-inset: var(--grid); }
+
+  .sheet .notices { left: auto; width: calc(var(--sheet-width) - 2 * var(--grid)); }
 }
 
 /* add: a square ink button, and the sheet it opens */

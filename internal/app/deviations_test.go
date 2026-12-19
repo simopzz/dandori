@@ -369,3 +369,224 @@ func TestBrowserLogsADeviationOverTheDaysSheetOnAPhone(t *testing.T) {
 		t.Errorf("three Deviations saved refresh the day %d times, want 3", refreshes)
 	}
 }
+
+// Opened as a page of its own, not as a sheet, a Slot's form leads back to where its
+// change shows, the Cycle with that day open or Today, with the Notice and its Undo.
+func TestBrowserADeviationsPageLeadsBackToWhereItShows(t *testing.T) {
+	s := plannerWithKitchen(t, "ada@example.com")
+	approvesWeekend(t, s)
+	b := s.Browser(t)
+	if err := b.SetViewportSize(390, 844); err != nil {
+		t.Fatal(err)
+	}
+	b.SignIn(t, "ada@example.com")
+	expect := playwright.NewPlaywrightAssertions()
+	press := func(in playwright.Locator, name string) {
+		t.Helper()
+		if err := in.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: name, Exact: playwright.Bool(true)}).Click(); err != nil {
+			t.Fatalf("press %s: %v", name, err)
+		}
+	}
+	page, day := b.Locator("main"), b.Locator("#plan-day")
+	landsOnFriday := func(shows, notice string) {
+		t.Helper()
+		b.IsAt(t, cyclePath("2026-11-06"))
+		if err := expect.Locator(day).ToContainText(shows); err != nil {
+			t.Errorf("the day open doesn't show %q: %v", shows, err)
+		}
+		b.SeesNotice(t, notice)
+	}
+
+	b.Open(t, fridaysDinner)
+	if err := page.Locator("#log-meal-out [name=kcal]").Fill(""); err != nil {
+		t.Fatal(err)
+	}
+	press(page, "Log a Meal Out")
+	if err := expect.Locator(page.Locator("[name=kcal][aria-invalid=true]")).ToBeVisible(); err != nil {
+		t.Errorf("a blank kcal isn't refused on the page: %v", err)
+	}
+	b.IsAt(t, fridaysDinner)
+	if err := page.Locator("#log-meal-out [name=kcal]").Fill("900"); err != nil {
+		t.Fatal(err)
+	}
+	press(page, "Log a Meal Out")
+	landsOnFriday("Meal Out · 900 kcal", "Meal Out logged for dinner on Fri, Nov 6.")
+	b.Shot(t, "deviation-page-lands")
+
+	b.Open(t, fridaysDinner)
+	if err := page.GetByText("Change", playwright.LocatorGetByTextOptions{Exact: playwright.Bool(true)}).Click(); err != nil {
+		t.Fatalf("open Change: %v", err)
+	}
+	press(page, "Skip this Slot")
+	landsOnFriday("Skipped", "Dinner on Fri, Nov 6 skipped.")
+
+	b.Open(t, fridaysDinner)
+	press(page, "Remove")
+	landsOnFriday("Rice bowl", "Reported change removed from dinner on Fri, Nov 6.")
+
+	b.Open(t, fridaysDinner)
+	press(page, "Skip this Slot")
+	landsOnFriday("Skipped", "Dinner on Fri, Nov 6 skipped.")
+	press(b.Notices(), "Undo")
+	landsOnFriday("Rice bowl", "Reported change removed from dinner on Fri, Nov 6.")
+
+	b.Open(t, fridaysDinner+"?from=today")
+	press(page, "Skip this Slot")
+	b.IsAt(t, "/")
+	b.SeesNotice(t, "Dinner on Fri, Nov 6 skipped.")
+}
+
+// So do the other pages that are sheets elsewhere: not prepared, a Count, a move, a
+// discard and an Ingredient added to count.
+func TestBrowserAPageThatIsASheetElsewhereLeadsBack(t *testing.T) {
+	s := plannerWithKitchen(t, "ada@example.com")
+	approvesWeekend(t, s)
+	s.At("Fri 21:30")
+	s.Open("/kitchen")
+	s.Follows("Rice bowl")
+	count, move, discard := apptest.Link(t, s.Page().Body, "Count Rice bowl in the fridge"), apptest.Link(t, s.Page().Body, "Move Rice bowl in the fridge"), apptest.Link(t, s.Page().Body, "Discard Rice bowl in the fridge")
+	s.Open("/kitchen")
+	s.Follows("rice")
+	countRice, moveRice := apptest.Link(t, s.Page().Body, "Count rice in the pantry"), apptest.Link(t, s.Page().Body, "Move rice in the pantry")
+
+	b := s.Browser(t)
+	b.SignIn(t, "ada@example.com")
+	for _, page := range []struct {
+		name, path, form string
+		fill, choose     map[string]string
+		lands            string
+	}{
+		{"not prepared", "/plan/prep-sessions/1/not-prepared", "log-not-prepared", nil, nil, cyclePath("2026-11-06")},
+		{"not prepared removed, from Today", "/plan/prep-sessions/1/not-prepared?from=today", "remove-not-prepared", nil, nil, "/"},
+		{"a Count from Today", countRice + "&back=%2F", "count-form", map[string]string{"stated": "450"}, nil, "/"},
+		{"a move", moveRice, "move-form", map[string]string{"quantity": "50"}, map[string]string{"to": "fridge"}, "/kitchen"},
+		{"a move of Portions", move, "move-form", map[string]string{"quantity": "1"}, map[string]string{"to": "freezer"}, "/kitchen"},
+		{"a Count of Portions", strings.Replace(count, "location=fridge", "location=freezer", 1), "count-form", map[string]string{"stated": "1"}, nil, "/kitchen"},
+		{"a discard", strings.Replace(discard, "location=fridge", "location=freezer", 1), "discard-form", map[string]string{"quantity": "1"}, nil, "/kitchen"},
+	} {
+		b.Open(t, page.path)
+		form := b.Locator("main #" + page.form)
+		for field, value := range page.fill {
+			if err := form.Locator("[name=" + field + "]").Fill(value); err != nil {
+				t.Fatalf("%s: fill %s: %v", page.name, field, err)
+			}
+		}
+		for field, value := range page.choose {
+			if err := form.Locator("label:has([name=" + field + "][value=" + value + "])").Click(); err != nil {
+				t.Fatalf("%s: choose %s: %v", page.name, field, err)
+			}
+		}
+		if err := form.Locator("[type=submit]").First().Click(); err != nil {
+			t.Fatalf("%s: submit: %v", page.name, err)
+		}
+		b.IsAt(t, page.lands)
+		if err := playwright.NewPlaywrightAssertions().Locator(b.Notices()).ToHaveCount(1); err != nil {
+			t.Errorf("%s lands with no Notice: %v", page.name, err)
+		}
+	}
+
+	b.Open(t, "/ingredients/new")
+	fillsIngredient(t, b.Locator("main"), "tofu")
+	b.IsAt(t, "/ingredients")
+	b.SeesNotice(t, "Added tofu.")
+
+	b.Open(t, "/ingredients/new?counting=1")
+	fillsIngredient(t, b.Locator("main"), "barley")
+	if err := playwright.NewPlaywrightAssertions().Locator(b.Locator("main #count-form")).ToContainText("barley"); err != nil {
+		t.Errorf("an Ingredient added to count doesn't lead to its Count: %v", err)
+	}
+}
+
+// On a phone the Notice of a change logged from the day's sheet sits at that sheet's
+// foot, clear of its title and Close, in both Languages, and its Close and Undo can be
+// pressed. A keyboard over the sheet's foot lifts it.
+func TestBrowserANoticeSitsAtTheFootOfASheetOnAPhone(t *testing.T) {
+	for _, l := range []struct{ language, code, skip, undo, closeNotice, closeSheet string }{
+		{"English", "en", "Skip this Slot", "Undo", "Close notice", "Close"},
+		{"Italiano", "it", "Salta questo Pasto", "Annulla", "Chiudi avviso", "Chiudi"},
+	} {
+		t.Run(l.language, func(t *testing.T) {
+			s := plannerWithKitchen(t, "ada@example.com")
+			approvesWeekend(t, s)
+			// The Profile keeps the Language once the User has written Food Terms in it.
+			s.Exec(t, "UPDATE profile SET language = $1", l.code)
+			b := s.Browser(t)
+			if err := b.SetViewportSize(390, 844); err != nil {
+				t.Fatal(err)
+			}
+			b.SignIn(t, "ada@example.com")
+			expect := playwright.NewPlaywrightAssertions()
+			day, sheet, notice := b.Locator("#plan-day"), b.Locator("#slot-deviation"), b.Notices()
+			box := func(what string, l playwright.Locator) playwright.Rect {
+				t.Helper()
+				r, err := l.BoundingBox()
+				if err != nil || r == nil {
+					t.Fatalf("find %s: %v", what, err)
+				}
+				return *r
+			}
+			press := func(in playwright.Locator, name string) {
+				t.Helper()
+				if err := in.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: name, Exact: playwright.Bool(true)}).First().Click(); err != nil {
+					t.Fatalf("press %s: %v", name, err)
+				}
+			}
+			skips := func() {
+				t.Helper()
+				if err := day.Locator(".slot-link", playwright.LocatorLocatorOptions{HasText: "Rice bowl"}).Click(); err != nil {
+					t.Fatalf("open the dinner: %v", err)
+				}
+				press(sheet, l.skip)
+				if err := expect.Locator(sheet).ToBeHidden(); err != nil {
+					t.Fatalf("the Slot's sheet stays open: %v", err)
+				}
+				if err := expect.Locator(notice).ToHaveCount(1); err != nil {
+					t.Fatalf("no Notice: %v", err)
+				}
+				if _, err := notice.Evaluate(`(n) => Promise.all(n.getAnimations().map((a) => a.finished))`, nil); err != nil {
+					t.Fatal(err)
+				}
+			}
+
+			b.Open(t, cyclePath("2026-11-06"))
+			skips()
+			if _, err := day.Evaluate(`(d) => d.scrollTo(0, 0)`, nil); err != nil {
+				t.Fatal(err)
+			}
+			b.Shot(t, "notice-at-the-foot-"+strings.ToLower(l.language))
+			head, at := box("the day's head", day.Locator(".sheet-head")), box("the Notice", notice)
+			if head.Y < 0 || at.Y < head.Y+head.Height {
+				t.Errorf("the Notice at %+v covers the day's title and Close at %+v", at, head)
+			}
+			if at.X < 0 || at.X+at.Width > 390 || at.Y+at.Height > 844 {
+				t.Errorf("the Notice at %+v isn't whole on the screen", at)
+			}
+
+			const keyboard = 300
+			if _, err := b.Evaluate(`(covered) => { Object.defineProperty(visualViewport, "height", { value: innerHeight - covered, configurable: true }); visualViewport.dispatchEvent(new Event("resize")) }`, keyboard); err != nil {
+				t.Fatal(err)
+			}
+			if lifted := box("the Notice over a keyboard", notice); lifted.Y+lifted.Height > 844-keyboard {
+				t.Errorf("the Notice at %+v is under the keyboard", lifted)
+			}
+			if _, err := b.Evaluate(`() => { delete visualViewport.height; visualViewport.dispatchEvent(new Event("resize")) }`); err != nil {
+				t.Fatal(err)
+			}
+
+			press(notice, l.undo)
+			if err := expect.Locator(day).ToContainText("Rice bowl"); err != nil {
+				t.Errorf("Undo doesn't give the dinner back: %v", err)
+			}
+			b.Open(t, cyclePath("2026-11-06"))
+			skips()
+			press(notice, l.closeNotice)
+			if err := expect.Locator(notice).ToHaveCount(0); err != nil {
+				t.Errorf("the Notice's Close doesn't close it: %v", err)
+			}
+			press(day, l.closeSheet)
+			if err := expect.Locator(day).ToHaveJSProperty("open", false); err != nil {
+				t.Errorf("the day's Close doesn't close it: %v", err)
+			}
+		})
+	}
+}
