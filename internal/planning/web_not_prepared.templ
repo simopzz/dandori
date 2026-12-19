@@ -138,10 +138,8 @@ templ postNotPrepared(id string, f notPreparedForm, then string, inSheet bool) {
 		class="stack"
 		method="post"
 		action={ notPreparedURL(f.PrepSessionID, then, f.From) }
+		{ web.SheetSwap(notPreparedSheetID, string(notPreparedURL(f.PrepSessionID, then, f.From)), inSheet)... }
 		if inSheet {
-			hx-post={ string(notPreparedURL(f.PrepSessionID, then, f.From)) }
-			hx-target={ "#" + web.SheetBodyID(notPreparedSheetID) }
-			hx-swap="innerHTML"
 			hx-disable={ "#" + web.SheetBodyID(notPreparedSheetID) + " button" }
 		}
 	>

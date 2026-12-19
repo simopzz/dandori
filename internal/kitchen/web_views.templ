@@ -460,11 +460,7 @@ templ countForm(f CountForm, inSheet bool) {
 		id="count-form"
 		method="post"
 		action="/kitchen/count"
-		if inSheet {
-			hx-post="/kitchen/count"
-			hx-target={ "#" + web.SheetBodyID(countSheetID) }
-			hx-swap="innerHTML"
-		}
+		{ web.SheetSwap(countSheetID, "/kitchen/count", inSheet)... }
 	>
 		<input type="hidden" name="ingredient" value={ strconv.FormatInt(f.Ingredient.ID, 10) }/>
 		@backField(f.Back)
@@ -554,11 +550,7 @@ templ portionsForm(f PortionsForm, inSheet bool) {
 		id="portions-form"
 		method="post"
 		action="/kitchen/portions"
-		if inSheet {
-			hx-post="/kitchen/portions"
-			hx-target={ "#" + web.SheetBodyID(portionsSheetID) }
-			hx-swap="innerHTML"
-		}
+		{ web.SheetSwap(portionsSheetID, "/kitchen/portions", inSheet)... }
 	>
 		<div class="stack">
 			@web.Field(web.T(ctx, msgPortionName), "", f.Errs["name"]) {
@@ -723,11 +715,7 @@ templ portionCountForm(f PortionLotForm, inSheet bool) {
 		id="count-form"
 		method="post"
 		action="/kitchen/portions/count"
-		if inSheet {
-			hx-post="/kitchen/portions/count"
-			hx-target={ "#" + web.SheetBodyID(countSheetID) }
-			hx-swap="innerHTML"
-		}
+		{ web.SheetSwap(countSheetID, "/kitchen/portions/count", inSheet)... }
 	>
 		<input type="hidden" name="portion" value={ strconv.FormatInt(f.PortionID, 10) }/>
 		<input type="hidden" name="location" value={ string(f.Lot.Location) }/>
@@ -785,11 +773,7 @@ templ portionMoveForm(f PortionLotForm, inSheet bool) {
 		id="move-form"
 		method="post"
 		action="/kitchen/portions/move"
-		if inSheet {
-			hx-post="/kitchen/portions/move"
-			hx-target={ "#" + web.SheetBodyID(moveSheetID) }
-			hx-swap="innerHTML"
-		}
+		{ web.SheetSwap(moveSheetID, "/kitchen/portions/move", inSheet)... }
 	>
 		<input type="hidden" name="portion" value={ strconv.FormatInt(f.PortionID, 10) }/>
 		<input type="hidden" name="location" value={ string(f.Lot.Location) }/>
@@ -827,11 +811,7 @@ templ moveForm(f MoveForm, inSheet bool) {
 		id="move-form"
 		method="post"
 		action="/kitchen/move"
-		if inSheet {
-			hx-post="/kitchen/move"
-			hx-target={ "#" + web.SheetBodyID(moveSheetID) }
-			hx-swap="innerHTML"
-		}
+		{ web.SheetSwap(moveSheetID, "/kitchen/move", inSheet)... }
 	>
 		<input type="hidden" name="ingredient" value={ strconv.FormatInt(f.Ingredient.ID, 10) }/>
 		<input type="hidden" name="location" value={ string(f.From) }/>

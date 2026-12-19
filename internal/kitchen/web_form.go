@@ -45,7 +45,7 @@ func postedCountForm(r *http.Request, ing domain.Ingredient, problems map[string
 	return f
 }
 
-// Back is where a Stock Item's Count or move lands a browser without htmx once saved.
+// Back is where a Stock Item's Count or move saved from its own page lands.
 type Back string
 
 const (

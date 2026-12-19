@@ -233,11 +233,7 @@ templ editForm(ing domain.Ingredient, f EditForm, q string, hasMovements, inShee
 		id={ editFormID(ing.ID) }
 		method="post"
 		action={ templ.SafeURL(ingredientURL(ing.ID, "")) }
-		if inSheet {
-			hx-post={ ingredientURL(ing.ID, "") }
-			hx-target={ "#" + web.SheetBodyID(ingredientSheetID) }
-			hx-swap="innerHTML"
-		}
+		{ web.SheetSwap(ingredientSheetID, ingredientURL(ing.ID, ""), inSheet)... }
 	>
 		<input type="hidden" name="q" value={ q }/>
 		<div class="stack">
@@ -330,11 +326,7 @@ templ addForm(f AddForm, inSheet bool) {
 		id="ingredient-add"
 		method="post"
 		action="/ingredients"
-		if inSheet {
-			hx-post="/ingredients"
-			hx-target={ "#" + web.SheetBodyID(sheetID) }
-			hx-swap="innerHTML"
-		}
+		{ web.SheetSwap(sheetID, "/ingredients", inSheet)... }
 		if f.Counting {
 			data-closes-on-location
 		}

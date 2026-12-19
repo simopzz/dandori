@@ -289,9 +289,9 @@ wrong: a refusal stays on its field, and a failure is an `Alert`.
   in CSS; only `Close` needs the script.
 - **Closing a sheet with it**: an answer to a form in a sheet that is done, as a
   move is, triggers `web.CloseSheet` with `HX-Trigger`, and that sheet closes.
-  The same form on a page of its own has no sheet to close: it takes `inSheet`
-  and has no `hx-post` there, so it is boosted and redirects to where the
-  change shows, with the Notice.
+  The same form on a page of its own has no sheet to close: `web.SheetSwap`
+  gives it its swap only in the sheet, so there it is boosted and redirects to
+  where the change shows, with the Notice.
 
 ## Refusals
 

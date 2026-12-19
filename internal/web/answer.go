@@ -53,11 +53,6 @@ func (a Answer) Write(w http.ResponseWriter, r *http.Request, log *slog.Logger) 
 		redirectWithNotice(w, r, a.RedirectTo, a.notice())
 		return
 	}
-	if status == http.StatusUnprocessableEntity {
-		// The URL posted to may have no page, or lack the form's query, so a reload would
-		// miss it.
-		w.Header().Set("HX-Push-Url", "false")
-	}
 	if a.Notice != "" {
 		r = r.WithContext(withNotice(r.Context(), a.notice()))
 	}

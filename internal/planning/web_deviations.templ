@@ -432,10 +432,8 @@ templ postDeviation(id string, f deviationForm, then string, kind domain.Deviati
 		class="stack"
 		method="post"
 		action={ deviationURL(f.Slot, then, f.From) }
+		{ web.SheetSwap(deviationSheetID, string(deviationURL(f.Slot, then, f.From)), inSheet)... }
 		if inSheet {
-			hx-post={ string(deviationURL(f.Slot, then, f.From)) }
-			hx-target={ "#" + web.SheetBodyID(deviationSheetID) }
-			hx-swap="innerHTML"
 			hx-disable={ "#" + web.SheetBodyID(deviationSheetID) + " button" }
 		}
 	>

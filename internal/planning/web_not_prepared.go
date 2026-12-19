@@ -129,7 +129,7 @@ func (h Handlers) notPreparedSaved(w http.ResponseWriter, r *http.Request, f not
 		httpx.ServerError(w, r, h.Log, "load a Prep Session", err)
 		return
 	}
-	slot, err := h.Service.DeviationStatusAt(ctx, sh.Slot, h.Clock.Now())
+	status, err := h.Service.DeviationStatusAt(ctx, sh.Slot, h.Clock.Now())
 	if err != nil {
 		httpx.ServerError(w, r, h.Log, "load the Cycle of a Prep Session", err)
 		return
@@ -138,7 +138,7 @@ func (h Handlers) notPreparedSaved(w http.ResponseWriter, r *http.Request, f not
 	a := web.Answer{
 		Trigger:    notPreparedTriggers,
 		Notice:     web.Tf(ctx, said, f.Name, web.ShortDate(ctx, f.Slot.On)),
-		RedirectTo: f.From.dayURL(slot.OpenCycleID, sh.Slot.On),
+		RedirectTo: f.From.dayURL(status.OpenCycleID, sh.Slot.On),
 		Fragment:   notPreparedSheetBody(f),
 	}
 	if m, ok := endedPlanningMessages[ended]; ok {

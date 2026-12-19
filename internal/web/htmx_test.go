@@ -20,7 +20,7 @@ var htmx2Only = map[string]*regexp.Regexp{
 	"camelCase event (htmx 4: htmx:after:swap style)": regexp.MustCompile(`\bhtmx:[a-z]+[A-Z]`),
 }
 
-var htmxForm = regexp.MustCompile(`(?s)<form\b[^>]*\bhx-(get|post|put|patch|delete)\b[^>]*>`)
+var htmxForm = regexp.MustCompile(`(?s)<form\b[^>]*\b(?:hx-(get|post|put|patch|delete)|web\.SheetSwap\()\b[^>]*>`)
 
 // The vendored htmx is version 4: markup and scripts use its names, not htmx 2's.
 // See docs/agents/coding-standards.md.

@@ -42,11 +42,7 @@ templ discardFormBody(f discardForm, inSheet bool) {
 		id="discard-form"
 		method="post"
 		action="/kitchen/portions/discard"
-		if inSheet {
-			hx-post="/kitchen/portions/discard"
-			hx-target={ "#" + web.SheetBodyID(kitchen.DiscardSheetID) }
-			hx-swap="innerHTML"
-		}
+		{ web.SheetSwap(kitchen.DiscardSheetID, "/kitchen/portions/discard", inSheet)... }
 	>
 		<input type="hidden" name="portion" value={ strconv.FormatInt(f.Lot.Key().PortionID, 10) }/>
 		<input type="hidden" name="location" value={ string(f.Lot.Location) }/>
@@ -121,11 +117,7 @@ templ discardBody(now time.Time, d Discard, refusal error, inSheet bool) {
 				id="remove-discard"
 				method="post"
 				action={ discardURL(d.Deviation.ID, "/remove") }
-				if inSheet {
-					hx-post={ string(discardURL(d.Deviation.ID, "/remove")) }
-					hx-target={ "#" + web.SheetBodyID(kitchen.DiscardSheetID) }
-					hx-swap="innerHTML"
-				}
+				{ web.SheetSwap(kitchen.DiscardSheetID, string(discardURL(d.Deviation.ID, "/remove")), inSheet)... }
 			>
 				@web.Actions() {
 					@web.DestructiveButton(templ.Attributes{"type": "submit"}) {
