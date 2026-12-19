@@ -53,10 +53,12 @@ var (
 		"Their current Cycle half-way; counting down a Portion its Plan still needs replaced the next Cycle's Plan Proposal."}
 	Noted = CastMember{"notes@example.com", "00000000-0000-4000-8000-000000000009", domain.English,
 		"Two Cycles, each Plan approved after 8 rejections with a Planning Note; a Meal Out logged ahead on the current one."}
+	Replanned = CastMember{"modificato@example.com", "00000000-0000-4000-8000-000000000010", domain.Italian,
+		"A first Cycle planned in Italian, and a pending Plan Proposal changing its Plan around a Meal Out."}
 )
 
 // Cast is in the order they act at each moment of the story.
-var Cast = []CastMember{Regular, Italian, JustDelivered, ReadyToPlan, LanguageChosen, NeverSignedIn, Stress, Recounted, Noted}
+var Cast = []CastMember{Regular, Italian, JustDelivered, ReadyToPlan, LanguageChosen, NeverSignedIn, Stress, Recounted, Noted, Replanned}
 
 // storyLayout is how the story writes its moments, read in the installation's zone.
 const storyLayout = "2006-01-02 15:04"
@@ -107,7 +109,7 @@ func PlayStory(ctx context.Context, st Stage) error {
 	}
 	regular, italian := cast(Regular), cast(Italian)
 	delivered, ready, chosen, stress, recounted := cast(JustDelivered), cast(ReadyToPlan), cast(LanguageChosen), cast(Stress), cast(Recounted)
-	noted := cast(Noted)
+	noted, replanned := cast(Noted), cast(Replanned)
 	twins := []*actor{regular, italian}
 
 	p.at("2026-10-12 09:00")
@@ -208,6 +210,14 @@ func PlayStory(ctx context.Context, st Stage) error {
 	// A breakfast: a lunch's or a dinner's would change what carries over, and the
 	// upcoming Cycle's Plan would need a new Plan Proposal.
 	noted.logs("2026-11-27", "breakfast", "log-meal-out")
+	replanned.signsUp()
+	replanned.setsUpProfile()
+	replanned.addsIngredients(regularIngredients)
+	replanned.writesRecipes(regularRecipes, regularIngredients)
+	replannedCycle := replanned.plans("2026-11-29", "10:00", "12:00", "2026-12-05", regularSummaries[0].in(replanned.language), 1)
+	replanned.approves(replannedCycle)
+	replanned.logs("2026-11-30", "dinner", "log-meal-out")
+	replanned.plansAround(replannedCycle, replannedSummary.in(replanned.language), 1)
 	p.at("2026-11-25 12:25")
 	stress.leavesARunGoing()
 	p.at(storyNow)
@@ -385,8 +395,13 @@ func (a *actor) plans(delivery, from, to, ends, summary string, size float64) (c
 }
 
 func (a *actor) plansFromCheck(cycleID, summary string, size float64) error {
+	return a.plansBy("/check", "plan-cycle", nil, cycleID, summary, size)
+}
+
+// plansBy submits `form`, on the Cycle's page at `under`, which starts a planning Run.
+func (a *actor) plansBy(under, form string, set url.Values, cycleID, summary string, size float64) error {
 	a.play.st.Model.Queue(a.member.ID, PlanningTurns(summary, size, a.breakfastsPreparedOn)...)
-	run, err := a.browser.submit("/plan/cycles/"+cycleID+"/check", "plan-cycle", nil)
+	run, err := a.browser.submit("/plan/cycles/"+cycleID+under, form, set)
 	if err != nil {
 		return err
 	}
@@ -429,13 +444,14 @@ func (a *actor) approves(cycleID string) {
 // at `size`.
 func (a *actor) rejects(cycleID, note, summary string, size float64) {
 	a.do(func() error {
-		a.play.st.Model.Queue(a.member.ID, PlanningTurns(summary, size, a.breakfastsPreparedOn)...)
-		run, err := a.browser.submit("/plan/cycles/"+cycleID, "reject", url.Values{"note": {note}})
-		if err != nil {
-			return err
-		}
-		return a.proposed(cycleID, run)
+		return a.plansBy("", "reject", url.Values{"note": {note}}, cycleID, summary, size)
 	})
+}
+
+// plansAround plans the Cycle around its reported changes into a Plan Proposal summed up
+// as `summary`, its Recipes at `size`.
+func (a *actor) plansAround(cycleID, summary string, size float64) {
+	a.do(func() error { return a.plansBy("", "plan-around-it", nil, cycleID, summary, size) })
 }
 
 func (a *actor) marksOrdered(cycleID string) {

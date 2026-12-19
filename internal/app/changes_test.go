@@ -1,6 +1,7 @@
 package app_test
 
 import (
+	"fmt"
 	"net/http"
 	"slices"
 	"strings"
@@ -117,15 +118,15 @@ func TestAPlanProposalMarksWhatItChangesOfThePlan(t *testing.T) {
 
 	s.Open("/plan")
 	s.Sees("changed Changes from the Plan: Fri, Nov 6")
-	s.Sees("Breakfast yogurt Lunch Rice bowl cooking at this Slot eaten back to back changed Snack lasagne Dinner Rice bowl eaten back to back changed")
+	s.Sees("Breakfast yogurt Lunch Rice bowl cooking at this Slot eaten back to back changed from the Plan Snack lasagne Dinner Rice bowl eaten back to back changed from the Plan")
 	s.Sees("Friday, November 6 changed")
 	s.Sees("yogurt 90 kcal · 15 g protein Breakfast in the fridge")
 	s.Sees("Rice bowl changed 1× · 350 kcal · 7 g protein Lunch cooked")
 	s.Sees("lasagne 620 kcal · 32 g protein Snack already in the kitchen")
 	s.Sees("Rice bowl changed 1× · 350 kcal · 7 g protein Dinner cooked")
 	s.Sees("Rice bowl changed 3 at 1×")
-	if n := strings.Count(apptest.Text(s.Page().Body), "changed"); n != 7 {
-		t.Errorf("the Plan Proposal marks %d things changed, want its days, Friday's lunch and dinner in the grid, and Friday, its lunch, dinner and Rice bowl in its panel", n)
+	if n := strings.Count(apptest.Text(s.Page().Body), "changed"); n != 8 {
+		t.Errorf("the Plan Proposal marks %d things changed, want its days, Friday's lunch and dinner in the grid, its legend, and Friday, its lunch, dinner and Rice bowl in its panel", n)
 	}
 }
 
@@ -144,10 +145,10 @@ func TestAPlanProposalMarksTheFreezerSplitsItChanges(t *testing.T) {
 	s.Settle()
 	s.Open("/plan?day=2026-11-05")
 	s.Sees("changed Changes from the Plan: Thu, Nov 5")
-	s.Sees("Thu 5 Delivery Thursday, November 5 1 to the freezer changed")
+	s.Sees("Thu 5 Delivery Thursday, November 5 1 to the freezer changed from the Plan")
 	s.Sees("Thursday, November 5 changed To the freezer at put-away chicken breast changed 300 g")
-	if n := strings.Count(apptest.Text(s.Page().Body), "changed"); n != 4 {
-		t.Errorf("the Plan Proposal marks %d things changed, want its days, Thursday in the grid, and Thursday and its chicken breast in its panel", n)
+	if n := strings.Count(apptest.Text(s.Page().Body), "changed"); n != 5 {
+		t.Errorf("the Plan Proposal marks %d things changed, want its days, Thursday in the grid, its legend, and Thursday and its chicken breast in its panel", n)
 	}
 
 	s.DraftsPlan(fridayPlan, "No chicken to freeze.")
@@ -155,8 +156,68 @@ func TestAPlanProposalMarksTheFreezerSplitsItChanges(t *testing.T) {
 	s.Settle()
 	s.Open("/plan?day=2026-11-05")
 	s.Sees("changed Changes from the Plan: Thu, Nov 5")
-	s.Sees("Thu 5 Delivery Thursday, November 5 Nothing to the freezer changed")
+	s.Sees("Thu 5 Delivery Thursday, November 5 Nothing to the freezer changed from the Plan")
 	s.Sees("Thursday, November 5 changed To the freezer at put-away Nothing to the freezer")
+}
+
+// Through a browser: a Plan Proposal changes the size of every Prep Session of a Recipe,
+// up to the last day's, and the Delivery's freezer splits.
+func TestBrowserKeepsAPlansMarksInsideTheirCells(t *testing.T) {
+	smaller := withFreezerSplit(tenDayPlan, "chicken breast", 300)
+	smaller.PrepSessions = slices.Clone(tenDayPlan.PrepSessions)
+	for i := range smaller.PrepSessions {
+		if smaller.PrepSessions[i].Size > 0 {
+			smaller.PrepSessions[i].Size = 0.75
+		}
+	}
+	for _, tt := range []struct {
+		language, changed string
+		typed             apptest.CycleFormValues
+	}{
+		{"English", "from the Plan", tenDays},
+		{"Italiano", "rispetto al Piano", apptest.CycleFormValues{DeliveryOn: "05/11/2026", DeliveryFrom: "10:00", DeliveryTo: "12:00", Ends: "14/11/2026"}},
+	} {
+		t.Run(tt.language, func(t *testing.T) {
+			s := tenDayKitchen(t, "ada@example.com", tt.language)
+			plansTenDays(t, s, tt.typed)
+			s.Open("/plan")
+			s.Submits("approve")
+			s.DraftsPlan(smaller, "Smaller.")
+			s.AsksForChanges("Smaller.")
+			s.Settle()
+
+			b := s.Browser(t)
+			b.SignIn(t, "ada@example.com")
+			for _, width := range []int{390, 1280} {
+				if err := b.SetViewportSize(width, 900); err != nil {
+					t.Fatalf("resize to %d: %v", width, err)
+				}
+				b.Open(t, "/plan")
+				got, err := b.Evaluate(`async changed => {
+					await document.fonts.ready;
+					const grid = document.querySelector("#plan-grid");
+					const says = el => el.textContent.includes(changed);
+					const marks = [...grid.querySelectorAll(".grid-marks > *, .grid-day > :not(.grid-link, .sr-only), .grid-day .grid-source")];
+					const wrong = marks.filter(m => {
+						const mark = m.getBoundingClientRect(), cell = m.closest("td, th").getBoundingClientRect();
+						return mark.left < cell.left || mark.right > cell.right;
+					}).map(m => m.textContent.trim() + " sticks out of its cell");
+					if (!marks.some(m => m.closest("td:last-child") && says(m))) wrong.push("the last day has no changed Slot");
+					if (!marks.some(m => m.closest("th") && says(m))) wrong.push("no day's head has changed freezer splits");
+					const box = document.querySelector(".plan-grid-box"), table = box.querySelector("table");
+					if (box.scrollWidth > Math.max(box.clientWidth, Math.ceil(table.getBoundingClientRect().width))) wrong.push("the grid scrolls past its last day");
+					return wrong.join("; ");
+				}`, tt.changed)
+				if err != nil {
+					t.Fatalf("read the grid's marks: %v", err)
+				}
+				if got != "" {
+					t.Errorf("at %dpx: %v", width, got)
+				}
+				b.Shot(t, fmt.Sprintf("changed-%s-%d", tt.language, width))
+			}
+		})
+	}
 }
 
 // Asking for changes with an empty Planning Note is refused on its field, the step left

@@ -248,6 +248,7 @@ var (
 	msgFromSlot         = web.Message{En: "%s, from %s", It: "%s, da %s in poi"}
 	msgFromKind         = web.Message{En: "from %s", It: "da %s"}
 	msgLegendCooks      = web.Message{En: "cooking at this Slot", It: "si cucina a questo Pasto"}
+	msgLegendChanged    = web.Message{En: "changed from the Plan", It: "modificato rispetto al Piano"}
 	msgLegendUnjudged   = web.Message{En: "a day planned from a later Slot, not judged", It: "un giorno pianificato da un Pasto successivo, non valutato"}
 	msgOneChangeWaitsOn = web.Message{En: "1 reported change waits until you decide on the upcoming Cycle's Plan Proposal.", It: "1 modifica segnalata aspetta che tu decida sulla Proposta di Piano del prossimo ciclo."}
 	msgChangesWaitOn    = web.Message{En: "%d reported changes wait until you decide on the upcoming Cycle's Plan Proposal.", It: "%d modifiche segnalate aspettano che tu decida sulla Proposta di Piano del prossimo ciclo."}

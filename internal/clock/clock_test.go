@@ -21,8 +21,9 @@ func TestOnlyTheClockReadsTheTime(t *testing.T) {
 			return err
 		}
 		if d.IsDir() {
-			if path == filepath.Join("..", "..", "internal", "clock") || d.Name() == ".git" {
-				return filepath.SkipDir // this package reads the time
+			// This package reads the time, and .claude holds other branches' worktrees.
+			if path == filepath.Join("..", "..", "internal", "clock") || d.Name() == ".git" || d.Name() == ".claude" {
+				return filepath.SkipDir
 			}
 			return nil
 		}

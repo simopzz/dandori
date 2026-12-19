@@ -278,6 +278,12 @@ templ gridLegend(g cycleGrid) {
 				{ web.T(ctx, msgLegendCooks) }
 			</span>
 		}
+		if shown.changed {
+			<span>
+				@web.Icon("changed")
+				{ web.T(ctx, msgLegendChanged) }
+			</span>
+		}
 		if shown.unjudged {
 			<span><span class="grid-swatch grid-unjudged" aria-hidden="true">29</span>{ web.T(ctx, msgLegendUnjudged) }</span>
 		}
@@ -288,7 +294,7 @@ templ gridLegend(g cycleGrid) {
 }
 
 type legendShown struct {
-	cooks, repeats, unjudged, floor bool
+	cooks, repeats, changed, unjudged, floor bool
 }
 
 // legend shows an entry only where a cell or value of `g` needs it.
@@ -305,7 +311,9 @@ func (g cycleGrid) legend() legendShown {
 		for _, c := range d.cells {
 			shown.cooks = shown.cooks || (c.cooks && !c.notPrepared)
 			shown.repeats = shown.repeats || c.repeated
+			shown.changed = shown.changed || c.changed
 		}
+		shown.changed = shown.changed || d.changesFreezerSplits
 		if d.FilledSlots > 0 {
 			shown.unjudged = shown.unjudged || d.PartlyPlanned
 			withFloor(d.Nutrition)
@@ -467,19 +475,13 @@ templ gridCellOf(cycleID int64, d gridDay, cell gridCell, chosen time.Time) {
 						{ web.T(ctx, msgNotPrepared) }
 					</span>
 				} else if cell.cooks {
-					<span class="grid-source">
-						@web.Icon("flame")
-						<span class="sr-only">{ web.T(ctx, msgLegendCooks) }</span>
-					</span>
+					@iconMark("flame", msgLegendCooks, "")
 				}
 				if cell.repeated {
-					<span class="grid-source grid-back-to-back">
-						@web.Icon("repeat")
-						<span class="sr-only">{ web.T(ctx, msgEatenBackToBack) }</span>
-					</span>
+					@iconMark("repeat", msgEatenBackToBack, "grid-back-to-back")
 				}
 				if cell.changed {
-					@web.Changed()
+					@iconMark("changed", msgLegendChanged, "")
 				}
 			</span>
 		}
@@ -522,11 +524,21 @@ templ freezerMark(d gridDay) {
 			} else {
 				{ web.T(ctx, msgNothingToFreezer) }
 			}
+			if d.changesFreezerSplits {
+				{ " " }
+				@iconMark("changed", msgLegendChanged, "")
+			}
 		</span>
-		if d.changesFreezerSplits {
-			@web.Changed()
-		}
 	}
+}
+
+// iconMark says `meaning` to a screen reader alone, as a day is narrower than most words:
+// the legend says it to everyone else.
+templ iconMark(icon string, meaning web.Message, class string) {
+	<span class={ "grid-source", class }>
+		@web.Icon(icon)
+		<span class="sr-only">{ web.T(ctx, meaning) }</span>
+	</span>
 }
 
 templ missMark(under bool) {

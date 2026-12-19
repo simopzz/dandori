@@ -60,8 +60,8 @@ var icons = map[string]string{
 	"under": "M4 6h12l-6 8z",
 	// Worth weighing, over a Target: a triangle pointing up.
 	"over": "M4 14h12l-6-8z",
-	// Worth weighing, changed from the Plan: a square dot.
-	"changed": "M8 8h4v4H8z",
+	// Worth weighing, changed from the Plan: a solid square.
+	"changed": "M6 6h8v8H6z M8 8h4v4H8z M10 10v0",
 	// A Portion eaten back to back: two arrows, there and back.
 	"repeat": "M3 7h13 M13 4l3 3-3 3 M17 13H4 M7 10l-3 3 3 3",
 	// A Portion made for after the Cycle: a snowflake, as it waits in the freezer.
