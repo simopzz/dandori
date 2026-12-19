@@ -32,10 +32,13 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"regexp"
+	"strconv"
 	"syscall"
 	"time"
 
-	"github.com/simopzz/dandori/internal/agent/anthropic"
+	"github.com/simopzz/dandori/internal/agent"
+	"github.com/simopzz/dandori/internal/agent/fakellm"
 	"github.com/simopzz/dandori/internal/app"
 	"github.com/simopzz/dandori/internal/auth"
 	"github.com/simopzz/dandori/internal/clock"
@@ -78,12 +81,7 @@ func run(log *slog.Logger, args []string) error {
 				PublishableKey: os.Getenv("DANDORI_SUPABASE_PUBLISHABLE_KEY"),
 			},
 		}
-		switch {
-		case os.Getenv("DANDORI_DEMO_LLM") == "true":
-			cfg.Runs = runs.Config{LLM: recipes.DemoLLM{}, Model: "a demo model"}
-		case os.Getenv("ANTHROPIC_API_KEY") != "":
-			cfg.Runs = runs.Config{LLM: anthropic.New(), Model: os.Getenv("DANDORI_MODEL")}
-		}
+		cfg.Runs = runs.Config{LLM: scriptedLLM{}, Model: "a scripted model"}
 		dev, err := devmode.FromEnv(os.Getenv, loc, ledger.BeatEvery)
 		if err != nil {
 			return err
@@ -220,4 +218,73 @@ func reachable(host string) string {
 		return "127.0.0.1"
 	}
 	return host
+}
+
+// PROTOTYPE: scriptedLLM answers a planning Run with the Plan its prompt gives, Friday's
+// dinner, now a Meal Out, moved to Saturday, and a lasagne from the freezer at Thursday's
+// empty lunch, so the landing page's screenshots can show it and no Run costs money.
+type scriptedLLM struct{}
+
+var (
+	recipeLine  = regexp.MustCompile(`(?m)^- Recipe (\d+): (.+?), \d+ Portions`)
+	portionLine = regexp.MustCompile(`(?m)^- Portion (-?\d+): (.+?), (fridge|freezer)`)
+	planLine    = regexp.MustCompile(`(?m)^- (\w+) on \w{3} (\d+) Nov: (.+?) at 1×, prepared at (\w+) on \w{3} (\d+) Nov`)
+)
+
+func (scriptedLLM) Send(ctx context.Context, req agent.Request) (agent.Response, error) {
+	// About 15 s a Run, as agreed for the demo.
+	time.Sleep(5 * time.Second)
+	var prompt string
+	for _, b := range req.Messages[0].Content {
+		prompt += b.Text + "\n"
+	}
+	recipe, held := map[string]int64{}, map[string]int64{}
+	for _, m := range recipeLine.FindAllStringSubmatch(prompt, -1) {
+		recipe[m[2]], _ = strconv.ParseInt(m[1], 10, 64)
+	}
+	for _, m := range portionLine.FindAllStringSubmatch(prompt, -1) {
+		if _, ok := held[m[2]]; !ok {
+			held[m[2]], _ = strconv.ParseInt(m[1], 10, 64)
+		}
+	}
+	if !planLine.MatchString(prompt) {
+		turns := devmode.PlanningTurns("A week around Sunday's groceries.", 1, "")
+		return fakellm.New(turns[min(len(req.Messages)/2, len(turns)-1)]).Send(ctx, req)
+	}
+	moved, summary := "Turkey chilli", "You're out on Friday, so the chilli moves to Saturday and a lasagne from the freezer covers Thursday's lunch."
+	if _, ok := recipe[moved]; !ok {
+		moved, summary = "Zuppa di lenticchie rosse", "Venerdì ceni fuori: la zuppa passa a sabato e una lasagna dal freezer copre il pranzo di giovedì."
+	}
+	kept := []map[string]any{{"portion_id": held["Lasagne"], "on": "2026-11-26", "kind": "lunch"}}
+	var sessions []map[string]any
+	bySlot := map[string]map[string]any{}
+	for _, m := range planLine.FindAllStringSubmatch(prompt, -1) {
+		kind, day, name, preparedKind, preparedDay := m[1], m[2], m[3], m[4], m[5]
+		if preparedDay < "25" {
+			kept = append(kept, map[string]any{"portion_id": held[name], "on": "2026-11-" + day, "kind": kind})
+			continue
+		}
+		if kind == "dinner" && day == "28" {
+			name = moved
+		}
+		eaten := map[string]any{"location": "fridge", "eat_on": "2026-11-" + day, "eat_kind": kind}
+		if s, ok := bySlot[preparedKind+preparedDay]; ok {
+			s["portions"] = append(s["portions"].([]map[string]any), eaten)
+			continue
+		}
+		s := map[string]any{"on": "2026-11-" + preparedDay, "kind": preparedKind, "size": 1, "recipe_id": recipe[name], "portions": []map[string]any{eaten}}
+		bySlot[preparedKind+preparedDay] = s
+		sessions = append(sessions, s)
+	}
+	for _, s := range sessions {
+		if portions := s["portions"].([]map[string]any); s["kind"] == "dinner" && len(portions) == 1 {
+			s["portions"] = append(portions, map[string]any{"location": "freezer"})
+		}
+	}
+	steps := []fakellm.Step{
+		fakellm.CallTool("check_plan", map[string]any{"prep_sessions": sessions, "unslotted_portions": kept}),
+		fakellm.CallTool("submit_plan", map[string]any{"draft_id": 1}),
+		fakellm.Reply(summary),
+	}
+	return fakellm.New(steps[min(len(req.Messages)/2, 2)]).Send(ctx, req)
 }

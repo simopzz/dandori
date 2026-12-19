@@ -5,6 +5,7 @@ import (
 	_ "embed"
 	"html/template"
 	"net/http"
+	"os"
 	"strings"
 	"time"
 
@@ -61,7 +62,15 @@ func WithPanel(next http.Handler, c *clock.Manual, f *FakeAuth) http.Handler {
 		page := pw.buf.Bytes()
 		if end := bytes.LastIndex(page, []byte("</body>")); end >= 0 {
 			var panel bytes.Buffer
-			if err := panelPage.Execute(&panel, panelOf(r, c, f)); err == nil {
+			// PROTOTYPE: the demo's guide takes the panel's place, read afresh for
+			// each page.
+			html, err := os.ReadFile("prototype/demo-arrival/panel.html")
+			if err == nil {
+				panel.Write(html)
+			} else {
+				err = panelPage.Execute(&panel, panelOf(r, c, f))
+			}
+			if err == nil {
 				page = append(page[:end:end], append(panel.Bytes(), page[end:]...)...)
 			}
 		}

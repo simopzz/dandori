@@ -1,0 +1,210 @@
+<!-- PROTOTYPE, throwaway: the demo's guide, second round (first-round.html holds Board,
+     Doorstep and the first Guide). It follows the way a User really goes, through the
+     Cycle's grid, and rings the next thing to press. -->
+<div id="proto" hx-ignore>
+<style>
+  #proto-switch { position: fixed; z-index: 99; left: 50%; top: 5px; translate: -50% 0; display: flex; padding: 3px; border-radius: 99px; background: #ffe14d; color: #111; font: 600 12px/1 system-ui; box-shadow: 0 2px 10px #0006; }
+  #proto-switch button { border: 0; background: none; font: inherit; color: inherit; height: 28px; padding: 0 10px; cursor: pointer; border-radius: 99px; }
+  #proto-switch button:hover { background: #0002; }
+
+  .demo-guide { position: fixed; z-index: 6; inset: auto 0 calc(var(--tabs-height) + env(safe-area-inset-bottom)) 0; padding: var(--space-3) var(--space-4); background: var(--color-fill); color: var(--color-on-fill); font-size: var(--text-sm); text-align: left; --focus-ring: 3px solid var(--color-on-fill); }
+  .demo-guide header { display: flex; align-items: center; gap: var(--space-3); min-height: var(--tap); }
+  .demo-guide header .when { flex: 1; }
+  .demo-guide .word { font-size: var(--text-xs); font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+  .demo-guide .link { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: inherit; text-decoration: underline; text-underline-offset: 0.2em; text-decoration-thickness: var(--underline); cursor: pointer; min-height: var(--tap); display: inline-flex; align-items: center; }
+  .demo-guide h2 { margin: 0; font-size: var(--text-lg); line-height: 1.2; }
+  .demo-guide p { margin: var(--space-1) 0 0; }
+  .demo-guide .btn { background: var(--color-bg); color: var(--color-text); border-color: var(--color-bg); }
+  .demo-guide .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-5); margin-top: var(--space-3); }
+  .demo-guide .acts:empty { display: none; }
+  .demo-guide[data-folded] :is(.steps, .text, .acts, .links) { display: none; }
+  .demo-guide .links { display: none; gap: 0 var(--space-5); }
+  .demo-guide[data-end] .links { display: flex; }
+  @media (width < 900px) { .demo-guide[data-end] header { flex-wrap: wrap; } .demo-guide[data-end] .links { order: 9; flex: 1 0 100%; } }
+
+  /* Four blocks: filled once done, white for the one at hand, outlined for those to come. */
+  .demo-guide .steps { list-style: none; margin: 0 0 var(--space-3); padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 2.25rem; gap: var(--space-1); }
+  .demo-guide .steps li { display: flex; align-items: center; justify-content: center; gap: var(--space-2); min-height: 2.25rem; padding: 0 var(--space-2); border: var(--rule) solid currentColor; font-weight: 700; white-space: nowrap; overflow: hidden; }
+  .demo-guide .steps li.todo { color: #a8a8a8; }
+  .demo-guide .steps li.now { background: var(--color-bg); color: var(--color-text); border-color: var(--color-bg); }
+  .demo-guide .steps li.done { background: #4a4a4a; border-color: #4a4a4a; }
+  .demo-guide .steps li:not(.now) .name { display: none; }
+  .demo-guide .steps { grid-template-columns: var(--cols); grid-auto-columns: auto; }
+
+  .demo-next { outline: 4px solid var(--color-next) !important; outline-offset: -2px; animation: demo-next 1.4s ease-in-out infinite; }
+  .demo-next.btn, .demo-next.btn-text { outline-offset: 3px !important; }
+  @keyframes demo-next { 50% { outline-color: transparent; } }
+  @media (prefers-reduced-motion: reduce) { .demo-next { animation: none; } }
+
+  body[data-demo] .page { padding-bottom: calc(var(--tabs-height) + 16rem); }
+  .sheet:has(.demo-guide) { padding-bottom: 16rem; }
+  .sheet .demo-guide { bottom: 0; }
+  /* In a sheet a Notice sits over the guide, clear of both and of the sheet's Close. */
+  .sheet:has(.demo-guide) .notices { inset: auto var(--space-4) 13.5rem; }
+  @media (width >= 900px) {
+    .demo-guide { left: var(--rail-width); bottom: 0; padding: var(--space-3) var(--grid) var(--space-4); display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: var(--space-6); }
+    .demo-guide :is(header, .steps) { grid-column: 1 / -1; }
+    .demo-guide .steps { grid-template-columns: repeat(4, 1fr); }
+    .demo-guide .steps li { justify-content: flex-start; padding: 0 var(--space-3); }
+    .demo-guide .steps li:not(.now) .name { display: inline; }
+    .demo-guide .acts { margin: 0; }
+    .sheet:has(.demo-guide) .notices { left: auto; right: var(--grid); }
+    .demo-guide .links { display: flex; }
+    .demo-guide header .when { flex: none; margin-right: auto; }
+  }
+</style>
+<div id="proto-switch"><button data-lang></button><button data-arrive title="Arrive again, with the kitchen as it was">↺</button></div>
+<script>
+(() => {
+  if (window.protoDraw) { window.protoDraw(); return; }
+  const it = () => document.documentElement.lang === "it";
+  const words = {
+    en: {
+      demo: "Demo", when: "Wed 25 Nov, 12:30", fold: "Hide the guide", unfold: "Show the guide",
+      again: "Start again", leave: "Leave the demo", built: "How it's built",
+      steps: ["Say you're out", "Ask for a plan", "Watch it", "Decide"],
+      hello: ["This kitchen is yours for a while.", "Change what you like: nobody else sees it. Its clock always says Wednesday, 12:30.", "Start with Friday", "Just look around"],
+      week: ["On Friday you're invited to dinner.", "The plan has you cooking turkey chilli that evening. Open the week to change it.", "Open the week"],
+      day: ["On Friday you're invited to dinner.", "Press Friday's dinner, the turkey chilli."],
+      slot: ["This is your Friday.", "Press the turkey chilli to say it goes otherwise."],
+      log: ["Say you're eating out.", "Press “Log a Meal Out”. The numbers are your usual guess, fine as they are."],
+      logged: ["Friday's dinner is a Meal Out now.", "Nothing gets cooked for it. Close the day to see it in the week."],
+      seen: ["Here it is in the week.", "Where the chilli was, Friday now says Meal Out. The rest of the plan hasn't moved yet.", "What now?"],
+      ask: ["The week has changed, its plan hasn't.", "Press “Plan around it”, and Dandori works out the days that are left.", "Open the week"],
+      watch: ["A new plan is being made.", "It takes about 15 seconds. A script stands in for Claude here. The checks on the plan are the real ones.", "Watch it"],
+      made: ["The new plan is ready.", "It kept every rule. Now it needs your yes.", "See the new plan"],
+      decide: ["You decide.", "The chilli moves to Saturday, and a lasagne from the freezer fills Thursday's lunch. Approve it, or send it back.", "See the new plan"],
+      back: ["Send it back if you like.", "With a note you get a different plan, even though this demo's script can't read it. Claude does in the real app."],
+      end: ["That's Dandori: life changes, the plan follows.", "The kitchen is still yours. Next week has no plan yet: ask for one, or look at the recipes and the grocery list.", "Open next week"],
+      leaveNote: "Prototype: this frees the kitchen and goes to the landing page.",
+    },
+    it: {
+      demo: "Demo", when: "Mer 25 nov, 12:30", fold: "Nascondi la guida", unfold: "Mostra la guida",
+      again: "Ricomincia", leave: "Esci dalla demo", built: "Com'è fatta",
+      steps: ["Segna che sei fuori", "Chiedi un piano", "Guardalo", "Decidi"],
+      hello: ["Questa cucina è tua per un po'.", "Cambia quello che vuoi: nessun altro la vede. Il suo orologio segna sempre mercoledì, 12:30.", "Comincia da venerdì", "Solo uno sguardo"],
+      week: ["Venerdì sei a cena fuori.", "Il piano ti fa cucinare la zuppa di lenticchie, quella sera. Apri la settimana per cambiarlo.", "Apri la settimana"],
+      day: ["Venerdì sei a cena fuori.", "Premi la cena di venerdì, la zuppa di lenticchie."],
+      slot: ["Questo è il tuo venerdì.", "Premi la zuppa di lenticchie per dire che andrà diversamente."],
+      log: ["Segna che ceni fuori.", "Premi “Registra un Pasto Fuori”. I numeri sono la tua stima solita, vanno bene così."],
+      logged: ["La cena di venerdì ora è un Pasto Fuori.", "Non si cucina nulla. Chiudi il giorno per vederlo nella settimana."],
+      seen: ["Eccolo nella settimana.", "Dov'era la zuppa, venerdì ora dice Pasto Fuori. Il resto del piano è ancora lo stesso.", "E adesso?"],
+      ask: ["La settimana è cambiata, il piano no.", "Premi “Pianifica di conseguenza”, e Dandori sistema i giorni che restano.", "Apri la settimana"],
+      watch: ["Sta nascendo un nuovo piano.", "Ci vogliono circa 15 secondi. Qui uno script fa le veci di Claude. I controlli sul piano sono quelli veri.", "Guardalo"],
+      made: ["Il nuovo piano è pronto.", "Rispetta tutte le regole. Ora manca il tuo sì.", "Vedi il nuovo piano"],
+      decide: ["Decidi tu.", "La zuppa passa a sabato, e una lasagna dal congelatore copre il pranzo di giovedì. Approvalo, o rimandalo indietro.", "Vedi il nuovo piano"],
+      back: ["Rimandalo pure indietro.", "Con una nota avrai un piano diverso, anche se lo script di questa demo non la legge. Nell'app vera la legge Claude."],
+      end: ["Questo è Dandori: la vita cambia, il piano la segue.", "La cucina è ancora tua. La prossima settimana non ha ancora un piano: chiedilo, o guarda le ricette e la lista della spesa.", "Apri la prossima settimana"],
+      leaveNote: "Prototipo: libera la cucina e torna alla landing page.",
+    },
+  };
+  if (new URL(location.href).searchParams.has("variant")) { for (const k of ["folded", "started", "run", "seen"]) delete sessionStorage[k]; history.replaceState(null, "", location.pathname); }
+
+  // What the kitchen holds, read from the current Cycle's page: -1 until known.
+  let step = -1, next = "/plan";
+  const look = async () => {
+    const res = await fetch("/plan");
+    if (!res.ok) return;
+    const d = new DOMParser().parseFromString(await res.text(), "text/html");
+    d.getElementById("proto")?.remove();
+    const out = [...d.querySelectorAll("#plan-grid tbody tr")].some(tr => /^\s*(Dinner|Cena)/.test(tr.textContent) && /Meal Out|Pasto Fuori/.test(tr.querySelector('[href*="day=2026-11-27"]')?.closest("td,th")?.textContent || ""));
+    const going = d.querySelector('main a[href^="/runs/"]')?.getAttribute("href");
+    if (going) sessionStorage.run = going;
+    next = [...d.querySelectorAll('a[href^="/plan/cycles/"]')].map(a => a.getAttribute("href")).find(h => /cycles\/\d+$/.test(h)) || next;
+    step = !out ? 0 : d.querySelector('form[action$="/approve"]') ? 3 : d.getElementById("plan-around-it") ? 1 : going ? 2 : 4;
+    draw();
+  };
+
+  const shown = e => e && e.getClientRects().length > 0;
+  const first = (root, sel) => [...root.querySelectorAll(sel)].find(shown);
+  const topSheet = () => [...document.querySelectorAll("dialog:modal")].at(-1);
+
+  const friday = () => {
+    const row = [...document.querySelectorAll("#plan-grid tbody tr")].find(tr => /^\s*(Dinner|Cena)/.test(tr.textContent));
+    return row && first(row, '[href*="day=2026-11-27"]')?.closest("td");
+  };
+
+  // Which words, and what to ring, from the step and from what is on screen.
+  const place = () => {
+    const sheet = topSheet(), path = location.pathname;
+    const week = path === "/plan" || /^\/plan\/cycles\/(7|8)$/.test(path);
+    if (step === 0) {
+      if (sheet) {
+        const log = first(sheet, "#log-meal-out .btn");
+        if (log) return ["log", log];
+        const slot = first(sheet, '[href*="/2026-11-27/dinner/deviation"]');
+        if (slot) return ["slot", slot];
+      }
+      if (week) return ["day", friday()];
+      return sessionStorage.started || path !== "/" ? ["week", null, "/plan"] : ["hello", null, "/plan"];
+    }
+    if (step === 1) {
+      if (sheet?.id === "note-sheet") return ["ask", first(sheet, "form .btn")];
+      if (sheet) return ["logged", first(sheet, ".sheet-head .btn-text")];
+      if (week && !sessionStorage.seen) return ["seen", friday()];
+      return week ? ["ask", first(document, "#plan-around-it .btn")] : ["ask", null, "/plan"];
+    }
+    if (step === 2) return /^\/runs\//.test(path) ? ["watch"] : ["watch", null, sessionStorage.run || "/plan"];
+    if (step === 3) {
+      if (sheet?.id === "note-sheet") return ["back", null];
+      if (week) return ["decide", first(document, '.proposal-band form[action$="/approve"] .btn')];
+      const on = first(document, ".run-result .btn");
+      return on ? ["made", on] : ["decide", null, "/plan"];
+    }
+    return ["end", null, path === next ? null : next];
+  };
+
+  let last = "", ringed = null;
+  const draw = () => {
+    const w = words[it() ? "it" : "en"];
+    document.querySelector("#proto-switch [data-lang]").textContent = it() ? "EN" : "IT";
+    for (const n of document.querySelectorAll(".proposal-band")) {
+      const note = n.querySelector(".band-note");
+      if (note.scrollHeight > note.clientHeight + 2) n.dataset.long = "";
+    }
+    if (step < 0) return;
+    document.body.dataset.demo = "";
+    const [key, ring, to] = place(), s = w[key], host = topSheet() || document.body, folded = !!sessionStorage.folded;
+    const target = folded ? null : ring;
+    if (ringed !== target || target && !target.classList.contains("demo-next")) {
+      document.querySelectorAll(".demo-next").forEach(e => e.classList.remove("demo-next"));
+      target?.classList.add("demo-next");
+      if (target && ringed !== target) {
+        // Bring it clear of the guide, sideways too in the phone's week.
+        const r = target.getBoundingClientRect(), clear = innerHeight - (document.querySelector(".demo-guide")?.offsetHeight || 260) - 80;
+        if (r.bottom > clear || r.top < 60 || r.right > innerWidth || r.left < 0) target.scrollIntoView({block: "center", inline: "center", behavior: "smooth"});
+      }
+      ringed = target;
+    }
+    const state = [key, to, folded, it(), step].join();
+    const old = document.querySelector(".demo-guide");
+    if (old && state === last) { if (old.parentNode !== host) host.append(old); return; }
+    last = state; old?.remove();
+    const g = document.createElement("aside");
+    g.className = "demo-guide"; g.setAttribute("aria-label", w.demo); g.setAttribute("hx-ignore", "");
+    g.toggleAttribute("data-folded", folded); g.toggleAttribute("data-end", key === "end");
+    g.innerHTML = `<header><span class="word">${w.demo}</span><span class="when">${w.when}</span><span class="links">${key === "end" ? `<a class="link" href="https://github.com/simopzz/dandori" target="_blank" rel="noopener">${w.built}</a>` : ""}<button class="link" data-arrive>${w.again}</button><button class="link" data-leave>${w.leave}</button></span><button class="link" data-fold>${folded ? w.unfold : w.fold}</button></header>
+      <ol class="steps" style="--cols:${[0, 1, 2, 3].map(i => i === step || step > 3 ? "1fr" : "2.25rem").join(" ")}">${w.steps.map((n, i) => `<li class="${i < step ? "done" : i === step ? "now" : "todo"}" ${i === step ? 'aria-current="step"' : ""}><span>${i < step ? "✓" : i + 1}</span><span class="name">${n}</span></li>`).join("")}</ol>
+      <div class="text" role="status"><h2>${s[0]}</h2><p>${s[1]}</p></div>
+      <div class="acts">${to && s[2] ? `<a class="btn" href="${to}" data-start>${s[2]}</a>` : ""}${key === "seen" ? `<button class="btn" data-seen>${s[2]}</button>` : ""}${key === "hello" ? `<button class="link" data-fold>${s[3]}</button>` : ""}</div>`;
+    host.append(g);
+  };
+
+  document.addEventListener("click", e => {
+    if (e.target.closest("[data-start]")) sessionStorage.started = 1;
+    const b = e.target.closest("#proto button, .demo-guide button"); if (!b) return;
+    const lang = it() ? "it" : "en", go = l => { location.href = `/prototype/arrive?variant=C&lang=${l}`; };
+    if (b.matches("#proto-switch [data-lang]")) go(it() ? "en" : "it");
+    else if ("arrive" in b.dataset) go(lang);
+    else if ("seen" in b.dataset) { sessionStorage.seen = 1; draw(); }
+    else if ("leave" in b.dataset) alert(words[lang].leaveNote);
+    else if ("fold" in b.dataset) { sessionStorage.folded ? delete sessionStorage.folded : sessionStorage.folded = 1; draw(); }
+  });
+  window.protoDraw = () => { ringed = null; draw(); look(); };
+  setInterval(look, 1500);
+  // shortcut: redraws on a timer, where the real one would listen for sheets and swaps.
+  setInterval(draw, 200);
+  if (document.readyState === "loading") addEventListener("DOMContentLoaded", window.protoDraw); else window.protoDraw();
+})();
+</script>
+</div>

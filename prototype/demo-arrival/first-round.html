@@ -1,0 +1,213 @@
+<!-- PROTOTYPE, throwaway: three ways to arrive in the demo, on the app's real pages.
+     A "Board": straight to Today, a bar on every page, three things to try above the day.
+     B "Doorstep": a page of its own first, then the app with a small marker that leads back.
+     C "Guide": straight to Today, one story told step by step by a guide that follows. -->
+<div id="proto" hx-ignore>
+<style>
+  #proto-switch { position: fixed; z-index: 99; left: 50%; bottom: 12px; translate: -50% 0; display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 99px; background: #ffe14d; color: #111; font: 600 13px/1 system-ui; box-shadow: 0 2px 10px #0006; white-space: nowrap; }
+  #proto-switch button { border: 0; background: none; font: inherit; color: inherit; min-width: 32px; height: 32px; padding: 0 8px; cursor: pointer; border-radius: 99px; }
+  #proto-switch button:hover { background: #0002; }
+  @media (width < 900px) { #proto-switch { top: 5px; bottom: auto; left: 47%; font-size: 12px; } #proto-switch button { min-width: 24px; padding: 0 5px; } #proto-switch .name { display: none; } }
+
+  .demo-word { font-size: var(--text-xs); font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+  .demo-link { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: inherit; text-decoration: underline; text-underline-offset: 0.2em; text-decoration-thickness: var(--underline); cursor: pointer; min-height: var(--tap); display: inline-flex; align-items: center; }
+  .demo-done { text-decoration: line-through; color: var(--color-text-soft); }
+
+  /* A */
+  .demo-bar { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-5); padding: 0 var(--space-4); background: var(--color-fill); color: var(--color-on-fill); font-size: var(--text-sm); }
+  .demo-bar p { margin: 0; padding: var(--space-3) 0 0; flex: 1 1 100%; }
+  .demo-bar .demo-word { margin-right: var(--space-3); }
+  .demo-try { margin: 0 0 var(--space-6); }
+  .demo-try h2 { margin: 0; padding-bottom: var(--space-2); border-bottom: var(--rule) solid var(--color-rule); font-size: var(--text-lg); letter-spacing: -0.02em; }
+  .demo-try ol { list-style: none; margin: 0; padding: 0; background: var(--color-surface); }
+  .demo-try li { border-bottom: 1px solid var(--color-hairline); }
+  .demo-try li a { display: block; padding: var(--space-3) 0; text-decoration: none; }
+  .demo-try li strong { text-decoration: underline; text-underline-offset: 0.2em; text-decoration-thickness: var(--underline); }
+  .demo-try li span { display: block; font-size: var(--text-sm); color: var(--color-text-soft); }
+  .demo-try li.done strong { text-decoration: line-through; color: var(--color-text-soft); }
+  @media (width >= 900px) {
+    .demo-bar { position: fixed; z-index: 5; top: 0; left: var(--rail-width); right: 0; height: var(--grid); flex-wrap: nowrap; padding: 0 var(--grid); }
+    .demo-bar p { flex: 1; padding: 0; }
+    body[data-demo="A"] .page { padding-top: calc(2 * var(--grid)); }
+    .demo-try ol { display: grid; grid-template-columns: repeat(3, 1fr); }
+    .demo-try li { border-right: 1px solid var(--color-hairline); }
+    .demo-try li + li a { padding-left: var(--space-4); }
+    .demo-try li a { padding-right: var(--space-4); height: 100%; }
+  }
+
+  /* B */
+  body[data-welcome] :is(.shell, .topbar, .page, .demo-mark) { display: none; }
+  .demo-door { display: none; }
+  body[data-welcome] .demo-door { display: grid; min-height: 100dvh; }
+  .demo-door-what { padding: var(--space-5) var(--space-4); background: var(--color-fill); color: var(--color-on-fill); display: flex; flex-direction: column; gap: var(--space-5); }
+  .demo-door .ja { font-size: var(--text-lg); font-weight: 700; }
+  .demo-door h1 { margin: 0; font-size: clamp(2.5rem, 5.4vw, 5rem); line-height: 0.98; }
+  .demo-door-what p { margin: 0; max-width: 34ch; }
+  .demo-door-do { padding: var(--space-5) var(--space-4); display: flex; flex-direction: column; justify-content: center; }
+  .demo-door-do h2 { margin: 0 0 var(--space-2); font-size: var(--text-sm); }
+  .demo-door-do ol { list-style: none; margin: 0; padding: 0; border-top: var(--rule) solid var(--color-rule); }
+  .demo-door-do li a { display: grid; grid-template-columns: 3rem 1fr; align-items: baseline; padding: var(--space-4) 0; border-bottom: 1px solid var(--color-hairline); text-decoration: none; background: var(--color-surface); }
+  .demo-door-do li b { font-size: var(--text-xl); font-weight: 800; }
+  .demo-door-do li strong { font-size: var(--text-lg); line-height: 1.2; }
+  .demo-door-do li span { grid-column: 2; font-size: var(--text-sm); color: var(--color-text-soft); }
+  .demo-door-do li a:hover { background: var(--color-fill); color: var(--color-on-fill); }
+  .demo-door-do li a:hover span { color: inherit; }
+  .demo-door-do li.done strong { text-decoration: line-through; }
+  .demo-door-do .go { margin-top: var(--space-5); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-5); }
+  .demo-mark { display: flex; flex-direction: column; padding: var(--space-3) var(--space-5); border-top: 1px solid var(--color-hairline); font-size: var(--text-sm); text-decoration: none; }
+  .demo-mark u { font-weight: 600; text-underline-offset: 0.2em; }
+  @media (width < 900px) {
+    .demo-mark { position: static; flex-direction: row; gap: var(--space-3); border: 0; border-bottom: var(--rule) solid var(--color-rule); padding: var(--space-2) var(--space-4); background: var(--color-surface); }
+    .demo-mark u { margin-left: auto; }
+  }
+  @media (width >= 900px) {
+    .demo-door { grid-template-columns: 1fr 1fr; }
+    .demo-door-what { padding: var(--space-7) var(--grid); justify-content: space-between; }
+    .demo-door-do { padding: var(--space-7) var(--grid); }
+  }
+
+  /* C */
+  .demo-guide { position: fixed; z-index: 6; background: var(--color-fill); color: var(--color-on-fill); inset: auto 0 calc(var(--tabs-height) + env(safe-area-inset-bottom)) 0; padding: var(--space-3) var(--space-4); font-size: var(--text-sm); }
+  .demo-guide header { display: flex; align-items: center; gap: var(--space-3); }
+  .demo-guide header .when { flex: 1; }
+  .demo-guide h2 { margin: 0; font-size: var(--text-lg); line-height: 1.2; }
+  .demo-guide p { margin: var(--space-1) 0 var(--space-3); }
+  .demo-guide .dots { display: flex; gap: 3px; margin: 0 0 var(--space-3); }
+  .demo-guide .dots i { flex: 1; height: 4px; background: var(--color-on-fill); opacity: 0.3; }
+  .demo-guide .dots i.on { opacity: 1; }
+  .demo-guide .btn { background: var(--color-bg); color: var(--color-text); border-color: var(--color-bg); }
+  .demo-guide footer { display: flex; flex-wrap: wrap; gap: 0 var(--space-5); }
+  .demo-guide[data-folded] :is(.dots, p, .acts, footer) { display: none; }
+  @media (width < 900px) { .demo-guide:not([data-last]) footer { display: none; } .demo-guide p { margin-bottom: var(--space-2); } }
+  body[data-demo="C"] .page { padding-bottom: calc(var(--tabs-height) + 16rem); }
+  @media (width >= 900px) {
+    /* A strip under the page, which covers no column of the week. */
+    .demo-guide { left: var(--rail-width); bottom: 0; display: grid; grid-template-columns: 1fr auto auto; align-items: center; column-gap: var(--space-5); padding: var(--space-3) var(--grid); }
+    .demo-guide header { grid-column: 1 / -1; }
+    .demo-guide .dots { grid-column: 1 / -1; margin: 0 0 var(--space-2); }
+    .demo-guide .text p { margin-bottom: 0; }
+    body[data-demo="C"] .page { padding-bottom: 12rem; }
+    body[data-demo="C"] #proto-switch { bottom: 172px; }
+  }
+</style>
+<div id="proto-switch"><button data-go="-1" aria-label="Previous variant">←</button><span><b class="key"></b><span class="name"></span></span><button data-go="1" aria-label="Next variant">→</button><button data-lang></button><button data-arrive title="Arrive again, with the kitchen as it was">↺</button></div>
+<script>
+(() => {
+  if (window.protoDraw) { window.protoDraw(); return; }
+  const names = {A: "Board", B: "Doorstep", C: "Guide"};
+  const it = () => document.documentElement.lang === "it";
+  const words = {
+    en: {
+      demo: "Demo", when: "It's always Wednesday 25 November, 12:30 here.", whenShort: "Wed 25 Nov, 12:30",
+      again: "Start again", leave: "Leave the demo", built: "How it's built", guide: "What to try",
+      heading: "Three things to try",
+      things: [["Say you're eating out on Friday", "Friday's dinner comes off the plan."], ["Ask for a new plan", "Watch it being made and checked, in about 15 seconds."], ["Decide on it", "See what changed, then approve it or send it back."]],
+      title: "This kitchen is yours for a while.",
+      about: ["It has weeks of meals behind it. Change anything you like: nobody else sees it, and it's put back when you leave.", "The clock stands still at Wednesday 25 November, 12:30. Lunch is on the table."],
+      look: "Go to Today",
+      steps: [
+        ["Friday you're invited to dinner.", "Say you're eating out, and the plan stops counting on that meal.", "Open Friday's dinner", "Press “Log a Meal Out”. The numbers are fine as they are."],
+        ["Friday's chilli isn't needed now.", "Ask for a plan that takes it into account.", "Open the week", "Press “Plan around it”, above the week."],
+        ["A new plan is being made.", "A script stands in for Claude here. The checks on the plan are the real ones.", "Watch it", "It takes about 15 seconds."],
+        ["You decide.", "See what moved, then approve the plan or send it back with a note.", "See the new plan", "What changed is marked in the week."],
+        ["That's the idea.", "The kitchen is still yours: try the recipes, the grocery list, or next week's plan.", "Back to Today", ""]],
+      fold: "Hide", unfold: "Show", leaveNote: "Prototype: this frees the kitchen and goes to the landing page.",
+    },
+    it: {
+      demo: "Demo", when: "Qui è sempre mercoledì 25 novembre, 12:30.", whenShort: "Mer 25 nov, 12:30",
+      again: "Ricomincia", leave: "Esci dalla demo", built: "Com'è fatta", guide: "Cosa provare",
+      heading: "Tre cose da provare",
+      things: [["Segna che venerdì ceni fuori", "La cena di venerdì esce dal piano."], ["Chiedi un nuovo piano", "Guardalo nascere e passare i controlli, in circa 15 secondi."], ["Decidi tu", "Guarda cosa cambia, poi approvalo o rimandalo indietro."]],
+      title: "Questa cucina è tua per un po'.",
+      about: ["Ha già settimane di pasti alle spalle. Cambia quello che vuoi: nessun altro la vede, e torna com'era quando esci.", "L'orologio è fermo a mercoledì 25 novembre, 12:30. Il pranzo è in tavola."],
+      look: "Vai a Oggi",
+      steps: [
+        ["Venerdì sei a cena fuori.", "Segnalo, e il piano non conta più su quel pasto.", "Apri la cena di venerdì", "Premi “Registra un Pasto Fuori”. I numeri vanno bene così."],
+        ["La zuppa di venerdì ora non serve.", "Chiedi un piano che ne tenga conto.", "Apri la settimana", "Premi “Pianifica di conseguenza”, sopra la settimana."],
+        ["Sta nascendo un nuovo piano.", "Qui uno script fa le veci di Claude. I controlli sul piano sono quelli veri.", "Guardalo", "Ci vogliono circa 15 secondi."],
+        ["Decidi tu.", "Guarda cosa si è spostato, poi approva il piano o rimandalo indietro con una nota.", "Vedi il nuovo piano", "Quello che cambia è segnato nella settimana."],
+        ["L'idea è questa.", "La cucina è ancora tua: prova le ricette, la lista della spesa o il piano della prossima settimana.", "Torna a Oggi", ""]],
+      fold: "Nascondi", unfold: "Mostra", leaveNote: "Prototipo: libera la cucina e torna alla landing page.",
+    },
+  };
+  const url = new URL(location.href);
+  if (url.searchParams.get("variant")) {
+    sessionStorage.variant = url.searchParams.get("variant");
+    delete sessionStorage.folded;
+  }
+  let step = 0, run = "";
+  const friday = "/plan/slots/2026-11-27/dinner/deviation";
+
+  // The step follows what the kitchen holds, not what was clicked.
+  const look = async () => {
+    const res = await fetch("/plan", {headers: {"X-Prototype": "1"}});
+    if (!res.ok || res.redirected && !res.url.includes("/plan")) return;
+    const d = new DOMParser().parseFromString(await res.text(), "text/html");
+    d.getElementById("proto")?.remove();
+    const out = [...d.querySelectorAll("#plan-grid tbody tr")].some(tr => /^\s*(Dinner|Cena)/.test(tr.textContent) && /Meal Out|Pasto Fuori/.test(tr.querySelector('[href*="day=2026-11-27"]')?.closest("td,th")?.textContent || ""));
+    const going = d.querySelector('main a[href^="/runs/"]');
+    run = going?.getAttribute("href") || run;
+    const was = step;
+    step = !out ? 0 : d.querySelector('form[action$="/approve"]') ? 3 : d.getElementById("plan-around-it") ? 1 : going ? 2 : 4;
+    if (step !== was) draw();
+  };
+
+  const doorOpen = () => location.pathname === "/" && new URLSearchParams(location.search).has("welcome");
+  const el = (cls, tag, html) => { const e = document.createElement(tag); e.className = "demo-ui " + cls; e.setAttribute("hx-ignore", ""); e.innerHTML = html; return e; };
+  const links = w => `<button class="demo-link" data-arrive>${w.again}</button><button class="demo-link" data-leave>${w.leave}</button>`;
+  const built = w => `<a class="demo-link" href="https://github.com/simopzz/dandori" target="_blank" rel="noopener">${w.built}</a>`;
+  const targets = () => [friday, "/plan", step === 2 && run ? run : "/plan"];
+  const done = i => i < (step > 2 ? step - 1 : Math.min(step, 1));
+
+  const draw = () => {
+    const v = names[sessionStorage.variant] ? sessionStorage.variant : "A", w = words[it() ? "it" : "en"];
+    document.querySelectorAll(".demo-ui").forEach(e => e.remove());
+    document.body.dataset.demo = v;
+    document.body.toggleAttribute("data-welcome", v === "B" && doorOpen());
+    document.querySelector("#proto-switch .key").textContent = v;
+    document.querySelector("#proto-switch .name").textContent = " " + names[v];
+    document.querySelector("#proto-switch [data-lang]").textContent = it() ? "EN" : "IT";
+    const main = document.querySelector("main");
+    const li = (t, i, pre = "") => `<li class="${done(i) ? "done" : ""}"><a href="${targets()[i]}">${pre}<strong>${t[0]}</strong><span>${t[1]}</span></a></li>`;
+    if (v === "A") {
+      main.before(el("demo-bar", "aside", `<p><span class="demo-word">${w.demo}</span>${w.when}</p>${built(w)}${links(w)}`));
+      if (location.pathname === "/") main.prepend(el("demo-try", "section", `<h2>${w.heading}</h2><ol>${w.things.map((t, i) => li(t, i)).join("")}</ol>`));
+    }
+    if (v === "B") {
+      document.body.append(el("demo-door", "div", `<div class="demo-door-what"><div class="ja" lang="ja">段取り <span class="demo-word" lang="en">${w.demo}</span></div><h1>${w.title}</h1><div>${w.about.map(p => `<p>${p}</p>`).join("<br>")}</div></div>
+        <div class="demo-door-do"><h2>${w.heading}</h2><ol>${w.things.map((t, i) => li(t, i, `<b>${i + 1}</b>`)).join("")}</ol><div class="go"><a class="btn" href="/">${w.look}</a>${built(w)}${links(w)}</div></div>`));
+      const mark = el("demo-mark", "a", `<span><span class="demo-word">${w.demo}</span> ${w.whenShort}</span><u>${w.guide}</u>`);
+      mark.href = "/?welcome=1";
+      if (innerWidth >= 900) document.querySelector(".shell").append(mark); else main.before(mark);
+    }
+    if (v === "C") {
+      const s = w.steps[step], to = [friday, "/plan", run || "/plan", "/plan", "/"][step];
+      const at = location.pathname === to || to === "/plan" && /^\/plan(\/cycles\/(7|8))?$/.test(location.pathname);
+      const here = at && s[3];
+      const g = el("demo-guide", "aside", `<header><span class="demo-word">${w.demo}</span><span class="when">${w.whenShort}</span><button class="demo-link" data-fold>${sessionStorage.folded ? w.unfold : w.fold}</button></header>
+        <div class="dots" aria-hidden="true">${w.steps.slice(0, 4).map((_, i) => `<i class="${i <= step ? "on" : ""}"></i>`).join("")}</div>
+        <div class="text"><h2>${s[0]}</h2><p>${here ? s[3] : s[1]}</p></div>${here ? "<div></div>" : `<div class="acts"><a class="btn" href="${to}">${s[2]}</a></div>`}<footer>${step === 4 ? built(w) : ""}${links(w)}</footer>`);
+      g.toggleAttribute("data-last", step === 4);
+      g.toggleAttribute("data-folded", !!sessionStorage.folded);
+      document.body.append(g);
+    }
+  };
+
+  const go = (variant, lang) => { location.href = `/prototype/arrive?variant=${variant}&lang=${lang}`; };
+  document.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    const v = document.body.dataset.demo, lang = it() ? "it" : "en";
+    if (b.dataset.go) go("ABC"[("ABC".indexOf(v) + +b.dataset.go + 3) % 3], lang);
+    else if (b.matches("#proto-switch [data-lang]")) go(v, it() ? "en" : "it");
+    else if ("arrive" in b.dataset) go(v, lang);
+    else if ("leave" in b.dataset) alert(words[lang].leaveNote);
+    else if ("fold" in b.dataset) { sessionStorage.folded ? delete sessionStorage.folded : sessionStorage.folded = 1; draw(); }
+  });
+  addEventListener("resize", draw);
+  addEventListener("popstate", () => setTimeout(draw, 50));
+  window.protoDraw = () => { draw(); look(); };
+  setInterval(look, 2000);
+  if (document.readyState === "loading") addEventListener("DOMContentLoaded", window.protoDraw); else window.protoDraw();
+})();
+</script>
+</div>

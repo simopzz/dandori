@@ -658,13 +658,13 @@ templ proposalBand(p PlanProposalView, ds []proposalDay, notes []string, note st
 						{ web.T(ctx, msgWaitingForYou) }
 					}
 				</h2>
-				<details class="band-more">
-					<summary>{ web.T(ctx, msgReadTheNote) }</summary>
-				</details>
 			</div>
 			<div class="band-note">
 				@web.Markdown(p.Summary)
 			</div>
+			<details class="band-more">
+				<summary>{ web.T(ctx, msgReadTheNote) }</summary>
+			</details>
 			if first, last, ok := changedDays(ds); ok {
 				<p class="band-line">
 					@web.Changed()

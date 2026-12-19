@@ -121,6 +121,8 @@ var (
 		En: "Dandori plans again, with or without a note. A note tells it what to change.",
 		It: "Dandori pianifica di nuovo, con o senza una nota. Una nota gli dice cosa cambiare.",
 	}
+	msgWithANote        = web.Message{En: "Add a note…", It: "Aggiungi una nota…"}
+	msgRejectTitle      = web.Message{En: "Reject this Plan", It: "Rifiuta questo Piano"}
 	msgPlanAroundIt     = web.Message{En: "Plan around it", It: "Pianifica di conseguenza"}
 	msgPlanAroundItHint = web.Message{
 		En: "Dandori plans the Cycle again from the next Slot, with or without a note. The Plan stays as it is until you approve the new Plan Proposal.",
@@ -284,7 +286,6 @@ var (
 	msgTargetFit        = web.Message{En: "Against your Targets", It: "Rispetto ai tuoi Obiettivi"}
 	msgWaitingForYou    = web.Message{En: "Waiting for you", It: "Ti aspetta"}
 	msgReadTheNote      = web.Message{En: "Read the planner's note", It: "Leggi la nota del pianificatore"}
-	msgRejectWithNote   = web.Message{En: "Reject with a note", It: "Rifiuta con una nota"}
 	msgLegendMiss       = web.Message{
 		En: "more than 25%% off a Target, or an average that misses it",
 		It: "oltre il 25%% fuori da un Obiettivo, o una media che lo manca",

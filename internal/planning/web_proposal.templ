@@ -27,6 +27,7 @@ templ proposalPage(now time.Time, v cycleView) {
 		@web.SideSheet(dropSheetID, web.T(ctx, msgDropCycle))
 	}
 	@web.SideSheet(draftSheetID, web.T(ctx, msgNewRecipe))
+	@rejectSheet(p, v.Planning.Notes, v.Note, v.Note != "" || brokeRules(v.Refusal) || clashed(v.Refusal))
 }
 
 templ cycleHeader(now time.Time, v cycleView, actions, status templ.Component) {
@@ -142,10 +143,16 @@ templ decision(p PlanProposalView, notes []string, note string, open bool) {
 				{ web.T(ctx, msgApprove) }
 			}
 		</form>
-		@web.TextButtonFold(web.T(ctx, msgRejectWithNote), open) {
-			@earlierNotes(notes)
-			@noteForm("reject", fmt.Sprintf("/plan/proposals/%d/reject", p.ID), msgRejectHint, msgReject, note, false, "")
+		@sheetButton(noteSheetID) {
+			{ web.T(ctx, msgReject) + "…" }
 		}
+	}
+}
+
+templ rejectSheet(p PlanProposalView, notes []string, note string, open bool) {
+	@web.AddSheet(noteSheetID, web.T(ctx, msgRejectTitle), open) {
+		@noteForm("reject", fmt.Sprintf("/plan/proposals/%d/reject", p.ID), msgRejectHint, msgReject, note, false, "")
+		@earlierNotes(notes)
 	}
 }
 

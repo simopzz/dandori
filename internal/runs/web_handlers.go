@@ -113,14 +113,12 @@ func (h Handlers) Show(w http.ResponseWriter, r *http.Request) {
 	}
 	kind := h.page(run.Kind)
 	// The page fetches itself as its Run ends: a Run that left something goes on to it.
-	if r.URL.Query().Has("ended") && kind.ResultURL != nil && run.Status == Succeeded {
-		href, err := kind.ResultURL(ctx, id)
+	result := ""
+	if kind.ResultURL != nil && run.Status == Succeeded {
+		// PROTOTYPE: the page stays and offers what the Run left.
+		result, err = kind.ResultURL(ctx, id)
 		if err != nil {
 			httpx.ServerError(w, r, h.Log, "find what the Run left", err)
-			return
-		}
-		if href != "" {
-			w.Header().Set("HX-Location", href)
 			return
 		}
 	}
@@ -140,7 +138,7 @@ func (h Handlers) Show(w http.ResponseWriter, r *http.Request) {
 	if run.Status == Failed {
 		again = kind.TryAgainURL
 	}
-	httpx.Render(w, r, h.Log, http.StatusOK, runPage(h.Clock.Now(), run, kind, about[run.ID], again, more))
+	httpx.Render(w, r, h.Log, http.StatusOK, runPage(h.Clock.Now(), run, kind, about[run.ID], again, result, more))
 }
 
 // describe titles a Run whose kind tells nothing by its kind's name, or by what it

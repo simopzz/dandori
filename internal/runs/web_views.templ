@@ -165,7 +165,7 @@ func headline(asked string) string {
 // it appends what is said as it streams in; once it ends, it fetches itself again into
 // the body, which goes on to what the Run left. Without JavaScript, a link opens it again
 // further along.
-templ runPage(now time.Time, r Run, k KindPage, about Description, tryAgainURL string, more templ.Component) {
+templ runPage(now time.Time, r Run, k KindPage, about Description, tryAgainURL, resultURL string, more templ.Component) {
 	@web.Layout(web.Tf(ctx, msgRunTitle, about.Title), cmp.Or(k.Tab, web.RunsTab)) {
 		@web.PageHeader("実行", about.Title, now)
 		@runFacts(now, r, about)
@@ -229,6 +229,13 @@ templ runPage(now time.Time, r Run, k KindPage, about Description, tryAgainURL s
 					<div class="conversation-now">
 						@workingLine()
 						<div id={ liveThoughtID } class="say-thought-live"></div>
+					</div>
+				} else if resultURL != "" {
+					<div class="run-result">
+						<p>{ web.T(ctx, resultTitles[r.Kind]) }</p>
+						@web.ButtonLink(templ.Attributes{"href": resultURL}) {
+							{ web.T(ctx, resultLinks[r.Kind]) }
+						}
 					</div>
 				}
 			</section>

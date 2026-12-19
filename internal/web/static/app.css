@@ -2677,3 +2677,12 @@ d-show-repeats { display: contents; }
 .error-stamp { margin: var(--space-4) 0 var(--space-3); }
 
 .error-trace { font: 600 var(--text-base)/1.5 var(--font-mono); overflow-wrap: anywhere; user-select: all; }
+
+/* PROTOTYPE: the band reads top to bottom, its decision last, all on one left edge. */
+.proposal-band { grid-template-columns: minmax(0, 1fr); padding-block: var(--space-4); }
+.band-more:not([open]) { margin: 0; }
+/* A short note is whole already: nothing more to read. */
+.proposal-band:not([data-long]) .band-more { display: none; }
+.band-note { margin-block: var(--space-2); }
+.run-result { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-5); margin-top: var(--space-5); padding-top: var(--space-4); border-top: var(--rule) solid var(--color-rule); }
+.run-result p { margin: 0; font-size: var(--text-lg); font-weight: 700; }

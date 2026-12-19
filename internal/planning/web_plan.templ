@@ -95,16 +95,36 @@ func noteError(ctx context.Context, err error) string {
 }
 
 templ askForChanges(cycleID int64, notes []string, note, err string, open bool) {
-	@web.TextButtonFold(web.T(ctx, msgAskForChanges), open) {
-		@earlierNotes(notes)
+	@sheetButton(noteSheetID) {
+		{ web.T(ctx, msgAskForChanges) + "…" }
+	}
+	@web.AddSheet(noteSheetID, web.T(ctx, msgAskForChanges), open) {
 		@noteForm("ask-for-changes", string(changesURL(cycleID)), msgAskHint, msgAskForChanges, note, true, err)
+		@earlierNotes(notes)
 	}
 }
 
 // planAroundIt is askForChanges as a ButtonFold, its `note` optional.
 templ planAroundIt(cycleID int64, notes []string, note string, open bool) {
-	@web.ButtonFold(planAroundItText(ctx), open) {
-		@earlierNotes(notes)
-		@noteForm("plan-around-it", string(changesURL(cycleID)), msgPlanAroundItHint, msgPlanAroundIt, note, false, "")
+	// PROTOTYPE: one press plans, as on Today; a note is the exception, in a sheet.
+	<form novalidate id="plan-around-it" method="post" action={ templ.SafeURL(string(changesURL(cycleID))) }>
+		@web.Button(templ.Attributes{"type": "submit"}) {
+			{ planAroundItText(ctx) }
+		}
+	</form>
+	@sheetButton(noteSheetID) {
+		{ web.T(ctx, msgWithANote) }
 	}
+	@web.AddSheet(noteSheetID, planAroundItText(ctx), open) {
+		@noteForm("plan-around-it-note", string(changesURL(cycleID)), msgPlanAroundItHint, msgPlanAroundIt, note, false, "")
+		@earlierNotes(notes)
+	}
+}
+
+const noteSheetID = "note-sheet"
+
+templ sheetButton(id string) {
+	<button type="button" class="btn-text" commandfor={ id } command="show-modal">
+		{ children... }
+	</button>
 }

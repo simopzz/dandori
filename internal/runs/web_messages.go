@@ -108,3 +108,15 @@ var reasonNames = map[agent.FailureReason]web.Message{
 	agent.NoModel:              {En: "No model is set up.", It: "Nessun modello è configurato."},
 	agent.Interrupted:          {En: "Dandori stopped while it was going.", It: "Dandori si è fermato mentre era in corso."},
 }
+
+// PROTOTYPE: what a Run that succeeded offers at the end of its conversation.
+var (
+	resultTitles = map[Kind]web.Message{
+		"planning": {En: "The new Plan is ready for you to decide.", It: "Il nuovo Piano è pronto: decidi tu."},
+		"parse":    {En: "The Recipe is ready to check.", It: "La Ricetta è pronta da controllare."},
+	}
+	resultLinks = map[Kind]web.Message{
+		"planning": {En: "See the Plan Proposal", It: "Vedi la Proposta di Piano"},
+		"parse":    {En: "Check the Recipe", It: "Controlla la Ricetta"},
+	}
+)

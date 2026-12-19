@@ -69,6 +69,7 @@ func (d *Dev) Handler(next http.Handler) http.Handler {
 	mux.Handle("POST /_test/seed", Seed(next))
 	mux.Handle("GET /_test/mail", Mailbox(d.Auth))
 	mux.Handle("/_test/supabase/", http.StripPrefix("/_test/supabase", d.Auth.Handler()))
+	mux.Handle("GET /prototype/arrive", arrive(next, d.Auth))
 	mux.Handle("/", WithPanel(next, d.Clock, d.Auth))
 	return mux
 }
