@@ -18,7 +18,7 @@ const DeviationSaved = "deviation-saved"
 
 const deviationSheetID = "slot-deviation"
 
-// deviationOrigin is where logging a Deviation lands a browser without htmx.
+// deviationOrigin is where logging a Deviation from its page lands.
 type deviationOrigin struct {
 	today        bool
 	assumedSince time.Time
@@ -49,6 +49,15 @@ func (from deviationOrigin) planURL() string {
 	return "/plan"
 }
 
+// dayURL is where a change to the day `on` shows, of the current or upcoming Cycle
+// `openCycleID`, 0 for neither.
+func (from deviationOrigin) dayURL(openCycleID int64, on time.Time) string {
+	if from.today || openCycleID == 0 {
+		return from.planURL()
+	}
+	return dayURL(openCycleID, on)
+}
+
 func todayURL(assumedSince time.Time) string {
 	if assumedSince.IsZero() {
 		return todayPath
@@ -76,15 +85,7 @@ type swapForm struct {
 	Open  bool
 }
 
-func (f deviationForm) backURL() string {
-	switch {
-	case f.From.today:
-		return todayURL(f.From.assumedSince)
-	case f.OpenCycleID != 0:
-		return dayURL(f.OpenCycleID, f.Slot.On)
-	}
-	return "/plan"
-}
+func (f deviationForm) backURL() string { return f.From.dayURL(f.OpenCycleID, f.Slot.On) }
 
 func deviationURL(s domain.Slot, then string, from deviationOrigin) templ.SafeURL {
 	return from.url("/plan/slots/" + dayKey(s.On) + "/" + string(s.Kind) + "/deviation" + then)
@@ -194,18 +195,18 @@ templ deviationPage(now time.Time, f deviationForm) {
 			@backLink(f.From, f.backURL())
 		}
 		<div id={ web.SheetBodyID(deviationSheetID) }>
-			@deviationBody(f)
+			@deviationBody(f, false)
 		</div>
 	}
 }
 
 templ deviationSheetBody(f deviationForm) {
 	@web.SheetHead(deviationSheetID, slotName(ctx, f.Slot))
-	@deviationBody(f)
+	@deviationBody(f, true)
 }
 
 // Change opens in place to the forms logging another, so Remove never ends up under them.
-templ deviationBody(f deviationForm) {
+templ deviationBody(f deviationForm, inSheet bool) {
 	<div class="stack">
 		if msg, ok := alertOf(deviationRefusals, f.Refusal); ok {
 			@web.Alert() {
@@ -221,7 +222,7 @@ templ deviationBody(f deviationForm) {
 				if f.Opens() {
 					@web.Actions() {
 						if f.RefusalToRemove() == nil {
-							@postDeviation("remove-deviation", f, "/remove", "") {
+							@postDeviation("remove-deviation", f, "/remove", "", inSheet) {
 								@web.DestructiveButton(templ.Attributes{"type": "submit"}) {
 									{ web.T(ctx, msgRemoveDeviation) }
 								}
@@ -229,7 +230,7 @@ templ deviationBody(f deviationForm) {
 						}
 						if f.RefusalToLog() == nil {
 							@web.TextButtonFold(web.T(ctx, msgChangeDeviation), len(f.MealOut.Problems) > 0 || f.Swap.Open) {
-								@logForms(f)
+								@logForms(f, inSheet)
 							}
 						}
 					}
@@ -243,7 +244,7 @@ templ deviationBody(f deviationForm) {
 					{ web.T(ctx, msgLogAheadHint) }
 				}
 			}
-			@logForms(f)
+			@logForms(f, inSheet)
 		}
 	</div>
 }
@@ -319,10 +320,10 @@ func portionsText(ctx context.Context, a AssumedMovements, r domain.AssumedMovem
 
 // Skipping needs no field, so its button stands beside the Meal Out's, and its form shows
 // nothing of its own.
-templ logForms(f deviationForm) {
+templ logForms(f deviationForm, inSheet bool) {
 	{{ skips := f.Deviation == nil || f.Deviation.Kind != domain.Skipped }}
 	<div>
-		@postDeviation("log-meal-out", f, "", domain.MealOut) {
+		@postDeviation("log-meal-out", f, "", domain.MealOut, inSheet) {
 			@profile.MealOutFields(f.MealOut)
 			@web.Actions() {
 				@web.Button(templ.Attributes{"type": "submit"}) {
@@ -340,26 +341,26 @@ templ logForms(f deviationForm) {
 			}
 		}
 		if skips {
-			@postDeviation("log-skipped", f, "", domain.Skipped)
+			@postDeviation("log-skipped", f, "", domain.Skipped, inSheet)
 		}
 	</div>
 	if f.Passed {
 		@web.TextButtonFold(web.T(ctx, msgAteSomethingElse), f.Swap.Open) {
-			@swapForms(f)
+			@swapForms(f, inSheet)
 		}
 	}
 }
 
 // A swap is two forms, so it is never both a Portion and Ingredients. Adding a line posts
 // the second form back with one more.
-templ swapForms(f deviationForm) {
+templ swapForms(f deviationForm, inSheet bool) {
 	<div class="stack">
 		@web.Hint() {
 			{ web.T(ctx, msgSwapHint) }
 		}
 		@web.FieldError(f.Swap.Errs["swap"])
 		if len(f.Swap.Lots) > 0 {
-			@postDeviation("log-swap-portion", f, "", domain.Swapped) {
+			@postDeviation("log-swap-portion", f, "", domain.Swapped, inSheet) {
 				@web.Field(web.T(ctx, msgSwapPortion), "", f.Swap.Errs["lot"]) {
 					@web.Select("lot", web.T(ctx, msgPickPortion), lotChoices(ctx, f.Swap.Lots), f.Swap.Lot, f.Swap.Errs["lot"], nil)
 				}
@@ -374,7 +375,7 @@ templ swapForms(f deviationForm) {
 				{ web.T(ctx, msgNoLotsThen) }
 			}
 		}
-		@postDeviation("log-swap-stock", f, "", domain.Swapped) {
+		@postDeviation("log-swap-stock", f, "", domain.Swapped, inSheet) {
 			@web.FieldGroup(web.T(ctx, msgSwapIngredients), "") {
 				for i, line := range f.Swap.Lines {
 					@swapLine(f.Swap, i, line)
@@ -422,18 +423,19 @@ templ swapLine(s swapForm, i int, line domain.SwapLine) {
 	}
 }
 
-// While htmx posts it, every button of the sheet's body is disabled, another form's too.
-templ postDeviation(id string, f deviationForm, then string, kind domain.DeviationKind) {
+// On its page the form is boosted, and lands where the change shows. While htmx posts it
+// from the sheet, every button of the sheet's body is disabled, another form's too.
+templ postDeviation(id string, f deviationForm, then string, kind domain.DeviationKind, inSheet bool) {
 	<form
 		novalidate
 		id={ id }
 		class="stack"
 		method="post"
 		action={ deviationURL(f.Slot, then, f.From) }
-		hx-post={ string(deviationURL(f.Slot, then, f.From)) }
-		hx-target={ "#" + web.SheetBodyID(deviationSheetID) }
-		hx-swap="innerHTML"
-		hx-disable={ "#" + web.SheetBodyID(deviationSheetID) + " button" }
+		{ web.SheetSwap(deviationSheetID, string(deviationURL(f.Slot, then, f.From)), inSheet)... }
+		if inSheet {
+			hx-disable={ "#" + web.SheetBodyID(deviationSheetID) + " button" }
+		}
 	>
 		if kind != "" {
 			<input type="hidden" name="kind" value={ string(kind) }/>

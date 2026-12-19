@@ -121,7 +121,7 @@ func (h Handlers) RemoveNotPrepared(w http.ResponseWriter, r *http.Request) {
 }
 
 // htmx swaps the sheet's body for how it stands now, and the page refreshes what it shows
-// of the Plan and the kitchen; a plain browser lands on its page.
+// of the Plan and the kitchen; its page leads back to where the change shows.
 func (h Handlers) notPreparedSaved(w http.ResponseWriter, r *http.Request, f notPreparedForm, said web.Message, ended EndedPlanning, logged bool) {
 	ctx := r.Context()
 	sh, err := h.Service.PrepSessionStatus(ctx, f.PrepSessionID)
@@ -129,11 +129,16 @@ func (h Handlers) notPreparedSaved(w http.ResponseWriter, r *http.Request, f not
 		httpx.ServerError(w, r, h.Log, "load a Prep Session", err)
 		return
 	}
+	status, err := h.Service.DeviationStatusAt(ctx, sh.Slot, h.Clock.Now())
+	if err != nil {
+		httpx.ServerError(w, r, h.Log, "load the Cycle of a Prep Session", err)
+		return
+	}
 	f.PrepSessionStatus, f.SlotDeviations = sh, nil
 	a := web.Answer{
 		Trigger:    notPreparedTriggers,
 		Notice:     web.Tf(ctx, said, f.Name, web.ShortDate(ctx, f.Slot.On)),
-		RedirectTo: string(notPreparedURL(f.PrepSessionID, "", f.From)),
+		RedirectTo: f.From.dayURL(status.OpenCycleID, sh.Slot.On),
 		Fragment:   notPreparedSheetBody(f),
 	}
 	if m, ok := endedPlanningMessages[ended]; ok {

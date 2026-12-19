@@ -242,9 +242,9 @@ func undoneDeviationID(w http.ResponseWriter, r *http.Request) (id int64, ok boo
 	return idOr404(w, r, v)
 }
 
-// htmx closes the sheet and the page refreshes what it shows of the Plan; a plain browser
-// lands where the sheet was opened from. The Notice of a Deviation logged offers Undo
-// while it can be removed.
+// htmx closes the sheet and the page refreshes what it shows of the Plan; its page leads
+// back to where the change shows. The Notice of a Deviation logged offers Undo while it
+// can be removed.
 func (h Handlers) deviationSaved(w http.ResponseWriter, r *http.Request, slot domain.Slot, said web.Message, ended EndedPlanning) {
 	ctx := r.Context()
 	a := web.Answer{

@@ -25,25 +25,24 @@ templ discardFormPage(now time.Time, f discardForm) {
 	@web.Layout(web.T(ctx, msgDiscardTitle), web.KitchenTab) {
 		@web.PageHeader("台所", web.T(ctx, msgDiscard), now)
 		<div id={ web.SheetBodyID(kitchen.DiscardSheetID) }>
-			@discardFormBody(f)
+			@discardFormBody(f, false)
 		</div>
 	}
 }
 
 templ discardFormSheetBody(f discardForm) {
 	@web.SheetHead(kitchen.DiscardSheetID, web.Tf(ctx, msgDiscardLot, f.Lot.Name))
-	@discardFormBody(f)
+	@discardFormBody(f, true)
 }
 
-templ discardFormBody(f discardForm) {
+// On its page the form is boosted, and lands on the Kitchen page.
+templ discardFormBody(f discardForm, inSheet bool) {
 	<form
 		novalidate
 		id="discard-form"
 		method="post"
 		action="/kitchen/portions/discard"
-		hx-post="/kitchen/portions/discard"
-		hx-target={ "#" + web.SheetBodyID(kitchen.DiscardSheetID) }
-		hx-swap="innerHTML"
+		{ web.SheetSwap(kitchen.DiscardSheetID, "/kitchen/portions/discard", inSheet)... }
 	>
 		<input type="hidden" name="portion" value={ strconv.FormatInt(f.Lot.Key().PortionID, 10) }/>
 		<input type="hidden" name="location" value={ string(f.Lot.Location) }/>
@@ -86,17 +85,17 @@ templ discardPage(now time.Time, d Discard, refusal error) {
 			}
 		}
 		<div id={ web.SheetBodyID(kitchen.DiscardSheetID) }>
-			@discardBody(now, d, refusal)
+			@discardBody(now, d, refusal, false)
 		</div>
 	}
 }
 
 templ discardSheetBody(now time.Time, d Discard, refusal error) {
 	@web.SheetHead(kitchen.DiscardSheetID, web.Tf(ctx, msgDiscardOf, d.LotName))
-	@discardBody(now, d, refusal)
+	@discardBody(now, d, refusal, true)
 }
 
-templ discardBody(now time.Time, d Discard, refusal error) {
+templ discardBody(now time.Time, d Discard, refusal error, inSheet bool) {
 	<div class="stack">
 		if msg, ok := alertOf(discardRefusals, cmp.Or(refusal, d.RefusalToRemove(now))); ok {
 			@web.Alert() {
@@ -118,9 +117,7 @@ templ discardBody(now time.Time, d Discard, refusal error) {
 				id="remove-discard"
 				method="post"
 				action={ discardURL(d.Deviation.ID, "/remove") }
-				hx-post={ string(discardURL(d.Deviation.ID, "/remove")) }
-				hx-target={ "#" + web.SheetBodyID(kitchen.DiscardSheetID) }
-				hx-swap="innerHTML"
+				{ web.SheetSwap(kitchen.DiscardSheetID, string(discardURL(d.Deviation.ID, "/remove")), inSheet)... }
 			>
 				@web.Actions() {
 					@web.DestructiveButton(templ.Attributes{"type": "submit"}) {
