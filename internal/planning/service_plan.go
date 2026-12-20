@@ -97,7 +97,7 @@ type PlanProposalView struct {
 
 // CyclePlanning's Plan is the last approved Plan Proposal's view with the Plan in its
 // place, so the Cycle page shows it as a Plan Proposal. Notes, newest first, are set only
-// with a Plan Proposal pending or a Plan; AnyCycleBusy counts every Cycle.
+// with a Plan Proposal pending, a Plan or a FailedRun; AnyCycleBusy counts every Cycle.
 type CyclePlanning struct {
 	// PendingProposal and Plan are nil when the Cycle has none, and GoingRunID is 0 while
 	// no planning Run is going.
@@ -150,7 +150,7 @@ func (s *Service) PlanningOf(ctx context.Context, c domain.Cycle, now time.Time)
 		if pending, recipeDrafts, err = loadPendingProposal(ctx, tx, cycleID, t.resolver, l, zone); err != nil {
 			return err
 		}
-		if pending == nil && len(t.proposalsOf(cycleID)) == 0 {
+		if pending == nil && len(t.proposalsOf(cycleID)) == 0 && last.status != runs.Failed {
 			return nil
 		}
 		p.Notes, err = loadNotes(ctx, tx, cycleID)

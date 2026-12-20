@@ -28,7 +28,7 @@ func TestApprovingAPlanProposalShowsThePlanByDay(t *testing.T) {
 	s.Sees("Friday, November 6 Slots yogurt 90 kcal · 15 g protein Breakfast in the fridge")
 	s.Sees("Rice bowl 1.25× · 438 kcal · 9 g protein Lunch cooked")
 	s.Sees("Rice bowl 3 at 1.25× 25 min · 10 active")
-	s.Sees("Grocery List Ask for changes")
+	s.Sees("Grocery List Ask for changes…")
 	s.Sees("Drop the Cycle")
 	s.DoesNotSeeSection("Plan Proposal")
 	s.DoesNotSee("Rice bowls for Friday.")
@@ -81,8 +81,8 @@ func TestApprovalIsRefusedOnceTheFirstSlotHasPassed(t *testing.T) {
 	s.Sees("Plan Proposal")
 	s.Sees("Rice bowls for Friday.")
 	s.Sees("Friday, November 6 Slots yogurt")
-	if !strings.Contains(s.Page().Body, `<details class="button-fold" open`) {
-		t.Error("the refused approval says to reject with a Planning Note, but Reject is closed")
+	if text, open := noteSheet(t, s.Page().Body, "Reject…"); !open || !strings.Contains(text, "so it can't be approved. Reject it with a Planning Note") {
+		t.Errorf("the refused approval opens Reject: %t, holding %q, want it to say why", open, text)
 	}
 }
 
@@ -103,8 +103,8 @@ func TestApprovalIsRefusedOnceTheDeliveryHasArrivedWithoutAPlan(t *testing.T) {
 	s.DoesNotSee("This Plan Proposal starts at a Slot that has passed")
 	s.DoesNotSee("an evening that has passed")
 	s.Sees("Rice bowls for Friday.")
-	if !strings.Contains(s.Page().Body, `<details class="button-fold" open`) {
-		t.Error("the refused approval says to reject with a Planning Note, but Reject is closed")
+	if text, open := noteSheet(t, s.Page().Body, "Reject…"); !open || !strings.Contains(text, "so it can't be approved. Reject it with a Planning Note") {
+		t.Errorf("the refused approval opens Reject: %t, holding %q, want it to say why", open, text)
 	}
 }
 
@@ -209,13 +209,13 @@ func TestRejectingWithANotePlansAgainToldEveryNoteNewestFirst(t *testing.T) {
 	})
 }
 
-// Reject opens to the Cycle's earlier Planning Notes, newest first, then the line saying
-// what a note does, then the note: none are listed before the first.
+// Reject's sheet says what a note does, then has the note, then the Cycle's earlier ones,
+// newest first: none are listed before the first.
 func TestRejectShowsTheEarlierPlanningNotesNewestFirst(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	plansFriday(s, "Rice bowls for Friday.")
 	s.Open("/plan")
-	s.Sees("Reject with a note With a note, Dandori plans again. Without one, it only rejects. Planning Note (optional)")
+	s.Sees("Reject this Plan Close With a note, Dandori plans again. Without one, it only rejects. Planning Note (optional) Reject")
 	s.DoesNotSee("Earlier Planning Notes")
 
 	s.DraftsPlan(fridayPlan, "Less rice on Friday.")
@@ -228,8 +228,8 @@ func TestRejectShowsTheEarlierPlanningNotesNewestFirst(t *testing.T) {
 
 	s.Open("/plan")
 	s.Sees("No lasagne on Friday.")
-	s.Sees("Reject with a note Earlier Planning Notes No lasagne. Less rice, please. " +
-		"With a note, Dandori plans again. Without one, it only rejects. Planning Note (optional)")
+	s.Sees("Reject this Plan Close With a note, Dandori plans again. Without one, it only rejects. Planning Note (optional) Reject " +
+		"Earlier Planning Notes No lasagne. Less rice, please.")
 }
 
 // A failed planning Run shows its reason on the Cycle page, with a link to its Trace and
@@ -336,10 +336,10 @@ func TestPlanAgainWithAPlanningNoteSendsItToThePlanner(t *testing.T) {
 	s.OpensCycle(friday)
 	s.PlansCycle()
 	s.Open("/plan")
-	s.Sees("Plan again Check the kitchen first")
+	s.Sees("Plan again Add a note… Check the kitchen first")
 
 	s.DraftsPlan(fridayPlan, "Friday, no lasagne.")
-	form := apptest.Form(t, s.Page().Body, "plan-again")
+	form := apptest.Form(t, s.Page().Body, "plan-again-note")
 	form.Values.Set("note", "No lasagne.")
 	s.PostForm(t, form.Action, form.Values)
 	s.Settle()
@@ -409,61 +409,39 @@ func TestBrowserMarksTheCycleTabOnAPlanningRun(t *testing.T) {
 	}
 }
 
-// Through a browser, Plan again after a failed planning Run is a filled button, on the
-// Cycle page and on the Run's Trace, opening to the hint and the Planning Note; planning
-// from it tells the planner the note.
-func TestBrowserPlanAgainIsAFilledButton(t *testing.T) {
+// The first press fails again, so the Run's page offers the note the second plans with.
+func TestBrowserPlanAgainPlansInOnePressOrWithANote(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
-	s.Model.Script(fakellm.Reply("The kitchen is empty."))
+	s.Model.Script(fakellm.Reply("The kitchen is empty."), fakellm.Reply("Still empty."))
 	s.OpensCycle(friday)
 	s.PlansCycle()
 	s.Settle()
 
 	b := s.Browser(t)
 	b.SignIn(t, "ada@example.com")
-	b.Open(t, "/runs/1")
-	filled(t, b, "Plan again")
-	b.Opens(t, "Plan again")
-	b.Sees(t, planAgainHint)
 	b.Open(t, "/plan")
-	filled(t, b, "Plan again")
 	b.Shot(t, "plan-again")
+	b.Open(t, "/runs/1")
+	b.FollowsRun(t, func() { b.Click(t, "Plan again") })
+	b.IsAt(t, "/runs/2")
 
-	b.Opens(t, "Plan again")
+	b.Click(t, "Add a note…")
 	b.Sees(t, planAgainHint)
-	b.Shot(t, "plan-again-open")
+	b.Shot(t, "plan-again-sheet")
 	if err := b.GetByLabel("Planning Note").Fill("No lasagne."); err != nil {
 		t.Fatalf("type the Planning Note: %v", err)
 	}
 	s.DraftsPlan(fridayPlan, "Friday, no lasagne.")
 	b.FollowsRun(t, func() {
-		if err := b.Locator("#plan-again").GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Plan again"}).Click(); err != nil {
+		if err := b.Locator("#note-sheet").GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Plan again"}).Click(); err != nil {
 			t.Fatalf("plan again: %v", err)
 		}
 	})
 	lastPromptHolds(t, s, []string{"<note>\nNo lasagne.\n</note>"})
 }
 
-// planAgainHint is what opening Plan again says a Planning Note does.
+// planAgainHint is what Plan again's sheet says a Planning Note does.
 const planAgainHint = "Dandori plans again, with or without a note. A note tells it what to change."
-
-// filled checks the fold that opens on `label` is a filled button, as Plan the Cycle's
-// button is, not underlined text.
-func filled(t *testing.T, b *apptest.Browser, label string) {
-	t.Helper()
-	summary := b.Locator("summary").Filter(playwright.LocatorFilterOptions{HasText: label}).First()
-	bg, err := summary.Evaluate("el => getComputedStyle(el).backgroundColor", nil)
-	if err != nil {
-		t.Fatalf("no fold %q on %s: %v", label, b.URL(), err)
-	}
-	fill, err := b.Evaluate("() => { const e = document.createElement('a'); e.className = 'btn'; document.body.append(e); const c = getComputedStyle(e).backgroundColor; e.remove(); return c }")
-	if err != nil {
-		t.Fatalf("read a Button's fill: %v", err)
-	}
-	if bg != fill {
-		t.Errorf("%s on %s isn't a filled button: background %v, a Button's %v", label, b.URL(), bg, fill)
-	}
-}
 
 func before(body, a, b string) bool {
 	i, j := strings.Index(body, a), strings.Index(body, b)

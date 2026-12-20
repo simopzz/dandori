@@ -92,11 +92,11 @@ func (h Handlers) about(ctx context.Context, run runs.Run) (templ.Component, err
 		}
 	}
 	ended := runEnded(why, replacedBy)
-	c, latest, err := h.Service.CycleOfRun(ctx, run.ID, h.Clock.Now())
+	c, latest, notes, err := h.Service.CycleOfRun(ctx, run.ID, h.Clock.Now())
 	if errors.Is(err, ErrNoCycle) {
 		return ended, nil
 	}
-	return runAbout(c, run.Status == runs.Failed && latest, ended), err
+	return runAbout(c, run.Status == runs.Failed && latest, notes, ended), err
 }
 
 func (h Handlers) Show(w http.ResponseWriter, r *http.Request) {

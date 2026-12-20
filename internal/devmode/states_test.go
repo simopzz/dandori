@@ -12,25 +12,25 @@ func TestEverySheetOfTheStatesNamesThePageItOpensOver(t *testing.T) {
 	}
 }
 
-// A State that names a Fold is checked in it: the page must have the fold, and the fold
-// must hold what the State Sees.
-func TestAStateWithAFoldIsCheckedInIt(t *testing.T) {
-	const page = `<main><p>outside</p><details><summary>Other</summary>elsewhere</details>
-		<details><summary>Reject with a <b>note</b> <svg></svg></summary><p>the note</p></details></main>`
+// A State that names a SheetButton is checked in its sheet: the page must have both, and
+// the sheet must hold what the State Sees.
+func TestAStateWithASheetButtonIsCheckedInItsSheet(t *testing.T) {
+	const page = `<main><p>outside</p><button commandfor="other" command="show-modal">Other</button><dialog id="other">elsewhere</dialog>
+		<button commandfor="note" command="show-modal">Add a <b>note…</b></button><dialog id="note"><p>the note</p></dialog></main>`
 	for _, c := range []struct {
 		state State
 		shown bool
 	}{
-		{State{Fold: "Reject with a note", Sees: "the note"}, true},
-		{State{Fold: "Reject with a note"}, true},
-		{State{Fold: "Reject with a note", Sees: "outside"}, false},
-		{State{Fold: "Reject with a note", Sees: "elsewhere"}, false},
-		{State{Fold: "Reject", Sees: "the note"}, false},
+		{State{SheetButton: "Add a note…", Sees: "the note"}, true},
+		{State{SheetButton: "Add a note…"}, true},
+		{State{SheetButton: "Add a note…", Sees: "outside"}, false},
+		{State{SheetButton: "Add a note…", Sees: "elsewhere"}, false},
+		{State{SheetButton: "Add", Sees: "the note"}, false},
 		{State{Sees: "outside"}, true},
 		{State{Sees: "nowhere"}, false},
 	} {
 		if err := c.state.check(page); (err == nil) != c.shown {
-			t.Errorf("Fold %q, Sees %q: check = %v, want shown %t", c.state.Fold, c.state.Sees, err, c.shown)
+			t.Errorf("SheetButton %q, Sees %q: check = %v, want shown %t", c.state.SheetButton, c.state.Sees, err, c.shown)
 		}
 	}
 }

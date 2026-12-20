@@ -362,8 +362,7 @@ elements themselves.
 | `ActionsApart()` | An `Actions` with one more action that isn't part of the form, at the far end of the row, always in the same place (the Count form's `Movements`). |
 | `Button(attrs)` | The primary action of a form, a block of ink, a step lighter under the pointer. One per form. On a page of forms each saved on its own, as the Profile's sections are, each shows Save and has an accessible name that says what it saves (`aria-label="Save Targets"`), so none reads as saving the page and a screen reader tells them apart. The name starts with what the button shows, so voice control's "click Save" still finds it. |
 | `TextButton(attrs)` | A secondary action, underlined text. Its target is wider than its text, which, alone, still lines up with the column; beside another, the two keep their targets apart. With `disabled` and `aria-disabled="true"` it is an action shown but unavailable for now (Today's put-away Count and Move before the Delivery arrives): soft ink, no underline, standing where its link will. |
-| `TextButtonFold(label, open)` | A secondary action that needs something first, opening in place with a chevron (Reject, opening to the earlier Planning Notes, a hint and the note, and its own button). In `Actions` beside a `Button`, it opens onto a line of its own. Closed unless it holds what the User is at, such as a refused form. |
-| `ButtonFold(label, open)` | A `TextButtonFold` that is the page's step forward, so a filled `Button` with its chevron (Plan around it, and Plan again after a failed planning Run, opening to the hint, the Planning Note and its own button). |
+| `TextButtonFold(label, open)` | Details, or a step of a sheet's form, that open in place with a chevron (a Run's Technical details). In `Actions` beside a `Button`, it opens onto a line of its own. Closed unless it holds what the User is at, such as a refused form. A secondary action of a page that needs something first opens a sheet instead, so the page doesn't move: a `TextButton` ending in "…" with `commandfor` an `AddSheet` (Reject…, Ask for changes…). |
 | `TextLink(attrs)` | A secondary action that writes nothing, looking like a `TextButton`. Unlike one in a form, it isn't what Enter presses. It may lead with an `Icon` when it is a page's way to a page of its own (the Cycle page's Grocery List), the icon on the middle of its words' lowercase letters. |
 | `DestructiveButton(attrs)` | Remove, delete, discard, cancel: ink text with a double underline (red is VOID's alone). Deleting or discarding what the User wrote asks once, naming what will go; nothing is removed by a single tap. Its Delete or Discard is a `RemoveLink` to a `RemoveStep`, whose own `DestructiveButton` does it. Cancelling a Run stays one tap: the User didn't write it. So does Remove in a Deviation's sheet, itself a tap away: it gives the Slot back to the Plan, and logging it again is as quick. So does a Portion Lot's Discard, which its Notice's Undo takes back, and Remove on a discard. |
 | `RemoveLink(id, href, src)` | A `DestructiveButton`'s look on a `SideSheetLink`: opens the `SideSheet` `id` on the `RemoveStep` at `src`, or without htmx goes to `href`, the step as a page of its own. |
@@ -496,18 +495,28 @@ Portions, each a `Segmented` Meal Out or Skipped over the Meal Out's fields, und
 Log not prepared; logged, it stays open on it as an `item-held`, pointing to Add Portions
 and the Kitchen for what was cooked instead, with Remove. The
 `proposal-band` is a pending Plan Proposal in an ink band above the grid: its
-title with WAITING FOR YOU and "Read the planner's note" in one row, the note
-clamped to two lines until read whole, which days it changes and its Recipe
-Drafts, then Approve, a white block on the ink, and Reject with a note. From 900px
-the decision sits beside the text, and moves below the note while the rejection is open.
+parts top to bottom on one left edge at every width: its title with WAITING FOR YOU, the
+planner's note clamped to two lines until read whole, "Read the planner's note" only when
+they cut it short (`d-planner-note` measures it; without JS it is always there), which
+days it changes and its Recipe Drafts, then Approve, a white block on the ink, and Reject….
+
+The note sheet, one per page, is where a Planning Note is written, so asking for a Plan or
+deciding on one moves nothing on the page: the hint, the note, its button, then, set apart
+and in regular weight, the Cycle's earlier notes. A button that plans at once and its "Add
+a note…" wrap as one (`plan-now`). Reject… opens it as "Reject this Plan", Ask for changes… with its
+note required, and "Add a note…" from beside Plan around it or Plan again, each a `Button`
+that plans at once with no note, on the Cycle's page and, for Plan again, on the failed
+Run's. A refused note comes back with the sheet open and the note as typed, as a refused
+Approve opens the rejection; as the sheet covers the page's `Alert`, it opens on the same
+one, or on its field's error when a required note is missing. A refused press with no
+note leaves the sheet closed under the page's `Alert`.
 
 A Plan that needs a new Plan Proposal is OUT OF DATE, a plain `Stamp`, since nothing
 failed: on the link to its Cycle, then leading a line that says why above its grid, and
 one above Mark ordered on its Grocery List. Plan again takes Ask for changes' place.
 Reported changes awaiting a Plan Proposal are CHANGES REPORTED, a plain `Stamp` in the
 same places, leading how many there are above the grid; the Grocery List calls its Plan
-out of date. Plan around it, a `ButtonFold`, then takes Ask for changes' and Plan again's
-place.
+out of date. Plan around it then takes Ask for changes' and Plan again's place.
 
 The Grocery List adds its own. Its header is the Cycle's: the Delivery's Stamp
 and line, Back to the Cycle on the same line. `grocery` holds its Sections,

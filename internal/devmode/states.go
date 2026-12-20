@@ -22,10 +22,9 @@ type State struct {
 	// Openers are a page, then any sheet that holds its link, each opened by a link on
 	// the one before. None for a page.
 	Openers []string
-	// Fold is the summary, in User's Language, of a fold on the page that a User opens to
-	// see what it Shows, which then holds the text it Sees: "" when no fold hides it. An
-	// open fold is a State of its own, beside the page as the User lands on it.
-	Fold string
+	// SheetButton is the button, in User's Language, that opens a sheet the page already
+	// holds, which then holds the text it Sees: "" when the State is the page itself.
+	SheetButton string
 }
 
 type twinIDs struct {
@@ -42,7 +41,7 @@ func twinStates(m CastMember, ids twinIDs) []State {
 		{m, "/plan/cycles/" + ids.currentCycleID + "?day=2026-11-23", "Monday open in the day panel: its dinner a Meal Out.", in(seenMealOut), nil, ""},
 		{m, "/plan/cycles/" + ids.currentCycleID + "?day=2026-11-24", "Tuesday open in the day panel: its breakfast's Prep Session not prepared.", in(seenNotPrepared), nil, ""},
 		{m, "/plan/cycles/" + ids.currentCycleID + "/grocery-list", "The current Cycle's Grocery List, ordered and delivered.", "", nil, ""},
-		{m, "/plan/cycles/" + ids.nextCycleID, "The next Cycle, its Delivery tentative, with a pending Plan Proposal: Approve, Reject with a note.", in(regularSummaries[5]), nil, ""},
+		{m, "/plan/cycles/" + ids.nextCycleID, "The next Cycle, its Delivery tentative, with a pending Plan Proposal: Approve, Reject….", in(regularSummaries[5]), nil, ""},
 		{m, "/plan/cycles/" + ids.nextCycleID + "/grocery-list", "The next Cycle's Grocery List, to mark ordered.", "", nil, ""},
 		{m, "/plan/slots/2026-11-23/dinner/deviation", "Monday's dinner, its Meal Out logged ahead.", "", nil, ""},
 		{m, "/plan/slots/2026-11-25/lunch/deviation/sheet?from=today", "The sheet reporting a change to the lunch just eaten, opened from Today: what was assumed there, used apart from its Portions.", in(seenAssumedPortions), []string{"/"}, ""},
@@ -109,14 +108,14 @@ var States = concat(
 
 		{Stress, "/", "No Plan yet, and a Plan Proposal waiting, which Today leads with; everything else is set up.", "Your Plan Proposal is ready", nil, ""},
 		{Stress, "/plan/cycles/14", "A pending Plan Proposal of small Portions, missing the Targets every day, planned from the Delivery's lunch, so its first day isn't judged; Tuesday's Slots each a Deviation's icon and name.", stressSummary, nil, ""},
-		{Stress, "/plan/cycles/14", "8 earlier Planning Notes, one a single unbroken 300-character line, over the form rejecting the Plan Proposal.", stressNotes[3], nil, "Reject with a note"},
+		{Stress, "/plan/cycles/14", "8 earlier Planning Notes, one a single unbroken 300-character line, under the form rejecting the Plan Proposal, in its sheet.", stressNotes[3], nil, "Reject…"},
 		{Stress, "/plan/cycles/14?day=2026-12-01", "Tuesday open: a Deviation in every Slot.", "Skipped", nil, ""},
 		{Stress, "/plan/cycles/14/grocery-list", "A long Grocery List.", "", nil, ""},
 		{Stress, "/runs", "15 Runs: succeeded, failed, cancelled and one still going.", "", nil, ""},
 		{Stress, "/runs/36", "A planning Run whose Plan Proposal a Meal Out replaced.", "replaced by the Meal Out", nil, ""},
 		{Stress, "/runs/40", "A parse that failed, the model out of tokens: its one turn wrote all 64000 it could, after what it thought, folded.", "ran too long", nil, ""},
 		{Stress, "/runs/41", "A parse cancelled while it went.", "Cancelled", nil, ""},
-		{Stress, "/runs/54", "A parse still going, the model thinking: its latest paragraph in place, and the working line.", "Going", nil, ""},
+		{Stress, "/runs/55", "A parse still going, the model thinking: its latest paragraph in place, and the working line.", "Going", nil, ""},
 		{Stress, "/recipes", "11 Recipes, one with a 70-character name.", "", nil, ""},
 		{Stress, "/recipes/27", "That Recipe: 20 Ingredient rows, 15 steps.", stressRecipe().name.en, nil, ""},
 		{Stress, "/recipes/27/edit", "Editing it.", "", nil, ""},
@@ -126,10 +125,16 @@ var States = concat(
 
 		{Recounted, "/runs/42", "A planning Run whose Plan Proposal a Count of Portions replaced.", "replaced by the Count of", nil, ""},
 		{Recounted, "/", "The current Cycle's Plan to plan again, after the Count.", "plan the current Cycle again", nil, ""},
+		{Recounted, "/plan", "The current Cycle's Plan out of date: Plan again plans at once, Add a note… opens its sheet.", "Out of date", nil, ""},
+		{Recounted, "/plan", "The sheet planning again with a Planning Note, with no earlier one.", "Plan again", nil, "Add a note…"},
+		{Recounted, "/plan/cycles/15", "The next Cycle, with no Plan, its planning Run failed: Plan again, Add a note….", "Planning failed", nil, ""},
+		{Recounted, "/plan/cycles/15", "The sheet planning it again with a Planning Note.", "A note tells it what to change", nil, "Add a note…"},
+		{Recounted, "/runs/54", "That failed planning Run, its page offering Plan again as the Cycle's does.", "Plan again", nil, ""},
+		{Recounted, "/runs/54", "The same sheet, opened from the Run's page.", "A note tells it what to change", nil, "Add a note…"},
 
 		{Noted, "/plan/cycles/11", "The current Cycle, a Meal Out logged ahead on Friday's breakfast: the reported change awaits a Plan Proposal.", "1 reported change awaits a Plan Proposal", nil, ""},
-		{Noted, "/plan/cycles/11", "8 earlier Planning Notes, one a single unbroken 300-character line, over the form planning around the Meal Out.", stressNotes[3], nil, "Plan around it"},
-		{Noted, "/plan/cycles/16", "The upcoming Cycle, its Plan approved: 8 earlier Planning Notes, one a single unbroken 300-character line, over the form asking for changes.", stressNotes[3], nil, "Ask for changes"},
+		{Noted, "/plan/cycles/11", "8 earlier Planning Notes, one a single unbroken 300-character line, under the form planning around the Meal Out, in its sheet.", stressNotes[3], nil, "Add a note…"},
+		{Noted, "/plan/cycles/16", "The upcoming Cycle, its Plan approved: 8 earlier Planning Notes, one a single unbroken 300-character line, under the form asking for changes, in its sheet.", stressNotes[3], nil, "Ask for changes…"},
 
 		{Replanned, "/plan/cycles/17", "A pending Plan Proposal changing the Plan around Monday's Meal Out, in Italian: a solid square in the cell of each changed Slot, named in the legend.", seenChanged.in(Replanned.Language), nil, ""},
 	},
@@ -157,20 +162,20 @@ func (s State) Taps() []Tap {
 }
 
 func (s State) check(page string) error {
-	if s.Fold == "" {
+	if s.SheetButton == "" {
 		if !strings.Contains(pageText(page), s.Sees) {
 			return fmt.Errorf("doesn't show %q", s.Sees)
 		}
 		return nil
 	}
-	text, found, err := htmlpage.FindFoldText(page, s.Fold)
+	text, found, err := htmlpage.FindSheetText(page, s.SheetButton)
 	switch {
 	case err != nil:
 		return err
 	case !found:
-		return fmt.Errorf("has no fold %q", s.Fold)
+		return fmt.Errorf("has no button %q opening a sheet", s.SheetButton)
 	case !strings.Contains(text, s.Sees):
-		return fmt.Errorf("doesn't show %q in its fold %q", s.Sees, s.Fold)
+		return fmt.Errorf("doesn't show %q in the sheet %q opens", s.Sees, s.SheetButton)
 	}
 	return nil
 }
@@ -184,9 +189,9 @@ func concat(lists ...[]State) []State {
 }
 
 // CheckStates fails with every page that doesn't answer 200 or doesn't show what it Sees,
-// in its Fold when it names one, and every sheet with one of its Taps on a page or sheet
-// that doesn't answer 200 or has no link that opens the next. A User signing in for the
-// first time lands on the Language choice.
+// in the sheet its SheetButton opens when it names one, and every sheet with one of its
+// Taps on a page or sheet that doesn't answer 200 or has no link that opens the next. A
+// User signing in for the first time lands on the Language choice.
 func CheckStates(ctx context.Context, st Stage) error {
 	visitors := map[string]*visitor{}
 	var failed []string

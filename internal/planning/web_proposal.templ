@@ -17,7 +17,10 @@ templ proposalPage(now time.Time, v cycleView) {
 	@cycleTop() {
 		@cycleHeader(now, v, cycleActions(v), nil)
 		@decisionAlert(v.Refusal)
-		@proposalBand(p, ds, v.Planning.Notes, v.Note, v.Note != "" || brokeRules(v.Refusal) || clashed(v.Refusal))
+		@proposalBand(p, ds)
+		if a, ok := v.noteAsk(); ok {
+			@noteSheet(a, v.noteSheetState(ctx, a))
+		}
 	}
 	@planBoard(c, gridOf(c, p, v.Planning.Plan, v.Planning.Slots, now, v.Day), v.DayAsked) {
 		@otherMisses(p)
@@ -133,62 +136,14 @@ templ draftPage(now time.Time, rec domain.Recipe, cycleID int64) {
 	}
 }
 
-// Reject opens in place, open when `open` says the User is at it, as when a rejection or
-// an approval was refused.
-templ decision(p PlanProposalView, notes []string, note string, open bool) {
+templ decision(p PlanProposalView) {
 	@web.Actions() {
 		<form novalidate id="approve" method="post" action={ templ.SafeURL(fmt.Sprintf("/plan/proposals/%d/approve", p.ID)) }>
 			@web.Button(templ.Attributes{"type": "submit"}) {
 				{ web.T(ctx, msgApprove) }
 			}
 		</form>
-		@web.TextButtonFold(web.T(ctx, msgRejectWithNote), open) {
-			@earlierNotes(notes)
-			@noteForm("reject", fmt.Sprintf("/plan/proposals/%d/reject", p.ID), msgRejectHint, msgReject, note, false, "")
-		}
-	}
-}
-
-templ noteForm(id, action string, hint, send web.Message, note string, required bool, err string) {
-	<form novalidate id={ id } class="stack" method="post" action={ templ.SafeURL(action) }>
-		@web.Hint() {
-			{ web.T(ctx, hint) }
-		}
-		@web.Field(web.T(ctx, msgPlanningNote), optionalUnless(ctx, required), err) {
-			<textarea
-				name="note"
-				rows="3"
-				required?={ required }
-				if err != "" {
-					aria-invalid="true"
-				}
-			>{ note }</textarea>
-		}
-		@web.Actions() {
-			@web.Button(templ.Attributes{"type": "submit"}) {
-				{ web.T(ctx, send) }
-			}
-		}
-	</form>
-}
-
-func optionalUnless(ctx context.Context, required bool) string {
-	if required {
-		return ""
-	}
-	return web.T(ctx, msgOptional)
-}
-
-templ earlierNotes(notes []string) {
-	if len(notes) > 0 {
-		@web.RowsHead(web.T(ctx, msgEarlierNotes))
-		@web.Rows() {
-			for _, n := range notes {
-				@web.Row() {
-					<span class="row-title">{ n }</span>
-				}
-			}
-		}
+		@noteSheetButton(web.T(ctx, msgRejectOpen))
 	}
 }
 

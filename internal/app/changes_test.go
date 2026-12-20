@@ -220,16 +220,19 @@ func TestBrowserKeepsAPlansMarksInsideTheirCells(t *testing.T) {
 	}
 }
 
-// Asking for changes with an empty Planning Note is refused on its field, the step left
-// open, and starts no Run; as htmx it answers the same, and with a note lands on the Run.
+// Asking for changes with an empty Planning Note is refused on its field, the sheet open,
+// and starts no Run; as htmx it answers the same, and with a note lands on the Run.
 func TestAskingForChangesNeedsAPlanningNote(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesFriday(t, s)
 	s.AsksForChanges("  ")
 	s.IsRefused()
-	s.Sees("Ask for changes " + askHint + " Planning Note Say what to change.")
-	if !strings.Contains(s.Page().Body, `<details class="button-fold" open`) {
-		t.Error("the refused request for changes is folded away")
+	s.Sees("Ask for changes Close " + askHint + " Planning Note Say what to change.")
+	if _, open := noteSheet(t, s.Page().Body, "Ask for changes…"); !open {
+		t.Error("the refused request for changes has its sheet closed")
+	}
+	if page, _, _ := strings.Cut(s.Page().Body, "<dialog"); !strings.Contains(apptest.Text(page), "Say what to change.") {
+		t.Error("without JS, which opens the sheet, nothing says why asking for changes was refused")
 	}
 	if got := len(s.Model.Requests()); got != 3 {
 		t.Errorf("the model was asked %d times, want only the first Run's 3", got)
@@ -246,7 +249,7 @@ func TestAskingForChangesNeedsAPlanningNote(t *testing.T) {
 	}
 }
 
-// askHint is what opening Ask for changes says it does.
+// askHint is what Ask for changes' sheet says it does.
 const askHint = "Dandori plans the Cycle again from the next Slot, told your note. The Plan stays as it is until you approve the new Plan Proposal."
 
 // Ask for changes is there only on a Cycle with a Plan while no Plan Proposal is pending
@@ -264,7 +267,7 @@ func TestAskForChangesIsAbsentWhileAnythingIsPendingOrGoing(t *testing.T) {
 	s.DoesNotSee("Ask for changes")
 
 	s.Submits("approve")
-	s.Sees("Grocery List Ask for changes")
+	s.Sees("Grocery List Ask for changes…")
 	s.Model.Script(fakellm.Hang())
 	s.AsksForChanges("Smaller bowls.")
 	s.Open("/plan")
@@ -298,13 +301,13 @@ func TestTheCyclePageShowsAReplanGoingOrFailed(t *testing.T) {
 	s.CancelsRun(apptest.Form(t, s.Page().Body, "cancel-run"))
 
 	s.Open("/plan")
-	s.Sees("Grocery List Ask for changes")
+	s.Sees("Grocery List Ask for changes…")
 	s.Model.Script(fakellm.Reply("No smaller bowls."))
 	s.AsksForChanges("Smaller bowls.")
 	s.Settle()
 	s.Open("/plan")
 	s.Sees("Friday, November 6 Slots")
-	s.Sees("Plan again Planning failed: The model ended without a Plan Proposal. No smaller bowls.")
+	s.Sees("Plan again Add a note… Planning failed: The model ended without a Plan Proposal. No smaller bowls.")
 	if got := apptest.Link(t, s.Page().Body, "See its Trace"); got != "/runs/3" {
 		t.Errorf("the failed Run's Trace link leads to %q, want /runs/3", got)
 	}

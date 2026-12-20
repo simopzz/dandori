@@ -42,8 +42,8 @@ Rules code review checks against. Each says what it protects.
 - **A new page, sheet or state joins the dev story.** An issue that adds a
   page, a sheet or a new state of one adds that state to the story in
   `internal/devmode/story.go` and its row to the states table in
-  `internal/devmode/states.go`, naming the fold that hides it if one does,
-  then runs `mise run seed-doc`
+  `internal/devmode/states.go`, naming the button that opens its sheet if one
+  does, then runs `mise run seed-doc`
   (`docs/agents/seed.md`). *Protects: every page can be reviewed and
   screenshotted in the states a User reaches after weeks of use.*
 - **A change to a page's look updates both design files.** `docs/design.md`

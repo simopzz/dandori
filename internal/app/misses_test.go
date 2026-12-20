@@ -25,7 +25,7 @@ func TestAPlanProposalShowsItsSoftMissesAndItsDays(t *testing.T) {
 	plansFriday(s, "Friday.")
 
 	s.Open("/plan")
-	s.Sees("Plan Proposal Waiting for you Read the planner's note Friday.")
+	s.Sees("Plan Proposal Waiting for you Friday. Read the planner's note")
 	s.Sees("Breakfast yogurt Lunch Rice bowl cooking at this Slot eaten back to back Snack lasagne Dinner Rice bowl eaten back to back Calories")
 	s.Sees(fridayFit)
 	s.Sees("lasagne: 2 of 3 left unused, in the freezer Rice bowl: 1 made for after the Cycle, in the freezer")

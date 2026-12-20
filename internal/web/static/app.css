@@ -280,6 +280,10 @@ code { font-family: var(--font-mono); font-size: var(--text-sm); }
    less half an x-height. */
 .row-static > .icon, a.btn-text > .icon, .grid-more .icon { translate: 0 calc(var(--icon) / 2 - 0.5ex); }
 
+/* Taller than the letters, it would push its words under the baseline of a link without
+   one beside it. */
+a.btn-text > .icon { margin-top: calc(-1 * var(--space-1)); }
+
 /* stamps: a state printed in capitals in a square, its word the state. Dashed for what
    is not yet sure; reversed in ink for what succeeded; red for VOID alone. */
 
@@ -1008,6 +1012,8 @@ legend.field-label { margin-bottom: var(--space-1); }
 
 .actions-apart { justify-content: space-between; }
 
+.actions-apart > .actions { margin-top: 0; }
+
 /* buttons: a block of ink; the secondary ones underlined words */
 
 .btn {
@@ -1079,8 +1085,8 @@ a.btn-text,
 /* Ink, as red is VOID's alone: what protects a removal is the dialog asking first. */
 .btn-danger { text-decoration-style: double; }
 
-/* TextButtonFold and ButtonFold: a TextButton or Button that opens in place onto a line
-   of its own, its chevron turning */
+/* TextButtonFold: a TextButton that opens in place onto a line of its own, its chevron
+   turning */
 .button-fold > summary { display: inline-flex; align-items: center; gap: var(--space-1); }
 
 .button-fold > summary .icon { width: var(--icon-small); height: var(--icon-small); transition: transform 0.15s; }
@@ -1704,9 +1710,21 @@ html:has(dialog:modal) { overflow: hidden; }
 
 .cycle-actions { margin-top: var(--space-3); }
 
-.cycle-actions .actions { margin-top: 0; }
+.cycle-actions > .actions { margin-top: 0; }
 
 .cycle-actions .actions:empty { display: none; }
+
+/* A Button that plans at once and its Add a note…, wrapping as one, so the second never
+   stands on a line away from the first. */
+.plan-now { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
+
+.run-actions > .plan-now { margin-block: var(--space-2); }
+
+/* The note sheet's earlier notes, quieter than the form they follow, each as it was
+   typed, line breaks included. */
+.sheet > form + .rows-head { margin-top: var(--space-6); }
+
+.earlier-note { white-space: pre-line; }
 
 /* The link to the other Cycle: its dates and arrow, a Stamp of how planning it stands
    after them, wrapping under them where it doesn't fit. */
@@ -1935,8 +1953,8 @@ d-show-repeats { display: contents; }
 .fit-row .icon { width: 1rem; height: 1rem; margin-left: var(--space-1); vertical-align: -0.2em; }
 
 /* A Target's average, in its head under the Target: the word, then the figure, yellow
-   as a day's is when it misses. */
-.grid-head-average { display: block; margin: var(--space-2) calc(-1 * var(--space-2)) calc(-1 * var(--space-2)); padding: var(--space-1) var(--space-2) var(--space-2); font-weight: 400; }
+   as a day's is when it misses, up to the rule the head draws at its right. */
+.grid-head-average { --to-rule: calc(var(--space-2) - var(--rule)); display: block; margin: var(--space-2) calc(-1 * var(--to-rule)) calc(-1 * var(--space-2)) calc(-1 * var(--space-2)); padding: var(--space-1) var(--to-rule) var(--space-2) var(--space-2); font-weight: 400; }
 
 .grid-head-average .grid-figure { white-space: nowrap; }
 
@@ -1975,26 +1993,22 @@ d-show-repeats { display: contents; }
    edge and a margin inside the yellow. */
 .fit-row.grid-miss { margin-inline: calc(-1 * var(--space-2)); padding-inline: var(--space-2); }
 
-/* The Plan Proposal's band: reversed in ink above the grid, its note two lines until read
-   whole, its decision at the end; on ink, its primary button reverses again to white. */
+/* The Plan Proposal's band: reversed in ink above the grid, read top to bottom on one left
+   edge, its note two lines until read whole, its decision last; on ink, its primary button
+   reverses again to white. */
 .proposal-band {
   display: grid;
-  gap: var(--space-3) var(--grid);
+  gap: var(--space-2);
   margin-bottom: var(--space-5);
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-4);
   background: var(--color-fill);
   color: var(--color-on-fill);
   --focus-ring: 3px solid var(--color-on-fill);
 }
 
 @media (min-width: 900px) {
-  .proposal-band { grid-template-columns: minmax(0, 1fr) auto; padding: var(--space-3) var(--space-5); }
-
-  /* Rejecting open, the decision goes below: beside the text, its form would squash it. */
-  .proposal-band:has(.band-actions details[open]) { grid-template-columns: minmax(0, 1fr); }
+  .proposal-band { padding-inline: var(--space-5); }
 }
-
-.band-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-5); }
 
 .proposal-band h2 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin: 0; font-size: var(--text-lg); }
 
@@ -2002,7 +2016,7 @@ d-show-repeats { display: contents; }
 
 .band-note { max-width: var(--measure); }
 
-.band-note > :last-child { margin-bottom: 0; }
+.band-note .prose > :last-child { margin-bottom: 0; }
 
 .proposal-band:not(:has(.band-more[open])) .band-note {
   display: -webkit-box;
@@ -2017,11 +2031,9 @@ d-show-repeats { display: contents; }
 
 .band-more[open] > summary { display: none; }
 
-.band-more:not([open]) { margin-left: auto; }
-
 .band-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); margin: 0; }
 
-.proposal-band :is(a, .btn-text, .rows-head, .hint, label, .field-hint) { color: var(--color-on-fill); }
+.proposal-band :is(a, .btn-text) { color: var(--color-on-fill); }
 
 .proposal-band .btn { background: var(--color-on-fill); border-color: var(--color-on-fill); color: var(--color-fill); }
 
@@ -2029,9 +2041,7 @@ d-show-repeats { display: contents; }
   .proposal-band .btn:hover { background: var(--color-grid); border-color: var(--color-grid); }
 }
 
-.band-actions { align-self: center; }
-
-.band-actions .actions { margin-top: 0; }
+.proposal-band .actions { margin-top: var(--space-2); }
 
 /* ── Runs ─────────────────────────────────────────────────────────────── */
 

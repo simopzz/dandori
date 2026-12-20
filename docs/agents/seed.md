@@ -38,13 +38,13 @@ It changes nothing it doesn't have to: it signs in through `/_test/as` without o
 | `chosen@example.com` | English | Has chosen a Language and done nothing else. |
 | `invited@example.com` | not chosen | Invited, never signed in: signing in leads to the Language choice. |
 | `stress@example.com` | English | Everything at its longest: 8 rejections, 2 Replaced Plan Proposals, a day of Deviations, 60 Ingredients, 15 Runs. |
-| `recounted@example.com` | English | Their current Cycle half-way; counting down a Portion its Plan still needs replaced the next Cycle's Plan Proposal. |
+| `recounted@example.com` | English | Their current Cycle half-way; counting down a Portion its Plan still needs replaced the next Cycle's Plan Proposal, and planning it again failed. |
 | `notes@example.com` | English | Two Cycles, each Plan approved after 8 rejections with a Planning Note; a Meal Out logged ahead on the current one. |
 | `modificato@example.com` | Italian | A first Cycle planned in Italian, and a pending Plan Proposal changing its Plan around a Meal Out. |
 
 ## The states
 
-Each page and sheet the screenshot tour visits, as its User sees it at "now". A path ending in `/sheet` is a sheet's body, as htmx loads it over the page and any sheet named beside it, which the tour opens it from, a link at a time. A page with a fold named beside it is shown with that fold opened, by its summary: when what a row shows is inside a fold, the row names the fold. An issue that adds a page, a sheet or a new state of one adds it to the story and to this table (`internal/devmode/states.go`).
+Each page and sheet the screenshot tour visits, as its User sees it at "now". A path ending in `/sheet` is a sheet's body, as htmx loads it over the page and any sheet named beside it, which the tour opens it from, a link at a time. A page with a button named beside it is shown with the sheet that button opens, which the page already holds. An issue that adds a page, a sheet or a new state of one adds it to the story and to this table (`internal/devmode/states.go`).
 
 ### `regular@example.com`
 
@@ -55,7 +55,7 @@ Each page and sheet the screenshot tour visits, as its User sees it at "now". A 
 | `/plan/cycles/7?day=2026-11-23` | Monday open in the day panel: its dinner a Meal Out. |
 | `/plan/cycles/7?day=2026-11-24` | Tuesday open in the day panel: its breakfast's Prep Session not prepared. |
 | `/plan/cycles/7/grocery-list` | The current Cycle's Grocery List, ordered and delivered. |
-| `/plan/cycles/12` | The next Cycle, its Delivery tentative, with a pending Plan Proposal: Approve, Reject with a note. |
+| `/plan/cycles/12` | The next Cycle, its Delivery tentative, with a pending Plan Proposal: Approve, Reject…. |
 | `/plan/cycles/12/grocery-list` | The next Cycle's Grocery List, to mark ordered. |
 | `/plan/slots/2026-11-23/dinner/deviation` | Monday's dinner, its Meal Out logged ahead. |
 | `/plan/slots/2026-11-25/lunch/deviation/sheet?from=today`, over `/` | The sheet reporting a change to the lunch just eaten, opened from Today: what was assumed there, used apart from its Portions. |
@@ -96,7 +96,7 @@ Each page and sheet the screenshot tour visits, as its User sees it at "now". A 
 | `/plan/cycles/8?day=2026-11-23` | Monday open in the day panel: its dinner a Meal Out. |
 | `/plan/cycles/8?day=2026-11-24` | Tuesday open in the day panel: its breakfast's Prep Session not prepared. |
 | `/plan/cycles/8/grocery-list` | The current Cycle's Grocery List, ordered and delivered. |
-| `/plan/cycles/13` | The next Cycle, its Delivery tentative, with a pending Plan Proposal: Approve, Reject with a note. |
+| `/plan/cycles/13` | The next Cycle, its Delivery tentative, with a pending Plan Proposal: Approve, Reject…. |
 | `/plan/cycles/13/grocery-list` | The next Cycle's Grocery List, to mark ordered. |
 | `/plan/slots/2026-11-23/dinner/deviation` | Monday's dinner, its Meal Out logged ahead. |
 | `/plan/slots/2026-11-25/lunch/deviation/sheet?from=today`, over `/` | The sheet reporting a change to the lunch just eaten, opened from Today: what was assumed there, used apart from its Portions. |
@@ -171,14 +171,14 @@ Each page and sheet the screenshot tour visits, as its User sees it at "now". A 
 |---|---|
 | `/` | No Plan yet, and a Plan Proposal waiting, which Today leads with; everything else is set up. |
 | `/plan/cycles/14` | A pending Plan Proposal of small Portions, missing the Targets every day, planned from the Delivery's lunch, so its first day isn't judged; Tuesday's Slots each a Deviation's icon and name. |
-| `/plan/cycles/14`, "Reject with a note" opened | 8 earlier Planning Notes, one a single unbroken 300-character line, over the form rejecting the Plan Proposal. |
+| `/plan/cycles/14`, "Reject…" pressed | 8 earlier Planning Notes, one a single unbroken 300-character line, under the form rejecting the Plan Proposal, in its sheet. |
 | `/plan/cycles/14?day=2026-12-01` | Tuesday open: a Deviation in every Slot. |
 | `/plan/cycles/14/grocery-list` | A long Grocery List. |
 | `/runs` | 15 Runs: succeeded, failed, cancelled and one still going. |
 | `/runs/36` | A planning Run whose Plan Proposal a Meal Out replaced. |
 | `/runs/40` | A parse that failed, the model out of tokens: its one turn wrote all 64000 it could, after what it thought, folded. |
 | `/runs/41` | A parse cancelled while it went. |
-| `/runs/54` | A parse still going, the model thinking: its latest paragraph in place, and the working line. |
+| `/runs/55` | A parse still going, the model thinking: its latest paragraph in place, and the working line. |
 | `/recipes` | 11 Recipes, one with a 70-character name. |
 | `/recipes/27` | That Recipe: 20 Ingredient rows, 15 steps. |
 | `/recipes/27/edit` | Editing it. |
@@ -192,14 +192,20 @@ Each page and sheet the screenshot tour visits, as its User sees it at "now". A 
 |---|---|
 | `/runs/42` | A planning Run whose Plan Proposal a Count of Portions replaced. |
 | `/` | The current Cycle's Plan to plan again, after the Count. |
+| `/plan` | The current Cycle's Plan out of date: Plan again plans at once, Add a note… opens its sheet. |
+| `/plan`, "Add a note…" pressed | The sheet planning again with a Planning Note, with no earlier one. |
+| `/plan/cycles/15` | The next Cycle, with no Plan, its planning Run failed: Plan again, Add a note…. |
+| `/plan/cycles/15`, "Add a note…" pressed | The sheet planning it again with a Planning Note. |
+| `/runs/54` | That failed planning Run, its page offering Plan again as the Cycle's does. |
+| `/runs/54`, "Add a note…" pressed | The same sheet, opened from the Run's page. |
 
 ### `notes@example.com`
 
 | Page | Shows |
 |---|---|
 | `/plan/cycles/11` | The current Cycle, a Meal Out logged ahead on Friday's breakfast: the reported change awaits a Plan Proposal. |
-| `/plan/cycles/11`, "Plan around it" opened | 8 earlier Planning Notes, one a single unbroken 300-character line, over the form planning around the Meal Out. |
-| `/plan/cycles/16`, "Ask for changes" opened | The upcoming Cycle, its Plan approved: 8 earlier Planning Notes, one a single unbroken 300-character line, over the form asking for changes. |
+| `/plan/cycles/11`, "Add a note…" pressed | 8 earlier Planning Notes, one a single unbroken 300-character line, under the form planning around the Meal Out, in its sheet. |
+| `/plan/cycles/16`, "Ask for changes…" pressed | The upcoming Cycle, its Plan approved: 8 earlier Planning Notes, one a single unbroken 300-character line, under the form asking for changes, in its sheet. |
 
 ### `modificato@example.com`
 

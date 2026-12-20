@@ -681,20 +681,8 @@ templ TextLink(attrs templ.Attributes) {
 // TextButtonFold is closed unless `open` says it holds what the User is at. In Actions,
 // it opens onto a line of its own.
 templ TextButtonFold(label string, open bool) {
-	@buttonFold("btn-text", label, open) {
-		{ children... }
-	}
-}
-
-templ ButtonFold(label string, open bool) {
-	@buttonFold("btn", label, open) {
-		{ children... }
-	}
-}
-
-templ buttonFold(class, label string, open bool) {
 	<details class="button-fold" open?={ open }>
-		<summary class={ class }>
+		<summary class="btn-text">
 			{ label }
 			@Icon("chevron-down")
 		</summary>
