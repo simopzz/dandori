@@ -31,8 +31,9 @@ func kitchenWithLasagneRecipeDraft(t *testing.T) *apptest.Scenario {
 func TestAcceptingARecipeDraftAddsItAndItsNewIngredients(t *testing.T) {
 	s := kitchenWithLasagneRecipeDraft(t)
 	run := s.Page().Path
+	s.Sees("It made a Recipe Draft: Lasagne Waiting for you")
 
-	s.Follows("Recipe Draft")
+	s.Follows("Lasagne")
 	s.Sees("Recipe Draft What you pasted")
 	draftHolds(t, s, map[string]string{"name": "Lasagne", "ing_name_0": "beef mince", "ing_name_4": "rice"})
 	draft := s.Page().Path
@@ -64,7 +65,7 @@ func TestAParseRunIsNamedByTheRecipeItsDraftWasAddedAs(t *testing.T) {
 	s.Model.Script(fakellm.CallTool("submit_recipe", submittedLasagne()), fakellm.Reply("Done."))
 	s.PastesRecipe("From grandma's notebook\n" + pastedLasagne)
 	run := s.Page().Path
-	s.Follows("Recipe Draft")
+	s.Follows("Check the Recipe")
 	form := apptest.Form(t, s.Page().Body, "recipe-form")
 	form.Values.Set("name", "Ragù")
 	recipe := s.PostForm(t, form.Action, form.Values).Path
@@ -91,7 +92,7 @@ func TestAParseRunIsNamedByTheRecipeItsDraftWasAddedAs(t *testing.T) {
 // a row added for a new Ingredient, and a step changed. Only the corrected Recipe lands.
 func TestARecipeDraftIsCorrectedBeforeItIsAccepted(t *testing.T) {
 	s := kitchenWithLasagneRecipeDraft(t)
-	s.Follows("Recipe Draft")
+	s.Follows("Check the Recipe")
 
 	form := apptest.Form(t, s.Page().Body, "recipe-form")
 	form.Values.Set("name", "Beef lasagne")
@@ -121,7 +122,7 @@ func TestARecipeDraftIsCorrectedBeforeItIsAccepted(t *testing.T) {
 // Recipe Draft waits.
 func TestARefusedAcceptChangesNothing(t *testing.T) {
 	s := kitchenWithLasagneRecipeDraft(t)
-	draft := apptest.Link(t, s.Page().Body, "Recipe Draft")
+	draft := apptest.Link(t, s.Page().Body, "Check the Recipe")
 	r := riceBowl()
 	r.Name = "lasagne "
 	s.WritesRecipe(r)
@@ -158,7 +159,7 @@ func TestAKnownIngredientKeepsItsValuesAndUnitOnARecipeDraft(t *testing.T) {
 	}
 	s.Model.Script(fakellm.CallTool("submit_recipe", sub), fakellm.Reply("Done."))
 	s.PastesRecipe(pastedLasagne)
-	s.Follows("Recipe Draft")
+	s.Follows("Check the Recipe")
 
 	s.Sees("Quantity (g)")
 	form := apptest.Form(t, s.Page().Body, "recipe-form")
@@ -176,7 +177,7 @@ func TestAKnownIngredientKeepsItsValuesAndUnitOnARecipeDraft(t *testing.T) {
 // what they are per.
 func TestARecipeDraftRowGivesItsUnitAndWhatItsValuesArePer(t *testing.T) {
 	s := kitchenWithLasagneRecipeDraft(t)
-	s.Follows("Recipe Draft")
+	s.Follows("Check the Recipe")
 
 	s.Sees("Quantity (ml) ml Remove olive oil New")
 	s.Sees("Per 100 ml, as on the label.")
@@ -191,7 +192,7 @@ func TestARecipeDraftRowGivesItsUnitAndWhatItsValuesArePer(t *testing.T) {
 // Ingredient's row to its name, quantity and New, its values and their basis inside.
 func TestARecipeDraftShowsWhatWasPastedAndFoldsItsNewIngredients(t *testing.T) {
 	s := kitchenWithLasagneRecipeDraft(t)
-	s.Follows("Recipe Draft")
+	s.Follows("Check the Recipe")
 
 	s.Sees("Recipe Draft What you pasted " + strings.Join(strings.Fields(pastedLasagne), " ") + " Name")
 	s.Sees("beef mince New 500 g")
@@ -210,7 +211,7 @@ func TestARecipeDraftShowsWhatWasPastedAndFoldsItsNewIngredients(t *testing.T) {
 // the others still folded, whether posted as htmx or not.
 func TestARefusedRecipeDraftOpensTheRefusedRow(t *testing.T) {
 	s := kitchenWithLasagneRecipeDraft(t)
-	s.Follows("Recipe Draft")
+	s.Follows("Check the Recipe")
 	form := apptest.Form(t, s.Page().Body, "recipe-form")
 	form.Values.Set("ing_kcal_1", "")
 
@@ -264,7 +265,7 @@ func TestARecipeDraftIsDiscardedFromItsSheet(t *testing.T) {
 	s := kitchenIn(t, "Italiano", rice)
 	s.Model.Script(fakellm.CallTool("submit_recipe", submittedLasagne()), fakellm.Reply("Done."))
 	s.PastesRecipe(pastedLasagne)
-	s.Follows("Bozza di Ricetta")
+	s.Follows("Controlla la Ricetta")
 	sheet := s.HTMXGet(t, apptest.SheetSource(t, s.Page().Body, "Scarta"))
 	if shown := apptest.Text(sheet.Body); sheet.StatusCode != http.StatusOK || strings.Contains(sheet.Body, "<html") || !strings.Contains(shown, "Scartare la Bozza di Ricetta Lasagne?") {
 		t.Fatalf("the sheet answered %d:\n%s", sheet.StatusCode, sheet.Body)
@@ -284,7 +285,7 @@ func TestARecipeDraftIsDiscardedFromItsSheet(t *testing.T) {
 func TestDiscardingARecipeDraftRemovesIt(t *testing.T) {
 	s := kitchenWithLasagneRecipeDraft(t)
 	run := s.Page().Path
-	s.Follows("Recipe Draft")
+	s.Follows("Check the Recipe")
 	draft := s.Page().Path
 
 	if strings.Contains(s.Page().Body, `action="`+draft+`/discard"`) {
@@ -409,7 +410,7 @@ func TestBrowserARecipeDraftIsShortOnAPhone(t *testing.T) {
 	r["ingredients"] = r["ingredients"].([]map[string]any)[:4] // Ada has no rice
 	h.Model.Script(fakellm.CallTool("submit_recipe", r), fakellm.Reply("Done."))
 	b.FollowsRun(t, func() { pastesInTheSheet(t, b, pastedLasagne) })
-	if err := b.GetByRole("link", playwright.PageGetByRoleOptions{Name: "Recipe Draft"}).Click(); err != nil {
+	if err := b.GetByRole("link", playwright.PageGetByRoleOptions{Name: "Check the Recipe"}).Click(); err != nil {
 		t.Fatalf("open the Recipe Draft: %v", err)
 	}
 	b.Sees(t, "What you pasted")

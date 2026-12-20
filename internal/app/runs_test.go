@@ -3,6 +3,7 @@ package app_test
 import (
 	"errors"
 	"fmt"
+	"math"
 	"net/http"
 	"regexp"
 	"strings"
@@ -53,7 +54,7 @@ func TestARunsPageWithoutJavaScriptShowsItsTraceSoFarAndALink(t *testing.T) {
 	s.Follows("See how it's going")
 	s.Sees("Status Succeeded")
 	s.Sees("Parsed the lasagne.")
-	s.Follows("Recipe Draft")
+	s.Follows("Check the Recipe")
 	draftHolds(t, s, map[string]string{"name": "Lasagne"})
 }
 
@@ -216,34 +217,165 @@ func TestTheRunsPageNamesARunByItsFirstLineCutWhenLong(t *testing.T) {
 	s.Sees("Pasta e fagioli Pasta e fagioli Pasta e fagioli Pasta e fagi… Reading a Recipe Failed")
 }
 
-// A Browser follows a parse Run's Trace live, as it goes, and once the Run succeeds goes
-// to the Recipe Draft it left.
-func TestBrowserARunsTraceStreamsLiveAndThePageGoesToItsRecipeDraft(t *testing.T) {
+// Ada reads what the model sent, under a long paragraph, as the Run ends: the page stays
+// where Ada was, with the fold still open and focused, and offers the Recipe Draft at
+// its end.
+func TestBrowserARunThatEndsKeepsTheReadersPlaceAndOffersItsRecipeDraft(t *testing.T) {
+	for _, width := range []int{390, 1280} {
+		t.Run(fmt.Sprint(width), func(t *testing.T) {
+			runEndsAsAdaReads(t, width)
+		})
+	}
+}
+
+func runEndsAsAdaReads(t *testing.T, width int) {
+	t.Helper()
 	h := apptest.Start(t)
 	h.Invite("ada@example.com")
 	b := h.Browser(t)
+	if err := b.SetViewportSize(width, 500); err != nil {
+		t.Fatalf("size the page: %v", err)
+	}
 	b.SignUp(t, "ada@example.com")
 	submit, reply := make(chan struct{}), make(chan struct{})
 	r := submittedLasagne()
 	r["ingredients"] = r["ingredients"].([]map[string]any)[:4] // Ada has no rice
-	h.Model.Script(fakellm.CallTool("submit_recipe", r).After(submit), fakellm.Reply("Parsed the lasagne.").After(reply))
+	reading := strings.Repeat("The quantities are for four, and the oven time is as written. ", 12)
+	h.Model.Script(fakellm.CallTools(reading, fakellm.Call{Tool: "submit_recipe", Input: r}).After(submit), fakellm.Reply("Parsed the lasagne.").After(reply))
 
 	pastesInTheSheet(t, b, pastedLasagne)
 	b.LandsAt(t, regexp.MustCompile(`/runs/[^/]+$`))
+	run := b.URL()
 	b.Sees(t, "Read this recipe.")
 	b.Sees(t, "The model is working")
-	if err := playwright.NewPlaywrightAssertions().Locator(b.GetByText("Here is the Recipe:")).ToHaveCount(0); err != nil {
+	expect := playwright.NewPlaywrightAssertions()
+	if err := expect.Locator(b.GetByText("Here is the Recipe:")).ToHaveCount(0); err != nil {
 		t.Fatal(err)
 	}
 
 	close(submit)
 	b.Sees(t, "Here is the Recipe: Lasagne, 4 Portions, 30 min active.")
 	b.Sees(t, "Saved as a Recipe Draft for you to check.")
-	b.Shot(t, "run-live")
+	b.Shot(t, fmt.Sprintf("run-live-%d", width))
+	// It is there, empty, before the Run ends: a screen reader hears only what changes
+	// in it.
+	offer := b.Locator(".conversation [role=status]")
+	if err := expect.Locator(offer).ToHaveText(""); err != nil {
+		t.Fatal(err)
+	}
+	b.Opens(t, "Details")
+	if _, err := b.Evaluate(`document.activeElement.scrollIntoView({block: "center"})`); err != nil {
+		t.Fatal(err)
+	}
+	const place = `document.querySelector(".say-model summary").getBoundingClientRect().top`
+	before := measure(t, b, place)
 
 	close(reply)
+	if err := expect.Locator(offer).ToContainText("The Recipe is ready to check."); err != nil {
+		t.Fatal(err)
+	}
+	b.Sees(t, "Parsed the lasagne.")
+	if b.URL() != run {
+		t.Errorf("the Run's page goes to %s as it ends, want it to stay on %s", b.URL(), run)
+	}
+	if after := measure(t, b, place); math.Abs(after-before) > 1 {
+		t.Errorf("what Ada was reading moves from %vpx to %vpx as the Run ends", before, after)
+	}
+	if kept, err := b.Evaluate(`document.activeElement.matches(".say-model details[open] > summary")`); err != nil || kept != true {
+		t.Errorf("the fold Ada opened isn't open and focused once the Run ends (%v)", err)
+	}
+	if err := expect.Locator(b.Locator("#run-live, #cancel-run")).ToHaveCount(0); err != nil {
+		t.Error(err)
+	}
+	if err := offer.ScrollIntoViewIfNeeded(); err != nil {
+		t.Fatal(err)
+	}
+	b.Shot(t, fmt.Sprintf("run-ended-%d", width))
+
+	if err := b.GetByRole("link", playwright.PageGetByRoleOptions{Name: "Check the Recipe"}).Click(); err != nil {
+		t.Fatal(err)
+	}
 	b.LandsAt(t, regexp.MustCompile(`/recipe-drafts/[^/]+$`))
 	b.Sees(t, "Recipe Draft")
+}
+
+func TestAParseRunOffersItsRecipeDraftWhileItWaits(t *testing.T) {
+	for _, l := range []struct{ language, line, button, draft, discard string }{
+		{"English", "The Recipe is ready to check.", "Check the Recipe", "a Recipe Draft", "Discard"},
+		{"Italiano", "La Ricetta è pronta da controllare.", "Controlla la Ricetta", "una Bozza di Ricetta", "Scarta"},
+	} {
+		t.Run(l.language, func(t *testing.T) {
+			s := kitchenIn(t, l.language)
+			r := submittedLasagne()
+			r["ingredients"] = r["ingredients"].([]map[string]any)[:4] // no rice in the kitchen
+			s.Model.Script(fakellm.CallTool("submit_recipe", r), fakellm.Reply("Done."))
+			s.PastesRecipe(pastedLasagne)
+			run := s.Page().Path
+			s.Sees(l.line + " " + l.button)
+
+			s.Follows(l.button)
+			draftHolds(t, s, map[string]string{"name": "Lasagne"})
+			s.Follows(l.discard)
+			s.Submits("remove-step")
+			s.Open(run)
+			s.Sees(l.draft)
+			s.DoesNotSee(l.line)
+			s.DoesNotSee(l.button)
+		})
+	}
+}
+
+func TestAFailedRunOffersNothingToCheck(t *testing.T) {
+	s := kitchenWith(t)
+	s.Model.Script(fakellm.Reply("Not a recipe."))
+	s.PastesRecipe(pastedLasagne)
+	s.Sees("Status Failed")
+	s.DoesNotSee("ready to check")
+}
+
+func TestAPlanningRunOffersItsPlanProposalUntilItIsDecided(t *testing.T) {
+	const line, button = "The new Plan is ready for you to decide.", "See the Plan Proposal"
+	for _, decision := range []string{"approve", "reject"} {
+		t.Run(decision, func(t *testing.T) {
+			s := plannerWithKitchen(t, "ada@example.com")
+			plansMisoSalmon(t, s)
+			run := s.Page().Path
+			s.Sees(line + " " + button)
+
+			s.Follows(button)
+			s.IsAt("/plan/cycles/1")
+			s.Submits(decision)
+			s.Open(run)
+			s.Sees("It made a Plan Proposal")
+			s.DoesNotSee(line)
+			s.DoesNotSee(button)
+		})
+	}
+}
+
+func TestAPlanningRunOffersItsPlanProposalInItalian(t *testing.T) {
+	s := plannerOf(t, "ada@example.com")
+	s.Open("/profile")
+	s.ChangesLanguage("Italiano")
+	stockKitchen(s)
+	s.DraftsPlan(fridayPlan, "Riso per venerdì.")
+	s.OpensCycle(apptest.CycleFormValues{DeliveryOn: "05/11/2026", DeliveryFrom: "18:00", DeliveryTo: "20:00", Ends: "06/11/2026"})
+	s.PlansCycle()
+	s.Sees("Il nuovo Piano è pronto: decidi tu. Vedi la Proposta di Piano")
+}
+
+// The Cycle of Thu, Nov 5 – Fri, Nov 6 closes as the next one's Delivery arrives, with
+// its Plan Proposal never decided: that rejects it, and no page is left to decide it on.
+func TestAPlanningRunOfAClosedCycleOffersNoPlanProposal(t *testing.T) {
+	s := plannerWithKitchen(t, "ada@example.com")
+	plansMisoSalmon(t, s)
+	run := s.Page().Path
+	s.At("2026-11-06 10:00")
+	s.OpensCycle(closesWeekend)
+	s.At("2026-11-07 13:00")
+	s.Open(run)
+	s.Sees("It made a Plan Proposal Rejected")
+	s.DoesNotSee("See the Plan Proposal")
 }
 
 // Ada pastes a recipe the model thinks over for a minute and a half without a word more,
@@ -384,7 +516,6 @@ func TestAPlanningRunsPageTellsItsConversationAndWhatItMade(t *testing.T) {
 	s.Sees("Checked Draft Plan 2 keeps every hard rule")
 	s.Sees("Make draft Plan 2 the Plan Proposal.")
 	s.Sees("Stored Stored as your Plan Proposal.")
-	s.Sees("In this Run A Plan Proposal Waiting for you A Recipe Draft Miso salmon")
 	if got := apptest.Link(t, s.Page().Body, "Miso salmon"); !strings.HasPrefix(got, "/plan/drafts/") {
 		t.Errorf("the Run's Recipe Draft links to %q, want its page while it waits", got)
 	}
@@ -397,7 +528,6 @@ func TestAPlanningRunsPageTellsItsConversationAndWhatItMade(t *testing.T) {
 	s.SeesNotice("Plan approved.")
 	s.Open(run)
 	s.Sees("It made a Plan Proposal Approved and a Recipe Draft: Miso salmon")
-	s.Sees("In this Run A Plan Proposal Approved A Recipe Draft Miso salmon")
 	if strings.Contains(s.Page().Body, `href="/plan/drafts/`) {
 		t.Errorf("an approved Plan Proposal's Run still links its Recipe Draft")
 	}

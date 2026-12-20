@@ -284,6 +284,8 @@ var (
 	msgThawForTomorrow  = web.Message{En: "for %s tomorrow", It: "per %s di domani"}
 	msgTargetFit        = web.Message{En: "Against your Targets", It: "Rispetto ai tuoi Obiettivi"}
 	msgWaitingForYou    = web.Message{En: "Waiting for you", It: "Ti aspetta"}
+	msgPlanReady        = web.Message{En: "The new Plan is ready for you to decide.", It: "Il nuovo Piano è pronto: decidi tu."}
+	msgSeeProposal      = web.Message{En: "See the Plan Proposal", It: "Vedi la Proposta di Piano"}
 	msgReadTheNote      = web.Message{En: "Read the planner's note", It: "Leggi la nota del pianificatore"}
 	msgRejectWithNote   = web.Message{En: "Reject with a note", It: "Rifiuta con una nota"}
 	msgLegendMiss       = web.Message{

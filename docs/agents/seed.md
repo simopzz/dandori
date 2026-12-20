@@ -83,7 +83,8 @@ Each page and sheet the screenshot tour visits, as its User sees it at "now". A 
 | `/runs/1` | The planning Run of the first Cycle, three weeks ago: what the model thought, folded, before its first tool call. |
 | `/runs/9` | The planning Run whose Plan Proposal was rejected with a Planning Note. |
 | `/runs/5` | A parse that failed, the model unreachable. |
-| `/runs/26` | The planning Run of the next Cycle's pending Plan Proposal. |
+| `/runs/24` | The parse of the pasted Recipe Draft, offered at the end of its conversation. |
+| `/runs/26` | The planning Run of the next Cycle's pending Plan Proposal, offered at the end of its conversation. |
 | `/profile` | Every form filled: Targets, appliances, foods, the Meal Out estimate, Slot times, the Planning Brief. |
 
 ### `italiano@example.com`
@@ -123,7 +124,8 @@ Each page and sheet the screenshot tour visits, as its User sees it at "now". A 
 | `/runs/2` | The planning Run of the first Cycle, three weeks ago: what the model thought, folded, before its first tool call. |
 | `/runs/11` | The planning Run whose Plan Proposal was rejected with a Planning Note. |
 | `/runs/6` | A parse that failed, the model unreachable. |
-| `/runs/27` | The planning Run of the next Cycle's pending Plan Proposal. |
+| `/runs/25` | The parse of the pasted Recipe Draft, offered at the end of its conversation. |
+| `/runs/27` | The planning Run of the next Cycle's pending Plan Proposal, offered at the end of its conversation. |
 | `/profile` | Every form filled: Targets, appliances, foods, the Meal Out estimate, Slot times, the Planning Brief. |
 
 ### `delivered@example.com`

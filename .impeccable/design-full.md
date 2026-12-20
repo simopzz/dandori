@@ -233,12 +233,6 @@ components:
     textColor: "{colors.next-text}"
     typography: "{typography.label}"
     height: "0.5rem"
-  run-panel:
-    backgroundColor: "{colors.surface}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.none}"
-    padding: "0.75rem 1rem"
-    width: "22rem"
 ---
 
 # Design System: Dandori
@@ -439,7 +433,7 @@ A bar before what fills the Slot, with the Slot's name for a screen reader. A Sl
 - **Thought:** what the model thought in a turn is a note on its side, not a block: "Thought for 2:28" as a Details link, opening to the summary in soft ink.
 - **Live line:** a going Run ends in the model at work in Burnt Signal 700 0.875rem in tabular numerals, after a mark of four 0.5rem square cells outlined in 1px Signal Orange, 3px apart, an orange fill stepping along them once a second (1s, cubic-bezier(0.16, 1, 0.3, 1)), each fading after it; under reduced motion the first cell stands lit and still. The step and how long it has taken are bold; when the model last sent something follows at 400 in soft ink, in ink after 30s of silence, ticking each second. It is the Run's now, the one orange on the page.
 - **Live thought:** while the model thinks, the latest paragraph of its summary in soft 0.875rem under the live line's words, lined up after the mark, rewritten in place outside the log.
-- **In this Run:** what the Run made, boxed in a 2px ink rule on white, its heading at 1.25rem over a hairline, each kind of thing split by hairlines. From 1200px it stands beside the conversation (16–22rem, one cell to the right), sticky one cell from the top; below, it follows the conversation.
+- **Run offer:** once a Run ends, what it left waiting for the User takes the live line's place, 1.5rem below the conversation under a 2px ink rule: what is ready at 700 1.25rem ("The Recipe is ready to check."), then the primary button to it ("Check the Recipe"), 1.5rem apart, the button under the line when narrow. The page stays where the reader was. It goes once the User has decided; a Run that failed or was cancelled has none.
 
 ### Profile
 - **Sections:** each a Section with its own Save, in the order Language, Times of day, Targets, Meal Out estimate, Exclusions and allergies, Appliances, Planning Brief, then Signing in. Sign out is a text button on its own line under who is signed in.

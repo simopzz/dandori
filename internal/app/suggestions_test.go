@@ -19,7 +19,7 @@ func kitchenWithLasagneRecipeDraftOf(t *testing.T, ings ...apptest.IngredientFor
 	s := kitchenWith(t, ings...)
 	s.Model.Script(fakellm.CallTool("submit_recipe", submittedLasagne()), fakellm.Reply("Done."))
 	s.PastesRecipe(pastedLasagne)
-	s.Follows("Recipe Draft")
+	s.Follows("Check the Recipe")
 	return s
 }
 

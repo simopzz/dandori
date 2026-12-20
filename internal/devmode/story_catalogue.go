@@ -206,6 +206,8 @@ var (
 	seenNotPrepared = words{"Not prepared", "Non preparato"}
 	seenThawed      = words{"Thawed", "Scongelato"}
 	seenFailed      = words{"Failed", "Fallita"}
+	seenRecipeReady = words{"The Recipe is ready to check.", "La Ricetta è pronta da controllare."}
+	seenPlanReady   = words{"The new Plan is ready for you to decide.", "Il nuovo Piano è pronto: decidi tu."}
 	seenWithRice    = words{"With basmati rice", "Con riso basmati"}
 	seenNewInDraft  = words{"dried pasta", "pasta secca"}
 	seenChanged     = words{"changed from the Plan", "modificato rispetto al Piano"}

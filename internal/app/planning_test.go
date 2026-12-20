@@ -519,7 +519,7 @@ func TestUsersSeeOnlyTheirOwnPlanProposals(t *testing.T) {
 }
 
 // Through a browser: opening a Cycle lands on the Kitchen Check, whose button starts the
-// planning Run on its live Trace, which goes on to the Cycle page and its pending Plan
+// planning Run on its live Trace, which offers the Cycle page and its pending Plan
 // Proposal once the Run ends; approving it shows the Plan, each day opening to its Slots.
 func TestBrowserPlansACycleThroughTheKitchenCheck(t *testing.T) {
 	h := apptest.Start(t)
@@ -585,6 +585,9 @@ func TestBrowserPlansACycleThroughTheKitchenCheck(t *testing.T) {
 	b.Sees(t, "check_plan")
 	b.Shot(t, "planning-run")
 	close(release)
+	if err := b.GetByRole("link", playwright.PageGetByRoleOptions{Name: "See the Plan Proposal"}).Click(); err != nil {
+		t.Fatal(err)
+	}
 	b.IsAt(t, "/plan/cycles/1")
 	b.Sees(t, "Plan Proposal")
 	b.Sees(t, "Yogurt all Friday.")

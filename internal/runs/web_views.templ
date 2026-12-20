@@ -161,10 +161,9 @@ func headline(asked string) string {
 	return line
 }
 
-// runPage offers a failed Run's try again unless `tryAgainURL` is "". While the Run goes,
-// it appends what is said as it streams in; once it ends, it fetches itself again into
-// the body, which goes on to what the Run left. Without JavaScript, a link opens it again
-// further along.
+// runPage offers a failed Run's try again unless `tryAgainURL` is "". Once the Run ends,
+// it morphs into itself fetched again: a plain swap would lose the reader's focus
+// and folds.
 templ runPage(now time.Time, r Run, k KindPage, about Description, tryAgainURL string, more templ.Component) {
 	@web.Layout(web.Tf(ctx, msgRunTitle, about.Title), cmp.Or(k.Tab, web.RunsTab)) {
 		@web.PageHeader("実行", about.Title, now)
@@ -197,46 +196,60 @@ templ runPage(now time.Time, r Run, k KindPage, about Description, tryAgainURL s
 				</form>
 			}
 		</div>
-		<div class={ "run-board", templ.KV("run-board-outputs", len(about.Outputs) > 0) }>
-			<section class="conversation" aria-labelledby="conversation">
-				<h2 class="sr-only" id="conversation">{ web.T(ctx, msgConversation) }</h2>
-				<p class="conversation-heads" aria-hidden="true">
-					<span>{ web.T(ctx, msgTheModel) }</span>
-					<span>{ web.T(ctx, msgDandori) }</span>
-				</p>
-				<div
+		<section class="conversation" aria-labelledby="conversation">
+			<h2 class="sr-only" id="conversation">{ web.T(ctx, msgConversation) }</h2>
+			<p class="conversation-heads" aria-hidden="true">
+				<span>{ web.T(ctx, msgTheModel) }</span>
+				<span>{ web.T(ctx, msgDandori) }</span>
+			</p>
+			<div
+				if r.Status == Going {
+					hx-get={ runURL(r.ID) }
+					hx-trigger="end"
+					hx-target="body"
+					hx-swap="innerMorph"
+				}
+			>
+				<ol
+					class="conversation-lines"
+					// Still a log once the Run has ended, or a screen reader could drop
+					// its last line, that it ended, unsaid.
+					role="log"
 					if r.Status == Going {
-						hx-get={ runURL(r.ID) + "?ended" }
-						hx-trigger="end"
-						hx-target="body"
+						hx-sse:connect={ fmt.Sprintf("%s/events?after=%d", runURL(r.ID), r.lastSeq()) }
+						hx-swap="beforeend"
+						hx-sse:close="end"
 					}
 				>
-					<ol
-						class="conversation-lines"
-						if r.Status == Going {
-							role="log"
-							hx-sse:connect={ fmt.Sprintf("%s/events?after=%d", runURL(r.ID), r.lastSeq()) }
-							hx-swap="beforeend"
-							hx-sse:close="end"
-						}
-					>
-						for _, ev := range r.Trace {
-							@traceEvent(ev, now.Location(), k)
-						}
-					</ol>
+					for _, ev := range r.Trace {
+						@traceEvent(ev, now.Location(), k)
+					}
+				</ol>
+			</div>
+			if r.Status == Going {
+				<div class="conversation-now">
+					@workingLine()
+					<div id={ liveThoughtID } class="say-thought-live"></div>
 				</div>
-				if r.Status == Going {
-					<div class="conversation-now">
-						@workingLine()
-						<div id={ liveThoughtID } class="say-thought-live"></div>
-					</div>
-				}
-			</section>
-			if len(about.Outputs) > 0 {
-				@inThisRun(about.Outputs)
 			}
-		</div>
+			if r.Status == Going || about.Offer != (Offer{}) {
+				@offer(about.Offer)
+			}
+		</section>
 	}
+}
+
+// offer is there, empty, while the Run goes: a screen reader says only what changes in a
+// live region it already knows.
+templ offer(o Offer) {
+	<div id="run-offer" class="run-offer" role="status">
+		if o != (Offer{}) {
+			<p>{ web.T(ctx, o.Line) }</p>
+			@web.ButtonLink(templ.Attributes{"href": o.Href}) {
+				{ web.T(ctx, o.Button) }
+			}
+		}
+	</div>
 }
 
 // liveThoughtID is outside the conversation's log, so a screen reader isn't read each
@@ -391,46 +404,6 @@ func duration(ctx context.Context, d time.Duration) string {
 func minutesSeconds(d time.Duration) string {
 	secs := int(d.Seconds())
 	return fmt.Sprintf("%d:%02d", secs/60, secs%60)
-}
-
-// inThisRun links a thing while it is there. A kind whose things are named links
-// only them.
-templ inThisRun(outputs []Output) {
-	<aside class="run-panel" aria-labelledby="in-this-run">
-		<h2 id="in-this-run">{ web.T(ctx, msgInThisRun) }</h2>
-		<ul class="run-panel-outputs">
-			for _, m := range outputs {
-				<li>
-					<p class="run-panel-what">
-						if m.Href != "" && len(m.Items) == 0 {
-							<a href={ templ.SafeURL(m.Href) }>{ web.Capitalised(m.Text) }</a>
-						} else {
-							{ web.Capitalised(m.Text) }
-						}
-						if m.Word != (web.Message{}) {
-							{ " " }
-							@web.Stamp(m.Stamp) {
-								{ web.T(ctx, m.Word) }
-							}
-						}
-					</p>
-					if len(m.Items) > 0 {
-						<ul class="run-panel-items">
-							for _, it := range m.Items {
-								<li>
-									if it.Href != "" {
-										<a href={ templ.SafeURL(it.Href) }>{ it.Name }</a>
-									} else {
-										{ it.Name }
-									}
-								</li>
-							}
-						</ul>
-					}
-				</li>
-			}
-		</ul>
-	</aside>
 }
 
 type technicalSummary struct {

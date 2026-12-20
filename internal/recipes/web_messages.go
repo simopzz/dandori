@@ -159,6 +159,8 @@ var (
 	msgParseOpening       = web.Message{En: "Read this recipe. I sent what you pasted and the Ingredients you have.", It: "Leggi questa ricetta. Ho inviato quello che hai incollato e i tuoi Ingredienti."}
 	msgARecipeDraft       = web.Message{En: "a Recipe Draft", It: "una Bozza di Ricetta"}
 	msgWaitingForYou      = web.Message{En: "Waiting for you", It: "Ti aspetta"}
+	msgRecipeReady        = web.Message{En: "The Recipe is ready to check.", It: "La Ricetta è pronta da controllare."}
+	msgCheckRecipe        = web.Message{En: "Check the Recipe", It: "Controlla la Ricetta"}
 	msgAddedWord          = web.Message{En: "Added", It: "Aggiunta"}
 	msgDiscardedWord      = web.Message{En: "Discarded", It: "Scartata"}
 	msgAsksRecipe         = web.Message{En: "Here is the Recipe:", It: "Ecco la Ricetta:"}
