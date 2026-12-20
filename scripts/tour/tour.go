@@ -199,6 +199,7 @@ func visit(ctx playwright.BrowserContext, base string, s devmode.State, desktopF
 		delete(headers, h)
 	}
 
+	whole := !s.IsSheet() && s.SheetButton == ""
 	shownIn, p := show(page, s)
 	for _, p := range p {
 		problem(p)
@@ -209,7 +210,7 @@ func visit(ctx playwright.BrowserContext, base string, s devmode.State, desktopF
 			problem(fmt.Sprintf("doesn't show %q", s.Sees))
 		}
 	}
-	if err := screenshot(page, desktopFile, !s.IsSheet(), problem); err != nil {
+	if err := screenshot(page, desktopFile, whole, problem); err != nil {
 		return failed(err)
 	}
 
@@ -235,7 +236,7 @@ func visit(ctx playwright.BrowserContext, base string, s devmode.State, desktopF
 	if _, p := show(phonePage, s); len(p) > 0 {
 		problem("at phone width: " + strings.Join(p, "; "))
 	}
-	if err := screenshot(phonePage, phoneFile, !s.IsSheet(), func(p string) { problem("at phone width: " + p) }); err != nil {
+	if err := screenshot(phonePage, phoneFile, whole, func(p string) { problem("at phone width: " + p) }); err != nil {
 		return failed(err)
 	}
 	mu.Lock()
@@ -261,7 +262,7 @@ func visibleText(l playwright.Locator) (string, error) {
 	return strings.Join(strings.Fields(s), " "), nil
 }
 
-// show opens a sheet as the User does, by each of its Taps in turn, then its Fold.
+// show opens a sheet as the User does, by each of its Taps in turn, then its SheetButton.
 // `shownIn` is the element whose text holds what `s` Sees: the sheet, or the page's
 // main content.
 func show(page playwright.Page, s devmode.State) (shownIn string, problems []string) {
@@ -291,13 +292,18 @@ func show(page playwright.Page, s devmode.State) (shownIn string, problems []str
 			return "", []string{fmt.Sprintf("the sheet %s didn't open over %s", tap.Opens, tap.On)}
 		}
 	}
-	if s.Fold != "" {
-		summary := playwright.LocatorFilterOptions{HasText: regexp.MustCompile(`^\s*` + regexp.QuoteMeta(s.Fold) + `\s*$`)}
-		if err := page.Locator(shownIn + " details > summary").Filter(summary).First().Click(playwright.LocatorClickOptions{Timeout: patience}); err != nil {
-			return "", []string{fmt.Sprintf("no fold %q to open", s.Fold)}
+	if s.SheetButton != "" {
+		button := page.GetByRole("button", playwright.PageGetByRoleOptions{Name: s.SheetButton, Exact: playwright.Bool(true)}).First()
+		sheet, err := button.GetAttribute("commandfor", playwright.LocatorGetAttributeOptions{Timeout: patience})
+		if err != nil || sheet == "" {
+			return "", []string{fmt.Sprintf("no button %q opens a sheet", s.SheetButton)}
 		}
-		if err := page.Locator(shownIn + " details[open] > summary").Filter(summary).First().WaitFor(playwright.LocatorWaitForOptions{Timeout: patience}); err != nil {
-			return "", []string{fmt.Sprintf("the fold %q didn't open", s.Fold)}
+		shownIn = "dialog#" + sheet
+		if err := button.Click(playwright.LocatorClickOptions{Timeout: patience}); err != nil {
+			return "", []string{fmt.Sprintf("press %q: %v", s.SheetButton, err)}
+		}
+		if err := page.Locator(shownIn + "[open]").WaitFor(playwright.LocatorWaitForOptions{Timeout: patience}); err != nil {
+			return "", []string{fmt.Sprintf("the sheet %q opens didn't open", s.SheetButton)}
 		}
 	}
 	return shownIn, nil

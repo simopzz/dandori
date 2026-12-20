@@ -185,6 +185,7 @@ templ cycleBody(now time.Time, v cycleView) {
 			<div class="section">
 				if p.FailedRun != nil && p.GoingRunID == 0 && p.PendingProposal == nil && p.Plan == nil {
 					@failedAlert(p.FailedRun.ID, v.Failure)
+					@noteSheet(planAgainAsk(c.ID), v.note(ctx))
 				}
 				@web.ActionsApart() {
 					<div class="actions">
@@ -192,7 +193,7 @@ templ cycleBody(now time.Time, v cycleView) {
 							@beingPlanned(p.GoingRunID)
 						} else if p.PendingProposal == nil && p.Plan == nil {
 							if p.FailedRun != nil {
-								@planAgain(c.ID, v.Note, v.Note != "" || v.Refusal != nil)
+								@planNow(planAgainAsk(c.ID))
 								@web.TextLink(templ.Attributes{"href": string(kitchenCheckURL(c.ID))}) {
 									{ web.T(ctx, msgCheckKitchenFirst) }
 								}
@@ -234,14 +235,16 @@ templ beingPlanned(runID int64) {
 	}
 }
 
-templ runAbout(c domain.Cycle, again bool, ended templ.Component) {
+// runAbout offers to plan again only when `again`, its sheet listing `notes`.
+templ runAbout(c domain.Cycle, again bool, notes []string, ended templ.Component) {
 	@web.TextLink(templ.Attributes{"href": string(cycleURL(c.ID))}) {
 		{ web.T(ctx, msgOpenTheCycle) }
 	}
 	if again {
 		@web.Actions() {
-			@planAgain(c.ID, "", false)
+			@planNow(planAgainAsk(c.ID))
 		}
+		@noteSheet(planAgainAsk(c.ID), planningNote{earlier: notes})
 	}
 	@ended
 }
@@ -258,10 +261,8 @@ templ runEnded(why endCause, replacedBy *reportedChange) {
 	}
 }
 
-templ planAgain(cycleID int64, note string, open bool) {
-	@web.ButtonFold(web.T(ctx, msgPlanAgain), open) {
-		@noteForm("plan-again", fmt.Sprintf("/plan/cycles/%d/again", cycleID), msgPlanAgainHint, msgPlanAgain, note, false, "")
-	}
+func planAgainURL(cycleID int64) templ.SafeURL {
+	return templ.SafeURL(fmt.Sprintf("/plan/cycles/%d/again", cycleID))
 }
 
 templ decisionAlert(err error) {

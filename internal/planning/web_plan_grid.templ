@@ -657,46 +657,42 @@ templ fitRow(t domain.Targets, d gridDay, target domain.TargetKind) {
 	</li>
 }
 
-// The planner's note in proposalBand shows two lines until the User reads it whole.
-// Rejecting is open when `reject` says to.
-templ proposalBand(p PlanProposalView, ds []proposalDay, notes []string, note string, reject bool) {
+// The planner's note shows two lines until the User reads it whole: d-planner-note offers
+// that only when they cut it short.
+templ proposalBand(p PlanProposalView, ds []proposalDay) {
 	<section id={ proposalSectionID } class="proposal-band" aria-labelledby="proposal-title">
-		<div class="band-text">
-			<div class="band-head">
-				<h2 id="proposal-title">
-					{ web.T(ctx, msgPlanProposal) }
-					{ " " }
-					@web.Stamp(web.StampPlain) {
-						{ web.T(ctx, msgWaitingForYou) }
-					}
-				</h2>
-				<details class="band-more">
-					<summary>{ web.T(ctx, msgReadTheNote) }</summary>
-				</details>
-			</div>
+		<h2 id="proposal-title">
+			{ web.T(ctx, msgPlanProposal) }
+			{ " " }
+			@web.Stamp(web.StampPlain) {
+				{ web.T(ctx, msgWaitingForYou) }
+			}
+		</h2>
+		<d-planner-note>
 			<div class="band-note">
 				@web.Markdown(p.Summary)
 			</div>
-			if first, last, ok := changedDays(ds); ok {
-				<p class="band-line">
-					@web.Changed()
-					{ " " + web.Tf(ctx, msgChangesFrom, dayRange(ctx, changedRange(first, last))) }
-				</p>
-			}
-			for _, d := range p.RecipeDrafts {
-				<p class="band-line">
-					@web.SideSheetLink(draftSheetID, draftURL(d.ID), draftURL(d.ID)+"/sheet") {
-						{ web.Tf(ctx, msgNewRecipeNamed, d.Recipe.Name) }
-					}
-					if n := newIngredients(ctx, d.Recipe); n != "" {
-						{ " · " + n }
-					}
-				</p>
-			}
-		</div>
-		<div class="band-actions">
-			@decision(p, notes, note, reject)
-		</div>
+			<details class="band-more">
+				<summary>{ web.T(ctx, msgReadTheNote) }</summary>
+			</details>
+		</d-planner-note>
+		if first, last, ok := changedDays(ds); ok {
+			<p class="band-line">
+				@web.Changed()
+				{ " " + web.Tf(ctx, msgChangesFrom, dayRange(ctx, changedRange(first, last))) }
+			</p>
+		}
+		for _, d := range p.RecipeDrafts {
+			<p class="band-line">
+				@web.SideSheetLink(draftSheetID, draftURL(d.ID), draftURL(d.ID)+"/sheet") {
+					{ web.Tf(ctx, msgNewRecipeNamed, d.Recipe.Name) }
+				}
+				if n := newIngredients(ctx, d.Recipe); n != "" {
+					{ " · " + n }
+				}
+			</p>
+		}
+		@decision(p)
 	</section>
 }
 

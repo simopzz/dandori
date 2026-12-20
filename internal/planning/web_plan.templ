@@ -1,7 +1,6 @@
 package planning
 
 import (
-	"context"
 	"time"
 
 	"github.com/simopzz/dandori/internal/web"
@@ -14,6 +13,9 @@ templ planPage(now time.Time, v cycleView) {
 		@decisionAlert(v.Refusal)
 		if v.Planning.FailedRun != nil && v.Planning.GoingRunID == 0 {
 			@failedAlert(v.Planning.FailedRun.ID, v.Failure)
+		}
+		if a, ok := v.noteAsk(); ok {
+			@noteSheet(a, v.note(ctx))
 		}
 	}
 	@planBoard(c, withPrepSessionsStatus(gridOf(c, p, nil, v.Planning.Slots, now, v.Day), v.Planning), v.DayAsked) {
@@ -67,44 +69,21 @@ templ dropLink(v cycleView) {
 }
 
 templ cycleActions(v cycleView) {
-	{{ c, p := *v.Cycle, v.Planning }}
-	{{ needed := p.PlanningStatus() == PlanNeedsProposal && !p.AnyCycleBusy }}
-	{{ around := p.PlanningStatus() == ChangesAwaiting && !p.AnyCycleBusy }}
-	{{ ask := p.Plan != nil && !p.AnyCycleBusy && p.FailedRun == nil }}
-	{{ again := needed || p.PlanningStatus() != ChangesAwaiting && p.Plan != nil && p.PendingProposal == nil && p.FailedRun != nil && p.GoingRunID == 0 }}
 	if v.hasGroceryList() {
-		@web.TextLink(templ.Attributes{"href": string(groceryURL(c.ID))}) {
+		@web.TextLink(templ.Attributes{"href": string(groceryURL(v.Cycle.ID))}) {
 			@web.Icon("list")
 			{ web.T(ctx, msgGroceryList) }
 		}
 	}
-	if p.GoingRunID != 0 {
-		@beingPlanned(p.GoingRunID)
-	} else if around {
-		@planAroundIt(c.ID, p.Notes, v.Note, v.Note != "" || v.Refusal != nil)
-	} else if again {
-		@planAgain(c.ID, v.Note, v.Note != "" || v.Refusal != nil)
-	} else if ask {
-		@askForChanges(c.ID, p.Notes, v.Note, noteError(ctx, v.Refusal), v.Note != "" || v.Refusal != nil)
-	}
-}
-
-func noteError(ctx context.Context, err error) string {
-	rf, _ := refusalIn(cycleRefusals, err)
-	return rf.fieldErrs(ctx)["note"]
-}
-
-templ askForChanges(cycleID int64, notes []string, note, err string, open bool) {
-	@web.TextButtonFold(web.T(ctx, msgAskForChanges), open) {
-		@earlierNotes(notes)
-		@noteForm("ask-for-changes", string(changesURL(cycleID)), msgAskHint, msgAskForChanges, note, true, err)
-	}
-}
-
-// planAroundIt is askForChanges as a ButtonFold, its `note` optional.
-templ planAroundIt(cycleID int64, notes []string, note string, open bool) {
-	@web.ButtonFold(planAroundItText(ctx), open) {
-		@earlierNotes(notes)
-		@noteForm("plan-around-it", string(changesURL(cycleID)), msgPlanAroundItHint, msgPlanAroundIt, note, false, "")
+	if v.Planning.GoingRunID != 0 {
+		@beingPlanned(v.Planning.GoingRunID)
+	} else if v.Planning.PendingProposal == nil {
+		if a, ok := v.noteAsk(); ok {
+			if a.noteRequired {
+				@noteSheetButton(web.T(ctx, msgAskForChanges) + "…")
+			} else {
+				@planNow(a)
+			}
+		}
 	}
 }

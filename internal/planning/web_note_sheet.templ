@@ -1,0 +1,139 @@
+package planning
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/simopzz/dandori/internal/web"
+)
+
+const noteSheetID = "note-sheet"
+
+// noteAsk is what the User asks of the planner, or of a Plan Proposal, with a Planning
+// Note. With `noteRequired` it can't be asked without one; nowFormID is planNow's form,
+// "" for one planNow doesn't offer.
+type noteAsk struct {
+	nowFormID    string
+	formID       string
+	action       templ.SafeURL
+	title        web.Message
+	hint         web.Message
+	send         web.Message
+	noteRequired bool
+}
+
+func planAroundItAsk(cycleID int64) noteAsk {
+	return noteAsk{nowFormID: "plan-around-it", formID: "plan-around-it-note", action: changesURL(cycleID), title: msgPlanAroundIt, hint: msgPlanAroundItHint, send: msgPlanAroundIt}
+}
+
+func planAgainAsk(cycleID int64) noteAsk {
+	return noteAsk{nowFormID: "plan-again", formID: "plan-again-note", action: planAgainURL(cycleID), title: msgPlanAgain, hint: msgPlanAgainHint, send: msgPlanAgain}
+}
+
+func changesAsk(cycleID int64) noteAsk {
+	return noteAsk{formID: "ask-for-changes", action: changesURL(cycleID), title: msgAskForChanges, hint: msgAskHint, send: msgAskForChanges, noteRequired: true}
+}
+
+func rejectAsk(proposalID int64) noteAsk {
+	return noteAsk{formID: "reject", action: templ.SafeURL(fmt.Sprintf("/plan/proposals/%d/reject", proposalID)), title: msgRejectTitle, hint: msgRejectHint, send: msgReject}
+}
+
+// noteAsk is the one the Cycle page offers, if any.
+func (v cycleView) noteAsk() (_ noteAsk, ok bool) {
+	c, p := *v.Cycle, v.Planning
+	status := p.PlanningStatus()
+	switch {
+	case p.PendingProposal != nil:
+		return rejectAsk(p.PendingProposal.ID), true
+	case p.GoingRunID != 0:
+		return noteAsk{}, false
+	case status == ChangesAwaiting && !p.AnyCycleBusy:
+		return planAroundItAsk(c.ID), true
+	case status == PlanNeedsProposal && !p.AnyCycleBusy, status != ChangesAwaiting && p.FailedRun != nil:
+		return planAgainAsk(c.ID), true
+	case p.Plan != nil && !p.AnyCycleBusy && p.FailedRun == nil:
+		return changesAsk(c.ID), true
+	}
+	return noteAsk{}, false
+}
+
+// planningNote is what the note sheet opens on: the note as typed, and why it, or an
+// approval that a rejection can follow, was refused.
+type planningNote struct {
+	typed   string
+	err     string
+	refusal error
+	open    bool
+	earlier []string
+}
+
+func (v cycleView) note(ctx context.Context) planningNote {
+	rf, _ := refusalIn(cycleRefusals, v.Refusal)
+	n := planningNote{typed: v.Note, err: rf.fieldErrs(ctx)["note"], refusal: v.Refusal, earlier: v.Planning.Notes}
+	n.open = n.typed != "" || n.err != "" || brokeRules(v.Refusal) || clashed(v.Refusal)
+	return n
+}
+
+// planNow plans at once, with no note; its note sheet, which the page renders apart,
+// adds one.
+templ planNow(a noteAsk) {
+	<form novalidate id={ a.nowFormID } method="post" action={ a.action }>
+		@web.Button(templ.Attributes{"type": "submit"}) {
+			{ web.T(ctx, a.send) }
+		}
+	</form>
+	@noteSheetButton(web.T(ctx, msgAddANote))
+}
+
+templ noteSheetButton(label string) {
+	@web.TextButton(templ.Attributes{"type": "button", "commandfor": noteSheetID, "command": "show-modal"}) {
+		{ label }
+	}
+}
+
+// noteSheet says again why `n` was refused: open, it covers the page's alert.
+templ noteSheet(a noteAsk, n planningNote) {
+	@web.AddSheet(noteSheetID, web.T(ctx, a.title), n.open) {
+		if n.open {
+			@decisionAlert(n.refusal)
+		}
+		<form novalidate id={ a.formID } class="stack" method="post" action={ a.action }>
+			@web.Hint() {
+				{ web.T(ctx, a.hint) }
+			}
+			@web.Field(web.T(ctx, msgPlanningNote), optionalUnless(ctx, a.noteRequired), n.err) {
+				<textarea
+					name="note"
+					rows="3"
+					autofocus
+					required?={ a.noteRequired }
+					if n.err != "" {
+						aria-invalid="true"
+					}
+				>{ n.typed }</textarea>
+			}
+			@web.Actions() {
+				@web.Button(templ.Attributes{"type": "submit"}) {
+					{ web.T(ctx, a.send) }
+				}
+			}
+		</form>
+		if len(n.earlier) > 0 {
+			@web.RowsHead(web.T(ctx, msgEarlierNotes))
+			@web.Rows() {
+				for _, note := range n.earlier {
+					@web.Row() {
+						<span class="row-title">{ note }</span>
+					}
+				}
+			}
+		}
+	}
+}
+
+func optionalUnless(ctx context.Context, required bool) string {
+	if required {
+		return ""
+	}
+	return web.T(ctx, msgOptional)
+}

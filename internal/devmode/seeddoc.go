@@ -53,7 +53,7 @@ It changes nothing it doesn't have to: it signs in through ` + "`/_test/as`" + `
 	b.WriteString(`
 ## The states
 
-Each page and sheet the screenshot tour visits, as its User sees it at "now". A path ending in ` + "`/sheet`" + ` is a sheet's body, as htmx loads it over the page and any sheet named beside it, which the tour opens it from, a link at a time. A page with a fold named beside it is shown with that fold opened, by its summary: when what a row shows is inside a fold, the row names the fold. An issue that adds a page, a sheet or a new state of one adds it to the story and to this table (` + "`internal/devmode/states.go`" + `).
+Each page and sheet the screenshot tour visits, as its User sees it at "now". A path ending in ` + "`/sheet`" + ` is a sheet's body, as htmx loads it over the page and any sheet named beside it, which the tour opens it from, a link at a time. A page with a button named beside it is shown with the sheet that button opens, which the page already holds. An issue that adds a page, a sheet or a new state of one adds it to the story and to this table (` + "`internal/devmode/states.go`" + `).
 `)
 	var user string
 	for _, s := range States {
@@ -70,8 +70,8 @@ Each page and sheet the screenshot tour visits, as its User sees it at "now". A 
 			}
 			page += " `" + on + "`"
 		}
-		if s.Fold != "" {
-			page += ", \"" + s.Fold + "\" opened"
+		if s.SheetButton != "" {
+			page += ", \"" + s.SheetButton + "\" pressed"
 		}
 		fmt.Fprintf(&b, "| %s | %s |\n", page, s.Shows)
 	}

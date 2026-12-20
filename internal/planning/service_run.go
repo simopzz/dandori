@@ -263,9 +263,10 @@ func (s *Service) AskForChanges(ctx context.Context, cycleID int64, note string,
 	})
 }
 
-// CycleOfRun's `latest` is whether `runID` is its Cycle's latest planning Run. It is
-// ErrNoCycle once the Cycle has closed or been dropped.
-func (s *Service) CycleOfRun(ctx context.Context, runID int64, now time.Time) (c domain.Cycle, latest bool, err error) {
+// CycleOfRun's `latest` is whether `runID` is its Cycle's latest planning Run, and
+// `notes` are the Cycle's, newest first. It is ErrNoCycle once the Cycle has closed or
+// been dropped.
+func (s *Service) CycleOfRun(ctx context.Context, runID int64, now time.Time) (c domain.Cycle, latest bool, notes []string, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
 		cycleID, err := cycleOfRun(ctx, tx, runID)
 		if err != nil {
@@ -275,10 +276,14 @@ func (s *Service) CycleOfRun(ctx context.Context, runID int64, now time.Time) (c
 			return err
 		}
 		last, err := loadLastRun(ctx, tx, cycleID, now.Location())
+		if err != nil {
+			return err
+		}
 		latest = last.id == runID
+		notes, err = loadNotes(ctx, tx, cycleID)
 		return err
 	})
-	return c, latest, err
+	return c, latest, notes, err
 }
 
 type RunOutputs struct {

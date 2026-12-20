@@ -202,7 +202,7 @@ components:
   proposal-band:
     backgroundColor: "{colors.fill}"
     textColor: "{colors.on-fill}"
-    padding: "0.75rem 1.5rem"
+    padding: "1rem 1.5rem"
   button-on-ink:
     backgroundColor: "{colors.on-fill}"
     textColor: "{colors.fill}"

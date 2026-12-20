@@ -1,5 +1,5 @@
 // Package htmlpage reads a page the app served as a browser without JavaScript does: the
-// values a form submits, where a link leads and what a fold holds. Tests read pages with
+// values a form submits, where a link leads and what a sheet holds. Tests read pages with
 // it, and so does the dev seed, which drives the app's own forms.
 package htmlpage
 
@@ -65,15 +65,23 @@ func FindHrefs(page, prefix string) ([]string, error) {
 	return hrefs, nil
 }
 
-// FindFoldText reads a <details> whether open or closed.
-func FindFoldText(page, summary string) (text string, found bool, err error) {
+// FindSheetText reads the sheet `page` holds that the button saying `button` opens,
+// whether open or closed.
+func FindSheetText(page, button string) (text string, found bool, err error) {
 	doc, err := html.Parse(strings.NewReader(page))
 	if err != nil {
 		return "", false, err
 	}
+	var id string
 	for n := range doc.Descendants() {
-		if n.Type == html.ElementNode && n.Data == "summary" && n.Parent.Data == "details" && ShownText(n) == summary {
-			return ShownText(n.Parent), true, nil
+		if n.Type == html.ElementNode && n.Data == "button" && Attr(n, "command") == "show-modal" && ShownText(n) == button {
+			id = Attr(n, "commandfor")
+			break
+		}
+	}
+	for n := range doc.Descendants() {
+		if id != "" && n.Type == html.ElementNode && n.Data == "dialog" && Attr(n, "id") == id {
+			return ShownText(n), true, nil
 		}
 	}
 	return "", false, nil

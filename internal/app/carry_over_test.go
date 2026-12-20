@@ -244,7 +244,7 @@ func TestACurrentReplanTakingWhatCarriesOverLeavesTheUpcomingPlanOutOfDate(t *te
 
 	s.DraftsPlan(afterWeekendPlan, "Another lasagne.")
 	s.Open("/plan/cycles/2")
-	s.SubmitsWith("plan-again", map[string]string{"note": "Keep the lasagne."})
+	s.SubmitsWith("plan-again-note", map[string]string{"note": "Keep the lasagne."})
 	s.IsAt("/runs/4")
 	s.Settle()
 	lastPromptHolds(t, s, []string{"Plan every Slot from breakfast on Mon 9 Nov on.", "because what carries over into the Cycle changed", "<note>\nKeep the lasagne.\n</note>"})

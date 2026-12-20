@@ -14,9 +14,9 @@ import (
 	"github.com/simopzz/dandori/internal/devmode"
 )
 
-// What a closed fold hides isn't shown, until the entry opens the fold; a fold that isn't
-// there is the entry's problem.
-func TestBrowserAnEntryShowsWhatAFoldHidesOnlyByOpeningIt(t *testing.T) {
+// What a closed fold or sheet hides isn't shown, until the entry opens the sheet; a
+// button that opens none is the entry's problem.
+func TestBrowserAnEntryShowsWhatASheetHoldsOnlyByOpeningIt(t *testing.T) {
 	pw, err := playwright.Run(&playwright.RunOptions{Verbose: false})
 	if err != nil {
 		apptest.NotInstalled(t, err)
@@ -31,34 +31,37 @@ func TestBrowserAnEntryShowsWhatAFoldHidesOnlyByOpeningIt(t *testing.T) {
 		t.Fatal(err)
 	}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "text/html")
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		_, _ = io.WriteString(w, `<main><p style="text-transform: uppercase">A label</p><textarea>typed</textarea>
-			<details><summary>Reject</summary>elsewhere</details>
-			<details><summary>Reject with a note <svg></svg></summary><p>the note</p></details></main>`)
+			<details><summary>Reject</summary><p>elsewhere</p></details>
+			<button>Plain</button>
+			<button commandfor="note" command="show-modal">Add a note…</button><dialog id="note"><p>the note</p></dialog></main>`)
 	}))
 	defer server.Close()
 	defer func(p *float64) { patience = p }(patience)
 	patience = playwright.Float(500) // the page is there at once
 
 	for _, c := range []struct {
-		fold, sees string
-		shown      bool
+		button, sees string
+		shown        bool
 	}{
 		{"", "A label", true},
 		{"", "typed", true},
 		{"", "the note", false},
-		{"Reject with a note", "the note", true},
-		{"Reject", "the note", false},
-		{"Ask for changes", "the note", false},
+		{"", "elsewhere", false},
+		{"Add a note…", "the note", true},
+		{"Add a note…", "A label", false},
+		{"Plain", "the note", false},
+		{"Ask for changes…", "the note", false},
 	} {
 		desktopFile, phoneFile := filepath.Join(t.TempDir(), "desktop.png"), filepath.Join(t.TempDir(), "phone.png")
-		problems := visit(ctx, server.URL, devmode.State{Path: "/", Fold: c.fold, Sees: c.sees}, desktopFile, phoneFile)
+		problems := visit(ctx, server.URL, devmode.State{Path: "/", SheetButton: c.button, Sees: c.sees}, desktopFile, phoneFile)
 		if (len(problems) == 0) != c.shown {
-			t.Errorf("fold %q, sees %q: problems = %q, want shown %t", c.fold, c.sees, problems, c.shown)
+			t.Errorf("button %q, sees %q: problems = %q, want shown %t", c.button, c.sees, problems, c.shown)
 		}
 		for _, f := range []string{desktopFile, phoneFile} {
 			if _, err := os.Stat(f); err != nil {
-				t.Errorf("fold %q, sees %q: no screenshot: %v", c.fold, c.sees, err)
+				t.Errorf("button %q, sees %q: no screenshot: %v", c.button, c.sees, err)
 			}
 		}
 	}

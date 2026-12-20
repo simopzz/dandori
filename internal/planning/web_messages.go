@@ -78,6 +78,7 @@ var (
 	msgApproved     = web.Message{En: "Plan approved.", It: "Piano approvato."}
 	msgPlanningNote = web.Message{En: "Planning Note", It: "Nota di pianificazione"}
 	msgReject       = web.Message{En: "Reject", It: "Rifiuta"}
+	msgRejectTitle  = web.Message{En: "Reject this Plan", It: "Rifiuta questo Piano"}
 	msgRejected     = web.Message{En: "Plan Proposal rejected.", It: "Proposta di Piano rifiutata."}
 	// Why approving a Plan Proposal was refused, by the hard rule it breaks now.
 	msgStartsInThePast = web.Message{
@@ -117,6 +118,7 @@ var (
 	}
 	msgNoNote        = web.Message{En: "Say what to change.", It: "Scrivi cosa cambiare."}
 	msgChangesFrom   = web.Message{En: "Changes from the Plan: %s", It: "Modifiche al Piano: %s"}
+	msgAddANote      = web.Message{En: "Add a note…", It: "Aggiungi una nota…"}
 	msgPlanAgainHint = web.Message{
 		En: "Dandori plans again, with or without a note. A note tells it what to change.",
 		It: "Dandori pianifica di nuovo, con o senza una nota. Una nota gli dice cosa cambiare.",
@@ -287,7 +289,6 @@ var (
 	msgPlanReady        = web.Message{En: "The new Plan is ready for you to decide.", It: "Il nuovo Piano è pronto: decidi tu."}
 	msgSeeProposal      = web.Message{En: "See the Plan Proposal", It: "Vedi la Proposta di Piano"}
 	msgReadTheNote      = web.Message{En: "Read the planner's note", It: "Leggi la nota del pianificatore"}
-	msgRejectWithNote   = web.Message{En: "Reject with a note", It: "Rifiuta con una nota"}
 	msgLegendMiss       = web.Message{
 		En: "more than 25%% off a Target, or an average that misses it",
 		It: "oltre il 25%% fuori da un Obiettivo, o una media che lo manca",

@@ -139,3 +139,28 @@ customElements.define(
 		}
 	},
 );
+
+// d-planner-note offers the planner's note whole only when its clamped lines cut it short.
+// Opened, it stays as it is. It measures at once, as the observer waits for a frame.
+customElements.define(
+	"d-planner-note",
+	class extends HTMLElement {
+		connectedCallback() {
+			this.stop = new AbortController();
+			whenParsed(() => {
+				const [note, more] = this.children;
+				const measure = () => {
+					if (!more.open) more.hidden = note.scrollHeight <= note.clientHeight;
+				};
+				measure();
+				this.resized = new ResizeObserver(measure);
+				this.resized.observe(note);
+			}, this.stop.signal);
+		}
+
+		disconnectedCallback() {
+			this.stop.abort();
+			this.resized?.disconnect();
+		}
+	},
+);
