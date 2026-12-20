@@ -217,20 +217,31 @@ func TestTheRunsPageNamesARunByItsFirstLineCutWhenLong(t *testing.T) {
 	s.Sees("Pasta e fagioli Pasta e fagioli Pasta e fagioli Pasta e fagi… Reading a Recipe Failed")
 }
 
-// Ada reads what a parse Run was sent, on a phone, as the Run ends: the page stays where
-// Ada was, with the fold still open and focused, and offers the Recipe Draft at its end.
+// Ada reads what the model sent, under a long paragraph, as the Run ends: the page stays
+// where Ada was, with the fold still open and focused, and offers the Recipe Draft at its
+// end. At 1280px "In this Run" arrives beside the conversation, which must not rewrap.
 func TestBrowserARunThatEndsKeepsTheReadersPlaceAndOffersItsRecipeDraft(t *testing.T) {
+	for _, width := range []int{390, 1280} {
+		t.Run(fmt.Sprint(width), func(t *testing.T) {
+			runEndsAsAdaReads(t, width)
+		})
+	}
+}
+
+func runEndsAsAdaReads(t *testing.T, width int) {
+	t.Helper()
 	h := apptest.Start(t)
 	h.Invite("ada@example.com")
 	b := h.Browser(t)
-	if err := b.SetViewportSize(390, 500); err != nil {
-		t.Fatalf("size the page as a phone: %v", err)
+	if err := b.SetViewportSize(width, 500); err != nil {
+		t.Fatalf("size the page: %v", err)
 	}
 	b.SignUp(t, "ada@example.com")
 	submit, reply := make(chan struct{}), make(chan struct{})
 	r := submittedLasagne()
 	r["ingredients"] = r["ingredients"].([]map[string]any)[:4] // Ada has no rice
-	h.Model.Script(fakellm.CallTool("submit_recipe", r).After(submit), fakellm.Reply("Parsed the lasagne.").After(reply))
+	reading := strings.Repeat("The quantities are for four, and the oven time is as written. ", 12)
+	h.Model.Script(fakellm.CallTools(reading, fakellm.Call{Tool: "submit_recipe", Input: r}).After(submit), fakellm.Reply("Parsed the lasagne.").After(reply))
 
 	pastesInTheSheet(t, b, pastedLasagne)
 	b.LandsAt(t, regexp.MustCompile(`/runs/[^/]+$`))
@@ -245,7 +256,7 @@ func TestBrowserARunThatEndsKeepsTheReadersPlaceAndOffersItsRecipeDraft(t *testi
 	close(submit)
 	b.Sees(t, "Here is the Recipe: Lasagne, 4 Portions, 30 min active.")
 	b.Sees(t, "Saved as a Recipe Draft for you to check.")
-	b.Shot(t, "run-live")
+	b.Shot(t, fmt.Sprintf("run-live-%d", width))
 	// It is there, empty, before the Run ends: a screen reader hears only what changes
 	// in it.
 	offer := b.Locator(".conversation [role=status]")
@@ -279,7 +290,7 @@ func TestBrowserARunThatEndsKeepsTheReadersPlaceAndOffersItsRecipeDraft(t *testi
 	if err := offer.ScrollIntoViewIfNeeded(); err != nil {
 		t.Fatal(err)
 	}
-	b.Shot(t, "run-ended")
+	b.Shot(t, fmt.Sprintf("run-ended-%d", width))
 
 	if err := b.GetByRole("link", playwright.PageGetByRoleOptions{Name: "Check the Recipe"}).Click(); err != nil {
 		t.Fatal(err)
@@ -288,7 +299,6 @@ func TestBrowserARunThatEndsKeepsTheReadersPlaceAndOffersItsRecipeDraft(t *testi
 	b.Sees(t, "Recipe Draft")
 }
 
-// Once the Recipe Draft is discarded, its Run has nothing more to offer.
 func TestAParseRunOffersItsRecipeDraftWhileItWaits(t *testing.T) {
 	for _, l := range []struct{ language, line, button, draft, discard string }{
 		{"English", "The Recipe is ready to check.", "Check the Recipe", "a Recipe Draft", "Discard"},
@@ -323,7 +333,6 @@ func TestAFailedRunOffersNothingToCheck(t *testing.T) {
 	s.DoesNotSee("ready to check")
 }
 
-// A planning Run offers its Plan Proposal until the User decides it.
 func TestAPlanningRunOffersItsPlanProposalUntilItIsDecided(t *testing.T) {
 	const line, button = "The new Plan is ready for you to decide.", "See the Plan Proposal"
 	for _, decision := range []string{"approve", "reject"} {

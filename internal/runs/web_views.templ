@@ -161,10 +161,9 @@ func headline(asked string) string {
 	return line
 }
 
-// runPage offers a failed Run's try again unless `tryAgainURL` is "". While the Run goes,
-// it appends what is said as it streams in; once it ends, it morphs into itself fetched
-// again, which keeps the reader's place, focus and open folds. Without JavaScript, a link
-// opens it again further along.
+// runPage offers a failed Run's try again unless `tryAgainURL` is "". Once the Run ends,
+// it morphs into itself fetched again: a plain swap would lose the reader's focus
+// and folds.
 templ runPage(now time.Time, r Run, k KindPage, about Description, tryAgainURL string, more templ.Component) {
 	@web.Layout(web.Tf(ctx, msgRunTitle, about.Title), cmp.Or(k.Tab, web.RunsTab)) {
 		@web.PageHeader("実行", about.Title, now)
@@ -197,7 +196,7 @@ templ runPage(now time.Time, r Run, k KindPage, about Description, tryAgainURL s
 				</form>
 			}
 		</div>
-		<div class={ "run-board", templ.KV("run-board-outputs", len(about.Outputs) > 0) }>
+		<div class="run-board">
 			<section class="conversation" aria-labelledby="conversation">
 				<h2 class="sr-only" id="conversation">{ web.T(ctx, msgConversation) }</h2>
 				<p class="conversation-heads" aria-hidden="true">
@@ -214,8 +213,10 @@ templ runPage(now time.Time, r Run, k KindPage, about Description, tryAgainURL s
 				>
 					<ol
 						class="conversation-lines"
+						// Still a log once the Run has ended, or a screen reader could
+						// drop its last line, that it ended, unsaid.
+						role="log"
 						if r.Status == Going {
-							role="log"
 							hx-sse:connect={ fmt.Sprintf("%s/events?after=%d", runURL(r.ID), r.lastSeq()) }
 							hx-swap="beforeend"
 							hx-sse:close="end"

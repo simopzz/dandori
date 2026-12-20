@@ -585,7 +585,8 @@ with the step and how long it has taken in bold, and when the model last sent so
 in soft ink (in ink after 30 s of silence), ticking each second; under its words, while
 the model thinks, `say-thought-live`, the latest paragraph of its summary in soft ink,
 rewritten in place outside the log. A Run that ends stays on its page, which morphs into
-its ended state, so the reader keeps their place, their focus and the folds they opened.
+its ended state, the `run-panel`'s column kept free from the start, so the reader keeps
+their place, their focus and the folds they opened.
 Where the live line was, `run-offer` then says what is ready, beside a `ButtonLink` to it
 ("The new Plan is ready for you to decide.", See the Plan Proposal; "The Recipe is ready to
 check.", Check the Recipe), only while what the Run left waits for the User. It is a

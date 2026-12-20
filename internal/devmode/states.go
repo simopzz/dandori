@@ -29,9 +29,9 @@ type State struct {
 }
 
 type twinIDs struct {
-	currentCycleID, nextCycleID, discardID, notPreparedSessionID, lunchSessionID string
-	recipeDraftID, recipeID, chickenID, riceID                                   string
-	firstRunID, rejectedRunID, failedRunID, nextCyclePlanRunID                   string
+	currentCycleID, nextCycleID, discardID, notPreparedSessionID, lunchSessionID  string
+	recipeDraftID, recipeID, chickenID, riceID                                    string
+	firstRunID, rejectedRunID, failedRunID, waitingPasteRunID, nextCyclePlanRunID string
 }
 
 func twinStates(m CastMember, ids twinIDs) []State {
@@ -70,7 +70,8 @@ func twinStates(m CastMember, ids twinIDs) []State {
 		{m, "/runs/" + ids.firstRunID, "The planning Run of the first Cycle, three weeks ago: what the model thought, folded, before its first tool call.", "", nil, ""},
 		{m, "/runs/" + ids.rejectedRunID, "The planning Run whose Plan Proposal was rejected with a Planning Note.", "", nil, ""},
 		{m, "/runs/" + ids.failedRunID, "A parse that failed, the model unreachable.", in(seenFailed), nil, ""},
-		{m, "/runs/" + ids.nextCyclePlanRunID, "The planning Run of the next Cycle's pending Plan Proposal, offered at the end of its conversation.", "", nil, ""},
+		{m, "/runs/" + ids.waitingPasteRunID, "The parse of the pasted Recipe Draft, offered at the end of its conversation.", in(seenRecipeReady), nil, ""},
+		{m, "/runs/" + ids.nextCyclePlanRunID, "The planning Run of the next Cycle's pending Plan Proposal, offered at the end of its conversation.", in(seenPlanReady), nil, ""},
 		{m, "/profile", "Every form filled: Targets, appliances, foods, the Meal Out estimate, Slot times, the Planning Brief.", in(regularBrief), nil, ""},
 	}
 }
@@ -78,11 +79,11 @@ func twinStates(m CastMember, ids twinIDs) []State {
 var States = concat(
 	twinStates(Regular, twinIDs{
 		currentCycleID: "7", nextCycleID: "12", discardID: "7", notPreparedSessionID: "168", lunchSessionID: "173",
-		recipeDraftID: "1", recipeID: "3", chickenID: "6", riceID: "10", firstRunID: "1", rejectedRunID: "9", failedRunID: "5", nextCyclePlanRunID: "26",
+		recipeDraftID: "1", recipeID: "3", chickenID: "6", riceID: "10", firstRunID: "1", rejectedRunID: "9", failedRunID: "5", waitingPasteRunID: "24", nextCyclePlanRunID: "26",
 	}),
 	twinStates(Italian, twinIDs{
 		currentCycleID: "8", nextCycleID: "13", discardID: "8", notPreparedSessionID: "214", lunchSessionID: "219",
-		recipeDraftID: "2", recipeID: "13", chickenID: "31", riceID: "35", firstRunID: "2", rejectedRunID: "11", failedRunID: "6", nextCyclePlanRunID: "27",
+		recipeDraftID: "2", recipeID: "13", chickenID: "31", riceID: "35", firstRunID: "2", rejectedRunID: "11", failedRunID: "6", waitingPasteRunID: "25", nextCyclePlanRunID: "27",
 	}),
 	[]State{
 		{JustDelivered, "/", "Put the Delivery away, with its lines; lunch being prepared now; two Prep Sessions at dinner, the second making the next two breakfasts.", "Overnight oats start at", nil, ""},

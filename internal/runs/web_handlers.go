@@ -53,7 +53,6 @@ type Description struct {
 	Offer Offer
 }
 
-// Offer ends the Run's conversation: a Line saying what is ready, and a Button to Href.
 type Offer struct {
 	Line, Button web.Message
 	Href         string
