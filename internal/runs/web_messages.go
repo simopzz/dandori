@@ -30,7 +30,6 @@ var (
 	msgSeconds         = web.Message{En: "%d s", It: "%d s"}
 	msgMinutes         = web.Message{En: "%d min", It: "%d min"}
 	msgHours           = web.Message{En: "%d h %d min", It: "%d h %d min"}
-	msgInThisRun       = web.Message{En: "In this Run", It: "In questa Run"}
 	msgTechnical       = web.Message{En: "Technical details", It: "Dettagli tecnici"}
 	msgModel           = web.Message{En: "Model", It: "Modello"}
 	msgModelTurns      = web.Message{En: "Model turns", It: "Turni del modello"}

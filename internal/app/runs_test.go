@@ -54,7 +54,7 @@ func TestARunsPageWithoutJavaScriptShowsItsTraceSoFarAndALink(t *testing.T) {
 	s.Follows("See how it's going")
 	s.Sees("Status Succeeded")
 	s.Sees("Parsed the lasagne.")
-	s.Follows("Recipe Draft")
+	s.Follows("Check the Recipe")
 	draftHolds(t, s, map[string]string{"name": "Lasagne"})
 }
 
@@ -218,8 +218,8 @@ func TestTheRunsPageNamesARunByItsFirstLineCutWhenLong(t *testing.T) {
 }
 
 // Ada reads what the model sent, under a long paragraph, as the Run ends: the page stays
-// where Ada was, with the fold still open and focused, and offers the Recipe Draft at its
-// end. At 1280px "In this Run" arrives beside the conversation, which must not rewrap.
+// where Ada was, with the fold still open and focused, and offers the Recipe Draft at
+// its end.
 func TestBrowserARunThatEndsKeepsTheReadersPlaceAndOffersItsRecipeDraft(t *testing.T) {
 	for _, width := range []int{390, 1280} {
 		t.Run(fmt.Sprint(width), func(t *testing.T) {
@@ -516,7 +516,6 @@ func TestAPlanningRunsPageTellsItsConversationAndWhatItMade(t *testing.T) {
 	s.Sees("Checked Draft Plan 2 keeps every hard rule")
 	s.Sees("Make draft Plan 2 the Plan Proposal.")
 	s.Sees("Stored Stored as your Plan Proposal.")
-	s.Sees("In this Run A Plan Proposal Waiting for you A Recipe Draft Miso salmon")
 	if got := apptest.Link(t, s.Page().Body, "Miso salmon"); !strings.HasPrefix(got, "/plan/drafts/") {
 		t.Errorf("the Run's Recipe Draft links to %q, want its page while it waits", got)
 	}
@@ -529,7 +528,6 @@ func TestAPlanningRunsPageTellsItsConversationAndWhatItMade(t *testing.T) {
 	s.SeesNotice("Plan approved.")
 	s.Open(run)
 	s.Sees("It made a Plan Proposal Approved and a Recipe Draft: Miso salmon")
-	s.Sees("In this Run A Plan Proposal Approved A Recipe Draft Miso salmon")
 	if strings.Contains(s.Page().Body, `href="/plan/drafts/`) {
 		t.Errorf("an approved Plan Proposal's Run still links its Recipe Draft")
 	}

@@ -31,7 +31,7 @@ func (h Handlers) describeRuns(ctx context.Context, list []runs.Run) (map[int64]
 			switch d.Outcome {
 			case DraftWaiting:
 				output.Stamp, output.Word = web.StampPlain, msgWaitingForYou
-				output.Href, output.Items[0].Href = recipeDraftURL(d.ID), recipeDraftURL(d.ID)
+				output.Items[0].Href = recipeDraftURL(d.ID)
 				offer = runs.Offer{Line: msgRecipeReady, Button: msgCheckRecipe, Href: recipeDraftURL(d.ID)}
 			case DraftAdded:
 				output.Stamp, output.Word = web.StampSucceeded, msgAddedWord

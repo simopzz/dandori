@@ -568,10 +568,8 @@ and stamped with what became of it, a thing with no page of its own naming its i
 (what it made on a line of its own on a phone); `run-actions` under it holds Technical
 details, a `TextButtonFold` onto when it started, the model, its turns, tokens, tool calls
 counted by what Dandori answered them, and retries, beside the kind's own actions (Open
-the Cycle, Plan again), Try again or Cancel. The
-`run-board` holds the `conversation` and, when the Run made something, the `run-panel`
-("In this Run") beside it from 1200px, sticky, after it below. The conversation is two
-fixed columns under its `conversation-heads`, the model's on the left and Dandori's on the
+the Cycle, Plan again), Try again or Cancel. The `conversation` follows, two fixed
+columns under its `conversation-heads`, the model's on the left and Dandori's on the
 right, held at the top as it scrolls: each `say` a square block, the model's flat in the
 grid's grey, Dandori's white in a 2px ink rule led by its Stamp (DRAFTED, CHECKED, STORED,
 SENT BACK, BREAKS RULES in VOID); a line of the Run's own (a retry, why it failed, its end
@@ -585,8 +583,7 @@ with the step and how long it has taken in bold, and when the model last sent so
 in soft ink (in ink after 30 s of silence), ticking each second; under its words, while
 the model thinks, `say-thought-live`, the latest paragraph of its summary in soft ink,
 rewritten in place outside the log. A Run that ends stays on its page, which morphs into
-its ended state, the `run-panel`'s column kept free from the start, so the reader keeps
-their place, their focus and the folds they opened.
+its ended state, so the reader keeps their place, their focus and the folds they opened.
 Where the live line was, `run-offer` then says what is ready, beside a `ButtonLink` to it
 ("The new Plan is ready for you to decide.", See the Plan Proposal; "The Recipe is ready to
 check.", Check the Recipe), only while what the Run left waits for the User. It is a

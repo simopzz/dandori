@@ -2131,19 +2131,6 @@ d-show-repeats { display: contents; }
 
 .run-technical dt { font-weight: 700; }
 
-/* The conversation, and from 1200px "In this Run" beside it, in view as it scrolls. Its
-   column is kept while the Run has made nothing: the conversation would rewrap, and the
-   reader lose their place, as it came. */
-.run-board { display: grid; gap: var(--space-5); align-items: start; }
-
-@media (min-width: 1200px) {
-  .page:has(.run-board) { max-width: calc(var(--rail-width) + var(--measure) + 22rem + 3 * var(--grid)); }
-
-  .run-board { grid-template-columns: minmax(0, var(--measure)) minmax(16rem, 22rem); column-gap: var(--grid); }
-
-  .run-panel { position: sticky; top: var(--grid); }
-}
-
 /* The conversation's column heads, the model's left and Dandori's right, held at the top
    as it scrolls under them. */
 .conversation-heads {
@@ -2205,7 +2192,7 @@ d-show-repeats { display: contents; }
 
 /* A Run's links, and what a message tells verbatim, answer the pointer as a text button does. */
 @media (hover: hover) {
-  :is(.run-line-title, .run-facts a, .run-panel a):hover { text-decoration-thickness: 3px; }
+  :is(.run-line-title, .run-facts a):hover { text-decoration-thickness: 3px; }
 
   .say-details > summary:hover { color: var(--color-text); }
 }
@@ -2270,21 +2257,6 @@ d-show-repeats { display: contents; }
 .run-offer:not(:empty) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-5); margin-top: var(--space-5); padding-top: var(--space-4); border-top: var(--rule) solid var(--color-rule); }
 
 .run-offer p { margin: 0; font-size: var(--text-lg); font-weight: 700; }
-
-/* In this Run: what it made, boxed in ink beside the conversation. */
-.run-panel { padding: var(--space-3) var(--space-4); border: var(--rule) solid var(--color-rule); background: var(--color-surface); }
-
-.run-panel h2 { margin: 0 0 var(--space-2); padding-bottom: var(--space-2); border-bottom: 1px solid var(--color-hairline); font-size: var(--text-lg); }
-
-.run-panel-outputs { list-style: none; margin: 0; padding: 0; }
-
-.run-panel-outputs > li + li { margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--color-hairline); }
-
-.run-panel-what { margin: 0; font-weight: 700; }
-
-.run-panel-items { list-style: none; margin: var(--space-1) 0 0; padding: 0; }
-
-.run-panel-items li + li { margin-top: var(--space-1); }
 
 /* Why a Run was cancelled, when Dandori did it, reads above its actions. */
 .run-actions > .lede { flex-basis: 100%; order: -1; margin: 0 0 var(--space-2); }

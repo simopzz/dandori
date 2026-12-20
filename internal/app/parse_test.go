@@ -64,7 +64,7 @@ func TestAPastedRecipeBecomesARecipeDraftThroughARun(t *testing.T) {
 	s.Sees("submit_recipe")
 	s.Sees("Parsed the lasagne.")
 
-	s.Follows("Recipe Draft")
+	s.Follows("Check the Recipe")
 	s.Sees("Recipe Draft What you pasted")
 	draftHolds(t, s, map[string]string{
 		"name": "Lasagne", "portions": "4", "active": "30", "total": "70", "slots": "lunch\ndinner", "appliances": "oven\nhob",
@@ -268,7 +268,7 @@ func TestSubmitRecipesProblemsGoBackToTheModelWhichFixesThem(t *testing.T) {
 	s.Sees("4 Portions, 30 min active.")
 	s.Sees("Sent back It can't be saved yet: 2 things to fix.")
 	s.Sees("Drafted Saved as a Recipe Draft for you to check.")
-	s.Follows("Recipe Draft")
+	s.Follows("Check the Recipe")
 	draftHolds(t, s, map[string]string{"ing_name_4": "rice", "ing_quantity_4": "100", "ing_name_0": "beef mince", "ing_kcal_0": "250"})
 }
 
@@ -298,7 +298,7 @@ func TestUnknownKindsGoBackToTheModelAllAtOnce(t *testing.T) {
 
 	s.PastesRecipe(pastedLasagne)
 	s.Sees("Sent back It can't be saved yet: 2 things to fix.")
-	s.Follows("Recipe Draft")
+	s.Follows("Check the Recipe")
 	draftHolds(t, s, map[string]string{"appliances": "oven\nhob"})
 }
 
@@ -340,7 +340,7 @@ func TestARecipeInAnotherLanguageBecomesARecipeDraftInTheUsersLanguage(t *testin
 
 	s.PastesRecipe(pastedLasagne)
 	s.Sees("Lasagne Stato Riuscita")
-	s.Follows("Bozza di Ricetta")
+	s.Follows("Controlla la Ricetta")
 	draftHolds(t, s, map[string]string{
 		"name": "Lasagne", "portions": "4", "slots": "dinner", "appliances": "oven",
 		"ing_name_0": "carne macinata", "ing_quantity_0": "500", "ing_kcal_0": "250", "ing_fibre_0": "", "ing_usual_0": "fridge",
@@ -501,7 +501,7 @@ func TestSeveralParseRunsGoAtOnceEachMakingItsOwnRecipeDraft(t *testing.T) {
 
 	for i, name := range []string{"Lasagne", "Moussaka"} {
 		s.Open(runs[i])
-		s.Follows("Recipe Draft")
+		s.Follows("Check the Recipe")
 		draftHolds(t, s, map[string]string{"name": name})
 	}
 }
@@ -514,7 +514,7 @@ func TestTwoUsersNeverSeeEachOthersRunsOrRecipeDrafts(t *testing.T) {
 	s.Model.Script(fakellm.CallTool("submit_recipe", submittedLasagne()), fakellm.Reply("Done."))
 	s.PastesRecipe(pastedLasagne)
 	run := s.Page().Path
-	draft := apptest.Link(t, s.Page().Body, "Recipe Draft")
+	draft := apptest.Link(t, s.Page().Body, "Check the Recipe")
 
 	s.SwitchesTo("bob@example.com")
 	s.ChoosesLanguage("English")
@@ -659,7 +659,7 @@ func TestTheDemoLLMReadsAnyPasteIntoARecipeDraft(t *testing.T) {
 	s.PastesRecipe("  Nonna's ragù\nSlow-cooked for hours.")
 	s.Sees("Model a demo model")
 	s.Sees("Here is the Recipe: Nonna's ragù")
-	s.Follows("Recipe Draft")
+	s.Follows("Check the Recipe")
 	draftHolds(t, s, map[string]string{
 		"name": "Nonna's ragù", "ing_name_2": "Olive oil", "ing_quantity_2": "10", "ing_kcal_2": "",
 		"ing_name_1": "chickpeas", "ing_quantity_1": "240", "ing_kcal_1": "120", "ing_protein_1": "7", "ing_carbs_1": "16",
@@ -671,6 +671,6 @@ func TestTheDemoLLMReadsAnyPasteIntoARecipeDraft(t *testing.T) {
 func TestTheDemoLLMWritesInTheUsersLanguage(t *testing.T) {
 	s := demoKitchen(t, "Italiano")
 	s.PastesRecipe("Ragù della nonna")
-	s.Follows("Bozza di Ricetta")
+	s.Follows("Controlla la Ricetta")
 	draftHolds(t, s, map[string]string{"name": "Ragù della nonna", "ing_name_0": "pasta secca", "ing_quantity_0": "160"})
 }

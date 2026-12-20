@@ -60,7 +60,7 @@ type Offer struct {
 
 // Output's Text counts it in the User's Language, linking Href unless that is "". A
 // Stamp, unless Word is the zero Message, says what became of it. Items name each,
-// linking each Href unless "", for the Run's "In this Run" panel.
+// linking each Href unless "", and show only when the Output's own is "".
 type Output struct {
 	Text  string
 	Href  string

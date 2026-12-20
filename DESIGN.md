@@ -233,12 +233,6 @@ components:
     textColor: "{colors.next-text}"
     typography: "{typography.label}"
     height: "0.5rem"
-  run-panel:
-    backgroundColor: "{colors.surface}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.none}"
-    padding: "0.75rem 1rem"
-    width: "22rem"
 ---
 
 # Design System: Dandori
