@@ -141,8 +141,6 @@ func changesAwaitText(ctx context.Context, n int) string {
 	return web.Tf(ctx, msgChangesAwait, n)
 }
 
-func planAroundItText(ctx context.Context) string { return web.T(ctx, msgPlanAroundIt) }
-
 func changesURL(cycleID int64) templ.SafeURL {
 	return templ.SafeURL(fmt.Sprintf("/plan/cycles/%d/changes", cycleID))
 }
@@ -182,18 +180,20 @@ templ cycleBody(now time.Time, v cycleView) {
 		@cycleTop() {
 			@cycleHeader(now, v, nil, nil)
 			@decisionAlert(v.Refusal)
+			if a, ok := v.noteAsk(); ok {
+				@noteSheet(a, v.noteSheetState(ctx, a))
+			}
 			<div class="section">
 				if p.FailedRun != nil && p.GoingRunID == 0 && p.PendingProposal == nil && p.Plan == nil {
 					@failedAlert(p.FailedRun.ID, v.Failure)
-					@noteSheet(planAgainAsk(c.ID), v.note(ctx))
 				}
 				@web.ActionsApart() {
 					<div class="actions">
 						if p.GoingRunID != 0 {
 							@beingPlanned(p.GoingRunID)
 						} else if p.PendingProposal == nil && p.Plan == nil {
-							if p.FailedRun != nil {
-								@planNow(planAgainAsk(c.ID))
+							if a, ok := v.noteAsk(); ok {
+								@planNow(a)
 								@web.TextLink(templ.Attributes{"href": string(kitchenCheckURL(c.ID))}) {
 									{ web.T(ctx, msgCheckKitchenFirst) }
 								}
@@ -244,7 +244,7 @@ templ runAbout(c domain.Cycle, again bool, notes []string, ended templ.Component
 		@web.Actions() {
 			@planNow(planAgainAsk(c.ID))
 		}
-		@noteSheet(planAgainAsk(c.ID), planningNote{earlier: notes})
+		@noteSheet(planAgainAsk(c.ID), noteSheetState{earlier: notes})
 	}
 	@ended
 }
@@ -265,6 +265,7 @@ func planAgainURL(cycleID int64) templ.SafeURL {
 	return templ.SafeURL(fmt.Sprintf("/plan/cycles/%d/again", cycleID))
 }
 
+// decisionAlert says a refusal of the note too: without JS its sheet stays closed.
 templ decisionAlert(err error) {
 	if unfit, ok := errors.AsType[*recipes.UnfitRecipeDraftError](err); ok {
 		@web.Alert() {
@@ -278,9 +279,9 @@ templ decisionAlert(err error) {
 			}
 		}
 	}
-	if msg, ok := alertOf(cycleRefusals, err); ok {
+	if rf, ok := refusalIn(cycleRefusals, err); ok {
 		@web.Alert() {
-			<p>{ web.T(ctx, msg) }</p>
+			<p>{ web.T(ctx, rf.msg) }</p>
 		}
 	}
 }

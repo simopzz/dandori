@@ -50,7 +50,7 @@ var (
 	Stress = CastMember{"stress@example.com", "00000000-0000-4000-8000-000000000007", domain.English,
 		"Everything at its longest: 8 rejections, 2 Replaced Plan Proposals, a day of Deviations, 60 Ingredients, 15 Runs."}
 	Recounted = CastMember{"recounted@example.com", "00000000-0000-4000-8000-000000000008", domain.English,
-		"Their current Cycle half-way; counting down a Portion its Plan still needs replaced the next Cycle's Plan Proposal."}
+		"Their current Cycle half-way; counting down a Portion its Plan still needs replaced the next Cycle's Plan Proposal, and planning it again failed."}
 	Noted = CastMember{"notes@example.com", "00000000-0000-4000-8000-000000000009", domain.English,
 		"Two Cycles, each Plan approved after 8 rejections with a Planning Note; a Meal Out logged ahead on the current one."}
 	Replanned = CastMember{"modificato@example.com", "00000000-0000-4000-8000-000000000010", domain.Italian,
@@ -202,7 +202,7 @@ func PlayStory(ctx context.Context, st Stage) error {
 	ready.readiesKitchen()
 	p.at("2026-11-25 11:30")
 	chosen.signsUp()
-	recounted.plans("2026-11-29", "10:00", "12:00", "2026-12-05", "The week after.", 1)
+	recountedUpcoming := recounted.plans("2026-11-29", "10:00", "12:00", "2026-12-05", "The week after.", 1)
 	recounted.countsAFridgeLotToNothing()
 	notedUpcoming := noted.plans("2026-11-29", "10:00", "12:00", "2026-12-05", "A first go at the week after.", 1)
 	noted.rejectsAtLength(notedUpcoming)
@@ -219,6 +219,7 @@ func PlayStory(ctx context.Context, st Stage) error {
 	replanned.logs("2026-11-30", "dinner", "log-meal-out")
 	replanned.plansAround(replannedCycle, replannedSummary.in(replanned.language), 1)
 	p.at("2026-11-25 12:25")
+	recounted.failsToPlan(recountedUpcoming)
 	stress.leavesARunGoing()
 	p.at(storyNow)
 	return p.err
@@ -431,6 +432,15 @@ func (a *actor) proposed(cycleID, run string) error {
 func (a *actor) settles() {
 	a.play.st.Settle()
 	a.play.st.Model.Forget(a.member.ID)
+}
+
+func (a *actor) failsToPlan(cycleID string) {
+	a.do(func() error {
+		a.play.st.Model.Queue(a.member.ID, fakellm.Reply("I can't fill every Slot with what the kitchen holds."))
+		_, err := a.browser.submit("/plan/cycles/"+cycleID+"/check", "plan-cycle", nil)
+		a.settles()
+		return err
+	})
 }
 
 func (a *actor) approves(cycleID string) {

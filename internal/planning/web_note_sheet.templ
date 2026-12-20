@@ -10,8 +10,8 @@ import (
 const noteSheetID = "note-sheet"
 
 // noteAsk is what the User asks of the planner, or of a Plan Proposal, with a Planning
-// Note. With `noteRequired` it can't be asked without one; nowFormID is planNow's form,
-// "" for one planNow doesn't offer.
+// Note. With noteRequired it can't be asked without one; nowFormID is planNow's form, ""
+// for one planNow doesn't offer.
 type noteAsk struct {
 	nowFormID    string
 	formID       string
@@ -57,9 +57,9 @@ func (v cycleView) noteAsk() (_ noteAsk, ok bool) {
 	return noteAsk{}, false
 }
 
-// planningNote is what the note sheet opens on: the note as typed, and why it, or an
+// noteSheetState is what the note sheet opens on: the note as typed, and why it, or an
 // approval that a rejection can follow, was refused.
-type planningNote struct {
+type noteSheetState struct {
 	typed   string
 	err     string
 	refusal error
@@ -67,9 +67,11 @@ type planningNote struct {
 	earlier []string
 }
 
-func (v cycleView) note(ctx context.Context) planningNote {
-	rf, _ := refusalIn(cycleRefusals, v.Refusal)
-	n := planningNote{typed: v.Note, err: rf.fieldErrs(ctx)["note"], refusal: v.Refusal, earlier: v.Planning.Notes}
+func (v cycleView) noteSheetState(ctx context.Context, a noteAsk) noteSheetState {
+	n := noteSheetState{typed: v.Note, refusal: v.Refusal, earlier: v.Planning.Notes}
+	if rf, _ := refusalIn(cycleRefusals, v.Refusal); a.noteRequired {
+		n.err = rf.fieldErrs(ctx)["note"]
+	}
 	n.open = n.typed != "" || n.err != "" || brokeRules(v.Refusal) || clashed(v.Refusal)
 	return n
 }
@@ -92,9 +94,9 @@ templ noteSheetButton(label string) {
 }
 
 // noteSheet says again why `n` was refused: open, it covers the page's alert.
-templ noteSheet(a noteAsk, n planningNote) {
+templ noteSheet(a noteAsk, n noteSheetState) {
 	@web.AddSheet(noteSheetID, web.T(ctx, a.title), n.open) {
-		if n.open {
+		if n.open && n.err == "" {
 			@decisionAlert(n.refusal)
 		}
 		<form novalidate id={ a.formID } class="stack" method="post" action={ a.action }>

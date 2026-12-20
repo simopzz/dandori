@@ -78,6 +78,7 @@ var (
 	msgApproved     = web.Message{En: "Plan approved.", It: "Piano approvato."}
 	msgPlanningNote = web.Message{En: "Planning Note", It: "Nota di pianificazione"}
 	msgReject       = web.Message{En: "Reject", It: "Rifiuta"}
+	msgRejectOpen   = web.Message{En: "Reject…", It: "Rifiuta…"}
 	msgRejectTitle  = web.Message{En: "Reject this Plan", It: "Rifiuta questo Piano"}
 	msgRejected     = web.Message{En: "Plan Proposal rejected.", It: "Proposta di Piano rifiutata."}
 	// Why approving a Plan Proposal was refused, by the hard rule it breaks now.
@@ -111,8 +112,9 @@ var (
 	msgSeeTrace    = web.Message{En: "See its Trace", It: "Vedi la Traccia"}
 	msgPlanAgain   = web.Message{En: "Plan again", It: "Pianifica di nuovo"}
 
-	msgAskForChanges = web.Message{En: "Ask for changes", It: "Chiedi modifiche"}
-	msgAskHint       = web.Message{
+	msgAskForChanges     = web.Message{En: "Ask for changes", It: "Chiedi modifiche"}
+	msgAskForChangesOpen = web.Message{En: "Ask for changes…", It: "Chiedi modifiche…"}
+	msgAskHint           = web.Message{
 		En: "Dandori plans the Cycle again from the next Slot, told your note. The Plan stays as it is until you approve the new Plan Proposal.",
 		It: "Dandori pianifica di nuovo il Ciclo dal prossimo Pasto, seguendo la tua nota. Il Piano resta com'è finché non approvi la nuova Proposta di Piano.",
 	}

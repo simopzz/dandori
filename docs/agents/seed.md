@@ -38,7 +38,7 @@ It changes nothing it doesn't have to: it signs in through `/_test/as` without o
 | `chosen@example.com` | English | Has chosen a Language and done nothing else. |
 | `invited@example.com` | not chosen | Invited, never signed in: signing in leads to the Language choice. |
 | `stress@example.com` | English | Everything at its longest: 8 rejections, 2 Replaced Plan Proposals, a day of Deviations, 60 Ingredients, 15 Runs. |
-| `recounted@example.com` | English | Their current Cycle half-way; counting down a Portion its Plan still needs replaced the next Cycle's Plan Proposal. |
+| `recounted@example.com` | English | Their current Cycle half-way; counting down a Portion its Plan still needs replaced the next Cycle's Plan Proposal, and planning it again failed. |
 | `notes@example.com` | English | Two Cycles, each Plan approved after 8 rejections with a Planning Note; a Meal Out logged ahead on the current one. |
 | `modificato@example.com` | Italian | A first Cycle planned in Italian, and a pending Plan Proposal changing its Plan around a Meal Out. |
 
@@ -178,7 +178,7 @@ Each page and sheet the screenshot tour visits, as its User sees it at "now". A 
 | `/runs/36` | A planning Run whose Plan Proposal a Meal Out replaced. |
 | `/runs/40` | A parse that failed, the model out of tokens: its one turn wrote all 64000 it could, after what it thought, folded. |
 | `/runs/41` | A parse cancelled while it went. |
-| `/runs/54` | A parse still going, the model thinking: its latest paragraph in place, and the working line. |
+| `/runs/55` | A parse still going, the model thinking: its latest paragraph in place, and the working line. |
 | `/recipes` | 11 Recipes, one with a 70-character name. |
 | `/recipes/27` | That Recipe: 20 Ingredient rows, 15 steps. |
 | `/recipes/27/edit` | Editing it. |
@@ -194,6 +194,10 @@ Each page and sheet the screenshot tour visits, as its User sees it at "now". A 
 | `/` | The current Cycle's Plan to plan again, after the Count. |
 | `/plan` | The current Cycle's Plan out of date: Plan again plans at once, Add a note… opens its sheet. |
 | `/plan`, "Add a note…" pressed | The sheet planning again with a Planning Note, with no earlier one. |
+| `/plan/cycles/15` | The next Cycle, with no Plan, its planning Run failed: Plan again, Add a note…. |
+| `/plan/cycles/15`, "Add a note…" pressed | The sheet planning it again with a Planning Note. |
+| `/runs/54` | That failed planning Run, its page offering Plan again as the Cycle's does. |
+| `/runs/54`, "Add a note…" pressed | The same sheet, opened from the Run's page. |
 
 ### `notes@example.com`
 

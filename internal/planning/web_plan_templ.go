@@ -67,7 +67,7 @@ func planPage(now time.Time, v cycleView) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			if a, ok := v.noteAsk(); ok {
-				templ_7745c5c3_Err = noteSheet(a, v.note(ctx)).Render(ctx, templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = noteSheet(a, v.noteSheetState(ctx, a)).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -335,7 +335,7 @@ func cycleActions(v cycleView) templ.Component {
 		} else if v.Planning.PendingProposal == nil {
 			if a, ok := v.noteAsk(); ok {
 				if a.noteRequired {
-					templ_7745c5c3_Err = noteSheetButton(web.T(ctx, msgAskForChanges)+"…").Render(ctx, templ_7745c5c3_Buffer)
+					templ_7745c5c3_Err = noteSheetButton(web.T(ctx, msgAskForChangesOpen)).Render(ctx, templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}

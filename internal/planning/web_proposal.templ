@@ -18,7 +18,9 @@ templ proposalPage(now time.Time, v cycleView) {
 		@cycleHeader(now, v, cycleActions(v), nil)
 		@decisionAlert(v.Refusal)
 		@proposalBand(p, ds)
-		@noteSheet(rejectAsk(p.ID), v.note(ctx))
+		if a, ok := v.noteAsk(); ok {
+			@noteSheet(a, v.noteSheetState(ctx, a))
+		}
 	}
 	@planBoard(c, gridOf(c, p, v.Planning.Plan, v.Planning.Slots, now, v.Day), v.DayAsked) {
 		@otherMisses(p)
@@ -141,7 +143,7 @@ templ decision(p PlanProposalView) {
 				{ web.T(ctx, msgApprove) }
 			}
 		</form>
-		@noteSheetButton(web.T(ctx, msgReject) + "…")
+		@noteSheetButton(web.T(ctx, msgRejectOpen))
 	}
 }
 

@@ -409,9 +409,7 @@ func TestBrowserMarksTheCycleTabOnAPlanningRun(t *testing.T) {
 	}
 }
 
-// Through a browser, Plan again after a failed planning Run is a Button that plans in one
-// press, on the Cycle page and on the Run's, beside a sheet whose Planning Note reaches
-// the planner.
+// The first press fails again, so the Run's page offers the note the second plans with.
 func TestBrowserPlanAgainPlansInOnePressOrWithANote(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	s.Model.Script(fakellm.Reply("The kitchen is empty."), fakellm.Reply("Still empty."))

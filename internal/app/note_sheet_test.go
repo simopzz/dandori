@@ -59,8 +59,7 @@ func TestARefusedPlanAgainOpensItsSheetOnlyOnATypedNote(t *testing.T) {
 	}
 }
 
-// A Cycle with no Plan whose planning Run failed, told a note, offers the note again in
-// its sheet, on the Cycle's page and on the Run's.
+// The Cycle has no Plan, and two planning Runs failed, the second told a note.
 func TestPlanAgainListsTheEarlierNotesAfterItsForm(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	s.Model.Script(fakellm.Reply("The kitchen is empty."), fakellm.Reply("Still empty."))
@@ -185,11 +184,11 @@ func TestBrowserARefusedApprovalOpensRejectSayingWhy(t *testing.T) {
 // 390px alone.
 func TestBrowserOffersThePlannersNoteOnlyWhenItIsCutShort(t *testing.T) {
 	for _, tt := range []struct {
-		summary     string
-		phone, desk bool
+		summary    string
+		cutOnPhone bool
 	}{
-		{"Rice bowls for Friday.", false, false},
-		{"Rice bowls for lunch and dinner on Friday, with yogurt for breakfast and the lasagne from the freezer as a snack.", true, false},
+		{"Rice bowls for Friday.", false},
+		{"Rice bowls for lunch and dinner on Friday, with yogurt for breakfast and the lasagne from the freezer as a snack.", true},
 	} {
 		t.Run(tt.summary[:22], func(t *testing.T) {
 			s := plannerWithKitchen(t, "ada@example.com")
@@ -202,7 +201,7 @@ func TestBrowserOffersThePlannersNoteOnlyWhenItIsCutShort(t *testing.T) {
 			for _, at := range []struct {
 				width int
 				cut   bool
-			}{{1280, tt.desk}, {390, tt.phone}, {1280, tt.desk}} { // resized, the page open
+			}{{1280, false}, {390, tt.cutOnPhone}, {1280, false}} { // resized, the page open
 				if err := b.SetViewportSize(at.width, 900); err != nil {
 					t.Fatalf("resize to %d: %v", at.width, err)
 				}
@@ -210,7 +209,7 @@ func TestBrowserOffersThePlannersNoteOnlyWhenItIsCutShort(t *testing.T) {
 					t.Errorf("at %dpx the note is offered whole, want %t: %v", at.width, at.cut, err)
 				}
 			}
-			if !tt.phone {
+			if !tt.cutOnPhone {
 				return
 			}
 			if err := b.SetViewportSize(390, 900); err != nil {

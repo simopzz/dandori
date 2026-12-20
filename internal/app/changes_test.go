@@ -231,6 +231,9 @@ func TestAskingForChangesNeedsAPlanningNote(t *testing.T) {
 	if _, open := noteSheet(t, s.Page().Body, "Ask for changes…"); !open {
 		t.Error("the refused request for changes has its sheet closed")
 	}
+	if page, _, _ := strings.Cut(s.Page().Body, "<dialog"); !strings.Contains(apptest.Text(page), "Say what to change.") {
+		t.Error("without JS, which opens the sheet, nothing says why asking for changes was refused")
+	}
 	if got := len(s.Model.Requests()); got != 3 {
 		t.Errorf("the model was asked %d times, want only the first Run's 3", got)
 	}

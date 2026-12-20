@@ -15,7 +15,7 @@ templ planPage(now time.Time, v cycleView) {
 			@failedAlert(v.Planning.FailedRun.ID, v.Failure)
 		}
 		if a, ok := v.noteAsk(); ok {
-			@noteSheet(a, v.note(ctx))
+			@noteSheet(a, v.noteSheetState(ctx, a))
 		}
 	}
 	@planBoard(c, withPrepSessionsStatus(gridOf(c, p, nil, v.Planning.Slots, now, v.Day), v.Planning), v.DayAsked) {
@@ -80,7 +80,7 @@ templ cycleActions(v cycleView) {
 	} else if v.Planning.PendingProposal == nil {
 		if a, ok := v.noteAsk(); ok {
 			if a.noteRequired {
-				@noteSheetButton(web.T(ctx, msgAskForChanges) + "…")
+				@noteSheetButton(web.T(ctx, msgAskForChangesOpen))
 			} else {
 				@planNow(a)
 			}

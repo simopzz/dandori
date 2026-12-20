@@ -507,7 +507,8 @@ note required, and "Add a note…" from beside Plan around it or Plan again, eac
 that plans at once with no note, on the Cycle's page and, for Plan again, on the failed
 Run's. A refused note comes back with the sheet open and the note as typed, as a refused
 Approve opens the rejection; as the sheet covers the page's `Alert`, it opens on the same
-one. A refused press with no note leaves the sheet closed under the page's `Alert`.
+one, or on its field's error when a required note is missing. A refused press with no
+note leaves the sheet closed under the page's `Alert`.
 
 A Plan that needs a new Plan Proposal is OUT OF DATE, a plain `Stamp`, since nothing
 failed: on the link to its Cycle, then leading a line that says why above its grid, and
