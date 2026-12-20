@@ -162,9 +162,9 @@ func headline(asked string) string {
 }
 
 // runPage offers a failed Run's try again unless `tryAgainURL` is "". While the Run goes,
-// it appends what is said as it streams in; once it ends, it fetches itself again into
-// the body, which goes on to what the Run left. Without JavaScript, a link opens it again
-// further along.
+// it appends what is said as it streams in; once it ends, it morphs into itself fetched
+// again, which keeps the reader's place, focus and open folds. Without JavaScript, a link
+// opens it again further along.
 templ runPage(now time.Time, r Run, k KindPage, about Description, tryAgainURL string, more templ.Component) {
 	@web.Layout(web.Tf(ctx, msgRunTitle, about.Title), cmp.Or(k.Tab, web.RunsTab)) {
 		@web.PageHeader("実行", about.Title, now)
@@ -206,9 +206,10 @@ templ runPage(now time.Time, r Run, k KindPage, about Description, tryAgainURL s
 				</p>
 				<div
 					if r.Status == Going {
-						hx-get={ runURL(r.ID) + "?ended" }
+						hx-get={ runURL(r.ID) }
 						hx-trigger="end"
 						hx-target="body"
+						hx-swap="innerMorph"
 					}
 				>
 					<ol
@@ -231,12 +232,28 @@ templ runPage(now time.Time, r Run, k KindPage, about Description, tryAgainURL s
 						<div id={ liveThoughtID } class="say-thought-live"></div>
 					</div>
 				}
+				if r.Status == Going || about.Offer != (Offer{}) {
+					@offer(about.Offer)
+				}
 			</section>
 			if len(about.Outputs) > 0 {
 				@inThisRun(about.Outputs)
 			}
 		</div>
 	}
+}
+
+// offer is there, empty, while the Run goes: a screen reader says only what changes in a
+// live region it already knows.
+templ offer(o Offer) {
+	<div id="run-offer" class="run-offer" role="status">
+		if o != (Offer{}) {
+			<p>{ web.T(ctx, o.Line) }</p>
+			@web.ButtonLink(templ.Attributes{"href": o.Href}) {
+				{ web.T(ctx, o.Button) }
+			}
+		}
+	</div>
 }
 
 // liveThoughtID is outside the conversation's log, so a screen reader isn't read each

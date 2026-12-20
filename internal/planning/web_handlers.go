@@ -48,15 +48,14 @@ func (h Handlers) kitchenPages() kitchen.Handlers {
 
 func (h Handlers) RunPage() runs.KindPage {
 	return runs.KindPage{
-		Kind:      planningKind,
-		Tab:       web.CycleTab,
-		About:     h.about,
-		Name:      msgPlanningKind,
-		Opening:   msgPlanningOpening,
-		Describe:  h.describeRuns,
-		Tools:     runTools,
-		ResultURL: h.resultURL,
-		Reasons:   planningReasons,
+		Kind:     planningKind,
+		Tab:      web.CycleTab,
+		About:    h.about,
+		Name:     msgPlanningKind,
+		Opening:  msgPlanningOpening,
+		Describe: h.describeRuns,
+		Tools:    runTools,
+		Reasons:  planningReasons,
 	}
 }
 
@@ -70,15 +69,6 @@ func (h Handlers) UpToNow(next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r)
 	})
-}
-
-// resultURL falls back to the Cycle page once the Run's Cycle has closed or been dropped.
-func (h Handlers) resultURL(ctx context.Context, runID int64) (string, error) {
-	c, _, err := h.Service.CycleOfRun(ctx, runID, h.Clock.Now())
-	if errors.Is(err, ErrNoCycle) {
-		return "/plan", nil
-	}
-	return string(cycleURL(c.ID)), err
 }
 
 // about offers Plan again after a failure only on the Cycle's latest Run. Once the Cycle

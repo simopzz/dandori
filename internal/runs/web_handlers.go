@@ -33,9 +33,6 @@ type KindPage struct {
 	Describe func(ctx context.Context, list []Run) (map[int64]Description, error)
 	// Tools are by the tool's name. A tool without lines is told by its name.
 	Tools map[string]ToolLines
-	// ResultURL is "" if the Run left nothing: the page of a Run that has just succeeded
-	// goes there.
-	ResultURL func(ctx context.Context, runID int64) (string, error)
 	// TryAgainURL is posted what the Run was asked, as the form field text. Without one,
 	// there is no button.
 	TryAgainURL string
@@ -52,6 +49,14 @@ type Description struct {
 	Title string
 	// Outputs are in the order told.
 	Outputs []Output
+	// Offer is the zero Offer unless what the Run left is waiting for the User.
+	Offer Offer
+}
+
+// Offer ends the Run's conversation: a Line saying what is ready, and a Button to Href.
+type Offer struct {
+	Line, Button web.Message
+	Href         string
 }
 
 // Output's Text counts it in the User's Language, linking Href unless that is "". A
@@ -112,18 +117,6 @@ func (h Handlers) Show(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	kind := h.page(run.Kind)
-	// The page fetches itself as its Run ends: a Run that left something goes on to it.
-	if r.URL.Query().Has("ended") && kind.ResultURL != nil && run.Status == Succeeded {
-		href, err := kind.ResultURL(ctx, id)
-		if err != nil {
-			httpx.ServerError(w, r, h.Log, "find what the Run left", err)
-			return
-		}
-		if href != "" {
-			w.Header().Set("HX-Location", href)
-			return
-		}
-	}
 	about, err := h.describe(ctx, []Run{run})
 	if err != nil {
 		httpx.ServerError(w, r, h.Log, "tell what the Run made", err)

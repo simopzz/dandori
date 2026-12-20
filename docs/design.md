@@ -584,7 +584,13 @@ an orange fill steps along once a second (the first lit and still under reduced 
 with the step and how long it has taken in bold, and when the model last sent something
 in soft ink (in ink after 30 s of silence), ticking each second; under its words, while
 the model thinks, `say-thought-live`, the latest paragraph of its summary in soft ink,
-rewritten in place outside the log.
+rewritten in place outside the log. A Run that ends stays on its page, which morphs into
+its ended state, so the reader keeps their place, their focus and the folds they opened.
+Where the live line was, `run-offer` then says what is ready, beside a `ButtonLink` to it
+("The new Plan is ready for you to decide.", See the Plan Proposal; "The Recipe is ready to
+check.", Check the Recipe), only while what the Run left waits for the User. It is a
+`role="status"` there from the start, empty, so a screen reader says the offer after the
+log's last line, that the Run ended. A Run that failed or was cancelled offers nothing there.
 
 ## Accessibility baseline
 

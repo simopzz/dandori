@@ -400,9 +400,8 @@ func (b *Browser) shot(t testing.TB, name string, whole bool) {
 	}
 }
 
-// FollowsRun opens the page of the Run `start` starts again once every Run has ended, to
-// show how it ended: the live page may have gone on to what the Run left, too soon for
-// LandsAt to see the Run's URL, so this listens for its response from before `start`.
+// FollowsRun opens the page of the Run `start` starts again once every Run has ended, so
+// nothing on it still changes as the test reads it.
 func (b *Browser) FollowsRun(t testing.TB, start func()) {
 	t.Helper()
 	run, err := b.ExpectResponse(regexp.MustCompile(`/runs/\d+$`), func() error {

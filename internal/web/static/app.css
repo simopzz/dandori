@@ -2264,6 +2264,11 @@ d-show-repeats { display: contents; }
 
 .say-thought-live .prose > :last-child { margin-bottom: 0; }
 
+/* What the Run left, waiting for the User: the line and its button where the live line was. */
+.run-offer:not(:empty) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-5); margin-top: var(--space-5); padding-top: var(--space-4); border-top: var(--rule) solid var(--color-rule); }
+
+.run-offer p { margin: 0; font-size: var(--text-lg); font-weight: 700; }
+
 /* In this Run: what it made, boxed in ink beside the conversation. */
 .run-panel { padding: var(--space-3) var(--space-4); border: var(--rule) solid var(--color-rule); background: var(--color-surface); }
 

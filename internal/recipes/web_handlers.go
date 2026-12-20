@@ -205,22 +205,9 @@ func (h Handlers) RunPage() runs.KindPage {
 		Opening:     msgParseOpening,
 		Describe:    h.describeRuns,
 		Tools:       map[string]runs.ToolLines{"submit_recipe": recipeToolLines(msgAsksRecipe, msgSavedToCheck)},
-		ResultURL:   h.recipeDraftURLOf,
 		TryAgainURL: "/recipes/paste",
 		Reasons:     parseReasons,
 	}
-}
-
-// recipeDraftURLOf is "" if the Run left no Recipe Draft.
-func (h Handlers) recipeDraftURLOf(ctx context.Context, runID int64) (string, error) {
-	id, err := h.Service.RecipeDraftIDOf(ctx, runID)
-	if errors.Is(err, ErrNoRecipeDraft) {
-		return "", nil
-	}
-	if err != nil {
-		return "", err
-	}
-	return recipeDraftURL(id), nil
 }
 
 // ShowList is swapped in as the User types.

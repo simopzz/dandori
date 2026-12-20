@@ -70,7 +70,7 @@ func twinStates(m CastMember, ids twinIDs) []State {
 		{m, "/runs/" + ids.firstRunID, "The planning Run of the first Cycle, three weeks ago: what the model thought, folded, before its first tool call.", "", nil, ""},
 		{m, "/runs/" + ids.rejectedRunID, "The planning Run whose Plan Proposal was rejected with a Planning Note.", "", nil, ""},
 		{m, "/runs/" + ids.failedRunID, "A parse that failed, the model unreachable.", in(seenFailed), nil, ""},
-		{m, "/runs/" + ids.nextCyclePlanRunID, "The planning Run of the next Cycle's pending Plan Proposal.", "", nil, ""},
+		{m, "/runs/" + ids.nextCyclePlanRunID, "The planning Run of the next Cycle's pending Plan Proposal, offered at the end of its conversation.", "", nil, ""},
 		{m, "/profile", "Every form filled: Targets, appliances, foods, the Meal Out estimate, Slot times, the Planning Brief.", in(regularBrief), nil, ""},
 	}
 }

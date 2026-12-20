@@ -3,6 +3,7 @@ package app_test
 import (
 	"errors"
 	"fmt"
+	"math"
 	"net/http"
 	"regexp"
 	"strings"
@@ -216,12 +217,15 @@ func TestTheRunsPageNamesARunByItsFirstLineCutWhenLong(t *testing.T) {
 	s.Sees("Pasta e fagioli Pasta e fagioli Pasta e fagioli Pasta e fagi… Reading a Recipe Failed")
 }
 
-// A Browser follows a parse Run's Trace live, as it goes, and once the Run succeeds goes
-// to the Recipe Draft it left.
-func TestBrowserARunsTraceStreamsLiveAndThePageGoesToItsRecipeDraft(t *testing.T) {
+// Ada reads what a parse Run was sent, on a phone, as the Run ends: the page stays where
+// Ada was, with the fold still open and focused, and offers the Recipe Draft at its end.
+func TestBrowserARunThatEndsKeepsTheReadersPlaceAndOffersItsRecipeDraft(t *testing.T) {
 	h := apptest.Start(t)
 	h.Invite("ada@example.com")
 	b := h.Browser(t)
+	if err := b.SetViewportSize(390, 500); err != nil {
+		t.Fatalf("size the page as a phone: %v", err)
+	}
 	b.SignUp(t, "ada@example.com")
 	submit, reply := make(chan struct{}), make(chan struct{})
 	r := submittedLasagne()
@@ -230,9 +234,11 @@ func TestBrowserARunsTraceStreamsLiveAndThePageGoesToItsRecipeDraft(t *testing.T
 
 	pastesInTheSheet(t, b, pastedLasagne)
 	b.LandsAt(t, regexp.MustCompile(`/runs/[^/]+$`))
+	run := b.URL()
 	b.Sees(t, "Read this recipe.")
 	b.Sees(t, "The model is working")
-	if err := playwright.NewPlaywrightAssertions().Locator(b.GetByText("Here is the Recipe:")).ToHaveCount(0); err != nil {
+	expect := playwright.NewPlaywrightAssertions()
+	if err := expect.Locator(b.GetByText("Here is the Recipe:")).ToHaveCount(0); err != nil {
 		t.Fatal(err)
 	}
 
@@ -240,10 +246,127 @@ func TestBrowserARunsTraceStreamsLiveAndThePageGoesToItsRecipeDraft(t *testing.T
 	b.Sees(t, "Here is the Recipe: Lasagne, 4 Portions, 30 min active.")
 	b.Sees(t, "Saved as a Recipe Draft for you to check.")
 	b.Shot(t, "run-live")
+	// It is there, empty, before the Run ends: a screen reader hears only what changes
+	// in it.
+	offer := b.Locator(".conversation [role=status]")
+	if err := expect.Locator(offer).ToHaveText(""); err != nil {
+		t.Fatal(err)
+	}
+	b.Opens(t, "Details")
+	if _, err := b.Evaluate(`document.activeElement.scrollIntoView({block: "center"})`); err != nil {
+		t.Fatal(err)
+	}
+	const place = `document.querySelector(".say-model summary").getBoundingClientRect().top`
+	before := measure(t, b, place)
 
 	close(reply)
+	if err := expect.Locator(offer).ToContainText("The Recipe is ready to check."); err != nil {
+		t.Fatal(err)
+	}
+	b.Sees(t, "Parsed the lasagne.")
+	if b.URL() != run {
+		t.Errorf("the Run's page goes to %s as it ends, want it to stay on %s", b.URL(), run)
+	}
+	if after := measure(t, b, place); math.Abs(after-before) > 1 {
+		t.Errorf("what Ada was reading moves from %vpx to %vpx as the Run ends", before, after)
+	}
+	if kept, err := b.Evaluate(`document.activeElement.matches(".say-model details[open] > summary")`); err != nil || kept != true {
+		t.Errorf("the fold Ada opened isn't open and focused once the Run ends (%v)", err)
+	}
+	if err := expect.Locator(b.Locator("#run-live, #cancel-run")).ToHaveCount(0); err != nil {
+		t.Error(err)
+	}
+	if err := offer.ScrollIntoViewIfNeeded(); err != nil {
+		t.Fatal(err)
+	}
+	b.Shot(t, "run-ended")
+
+	if err := b.GetByRole("link", playwright.PageGetByRoleOptions{Name: "Check the Recipe"}).Click(); err != nil {
+		t.Fatal(err)
+	}
 	b.LandsAt(t, regexp.MustCompile(`/recipe-drafts/[^/]+$`))
 	b.Sees(t, "Recipe Draft")
+}
+
+// Once the Recipe Draft is discarded, its Run has nothing more to offer.
+func TestAParseRunOffersItsRecipeDraftWhileItWaits(t *testing.T) {
+	for _, l := range []struct{ language, line, button, draft, discard string }{
+		{"English", "The Recipe is ready to check.", "Check the Recipe", "a Recipe Draft", "Discard"},
+		{"Italiano", "La Ricetta è pronta da controllare.", "Controlla la Ricetta", "una Bozza di Ricetta", "Scarta"},
+	} {
+		t.Run(l.language, func(t *testing.T) {
+			s := kitchenIn(t, l.language)
+			r := submittedLasagne()
+			r["ingredients"] = r["ingredients"].([]map[string]any)[:4] // no rice in the kitchen
+			s.Model.Script(fakellm.CallTool("submit_recipe", r), fakellm.Reply("Done."))
+			s.PastesRecipe(pastedLasagne)
+			run := s.Page().Path
+			s.Sees(l.line + " " + l.button)
+
+			s.Follows(l.button)
+			draftHolds(t, s, map[string]string{"name": "Lasagne"})
+			s.Follows(l.discard)
+			s.Submits("remove-step")
+			s.Open(run)
+			s.Sees(l.draft)
+			s.DoesNotSee(l.line)
+			s.DoesNotSee(l.button)
+		})
+	}
+}
+
+func TestAFailedRunOffersNothingToCheck(t *testing.T) {
+	s := kitchenWith(t)
+	s.Model.Script(fakellm.Reply("Not a recipe."))
+	s.PastesRecipe(pastedLasagne)
+	s.Sees("Status Failed")
+	s.DoesNotSee("ready to check")
+}
+
+// A planning Run offers its Plan Proposal until the User decides it.
+func TestAPlanningRunOffersItsPlanProposalUntilItIsDecided(t *testing.T) {
+	const line, button = "The new Plan is ready for you to decide.", "See the Plan Proposal"
+	for _, decision := range []string{"approve", "reject"} {
+		t.Run(decision, func(t *testing.T) {
+			s := plannerWithKitchen(t, "ada@example.com")
+			plansMisoSalmon(t, s)
+			run := s.Page().Path
+			s.Sees(line + " " + button)
+
+			s.Follows(button)
+			s.IsAt("/plan/cycles/1")
+			s.Submits(decision)
+			s.Open(run)
+			s.Sees("It made a Plan Proposal")
+			s.DoesNotSee(line)
+			s.DoesNotSee(button)
+		})
+	}
+}
+
+func TestAPlanningRunOffersItsPlanProposalInItalian(t *testing.T) {
+	s := plannerOf(t, "ada@example.com")
+	s.Open("/profile")
+	s.ChangesLanguage("Italiano")
+	stockKitchen(s)
+	s.DraftsPlan(fridayPlan, "Riso per venerdì.")
+	s.OpensCycle(apptest.CycleFormValues{DeliveryOn: "05/11/2026", DeliveryFrom: "18:00", DeliveryTo: "20:00", Ends: "06/11/2026"})
+	s.PlansCycle()
+	s.Sees("Il nuovo Piano è pronto: decidi tu. Vedi la Proposta di Piano")
+}
+
+// The Cycle of Thu, Nov 5 – Fri, Nov 6 closes as the next one's Delivery arrives, with
+// its Plan Proposal never decided: that rejects it, and no page is left to decide it on.
+func TestAPlanningRunOfAClosedCycleOffersNoPlanProposal(t *testing.T) {
+	s := plannerWithKitchen(t, "ada@example.com")
+	plansMisoSalmon(t, s)
+	run := s.Page().Path
+	s.At("2026-11-06 10:00")
+	s.OpensCycle(closesWeekend)
+	s.At("2026-11-07 13:00")
+	s.Open(run)
+	s.Sees("It made a Plan Proposal Rejected")
+	s.DoesNotSee("See the Plan Proposal")
 }
 
 // Ada pastes a recipe the model thinks over for a minute and a half without a word more,
