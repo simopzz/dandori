@@ -280,6 +280,10 @@ code { font-family: var(--font-mono); font-size: var(--text-sm); }
    less half an x-height. */
 .row-static > .icon, a.btn-text > .icon, .grid-more .icon { translate: 0 calc(var(--icon) / 2 - 0.5ex); }
 
+/* Taller than the letters, it would push its words under the baseline of a link without
+   one beside it. */
+a.btn-text > .icon { margin-top: calc(-1 * var(--space-1)); }
+
 /* stamps: a state printed in capitals in a square, its word the state. Dashed for what
    is not yet sure; reversed in ink for what succeeded; red for VOID alone. */
 
@@ -1008,6 +1012,8 @@ legend.field-label { margin-bottom: var(--space-1); }
 
 .actions-apart { justify-content: space-between; }
 
+.actions-apart > .actions { margin-top: 0; }
+
 /* buttons: a block of ink; the secondary ones underlined words */
 
 .btn {
@@ -1704,9 +1710,21 @@ html:has(dialog:modal) { overflow: hidden; }
 
 .cycle-actions { margin-top: var(--space-3); }
 
-.cycle-actions .actions { margin-top: 0; }
+.cycle-actions > .actions { margin-top: 0; }
 
 .cycle-actions .actions:empty { display: none; }
+
+/* A Button that plans at once and its Add a note…, wrapping as one, so the second never
+   stands on a line away from the first. */
+.plan-now { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
+
+.run-actions > .plan-now { margin-block: var(--space-2); }
+
+/* The note sheet's earlier notes, quieter than the form they follow, each as it was
+   typed, line breaks included. */
+.sheet > form + .rows-head { margin-top: var(--space-6); }
+
+.earlier-note { white-space: pre-line; }
 
 /* The link to the other Cycle: its dates and arrow, a Stamp of how planning it stands
    after them, wrapping under them where it doesn't fit. */
@@ -1998,7 +2016,7 @@ d-show-repeats { display: contents; }
 
 .band-note { max-width: var(--measure); }
 
-.band-note > :last-child { margin-bottom: 0; }
+.band-note .prose > :last-child { margin-bottom: 0; }
 
 .proposal-band:not(:has(.band-more[open])) .band-note {
   display: -webkit-box;

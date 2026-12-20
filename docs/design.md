@@ -501,8 +501,9 @@ they cut it short (`d-planner-note` measures it; without JS it is always there),
 days it changes and its Recipe Drafts, then Approve, a white block on the ink, and Reject….
 
 The note sheet, one per page, is where a Planning Note is written, so asking for a Plan or
-deciding on one moves nothing on the page: the hint, the note, its button, then the
-Cycle's earlier notes. Reject… opens it as "Reject this Plan", Ask for changes… with its
+deciding on one moves nothing on the page: the hint, the note, its button, then, set apart
+and in regular weight, the Cycle's earlier notes. A button that plans at once and its "Add
+a note…" wrap as one (`plan-now`). Reject… opens it as "Reject this Plan", Ask for changes… with its
 note required, and "Add a note…" from beside Plan around it or Plan again, each a `Button`
 that plans at once with no note, on the Cycle's page and, for Plan again, on the failed
 Run's. A refused note comes back with the sheet open and the note as typed, as a refused

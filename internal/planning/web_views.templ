@@ -241,9 +241,7 @@ templ runAbout(c domain.Cycle, again bool, notes []string, ended templ.Component
 		{ web.T(ctx, msgOpenTheCycle) }
 	}
 	if again {
-		@web.Actions() {
-			@planNow(planAgainAsk(c.ID))
-		}
+		@planNow(planAgainAsk(c.ID))
 		@noteSheet(planAgainAsk(c.ID), noteSheetState{earlier: notes})
 	}
 	@ended

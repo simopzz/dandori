@@ -79,12 +79,14 @@ func (v cycleView) noteSheetState(ctx context.Context, a noteAsk) noteSheetState
 // planNow plans at once, with no note; its note sheet, which the page renders apart,
 // adds one.
 templ planNow(a noteAsk) {
-	<form novalidate id={ a.nowFormID } method="post" action={ a.action }>
-		@web.Button(templ.Attributes{"type": "submit"}) {
-			{ web.T(ctx, a.send) }
-		}
-	</form>
-	@noteSheetButton(web.T(ctx, msgAddANote))
+	<div class="plan-now">
+		<form novalidate id={ a.nowFormID } method="post" action={ a.action }>
+			@web.Button(templ.Attributes{"type": "submit"}) {
+				{ web.T(ctx, a.send) }
+			}
+		</form>
+		@noteSheetButton(web.T(ctx, msgAddANote))
+	</div>
 }
 
 templ noteSheetButton(label string) {
@@ -125,7 +127,7 @@ templ noteSheet(a noteAsk, n noteSheetState) {
 			@web.Rows() {
 				for _, note := range n.earlier {
 					@web.Row() {
-						<span class="row-title">{ note }</span>
+						<span class="earlier-note">{ note }</span>
 					}
 				}
 			}
