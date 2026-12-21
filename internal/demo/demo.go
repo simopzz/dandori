@@ -144,7 +144,7 @@ func (d *Demo) Handler(app http.Handler, log *slog.Logger) http.Handler {
 				app.ServeHTTP(w, r)
 				return
 			}
-			if r.Method == http.MethodGet && p == "/" {
+			if (r.Method == http.MethodGet || r.Method == http.MethodHead) && p == "/" {
 				d.entry(w, r, log)
 				return
 			}

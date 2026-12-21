@@ -24,7 +24,7 @@ func another(t *testing.T, h *apptest.Harness) *http.Client {
 	return &client
 }
 
-// tryTheDemo presses "Try the demo" in `language` from `browser`, the harness's own
+// tryTheDemo posts the entry's form in `language` from `browser`, the harness's own
 // when nil.
 func tryTheDemo(t *testing.T, h *apptest.Harness, browser *http.Client, language string) apptest.Response {
 	t.Helper()
