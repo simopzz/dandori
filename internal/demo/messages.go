@@ -17,4 +17,8 @@ var (
 	}
 	msgLanguage   = web.Message{En: "Language", It: "Lingua"}
 	msgTryTheDemo = web.Message{En: "Try the demo", It: "Prova la demo"}
+	msgFull       = web.Message{
+		En: "Every Demo Kitchen in that Language is lent. Try again in a few minutes.",
+		It: "Tutte le Cucine Demo in quella lingua sono in prestito. Riprova tra qualche minuto.",
+	}
 )

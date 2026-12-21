@@ -113,8 +113,8 @@ func PlayKitchens(ctx context.Context, st Stage, kitchens []CastMember) error {
 	return playStory(ctx, st, kitchens, false)
 }
 
-// playStory plays the regular User's part for each of `twins`, and the rest of the cast's
-// only with `everyone`.
+// playStory plays the regular User's part for each of `twinMembers`, and the rest of the
+// cast's only with `everyone`.
 func playStory(ctx context.Context, st Stage, twinMembers []CastMember, everyone bool) error {
 	p := &play{st: st, loc: st.Clock.Now().Location()}
 	cast := func(m CastMember) *actor {

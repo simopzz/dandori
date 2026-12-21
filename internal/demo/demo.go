@@ -131,10 +131,10 @@ func (d *Demo) Handler(app http.Handler, log *slog.Logger) http.Handler {
 		switch {
 		case p == "/sw.js", p == "/manifest.webmanifest", strings.HasPrefix(p, "/static/"):
 			app.ServeHTTP(w, r)
-		case !d.ready.Load():
-			d.starting(w, r)
 		case strings.HasPrefix(p, "/_test/"), strings.HasPrefix(p, "/sign-in"), strings.HasPrefix(p, "/auth/"):
 			http.NotFound(w, r)
+		case !d.ready.Load():
+			d.starting(w, r)
 		case p == "/healthz":
 			app.ServeHTTP(w, r)
 		case r.Method == http.MethodPost && p == "/demo":
@@ -180,7 +180,7 @@ func (d *Demo) lend(w http.ResponseWriter, r *http.Request, app http.Handler, lo
 	i, ok := d.take(token, l)
 	if !ok {
 		// shortcut: a bare 503, until #711 gives the demo its "full" page.
-		http.Error(w, "Every Demo Kitchen in that Language is taken: try again in a few minutes.", http.StatusServiceUnavailable)
+		http.Error(w, web.T(r.Context(), msgFull), http.StatusServiceUnavailable)
 		return
 	}
 	cookies, err := devmode.SignIn(r.Context(), app, d.Auth, d.kitchens[i].Email)

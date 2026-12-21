@@ -39,7 +39,7 @@ func TestTheDevRoutesAreMountedOnlyInDevMode(t *testing.T) {
 	}
 }
 
-// Demo mode mounts no dev route either: one asked for never reaches the app.
+// Asked while the demo is still starting, as on every deploy.
 func TestTheDemoMountsNoDevRoutes(t *testing.T) {
 	c := clock.NewManual(devmode.StoryStart(time.UTC))
 	auth, err := devmode.NewFakeAuth(c)
