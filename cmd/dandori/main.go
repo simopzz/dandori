@@ -90,7 +90,7 @@ func run(log *slog.Logger, args []string) error {
 		case os.Getenv("ANTHROPIC_API_KEY") != "":
 			cfg.Runs = runs.Config{LLM: anthropic.New(), Model: os.Getenv("DANDORI_MODEL")}
 		}
-		kitchens, err := demo.KitchensFromEnv(os.Getenv)
+		demoKitchens, err := demo.KitchensFromEnv(os.Getenv)
 		if err != nil {
 			return err
 		}
@@ -99,7 +99,7 @@ func run(log *slog.Logger, args []string) error {
 			return err
 		}
 		required := map[string]string{"DANDORI_DATABASE_URL": cfg.DatabaseURL}
-		if dev == nil && kitchens == 0 {
+		if dev == nil && demoKitchens == 0 {
 			required["DANDORI_SUPABASE_URL"] = cfg.Auth.SupabaseURL
 			required["DANDORI_SUPABASE_PUBLISHABLE_KEY"] = cfg.Auth.PublishableKey
 		}
@@ -122,14 +122,14 @@ func run(log *slog.Logger, args []string) error {
 		}()
 		cfg.TracerProvider = tel.TracerProvider
 		var demoMode *demo.Demo
-		if kitchens > 0 {
+		if demoKitchens > 0 {
 			c := clock.NewManual(devmode.StoryStart(loc))
 			auth, closeAuth, err := loopbackAuth(c)
 			if err != nil {
 				return err
 			}
 			defer closeAuth()
-			demoMode = demo.New(kitchens, c, auth, recipes.DemoLLM{})
+			demoMode = demo.New(demoKitchens, c, auth, recipes.DemoLLM{})
 			cfg.Clock = demoMode.Clock
 			cfg.Auth = auth.AuthConfig()
 			cfg.Runs = runs.Config{LLM: demoMode.Model, Model: "a demo model"}
