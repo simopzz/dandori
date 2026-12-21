@@ -68,21 +68,41 @@ type Demo struct {
 
 	kitchens []devmode.CastMember
 	ready    atomic.Bool
-	// Set by Play.
-	stopRunsOf  func(userID string)
-	databaseURL string
 
 	mu   sync.Mutex
 	lent map[string]lending // by token
 }
 
+// App is the app the demo lends kitchens of.
+type App struct {
+	// Handler is the app without the demo's routes.
+	Handler http.Handler
+	// Settle waits for every Run going to end.
+	Settle     func()
+	StopRunsOf func(userID string)
+	// DatabaseURL is a superuser's, which the demo's own Postgres has: the demo reads and
+	// writes every User's rows past row-level security.
+	DatabaseURL string
+}
+
 type lending struct {
 	// kitchen is its index in kitchens.
 	kitchen int
-	// access is the access cookie the Visitor was signed in with, "" while the kitchen is
-	// being put back: the demo's clock stands still, so a sign-in never expires on its
-	// own, and only this one opens the kitchen.
+	// access is the access cookie the Visitor was signed in with. The demo's clock stands
+	// still, so a sign-in never expires on its own: only this one opens the kitchen.
 	access string
+}
+
+// reserved holds kitchen `i` for a browser, before it is signed in or while its kitchen
+// is put back, so no one else is lent it, but opens it to no one.
+func reserved(i int) lending { return lending{kitchen: i} }
+
+func (l lending) opensTo(access string) bool { return l.access != "" && l.access == access }
+
+// loan is a kitchen as lent to one browser's token.
+type loan struct {
+	token   string
+	kitchen int
 }
 
 // New invites `kitchens` Users, alternating Languages, into `auth`, which the app must
@@ -101,26 +121,21 @@ func New(kitchens int, c *clock.Manual, auth *devmode.FakeAuth, configured agent
 	return d
 }
 
-// Play plays every kitchen's story on `app`, the handler without the demo's routes, then
-// saves a copy of every row in `databaseURL`, the demo_copy schema, for their return.
-// `settle` waits for every Run going to end, `stopRunsOf` stops a User's, and `reader`
-// reads the Recipes the story pastes. Until it is done, every page answers that the demo
-// is starting.
-func (d *Demo) Play(ctx context.Context, app http.Handler, settle func(), stopRunsOf func(userID string), reader agent.LLM, databaseURL string) error {
-	d.stopRunsOf, d.databaseURL = stopRunsOf, databaseURL
-	st := devmode.Stage{App: app, Clock: d.Clock, Auth: d.Auth, Model: d.Model, Reader: reader, Settle: settle}
+// Play plays every kitchen's story on `app`, then saves a copy of every row in its
+// database, the demo_copy schema, for their return. `reader` reads the Recipes the story
+// pastes. Until it is done, every page answers that the demo is starting.
+func (d *Demo) Play(ctx context.Context, app App, reader agent.LLM) error {
+	st := devmode.Stage{App: app.Handler, Clock: d.Clock, Auth: d.Auth, Model: d.Model, Reader: reader, Settle: app.Settle}
 	if err := devmode.PlayKitchens(ctx, st, d.kitchens); err != nil {
 		return err
 	}
-	if err := saveCopy(ctx, databaseURL); err != nil {
+	if err := saveCopy(ctx, app.DatabaseURL); err != nil {
 		return fmt.Errorf("save a copy of the Demo Kitchens: %w", err)
 	}
 	d.ready.Store(true)
 	return nil
 }
 
-// saveCopy needs a superuser, which the demo's own Postgres has: the copy reads past
-// row-level security.
 func saveCopy(ctx context.Context, databaseURL string) error {
 	conn, err := pgx.Connect(ctx, databaseURL)
 	if err != nil {
@@ -140,13 +155,155 @@ func saveCopy(ctx context.Context, databaseURL string) error {
 	return err
 }
 
+// server serves the demo's routes in front of its App.
+type server struct {
+	*Demo
+	app App
+	log *slog.Logger
+}
+
+// Handler serves `app` to each Visitor in the kitchen lent to their browser, and the "Try
+// the demo" page to a browser lent none.
+func (d *Demo) Handler(app App, log *slog.Logger) http.Handler {
+	s := server{Demo: d, app: app, log: log}
+	return web.Languages(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		p := r.URL.Path
+		switch {
+		case p == "/sw.js", p == "/manifest.webmanifest", strings.HasPrefix(p, "/static/"):
+			app.Handler.ServeHTTP(w, r)
+		case strings.HasPrefix(p, "/_test/"), strings.HasPrefix(p, "/sign-in"), strings.HasPrefix(p, "/auth/"):
+			http.NotFound(w, r)
+		case !d.ready.Load():
+			d.starting(w, r)
+		case p == "/healthz":
+			app.Handler.ServeHTTP(w, r)
+		case r.Method == http.MethodPost && p == "/demo":
+			s.lend(w, r)
+		case r.Method == http.MethodPost && p == "/demo/start-again":
+			s.startAgain(w, r)
+		case r.Method == http.MethodPost && p == "/demo/leave":
+			s.leave(w, r)
+		default:
+			if _, ok := d.loanOf(r); ok {
+				app.Handler.ServeHTTP(w, r.WithContext(web.WithDemo(r.Context())))
+				return
+			}
+			if (r.Method == http.MethodGet || r.Method == http.MethodHead) && p == "/" {
+				s.entry(w, r)
+				return
+			}
+			http.Redirect(w, r, "/", http.StatusSeeOther)
+		}
+	}))
+}
+
+// loanOf is the kitchen lent to the browser's demo cookie, signed in as the demo signed
+// it in.
+func (d *Demo) loanOf(r *http.Request) (loan, bool) {
+	c, err := r.Cookie(cookieName)
+	if err != nil {
+		return loan{}, false
+	}
+	access, err := r.Cookie(auth.AccessCookie)
+	if err != nil {
+		return loan{}, false
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	l, ok := d.lent[c.Value]
+	if !ok || !l.opensTo(access.Value) {
+		return loan{}, false
+	}
+	return loan{token: c.Value, kitchen: l.kitchen}, true
+}
+
+// lend signs the browser in as a free kitchen's User in the Language posted, and leads it
+// to Today; a browser already lent one goes back to its own.
+func (s server) lend(w http.ResponseWriter, r *http.Request) {
+	if _, ok := s.loanOf(r); ok {
+		http.Redirect(w, r, "/", http.StatusSeeOther)
+		return
+	}
+	l, ok := domain.ParseLanguage(r.FormValue("language"))
+	if !ok {
+		http.Error(w, "language: choose en or it", http.StatusBadRequest)
+		return
+	}
+	ln, ok := s.take(rand.Text(), l)
+	if !ok {
+		// shortcut: a bare 503, until #711 gives the demo its "full" page.
+		http.Error(w, web.T(r.Context(), msgFull), http.StatusServiceUnavailable)
+		return
+	}
+	s.signInto(w, r, ln)
+}
+
+// signInto signs the browser in as the User of the kitchen `ln` lends it, and leads it
+// to Today.
+func (s server) signInto(w http.ResponseWriter, r *http.Request, ln loan) {
+	cookies, err := devmode.SignIn(r.Context(), s.app.Handler, s.Auth, s.kitchens[ln.kitchen].Email)
+	if err != nil {
+		s.free(ln)
+		httpx.ServerError(w, r, s.log, "lend a Demo Kitchen", err)
+		return
+	}
+	secure := httpx.IsHTTPS(r)
+	// The demo cookie lasts as the sign-in does: a browser that kept one but not the
+	// other would be lent a second kitchen.
+	maxAge := 0
+	l := reserved(ln.kitchen)
+	for _, c := range cookies {
+		c.Secure = secure
+		http.SetCookie(w, c)
+		maxAge = max(maxAge, c.MaxAge)
+		if c.Name == auth.AccessCookie {
+			l.access = c.Value
+		}
+	}
+	s.mu.Lock()
+	s.lent[ln.token] = l
+	s.mu.Unlock()
+	http.SetCookie(w, demoCookie(r, ln.token, maxAge))
+	http.Redirect(w, r, "/", http.StatusSeeOther)
+}
+
+func demoCookie(r *http.Request, token string, maxAge int) *http.Cookie {
+	return &http.Cookie{Name: cookieName, Value: token, Path: "/", MaxAge: maxAge, HttpOnly: true, Secure: httpx.IsHTTPS(r), SameSite: http.SameSiteLaxMode}
+}
+
+func (d *Demo) free(ln loan) {
+	d.mu.Lock()
+	delete(d.lent, ln.token)
+	d.mu.Unlock()
+}
+
+// putBackLent ends the browser's sign-in, then puts its kitchen back, which stays
+// reserved meanwhile. `ok` is false when the browser is lent none, or its kitchen failed
+// to go back, which then stays reserved: it is answered.
+func (s server) putBackLent(w http.ResponseWriter, r *http.Request) (ln loan, ok bool) {
+	ln, ok = s.loanOf(r)
+	if !ok {
+		http.Redirect(w, r, "/", http.StatusSeeOther)
+		return loan{}, false
+	}
+	s.mu.Lock()
+	s.lent[ln.token] = reserved(ln.kitchen)
+	s.mu.Unlock()
+	// A Visitor who closes the tab mid-return would otherwise leave it half done.
+	if err := s.putBack(context.WithoutCancel(r.Context()), ln.kitchen); err != nil {
+		httpx.ServerError(w, r, s.log, "put a Demo Kitchen back", err)
+		return loan{}, false
+	}
+	return ln, true
+}
+
 // putBack stops kitchen `i`'s Runs, then puts back every row of its User as the copy has
-// them, ids included, with foreign key checks off, which takes a superuser. A table with
-// no column telling a User's rows fails it, rather than be left as the Visitor left it.
-func (d *Demo) putBack(ctx context.Context, i int) error {
-	userID := d.kitchens[i].ID
-	d.stopRunsOf(userID)
-	conn, err := pgx.Connect(ctx, d.databaseURL)
+// them, ids included, with foreign key checks off. A table with no column telling a
+// User's rows fails it, rather than be left as the Visitor left it.
+func (s server) putBack(ctx context.Context, i int) error {
+	userID := s.kitchens[i].ID
+	s.app.StopRunsOf(userID)
+	conn, err := pgx.Connect(ctx, s.app.DatabaseURL)
 	if err != nil {
 		return err
 	}
@@ -176,168 +333,27 @@ func (d *Demo) putBack(ctx context.Context, i int) error {
 	})
 }
 
-// Handler serves `app` to each Visitor in the kitchen lent to their browser, and the "Try
-// the demo" page to a browser lent none.
-func (d *Demo) Handler(app http.Handler, log *slog.Logger) http.Handler {
-	return web.Languages(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		p := r.URL.Path
-		switch {
-		case p == "/sw.js", p == "/manifest.webmanifest", strings.HasPrefix(p, "/static/"):
-			app.ServeHTTP(w, r)
-		case strings.HasPrefix(p, "/_test/"), strings.HasPrefix(p, "/sign-in"), strings.HasPrefix(p, "/auth/"):
-			http.NotFound(w, r)
-		case !d.ready.Load():
-			d.starting(w, r)
-		case p == "/healthz":
-			app.ServeHTTP(w, r)
-		case r.Method == http.MethodPost && p == "/demo":
-			d.lend(w, r, app, log)
-		case r.Method == http.MethodPost && p == "/demo/start-again":
-			d.startAgain(w, r, app, log)
-		case r.Method == http.MethodPost && p == "/demo/leave":
-			d.leave(w, r, log)
-		default:
-			if _, _, ok := d.kitchenOf(r); ok {
-				app.ServeHTTP(w, r.WithContext(web.WithDemo(r.Context())))
-				return
-			}
-			if (r.Method == http.MethodGet || r.Method == http.MethodHead) && p == "/" {
-				d.entry(w, r, log)
-				return
-			}
-			http.Redirect(w, r, "/", http.StatusSeeOther)
-		}
-	}))
-}
-
-// kitchenOf is the kitchen lent to the browser's demo cookie, signed in as the demo
-// signed it in.
-func (d *Demo) kitchenOf(r *http.Request) (token string, i int, ok bool) {
-	c, err := r.Cookie(cookieName)
-	if err != nil {
-		return "", 0, false
+// startAgain puts the browser's kitchen back and signs it in to it afresh.
+func (s server) startAgain(w http.ResponseWriter, r *http.Request) {
+	if ln, ok := s.putBackLent(w, r); ok {
+		s.signInto(w, r, ln)
 	}
-	access, err := r.Cookie(auth.AccessCookie)
-	if err != nil {
-		return "", 0, false
-	}
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	l, ok := d.lent[c.Value]
-	if !ok || l.access == "" || l.access != access.Value {
-		return "", 0, false
-	}
-	return c.Value, l.kitchen, true
-}
-
-// lend signs the browser in as a free kitchen's User in the Language posted, and leads it
-// to Today; a browser already lent one goes back to its own.
-func (d *Demo) lend(w http.ResponseWriter, r *http.Request, app http.Handler, log *slog.Logger) {
-	if _, _, ok := d.kitchenOf(r); ok {
-		http.Redirect(w, r, "/", http.StatusSeeOther)
-		return
-	}
-	l, ok := domain.ParseLanguage(r.FormValue("language"))
-	if !ok {
-		http.Error(w, "language: choose en or it", http.StatusBadRequest)
-		return
-	}
-	token := rand.Text()
-	i, ok := d.take(token, l)
-	if !ok {
-		// shortcut: a bare 503, until #711 gives the demo its "full" page.
-		http.Error(w, web.T(r.Context(), msgFull), http.StatusServiceUnavailable)
-		return
-	}
-	d.signInto(w, r, app, log, token, i)
-}
-
-// signInto signs the browser in as kitchen `i`'s User, lent to `token`, and leads it
-// to Today.
-func (d *Demo) signInto(w http.ResponseWriter, r *http.Request, app http.Handler, log *slog.Logger, token string, i int) {
-	cookies, err := devmode.SignIn(r.Context(), app, d.Auth, d.kitchens[i].Email)
-	if err != nil {
-		d.mu.Lock()
-		delete(d.lent, token)
-		d.mu.Unlock()
-		httpx.ServerError(w, r, log, "lend a Demo Kitchen", err)
-		return
-	}
-	secure := httpx.IsHTTPS(r)
-	// The demo cookie lasts as the sign-in does: a browser that kept one but not the
-	// other would be lent a second kitchen.
-	maxAge := 0
-	var access string
-	for _, c := range cookies {
-		c.Secure = secure
-		http.SetCookie(w, c)
-		maxAge = max(maxAge, c.MaxAge)
-		if c.Name == auth.AccessCookie {
-			access = c.Value
-		}
-	}
-	d.mu.Lock()
-	d.lent[token] = lending{kitchen: i, access: access}
-	d.mu.Unlock()
-	http.SetCookie(w, demoCookie(r, token, maxAge))
-	http.Redirect(w, r, "/", http.StatusSeeOther)
-}
-
-func demoCookie(r *http.Request, token string, maxAge int) *http.Cookie {
-	return &http.Cookie{Name: cookieName, Value: token, Path: "/", MaxAge: maxAge, HttpOnly: true, Secure: httpx.IsHTTPS(r), SameSite: http.SameSiteLaxMode}
-}
-
-// endSignIn keeps the browser's kitchen lent to its demo cookie while it is put back, so
-// no one else is lent it half returned, but opens it to no one. `ok` is false when the
-// browser is lent none.
-func (d *Demo) endSignIn(w http.ResponseWriter, r *http.Request) (token string, i int, ok bool) {
-	token, i, ok = d.kitchenOf(r)
-	if !ok {
-		http.Redirect(w, r, "/", http.StatusSeeOther)
-		return "", 0, false
-	}
-	d.mu.Lock()
-	d.lent[token] = lending{kitchen: i}
-	d.mu.Unlock()
-	return token, i, true
-}
-
-// startAgain puts the browser's kitchen back and signs it in to it afresh. A kitchen that
-// fails to go back stays lent to no one who can open it.
-func (d *Demo) startAgain(w http.ResponseWriter, r *http.Request, app http.Handler, log *slog.Logger) {
-	token, i, ok := d.endSignIn(w, r)
-	if !ok {
-		return
-	}
-	if err := d.putBack(r.Context(), i); err != nil {
-		httpx.ServerError(w, r, log, "put a Demo Kitchen back", err)
-		return
-	}
-	d.signInto(w, r, app, log, token, i)
 }
 
 // leave puts the browser's kitchen back and frees it.
-func (d *Demo) leave(w http.ResponseWriter, r *http.Request, log *slog.Logger) {
-	token, i, ok := d.endSignIn(w, r)
+func (s server) leave(w http.ResponseWriter, r *http.Request) {
+	ln, ok := s.putBackLent(w, r)
 	if !ok {
 		return
 	}
-	if err := d.putBack(r.Context(), i); err != nil {
-		httpx.ServerError(w, r, log, "put a Demo Kitchen back", err)
-		return
-	}
-	d.mu.Lock()
-	delete(d.lent, token)
-	d.mu.Unlock()
-	for _, name := range []string{auth.AccessCookie, auth.RefreshCookie} {
-		http.SetCookie(w, &http.Cookie{Name: name, Path: "/", MaxAge: -1, HttpOnly: true, Secure: httpx.IsHTTPS(r), SameSite: http.SameSiteLaxMode})
-	}
+	s.free(ln)
+	auth.ClearSession(w, r)
 	http.SetCookie(w, demoCookie(r, "", -1))
 	http.Redirect(w, r, landingURL, http.StatusSeeOther)
 }
 
 // take lends `token` the first kitchen in Language `l` not lent already.
-func (d *Demo) take(token string, l domain.Language) (int, bool) {
+func (d *Demo) take(token string, l domain.Language) (loan, bool) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	taken := map[int]bool{}
@@ -346,11 +362,11 @@ func (d *Demo) take(token string, l domain.Language) (int, bool) {
 	}
 	for i, k := range d.kitchens {
 		if k.Language == l && !taken[i] {
-			d.lent[token] = lending{kitchen: i}
-			return i, true
+			d.lent[token] = reserved(i)
+			return loan{token: token, kitchen: i}, true
 		}
 	}
-	return 0, false
+	return loan{}, false
 }
 
 const startingRetry = 3 * time.Second
@@ -374,9 +390,9 @@ func (d *Demo) starting(w http.ResponseWriter, r *http.Request) {
 	_ = startingPage(now, devmode.StoryNow(now.Location()), lines).Render(r.Context(), w)
 }
 
-func (d *Demo) entry(w http.ResponseWriter, r *http.Request, log *slog.Logger) {
+func (s server) entry(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	if err := entryPage(d.Clock.Now()).Render(r.Context(), w); err != nil {
-		httpx.ServerError(w, r, log, "render the demo's entry", err)
+	if err := entryPage(s.Clock.Now()).Render(r.Context(), w); err != nil {
+		httpx.ServerError(w, r, s.log, "render the demo's entry", err)
 	}
 }

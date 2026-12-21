@@ -14,10 +14,9 @@ import (
 	"github.com/simopzz/dandori/internal/telemetry"
 )
 
-// The session's cookies. The demo checks a Visitor's is the one it signed them in with.
 const (
 	AccessCookie  = "dandori_access"
-	RefreshCookie = "dandori_refresh"
+	refreshCookie = "dandori_refresh"
 )
 
 // sessionAge is how long the browser keeps the cookies: as long as it allows. The session
@@ -41,7 +40,7 @@ func (h Handlers) SignedIn(next http.Handler) http.Handler {
 		}
 		userID, renewed, err := h.Service.Authenticate(r.Context(), tokens)
 		if errors.Is(err, ErrSignedOut) {
-			clearSession(w, r)
+			ClearSession(w, r)
 			http.Redirect(w, r, "/sign-in", http.StatusSeeOther)
 			return
 		}
@@ -118,7 +117,7 @@ func (h Handlers) SignOut(w http.ResponseWriter, r *http.Request) {
 			h.Log.WarnContext(r.Context(), "revoke session", "err", err)
 		}
 	}
-	clearSession(w, r)
+	ClearSession(w, r)
 	http.Redirect(w, r, "/sign-in", http.StatusSeeOther)
 }
 
@@ -133,7 +132,7 @@ func cookieTokens(r *http.Request) (Tokens, bool) {
 		return Tokens{}, false
 	}
 	t := Tokens{Access: access.Value}
-	if refresh, err := r.Cookie(RefreshCookie); err == nil {
+	if refresh, err := r.Cookie(refreshCookie); err == nil {
 		t.Refresh = refresh.Value
 	}
 	return t, true
@@ -141,12 +140,12 @@ func cookieTokens(r *http.Request) (Tokens, bool) {
 
 func keepSession(w http.ResponseWriter, r *http.Request, t Tokens) {
 	http.SetCookie(w, cookie(r, AccessCookie, t.Access, sessionAge))
-	http.SetCookie(w, cookie(r, RefreshCookie, t.Refresh, sessionAge))
+	http.SetCookie(w, cookie(r, refreshCookie, t.Refresh, sessionAge))
 }
 
-func clearSession(w http.ResponseWriter, r *http.Request) {
+func ClearSession(w http.ResponseWriter, r *http.Request) {
 	http.SetCookie(w, cookie(r, AccessCookie, "", -1))
-	http.SetCookie(w, cookie(r, RefreshCookie, "", -1))
+	http.SetCookie(w, cookie(r, refreshCookie, "", -1))
 }
 
 func cookie(r *http.Request, name, value string, maxAge int) *http.Cookie {

@@ -34,9 +34,25 @@ func another(t *testing.T, h *apptest.Harness) *http.Client {
 func tryTheDemo(t *testing.T, h *apptest.Harness, browser *http.Client, language string) apptest.Response {
 	t.Helper()
 	if browser == nil {
-		return h.PostForm(t, "/demo", url.Values{"language": {language}})
+		browser = h.Client
 	}
-	res, err := browser.PostForm(h.URL+"/demo", url.Values{"language": {language}})
+	return post(t, h, browser, "/demo", url.Values{"language": {language}})
+}
+
+func get(t *testing.T, h *apptest.Harness, browser *http.Client, path string) apptest.Response {
+	t.Helper()
+	res, err := browser.Get(h.URL + path)
+	return read(t, res, err)
+}
+
+func post(t *testing.T, h *apptest.Harness, browser *http.Client, path string, form url.Values) apptest.Response {
+	t.Helper()
+	res, err := browser.PostForm(h.URL+path, form)
+	return read(t, res, err)
+}
+
+func read(t *testing.T, res *http.Response, err error) apptest.Response {
+	t.Helper()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -58,16 +74,8 @@ func TestTheDemoLendsAKitchenOnlyFromItsButton(t *testing.T) {
 	if f := apptest.Form(t, entry.Body, "try-demo"); f.ButtonName != "Try it in English" {
 		t.Errorf("the English entry's first button is %q, want its own Language's", f.ButtonName)
 	}
-	res, err := another(t, h).Get(h.URL + "/?lang=it")
-	if err != nil {
-		t.Fatal(err)
-	}
-	page, err := io.ReadAll(res.Body)
-	res.Body.Close()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if f := apptest.Form(t, string(page), "try-demo"); f.ButtonName != "Provala in italiano" {
+	page := get(t, h, another(t, h), "/?lang=it").Body
+	if f := apptest.Form(t, page, "try-demo"); f.ButtonName != "Provala in italiano" {
 		t.Errorf("the Italian entry's first button is %q, want its own Language's", f.ButtonName)
 	}
 	if got := h.Get(t, "/plan"); got.Path != "/" || !strings.Contains(got.Body, `id="try-demo"`) {
@@ -201,9 +209,9 @@ func TestTheDemoCookieLastsAsTheSignInDoes(t *testing.T) {
 	}
 }
 
-// firstEnglishKitchen is the User of the kitchen the first browser asking in English
-// is lent.
-const firstEnglishKitchen = "00000000-0000-4000-9000-000000000001"
+// firstEnglishKitchenUserID is the User of the kitchen the first browser asking in
+// English is lent.
+const firstEnglishKitchenUserID = "00000000-0000-4000-9000-000000000001"
 
 // staying is a browser of its own that stays where a redirect leads elsewhere, such as
 // "Leave the demo" to production's front page.
@@ -212,30 +220,6 @@ func staying(t *testing.T, h *apptest.Harness) *http.Client {
 	b := another(t, h)
 	b.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	return b
-}
-
-func post(t *testing.T, h *apptest.Harness, browser *http.Client, path string, form url.Values) apptest.Response {
-	t.Helper()
-	res, err := browser.PostForm(h.URL+path, form)
-	if err != nil {
-		t.Fatal(err)
-	}
-	res.Body.Close()
-	return apptest.Response{StatusCode: res.StatusCode, Header: res.Header, Path: res.Request.URL.Path}
-}
-
-func get(t *testing.T, h *apptest.Harness, browser *http.Client, path string) apptest.Response {
-	t.Helper()
-	res, err := browser.Get(h.URL + path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer res.Body.Close()
-	body, err := io.ReadAll(res.Body)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return apptest.Response{StatusCode: res.StatusCode, Header: res.Header, Body: string(body), Path: res.Request.URL.Path}
 }
 
 func TestPuttingAKitchenBackRestoresEveryRowOfIt(t *testing.T) {
@@ -260,7 +244,7 @@ func TestPuttingAKitchenBackRestoresEveryRowOfIt(t *testing.T) {
 			DO $$ BEGIN
 				SET LOCAL session_replication_role = replica;
 				DELETE FROM %s WHERE %s = '%s';
-			END $$`, name, key, firstEnglishKitchen))
+			END $$`, name, key, firstEnglishKitchenUserID))
 	}
 
 	post(t, h, visitor, "/demo/leave", nil)
@@ -289,7 +273,7 @@ func TestStartAgainStopsTheKitchensRunAndEndsItsSignIn(t *testing.T) {
 	s := apptest.NewScenario(t, apptest.WithDemo(2, recipes.DemoLLM{}))
 	tryTheDemo(t, s.Harness, nil, "en")
 	held := heldLLM{stopped: make(chan struct{})}
-	s.Demo.Model.QueueModel(firstEnglishKitchen, held, 1)
+	s.Demo.Model.QueueModel(firstEnglishKitchenUserID, held, 1)
 	s.StartsPastingRecipe("Pasta e ceci\n\n200 g ceci, 100 g pasta")
 	site, err := url.Parse(s.URL)
 	if err != nil {

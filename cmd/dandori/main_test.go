@@ -33,7 +33,7 @@ func TestTheBinaryDoesNotLinkTheTestHarness(t *testing.T) {
 func TestTheDevRoutesAreMountedOnlyInDevMode(t *testing.T) {
 	asked := ""
 	app := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { asked = r.URL.Path })
-	handler(app, nil, nil, nil).ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodPost, "/_test/clock", nil))
+	handler(demo.App{Handler: app}, nil, nil, nil).ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodPost, "/_test/clock", nil))
 	if asked != "/_test/clock" {
 		t.Errorf("the request went to %q, want the app's own handler", asked)
 	}
@@ -48,7 +48,7 @@ func TestTheDemoMountsNoDevRoutes(t *testing.T) {
 	}
 	asked := ""
 	app := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { asked = r.URL.Path })
-	h := handler(app, nil, demo.New(2, c, auth, nil), slog.New(slog.DiscardHandler))
+	h := handler(demo.App{Handler: app}, nil, demo.New(2, c, auth, nil), slog.New(slog.DiscardHandler))
 	for _, path := range []string{"/_test/clock", "/_test/as", "/_test/seed", "/_test/supabase/auth/v1/otp"} {
 		h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodPost, path, nil))
 		if asked != "" {

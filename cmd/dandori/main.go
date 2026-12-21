@@ -166,9 +166,9 @@ func serve(ctx context.Context, log *slog.Logger, cfg app.Config, addr string, d
 		// the first request.
 		devMode.Wake()
 	}
-	appHandler := a.Handler()
+	app := demo.App{Handler: a.Handler(), Settle: a.Settle, StopRunsOf: a.StopRunsOf, DatabaseURL: cfg.DatabaseURL}
 	srv := &http.Server{
-		Handler:           handler(appHandler, devMode, demoMode, log),
+		Handler:           handler(app, devMode, demoMode, log),
 		ReadHeaderTimeout: 10 * time.Second,
 		BaseContext:       func(net.Listener) context.Context { return ctx },
 	}
@@ -177,11 +177,11 @@ func serve(ctx context.Context, log *slog.Logger, cfg app.Config, addr string, d
 	go func() { errc <- srv.Serve(ln) }()
 	log.Info("serving", "addr", ln.Addr().String())
 	if devMode != nil {
-		devMode.SeedStory(ctx, appHandler, a.Settle, recipes.DemoLLM{}, log)
+		devMode.SeedStory(ctx, app.Handler, a.Settle, recipes.DemoLLM{}, log)
 	}
 	if demoMode != nil {
 		go func() {
-			if err := demoMode.Play(ctx, appHandler, a.Settle, a.StopRunsOf, recipes.DemoLLM{}, cfg.DatabaseURL); err != nil {
+			if err := demoMode.Play(ctx, app, recipes.DemoLLM{}); err != nil {
 				errc <- fmt.Errorf("the demo failed to start: %w", err)
 				return
 			}
@@ -230,14 +230,14 @@ func envOr(key, fallback string) string {
 }
 
 // handler mounts the dev routes only in dev mode: production and the demo have none.
-func handler(next http.Handler, devMode *devmode.Dev, demoMode *demo.Demo, log *slog.Logger) http.Handler {
+func handler(app demo.App, devMode *devmode.Dev, demoMode *demo.Demo, log *slog.Logger) http.Handler {
 	switch {
 	case devMode != nil:
-		return devMode.Handler(next)
+		return devMode.Handler(app.Handler)
 	case demoMode != nil:
-		return demoMode.Handler(next, log)
+		return demoMode.Handler(app, log)
 	}
-	return next
+	return app.Handler
 }
 
 // loopbackAuth serves a fake Supabase Auth on the clock `c` where only this machine
