@@ -15,7 +15,7 @@ import (
 )
 
 const (
-	accessCookie  = "dandori_access"
+	AccessCookie  = "dandori_access"
 	refreshCookie = "dandori_refresh"
 )
 
@@ -40,7 +40,7 @@ func (h Handlers) SignedIn(next http.Handler) http.Handler {
 		}
 		userID, renewed, err := h.Service.Authenticate(r.Context(), tokens)
 		if errors.Is(err, ErrSignedOut) {
-			clearSession(w, r)
+			ClearSession(w, r)
 			http.Redirect(w, r, "/sign-in", http.StatusSeeOther)
 			return
 		}
@@ -117,7 +117,7 @@ func (h Handlers) SignOut(w http.ResponseWriter, r *http.Request) {
 			h.Log.WarnContext(r.Context(), "revoke session", "err", err)
 		}
 	}
-	clearSession(w, r)
+	ClearSession(w, r)
 	http.Redirect(w, r, "/sign-in", http.StatusSeeOther)
 }
 
@@ -127,7 +127,7 @@ const (
 )
 
 func cookieTokens(r *http.Request) (Tokens, bool) {
-	access, err := r.Cookie(accessCookie)
+	access, err := r.Cookie(AccessCookie)
 	if err != nil {
 		return Tokens{}, false
 	}
@@ -139,12 +139,12 @@ func cookieTokens(r *http.Request) (Tokens, bool) {
 }
 
 func keepSession(w http.ResponseWriter, r *http.Request, t Tokens) {
-	http.SetCookie(w, cookie(r, accessCookie, t.Access, sessionAge))
+	http.SetCookie(w, cookie(r, AccessCookie, t.Access, sessionAge))
 	http.SetCookie(w, cookie(r, refreshCookie, t.Refresh, sessionAge))
 }
 
-func clearSession(w http.ResponseWriter, r *http.Request) {
-	http.SetCookie(w, cookie(r, accessCookie, "", -1))
+func ClearSession(w http.ResponseWriter, r *http.Request) {
+	http.SetCookie(w, cookie(r, AccessCookie, "", -1))
 	http.SetCookie(w, cookie(r, refreshCookie, "", -1))
 }
 

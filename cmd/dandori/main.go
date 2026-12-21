@@ -31,6 +31,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net"
@@ -98,15 +99,8 @@ func run(log *slog.Logger, args []string) error {
 		if err != nil {
 			return err
 		}
-		required := map[string]string{"DANDORI_DATABASE_URL": cfg.DatabaseURL}
-		if dev == nil && demoKitchens == 0 {
-			required["DANDORI_SUPABASE_URL"] = cfg.Auth.SupabaseURL
-			required["DANDORI_SUPABASE_PUBLISHABLE_KEY"] = cfg.Auth.PublishableKey
-		}
-		for name, value := range required {
-			if value == "" {
-				return fmt.Errorf("%s is not set", name)
-			}
+		if cfg.DatabaseURL == "" {
+			return errors.New("DANDORI_DATABASE_URL is not set")
 		}
 		tel, err := telemetry.Setup(ctx)
 		if err != nil {
@@ -121,20 +115,14 @@ func run(log *slog.Logger, args []string) error {
 			}
 		}()
 		cfg.TracerProvider = tel.TracerProvider
-		var demoMode *demo.Demo
-		if demoKitchens > 0 {
-			c := clock.NewManual(devmode.StoryStart(loc))
-			auth, closeAuth, err := loopbackAuth(c)
-			if err != nil {
-				return err
-			}
-			defer closeAuth()
-			demoMode = demo.New(demoKitchens, c, auth, recipes.DemoLLM{})
-			cfg.Clock = demoMode.Clock
-			cfg.Auth = auth.AuthConfig()
-			cfg.Runs = runs.Config{LLM: demoMode.Model, Model: "a demo model"}
+		appLog := telemetry.Logger(os.Stderr, tel.LoggerProvider)
+		switch {
+		case dev != nil:
+			return serveDev(ctx, appLog, cfg, addr, dev)
+		case demoKitchens > 0:
+			return serveDemo(ctx, appLog, cfg, addr, demoKitchens, loc)
 		}
-		return serve(ctx, telemetry.Logger(os.Stderr, tel.LoggerProvider), cfg, addr, dev, demoMode)
+		return serveProduction(ctx, appLog, cfg, addr)
 	case "healthcheck":
 		return healthcheck(ctx, addr)
 	default:
@@ -142,50 +130,45 @@ func run(log *slog.Logger, args []string) error {
 	}
 }
 
-func serve(ctx context.Context, log *slog.Logger, cfg app.Config, addr string, devMode *devmode.Dev, demoMode *demo.Demo) error {
+func serveProduction(ctx context.Context, log *slog.Logger, cfg app.Config, addr string) error {
+	for name, value := range map[string]string{
+		"DANDORI_SUPABASE_URL":             cfg.Auth.SupabaseURL,
+		"DANDORI_SUPABASE_PUBLISHABLE_KEY": cfg.Auth.PublishableKey,
+	} {
+		if value == "" {
+			return fmt.Errorf("%s is not set", name)
+		}
+	}
 	ln, err := net.Listen("tcp", addr)
 	if err != nil {
 		return err
 	}
 	defer ln.Close()
-	if devMode != nil {
-		// The fake Supabase Auth is the app's own, under /_test/supabase.
-		devMode.Start(baseURL(ln.Addr()))
-		cfg.Clock = devMode.Clock
-		cfg.Auth = devMode.Auth.AuthConfig()
-		cfg.Runs.LLM = devMode.Route(cfg.Runs.LLM)
-	}
 	a, err := app.New(ctx, cfg, log)
 	if err != nil {
 		return err
 	}
 	defer a.Close()
 	a.Schedule(ctx)
-	if devMode != nil {
-		// The app wakes up at the dev time: what it assumed up to then is recorded before
-		// the first request.
-		devMode.Wake()
-	}
-	appHandler := a.Handler()
+	return serveUntilDone(ctx, log, ln, a.Handler(), nil)
+}
+
+// serveUntilDone serves `h` on `ln` until `ctx` ends. Once serving it calls `ready`, if
+// given, beside the server: an error from it ends serving.
+func serveUntilDone(ctx context.Context, log *slog.Logger, ln net.Listener, h http.Handler, ready func() error) error {
 	srv := &http.Server{
-		Handler:           handler(appHandler, devMode, demoMode, log),
+		Handler:           h,
 		ReadHeaderTimeout: 10 * time.Second,
 		BaseContext:       func(net.Listener) context.Context { return ctx },
 	}
-	// The server's error and a failed demo start: either ends serving.
 	errc := make(chan error, 2)
 	go func() { errc <- srv.Serve(ln) }()
 	log.Info("serving", "addr", ln.Addr().String())
-	if devMode != nil {
-		devMode.SeedStory(ctx, appHandler, a.Settle, recipes.DemoLLM{}, log)
-	}
-	if demoMode != nil {
+	if ready != nil {
 		go func() {
-			if err := demoMode.Play(ctx, appHandler, a.Settle, recipes.DemoLLM{}, cfg.DatabaseURL); err != nil {
-				errc <- fmt.Errorf("the demo failed to start: %w", err)
-				return
+			if err := ready(); err != nil {
+				errc <- err
 			}
-			log.Info("the demo is ready")
 		}()
 	}
 
@@ -227,42 +210,6 @@ func envOr(key, fallback string) string {
 		return v
 	}
 	return fallback
-}
-
-// handler mounts the dev routes only in dev mode: production and the demo have none.
-func handler(next http.Handler, devMode *devmode.Dev, demoMode *demo.Demo, log *slog.Logger) http.Handler {
-	switch {
-	case devMode != nil:
-		return devMode.Handler(next)
-	case demoMode != nil:
-		return demoMode.Handler(next, log)
-	}
-	return next
-}
-
-// loopbackAuth serves a fake Supabase Auth on the clock `c` where only this machine
-// reaches it: the demo's Visitors never do.
-func loopbackAuth(c *clock.Manual) (*devmode.FakeAuth, func(), error) {
-	f, err := devmode.NewFakeAuth(c)
-	if err != nil {
-		return nil, nil, err
-	}
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		return nil, nil, err
-	}
-	srv := &http.Server{Handler: f.Handler(), ReadHeaderTimeout: 10 * time.Second}
-	go func() { _ = srv.Serve(ln) }()
-	f.URL = "http://" + ln.Addr().String()
-	return f, func() { srv.Close() }, nil
-}
-
-func baseURL(addr net.Addr) string {
-	host, port, err := net.SplitHostPort(addr.String())
-	if err != nil {
-		return "http://" + addr.String()
-	}
-	return "http://" + net.JoinHostPort(reachable(host), port)
 }
 
 // reachable turns a wildcard `host`, which a server listens on but no one dials, into the

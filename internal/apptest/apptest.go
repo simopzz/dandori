@@ -243,8 +243,13 @@ func Start(t testing.TB, opts ...Option) *Harness {
 			appHandler(w, r)
 		}
 	})
+	demoApp := demo.App{
+		Handler: appHandler, Settle: h.Settle, DatabaseURL: instance.URL(),
+		// The app changes when the test restarts it.
+		StopRunsOf: func(userID string) { h.app.StopRunsOf(userID) },
+	}
 	if demoMode != nil {
-		serving = demoMode.Handler(appHandler, logger)
+		serving = demoMode.Handler(demoApp, logger)
 	}
 	srv := httptest.NewServer(served.record(serving))
 	t.Cleanup(func() {
@@ -261,7 +266,7 @@ func Start(t testing.TB, opts ...Option) *Harness {
 	if demoMode != nil {
 		h.playDemo = func(t testing.TB) {
 			t.Helper()
-			if err := demoMode.Play(t.Context(), appHandler, h.Settle, s.demo.reader, instance.URL()); err != nil {
+			if err := demoMode.Play(t.Context(), demoApp, s.demo.reader); err != nil {
 				t.Fatal(err)
 			}
 		}

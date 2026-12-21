@@ -123,6 +123,23 @@ func (e *Engine) FailLeftGoing(ctx context.Context) error {
 
 func (e *Engine) Wait() { e.wg.Wait() }
 
+// StopRunsOf cancels every Run of the User `userID` going in this process and waits for
+// each to record how it ended.
+func (e *Engine) StopRunsOf(userID string) {
+	e.mu.Lock()
+	var going []*liveRun
+	for _, tr := range e.live {
+		if tr.userID == userID {
+			going = append(going, tr)
+		}
+	}
+	e.mu.Unlock()
+	for _, tr := range going {
+		tr.cancel()
+		<-tr.done
+	}
+}
+
 // Start runs `b` in the background as the signed-in User; its tools find the Run's id
 // with IDFrom. The Run is a span under `ctx`'s, though it outlives it. `link`, if set,
 // runs in the transaction recording the Run, so what it records commits with the Run: an

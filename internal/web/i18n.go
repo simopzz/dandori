@@ -223,3 +223,10 @@ func switchURL(u *url.URL, l domain.Language) templ.SafeURL {
 	q.Set(languageParam, string(l))
 	return templ.SafeURL(u.Path + "?" + q.Encode())
 }
+
+type demoKey struct{}
+
+// WithDemo marks a page a Visitor opens in a Demo Kitchen: it offers the demo's ways out.
+func WithDemo(ctx context.Context) context.Context { return context.WithValue(ctx, demoKey{}, true) }
+
+func InDemo(ctx context.Context) bool { return ctx.Value(demoKey{}) != nil }

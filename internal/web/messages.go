@@ -25,6 +25,8 @@ var (
 	msgAtLeast        = Message{En: "at least", It: "almeno"}
 	msgNew            = Message{En: "New", It: "Nuovo"}
 	msgChanged        = Message{En: "changed", It: "modificato"}
+	msgStartAgain     = Message{En: "Start again", It: "Ricomincia"}
+	msgLeaveDemo      = Message{En: "Leave the demo", It: "Esci dalla demo"}
 )
 
 var (

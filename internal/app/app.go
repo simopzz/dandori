@@ -117,6 +117,8 @@ func (a *App) Close() {
 
 func (a *App) Settle() { a.runs.Wait() }
 
+func (a *App) StopRunsOf(userID string) { a.runs.StopRunsOf(userID) }
+
 // Schedule beats on the app's clock every ledger.BeatEvery until `ctx` ends, each beat
 // a span.
 func (a *App) Schedule(ctx context.Context) {
