@@ -166,9 +166,15 @@ func serve(ctx context.Context, log *slog.Logger, cfg app.Config, addr string, d
 		// the first request.
 		devMode.Wake()
 	}
-	app := demo.App{Handler: a.Handler(), Settle: a.Settle, StopRunsOf: a.StopRunsOf, DatabaseURL: cfg.DatabaseURL}
+	appHandler := a.Handler()
+	var demoApp demo.App
+	var demoFront http.Handler
+	if demoMode != nil {
+		demoApp = demo.App{Handler: appHandler, Settle: a.Settle, StopRunsOf: a.StopRunsOf, DatabaseURL: cfg.DatabaseURL}
+		demoFront = demoMode.Handler(demoApp, log)
+	}
 	srv := &http.Server{
-		Handler:           handler(app, devMode, demoMode, log),
+		Handler:           handler(appHandler, devMode, demoFront),
 		ReadHeaderTimeout: 10 * time.Second,
 		BaseContext:       func(net.Listener) context.Context { return ctx },
 	}
@@ -177,11 +183,11 @@ func serve(ctx context.Context, log *slog.Logger, cfg app.Config, addr string, d
 	go func() { errc <- srv.Serve(ln) }()
 	log.Info("serving", "addr", ln.Addr().String())
 	if devMode != nil {
-		devMode.SeedStory(ctx, app.Handler, a.Settle, recipes.DemoLLM{}, log)
+		devMode.SeedStory(ctx, appHandler, a.Settle, recipes.DemoLLM{}, log)
 	}
 	if demoMode != nil {
 		go func() {
-			if err := demoMode.Play(ctx, app, recipes.DemoLLM{}); err != nil {
+			if err := demoMode.Play(ctx, demoApp, recipes.DemoLLM{}); err != nil {
 				errc <- fmt.Errorf("the demo failed to start: %w", err)
 				return
 			}
@@ -229,15 +235,16 @@ func envOr(key, fallback string) string {
 	return fallback
 }
 
-// handler mounts the dev routes only in dev mode: production and the demo have none.
-func handler(app demo.App, devMode *devmode.Dev, demoMode *demo.Demo, log *slog.Logger) http.Handler {
+// handler mounts the dev routes only in dev mode: production and the demo have none. In
+// the demo, `demoFront` stands before the app.
+func handler(next http.Handler, devMode *devmode.Dev, demoFront http.Handler) http.Handler {
 	switch {
 	case devMode != nil:
-		return devMode.Handler(app.Handler)
-	case demoMode != nil:
-		return demoMode.Handler(app, log)
+		return devMode.Handler(next)
+	case demoFront != nil:
+		return demoFront
 	}
-	return app.Handler
+	return next
 }
 
 // loopbackAuth serves a fake Supabase Auth on the clock `c` where only this machine
