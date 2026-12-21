@@ -1,0 +1,20 @@
+package demo
+
+import "github.com/simopzz/dandori/internal/web"
+
+var (
+	msgStartingTitle = web.Message{En: "The demo is starting · Dandori", It: "La demo si sta avviando · Dandori"}
+	msgStarting      = web.Message{En: "The demo is starting", It: "La demo si sta avviando"}
+	msgStartingText  = web.Message{
+		En: "Its kitchens are being made ready. This page opens by itself when they are, in a minute or so.",
+		It: "Si stanno preparando le sue cucine. Questa pagina si apre da sola appena sono pronte, in un minuto o poco più.",
+	}
+	msgEntryTitle = web.Message{En: "Try the demo · Dandori", It: "Prova la demo · Dandori"}
+	msgEntry      = web.Message{En: "Try Dandori", It: "Prova Dandori"}
+	msgEntryLede  = web.Message{
+		En: "You're lent a kitchen already well under way, yours alone for a while. No sign-up, no email.",
+		It: "Ti prestiamo una cucina già ben avviata, solo tua per un po'. Niente registrazione, niente email.",
+	}
+	msgLanguage   = web.Message{En: "Language", It: "Lingua"}
+	msgTryTheDemo = web.Message{En: "Try the demo", It: "Prova la demo"}
+)

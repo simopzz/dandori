@@ -1,0 +1,55 @@
+package demo
+
+import (
+	"context"
+	"net/url"
+	"time"
+
+	"github.com/simopzz/dandori/internal/domain"
+	"github.com/simopzz/dandori/internal/web"
+)
+
+type startingLine struct {
+	Language    domain.Language
+	Title, Text string
+}
+
+var entryURL = &url.URL{Path: "/"}
+
+// startingPage is in every Language at once: no Language is chosen yet.
+templ startingPage(today time.Time, lines []startingLine) {
+	@web.Layout(web.T(ctx, msgStartingTitle), web.SignedOut) {
+		@web.PageHeader("準備", lines[0].Title, today)
+		for i, l := range lines {
+			if i > 0 {
+				<h2 lang={ string(l.Language) }>{ l.Title }</h2>
+			}
+			<p class="lede" lang={ string(l.Language) }>{ l.Text }</p>
+		}
+	}
+}
+
+templ entryPage(today time.Time) {
+	@web.Layout(web.T(ctx, msgEntryTitle), web.SignedOut) {
+		@web.LanguageSwitch(entryURL)
+		@web.PageHeader("試食", web.T(ctx, msgEntry), today) {
+			<p class="lede">{ web.T(ctx, msgEntryLede) }</p>
+		}
+		<form novalidate id="try-demo" class="stack" method="post" action="/demo">
+			@web.Segmented(web.T(ctx, msgLanguage), "language", languageChoices(ctx), string(web.LanguageOf(ctx)), "")
+			@web.Actions() {
+				@web.Button(templ.Attributes{"type": "submit"}) {
+					{ web.T(ctx, msgTryTheDemo) }
+				}
+			}
+		</form>
+	}
+}
+
+func languageChoices(ctx context.Context) []web.Choice {
+	var choices []web.Choice
+	for _, l := range domain.Languages {
+		choices = append(choices, web.Choice{Value: string(l), Label: web.T(ctx, web.LanguageNames[l])})
+	}
+	return choices
+}

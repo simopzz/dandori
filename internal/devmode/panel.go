@@ -27,12 +27,12 @@ func SwitchUser(next http.Handler, f *FakeAuth) http.HandlerFunc {
 			http.Error(w, email+" is not invited", http.StatusNotFound)
 			return
 		}
-		v := newVisitor(r.Context(), next, email)
-		if err := v.signIn(f); err != nil {
+		cookies, err := SignIn(r.Context(), next, f, email)
+		if err != nil {
 			http.Error(w, err.Error(), http.StatusUnprocessableEntity)
 			return
 		}
-		for _, c := range v.cookies {
+		for _, c := range cookies {
 			http.SetCookie(w, c)
 		}
 		http.SetCookie(w, &http.Cookie{Name: panelAsCookie, Value: email, Path: "/", HttpOnly: true, SameSite: http.SameSiteLaxMode})

@@ -193,16 +193,16 @@ func concat(lists ...[]State) []State {
 // Taps on a page or sheet that doesn't answer 200 or has no link that opens the next. A
 // User signing in for the first time lands on the Language choice.
 func CheckStates(ctx context.Context, st Stage) error {
-	visitors := map[string]*visitor{}
+	browsers := map[string]*browser{}
 	var failed []string
 	for _, s := range States {
-		v, ok := visitors[s.User.Email]
+		v, ok := browsers[s.User.Email]
 		if !ok {
-			v = newVisitor(ctx, st.App, s.User.Email)
+			v = newBrowser(ctx, st.App, s.User.Email)
 			if err := v.signIn(st.Auth); err != nil {
 				return err
 			}
-			visitors[s.User.Email] = v
+			browsers[s.User.Email] = v
 		}
 		rec := v.do(http.MethodGet, s.Path, nil)
 		switch {

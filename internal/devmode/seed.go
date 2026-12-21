@@ -47,7 +47,7 @@ func recipe(name string, slots, ingredientQuantities []string, steps ...string) 
 // already have.
 func Seed(next http.Handler) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		v := newVisitor(r.Context(), next, "the signed-in User")
+		v := newBrowser(r.Context(), next, "the signed-in User")
 		for _, c := range r.Cookies() {
 			v.cookies[c.Name] = c
 		}

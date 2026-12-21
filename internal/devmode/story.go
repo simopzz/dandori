@@ -103,14 +103,31 @@ type Stage struct {
 // PlayStory expects the cast invited and the clock before StoryStart. It fails on the
 // first post the app refuses, naming it.
 func PlayStory(ctx context.Context, st Stage) error {
+	return playStory(ctx, st, []CastMember{Regular, Italian}, true)
+}
+
+// PlayKitchens plays the regular User's part of the story for each of `kitchens`, in
+// their own Language, and no one else's: the Demo Kitchens. It expects them invited and
+// the clock before StoryStart.
+func PlayKitchens(ctx context.Context, st Stage, kitchens []CastMember) error {
+	return playStory(ctx, st, kitchens, false)
+}
+
+// playStory plays the regular User's part for each of `twins`, and the rest of the cast's
+// only with `everyone`.
+func playStory(ctx context.Context, st Stage, twinMembers []CastMember, everyone bool) error {
 	p := &play{st: st, loc: st.Clock.Now().Location()}
 	cast := func(m CastMember) *actor {
-		return &actor{play: p, member: m, language: m.Language, browser: newVisitor(ctx, st.App, m.Email)}
+		return &actor{play: p, member: m, language: m.Language, browser: newBrowser(ctx, st.App, m.Email), absent: !everyone}
 	}
-	regular, italian := cast(Regular), cast(Italian)
 	delivered, ready, chosen, stress, recounted := cast(JustDelivered), cast(ReadyToPlan), cast(LanguageChosen), cast(Stress), cast(Recounted)
 	noted, replanned := cast(Noted), cast(Replanned)
-	twins := []*actor{regular, italian}
+	var twins []*actor
+	for _, m := range twinMembers {
+		a := cast(m)
+		a.absent = false
+		twins = append(twins, a)
+	}
 
 	p.at("2026-10-12 09:00")
 	for _, a := range twins {
@@ -243,14 +260,16 @@ type actor struct {
 	play     *play
 	member   CastMember
 	language domain.Language
-	browser  *visitor
+	browser  *browser
+	// absent plays none of their steps.
+	absent bool
 	// breakfastsPreparedOn is the date whose dinner their Plans prepare the next two
 	// breakfasts at too, "" for none.
 	breakfastsPreparedOn string
 }
 
 func (a *actor) do(step func() error) {
-	if a.play.err != nil {
+	if a.absent || a.play.err != nil {
 		return
 	}
 	if err := step(); err != nil {
@@ -693,7 +712,7 @@ func stressRecipe() storyRecipe {
 
 // readyKitchen gives the User `v` signs in as a kitchen ready to plan: Targets,
 // appliances, the seed's Ingredients with rice and oats counted, and two Recipes.
-func readyKitchen(v *visitor) error {
+func readyKitchen(v *browser) error {
 	if _, err := v.post("/profile/targets", url.Values{"kcal": {"2200"}, "protein": {"130"}, "fibre": {"30"}, "sugar": {"50"}, "tolerance": {"8"}}); err != nil {
 		return err
 	}
