@@ -260,10 +260,10 @@ func TestPuttingAKitchenBackRestoresEveryRowOfIt(t *testing.T) {
 	}
 }
 
-// heldLLM answers no request until its Run is stopped.
-type heldLLM struct{ stopped chan struct{} }
+// unansweringLLM answers no request until its Run is stopped.
+type unansweringLLM struct{ stopped chan struct{} }
 
-func (m heldLLM) Send(ctx context.Context, _ agent.Request) (agent.Response, error) {
+func (m unansweringLLM) Send(ctx context.Context, _ agent.Request) (agent.Response, error) {
 	<-ctx.Done()
 	close(m.stopped)
 	return agent.Response{}, ctx.Err()
@@ -272,8 +272,8 @@ func (m heldLLM) Send(ctx context.Context, _ agent.Request) (agent.Response, err
 func TestStartAgainStopsTheKitchensRunAndEndsItsSignIn(t *testing.T) {
 	s := apptest.NewScenario(t, apptest.WithDemo(2, recipes.DemoLLM{}))
 	tryTheDemo(t, s.Harness, nil, "en")
-	held := heldLLM{stopped: make(chan struct{})}
-	s.Demo.Model.QueueModel(firstEnglishKitchenUserID, held, 1)
+	model := unansweringLLM{stopped: make(chan struct{})}
+	s.Demo.Model.QueueModel(firstEnglishKitchenUserID, model, 1)
 	s.StartsPastingRecipe("Pasta e ceci\n\n200 g ceci, 100 g pasta")
 	site, err := url.Parse(s.URL)
 	if err != nil {
@@ -288,7 +288,7 @@ func TestStartAgainStopsTheKitchensRunAndEndsItsSignIn(t *testing.T) {
 	s.Sees("A Plan Proposal for the next Cycle is waiting")
 
 	select {
-	case <-held.stopped:
+	case <-model.stopped:
 	default:
 		t.Error("the Run going in the kitchen was still going once it was put back")
 	}
