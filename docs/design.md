@@ -395,7 +395,7 @@ elements themselves.
 | `SheetRowLink(class, id, href, src)` | A `SideSheetLink` that is a whole row's line, laid out by `class`: a row that opens the sheet of what it lists (the Kitchen's `line stock-line`). A link to a sheet already open beneath the one it is in closes its own, going back to that sheet. |
 | `LanguageSwitch(u)` | The pages before a User has chosen their Language (sign-in, the Language choice): a link to each Language, named in itself, staying at `u`. The choice is remembered in this browser. |
 | `LiveMark()` | Four cells an orange fill steps along once a second, before an orange `live-line` saying what is at work now: a Run going, the demo starting. |
-| `StartAgain()` | In the demo only, a `TextButton` that puts the Visitor's Demo Kitchen back as it was and leads to Today: in the Profile and beside a Run's failure. Outside the demo it renders nothing. |
+| `StartAgain()` | In the demo only, a `DestructiveButton`, since it discards what the Visitor changed, that puts the Visitor's Demo Kitchen back as it was and leads to Today: in the Profile and beside a Run's failure. Outside the demo it renders nothing. |
 | `LeaveDemo()` | A `TextButton` that frees the Visitor's Demo Kitchen and leads to the landing page, where "Sign out" stands outside the demo. |
 | `Markdown(text)` | Text an agent wrote in Markdown, such as a Run's notes. Raw HTML in it is left out. |
 | `Verbatim(text)` | Text shown exactly as it was, its lines kept, on the surface: what the User pasted (on a Run and its Recipe Draft), what a Run's model sent a tool and what the tool said. |

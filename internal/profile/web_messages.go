@@ -107,10 +107,14 @@ var (
 		En: "Low-care Recipes, about 15 active minutes",
 		It: "Ricette che chiedono poca cura, circa 15 minuti attivi",
 	}
-	msgSigningIn   = web.Message{En: "Signing in", It: "Accesso"}
-	msgSignedInAs  = web.Message{En: "Signed in as %s", It: "Accesso effettuato come %s"}
-	msgSignOut     = web.Message{En: "Sign out", It: "Esci"}
-	msgDemoKitchen = web.Message{En: "Your Demo Kitchen", It: "La tua Cucina Demo"}
+	msgSigningIn       = web.Message{En: "Signing in", It: "Accesso"}
+	msgSignedInAs      = web.Message{En: "Signed in as %s", It: "Accesso effettuato come %s"}
+	msgSignOut         = web.Message{En: "Sign out", It: "Esci"}
+	msgDemoKitchen     = web.Message{En: "Your Demo Kitchen", It: "La tua Cucina Demo"}
+	msgDemoKitchenHint = web.Message{
+		En: "Start again puts it back as you found it: what you changed goes. Leave the demo frees it for the next person.",
+		It: "Ricomincia la rimette com'era quando l'hai trovata: quello che hai cambiato si perde. Esci dalla demo la lascia libera per chi viene dopo.",
+	}
 )
 
 var numberProblems = map[domain.Problem]web.Message{

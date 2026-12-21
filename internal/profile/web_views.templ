@@ -162,6 +162,9 @@ templ profileSections(email string, forms profileForms) {
 	}
 	if web.InDemo(ctx) {
 		@web.Section(web.T(ctx, msgDemoKitchen)) {
+			@web.Hint() {
+				{ web.T(ctx, msgDemoKitchenHint) }
+			}
 			@web.Actions() {
 				@web.StartAgain()
 				@web.LeaveDemo()

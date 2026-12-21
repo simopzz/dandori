@@ -1137,11 +1137,12 @@ templ LiveMark() {
 	<span class="live-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
 }
 
-// StartAgain puts the Visitor's Demo Kitchen back as it was; it shows only in the demo.
+// StartAgain puts the Visitor's Demo Kitchen back as it was, discarding what they
+// changed; it shows only in the demo.
 templ StartAgain() {
 	if InDemo(ctx) {
 		<form novalidate id="start-again" method="post" action="/demo/start-again">
-			@TextButton(templ.Attributes{"type": "submit"}) {
+			@DestructiveButton(templ.Attributes{"type": "submit"}) {
 				{ T(ctx, msgStartAgain) }
 			}
 		</form>
