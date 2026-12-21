@@ -53,6 +53,10 @@ type Harness struct {
 	Model *fakellm.LLM
 	// Demo is set only in demo mode.
 	Demo *demo.Demo
+	// DemoWall stands in demo mode for the real clock the demo's lending reads how long a
+	// Visitor has been away from. Moving it past a minute puts back the kitchens away an
+	// hour before Set returns.
+	DemoWall *clock.Manual
 
 	app     *app.App
 	restart func(t testing.TB)
@@ -189,14 +193,16 @@ func Start(t testing.TB, opts ...Option) *Harness {
 		Runs: runs.Config{LLM: model, Backoff: time.Millisecond},
 	}
 	var demoMode *demo.Demo
+	var wall *clock.Manual
 	if s.demo != nil {
-		demoMode = demo.New(s.demo.kitchens, manual, fake.FakeAuth, nil)
+		wall = clock.NewManual(time.Date(2026, time.December, 21, 9, 0, 0, 0, time.UTC))
+		demoMode = demo.New(s.demo.kitchens, manual, wall, fake.FakeAuth, nil)
 		cfg.Runs.LLM = demoMode.Model
 	}
 	if s.config != nil {
 		s.config(&cfg)
 	}
-	h := &Harness{Clock: manual, Auth: fake, Model: model, Demo: demoMode, databaseURL: instance.URL(), log: log}
+	h := &Harness{Clock: manual, Auth: fake, Model: model, Demo: demoMode, DemoWall: wall, databaseURL: instance.URL(), log: log}
 	// Registered before the browsers' and the server's cleanups, so it runs after them:
 	// after a page's error has failed the test, and once every request has answered.
 	var served requests
@@ -266,7 +272,7 @@ func Start(t testing.TB, opts ...Option) *Harness {
 	if demoMode != nil {
 		h.playDemo = func(t testing.TB) {
 			t.Helper()
-			if err := demoMode.Play(t.Context(), demoApp, s.demo.reader); err != nil {
+			if err := demoMode.Play(t.Context(), demoApp, s.demo.reader, logger); err != nil {
 				t.Fatal(err)
 			}
 		}

@@ -24,9 +24,28 @@ var (
 		It: "La lingua della cucina non si cambia: Ingredienti e Ricette sono scritti in questa lingua.",
 	}
 	// msgTryIn is shown in the Language it names.
-	msgTryIn = web.Message{En: "Try it in English", It: "Provala in italiano"}
-	msgFull  = web.Message{
-		En: "Every Demo Kitchen in that Language is lent. Try again in a few minutes.",
-		It: "Tutte le Cucine Demo in quella lingua sono in prestito. Riprova tra qualche minuto.",
+	msgTryIn     = web.Message{En: "Try it in English", It: "Provala in italiano"}
+	msgFullTitle = web.Message{En: "The demo is full · Dandori", It: "La demo è al completo · Dandori"}
+	msgFull      = web.Message{En: "The demo is full", It: "La demo è al completo"}
+	// msgFullIn is given the Language's own name.
+	msgFullIn = web.Message{
+		En: "Every Demo Kitchen in %s is in use. Try again in a few minutes.",
+		It: "Tutte le Cucine Demo in %s sono in uso. Riprova tra qualche minuto.",
 	}
+	msgLanding      = web.Message{En: "Dandori's front page", It: "La pagina iniziale di Dandori"}
+	msgClearedTitle = web.Message{En: "Your Demo Kitchen was cleared · Dandori", It: "La tua Cucina Demo è stata sgomberata · Dandori"}
+	msgCleared      = web.Message{En: "Your Demo Kitchen was cleared", It: "La tua Cucina Demo è stata sgomberata"}
+	msgRestarted    = web.Message{
+		En: "The demo restarted, which puts every kitchen back as it was.",
+		It: "La demo è stata riavviata, e ogni cucina è tornata com'era.",
+	}
+	msgAwayAnHour = web.Message{
+		En: "You were away for an hour, so it was put back as it was for whoever comes next.",
+		It: "Non la usavi da un'ora, quindi è stata rimessa com'era per chi viene dopo.",
+	}
+	msgTakenOver = web.Message{
+		En: "You were away over 10 minutes while every kitchen was in use, so it was put back and lent to someone else.",
+		It: "Non la usavi da più di 10 minuti e ogni cucina era in uso, quindi è stata rimessa com'era e prestata a qualcun altro.",
+	}
+	msgFreshKitchen = web.Message{En: "Get a fresh kitchen", It: "Prendi una cucina nuova"}
 )

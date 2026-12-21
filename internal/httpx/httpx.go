@@ -25,6 +25,12 @@ func PathID(w http.ResponseWriter, r *http.Request) (int64, bool) {
 	return id, true
 }
 
+// UnaskedHeader marks a request htmx makes on its own, such as a page refreshing itself,
+// rather than one the User asked for.
+const UnaskedHeader = "Dandori-Unasked"
+
+func IsUnasked(r *http.Request) bool { return r.Header.Get(UnaskedHeader) != "" }
+
 // IsHTMX includes a boosted request.
 func IsHTMX(r *http.Request) bool { return r.Header.Get("HX-Request") == "true" }
 

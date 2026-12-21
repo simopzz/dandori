@@ -81,3 +81,49 @@ templ entryPage(today time.Time) {
 		</form>
 	}
 }
+
+// fullPage says every kitchen in Language `asked` is in use, and offers those in `other`,
+// if not "".
+templ fullPage(today time.Time, asked, other domain.Language) {
+	@web.Layout(web.T(ctx, msgFullTitle), web.SignedOut) {
+		@web.PageHeader("満席", web.T(ctx, msgFull), today) {
+			<p class="lede">{ web.Tf(ctx, msgFullIn, web.T(ctx, web.LanguageNames[asked])) }</p>
+		}
+		<div class="stack">
+			if other != "" {
+				@lendForm("try-demo", other) {
+					{ web.T(web.WithLanguage(ctx, other), msgTryIn) }
+				}
+			}
+			<p>
+				@web.TextLink(templ.Attributes{"href": landingURL}) {
+					{ web.T(ctx, msgLanding) }
+				}
+			</p>
+		</div>
+	}
+}
+
+// clearedPage says why the Visitor's kitchen is gone, `why` in their Language `l`.
+templ clearedPage(today time.Time, l domain.Language, why web.Message) {
+	@web.Layout(web.T(ctx, msgClearedTitle), web.SignedOut) {
+		@web.PageHeader("片付", web.T(ctx, msgCleared), today) {
+			<p class="lede">{ web.T(ctx, why) }</p>
+		}
+		@lendForm("fresh-kitchen", l) {
+			{ web.T(ctx, msgFreshKitchen) }
+		}
+	}
+}
+
+// lendForm asks for a kitchen in Language `l`, its button's label the children.
+templ lendForm(id string, l domain.Language) {
+	<form novalidate id={ id } method="post" action="/demo">
+		<input type="hidden" name="language" value={ string(l) }/>
+		@web.Actions() {
+			@web.Button(templ.Attributes{"type": "submit", "lang": string(l)}) {
+				{ children... }
+			}
+		}
+	</form>
+}

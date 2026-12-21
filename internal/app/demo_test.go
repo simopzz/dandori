@@ -9,11 +9,13 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/simopzz/dandori/internal/agent"
 	"github.com/simopzz/dandori/internal/apptest"
+	"github.com/simopzz/dandori/internal/httpx"
 	"github.com/simopzz/dandori/internal/recipes"
 )
 
@@ -332,4 +334,143 @@ func TestADemoRunThatFailsOffersToStartAgain(t *testing.T) {
 	s.Submits("start-again")
 	s.IsAt("/")
 	s.Sees("A Plan Proposal for the next Cycle is waiting")
+}
+
+// visitorsExclusion is what a Visitor saves on the Profile, changing their kitchen.
+const visitorsExclusion = "coriander"
+
+func changeKitchen(t *testing.T, h *apptest.Harness, visitor *http.Client) {
+	t.Helper()
+	form := apptest.Form(t, get(t, h, visitor, "/profile").Body, "profile-foods")
+	form.Values.Set("exclusions", visitorsExclusion)
+	post(t, h, visitor, form.Action, form.Values)
+}
+
+func keepsTheChange(t *testing.T, h *apptest.Harness, visitor *http.Client) bool {
+	t.Helper()
+	return apptest.Form(t, get(t, h, visitor, "/profile").Body, "profile-foods").Get("exclusions") == visitorsExclusion
+}
+
+// keptTheChange reads the kitchen's Profile in the database: opening the page would be
+// its Visitor coming back.
+func keptTheChange(t *testing.T, h *apptest.Harness, userID string) bool {
+	t.Helper()
+	var kept bool
+	h.Scan(t, &kept, `SELECT $2 = ANY(exclusions) FROM profile WHERE user_id = $1`, userID, visitorsExclusion)
+	return kept
+}
+
+// refreshToday asks for Today as its own refresh does, the Visitor away or not.
+func refreshToday(t *testing.T, h *apptest.Harness, browser *http.Client) {
+	t.Helper()
+	req, err := http.NewRequest(http.MethodGet, h.URL+"/", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("HX-Request", "true")
+	req.Header.Set(httpx.UnaskedHeader, "true")
+	res, err := browser.Do(req)
+	read(t, res, err)
+}
+
+func TestADemoKitchenIsKeptWhileUsedAndPutBackAnHourAfter(t *testing.T) {
+	h := apptest.Start(t, apptest.WithDemo(2, recipes.DemoLLM{}))
+	start := h.DemoWall.Now()
+	visitor := another(t, h)
+	tryTheDemo(t, h, visitor, "en")
+	changeKitchen(t, h, visitor)
+
+	h.DemoWall.Set(start.Add(50 * time.Minute))
+	if got := get(t, h, visitor, "/"); !strings.Contains(got.Body, "A Plan Proposal for the next Cycle is waiting") {
+		t.Fatalf("the Visitor back after 50 minutes lost their kitchen:\n%s", apptest.Text(got.Body))
+	}
+	h.DemoWall.Set(start.Add(100 * time.Minute))
+	if !keptTheChange(t, h, firstEnglishKitchenUserID) {
+		t.Fatal("the kitchen was put back 50 minutes after its Visitor's last page, not an hour")
+	}
+	// A tab left open on Today refreshes it every 5 minutes.
+	refreshToday(t, h, visitor)
+
+	h.DemoWall.Set(start.Add(111 * time.Minute))
+	if keptTheChange(t, h, firstEnglishKitchenUserID) {
+		t.Error("the kitchen wasn't put back an hour after its Visitor's last page, Today's refresh aside")
+	}
+	cleared := get(t, h, visitor, "/plan")
+	if cleared.StatusCode != http.StatusGone || !strings.Contains(apptest.Text(cleared.Body), "You were away for an hour") {
+		t.Errorf("the Visitor back after an hour got %d:\n%s", cleared.StatusCode, apptest.Text(cleared.Body))
+	}
+	next := another(t, h)
+	if lent := tryTheDemo(t, h, next, "en"); lent.StatusCode != http.StatusOK || lent.Path != "/" {
+		t.Fatalf("the next browser asked for the English kitchen put back and got %d at %s", lent.StatusCode, lent.Path)
+	}
+	if keepsTheChange(t, h, next) {
+		t.Error("the next Visitor was lent the kitchen as the last one left it")
+	}
+}
+
+func TestWithEveryKitchenTakenTheOneLeftLongestGoesAfterTenMinutes(t *testing.T) {
+	h := apptest.Start(t, apptest.WithDemo(4, recipes.DemoLLM{}))
+	start := h.DemoWall.Now()
+	first, second, late := another(t, h), another(t, h), another(t, h)
+	tryTheDemo(t, h, first, "en")
+	changeKitchen(t, h, first)
+	h.DemoWall.Set(start.Add(time.Minute))
+	tryTheDemo(t, h, second, "en")
+
+	full := tryTheDemo(t, h, late, "en")
+	text := apptest.Text(full.Body)
+	if full.StatusCode != http.StatusServiceUnavailable || !strings.Contains(text, "Every Demo Kitchen in English is in use") {
+		t.Fatalf("a Visitor asking when both English kitchens were in use got %d:\n%s", full.StatusCode, text)
+	}
+	if f := apptest.Form(t, full.Body, "try-demo"); f.ButtonName != "Provala in italiano" || f.Values.Get("language") != "it" {
+		t.Errorf("the full page offers %q for %q, want the Italian kitchens, which are free", f.ButtonName, f.Values.Get("language"))
+	}
+	if !strings.Contains(full.Body, `href="https://dandori.simopzz.com/"`) {
+		t.Error("the full page doesn't link to the landing page")
+	}
+
+	tryTheDemo(t, h, another(t, h), "it")
+	tryTheDemo(t, h, another(t, h), "it")
+	if full := tryTheDemo(t, h, late, "en"); strings.Contains(full.Body, `id="try-demo"`) {
+		t.Error("the full page offers the Italian kitchens, all in use")
+	}
+
+	h.DemoWall.Set(start.Add(11 * time.Minute))
+	if lent := tryTheDemo(t, h, late, "en"); lent.StatusCode != http.StatusOK || lent.Path != "/" {
+		t.Fatalf("a Visitor asking when an English kitchen was left 10 minutes got %d at %s", lent.StatusCode, lent.Path)
+	}
+	if keepsTheChange(t, h, late) {
+		t.Error("the kitchen taken over was lent as its last Visitor left it")
+	}
+	if got := get(t, h, first, "/"); got.StatusCode != http.StatusGone || !strings.Contains(apptest.Text(got.Body), "someone else") {
+		t.Errorf("the Visitor whose kitchen was taken over got %d:\n%s", got.StatusCode, apptest.Text(got.Body))
+	}
+	if got := get(t, h, second, "/"); !strings.Contains(got.Body, "A Plan Proposal for the next Cycle is waiting") {
+		t.Errorf("the Visitor left 10 minutes, not the longest, lost their kitchen:\n%s", apptest.Text(got.Body))
+	}
+}
+
+func TestADemoCookieForAKitchenGoneLeadsEveryPageToTheClearedPage(t *testing.T) {
+	h := apptest.Start(t, apptest.WithDemo(2, recipes.DemoLLM{}))
+	site, err := url.Parse(h.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// As a browser lent a kitchen before the demo restarted.
+	h.Client.Jar.SetCookies(site, []*http.Cookie{{Name: "demo", Value: "it-FROMBEFORETHERESTART", Path: "/"}})
+
+	if got := h.PostForm(t, "/meals-out", url.Values{"slot": {"dinner"}}); got.StatusCode != http.StatusGone || got.Path != "/" {
+		t.Errorf("a form posted with a cookie from before the restart answered %d at %s, want the cleared page", got.StatusCode, got.Path)
+	}
+	cleared := h.Get(t, "/plan")
+	text := apptest.Text(cleared.Body)
+	for _, want := range []string{"La tua Cucina Demo è stata sgomberata", "La demo è stata riavviata"} {
+		if cleared.StatusCode != http.StatusGone || !strings.Contains(text, want) {
+			t.Errorf("GET /plan with a cookie from before the restart answered %d without %q:\n%s", cleared.StatusCode, want, text)
+		}
+	}
+	fresh := apptest.Form(t, cleared.Body, "fresh-kitchen")
+	if got := h.PostForm(t, fresh.Action, fresh.Values); !strings.Contains(apptest.Text(got.Body), "Una Proposta di Piano per il prossimo Ciclo ti aspetta") {
+		t.Errorf("a fresh kitchen from the cleared page landed on %s:\n%s", got.Path, apptest.Text(got.Body))
+	}
 }
