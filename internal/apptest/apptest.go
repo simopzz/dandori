@@ -49,9 +49,9 @@ type Harness struct {
 	// it. Moving it past a beat runs the scheduler before Set returns.
 	Clock *clock.Manual
 	Auth  *FakeAuth
-	// Model gives each request its next scripted answer, but in demo mode.
+	// Model gives each request its next scripted answer, except in demo mode.
 	Model *fakellm.LLM
-	// Demo is nil but in demo mode.
+	// Demo is set only in demo mode.
 	Demo *demo.Demo
 
 	app     *app.App

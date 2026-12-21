@@ -59,7 +59,7 @@ type Demo struct {
 	// Clock stands at the story's start until Play leaves it at its "now".
 	Clock *clock.Manual
 	Auth  *devmode.FakeAuth
-	// Model answers the story's Runs, then `configured`.
+	// Model answers the story's Runs, then the LLM `New` was given.
 	Model *devmode.Router
 
 	kitchens []devmode.CastMember
@@ -204,7 +204,7 @@ func (d *Demo) lend(w http.ResponseWriter, r *http.Request, app http.Handler, lo
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
-// take lends `token` the first kitchen in Language `l` that no other `token` holds.
+// take lends `token` the first kitchen in Language `l` not lent already.
 func (d *Demo) take(token string, l domain.Language) (int, bool) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
@@ -221,7 +221,6 @@ func (d *Demo) take(token string, l domain.Language) (int, bool) {
 	return 0, false
 }
 
-// startingRetry is how often the starting page reloads.
 const startingRetry = 3 * time.Second
 
 func (d *Demo) starting(w http.ResponseWriter, r *http.Request) {

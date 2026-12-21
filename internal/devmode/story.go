@@ -261,8 +261,7 @@ type actor struct {
 	member   CastMember
 	language domain.Language
 	browser  *browser
-	// absent plays none of their steps.
-	absent bool
+	absent   bool
 	// breakfastsPreparedOn is the date whose dinner their Plans prepare the next two
 	// breakfasts at too, "" for none.
 	breakfastsPreparedOn string

@@ -90,7 +90,7 @@ func TestTheSameBrowserComesBackToItsOwnDemoKitchen(t *testing.T) {
 	if back := h.Get(t, "/"); strings.Contains(back.Body, `id="try-demo"`) {
 		t.Error("the browser lent a kitchen came back to the demo's entry, not its kitchen")
 	}
-	// Pressing the button again, even in the other Language, takes no second kitchen.
+	// The same browser presses the button again, in the other Language.
 	if again := tryTheDemo(t, h, nil, "it"); !strings.Contains(apptest.Text(again.Body), "A Plan Proposal for the next Cycle is waiting") {
 		t.Errorf("pressing Try the demo again left the browser's own English kitchen:\n%s", apptest.Text(again.Body))
 	}
