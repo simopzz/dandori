@@ -192,11 +192,15 @@ func (d *Demo) lend(w http.ResponseWriter, r *http.Request, app http.Handler, lo
 		return
 	}
 	secure := httpx.IsHTTPS(r)
+	// The demo cookie lasts as the sign-in does: a browser that kept one but not the
+	// other would be lent a second kitchen.
+	maxAge := 0
 	for _, c := range cookies {
 		c.Secure = secure
 		http.SetCookie(w, c)
+		maxAge = max(maxAge, c.MaxAge)
 	}
-	http.SetCookie(w, &http.Cookie{Name: cookieName, Value: token, Path: "/", HttpOnly: true, Secure: secure, SameSite: http.SameSiteLaxMode})
+	http.SetCookie(w, &http.Cookie{Name: cookieName, Value: token, Path: "/", MaxAge: maxAge, HttpOnly: true, Secure: secure, SameSite: http.SameSiteLaxMode})
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 

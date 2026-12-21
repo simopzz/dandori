@@ -172,7 +172,8 @@ func serve(ctx context.Context, log *slog.Logger, cfg app.Config, addr string, d
 		ReadHeaderTimeout: 10 * time.Second,
 		BaseContext:       func(net.Listener) context.Context { return ctx },
 	}
-	errc := make(chan error, 1)
+	// The server's error and a failed demo start: either ends serving.
+	errc := make(chan error, 2)
 	go func() { errc <- srv.Serve(ln) }()
 	log.Info("serving", "addr", ln.Addr().String())
 	if devMode != nil {
@@ -181,7 +182,7 @@ func serve(ctx context.Context, log *slog.Logger, cfg app.Config, addr string, d
 	if demoMode != nil {
 		go func() {
 			if err := demoMode.Play(ctx, appHandler, a.Settle, recipes.DemoLLM{}, cfg.DatabaseURL); err != nil {
-				log.Error("the demo failed to start", "err", err)
+				errc <- fmt.Errorf("the demo failed to start: %w", err)
 				return
 			}
 			log.Info("the demo is ready")

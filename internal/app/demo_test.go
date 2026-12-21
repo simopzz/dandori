@@ -154,3 +154,22 @@ func TestTheDemoSavesACopyOfEveryRow(t *testing.T) {
 		t.Errorf("the copy holds %d Users, want the 2 Demo Kitchens'", rows)
 	}
 }
+
+func TestTheDemoCookieLastsAsTheSignInDoes(t *testing.T) {
+	h := apptest.Start(t, apptest.WithDemo(2, recipes.DemoLLM{}))
+	browser := another(t, h)
+	browser.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	res, err := browser.PostForm(h.URL+"/demo", url.Values{"language": {"en"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+
+	ages := map[string]int{}
+	for _, c := range res.Cookies() {
+		ages[c.Name] = c.MaxAge
+	}
+	if ages["demo"] <= 0 || ages["demo"] != ages["dandori_access"] {
+		t.Errorf("the demo cookie lasts %ds and the sign-in %ds: a browser closed and opened again would keep the sign-in and lose its kitchen", ages["demo"], ages["dandori_access"])
+	}
+}
