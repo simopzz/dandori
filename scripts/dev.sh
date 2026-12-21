@@ -71,4 +71,13 @@ if [ -n "${DANDORI_DEV_NOW:-}" ] || [ -n "${DANDORI_DEV_SEED:-}" ]; then
     esac
   fi
 fi
+# DANDORI_DEMO_KITCHENS runs the demo (internal/demo) on a database of its own, made afresh
+# each start, without the secrets it refuses.
+if [ -n "${DANDORI_DEMO_KITCHENS:-}" ]; then
+  demo="dandori_demo_${DANDORI_ADDR##*:}"
+  PGOPTIONS="-c client_min_messages=warning" psql "$DANDORI_DATABASE_URL" -q \
+    -c "DROP DATABASE IF EXISTS $demo WITH (FORCE)" -c "CREATE DATABASE $demo"
+  export DANDORI_DATABASE_URL="${DANDORI_DATABASE_URL%/*}/$demo?sslmode=disable"
+  unset DANDORI_SUPABASE_URL DANDORI_SUPABASE_PUBLISHABLE_KEY ANTHROPIC_API_KEY
+fi
 exec go run ./cmd/dandori

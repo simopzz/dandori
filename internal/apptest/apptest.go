@@ -31,10 +31,12 @@ import (
 	"github.com/peterldowns/pgtestdb"
 	"github.com/peterldowns/pgtestdb/migrators/goosemigrator"
 
+	"github.com/simopzz/dandori/internal/agent"
 	"github.com/simopzz/dandori/internal/agent/fakellm"
 	"github.com/simopzz/dandori/internal/app"
 	"github.com/simopzz/dandori/internal/clock"
 	"github.com/simopzz/dandori/internal/db"
+	"github.com/simopzz/dandori/internal/demo"
 	"github.com/simopzz/dandori/internal/devmode"
 	"github.com/simopzz/dandori/internal/runs"
 	"github.com/simopzz/dandori/internal/telemetry"
@@ -47,11 +49,15 @@ type Harness struct {
 	// it. Moving it past a beat runs the scheduler before Set returns.
 	Clock *clock.Manual
 	Auth  *FakeAuth
-	// Model gives each request its next scripted answer.
+	// Model gives each request its next scripted answer, except in demo mode.
 	Model *fakellm.LLM
+	// Demo is set only in demo mode.
+	Demo *demo.Demo
 
 	app     *app.App
 	restart func(t testing.TB)
+	// playDemo plays the Demo Kitchens, until which every page says the demo is starting.
+	playDemo func(t testing.TB)
 
 	databaseURL string
 	log         *logBuffer
@@ -69,6 +75,13 @@ type settings struct {
 	config     func(*app.Config)
 	unmigrated bool
 	startsAt   time.Time
+	demo       *demoOptions
+}
+
+type demoOptions struct {
+	kitchens int
+	reader   agent.LLM
+	starting bool
 }
 
 // WithConfig's changes stack.
@@ -92,6 +105,19 @@ func WithUnmigratedDatabase() Option {
 
 func WithClockAt(at time.Time) Option {
 	return func(s *settings) { s.startsAt = at }
+}
+
+// WithDemo boots the app in demo mode, as DANDORI_DEMO_KITCHENS does, with `kitchens`
+// Demo Kitchens, half in each Language, played on the story's clock before Start returns.
+// `reader` reads the Recipes the story pastes, as recipes.DemoLLM. The server is the
+// demo's: it serves no /_test/ route.
+func WithDemo(kitchens int, reader agent.LLM) Option {
+	return func(s *settings) { s.demo = &demoOptions{kitchens: kitchens, reader: reader} }
+}
+
+// WithDemoStarting is WithDemo leaving its kitchens unplayed until PlayDemo.
+func WithDemoStarting(kitchens int, reader agent.LLM) Option {
+	return func(s *settings) { s.demo = &demoOptions{kitchens: kitchens, reader: reader, starting: true} }
 }
 
 // Start runs the test in parallel, tearing everything down when it ends. A failed test's
@@ -146,7 +172,10 @@ func Start(t testing.TB, opts ...Option) *Harness {
 	}
 	logger := telemetry.Logger(logTo, nil)
 	startsAt := s.startsAt
-	if startsAt.IsZero() {
+	switch {
+	case s.demo != nil:
+		startsAt = devmode.StoryStart(zone(t))
+	case startsAt.IsZero():
 		startsAt = time.Date(2026, time.November, 2, 0, 0, 0, 0, zone(t))
 	}
 	manual := clock.NewManual(startsAt)
@@ -159,10 +188,15 @@ func Start(t testing.TB, opts ...Option) *Harness {
 		// A retry waits next to nothing.
 		Runs: runs.Config{LLM: model, Backoff: time.Millisecond},
 	}
+	var demoMode *demo.Demo
+	if s.demo != nil {
+		demoMode = demo.New(s.demo.kitchens, manual, fake.FakeAuth, nil)
+		cfg.Runs.LLM = demoMode.Model
+	}
 	if s.config != nil {
 		s.config(&cfg)
 	}
-	h := &Harness{Clock: manual, Auth: fake, Model: model, databaseURL: instance.URL(), log: log}
+	h := &Harness{Clock: manual, Auth: fake, Model: model, Demo: demoMode, databaseURL: instance.URL(), log: log}
 	// Registered before the browsers' and the server's cleanups, so it runs after them:
 	// after a page's error has failed the test, and once every request has answered.
 	var served requests
@@ -199,7 +233,7 @@ func Start(t testing.TB, opts ...Option) *Harness {
 	setClock := devmode.ClockSwitch(manual)
 	appHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { (*handler.Load()).ServeHTTP(w, r) })
 	seed := devmode.Seed(appHandler)
-	srv := httptest.NewServer(served.record(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	var serving http.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case r.Method == http.MethodPost && r.URL.Path == "/_test/clock":
 			setClock(w, r)
@@ -208,7 +242,11 @@ func Start(t testing.TB, opts ...Option) *Harness {
 		default:
 			appHandler(w, r)
 		}
-	})))
+	})
+	if demoMode != nil {
+		serving = demoMode.Handler(appHandler, logger)
+	}
+	srv := httptest.NewServer(served.record(serving))
 	t.Cleanup(func() {
 		srv.Close()
 		stop()
@@ -220,7 +258,24 @@ func Start(t testing.TB, opts ...Option) *Harness {
 		t.Fatal(err)
 	}
 	h.URL, h.Client, h.handler = srv.URL, client, appHandler
+	if demoMode != nil {
+		h.playDemo = func(t testing.TB) {
+			t.Helper()
+			if err := demoMode.Play(t.Context(), appHandler, h.Settle, s.demo.reader, instance.URL()); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if !s.demo.starting {
+			h.PlayDemo(t)
+		}
+	}
 	return h
+}
+
+// PlayDemo plays the Demo Kitchens WithDemoStarting left unplayed.
+func (h *Harness) PlayDemo(t testing.TB) {
+	t.Helper()
+	h.playDemo(t)
 }
 
 // Restart keeps the database and the address, as a deploy or a crash and restart does:

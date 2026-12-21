@@ -394,6 +394,7 @@ elements themselves.
 | `SheetTextLink(id, href, src)` | A `SideSheetLink` drawn as a `TextButton`: a secondary action that opens a sheet, as Today's "It went otherwise…". |
 | `SheetRowLink(class, id, href, src)` | A `SideSheetLink` that is a whole row's line, laid out by `class`: a row that opens the sheet of what it lists (the Kitchen's `line stock-line`). A link to a sheet already open beneath the one it is in closes its own, going back to that sheet. |
 | `LanguageSwitch(u)` | The pages before a User has chosen their Language (sign-in, the Language choice): a link to each Language, named in itself, staying at `u`. The choice is remembered in this browser. |
+| `LiveMark()` | Four cells an orange fill steps along once a second, before an orange `live-line` saying what is at work now: a Run going, the demo starting. |
 | `Markdown(text)` | Text an agent wrote in Markdown, such as a Run's notes. Raw HTML in it is left out. |
 | `Verbatim(text)` | Text shown exactly as it was, its lines kept, on the surface: what the User pasted (on a Run and its Recipe Draft), what a Run's model sent a tool and what the tool said. |
 | `Icon(name)` | A line icon on a 20×20 grid, inline SVG in the text colour (see [Icons](#icons)). Draw new ones in `icons.go`; an unknown name fails the render. |
@@ -537,7 +538,9 @@ to each section, 600 on hairlines; narrower, the `SideColumn` is hidden
 (`.profile [id]`). On a phone `runs-link` closes the page, the way to the Runs the
 tabs show from 900px.
 
-Before signing in, the rail from 900px holds the `LanguageSwitch` as tabs.
+Before signing in, the rail from 900px holds the `LanguageSwitch` as tabs. Its page
+(`page-signed-out`), with little on it, is a column eighteen cells wide from 900px,
+centred on the cell lines right of the rail, its top a fifth of the way down.
 
 The error pages add two. `error-stamp` spaces the page's Stamp between its title and its
 lede, and `error-trace` sets a failure's trace in its `Verbatim` box, mono 600, selected
@@ -586,8 +589,9 @@ stamped with its status) runs across both on a hairline. What a message tells ve
 link away, its target reaching 44px without growing the line. What the model thought in a
 turn is a note on its side, no block: "Thought for 2:28", a link of the same kind, opening
 to the summary in soft ink. A Run going ends in `conversation-now`: first
-`conversation-live`, the model at work in orange, as it is now, after four square cells
-an orange fill steps along once a second (the first lit and still under reduced motion),
+`conversation-live`, the model at work in orange, as it is now, after a `LiveMark`, four
+square cells an orange fill steps along once a second (the first lit and still under
+reduced motion),
 with the step and how long it has taken in bold, and when the model last sent something
 in soft ink (in ink after 30 s of silence), ticking each second; under its words, while
 the model thinks, `say-thought-live`, the latest paragraph of its summary in soft ink,

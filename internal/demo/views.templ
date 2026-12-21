@@ -1,0 +1,83 @@
+package demo
+
+import (
+	"context"
+	"net/url"
+	"time"
+
+	"github.com/simopzz/dandori/internal/domain"
+	"github.com/simopzz/dandori/internal/web"
+)
+
+type startingLine struct {
+	Language    domain.Language
+	Title, Text string
+}
+
+var entryURL = &url.URL{Path: "/"}
+
+// pageLanguageFirst is every Language, the page's first: its button is the primary one.
+func pageLanguageFirst(ctx context.Context) []domain.Language {
+	page := web.LanguageOf(ctx)
+	ls := []domain.Language{page}
+	for _, l := range domain.Languages {
+		if l != page {
+			ls = append(ls, l)
+		}
+	}
+	return ls
+}
+
+func tryIn(l domain.Language) templ.Attributes {
+	return templ.Attributes{"type": "submit", "name": "language", "value": string(l), "lang": string(l)}
+}
+
+// startingPage is in every Language at once, the page's own first: no Language is
+// chosen yet.
+templ startingPage(today, end time.Time, lines []startingLine) {
+	@web.Layout(web.T(ctx, msgStartingTitle), web.SignedOut) {
+		@web.PageHeader("準備", lines[0].Title, today) {
+			<p class="lede">{ lines[0].Text }</p>
+		}
+		<div class="section">
+			<p class="live-line">
+				@web.LiveMark()
+				<span>{ web.Tf(ctx, msgStoryReached, web.ShortDate(ctx, today), web.ShortDate(ctx, end)) }</span>
+			</p>
+		</div>
+		for _, l := range lines[1:] {
+			<div lang={ string(l.Language) }>
+				@web.Section(l.Title) {
+					<p class="lede">{ l.Text }</p>
+				}
+			</div>
+		}
+	}
+}
+
+templ entryPage(today time.Time) {
+	@web.Layout(web.T(ctx, msgEntryTitle), web.SignedOut) {
+		@web.LanguageSwitch(entryURL)
+		@web.PageHeader("試食", web.T(ctx, msgEntry), today) {
+			<p class="lede">{ web.T(ctx, msgEntryLede) }</p>
+		}
+		<form novalidate id="try-demo" class="stack" method="post" action="/demo">
+			@web.Hint() {
+				{ web.T(ctx, msgKitchenLanguageHint) }
+			}
+			@web.Actions() {
+				for i, l := range pageLanguageFirst(ctx) {
+					if i == 0 {
+						@web.Button(tryIn(l)) {
+							{ web.T(web.WithLanguage(ctx, l), msgTryIn) }
+						}
+					} else {
+						@web.TextButton(tryIn(l)) {
+							{ web.T(web.WithLanguage(ctx, l), msgTryIn) }
+						}
+					}
+				}
+			}
+		</form>
+	}
+}

@@ -17,6 +17,10 @@ DANDORI_DEV_NOW=2026-11-25T08:00 DANDORI_DEV_USERS=ada@example.com mise run dev
 - **Resuming**: `DANDORI_DEV_KEEP=1` keeps `dandori_travel_<port>` as the last run left it, to restart on a rebuilt app with the same Users and kitchens. Each email in `DANDORI_DEV_USERS` signs in as the User it already is there. Give `DANDORI_DEV_NOW` the time the run had reached, or later: the script prints how far its kitchens are up to. Never restart by starting `./cmd/dandori` yourself: `mise exec` loads `.env`, whose `DANDORI_DATABASE_URL` is production.
 - **The database**: `dandori_travel_<port>` on the dev server, dropped and made again each start, so every traveled run starts empty and leaves the dev database as it was. A pinned User runs on the dev database itself: a traveled run writes Movements and Runs of the fake future into it, so back it up first and restore it when the session is over (`browser-tools.md` has the `pg_dump` and `pg_restore` commands).
 
+## Demo mode
+
+`DANDORI_DEMO_KITCHENS=4 mise run dev` runs the public demo (`internal/demo`) instead, on a database of its own made afresh each start: it plays the story's regular User once per Demo Kitchen, half in each Language, and logs `msg="the demo is ready"`; until then every page says the demo is starting. `/` offers a button per Language ("Try it in English", "Provala in italiano"), which lends a kitchen in it and lands on Today. It serves none of the routes below, no dev panel and no sign-in page, and refuses `DANDORI_DEV_*`, Claude's key and Supabase's beside it.
+
 ## The routes under /_test/
 
 | Route | What it does |

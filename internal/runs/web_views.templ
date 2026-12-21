@@ -303,7 +303,7 @@ templ workingLine() {
 		data-no-word={ web.T(ctx, msgNoWordYet) }
 		data-silent={ web.T(ctx, msgSilent) }
 	>
-		<span class="conversation-live-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+		@web.LiveMark()
 		<span class="conversation-live-text"><span>{ web.T(ctx, msgWorking) }</span><span class="conversation-live-rest"></span></span>
 	</d-run-live>
 }

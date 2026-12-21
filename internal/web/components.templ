@@ -1130,3 +1130,9 @@ templ LanguageSwitch(u *url.URL) {
 		}
 	</nav>
 }
+
+// LiveMark is four cells an orange fill steps along once a second: something is at work
+// now. It goes before an orange line (`live-line`) that says what.
+templ LiveMark() {
+	<span class="live-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+}

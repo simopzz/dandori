@@ -151,6 +151,14 @@ _Avoid_: Food content, kitchen data
 One person cooking for themselves, with their own kitchen: everything in Dandori (Profile, Recipes, Ingredients, Cycles, Kitchen Ledger) belongs to exactly one User, and nothing is shared between Users.
 _Avoid_: Account, tenant, household
 
+**Visitor**:
+Someone trying the public demo without an invite, who uses a Demo Kitchen as its User would.
+_Avoid_: Guest, anonymous user, trial user
+
+**Demo Kitchen**:
+A ready-made kitchen with weeks of history, the dev story's regular User's, lent to one Visitor at a time, then put back as it was.
+_Avoid_: Sandbox, demo account, test kitchen
+
 ### Goals
 
 **Profile**:

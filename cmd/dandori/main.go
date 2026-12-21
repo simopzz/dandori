@@ -22,6 +22,11 @@
 // DANDORI_DEV_SEED=story does so from the dev story's start instead, and plays it once
 // serving (docs/agents/seed.md); with DANDORI_DEV_KEEP set, it resumes the story already
 // played at DANDORI_DEV_NOW.
+//
+// DANDORI_DEMO_KITCHENS runs the public demo instead: it plays the dev story's regular
+// User once per Demo Kitchen, half in each Language, then lends each to one Visitor at a
+// time (internal/demo). It is refused beside the dev mode's settings, Claude's key
+// and Supabase's.
 package main
 
 import (
@@ -39,6 +44,7 @@ import (
 	"github.com/simopzz/dandori/internal/app"
 	"github.com/simopzz/dandori/internal/auth"
 	"github.com/simopzz/dandori/internal/clock"
+	"github.com/simopzz/dandori/internal/demo"
 	"github.com/simopzz/dandori/internal/devmode"
 	"github.com/simopzz/dandori/internal/ledger"
 	"github.com/simopzz/dandori/internal/recipes"
@@ -84,12 +90,16 @@ func run(log *slog.Logger, args []string) error {
 		case os.Getenv("ANTHROPIC_API_KEY") != "":
 			cfg.Runs = runs.Config{LLM: anthropic.New(), Model: os.Getenv("DANDORI_MODEL")}
 		}
+		demoKitchens, err := demo.KitchensFromEnv(os.Getenv)
+		if err != nil {
+			return err
+		}
 		dev, err := devmode.FromEnv(os.Getenv, loc, ledger.BeatEvery)
 		if err != nil {
 			return err
 		}
 		required := map[string]string{"DANDORI_DATABASE_URL": cfg.DatabaseURL}
-		if dev == nil {
+		if dev == nil && demoKitchens == 0 {
 			required["DANDORI_SUPABASE_URL"] = cfg.Auth.SupabaseURL
 			required["DANDORI_SUPABASE_PUBLISHABLE_KEY"] = cfg.Auth.PublishableKey
 		}
@@ -111,7 +121,20 @@ func run(log *slog.Logger, args []string) error {
 			}
 		}()
 		cfg.TracerProvider = tel.TracerProvider
-		return serve(ctx, telemetry.Logger(os.Stderr, tel.LoggerProvider), cfg, addr, dev)
+		var demoMode *demo.Demo
+		if demoKitchens > 0 {
+			c := clock.NewManual(devmode.StoryStart(loc))
+			auth, closeAuth, err := loopbackAuth(c)
+			if err != nil {
+				return err
+			}
+			defer closeAuth()
+			demoMode = demo.New(demoKitchens, c, auth, recipes.DemoLLM{})
+			cfg.Clock = demoMode.Clock
+			cfg.Auth = auth.AuthConfig()
+			cfg.Runs = runs.Config{LLM: demoMode.Model, Model: "a demo model"}
+		}
+		return serve(ctx, telemetry.Logger(os.Stderr, tel.LoggerProvider), cfg, addr, dev, demoMode)
 	case "healthcheck":
 		return healthcheck(ctx, addr)
 	default:
@@ -119,7 +142,7 @@ func run(log *slog.Logger, args []string) error {
 	}
 }
 
-func serve(ctx context.Context, log *slog.Logger, cfg app.Config, addr string, devMode *devmode.Dev) error {
+func serve(ctx context.Context, log *slog.Logger, cfg app.Config, addr string, devMode *devmode.Dev, demoMode *demo.Demo) error {
 	ln, err := net.Listen("tcp", addr)
 	if err != nil {
 		return err
@@ -145,15 +168,25 @@ func serve(ctx context.Context, log *slog.Logger, cfg app.Config, addr string, d
 	}
 	appHandler := a.Handler()
 	srv := &http.Server{
-		Handler:           handler(appHandler, devMode),
+		Handler:           handler(appHandler, devMode, demoMode, log),
 		ReadHeaderTimeout: 10 * time.Second,
 		BaseContext:       func(net.Listener) context.Context { return ctx },
 	}
-	errc := make(chan error, 1)
+	// The server's error and a failed demo start: either ends serving.
+	errc := make(chan error, 2)
 	go func() { errc <- srv.Serve(ln) }()
 	log.Info("serving", "addr", ln.Addr().String())
 	if devMode != nil {
 		devMode.SeedStory(ctx, appHandler, a.Settle, recipes.DemoLLM{}, log)
+	}
+	if demoMode != nil {
+		go func() {
+			if err := demoMode.Play(ctx, appHandler, a.Settle, recipes.DemoLLM{}, cfg.DatabaseURL); err != nil {
+				errc <- fmt.Errorf("the demo failed to start: %w", err)
+				return
+			}
+			log.Info("the demo is ready")
+		}()
 	}
 
 	select {
@@ -196,12 +229,32 @@ func envOr(key, fallback string) string {
 	return fallback
 }
 
-// handler mounts the dev routes only in dev mode: production has none.
-func handler(next http.Handler, devMode *devmode.Dev) http.Handler {
-	if devMode == nil {
-		return next
+// handler mounts the dev routes only in dev mode: production and the demo have none.
+func handler(next http.Handler, devMode *devmode.Dev, demoMode *demo.Demo, log *slog.Logger) http.Handler {
+	switch {
+	case devMode != nil:
+		return devMode.Handler(next)
+	case demoMode != nil:
+		return demoMode.Handler(next, log)
 	}
-	return devMode.Handler(next)
+	return next
+}
+
+// loopbackAuth serves a fake Supabase Auth on the clock `c` where only this machine
+// reaches it: the demo's Visitors never do.
+func loopbackAuth(c *clock.Manual) (*devmode.FakeAuth, func(), error) {
+	f, err := devmode.NewFakeAuth(c)
+	if err != nil {
+		return nil, nil, err
+	}
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		return nil, nil, err
+	}
+	srv := &http.Server{Handler: f.Handler(), ReadHeaderTimeout: 10 * time.Second}
+	go func() { _ = srv.Serve(ln) }()
+	f.URL = "http://" + ln.Addr().String()
+	return f, func() { srv.Close() }, nil
 }
 
 func baseURL(addr net.Addr) string {

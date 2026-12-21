@@ -13,20 +13,20 @@ import (
 	"github.com/simopzz/dandori/internal/htmlpage"
 )
 
-// visitor posts as a browser without JavaScript would, so the seed writes only what the
-// app's own forms take.
-type visitor struct {
+// browser posts as one without JavaScript would, so the seed writes only what the app's
+// own forms take.
+type browser struct {
 	ctx     context.Context
 	app     http.Handler
 	email   string
 	cookies map[string]*http.Cookie
 }
 
-func newVisitor(ctx context.Context, app http.Handler, email string) *visitor {
-	return &visitor{ctx: ctx, app: app, email: email, cookies: map[string]*http.Cookie{}}
+func newBrowser(ctx context.Context, app http.Handler, email string) *browser {
+	return &browser{ctx: ctx, app: app, email: email, cookies: map[string]*http.Cookie{}}
 }
 
-func (v *visitor) do(method, path string, form url.Values) *httptest.ResponseRecorder {
+func (v *browser) do(method, path string, form url.Values) *httptest.ResponseRecorder {
 	req := httptest.NewRequestWithContext(v.ctx, method, path, strings.NewReader(form.Encode()))
 	if method == http.MethodPost {
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
@@ -47,7 +47,7 @@ func (v *visitor) do(method, path string, form url.Values) *httptest.ResponseRec
 }
 
 // get fails unless `path` answers 200.
-func (v *visitor) get(path string) (string, error) {
+func (v *browser) get(path string) (string, error) {
 	rec := v.do(http.MethodGet, path, nil)
 	if rec.Code != http.StatusOK {
 		return "", fmt.Errorf("%s: GET %s answered %d", v.email, path, rec.Code)
@@ -57,7 +57,7 @@ func (v *visitor) get(path string) (string, error) {
 
 // post fails unless the app takes `form`: a plain browser's post the app takes redirects,
 // and `to` is where.
-func (v *visitor) post(path string, form url.Values) (to string, err error) {
+func (v *browser) post(path string, form url.Values) (to string, err error) {
 	rec := v.do(http.MethodPost, path, form)
 	if rec.Code != http.StatusSeeOther {
 		return "", fmt.Errorf("%s: POST %s answered %d: %s", v.email, path, rec.Code, refusal(rec.Body.String()))
@@ -83,7 +83,7 @@ func short(text string) string {
 	return text
 }
 
-func (v *visitor) form(path, id string) (htmlpage.Form, error) {
+func (v *browser) form(path, id string) (htmlpage.Form, error) {
 	page, err := v.get(path)
 	if err != nil {
 		return htmlpage.Form{}, err
@@ -104,7 +104,7 @@ func formOn(page, path, id string) (htmlpage.Form, error) {
 
 // submit keeps the form's fields as shown but for those `set` sets, and is where
 // it redirects.
-func (v *visitor) submit(path, id string, set url.Values) (string, error) {
+func (v *browser) submit(path, id string, set url.Values) (string, error) {
 	f, err := v.form(path, id)
 	if err != nil {
 		return "", err
@@ -115,7 +115,7 @@ func (v *visitor) submit(path, id string, set url.Values) (string, error) {
 	return v.post(f.Action, f.Values)
 }
 
-func (v *visitor) link(path, text string) (string, error) {
+func (v *browser) link(path, text string) (string, error) {
 	page, err := v.get(path)
 	if err != nil {
 		return "", err
@@ -127,7 +127,7 @@ func (v *visitor) link(path, text string) (string, error) {
 	return href, err
 }
 
-func (v *visitor) signIn(mailbox *FakeAuth) error {
+func (v *browser) signIn(mailbox *FakeAuth) error {
 	if _, err := v.submit("/sign-in", "sign-in", url.Values{"email": {v.email}}); err != nil {
 		return err
 	}
@@ -154,4 +154,18 @@ func idIn(to, prefix string) (string, error) {
 		return "", fmt.Errorf("%q names nothing after %q", to, prefix)
 	}
 	return id, nil
+}
+
+// SignIn signs `email`, an invited User, in on `app` through its own sign-in pages, and
+// is the session's cookies, for a browser to be handed.
+func SignIn(ctx context.Context, app http.Handler, auth *FakeAuth, email string) ([]*http.Cookie, error) {
+	b := newBrowser(ctx, app, email)
+	if err := b.signIn(auth); err != nil {
+		return nil, err
+	}
+	var cookies []*http.Cookie
+	for _, c := range b.cookies {
+		cookies = append(cookies, c)
+	}
+	return cookies, nil
 }
