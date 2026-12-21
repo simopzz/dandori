@@ -1,7 +1,6 @@
 package demo
 
 import (
-	"context"
 	"net/url"
 	"time"
 
@@ -16,15 +15,19 @@ type startingLine struct {
 
 var entryURL = &url.URL{Path: "/"}
 
-// startingPage is in every Language at once: no Language is chosen yet.
+// startingPage is in every Language at once, the page's own first: no Language is
+// chosen yet.
 templ startingPage(today time.Time, lines []startingLine) {
 	@web.Layout(web.T(ctx, msgStartingTitle), web.SignedOut) {
-		@web.PageHeader("準備", lines[0].Title, today)
-		for i, l := range lines {
-			if i > 0 {
-				<h2 lang={ string(l.Language) }>{ l.Title }</h2>
-			}
-			<p class="lede" lang={ string(l.Language) }>{ l.Text }</p>
+		@web.PageHeader("準備", lines[0].Title, today) {
+			<p class="lede">{ lines[0].Text }</p>
+		}
+		for _, l := range lines[1:] {
+			<div lang={ string(l.Language) }>
+				@web.Section(l.Title) {
+					<p class="lede">{ l.Text }</p>
+				}
+			</div>
 		}
 	}
 }
@@ -36,7 +39,10 @@ templ entryPage(today time.Time) {
 			<p class="lede">{ web.T(ctx, msgEntryLede) }</p>
 		}
 		<form novalidate id="try-demo" class="stack" method="post" action="/demo">
-			@web.Segmented(web.T(ctx, msgLanguage), "language", languageChoices(ctx), string(web.LanguageOf(ctx)), "")
+			@web.Segmented(web.T(ctx, msgKitchenLanguage), "language", web.LanguageChoices(ctx), string(web.LanguageOf(ctx)), "")
+			@web.Hint() {
+				{ web.T(ctx, msgKitchenLanguageHint) }
+			}
 			@web.Actions() {
 				@web.Button(templ.Attributes{"type": "submit"}) {
 					{ web.T(ctx, msgTryTheDemo) }
@@ -44,12 +50,4 @@ templ entryPage(today time.Time) {
 			}
 		</form>
 	}
-}
-
-func languageChoices(ctx context.Context) []web.Choice {
-	var choices []web.Choice
-	for _, l := range domain.Languages {
-		choices = append(choices, web.Choice{Value: string(l), Label: web.T(ctx, web.LanguageNames[l])})
-	}
-	return choices
 }

@@ -232,7 +232,12 @@ func (d *Demo) starting(w http.ResponseWriter, r *http.Request) {
 	var lines []startingLine
 	for _, l := range domain.Languages {
 		lc := web.WithLanguage(r.Context(), l)
-		lines = append(lines, startingLine{Language: l, Title: web.T(lc, msgStarting), Text: web.T(lc, msgStartingText)})
+		line := startingLine{Language: l, Title: web.T(lc, msgStarting), Text: web.T(lc, msgStartingText)}
+		if l == web.LanguageOf(r.Context()) {
+			lines = append([]startingLine{line}, lines...)
+		} else {
+			lines = append(lines, line)
+		}
 	}
 	_ = startingPage(d.Clock.Now(), lines).Render(r.Context(), w)
 }

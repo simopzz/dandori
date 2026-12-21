@@ -1,7 +1,6 @@
 package profile
 
 import (
-	"context"
 	"net/url"
 	"strings"
 	"time"
@@ -15,15 +14,6 @@ type LanguageForm struct {
 	Err      web.Message
 }
 
-// languageChoices names each Language in itself.
-func languageChoices(ctx context.Context) []web.Choice {
-	var choices []web.Choice
-	for _, l := range domain.Languages {
-		choices = append(choices, web.Choice{Value: string(l), Label: web.T(ctx, web.LanguageNames[l])})
-	}
-	return choices
-}
-
 var languageChoiceURL = &url.URL{Path: "/language"}
 
 // languageChoicePage comes before anything else at a User's first sign-in. It switches
@@ -35,7 +25,7 @@ templ languageChoicePage(today time.Time, f LanguageForm) {
 			<p class="lede">{ web.T(ctx, msgChooseLede) }</p>
 		}
 		<form novalidate id="language" class="stack" method="post" action="/language">
-			@web.Segmented(web.T(ctx, msgLanguage), "language", languageChoices(ctx), string(f.Language), web.T(ctx, f.Err))
+			@web.Segmented(web.T(ctx, msgLanguage), "language", web.LanguageChoices(ctx), string(f.Language), web.T(ctx, f.Err))
 			@web.Hint() {
 				{ web.T(ctx, msgChooseHint) }
 			}
@@ -147,7 +137,7 @@ templ contents() {
 
 templ profileSections(email string, forms profileForms) {
 	@sectionForm(languageSection) {
-		@web.Segmented("", "language", languageChoices(ctx), string(forms.Language.Language), web.T(ctx, forms.Language.Err))
+		@web.Segmented("", "language", web.LanguageChoices(ctx), string(forms.Language.Language), web.T(ctx, forms.Language.Err))
 		@web.Hint() {
 			{ web.T(ctx, msgChooseHint) }
 		}
