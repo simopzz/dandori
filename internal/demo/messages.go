@@ -9,6 +9,10 @@ var (
 		En: "Its kitchens are being made ready. This page opens by itself when they are, in a minute or so.",
 		It: "Si stanno preparando le sue cucine. Questa pagina si apre da sola appena sono pronte, in un minuto o poco più.",
 	}
+	msgStoryReached = web.Message{
+		En: "Their story has reached %s. It ends on %s.",
+		It: "La loro storia è arrivata a %s. Finisce %s.",
+	}
 	msgEntryTitle = web.Message{En: "Try the demo · Dandori", It: "Prova la demo · Dandori"}
 	msgEntry      = web.Message{En: "Try Dandori", It: "Prova Dandori"}
 	msgEntryLede  = web.Message{

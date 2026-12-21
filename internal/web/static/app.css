@@ -516,6 +516,17 @@ a.btn-text > .icon { margin-top: calc(-1 * var(--space-1)); }
     margin: 0;
     padding: var(--grid) var(--grid) var(--space-7) calc(var(--rail-width) + var(--grid));
   }
+
+  /* A page before signing in has little on it: a column eighteen cells wide, centred on
+     the cell lines right of the rail, its top a fifth of the way down. */
+  .page-signed-out {
+    --signed-out-width: calc(18 * var(--grid));
+    max-width: none;
+    padding-top: round(down, 20vh, var(--grid));
+    padding-left: calc(var(--rail-width) + max(var(--grid), round(down, (100vw - var(--rail-width) - var(--signed-out-width)) / 2, var(--grid))));
+  }
+
+  .page-signed-out > * { max-width: var(--signed-out-width); }
 }
 
 /* page header */
@@ -2228,9 +2239,14 @@ d-show-repeats { display: contents; }
 
 /* A Run going ends in what the model is doing now: the live line in orange, as now is,
    and under its words, while the model thinks, the latest paragraph of its summary. */
-.conversation-now { --live-cell: 0.5rem; --live-mark: calc(4 * var(--live-cell) + 3 * 0.1875rem); margin-top: var(--space-3); }
+.conversation-now { margin-top: var(--space-3); }
 
-.conversation-live { display: flex; align-items: flex-start; gap: var(--space-3); margin: 0; color: var(--color-next-text); font-size: var(--text-sm); font-weight: 700; font-variant-numeric: tabular-nums; }
+.conversation-now,
+.live-line { --live-cell: 0.5rem; --live-mark: calc(4 * var(--live-cell) + 3 * 0.1875rem); }
+
+/* `LiveMark` before words in orange, as now is: a Run going, the demo starting. */
+.conversation-live,
+.live-line { display: flex; align-items: flex-start; gap: var(--space-3); margin: 0; color: var(--color-next-text); font-size: var(--text-sm); font-weight: 700; font-variant-numeric: tabular-nums; }
 
 /* What follows the step and its time is detail, in ink; after 30 s of silence, ink at
    full strength, as it says nothing has failed. */
@@ -2240,21 +2256,21 @@ d-show-repeats { display: contents; }
 
 /* Four cells on the grid, an orange fill stepping along them once a second, as the clock
    beside it ticks, each fading after it as a board's lamps do. */
-.conversation-live-mark { display: flex; align-items: center; gap: 0.1875rem; flex: none; width: var(--live-mark); height: 1lh; }
+.live-mark { display: flex; align-items: center; gap: 0.1875rem; flex: none; width: var(--live-mark); height: 1lh; }
 
-.conversation-live-mark > i { width: var(--live-cell); height: var(--live-cell); box-shadow: inset 0 0 0 1px var(--color-next); animation: live-cell 1s cubic-bezier(0.16, 1, 0.3, 1) infinite backwards; }
+.live-mark > i { width: var(--live-cell); height: var(--live-cell); box-shadow: inset 0 0 0 1px var(--color-next); animation: live-cell 1s cubic-bezier(0.16, 1, 0.3, 1) infinite backwards; }
 
-.conversation-live-mark > i:nth-child(2) { animation-delay: 0.25s; }
+.live-mark > i:nth-child(2) { animation-delay: 0.25s; }
 
-.conversation-live-mark > i:nth-child(3) { animation-delay: 0.5s; }
+.live-mark > i:nth-child(3) { animation-delay: 0.5s; }
 
-.conversation-live-mark > i:nth-child(4) { animation-delay: 0.75s; }
+.live-mark > i:nth-child(4) { animation-delay: 0.75s; }
 
 @keyframes live-cell { 0%, 20% { background: var(--color-next); } 70%, 100% { background: transparent; } }
 
 /* Without motion the first cell stands lit. */
 @media (prefers-reduced-motion: reduce) {
-  .conversation-live-mark > i:first-child { background: var(--color-next); }
+  .live-mark > i:first-child { background: var(--color-next); }
 }
 
 .say-thought-live { max-width: min(100% - var(--live-mark) - var(--space-3), 38rem); margin: var(--space-2) var(--grid) 0 calc(var(--live-mark) + var(--space-3)); color: var(--color-text-soft); font-size: var(--text-sm); }
@@ -2683,3 +2699,4 @@ d-show-repeats { display: contents; }
 .error-stamp { margin: var(--space-4) 0 var(--space-3); }
 
 .error-trace { font: 600 var(--text-base)/1.5 var(--font-mono); overflow-wrap: anywhere; user-select: all; }
+

@@ -106,6 +106,14 @@ func TestTheDemoSaysItIsStartingUntilItsKitchensArePlayed(t *testing.T) {
 		t.Errorf("Try the demo while starting answered %d, want the starting page", got.StatusCode)
 	}
 
+	start := h.Demo.Clock.Now()
+	h.Demo.Clock.SkipTo(start.AddDate(0, 0, 11))
+	got := h.Get(t, "/")
+	if !strings.Contains(got.Body, "Their story has reached Fri, Oct 23. It ends on Wed, Nov 25.") {
+		t.Error("the starting page doesn't say how far the story has got")
+	}
+	h.Demo.Clock.SkipTo(start)
+
 	h.PlayDemo(t)
 	if got := h.Get(t, "/healthz"); got.StatusCode != http.StatusOK {
 		t.Errorf("GET /healthz once played answered %d", got.StatusCode)

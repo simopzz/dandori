@@ -17,11 +17,17 @@ var entryURL = &url.URL{Path: "/"}
 
 // startingPage is in every Language at once, the page's own first: no Language is
 // chosen yet.
-templ startingPage(today time.Time, lines []startingLine) {
+templ startingPage(today, end time.Time, lines []startingLine) {
 	@web.Layout(web.T(ctx, msgStartingTitle), web.SignedOut) {
 		@web.PageHeader("準備", lines[0].Title, today) {
 			<p class="lede">{ lines[0].Text }</p>
 		}
+		<div class="section">
+			<p class="live-line">
+				@web.LiveMark()
+				<span>{ web.Tf(ctx, msgStoryReached, web.ShortDate(ctx, today), web.ShortDate(ctx, end)) }</span>
+			</p>
+		</div>
 		for _, l := range lines[1:] {
 			<div lang={ string(l.Language) }>
 				@web.Section(l.Title) {

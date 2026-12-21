@@ -239,7 +239,8 @@ func (d *Demo) starting(w http.ResponseWriter, r *http.Request) {
 			lines = append(lines, line)
 		}
 	}
-	_ = startingPage(d.Clock.Now(), lines).Render(r.Context(), w)
+	now := d.Clock.Now()
+	_ = startingPage(now, devmode.StoryNow(now.Location()), lines).Render(r.Context(), w)
 }
 
 func (d *Demo) entry(w http.ResponseWriter, r *http.Request, log *slog.Logger) {

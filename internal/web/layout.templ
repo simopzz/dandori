@@ -87,7 +87,7 @@ templ Layout(title string, current Tab) {
 					</div>
 				}
 			</nav>
-			<main class="page">
+			<main class={ "page", templ.KV("page-signed-out", current == SignedOut) }>
 				{ children... }
 			</main>
 			@notices(noticeOf(ctx))
