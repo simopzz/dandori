@@ -19,13 +19,13 @@ var (
 		En: "You're lent a kitchen already well under way, yours alone for a while. No sign-up, no email.",
 		It: "Ti prestiamo una cucina già ben avviata, solo tua per un po'. Niente registrazione, niente email.",
 	}
-	msgKitchenLanguage     = web.Message{En: "The kitchen's Language", It: "Lingua della cucina"}
 	msgKitchenLanguageHint = web.Message{
-		En: "Its Ingredients and Recipes are written in it, so it stays as you choose it.",
-		It: "Ingredienti e Ricette sono scritti in questa lingua, che resta quella che scegli.",
+		En: "The kitchen's Language is fixed: its Ingredients and Recipes are written in it.",
+		It: "La lingua della cucina non si cambia: Ingredienti e Ricette sono scritti in questa lingua.",
 	}
-	msgTryTheDemo = web.Message{En: "Try the demo", It: "Prova la demo"}
-	msgFull       = web.Message{
+	// msgTryIn is shown in the Language it names.
+	msgTryIn = web.Message{En: "Try it in English", It: "Provala in italiano"}
+	msgFull  = web.Message{
 		En: "Every Demo Kitchen in that Language is lent. Try again in a few minutes.",
 		It: "Tutte le Cucine Demo in quella lingua sono in prestito. Riprova tra qualche minuto.",
 	}

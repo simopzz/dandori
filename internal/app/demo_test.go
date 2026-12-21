@@ -50,7 +50,21 @@ func TestTheDemoLendsAKitchenOnlyFromItsButton(t *testing.T) {
 	if entry.StatusCode != http.StatusOK {
 		t.Fatalf("GET / answered %d", entry.StatusCode)
 	}
-	apptest.Form(t, entry.Body, "try-demo")
+	if f := apptest.Form(t, entry.Body, "try-demo"); f.ButtonName != "Try it in English" {
+		t.Errorf("the English entry's first button is %q, want its own Language's", f.ButtonName)
+	}
+	res, err := another(t, h).Get(h.URL + "/?lang=it")
+	if err != nil {
+		t.Fatal(err)
+	}
+	page, err := io.ReadAll(res.Body)
+	res.Body.Close()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if f := apptest.Form(t, string(page), "try-demo"); f.ButtonName != "Provala in italiano" {
+		t.Errorf("the Italian entry's first button is %q, want its own Language's", f.ButtonName)
+	}
 	if got := h.Get(t, "/plan"); got.Path != "/" || !strings.Contains(got.Body, `id="try-demo"`) {
 		t.Errorf("a browser lent no kitchen opened /plan and got %s, want the demo's entry", got.Path)
 	}

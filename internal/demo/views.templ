@@ -1,6 +1,7 @@
 package demo
 
 import (
+	"context"
 	"net/url"
 	"time"
 
@@ -14,6 +15,22 @@ type startingLine struct {
 }
 
 var entryURL = &url.URL{Path: "/"}
+
+// pageLanguageFirst is every Language, the page's first: its button is the primary one.
+func pageLanguageFirst(ctx context.Context) []domain.Language {
+	page := web.LanguageOf(ctx)
+	ls := []domain.Language{page}
+	for _, l := range domain.Languages {
+		if l != page {
+			ls = append(ls, l)
+		}
+	}
+	return ls
+}
+
+func tryIn(l domain.Language) templ.Attributes {
+	return templ.Attributes{"type": "submit", "name": "language", "value": string(l), "lang": string(l)}
+}
 
 // startingPage is in every Language at once, the page's own first: no Language is
 // chosen yet.
@@ -45,13 +62,20 @@ templ entryPage(today time.Time) {
 			<p class="lede">{ web.T(ctx, msgEntryLede) }</p>
 		}
 		<form novalidate id="try-demo" class="stack" method="post" action="/demo">
-			@web.Segmented(web.T(ctx, msgKitchenLanguage), "language", web.LanguageChoices(ctx), string(web.LanguageOf(ctx)), "")
 			@web.Hint() {
 				{ web.T(ctx, msgKitchenLanguageHint) }
 			}
 			@web.Actions() {
-				@web.Button(templ.Attributes{"type": "submit"}) {
-					{ web.T(ctx, msgTryTheDemo) }
+				for i, l := range pageLanguageFirst(ctx) {
+					if i == 0 {
+						@web.Button(tryIn(l)) {
+							{ web.T(web.WithLanguage(ctx, l), msgTryIn) }
+						}
+					} else {
+						@web.TextButton(tryIn(l)) {
+							{ web.T(web.WithLanguage(ctx, l), msgTryIn) }
+						}
+					}
 				}
 			}
 		</form>
