@@ -575,6 +575,7 @@ templ traceEvent(ev StoredTraceEvent, zone *time.Location, k KindPage) {
 		case agent.RunFailed:
 			@runSays(ev) {
 				<p class="say-line">{ failureLine(ctx, saidAbove(ev.TraceEvent), k) }</p>
+				@web.StartAgain()
 			}
 		case agent.RunEnded:
 			@runSays(ev) {

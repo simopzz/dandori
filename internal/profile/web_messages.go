@@ -107,9 +107,10 @@ var (
 		En: "Low-care Recipes, about 15 active minutes",
 		It: "Ricette che chiedono poca cura, circa 15 minuti attivi",
 	}
-	msgSigningIn  = web.Message{En: "Signing in", It: "Accesso"}
-	msgSignedInAs = web.Message{En: "Signed in as %s", It: "Accesso effettuato come %s"}
-	msgSignOut    = web.Message{En: "Sign out", It: "Esci"}
+	msgSigningIn   = web.Message{En: "Signing in", It: "Accesso"}
+	msgSignedInAs  = web.Message{En: "Signed in as %s", It: "Accesso effettuato come %s"}
+	msgSignOut     = web.Message{En: "Sign out", It: "Esci"}
+	msgDemoKitchen = web.Message{En: "Your Demo Kitchen", It: "La tua Cucina Demo"}
 )
 
 var numberProblems = map[domain.Problem]web.Message{

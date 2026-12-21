@@ -181,7 +181,7 @@ func serve(ctx context.Context, log *slog.Logger, cfg app.Config, addr string, d
 	}
 	if demoMode != nil {
 		go func() {
-			if err := demoMode.Play(ctx, appHandler, a.Settle, recipes.DemoLLM{}, cfg.DatabaseURL); err != nil {
+			if err := demoMode.Play(ctx, appHandler, a.Settle, a.StopRunsOf, recipes.DemoLLM{}, cfg.DatabaseURL); err != nil {
 				errc <- fmt.Errorf("the demo failed to start: %w", err)
 				return
 			}

@@ -160,17 +160,26 @@ templ profileSections(email string, forms profileForms) {
 	@web.SectionBody(planningBriefSection.id) {
 		@planningBriefForm(forms.PlanningBrief)
 	}
-	@web.Section(web.T(ctx, msgSigningIn)) {
-		<form novalidate id="sign-out" method="post" action="/sign-out">
-			@web.Hint() {
-				{ web.Tf(ctx, msgSignedInAs, email) }
+	if web.InDemo(ctx) {
+		@web.Section(web.T(ctx, msgDemoKitchen)) {
+			@web.Actions() {
+				@web.StartAgain()
+				@web.LeaveDemo()
 			}
-			<div class="actions">
-				@web.TextButton(templ.Attributes{"type": "submit"}) {
-					{ web.T(ctx, msgSignOut) }
+		}
+	} else {
+		@web.Section(web.T(ctx, msgSigningIn)) {
+			<form novalidate id="sign-out" method="post" action="/sign-out">
+				@web.Hint() {
+					{ web.Tf(ctx, msgSignedInAs, email) }
 				}
-			</div>
-		</form>
+				<div class="actions">
+					@web.TextButton(templ.Attributes{"type": "submit"}) {
+						{ web.T(ctx, msgSignOut) }
+					}
+				</div>
+			</form>
+		}
 	}
 	// Runs is no bottom tab on a phone, so the Profile links it there; the rail holds it
 	// from 900px.

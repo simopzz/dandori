@@ -261,7 +261,7 @@ func Start(t testing.TB, opts ...Option) *Harness {
 	if demoMode != nil {
 		h.playDemo = func(t testing.TB) {
 			t.Helper()
-			if err := demoMode.Play(t.Context(), appHandler, h.Settle, s.demo.reader, instance.URL()); err != nil {
+			if err := demoMode.Play(t.Context(), appHandler, h.Settle, func(userID string) { h.app.StopRunsOf(userID) }, s.demo.reader, instance.URL()); err != nil {
 				t.Fatal(err)
 			}
 		}

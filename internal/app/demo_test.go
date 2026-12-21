@@ -1,6 +1,8 @@
 package app_test
 
 import (
+	"context"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/cookiejar"
@@ -8,6 +10,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/jackc/pgx/v5"
+
+	"github.com/simopzz/dandori/internal/agent"
 	"github.com/simopzz/dandori/internal/apptest"
 	"github.com/simopzz/dandori/internal/recipes"
 )
@@ -194,4 +199,153 @@ func TestTheDemoCookieLastsAsTheSignInDoes(t *testing.T) {
 	if ages["demo"] <= 0 || ages["demo"] != ages["dandori_access"] {
 		t.Errorf("the demo cookie lasts %ds and the sign-in %ds: a browser closed and opened again would keep the sign-in and lose its kitchen", ages["demo"], ages["dandori_access"])
 	}
+}
+
+// firstEnglishKitchen is the User of the kitchen the first browser asking in English
+// is lent.
+const firstEnglishKitchen = "00000000-0000-4000-9000-000000000001"
+
+// staying is a browser of its own that stays where a redirect leads elsewhere, such as
+// "Leave the demo" to production's front page.
+func staying(t *testing.T, h *apptest.Harness) *http.Client {
+	t.Helper()
+	b := another(t, h)
+	b.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	return b
+}
+
+func post(t *testing.T, h *apptest.Harness, browser *http.Client, path string, form url.Values) apptest.Response {
+	t.Helper()
+	res, err := browser.PostForm(h.URL+path, form)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	return apptest.Response{StatusCode: res.StatusCode, Header: res.Header, Path: res.Request.URL.Path}
+}
+
+func get(t *testing.T, h *apptest.Harness, browser *http.Client, path string) apptest.Response {
+	t.Helper()
+	res, err := browser.Get(h.URL + path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	body, err := io.ReadAll(res.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return apptest.Response{StatusCode: res.StatusCode, Header: res.Header, Body: string(body), Path: res.Request.URL.Path}
+}
+
+func TestPuttingAKitchenBackRestoresEveryRowOfIt(t *testing.T) {
+	h := apptest.Start(t, apptest.WithDemo(2, recipes.DemoLLM{}))
+	visitor := staying(t, h)
+	post(t, h, visitor, "/demo", url.Values{"language": {"en"}})
+	if profile := get(t, h, visitor, "/profile"); !strings.Contains(profile.Body, `id="leave-demo"`) {
+		t.Fatalf("the demo's Profile has no Leave the demo:\n%s", apptest.Text(profile.Body))
+	}
+
+	// The Visitor's changes stand in for every row of the kitchen gone, in every table it
+	// has rows in.
+	var tables []string
+	h.Scan(t, &tables, `SELECT array_agg(tablename::text ORDER BY tablename) FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'goose_db_version'`)
+	for _, table := range tables {
+		key := "user_id"
+		if table == "user" {
+			key = "id"
+		}
+		name := pgx.Identifier{"public", table}.Sanitize()
+		h.Exec(t, fmt.Sprintf(`
+			DO $$ BEGIN
+				SET LOCAL session_replication_role = replica;
+				DELETE FROM %s WHERE %s = '%s';
+			END $$`, name, key, firstEnglishKitchen))
+	}
+
+	post(t, h, visitor, "/demo/leave", nil)
+
+	h.Scan(t, &tables, `SELECT array_agg(tablename::text ORDER BY tablename) FROM pg_tables WHERE schemaname = 'public'`)
+	for _, table := range tables {
+		live, saved := pgx.Identifier{"public", table}.Sanitize(), pgx.Identifier{"demo_copy", table}.Sanitize()
+		var differ int
+		h.Scan(t, &differ, fmt.Sprintf(`SELECT count(*) FROM ((TABLE %[1]s EXCEPT ALL TABLE %[2]s) UNION ALL (TABLE %[2]s EXCEPT ALL TABLE %[1]s)) AS d`, live, saved))
+		if differ != 0 {
+			t.Errorf("%d rows of %s differ from the saved copy once the kitchen is put back", differ, table)
+		}
+	}
+}
+
+// heldLLM answers no request until its Run is stopped.
+type heldLLM struct{ stopped chan struct{} }
+
+func (m heldLLM) Send(ctx context.Context, _ agent.Request) (agent.Response, error) {
+	<-ctx.Done()
+	close(m.stopped)
+	return agent.Response{}, ctx.Err()
+}
+
+func TestStartAgainStopsTheKitchensRunAndEndsItsSignIn(t *testing.T) {
+	s := apptest.NewScenario(t, apptest.WithDemo(2, recipes.DemoLLM{}))
+	tryTheDemo(t, s.Harness, nil, "en")
+	held := heldLLM{stopped: make(chan struct{})}
+	s.Demo.Model.QueueModel(firstEnglishKitchen, held, 1)
+	s.StartsPastingRecipe("Pasta e ceci\n\n200 g ceci, 100 g pasta")
+	site, err := url.Parse(s.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	oldTab := another(t, s.Harness)
+	oldTab.Jar.SetCookies(site, s.Client.Jar.Cookies(site))
+
+	s.Open("/profile")
+	s.Submits("start-again")
+	s.IsAt("/")
+	s.Sees("A Plan Proposal for the next Cycle is waiting")
+
+	select {
+	case <-held.stopped:
+	default:
+		t.Error("the Run going in the kitchen was still going once it was put back")
+	}
+	if got := get(t, s.Harness, oldTab, "/"); !strings.Contains(got.Body, `id="try-demo"`) {
+		t.Errorf("the session from before Start again opened %s, not the demo's entry", got.Path)
+	}
+	s.Open("/profile")
+	s.Sees("Your Demo Kitchen")
+}
+
+func TestLeaveTheDemoFreesTheKitchenAtOnce(t *testing.T) {
+	h := apptest.Start(t, apptest.WithDemo(2, recipes.DemoLLM{}))
+	visitor, next := staying(t, h), staying(t, h)
+	post(t, h, visitor, "/demo", url.Values{"language": {"en"}})
+	if res := post(t, h, next, "/demo", url.Values{"language": {"en"}}); res.StatusCode != http.StatusServiceUnavailable {
+		t.Fatalf("a second browser asked for the one English kitchen, lent, and got %d", res.StatusCode)
+	}
+
+	profile := get(t, h, visitor, "/profile")
+	if strings.Contains(profile.Body, `id="sign-out"`) || !strings.Contains(profile.Body, `id="leave-demo"`) {
+		t.Errorf("the demo's Profile offers Sign out, or no Leave the demo:\n%s", apptest.Text(profile.Body))
+	}
+	left := post(t, h, visitor, "/demo/leave", nil)
+	if left.StatusCode != http.StatusSeeOther || left.Header.Get("Location") != "https://dandori.simopzz.com/" {
+		t.Errorf("Leave the demo answered %d to %q, want a redirect to the landing page", left.StatusCode, left.Header.Get("Location"))
+	}
+	if got := get(t, h, visitor, "/"); !strings.Contains(got.Body, `id="try-demo"`) {
+		t.Error("the browser that left the demo still opens the kitchen")
+	}
+	if res := post(t, h, next, "/demo", url.Values{"language": {"en"}}); res.StatusCode != http.StatusSeeOther {
+		t.Errorf("the next browser asked for the English kitchen once left and got %d", res.StatusCode)
+	}
+}
+
+func TestADemoRunThatFailsOffersToStartAgain(t *testing.T) {
+	s := apptest.NewScenario(t, apptest.WithDemo(2, recipes.DemoLLM{}))
+	tryTheDemo(t, s.Harness, nil, "en")
+	// No model answers the kitchen's Run once the story has played.
+	s.PastesRecipe("Pasta e ceci\n\n200 g ceci, 100 g pasta")
+	s.Sees("Failed")
+	s.Submits("start-again")
+	s.IsAt("/")
+	s.Sees("A Plan Proposal for the next Cycle is waiting")
 }

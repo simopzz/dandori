@@ -1136,3 +1136,23 @@ templ LanguageSwitch(u *url.URL) {
 templ LiveMark() {
 	<span class="live-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
 }
+
+// StartAgain puts the Visitor's Demo Kitchen back as it was; it shows only in the demo.
+templ StartAgain() {
+	if InDemo(ctx) {
+		<form novalidate id="start-again" method="post" action="/demo/start-again">
+			@TextButton(templ.Attributes{"type": "submit"}) {
+				{ T(ctx, msgStartAgain) }
+			}
+		</form>
+	}
+}
+
+// LeaveDemo frees the Visitor's Demo Kitchen, in place of signing out.
+templ LeaveDemo() {
+	<form novalidate id="leave-demo" method="post" action="/demo/leave">
+		@TextButton(templ.Attributes{"type": "submit"}) {
+			{ T(ctx, msgLeaveDemo) }
+		}
+	</form>
+}
