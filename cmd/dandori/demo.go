@@ -23,7 +23,7 @@ func serveDemo(ctx context.Context, log *slog.Logger, cfg app.Config, addr strin
 		return err
 	}
 	defer closeAuth()
-	d := demo.New(kitchens, c, auth, recipes.DemoLLM{})
+	d := demo.New(kitchens, c, clock.Real(loc), auth, recipes.DemoLLM{})
 	cfg.Clock = d.Clock
 	cfg.Auth = auth.AuthConfig()
 	cfg.Runs = runs.Config{LLM: d.Model, Model: "a demo model"}
@@ -40,7 +40,7 @@ func serveDemo(ctx context.Context, log *slog.Logger, cfg app.Config, addr strin
 	a.Schedule(ctx)
 	da := demo.App{Handler: a.Handler(), Settle: a.Settle, StopRunsOf: a.StopRunsOf, DatabaseURL: cfg.DatabaseURL}
 	return serveUntilDone(ctx, log, ln, d.Handler(da, log), func() error {
-		if err := d.Play(ctx, da, recipes.DemoLLM{}); err != nil {
+		if err := d.Play(ctx, da, recipes.DemoLLM{}, log); err != nil {
 			return fmt.Errorf("the demo failed to start: %w", err)
 		}
 		log.Info("the demo is ready")

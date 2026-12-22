@@ -20,7 +20,7 @@ func TestTheDemoMountsNoDevRoutes(t *testing.T) {
 	}
 	asked := ""
 	app := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { asked = r.URL.Path })
-	h := New(2, c, auth, nil).Handler(App{Handler: app}, slog.New(slog.DiscardHandler))
+	h := New(2, c, c, auth, nil).Handler(App{Handler: app}, slog.New(slog.DiscardHandler))
 	for _, path := range []string{"/_test/clock", "/_test/as", "/_test/seed", "/_test/supabase/auth/v1/otp"} {
 		h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodPost, path, nil))
 		if asked != "" {

@@ -25,6 +25,12 @@ func PathID(w http.ResponseWriter, r *http.Request) (int64, bool) {
 	return id, true
 }
 
+// SelfRefreshHeader marks a request htmx makes on its own to refresh a page, which the
+// User didn't ask for.
+const SelfRefreshHeader = "Dandori-Self-Refresh"
+
+func IsSelfRefresh(r *http.Request) bool { return r.Header.Get(SelfRefreshHeader) != "" }
+
 // IsHTMX includes a boosted request.
 func IsHTMX(r *http.Request) bool { return r.Header.Get("HX-Request") == "true" }
 

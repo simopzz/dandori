@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/simopzz/dandori/internal/domain"
+	"github.com/simopzz/dandori/internal/httpx"
 	"github.com/simopzz/dandori/internal/kitchen"
 	"github.com/simopzz/dandori/internal/planning"
 	"github.com/simopzz/dandori/internal/web"
@@ -30,6 +31,7 @@ const todayID = "today"
 var refreshTriggers = templ.Attributes{
 	"hx-trigger":             "visibilitychange[" + pageVisible + "] from:document, pageshow[persisted] from:window, every 5m[" + pageVisible + "]",
 	"hx-select":              "#" + todayID,
+	"hx-headers":             `{"` + httpx.SelfRefreshHeader + `": "true"}`,
 	"hx-swap":                "outerMorph",
 	"hx-status:4xx":          "swap:none",
 	"hx-status:5xx":          "swap:none",

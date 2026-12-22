@@ -13,6 +13,16 @@ import (
 // a function.
 var readsTheTime = regexp.MustCompile(`\btime\.(Now|Since|Until)\b`)
 
+var readsRealTime = regexp.MustCompile(`\bclock\.Real\b`)
+
+// realTimeReaders are the only code, tests aside, given real time: production's clock,
+// and the demo's lending, which counts how long a Visitor has been away while the demo's
+// own clock stands still.
+var realTimeReaders = map[string]bool{
+	filepath.Join("..", "..", "cmd", "dandori", "main.go"): true,
+	filepath.Join("..", "..", "cmd", "dandori", "demo.go"): true,
+}
+
 // Time is an input (ADR-0014): nothing outside this package reads the machine's time, in
 // Go code, tests or templates, so tests can set and step it. Take a Clock instead.
 func TestOnlyTheClockReadsTheTime(t *testing.T) {
@@ -37,6 +47,9 @@ func TestOnlyTheClockReadsTheTime(t *testing.T) {
 		for i, line := range strings.Split(string(src), "\n") {
 			if readsTheTime.MatchString(line) {
 				t.Errorf("%s line %d reads the machine's time; take a clock.Clock: %s", path, i+1, strings.TrimSpace(line))
+			}
+			if readsRealTime.MatchString(line) && !realTimeReaders[path] && !strings.HasSuffix(path, "_test.go") {
+				t.Errorf("%s line %d gives real time to code other than production's clock and the demo's lending: %s", path, i+1, strings.TrimSpace(line))
 			}
 		}
 		return nil
