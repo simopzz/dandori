@@ -1,4 +1,4 @@
-package devmode
+package story
 
 import (
 	"context"
@@ -61,7 +61,7 @@ func (r *Router) Send(ctx context.Context, req agent.Request) (agent.Response, e
 		return next.Send(ctx, req)
 	}
 	if r.configured == nil {
-		return agent.Response{}, errors.New("the dev server has no model: set DANDORI_DEMO_LLM or ANTHROPIC_API_KEY")
+		return agent.Response{}, errors.New("the dev server has no model: set DANDORI_LLM or ANTHROPIC_API_KEY")
 	}
 	return r.configured.Send(ctx, req)
 }

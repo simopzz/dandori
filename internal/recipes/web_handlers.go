@@ -54,10 +54,10 @@ func (h Handlers) Library(w http.ResponseWriter, r *http.Request) {
 	httpx.Render(w, r, h.Log, http.StatusOK, library(h.Clock.Now(), drafts, recipes, search))
 }
 
-// newPaste is blank, or holds the example in the demo.
+// newPaste is blank, or holds the example where the pages say a script answers.
 func newPaste(ctx context.Context) PasteForm {
-	if web.InDemo(ctx) {
-		return PasteForm{Text: demoExamples[web.LanguageOf(ctx)].text}
+	if web.RulesAnswer(ctx) {
+		return PasteForm{Text: pasteExamples[web.LanguageOf(ctx)]}
 	}
 	return PasteForm{}
 }
@@ -76,7 +76,8 @@ func (h Handlers) ShowPasteSheet(w http.ResponseWriter, r *http.Request) {
 const pasteLimit = 20000
 
 // Paste refuses a blank paste, or one over pasteLimit characters, on its field, on the
-// paste page. The demo reads its example, whatever is posted, one at a time.
+// paste page. Where the pages say a script answers, the example is read, whatever is
+// posted. The demo reads one at a time.
 func (h Handlers) Paste(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	if err := r.ParseForm(); err != nil {
@@ -84,7 +85,7 @@ func (h Handlers) Paste(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	text := strings.TrimSpace(r.PostForm.Get("text"))
-	if web.InDemo(ctx) {
+	if web.RulesAnswer(ctx) {
 		text = newPaste(ctx).Text
 	}
 	if text == "" {

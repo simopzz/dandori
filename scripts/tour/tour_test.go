@@ -11,7 +11,7 @@ import (
 	"github.com/mxschmitt/playwright-go"
 
 	"github.com/simopzz/dandori/internal/apptest"
-	"github.com/simopzz/dandori/internal/devmode"
+	"github.com/simopzz/dandori/internal/story"
 )
 
 // What a closed fold or sheet hides isn't shown, until the entry opens the sheet; a
@@ -55,7 +55,7 @@ func TestBrowserAnEntryShowsWhatASheetHoldsOnlyByOpeningIt(t *testing.T) {
 		{"Ask for changes…", "the note", false},
 	} {
 		desktopFile, phoneFile := filepath.Join(t.TempDir(), "desktop.png"), filepath.Join(t.TempDir(), "phone.png")
-		problems := visit(ctx, server.URL, devmode.State{Path: "/", SheetButton: c.button, Sees: c.sees}, desktopFile, phoneFile)
+		problems := visit(ctx, server.URL, story.State{Path: "/", SheetButton: c.button, Sees: c.sees}, desktopFile, phoneFile)
 		if (len(problems) == 0) != c.shown {
 			t.Errorf("button %q, sees %q: problems = %q, want shown %t", c.button, c.sees, problems, c.shown)
 		}

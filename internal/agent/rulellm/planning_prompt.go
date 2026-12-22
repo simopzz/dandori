@@ -1,4 +1,4 @@
-package devmode
+package rulellm
 
 import (
 	"errors"
@@ -12,8 +12,8 @@ import (
 	"github.com/simopzz/dandori/internal/domain"
 )
 
-// The script reads a planning Run's prompt as internal/planning writes it: a change to
-// that wording breaks it, and the demo's and the story's tests say so.
+// The rules read a planning Run's prompt as internal/planning writes it: a change to that
+// wording breaks it, and the demo's and the story's tests say so.
 var (
 	promptEnds       = regexp.MustCompile(`ending on \w+ (\d{1,2} \w+ \d{4})\.`)
 	promptFrom       = regexp.MustCompile(`Plan every Slot from ` + promptSlot + ` on\.`)

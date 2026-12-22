@@ -10,11 +10,12 @@ import (
 
 	"github.com/simopzz/dandori/internal/clock"
 	"github.com/simopzz/dandori/internal/devmode"
+	"github.com/simopzz/dandori/internal/story"
 )
 
 func served(t *testing.T, app http.HandlerFunc) *httptest.ResponseRecorder {
 	t.Helper()
-	fake, err := devmode.NewFakeAuth(clock.NewManual(time.Date(2026, 11, 25, 12, 30, 0, 0, time.UTC)))
+	fake, err := story.NewFakeAuth(clock.NewManual(time.Date(2026, 11, 25, 12, 30, 0, 0, time.UTC)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -76,7 +77,7 @@ func TestTheDevPanelLeavesFragmentsAndStreamsAlone(t *testing.T) {
 
 // The panel switches only to a User the fake Auth invited.
 func TestTheDevPanelSwitchesOnlyToAnInvitedUser(t *testing.T) {
-	fake, err := devmode.NewFakeAuth(clock.NewManual(time.Date(2026, 11, 25, 12, 30, 0, 0, time.UTC)))
+	fake, err := story.NewFakeAuth(clock.NewManual(time.Date(2026, 11, 25, 12, 30, 0, 0, time.UTC)))
 	if err != nil {
 		t.Fatal(err)
 	}

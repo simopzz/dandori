@@ -1,4 +1,4 @@
-package devmode
+package rulellm
 
 import (
 	"cmp"
@@ -21,8 +21,8 @@ const (
 // repair is the Plan being replaced less what can't stay, its empty Slots filled by
 // `order` from what the kitchen holds. One it finds nothing for stays empty, for the Plan
 // Verdict to refuse.
-func (p *planningPrompt) repair(order fillOrder) scriptDraft {
-	r := &planRepair{planningPrompt: p, say: scriptWords{p.language}, filled: map[domain.Slot]bool{}}
+func (p *planningPrompt) repair(order fillOrder) planDraft {
+	r := &planRepair{planningPrompt: p, say: planningWords{p.language}, filled: map[domain.Slot]bool{}}
 	r.keep()
 	kept, empty := len(r.filled), r.emptySlots()
 	if tries := maxFillTries; !r.fill(order, &tries) {
@@ -35,7 +35,7 @@ func (p *planningPrompt) repair(order fillOrder) scriptDraft {
 	if len(r.moves) == 0 {
 		r.says(r.say.nothingMoves())
 	}
-	return scriptDraft{r.plan, r.say.readsPlan(kept, empty), r.say.list(r.moves), r.say.sumsUp(r.moves)}
+	return planDraft{r.plan, r.say.readsPlan(kept, empty), r.say.list(r.moves), r.say.sumsUp(r.moves)}
 }
 
 // maxFillTries bounds the search for a way to fill every Slot, which each turn repeats.
@@ -85,7 +85,7 @@ func (r *planRepair) waysToFill(slot domain.Slot, order fillOrder) []func() bool
 
 type planRepair struct {
 	*planningPrompt
-	say    scriptWords
+	say    planningWords
 	plan   domain.Plan
 	filled map[domain.Slot]bool
 	moves  []string
@@ -177,7 +177,7 @@ func (r *planRepair) excludesHeld(h heldPortion) bool {
 
 // prepares adds `ps` eaten at `slots`, a dinner with a second Portion for the freezer if
 // it can. shortcut: the prompt tells no Portion without a Slot, so this assumes the
-// Script's own habit; tell them there if the Script ever repairs a model's Plan.
+// rules' own habit; tell them there if the rules ever repair a model's Plan.
 func (r *planRepair) prepares(ps domain.PrepSession, slots []domain.Slot) bool {
 	for _, s := range slots {
 		ps.Portions = append(ps.Portions, domain.PlannedPortion{Location: domain.Fridge, Slot: &s})

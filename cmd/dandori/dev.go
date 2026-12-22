@@ -7,7 +7,6 @@ import (
 
 	"github.com/simopzz/dandori/internal/app"
 	"github.com/simopzz/dandori/internal/devmode"
-	"github.com/simopzz/dandori/internal/recipes"
 )
 
 func serveDev(ctx context.Context, log *slog.Logger, cfg app.Config, addr string, dev *devmode.Dev) error {
@@ -31,7 +30,7 @@ func serveDev(ctx context.Context, log *slog.Logger, cfg app.Config, addr string
 	// before the first request.
 	dev.Wake()
 	return serveUntilDone(ctx, log, ln, dev.Handler(a.Handler()), func() error {
-		dev.SeedStory(ctx, a.Handler(), a.Settle, recipes.DemoLLM{}, log)
+		dev.SeedStory(ctx, a.Handler(), a.Settle, log)
 		return nil
 	})
 }

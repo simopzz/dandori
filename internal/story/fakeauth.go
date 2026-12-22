@@ -1,4 +1,4 @@
-package devmode
+package story
 
 import (
 	"crypto/ecdsa"

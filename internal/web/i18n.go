@@ -226,7 +226,18 @@ func switchURL(u *url.URL, l domain.Language) templ.SafeURL {
 
 type demoKey struct{}
 
-// WithDemo marks a request to the public demo, whose pages say what in them isn't real.
+// WithDemo marks a request to the public demo.
 func WithDemo(ctx context.Context) context.Context { return context.WithValue(ctx, demoKey{}, true) }
 
 func InDemo(ctx context.Context) bool { return ctx.Value(demoKey{}) != nil }
+
+type rulesAnswerKey struct{}
+
+// WithRulesAnswering marks a request whose pages say that the rule-based model, to them
+// "a script", answers its Runs. Only the demo does: a local run's pages stay
+// as production's.
+func WithRulesAnswering(ctx context.Context) context.Context {
+	return context.WithValue(ctx, rulesAnswerKey{}, true)
+}
+
+func RulesAnswer(ctx context.Context) bool { return ctx.Value(rulesAnswerKey{}) != nil }

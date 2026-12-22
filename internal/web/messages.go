@@ -29,8 +29,8 @@ var (
 	msgLeaveDemo      = Message{En: "Leave the demo", It: "Esci dalla demo"}
 )
 
-// What the demo's pages say answers its Runs. PlanChecksAreReal follows ScriptStandsIn
-// where there is a Plan.
+// What the pages say answers Runs where the rule-based model does. PlanChecksAreReal
+// follows ScriptStandsIn where there is a Plan.
 var (
 	ScriptStandsIn = Message{
 		En: "In this demo a script stands in for the AI model.",

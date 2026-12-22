@@ -1,4 +1,7 @@
-package devmode
+// Package story is weeks of made-up history: a fixed cast, or the Demo Kitchens, plays it
+// through the app's own forms, signed in by a fake Supabase Auth, on a manual clock. The
+// dev mode and the demo both stand on it.
+package story
 
 import (
 	"cmp"
@@ -14,15 +17,15 @@ import (
 
 	"github.com/simopzz/dandori/internal/agent"
 	"github.com/simopzz/dandori/internal/agent/fakellm"
+	"github.com/simopzz/dandori/internal/agent/rulellm"
 	"github.com/simopzz/dandori/internal/clock"
 	"github.com/simopzz/dandori/internal/domain"
 	"github.com/simopzz/dandori/internal/htmlpage"
 )
 
-// The story: DANDORI_DEV_SEED=story signs up a fixed cast and plays a fixed story through
-// the app's own forms, clock jumps and scripted planning Runs, from StoryStart to
-// StoryNow. It is static: the same posts in the same order every time, so every id, and
-// every page, is the same on every run.
+// The story runs from Start to Now, through posts, clock jumps and planning Runs the
+// rule-based model answers. It is static: the same posts in the same order every time, so
+// every id, and every page, is the same on every run.
 
 type CastMember struct {
 	Email string
@@ -30,7 +33,7 @@ type CastMember struct {
 	ID string
 	// Language is none when zero.
 	Language domain.Language
-	// Where is where they are at StoryNow.
+	// Where is where they are at Now.
 	Where string
 }
 
@@ -68,11 +71,11 @@ const (
 	storyNow   = "2026-11-25 12:30"
 )
 
-// The dev clock stands at StoryStart before the story plays.
-func StoryStart(loc *time.Location) time.Time { return storyTime(storyStart, loc) }
+// Start is where the clock stands before the story plays.
+func Start(loc *time.Location) time.Time { return storyTime(storyStart, loc) }
 
-// StoryNow is Wednesday 25 November 2026, 12:30, where the story leaves the clock.
-func StoryNow(loc *time.Location) time.Time { return storyTime(storyNow, loc) }
+// Now is Wednesday 25 November 2026, 12:30, where the story leaves the clock.
+func Now(loc *time.Location) time.Time { return storyTime(storyNow, loc) }
 
 func storyTime(at string, loc *time.Location) time.Time {
 	t, err := time.ParseInLocation(storyLayout, at, loc)
@@ -94,21 +97,19 @@ type Stage struct {
 	Clock *clock.Manual
 	Auth  *FakeAuth
 	// Model answers the app's Runs, the story's first.
-	Model *Router
-	// Reader is recipes.DemoLLM, so no real model is asked.
-	Reader agent.LLM
+	Model  *Router
 	Settle func()
 }
 
-// PlayStory expects the cast invited and the clock before StoryStart. It fails on the
-// first post the app refuses, naming it.
-func PlayStory(ctx context.Context, st Stage) error {
+// Play expects the cast invited and the clock before Start. It fails on the first post
+// the app refuses, naming it.
+func Play(ctx context.Context, st Stage) error {
 	return playStory(ctx, st, []CastMember{Regular, Italian}, true)
 }
 
 // PlayKitchens plays the regular User's part of the story for each of `kitchens`, in
 // their own Language, and no one else's: the Demo Kitchens. It expects them invited and
-// the clock before StoryStart.
+// the clock before Start.
 func PlayKitchens(ctx context.Context, st Stage, kitchens []CastMember) error {
 	return playStory(ctx, st, kitchens, false)
 }
@@ -334,7 +335,7 @@ func (a *actor) writesRecipes(recipes []storyRecipe, ingredients []storyIngredie
 	}
 }
 
-// readiesKitchen gives the kitchen /_test/seed gives.
+// readiesKitchen gives the kitchen ReadyKitchen gives.
 func (a *actor) readiesKitchen() { a.do(func() error { return readyKitchen(a.browser) }) }
 
 // ingredientID reads the id from the link of the Ingredient's row on the
@@ -419,8 +420,8 @@ func (a *actor) plansFromCheck(cycleID, summary string, size float64) error {
 
 // plansBy submits `form`, on the Cycle's page at `under`, which starts a planning Run.
 func (a *actor) plansBy(under, form string, set url.Values, cycleID, summary string, size float64) error {
-	script := Script{story: storyPlan{summary: summary, size: size, breakfastsPreparedOn: a.breakfastsPreparedOn}}
-	a.play.st.Model.QueueModel(a.member.ID, script, maxPlanningTurns)
+	rules := rulellm.LLM{Story: rulellm.StoryPlan{Summary: summary, Size: size, BreakfastsPreparedOn: a.breakfastsPreparedOn}}
+	a.play.st.Model.QueueModel(a.member.ID, rules, rulellm.MaxPlanningTurns)
 	run, err := a.browser.submit("/plan/cycles/"+cycleID+under, form, set)
 	if err != nil {
 		return err
@@ -591,7 +592,7 @@ func (a *actor) paste(text string, steps ...fakellm.Step) (string, error) {
 // pastes leaves the Recipe Draft pending.
 func (a *actor) pastes(text string) {
 	a.do(func() error {
-		a.play.st.Model.QueueModel(a.member.ID, a.play.st.Reader, 2)
+		a.play.st.Model.QueueModel(a.member.ID, rulellm.LLM{}, 2)
 		if _, err := a.browser.submit("/recipes/paste", "paste-form", url.Values{"text": {text}}); err != nil {
 			return err
 		}
@@ -708,42 +709,4 @@ func stressRecipe() storyRecipe {
 		r.steps = append(r.steps, words{fmt.Sprintf("Step %d: stir, taste, and give it another few minutes before moving on.", i+1), ""})
 	}
 	return r
-}
-
-// readyKitchen gives the User `v` signs in as a kitchen ready to plan: Targets,
-// appliances, the seed's Ingredients with rice and oats counted, and two Recipes.
-func readyKitchen(v *browser) error {
-	if _, err := v.post("/profile/targets", url.Values{"kcal": {"2200"}, "protein": {"130"}, "fibre": {"30"}, "sugar": {"50"}, "tolerance": {"8"}}); err != nil {
-		return err
-	}
-	if _, err := v.post("/profile/appliances", url.Values{"appliances": {"hob", "oven", "microwave"}}); err != nil {
-		return err
-	}
-	for _, ing := range seedIngredients {
-		added, err := v.post("/ingredients", url.Values{
-			"name": {ing.name}, "unit": {"g"}, "usual": {ing.usual},
-			"kcal": {ing.kcal}, "protein": {ing.protein}, "carbs": {ing.carbs}, "fat": {ing.fat}, "counting": {"1"},
-		})
-		if err != nil {
-			return err
-		}
-		if ing.stated == "" {
-			continue
-		}
-		// Added to count, it redirects to its Count, which names its id.
-		to, err := url.Parse(added)
-		if err != nil {
-			return err
-		}
-		count := url.Values{"ingredient": {to.Query().Get("ingredient")}, "location": {ing.usual}, "stated": {ing.stated}}
-		if _, err := v.post("/kitchen/count", count); err != nil {
-			return err
-		}
-	}
-	for _, f := range seedRecipes {
-		if _, err := v.post("/recipes", f); err != nil {
-			return err
-		}
-	}
-	return nil
 }

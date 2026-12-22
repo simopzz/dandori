@@ -8,12 +8,12 @@
 // and DANDORI_SUPABASE_PUBLISHABLE_KEY (required to serve), DANDORI_ADDR (default
 // 127.0.0.1:8080), DANDORI_TIMEZONE, the zone a day starts and ends in (default
 // Europe/Rome), OTEL_EXPORTER_OTLP_ENDPOINT and OTEL_EXPORTER_OTLP_HEADERS, where spans
-// and logs go and the token they are sent with (unset, they go nowhere),
-// ANTHROPIC_API_KEY, which Runs ask Claude with (unset, every Run fails for having no
-// model), DANDORI_MODEL, the Claude model (default claude-opus-5-5), and
-// DANDORI_DEMO_LLM, which set to true answers every Run with devmode.Script instead,
-// asking no real model and costing nothing, and DANDORI_FARO_URL, the Faro collector the
-// pages send the browser's telemetry to (unset, they load no Faro).
+// and logs go and the token they are sent with (unset, they go nowhere), DANDORI_LLM, who
+// answers Runs: rules, the rule-based model (internal/agent/rulellm), or claude (unset,
+// Claude if ANTHROPIC_API_KEY is set, else every Run fails for having no model),
+// ANTHROPIC_API_KEY, which Runs ask Claude with, DANDORI_MODEL, the Claude model (default
+// claude-opus-5-5), and DANDORI_FARO_URL, the Faro collector the pages send the browser's
+// telemetry to (unset, they load no Faro).
 //
 // DANDORI_DEV_NOW runs the app on a manual clock at that time, with a fake Supabase Auth
 // and the /_test/ routes a driver needs, instead of on the machine's time and the real
@@ -23,10 +23,11 @@
 // serving (docs/agents/seed.md); with DANDORI_DEV_KEEP set, it resumes the story already
 // played at DANDORI_DEV_NOW.
 //
-// DANDORI_DEMO_KITCHENS runs the public demo instead: it plays the dev story's regular
-// User once per Demo Kitchen, half in each Language, then lends each to one Visitor at a
-// time (internal/demo), DANDORI_DEMO_KITCHENS_PER_ADDRESS of them (default 2) at most to
-// one address. It is refused beside the dev mode's settings, Claude's key and Supabase's.
+// DANDORI_DEMO_KITCHENS runs the public demo instead: it plays the story's regular User
+// once per Demo Kitchen, half in each Language, then lends each to one Visitor at a time
+// (internal/demo), DANDORI_DEMO_KITCHENS_PER_ADDRESS of them (default 2) at most to one
+// address. The rule-based model answers its Runs. It is refused beside the dev mode's
+// settings, DANDORI_LLM=claude, Claude's key and Supabase's.
 package main
 
 import (
@@ -42,13 +43,13 @@ import (
 	"time"
 
 	"github.com/simopzz/dandori/internal/agent/anthropic"
+	"github.com/simopzz/dandori/internal/agent/rulellm"
 	"github.com/simopzz/dandori/internal/app"
 	"github.com/simopzz/dandori/internal/auth"
 	"github.com/simopzz/dandori/internal/clock"
 	"github.com/simopzz/dandori/internal/demo"
 	"github.com/simopzz/dandori/internal/devmode"
 	"github.com/simopzz/dandori/internal/ledger"
-	"github.com/simopzz/dandori/internal/recipes"
 	"github.com/simopzz/dandori/internal/runs"
 	"github.com/simopzz/dandori/internal/telemetry"
 )
@@ -85,14 +86,11 @@ func run(log *slog.Logger, args []string) error {
 				PublishableKey: os.Getenv("DANDORI_SUPABASE_PUBLISHABLE_KEY"),
 			},
 		}
-		switch {
-		case os.Getenv("DANDORI_DEMO_LLM") == "true":
-			cfg.Runs = runs.Config{LLM: devmode.Script{Reader: recipes.DemoLLM{}, Pause: devmode.ScriptPause}, Model: "a demo model"}
-		case os.Getenv("ANTHROPIC_API_KEY") != "":
-			cfg.Runs = runs.Config{LLM: anthropic.New(), Model: os.Getenv("DANDORI_MODEL")}
-		}
 		demoConfig, err := demo.ConfigFromEnv(os.Getenv)
 		if err != nil {
+			return err
+		}
+		if cfg.Runs, err = runsConfig(os.Getenv); err != nil {
 			return err
 		}
 		dev, err := devmode.FromEnv(os.Getenv, loc, ledger.BeatEvery)
@@ -128,6 +126,30 @@ func run(log *slog.Logger, args []string) error {
 	default:
 		return fmt.Errorf("unknown command %q (want serve or healthcheck)", cmd)
 	}
+}
+
+// runsConfig is who answers Runs, as DANDORI_LLM says: no LLM when it is unset and there
+// is no key for Claude.
+func runsConfig(getenv func(string) string) (runs.Config, error) {
+	if getenv("DANDORI_DEMO_LLM") != "" {
+		return runs.Config{}, errors.New("DANDORI_DEMO_LLM is now DANDORI_LLM: unset it, and set DANDORI_LLM to rules for true, or to claude for false")
+	}
+	llm, key := getenv("DANDORI_LLM"), getenv("ANTHROPIC_API_KEY")
+	switch {
+	case llm == "rules":
+		return rulesConfig(), nil
+	case llm == "claude" && key == "":
+		return runs.Config{}, errors.New("DANDORI_LLM=claude asks Claude with ANTHROPIC_API_KEY: set it")
+	case llm == "claude", llm == "" && key != "":
+		return runs.Config{LLM: anthropic.New(), Model: getenv("DANDORI_MODEL")}, nil
+	case llm == "":
+		return runs.Config{}, nil
+	}
+	return runs.Config{}, fmt.Errorf("DANDORI_LLM: %q answers no Runs; set it to rules or claude", llm)
+}
+
+func rulesConfig() runs.Config {
+	return runs.Config{LLM: rulellm.LLM{Pause: rulellm.PlanningPause}, Model: "the rule-based model"}
 }
 
 func serveProduction(ctx context.Context, log *slog.Logger, cfg app.Config, addr string) error {

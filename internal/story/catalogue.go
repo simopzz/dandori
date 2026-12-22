@@ -1,4 +1,4 @@
-package devmode
+package story
 
 import (
 	"fmt"
@@ -83,7 +83,7 @@ func ingredientNamed(ingredients []storyIngredient, en string) storyIngredient {
 			return ing
 		}
 	}
-	panic("devmode: the story's catalogue has no Ingredient " + en)
+	panic("story: the story's catalogue has no Ingredient " + en)
 }
 
 // The regular User's catalogue, which their Italian twin reads in Italian.

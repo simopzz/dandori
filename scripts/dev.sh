@@ -8,9 +8,9 @@ set -euo pipefail
 export DANDORI_DATABASE_URL="postgres://postgres:postgres@127.0.0.1:5434/postgres?sslmode=disable"
 # Beside another dev server on DANDORI_DEV_ADDR, else on .env's DANDORI_ADDR.
 export DANDORI_ADDR="${DANDORI_DEV_ADDR:-${DANDORI_ADDR:-127.0.0.1:8080}}"
-# Runs ask the demo model, which costs nothing, unless DANDORI_DEMO_LLM=false is set in
-# the shell or .env: then they ask Claude with .env's ANTHROPIC_API_KEY.
-export DANDORI_DEMO_LLM="${DANDORI_DEMO_LLM:-true}"
+# The rule-based model answers Runs, which costs nothing, unless DANDORI_LLM=claude is set
+# in the shell or .env: then they ask Claude with .env's ANTHROPIC_API_KEY.
+export DANDORI_LLM="${DANDORI_LLM:-rules}"
 # Supabase's URL and key under either name: DANDORI_ as in .env.example, or bare as
 # provision.sh writes them.
 export DANDORI_SUPABASE_URL="${DANDORI_SUPABASE_URL:-${SUPABASE_URL:-}}"
@@ -72,12 +72,12 @@ if [ -n "${DANDORI_DEV_NOW:-}" ] || [ -n "${DANDORI_DEV_SEED:-}" ]; then
   fi
 fi
 # DANDORI_DEMO_KITCHENS runs the demo (internal/demo) on a database of its own, made afresh
-# each start, without the secrets it refuses.
+# each start, without the secrets and the DANDORI_LLM=claude of .env it refuses.
 if [ -n "${DANDORI_DEMO_KITCHENS:-}" ]; then
   demo="dandori_demo_${DANDORI_ADDR##*:}"
   PGOPTIONS="-c client_min_messages=warning" psql "$DANDORI_DATABASE_URL" -q \
     -c "DROP DATABASE IF EXISTS $demo WITH (FORCE)" -c "CREATE DATABASE $demo"
   export DANDORI_DATABASE_URL="${DANDORI_DATABASE_URL%/*}/$demo?sslmode=disable"
-  unset DANDORI_SUPABASE_URL DANDORI_SUPABASE_PUBLISHABLE_KEY ANTHROPIC_API_KEY
+  unset DANDORI_SUPABASE_URL DANDORI_SUPABASE_PUBLISHABLE_KEY ANTHROPIC_API_KEY DANDORI_LLM
 fi
 exec go run ./cmd/dandori

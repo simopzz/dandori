@@ -4,7 +4,7 @@
 
 The fake Auth is a consequence, not a convenience: Supabase issues its tokens at real time and they last an hour, and the app checks them against the clock it is given (`jwt.WithTimeFunc(s.clock.Now)`), so a dev server traveled past that hour would refuse every real token and could not sign in again, Supabase issuing new ones at real time. A dev server that travels signs Users in with tokens its own clock issued, and the app's auth code is unchanged.
 
-The `/_test/` routes are mounted only when `DANDORI_DEV_NOW` is set, the same operator's contract as `DANDORI_DEMO_LLM`: the env var says what the server is, and the binary stays one binary. Production never mounts them.
+The `/_test/` routes are mounted only when `DANDORI_DEV_NOW` is set, an operator's contract: the env var says what the server is, and the binary stays one binary. Neither production nor the public demo mounts them: the fake Auth and the story, which the demo uses too, are in `internal/story`, and `internal/demo` can't import `internal/devmode`.
 
 ## Considered Options
 
@@ -16,5 +16,5 @@ The `/_test/` routes are mounted only when `DANDORI_DEV_NOW` is set, the same op
 
 - A traveled run writes Movements dated in the fake future into the dev database: the dev data is disposable, and part of it goes when a traveled session is over.
 - The driver signs in through the app's own pages, with the magic link a User gets: only the Supabase behind it is fake.
-- The override is dev-only by design; a production demo, when it comes, is its own decision, not this feature's second half.
+- The override is dev-only by design. The public demo is a mode of its own, on a manual clock too, and which model answers is a separate choice from either (ADR-0025).
 - How a driver uses it: `docs/agents/dev-mode.md`.

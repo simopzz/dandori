@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/simopzz/dandori/internal/agent"
+	"github.com/simopzz/dandori/internal/story"
 )
 
 // FromEnv is the dev mode the environment `getenv` reads asks for, in `loc`, its clock
@@ -29,7 +30,7 @@ func FromEnv(getenv func(string) string, loc *time.Location, beatInterval time.D
 	case seed == "story" && !keep && raw != "":
 		return nil, errors.New("DANDORI_DEV_SEED=story sets its own time: unset DANDORI_DEV_NOW")
 	case seed == "story" && !keep:
-		at = StoryStart(loc)
+		at = story.Start(loc)
 	case seed == "story" && raw == "":
 		return nil, errors.New("DANDORI_DEV_KEEP resumes the story at DANDORI_DEV_NOW: set it")
 	case raw == "":
@@ -51,7 +52,7 @@ func FromEnv(getenv func(string) string, loc *time.Location, beatInterval time.D
 
 // Route answers the turns the story queued for a User first, and `configured` the rest.
 func (d *Dev) Route(configured agent.LLM) agent.LLM {
-	d.model = NewRouter(configured)
+	d.model = story.NewRouter(configured)
 	return d.model
 }
 
@@ -59,15 +60,15 @@ func (d *Dev) PlaysStory() bool { return d.playsStory }
 
 // SeedStory plays the story in the background on `app`, the handler without the dev
 // routes, and logs when it is seeded or failed. `settle` waits for every Run going to
-// end, and `reader` reads the recipes the story pastes. Call it once serving, after
-// Route: the story signs its cast in through the fake Auth the server serves.
-func (d *Dev) SeedStory(ctx context.Context, app http.Handler, settle func(), reader agent.LLM, log *slog.Logger) {
+// end. Call it once serving, after Route: the story signs its cast in through the fake
+// Auth the server serves.
+func (d *Dev) SeedStory(ctx context.Context, app http.Handler, settle func(), log *slog.Logger) {
 	if !d.playsStory {
 		return
 	}
 	go func() {
-		stage := Stage{App: app, Clock: d.Clock, Auth: d.Auth, Model: d.model, Reader: reader, Settle: settle}
-		if err := PlayStory(ctx, stage); err != nil {
+		stage := story.Stage{App: app, Clock: d.Clock, Auth: d.Auth, Model: d.model, Settle: settle}
+		if err := story.Play(ctx, stage); err != nil {
 			log.Error("the dev story failed", "err", err)
 			return
 		}

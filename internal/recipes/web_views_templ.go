@@ -2636,7 +2636,7 @@ func pasteForm(f PasteForm, inSheet bool) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		hint := web.T(ctx, msgPasteHint)
-		if web.InDemo(ctx) {
+		if web.RulesAnswer(ctx) {
 			hint = ""
 		}
 		templ_7745c5c3_Var123 := templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
@@ -2675,7 +2675,7 @@ func pasteForm(f PasteForm, inSheet bool) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = web.DemoHint().Render(templ.WithChildren(ctx, templ_7745c5c3_Var123), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = web.ScriptHint().Render(templ.WithChildren(ctx, templ_7745c5c3_Var123), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -2695,7 +2695,7 @@ func pasteForm(f PasteForm, inSheet bool) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			if web.InDemo(ctx) {
+			if web.RulesAnswer(ctx) {
 				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 114, " readonly")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err

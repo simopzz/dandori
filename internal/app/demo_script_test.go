@@ -8,9 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/simopzz/dandori/internal/agent/rulellm"
 	"github.com/simopzz/dandori/internal/apptest"
-	"github.com/simopzz/dandori/internal/devmode"
-	"github.com/simopzz/dandori/internal/recipes"
 )
 
 // lentKitchen is the first Demo Kitchen of a Language.
@@ -85,7 +84,7 @@ func planOf(t *testing.T, h *apptest.Harness, userID, status string) (planned []
 func inDemoKitchens(t *testing.T, test func(t *testing.T, s *apptest.Scenario, k lentKitchen)) {
 	for _, k := range []lentKitchen{{"en", firstEnglishKitchenUserID}, {"it", firstItalianKitchenUserID}} {
 		t.Run(k.language, func(t *testing.T) {
-			s := apptest.NewScenario(t, apptest.WithDemo(2, recipes.DemoLLM{}))
+			s := apptest.NewScenario(t, apptest.WithDemo(2))
 			tryTheDemo(t, s.Harness, nil, k.language)
 			test(t, s, k)
 		})
@@ -314,7 +313,7 @@ func TestTheDemoScriptSaysWhatItMoves(t *testing.T) {
 			s.Sees(said)
 		}
 	})
-	if took := 3 * devmode.ScriptPause; took != 15*time.Second {
+	if took := 3 * rulellm.PlanningPause; took != 15*time.Second {
 		t.Errorf("a planning Run of three turns pauses for %s, want 15s", took)
 	}
 }

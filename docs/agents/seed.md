@@ -1,8 +1,8 @@
-<!-- Generated from internal/devmode/states.go by mise run seed-doc: edit there, not here. -->
+<!-- Generated from internal/story/states.go by mise run seed-doc: edit there, not here. -->
 
 # The dev seed: a cast with weeks of history
 
-`DANDORI_DEV_SEED=story` starts the dev server with a fixed cast of Users, each at a different place in their use of Dandori, played through the app's own forms, clock jumps and scripted planning Runs. The story is static: the same pages, ids included, on every run, so screenshots compare across branches. Dev mode itself is `dev-mode.md`.
+`DANDORI_DEV_SEED=story` starts the dev server with a fixed cast of Users, each at a different place in their use of Dandori, played through the app's own forms, clock jumps and planning Runs. The story is static: the same pages, ids included, on every run, so screenshots compare across branches. Dev mode itself is `dev-mode.md`.
 
 ## Starting it
 
@@ -13,7 +13,7 @@ DANDORI_DEV_SEED=story mise run dev
 - **The clock**: the story starts on 2026-10-12 08:00 and leaves the clock at its "now", **Wednesday 25 November 2026, 12:30** (lunch is now, dinner later), where the server then stands. `DANDORI_DEV_NOW` isn't needed, and is refused beside the seed.
 - **When it is ready**: the server serves while it seeds, in a few seconds, and logs `msg="the dev story is seeded"`. Wait for that line before opening a page.
 - **The users**: the cast is invited by the seed. `DANDORI_DEV_USERS` still invites more Users, with empty kitchens.
-- **The model**: the story's planning Runs are scripted; any other Run asks the configured model (`DANDORI_DEMO_LLM` or Claude), so planning works after seeding, for a User with nothing pending.
+- **The model**: the rule-based model answers the story's planning Runs; any other Run asks the configured model (`DANDORI_LLM`), so planning works after seeding, for a User with nothing pending.
 - **Resuming**: `DANDORI_DEV_SEED=story DANDORI_DEV_KEEP=1 mise run dev` restarts on a rebuilt app without seeding again, the clock where the kitchens are up to. The stress User's Run left going fails at the restart.
 - **What a visit changes**: opening Today moves its "Since you last looked"; any form posted changes the story's state for the rest of the run.
 
@@ -44,7 +44,7 @@ It changes nothing it doesn't have to: it signs in through `/_test/as` without o
 
 ## The states
 
-Each page and sheet the screenshot tour visits, as its User sees it at "now". A path ending in `/sheet` is a sheet's body, as htmx loads it over the page and any sheet named beside it, which the tour opens it from, a link at a time. A page with a button named beside it is shown with the sheet that button opens, which the page already holds. An issue that adds a page, a sheet or a new state of one adds it to the story and to this table (`internal/devmode/states.go`).
+Each page and sheet the screenshot tour visits, as its User sees it at "now". A path ending in `/sheet` is a sheet's body, as htmx loads it over the page and any sheet named beside it, which the tour opens it from, a link at a time. A page with a button named beside it is shown with the sheet that button opens, which the page already holds. An issue that adds a page, a sheet or a new state of one adds it to the story and to this table (`internal/story/states.go`).
 
 ### `regular@example.com`
 
