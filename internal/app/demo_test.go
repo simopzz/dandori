@@ -20,7 +20,7 @@ import (
 	"github.com/simopzz/dandori/internal/recipes"
 )
 
-// addressesGiven counts the addresses `another` has given out.
+// addressesGiven is shared by tests running in parallel, each on a demo of its own.
 var addressesGiven atomic.Uint32
 
 // another is a browser of its own on the same demo, at an address of its own: no cookie
@@ -622,5 +622,47 @@ func TestAnAddressOverItsLimitExchangesItsKitchenForOneInTheLanguageAskedFor(t *
 		if got := tryTheDemo(t, h, another(t, h), "it"); !isLent(got) {
 			t.Errorf("an Italian kitchen asked for once the exchanged one was freed answered %d", got.StatusCode)
 		}
+	}
+}
+
+func TestAnAddressLentItsOwnKitchenWithEveryOtherInUseGivesUpOnlyThatOne(t *testing.T) {
+	h := apptest.Start(t, apptest.WithDemo(4, recipes.DemoLLM{}))
+	start := h.DemoRealClock.Now()
+	const office = "203.0.113.7"
+	italian, english, stranger := anotherAt(t, h, office), anotherAt(t, h, office), another(t, h)
+	tryTheDemo(t, h, italian, "it")
+	h.DemoRealClock.Set(start.Add(5 * time.Minute))
+	tryTheDemo(t, h, english, "en")
+	h.DemoRealClock.Set(start.Add(16 * time.Minute))
+	tryTheDemo(t, h, stranger, "en")
+
+	if got := tryTheDemo(t, h, anotherAt(t, h, office), "en"); !isLent(got) {
+		t.Fatalf("asking for the address's own English kitchen, left 11 minutes, answered %d", got.StatusCode)
+	}
+	got := get(t, h, english, "/")
+	if text := apptest.Text(got.Body); got.StatusCode != http.StatusGone || !strings.Contains(text, "asked for from your network") {
+		t.Errorf("the browser whose English kitchen its own address was lent got %d:\n%s", got.StatusCode, text)
+	}
+	if got := get(t, h, italian, "/"); !isLent(got) {
+		t.Errorf("the address's Italian kitchen went too: %d", got.StatusCode)
+	}
+}
+
+func TestABrowserIsToldWhyItsKitchenWentThoughItFailedToGoBack(t *testing.T) {
+	h := apptest.Start(t, apptest.WithDemo(4, recipes.DemoLLM{}))
+	start := h.DemoRealClock.Now()
+	const office = "203.0.113.7"
+	italian := anotherAt(t, h, office)
+	tryTheDemo(t, h, italian, "it")
+	h.DemoRealClock.Set(start.Add(time.Minute))
+	tryTheDemo(t, h, anotherAt(t, h, office), "it")
+	h.Exec(t, `DROP SCHEMA demo_copy CASCADE`)
+
+	h.DemoRealClock.Set(start.Add(11 * time.Minute))
+	if got := tryTheDemo(t, h, anotherAt(t, h, office), "en"); !isLent(got) {
+		t.Fatalf("asking for a free English kitchen in exchange answered %d", got.StatusCode)
+	}
+	if got := get(t, h, italian, "/"); got.StatusCode != http.StatusGone || !strings.Contains(apptest.Text(got.Body), "dalla tua rete") {
+		t.Errorf("the browser whose kitchen failed to go back got %d:\n%s", got.StatusCode, apptest.Text(got.Body))
 	}
 }

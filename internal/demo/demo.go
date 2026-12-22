@@ -45,7 +45,7 @@ type Config struct {
 	KitchensPerAddress int
 }
 
-// ConfigFromEnv reads DANDORI_DEMO_KITCHENS and DANDORI_DEMO_KITCHENS_PER_ADDRESS.
+// ConfigFromEnv is zero, whatever else is set, when DANDORI_DEMO_KITCHENS is unset.
 func ConfigFromEnv(getenv func(string) string) (Config, error) {
 	raw := getenv("DANDORI_DEMO_KITCHENS")
 	if raw == "" {
@@ -215,27 +215,28 @@ func (s server) putBackLeftKitchens(ctx context.Context, at time.Time) {
 	var left []loan
 	for token, l := range s.lent {
 		if l.awayFor(putBackAfter, at) {
+			// Of no address: it counts against its own no more.
 			ln := loan{token: token, kitchen: l.kitchen}
 			left = append(left, ln)
+			s.goneReasons[token] = awayAnHour
 			s.lent[token] = reserved(ln)
 		}
 	}
 	s.mu.Unlock()
 	for _, ln := range left {
-		s.putBackAndFree(ctx, ln, awayAnHour)
+		s.putBackAndFree(ctx, ln)
 	}
 }
 
-// putBackAndFree puts back and frees a kitchen already reserved, gone for `reason`. One
-// that fails to go back stays reserved, which is logged.
-func (s server) putBackAndFree(ctx context.Context, ln loan, reason goneReason) {
+// putBackAndFree puts back and frees a kitchen already reserved. One that fails to go
+// back stays reserved, which is logged.
+func (s server) putBackAndFree(ctx context.Context, ln loan) {
 	if err := s.putBack(ctx, ln); err != nil {
 		s.log.ErrorContext(ctx, "put back a Demo Kitchen its Visitor left", "err", err)
 		return
 	}
 	s.mu.Lock()
 	delete(s.lent, ln.token)
-	s.goneReasons[ln.token] = reason
 	s.mu.Unlock()
 }
 
@@ -329,8 +330,8 @@ func (d *Demo) loanOf(r *http.Request) (loan, bool) {
 }
 
 // goneReasonOf is why the kitchen the browser's demo cookie names is no longer its own,
-// and the Language it was in. A token still lent, to a sign-in of the browser's from
-// before Start again, isn't gone.
+// and the Language it was in: at once, while the kitchen is still put back. A token still
+// lent, to a sign-in of the browser's from before Start again, isn't gone.
 func (d *Demo) goneReasonOf(r *http.Request) (goneReason, domain.Language, bool) {
 	c, err := r.Cookie(cookieName)
 	if err != nil || c.Value == "" {
@@ -338,14 +339,15 @@ func (d *Demo) goneReasonOf(r *http.Request) (goneReason, domain.Language, bool)
 	}
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	if _, ok := d.lent[c.Value]; ok {
+	reason, gone := d.goneReasons[c.Value]
+	if _, ok := d.lent[c.Value]; ok && !gone {
 		return 0, "", false
 	}
 	l, ok := tokenLanguage(c.Value)
 	if !ok {
 		l = web.LanguageOf(r.Context())
 	}
-	return d.goneReasons[c.Value], l, true
+	return reason, l, true
 }
 
 // newToken names a lending in Language `l`, so the kitchen-cleared page speaks it after a
@@ -392,7 +394,7 @@ func (s server) lend(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx := context.WithoutCancel(r.Context())
 	if t.exchanged.token != "" {
-		s.putBackAndFree(ctx, t.exchanged, takenByOwnAddress)
+		s.putBackAndFree(ctx, t.exchanged)
 	}
 	// The Visitor it was taken from left it as they used it.
 	if t.tookOver {
@@ -590,9 +592,8 @@ func (d *Demo) take(token string, l domain.Language, address netip.Prefix) (loan
 	}
 	var i int
 	var takenFrom string
-	reason := takenOver
 	if own != "" && d.kitchens[d.lent[own].kitchen].Language == l {
-		i, takenFrom, reason = d.lent[own].kitchen, own, takenByOwnAddress
+		i, takenFrom = d.lent[own].kitchen, own
 	} else {
 		var ok bool
 		if i, takenFrom, ok = d.nextKitchen(l); !ok {
@@ -602,12 +603,17 @@ func (d *Demo) take(token string, l domain.Language, address netip.Prefix) (loan
 	t := taking{tookOver: takenFrom != ""}
 	// A kitchen taken over from the address itself already makes room for this one.
 	if own != "" && d.lent[takenFrom].address != address {
+		// Of no address: it counts against this one no more.
 		t.exchanged = loan{token: own, kitchen: d.lent[own].kitchen}
 		d.lent[own] = reserved(t.exchanged)
+		d.goneReasons[own] = takenByOwnAddress
 	}
 	if takenFrom != "" {
+		d.goneReasons[takenFrom] = takenOver
+		if d.lent[takenFrom].address == address {
+			d.goneReasons[takenFrom] = takenByOwnAddress
+		}
 		delete(d.lent, takenFrom)
-		d.goneReasons[takenFrom] = reason
 	}
 	ln := loan{token: token, kitchen: i, address: address}
 	d.lent[token] = reserved(ln)
