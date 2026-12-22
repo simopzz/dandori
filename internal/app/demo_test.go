@@ -346,14 +346,14 @@ func changeKitchen(t *testing.T, h *apptest.Harness, visitor *http.Client) {
 	post(t, h, visitor, form.Action, form.Values)
 }
 
-func keepsTheChange(t *testing.T, h *apptest.Harness, visitor *http.Client) bool {
+func profilePageShowsTheChange(t *testing.T, h *apptest.Harness, visitor *http.Client) bool {
 	t.Helper()
 	return apptest.Form(t, get(t, h, visitor, "/profile").Body, "profile-foods").Get("exclusions") == visitorsExclusion
 }
 
-// keptTheChange reads the kitchen's Profile in the database: opening the page would be
-// its Visitor coming back.
-func keptTheChange(t *testing.T, h *apptest.Harness, userID string) bool {
+// storedProfileHasTheChange reads the kitchen's Profile in the database: opening the page
+// would be its Visitor coming back.
+func storedProfileHasTheChange(t *testing.T, h *apptest.Harness, userID string) bool {
 	t.Helper()
 	var kept bool
 	h.Scan(t, &kept, `SELECT $2 = ANY(exclusions) FROM profile WHERE user_id = $1`, userID, visitorsExclusion)
@@ -368,31 +368,31 @@ func refreshToday(t *testing.T, h *apptest.Harness, browser *http.Client) {
 		t.Fatal(err)
 	}
 	req.Header.Set("HX-Request", "true")
-	req.Header.Set(httpx.UnaskedHeader, "true")
+	req.Header.Set(httpx.SelfRefreshHeader, "true")
 	res, err := browser.Do(req)
 	read(t, res, err)
 }
 
 func TestADemoKitchenIsKeptWhileUsedAndPutBackAnHourAfter(t *testing.T) {
 	h := apptest.Start(t, apptest.WithDemo(2, recipes.DemoLLM{}))
-	start := h.DemoWall.Now()
+	start := h.DemoRealClock.Now()
 	visitor := another(t, h)
 	tryTheDemo(t, h, visitor, "en")
 	changeKitchen(t, h, visitor)
 
-	h.DemoWall.Set(start.Add(50 * time.Minute))
+	h.DemoRealClock.Set(start.Add(50 * time.Minute))
 	if got := get(t, h, visitor, "/"); !strings.Contains(got.Body, "A Plan Proposal for the next Cycle is waiting") {
 		t.Fatalf("the Visitor back after 50 minutes lost their kitchen:\n%s", apptest.Text(got.Body))
 	}
-	h.DemoWall.Set(start.Add(100 * time.Minute))
-	if !keptTheChange(t, h, firstEnglishKitchenUserID) {
+	h.DemoRealClock.Set(start.Add(100 * time.Minute))
+	if !storedProfileHasTheChange(t, h, firstEnglishKitchenUserID) {
 		t.Fatal("the kitchen was put back 50 minutes after its Visitor's last page, not an hour")
 	}
 	// A tab left open on Today refreshes it every 5 minutes.
 	refreshToday(t, h, visitor)
 
-	h.DemoWall.Set(start.Add(111 * time.Minute))
-	if keptTheChange(t, h, firstEnglishKitchenUserID) {
+	h.DemoRealClock.Set(start.Add(111 * time.Minute))
+	if storedProfileHasTheChange(t, h, firstEnglishKitchenUserID) {
 		t.Error("the kitchen wasn't put back an hour after its Visitor's last page, Today's refresh aside")
 	}
 	cleared := get(t, h, visitor, "/plan")
@@ -403,18 +403,18 @@ func TestADemoKitchenIsKeptWhileUsedAndPutBackAnHourAfter(t *testing.T) {
 	if lent := tryTheDemo(t, h, next, "en"); lent.StatusCode != http.StatusOK || lent.Path != "/" {
 		t.Fatalf("the next browser asked for the English kitchen put back and got %d at %s", lent.StatusCode, lent.Path)
 	}
-	if keepsTheChange(t, h, next) {
+	if profilePageShowsTheChange(t, h, next) {
 		t.Error("the next Visitor was lent the kitchen as the last one left it")
 	}
 }
 
 func TestWithEveryKitchenTakenTheOneLeftLongestGoesAfterTenMinutes(t *testing.T) {
 	h := apptest.Start(t, apptest.WithDemo(4, recipes.DemoLLM{}))
-	start := h.DemoWall.Now()
+	start := h.DemoRealClock.Now()
 	first, second, late := another(t, h), another(t, h), another(t, h)
 	tryTheDemo(t, h, first, "en")
 	changeKitchen(t, h, first)
-	h.DemoWall.Set(start.Add(time.Minute))
+	h.DemoRealClock.Set(start.Add(time.Minute))
 	tryTheDemo(t, h, second, "en")
 
 	full := tryTheDemo(t, h, late, "en")
@@ -435,11 +435,11 @@ func TestWithEveryKitchenTakenTheOneLeftLongestGoesAfterTenMinutes(t *testing.T)
 		t.Error("the full page offers the Italian kitchens, all in use")
 	}
 
-	h.DemoWall.Set(start.Add(11 * time.Minute))
+	h.DemoRealClock.Set(start.Add(11 * time.Minute))
 	if lent := tryTheDemo(t, h, late, "en"); lent.StatusCode != http.StatusOK || lent.Path != "/" {
 		t.Fatalf("a Visitor asking when an English kitchen was left 10 minutes got %d at %s", lent.StatusCode, lent.Path)
 	}
-	if keepsTheChange(t, h, late) {
+	if profilePageShowsTheChange(t, h, late) {
 		t.Error("the kitchen taken over was lent as its last Visitor left it")
 	}
 	if got := get(t, h, first, "/"); got.StatusCode != http.StatusGone || !strings.Contains(apptest.Text(got.Body), "someone else") {

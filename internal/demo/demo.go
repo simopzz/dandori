@@ -59,12 +59,12 @@ const cookieName = "demo"
 // landingURL is where "Leave the demo" leads: production's front page.
 const landingURL = "https://dandori.simopzz.com/"
 
-// How long a Visitor has been away is real time, on Demo.Wall.
+// How long a Visitor has been away is real time, on Demo.RealClock.
 const (
 	putBackAfter = time.Hour
 	// takeOverAfter applies only when every kitchen in the Language is in use.
-	takeOverAfter = 10 * time.Minute
-	sweepEvery    = time.Minute
+	takeOverAfter          = 10 * time.Minute
+	checkLeftKitchensEvery = time.Minute
 )
 
 type goneReason int
@@ -93,18 +93,19 @@ type Demo struct {
 	Auth  *devmode.FakeAuth
 	// Model answers the story's Runs, then the LLM `New` was given.
 	Model *devmode.Router
-	// Wall is real time, kept apart from Clock, which stands still: how long a Visitor
-	// has been away from their kitchen.
-	Wall clock.Clock
+	// RealClock is real time, kept apart from Clock, which stands still: how long a
+	// Visitor has been away from their kitchen.
+	RealClock clock.Clock
 
 	kitchens []devmode.CastMember
 	ready    atomic.Bool
 
 	mu   sync.Mutex
 	lent map[string]lending // by token
-	// shortcut: gone keeps every token whose kitchen went until a restart, a few an hour
-	// for each kitchen; drop old ones if the demo ever runs for months between deploys.
-	gone map[string]goneReason
+	// shortcut: goneReasons keeps every token whose kitchen went until a restart, a few
+	// an hour for each kitchen; drop old ones if the demo ever runs for months
+	// between deploys.
+	goneReasons map[string]goneReason
 }
 
 // App is the app the demo lends kitchens of.
@@ -125,13 +126,13 @@ type lending struct {
 	// access is the access cookie the Visitor was signed in with. The demo's clock stands
 	// still, so a sign-in never expires on its own: only this one opens the kitchen.
 	access string
-	// seen is when, on Demo.Wall, the Visitor last asked for a page.
-	seen time.Time
+	// lastSeen is when, on Demo.RealClock, the Visitor last asked for a page.
+	lastSeen time.Time
 }
 
-// awayAt is whether the Visitor signed in to `l` has been away `d` at `at`.
-func (l lending) awayAt(d time.Duration, at time.Time) bool {
-	return l.access != "" && at.Sub(l.seen) >= d
+// awayFor is whether the Visitor signed in to `l` has been away `d` at `at`.
+func (l lending) awayFor(d time.Duration, at time.Time) bool {
+	return l.access != "" && at.Sub(l.lastSeen) >= d
 }
 
 // reserved holds kitchen `i` for a browser, before it is signed in or while its kitchen
@@ -148,8 +149,8 @@ type loan struct {
 
 // New invites `kitchens` Users, alternating Languages, into `auth`, which the app must
 // reach at its URL. `configured` answers Runs once the story's are done.
-func New(kitchens int, c *clock.Manual, wall clock.Clock, auth *devmode.FakeAuth, configured agent.LLM) *Demo {
-	d := &Demo{Clock: c, Wall: wall, Auth: auth, Model: devmode.NewRouter(configured), lent: map[string]lending{}, gone: map[string]goneReason{}}
+func New(kitchens int, c *clock.Manual, realClock clock.Clock, auth *devmode.FakeAuth, configured agent.LLM) *Demo {
+	d := &Demo{Clock: c, RealClock: realClock, Auth: auth, Model: devmode.NewRouter(configured), lent: map[string]lending{}, goneReasons: map[string]goneReason{}}
 	for i := range kitchens {
 		m := devmode.CastMember{
 			Email:    fmt.Sprintf("kitchen-%02d@demo.invalid", i+1),
@@ -176,17 +177,17 @@ func (d *Demo) Play(ctx context.Context, app App, reader agent.LLM, log *slog.Lo
 	}
 	d.ready.Store(true)
 	s := server{Demo: d, app: app, log: log}
-	d.Wall.Every(ctx, sweepEvery, func(at time.Time) { s.putBackAway(ctx, at) })
+	d.RealClock.Every(ctx, checkLeftKitchensEvery, func(at time.Time) { s.putBackLeftKitchens(ctx, at) })
 	return nil
 }
 
-// putBackAway puts back and frees each kitchen whose Visitor has been away an hour at
-// `at`. One that fails to go back stays reserved.
-func (s server) putBackAway(ctx context.Context, at time.Time) {
+// putBackLeftKitchens puts back and frees each kitchen whose Visitor has been away an
+// hour at `at`. One that fails to go back stays reserved.
+func (s server) putBackLeftKitchens(ctx context.Context, at time.Time) {
 	s.mu.Lock()
 	away := map[string]int{}
 	for token, l := range s.lent {
-		if l.awayAt(putBackAfter, at) {
+		if l.awayFor(putBackAfter, at) {
 			away[token] = l.kitchen
 			s.lent[token] = reserved(l.kitchen)
 		}
@@ -199,7 +200,7 @@ func (s server) putBackAway(ctx context.Context, at time.Time) {
 		}
 		s.mu.Lock()
 		delete(s.lent, token)
-		s.gone[token] = awayAnHour
+		s.goneReasons[token] = awayAnHour
 		s.mu.Unlock()
 	}
 }
@@ -256,7 +257,7 @@ func (d *Demo) Handler(app App, log *slog.Logger) http.Handler {
 				app.Handler.ServeHTTP(w, r.WithContext(web.WithDemo(r.Context())))
 				return
 			}
-			if reason, l, ok := d.clearedFor(r); ok {
+			if reason, l, ok := d.goneReasonOf(r); ok {
 				s.cleared(w, r, reason, l)
 				return
 			}
@@ -286,17 +287,17 @@ func (d *Demo) loanOf(r *http.Request) (loan, bool) {
 	if !ok || !l.opensTo(access.Value) {
 		return loan{}, false
 	}
-	if !httpx.IsUnasked(r) {
-		l.seen = d.Wall.Now()
+	if !httpx.IsSelfRefresh(r) {
+		l.lastSeen = d.RealClock.Now()
 		d.lent[c.Value] = l
 	}
 	return loan{token: c.Value, kitchen: l.kitchen}, true
 }
 
-// clearedFor is why the kitchen the browser's demo cookie names is no longer its own, and
-// the Language it was in. A token still lent, to a sign-in of the browser's from before
-// Start again, isn't gone.
-func (d *Demo) clearedFor(r *http.Request) (goneReason, domain.Language, bool) {
+// goneReasonOf is why the kitchen the browser's demo cookie names is no longer its own,
+// and the Language it was in. A token still lent, to a sign-in of the browser's from
+// before Start again, isn't gone.
+func (d *Demo) goneReasonOf(r *http.Request) (goneReason, domain.Language, bool) {
 	c, err := r.Cookie(cookieName)
 	if err != nil || c.Value == "" {
 		return 0, "", false
@@ -310,7 +311,7 @@ func (d *Demo) clearedFor(r *http.Request) (goneReason, domain.Language, bool) {
 	if !ok {
 		l = web.LanguageOf(r.Context())
 	}
-	return d.gone[c.Value], l, true
+	return d.goneReasons[c.Value], l, true
 }
 
 // newToken names a lending in Language `l`, so the kitchen-cleared page speaks it after a
@@ -374,7 +375,7 @@ func (s server) signInto(w http.ResponseWriter, r *http.Request, ln loan) {
 	// other would be lent a second kitchen.
 	maxAge := 0
 	l := reserved(ln.kitchen)
-	l.seen = s.Wall.Now()
+	l.lastSeen = s.RealClock.Now()
 	for _, c := range cookies {
 		c.Secure = secure
 		http.SetCookie(w, c)
@@ -480,29 +481,29 @@ func (s server) leave(w http.ResponseWriter, r *http.Request) {
 func (d *Demo) take(token string, l domain.Language) (ln loan, tookOver, ok bool) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	i, from, ok := d.next(l)
+	i, takenFrom, ok := d.nextKitchen(l)
 	if !ok {
 		return loan{}, false, false
 	}
-	if from != "" {
-		delete(d.lent, from)
-		d.gone[from] = takenOver
+	if takenFrom != "" {
+		delete(d.lent, takenFrom)
+		d.goneReasons[takenFrom] = takenOver
 	}
 	d.lent[token] = reserved(i)
-	return loan{token: token, kitchen: i}, from != "", true
+	return loan{token: token, kitchen: i}, takenFrom != "", true
 }
 
-// next is the kitchen in Language `l` to lend next: the first not lent, or else the one
-// whose Visitor has been away longest, if takeOverAfter, lent to the token `from`.
-// Hold mu.
-func (d *Demo) next(l domain.Language) (kitchen int, from string, ok bool) {
+// nextKitchen is the kitchen in Language `l` to lend next: the first not lent, or else
+// the one whose Visitor has been away longest, if takeOverAfter, lent to the token
+// `takenFrom`. Hold mu.
+func (d *Demo) nextKitchen(l domain.Language) (kitchen int, takenFrom string, ok bool) {
 	taken := map[int]bool{}
-	now := d.Wall.Now()
+	now := d.RealClock.Now()
 	for token, ln := range d.lent {
 		taken[ln.kitchen] = true
-		if d.kitchens[ln.kitchen].Language == l && ln.awayAt(takeOverAfter, now) &&
-			(from == "" || ln.seen.Before(d.lent[from].seen)) {
-			from = token
+		if d.kitchens[ln.kitchen].Language == l && ln.awayFor(takeOverAfter, now) &&
+			(takenFrom == "" || ln.lastSeen.Before(d.lent[takenFrom].lastSeen)) {
+			takenFrom = token
 		}
 	}
 	for i, k := range d.kitchens {
@@ -510,10 +511,10 @@ func (d *Demo) next(l domain.Language) (kitchen int, from string, ok bool) {
 			return i, "", true
 		}
 	}
-	if from == "" {
+	if takenFrom == "" {
 		return 0, "", false
 	}
-	return d.lent[from].kitchen, from, true
+	return d.lent[takenFrom].kitchen, takenFrom, true
 }
 
 // full says every kitchen in Language `l` is in use, offering the other Language if it
@@ -522,7 +523,7 @@ func (s server) full(w http.ResponseWriter, r *http.Request, l domain.Language) 
 	var other domain.Language
 	s.mu.Lock()
 	for _, o := range domain.Languages {
-		if _, _, ok := s.next(o); o != l && ok {
+		if _, _, ok := s.nextKitchen(o); o != l && ok {
 			other = o
 		}
 	}

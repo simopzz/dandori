@@ -120,7 +120,7 @@ const todayID = "today"
 var refreshTriggers = templ.Attributes{
 	"hx-trigger":             "visibilitychange[" + pageVisible + "] from:document, pageshow[persisted] from:window, every 5m[" + pageVisible + "]",
 	"hx-select":              "#" + todayID,
-	"hx-headers":             `{"` + httpx.UnaskedHeader + `": "true"}`,
+	"hx-headers":             `{"` + httpx.SelfRefreshHeader + `": "true"}`,
 	"hx-swap":                "outerMorph",
 	"hx-status:4xx":          "swap:none",
 	"hx-status:5xx":          "swap:none",
