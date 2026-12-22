@@ -11,22 +11,21 @@ import (
 	"github.com/simopzz/dandori/internal/app"
 	"github.com/simopzz/dandori/internal/clock"
 	"github.com/simopzz/dandori/internal/demo"
-	"github.com/simopzz/dandori/internal/devmode"
-	"github.com/simopzz/dandori/internal/recipes"
-	"github.com/simopzz/dandori/internal/runs"
+	"github.com/simopzz/dandori/internal/story"
 )
 
 func serveDemo(ctx context.Context, log *slog.Logger, cfg app.Config, addr string, demoConfig demo.Config, loc *time.Location) error {
-	c := clock.NewManual(devmode.StoryStart(loc))
+	c := clock.NewManual(story.Start(loc))
 	auth, closeAuth, err := loopbackAuth(c)
 	if err != nil {
 		return err
 	}
 	defer closeAuth()
-	d := demo.New(demoConfig, c, clock.Real(loc), auth, devmode.Script{Reader: recipes.DemoLLM{}, Pause: devmode.ScriptPause})
+	cfg.Runs = rulesConfig()
+	d := demo.New(demoConfig, c, clock.Real(loc), auth, cfg.Runs.LLM)
 	cfg.Clock = d.Clock
 	cfg.Auth = auth.AuthConfig()
-	cfg.Runs = runs.Config{LLM: d.Model, Model: "a demo model"}
+	cfg.Runs.LLM = d.Model
 	ln, err := net.Listen("tcp", addr)
 	if err != nil {
 		return err
@@ -40,7 +39,7 @@ func serveDemo(ctx context.Context, log *slog.Logger, cfg app.Config, addr strin
 	a.Schedule(ctx)
 	da := demo.App{Handler: a.Handler(), Settle: a.Settle, StopRunsOf: a.StopRunsOf, DatabaseURL: cfg.DatabaseURL}
 	return serveUntilDone(ctx, log, ln, d.Handler(da, log), func() error {
-		if err := d.Play(ctx, da, recipes.DemoLLM{}, log); err != nil {
+		if err := d.Play(ctx, da, log); err != nil {
 			return fmt.Errorf("the demo failed to start: %w", err)
 		}
 		log.Info("the demo is ready")
@@ -50,8 +49,8 @@ func serveDemo(ctx context.Context, log *slog.Logger, cfg app.Config, addr strin
 
 // loopbackAuth serves a fake Supabase Auth on the clock `c` where only this machine
 // reaches it: the demo's Visitors never do.
-func loopbackAuth(c *clock.Manual) (*devmode.FakeAuth, func(), error) {
-	f, err := devmode.NewFakeAuth(c)
+func loopbackAuth(c *clock.Manual) (*story.FakeAuth, func(), error) {
+	f, err := story.NewFakeAuth(c)
 	if err != nil {
 		return nil, nil, err
 	}

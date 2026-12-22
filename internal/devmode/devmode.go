@@ -4,25 +4,27 @@
 package devmode
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"strings"
 	"time"
 
 	"github.com/simopzz/dandori/internal/clock"
+	"github.com/simopzz/dandori/internal/story"
 )
 
 // Dev records what the app assumed as the clock passes it.
 type Dev struct {
 	// Clock stands one beat before the dev time until Wake.
 	Clock *clock.Manual
-	Auth  *FakeAuth
+	Auth  *story.FakeAuth
 
 	now      time.Time
 	invitees string
 	// model is nil until Route makes it, which answers what the story queued first, then
 	// the configured model.
-	model *Router
+	model *story.Router
 	// invitesCast and playsStory act once serving.
 	invitesCast, playsStory bool
 }
@@ -31,7 +33,7 @@ type Dev struct {
 // email and the User's id, as "ada@example.com" or "ada@example.com:<uuid>".
 func New(now time.Time, beatInterval time.Duration, invitees string) (*Dev, error) {
 	c := clock.NewManual(now.Add(-beatInterval))
-	fake, err := NewFakeAuth(c)
+	fake, err := story.NewFakeAuth(c)
 	if err != nil {
 		return nil, err
 	}
@@ -54,7 +56,7 @@ func (d *Dev) Start(baseURL string) {
 		}
 	}
 	if d.invitesCast {
-		InviteCast(d.Auth)
+		story.InviteCast(d.Auth)
 	}
 }
 
@@ -105,7 +107,7 @@ func ParseDevTime(raw string, loc *time.Location) (time.Time, error) {
 }
 
 // Mailbox's links are oldest first: the driver follows the last one.
-func Mailbox(f *FakeAuth) http.HandlerFunc {
+func Mailbox(f *story.FakeAuth) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		email := r.URL.Query().Get("email")
 		if email == "" {
@@ -123,6 +125,7 @@ func Mailbox(f *FakeAuth) http.HandlerFunc {
 				links[i] = strings.Replace(link, f.SiteURL, "http://"+r.Host, 1)
 			}
 		}
-		writeJSON(w, links)
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(links)
 	}
 }

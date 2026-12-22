@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/simopzz/dandori/internal/clock"
+	"github.com/simopzz/dandori/internal/story"
 )
 
 // The dev panel: a small window the dev server adds to every page of the app, which a
@@ -20,14 +21,14 @@ const panelAsCookie = "dandori_dev_as"
 
 // SwitchUser signs in through the app's own sign-in and the fake Auth's mailbox. It
 // answers 404 for an email `f` never invited.
-func SwitchUser(next http.Handler, f *FakeAuth) http.HandlerFunc {
+func SwitchUser(next http.Handler, f *story.FakeAuth) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		email := r.FormValue("email")
 		if !invited(f, email) {
 			http.Error(w, email+" is not invited", http.StatusNotFound)
 			return
 		}
-		cookies, err := SignIn(r.Context(), next, f, email)
+		cookies, err := story.SignIn(r.Context(), next, f, email)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusUnprocessableEntity)
 			return
@@ -40,7 +41,7 @@ func SwitchUser(next http.Handler, f *FakeAuth) http.HandlerFunc {
 	}
 }
 
-func invited(f *FakeAuth, email string) bool {
+func invited(f *story.FakeAuth, email string) bool {
 	for _, e := range f.Invitees() {
 		if e == email {
 			return true
@@ -51,7 +52,7 @@ func invited(f *FakeAuth, email string) bool {
 
 // WithPanel adds the panel only to an HTML page that closes its body. Anything else, a
 // fragment or a stream, passes untouched.
-func WithPanel(next http.Handler, c *clock.Manual, f *FakeAuth) http.Handler {
+func WithPanel(next http.Handler, c *clock.Manual, f *story.FakeAuth) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		pw := &panelWriter{ResponseWriter: w}
 		next.ServeHTTP(pw, r)
@@ -126,7 +127,7 @@ type panel struct {
 	As                string
 }
 
-func panelOf(r *http.Request, c *clock.Manual, f *FakeAuth) panel {
+func panelOf(r *http.Request, c *clock.Manual, f *story.FakeAuth) panel {
 	const field = "2006-01-02T15:04"
 	now := c.Now()
 	morning := time.Date(now.Year(), now.Month(), now.Day()+1, 8, 0, 0, 0, now.Location())

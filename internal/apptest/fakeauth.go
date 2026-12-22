@@ -3,11 +3,11 @@ package apptest
 import (
 	"testing"
 
-	"github.com/simopzz/dandori/internal/devmode"
+	"github.com/simopzz/dandori/internal/story"
 )
 
 type FakeAuth struct {
-	*devmode.FakeAuth
+	*story.FakeAuth
 }
 
 func (f *FakeAuth) LastLink(t testing.TB, email string) string {

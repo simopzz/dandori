@@ -732,7 +732,7 @@ func runPage(now time.Time, r Run, k KindPage, about Description, tryAgainURL st
 				}
 				return nil
 			})
-			templ_7745c5c3_Err = web.DemoHint().Render(templ.WithChildren(ctx, templ_7745c5c3_Var32), templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = web.ScriptHint().Render(templ.WithChildren(ctx, templ_7745c5c3_Var32), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1832,7 +1832,7 @@ func technicalDetails(now time.Time, r Run, k KindPage) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		if web.InDemo(ctx) {
+		if web.RulesAnswer(ctx) {
 			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 96, "<dt>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -1925,7 +1925,7 @@ func technicalDetails(now time.Time, r Run, k KindPage) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		if !web.InDemo(ctx) {
+		if !web.RulesAnswer(ctx) {
 			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 105, "<dt>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -2193,7 +2193,7 @@ func traceEvent(ev StoredTraceEvent, zone *time.Location, k KindPage) templ.Comp
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			if web.InDemo(ctx) {
+			if web.RulesAnswer(ctx) {
 				var templ_7745c5c3_Var109 string
 				templ_7745c5c3_Var109, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, msgThought))
 				if templ_7745c5c3_Err != nil {

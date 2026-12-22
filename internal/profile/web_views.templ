@@ -381,7 +381,7 @@ templ planningBriefForm(brief string) {
 		@web.Hint() {
 			{ web.T(ctx, msgBriefHint) }
 		}
-		@web.DemoHint() {
+		@web.ScriptHint() {
 			{ web.T(ctx, msgScriptReadsNoBrief) }
 		}
 		@web.Field(web.T(ctx, msgWishes), web.T(ctx, msgWishesHint), "") {

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/simopzz/dandori/internal/devmode"
+	"github.com/simopzz/dandori/internal/story"
 )
 
 // The environment picks the dev mode: none, a manual clock at DANDORI_DEV_NOW, or the
@@ -24,7 +25,7 @@ func TestTheEnvironmentPicksTheDevMode(t *testing.T) {
 	}{
 		{name: "nothing set", env: map[string]string{}, none: true},
 		{name: "a time", env: map[string]string{"DANDORI_DEV_NOW": "2026-12-01T10:00"}, at: time.Date(2026, 12, 1, 10, 0, 0, 0, loc)},
-		{name: "the story", env: map[string]string{"DANDORI_DEV_SEED": "story"}, at: devmode.StoryStart(loc), invitesCast: true, plays: true},
+		{name: "the story", env: map[string]string{"DANDORI_DEV_SEED": "story"}, at: story.Start(loc), invitesCast: true, plays: true},
 		{
 			name: "the story resumed",
 			env:  map[string]string{"DANDORI_DEV_SEED": "story", "DANDORI_DEV_KEEP": "1", "DANDORI_DEV_NOW": "2026-11-26T09:00"},
@@ -56,7 +57,7 @@ func TestTheEnvironmentPicksTheDevMode(t *testing.T) {
 			if got := dev.Clock.Now(); !got.Equal(c.at) {
 				t.Errorf("the clock stands at %s, want %s", got, c.at)
 			}
-			if got := slices.Contains(dev.Auth.Invitees(), devmode.Regular.Email); got != c.invitesCast {
+			if got := slices.Contains(dev.Auth.Invitees(), story.Regular.Email); got != c.invitesCast {
 				t.Errorf("the cast invited: %v, want %v", got, c.invitesCast)
 			}
 			if got := dev.PlaysStory(); got != c.plays {

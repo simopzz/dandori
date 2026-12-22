@@ -55,8 +55,8 @@ linters:
     paths:
       - ".*_templ\\.go$"
     rules:
-      # Messages, and the dev story's catalogue, are in Italian as well, which misspell
+      # Messages, and the story's catalogue, are in Italian as well, which misspell
       # reads as English.
-      - path: "(messages|i18n|story_catalogue)\\.go$"
+      - path: "(messages|i18n|story/catalogue)\\.go$"
         linters:
           - misspell

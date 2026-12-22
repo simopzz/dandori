@@ -1,9 +1,7 @@
-package devmode
+package rulellm
 
 import (
 	"cmp"
-	"context"
-	"errors"
 	"reflect"
 	"regexp"
 	"slices"
@@ -15,64 +13,38 @@ import (
 	"github.com/simopzz/dandori/internal/domain"
 )
 
-// ScriptPause makes a planning Run of the Script's take about 15 seconds: it takes three
-// turns, or one more for each draft the Plan Verdict refuses.
-const ScriptPause = 5 * time.Second
+// PlanningPause makes a planning Run take about 15 seconds: it takes three turns, or one
+// more for each draft the Plan Verdict refuses.
+const PlanningPause = 5 * time.Second
 
-// Script answers every Run without a model. It plans a Cycle with no Plan from its Recipe
-// Library, and repairs one that has a Plan, submitting its drafts through the planner's
-// tools. It keeps nothing between turns: each reads the Run's whole conversation.
-type Script struct {
-	// Reader answers every Run but a planning one: recipes.DemoLLM.
-	Reader agent.LLM
-	// Pause is before each turn of a planning Run.
-	Pause time.Duration
-
-	story storyPlan
-}
-
-// storyPlan is what the dev story has the Script plan its own way.
-type storyPlan struct {
-	// summary replaces the Script's own, unless "".
-	summary string
-	// size is every Recipe's Portion size in a Plan from nothing, 1 when 0.
-	size float64
-	// breakfastsPreparedOn is the date whose dinner prepares the next two breakfasts too,
+// StoryPlan is what the story has the rules plan its own way.
+type StoryPlan struct {
+	// Summary replaces the rules' own, unless "".
+	Summary string
+	// Size is every Recipe's Portion size in a Plan from nothing, 1 when 0.
+	Size float64
+	// BreakfastsPreparedOn is the date whose dinner prepares the next two breakfasts too,
 	// "" for none.
-	breakfastsPreparedOn string
+	BreakfastsPreparedOn string
 }
 
-// maxPlanningTurns is how many requests a planning Run asks the Script at most.
-const maxPlanningTurns = 4
+// MaxPlanningTurns is how many requests a planning Run makes at most.
+const MaxPlanningTurns = 4
 
 var keptEveryHardRule = regexp.MustCompile(`^Draft (\d+) keeps every hard rule\.`)
 
-func (s Script) Send(ctx context.Context, req agent.Request) (agent.Response, error) {
-	if !slices.ContainsFunc(req.Tools, func(t agent.ToolSpec) bool { return t.Name == "check_plan" }) {
-		if s.Reader == nil {
-			return agent.Response{}, errors.New("the script has no reader of Recipes")
-		}
-		return s.Reader.Send(ctx, req)
-	}
-	step, err := s.planningStep(req)
-	if err != nil {
-		step = fakellm.Fail(err)
-	}
-	return fakellm.New(step.Wait(s.Pause)).Send(ctx, req)
-}
-
 // planningStep checks a draft, then another while the Plan Verdict refuses them, submits
 // the first that keeps every hard rule and sums it up.
-func (s Script) planningStep(req agent.Request) (fakellm.Step, error) {
+func (m LLM) planningStep(req agent.Request) (fakellm.Step, error) {
 	p, err := readPlanningPrompt(req)
 	if err != nil {
 		return fakellm.Step{}, err
 	}
-	say := scriptWords{p.language}
-	drafts := s.drafts(p)
+	say := planningWords{p.language}
+	drafts := m.drafts(p)
 	checked := 0
-	for _, m := range req.Messages {
-		for _, b := range m.Content {
+	for _, msg := range req.Messages {
+		for _, b := range msg.Content {
 			if b.Type == agent.BlockToolUse && b.ToolName == "check_plan" {
 				checked++
 			}
@@ -86,10 +58,10 @@ func (s Script) planningStep(req agent.Request) (fakellm.Step, error) {
 			if result.IsError {
 				return fakellm.Step{}, &agent.Failure{Reason: agent.ScriptFoundNoPlan, Detail: result.Text}
 			}
-			return fakellm.Reply(cmp.Or(s.story.summary, drafts[checked-1].summary)), nil
+			return fakellm.Reply(cmp.Or(m.Story.Summary, drafts[checked-1].summary)), nil
 		}
-		if m := keptEveryHardRule.FindStringSubmatch(result.Text); m != nil {
-			id, _ := strconv.Atoi(m[1])
+		if kept := keptEveryHardRule.FindStringSubmatch(result.Text); kept != nil {
+			id, _ := strconv.Atoi(kept[1])
 			return fakellm.CallTools(say.submits(), fakellm.Call{Tool: "submit_plan", Input: map[string]any{"draft_id": id}}), nil
 		}
 	}
@@ -104,23 +76,23 @@ func (s Script) planningStep(req agent.Request) (fakellm.Step, error) {
 	return fakellm.CallTools(said, fakellm.Call{Tool: "check_plan", Input: draftInput(d.plan)}).Thinks(d.reads), nil
 }
 
-// scriptDraft is a draft Plan, with what the Script says it read, does in it and sums it
+// planDraft is a draft Plan, with what the rules say they read, do in it and sum it
 // up as.
-type scriptDraft struct {
+type planDraft struct {
 	plan                  domain.Plan
 	reads, moves, summary string
 }
 
 // drafts are those to check, in order, while each breaks a hard rule: at least one.
-func (s Script) drafts(p *planningPrompt) []scriptDraft {
+func (m LLM) drafts(p *planningPrompt) []planDraft {
 	if len(p.eats) == 0 && !p.stockFixed {
-		return []scriptDraft{s.fromNothing(p)}
+		return []planDraft{m.fromNothing(p)}
 	}
 	first, second := p.repair(cookFirst), p.repair(eatHeldFirst)
 	if reflect.DeepEqual(second.plan, first.plan) {
-		return []scriptDraft{first}
+		return []planDraft{first}
 	}
-	return []scriptDraft{first, second}
+	return []planDraft{first, second}
 }
 
 // draftInput is `plan` as check_plan takes it.
@@ -154,8 +126,8 @@ func draftInput(plan domain.Plan) map[string]any {
 // fromNothing takes the library's Recipes in turn. A dinner's second Portion is a lunch
 // three days on, so the story's Monday Meal Out empties Thursday's; the first dinner's is
 // the next day's, for a back-to-back soft miss. A Slot nothing fits stays empty.
-func (s Script) fromNothing(p *planningPrompt) scriptDraft {
-	size := cmp.Or(s.story.size, 1)
+func (m LLM) fromNothing(p *planningPrompt) planDraft {
+	size := cmp.Or(m.Story.Size, 1)
 	turn := map[domain.SlotKind]int{}
 	next := func(k, also domain.SlotKind) *domain.Recipe {
 		var fit []*domain.Recipe
@@ -218,7 +190,7 @@ func (s Script) fromNothing(p *planningPrompt) scriptDraft {
 			}
 		}
 		plan.PrepSessions = append(plan.PrepSessions, session)
-		if slot.Kind != domain.Dinner || slot.On.Format(time.DateOnly) != s.story.breakfastsPreparedOn {
+		if slot.Kind != domain.Dinner || slot.On.Format(time.DateOnly) != m.Story.BreakfastsPreparedOn {
 			continue
 		}
 		if r := next(domain.Breakfast, domain.Breakfast); r != nil {
@@ -228,8 +200,8 @@ func (s Script) fromNothing(p *planningPrompt) scriptDraft {
 			}})
 		}
 	}
-	say := scriptWords{p.language}
-	return scriptDraft{plan, say.readsLibrary(len(p.recipes), len(p.slots)), say.batches(), say.batches()}
+	say := planningWords{p.language}
+	return planDraft{plan, say.readsLibrary(len(p.recipes), len(p.slots)), say.batches(), say.batches()}
 }
 
 func (p *planningPrompt) canCook(r domain.Recipe) bool {

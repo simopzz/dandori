@@ -1,4 +1,4 @@
-package devmode
+package rulellm
 
 import (
 	"fmt"
@@ -7,11 +7,16 @@ import (
 	"github.com/simopzz/dandori/internal/domain"
 )
 
-// scriptWords is what the Script says in the User's Language: what it did, never a
+// planningWords is what the rules say in the User's Language: what they did, never a
 // model's reasoning.
-type scriptWords struct{ language domain.Language }
+type planningWords struct{ language domain.Language }
 
-func (w scriptWords) in(en, it string) string { return words{en, it}.in(w.language) }
+func (w planningWords) in(en, it string) string {
+	if w.language == domain.Italian {
+		return it
+	}
+	return en
+}
 
 var italianDays = [7]string{"domenica", "lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato"}
 
@@ -23,7 +28,7 @@ var italianSlots = map[domain.SlotKind]struct{ name, at string }{
 }
 
 // slot is "Thursday's lunch", or "pranzo di giovedì".
-func (w scriptWords) slot(s domain.Slot) string {
+func (w planningWords) slot(s domain.Slot) string {
 	if w.language == domain.Italian {
 		return italianSlots[s.Kind].name + " di " + italianDays[s.On.Weekday()]
 	}
@@ -31,23 +36,23 @@ func (w scriptWords) slot(s domain.Slot) string {
 }
 
 // toSlot is "to Thursday's lunch", or "al pranzo di giovedì".
-func (w scriptWords) toSlot(s domain.Slot) string {
+func (w planningWords) toSlot(s domain.Slot) string {
 	if w.language == domain.Italian {
 		return italianSlots[s.Kind].at + " di " + italianDays[s.On.Weekday()]
 	}
 	return "to " + w.slot(s)
 }
 
-func (w scriptWords) readsLibrary(recipes, slots int) string {
+func (w planningWords) readsLibrary(recipes, slots int) string {
 	return fmt.Sprintf(w.in("Recipes in the library: %d. Slots to fill: %d.", "Ricette nel ricettario: %d. Pasti da riempire: %d."), recipes, slots)
 }
 
-func (w scriptWords) batches() string {
+func (w planningWords) batches() string {
 	return w.in("The library's Recipes take turns. Each dinner makes two Portions, the second for a later lunch or the freezer.",
 		"Le Ricette del ricettario si alternano. Ogni cena fa due Porzioni, la seconda per un altro pranzo o per il congelatore.")
 }
 
-func (w scriptWords) readsPlan(kept int, empty []domain.Slot) string {
+func (w planningWords) readsPlan(kept int, empty []domain.Slot) string {
 	said := fmt.Sprintf(w.in("Slots of the Plan that stay as they are: %d.", "Pasti del Piano che restano come sono: %d."), kept)
 	if len(empty) == 0 {
 		return said + " " + w.in("None is left empty.", "Nessuno resta vuoto.")
@@ -59,51 +64,51 @@ func (w scriptWords) readsPlan(kept int, empty []domain.Slot) string {
 	return said + " " + fmt.Sprintf(w.in("Left empty: %s.", "Restano vuoti: %s."), strings.Join(names, ", "))
 }
 
-func (w scriptWords) cooks(name string, s domain.Slot, stockFixed bool) string {
+func (w planningWords) cooks(name string, s domain.Slot, stockFixed bool) string {
 	if stockFixed {
 		return fmt.Sprintf(w.in("%s goes %s: the kitchen still holds everything for it.", "%s va %s: in cucina c'è ancora tutto il necessario."), name, w.toSlot(s))
 	}
 	return fmt.Sprintf(w.in("%s goes %s: the Delivery brings what it needs.", "%s va %s: la Consegna porta il necessario."), name, w.toSlot(s))
 }
 
-func (w scriptWords) eats(h heldPortion, s domain.Slot) string {
+func (w planningWords) eats(h heldPortion, s domain.Slot) string {
 	if h.location == domain.Freezer {
 		return fmt.Sprintf(w.in("%s from the freezer goes %s.", "%s dal congelatore va %s."), h.name, w.toSlot(s))
 	}
 	return fmt.Sprintf(w.in("%s: a Portion already made goes %s.", "%s: una Porzione già pronta va %s."), h.name, w.toSlot(s))
 }
 
-func (w scriptWords) setsOut(name string, s domain.Slot) string {
+func (w planningWords) setsOut(name string, s domain.Slot) string {
 	return fmt.Sprintf(w.in("%s, as it is, goes %s.", "%s, al naturale, va %s."), capitalised(name), w.toSlot(s))
 }
 
-func (w scriptWords) excluded(name string) string {
+func (w planningWords) excluded(name string) string {
 	return fmt.Sprintf(w.in("%s comes out: the Profile excludes a food in it.", "%s esce dal Piano: il Profilo esclude un alimento che contiene."), capitalised(name))
 }
 
-func (w scriptWords) cantCook(name string) string {
+func (w planningWords) cantCook(name string) string {
 	return fmt.Sprintf(w.in("%s comes out: the kitchen can't cook it any more.", "%s esce dal Piano: la cucina non può più prepararlo."), capitalised(name))
 }
 
-func (w scriptWords) findsNothing(s domain.Slot) string {
+func (w planningWords) findsNothing(s domain.Slot) string {
 	return fmt.Sprintf(w.in("Nothing the kitchen holds can go %s.", "Niente di ciò che c'è in cucina può andare %s."), w.toSlot(s))
 }
 
-func (w scriptWords) nothingMoves() string {
+func (w planningWords) nothingMoves() string {
 	return w.in("No other Slot has to change.", "Nessun altro Pasto deve cambiare.")
 }
 
-func (w scriptWords) triesAgain() string {
+func (w planningWords) triesAgain() string {
 	return w.in("That draft breaks a hard rule. Another way:", "Quella bozza viola una regola rigida. Un altro modo:")
 }
 
-func (w scriptWords) submits() string {
+func (w planningWords) submits() string {
 	return w.in("The draft keeps every hard rule, so it becomes the Plan Proposal.", "La bozza rispetta tutte le regole rigide: diventa la Proposta di Piano.")
 }
 
-func (w scriptWords) list(moves []string) string { return "- " + strings.Join(moves, "\n- ") }
+func (w planningWords) list(moves []string) string { return "- " + strings.Join(moves, "\n- ") }
 
-func (w scriptWords) sumsUp(moves []string) string {
+func (w planningWords) sumsUp(moves []string) string {
 	return strings.Join(moves, " ") + " " + w.in("Everything else in the Plan stays.", "Il resto del Piano resta com'è.")
 }
 

@@ -31,14 +31,15 @@ import (
 	"github.com/peterldowns/pgtestdb"
 	"github.com/peterldowns/pgtestdb/migrators/goosemigrator"
 
-	"github.com/simopzz/dandori/internal/agent"
 	"github.com/simopzz/dandori/internal/agent/fakellm"
+	"github.com/simopzz/dandori/internal/agent/rulellm"
 	"github.com/simopzz/dandori/internal/app"
 	"github.com/simopzz/dandori/internal/clock"
 	"github.com/simopzz/dandori/internal/db"
 	"github.com/simopzz/dandori/internal/demo"
 	"github.com/simopzz/dandori/internal/devmode"
 	"github.com/simopzz/dandori/internal/runs"
+	"github.com/simopzz/dandori/internal/story"
 	"github.com/simopzz/dandori/internal/telemetry"
 )
 
@@ -84,7 +85,6 @@ type settings struct {
 
 type demoOptions struct {
 	kitchens int
-	reader   agent.LLM
 	starting bool
 }
 
@@ -113,15 +113,14 @@ func WithClockAt(at time.Time) Option {
 
 // WithDemo boots the app in demo mode, as DANDORI_DEMO_KITCHENS does, with `kitchens`
 // Demo Kitchens, half in each Language, played on the story's clock before Start returns.
-// `reader` reads the Recipes the story pastes, as recipes.DemoLLM. The server is the
-// demo's: it serves no /_test/ route.
-func WithDemo(kitchens int, reader agent.LLM) Option {
-	return func(s *settings) { s.demo = &demoOptions{kitchens: kitchens, reader: reader} }
+// The server is the demo's: it serves no /_test/ route.
+func WithDemo(kitchens int) Option {
+	return func(s *settings) { s.demo = &demoOptions{kitchens: kitchens} }
 }
 
 // WithDemoStarting is WithDemo leaving its kitchens unplayed until PlayDemo.
-func WithDemoStarting(kitchens int, reader agent.LLM) Option {
-	return func(s *settings) { s.demo = &demoOptions{kitchens: kitchens, reader: reader, starting: true} }
+func WithDemoStarting(kitchens int) Option {
+	return func(s *settings) { s.demo = &demoOptions{kitchens: kitchens, starting: true} }
 }
 
 // Start runs the test in parallel, tearing everything down when it ends. A failed test's
@@ -178,7 +177,7 @@ func Start(t testing.TB, opts ...Option) *Harness {
 	startsAt := s.startsAt
 	switch {
 	case s.demo != nil:
-		startsAt = devmode.StoryStart(zone(t))
+		startsAt = story.Start(zone(t))
 	case startsAt.IsZero():
 		startsAt = time.Date(2026, time.November, 2, 0, 0, 0, 0, zone(t))
 	}
@@ -196,7 +195,7 @@ func Start(t testing.TB, opts ...Option) *Harness {
 	var realClock *clock.Manual
 	if s.demo != nil {
 		realClock = clock.NewManual(time.Date(2026, time.December, 21, 9, 0, 0, 0, time.UTC))
-		demoMode = demo.New(demo.Config{Kitchens: s.demo.kitchens, KitchensPerAddress: demo.DefaultKitchensPerAddress}, manual, realClock, fake.FakeAuth, devmode.Script{})
+		demoMode = demo.New(demo.Config{Kitchens: s.demo.kitchens, KitchensPerAddress: demo.DefaultKitchensPerAddress}, manual, realClock, fake.FakeAuth, rulellm.LLM{})
 		cfg.Runs.LLM = demoMode.Model
 	}
 	if s.config != nil {
@@ -272,7 +271,7 @@ func Start(t testing.TB, opts ...Option) *Harness {
 	if demoMode != nil {
 		h.playDemo = func(t testing.TB) {
 			t.Helper()
-			if err := demoMode.Play(t.Context(), demoApp, s.demo.reader, logger); err != nil {
+			if err := demoMode.Play(t.Context(), demoApp, logger); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -328,7 +327,7 @@ func zone(t testing.TB) *time.Location {
 
 func startFakeAuth(t testing.TB, c clock.Clock) *FakeAuth {
 	t.Helper()
-	f, err := devmode.NewFakeAuth(c)
+	f, err := story.NewFakeAuth(c)
 	if err != nil {
 		t.Fatal(err)
 	}

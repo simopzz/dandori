@@ -1,12 +1,13 @@
 // Package demo is the public demo's mode of the binary: DANDORI_DEMO_KITCHENS plays the
-// dev story's regular User once per Demo Kitchen, on the dev mode's manual clock and fake
-// Auth, then lends each kitchen to one Visitor at a time from a button. It mounts none of
-// the dev mode's /_test/ routes, its panel or the sign-in pages.
+// story's regular User once per Demo Kitchen, on a manual clock and with its fake Auth,
+// then lends each kitchen to one Visitor at a time from a button. It mounts none of the
+// dev mode's /_test/ routes, its panel or the sign-in pages.
 package demo
 
 import (
 	"context"
 	"crypto/rand"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -22,14 +23,14 @@ import (
 	"github.com/simopzz/dandori/internal/agent"
 	"github.com/simopzz/dandori/internal/auth"
 	"github.com/simopzz/dandori/internal/clock"
-	"github.com/simopzz/dandori/internal/devmode"
 	"github.com/simopzz/dandori/internal/domain"
 	"github.com/simopzz/dandori/internal/httpx"
+	"github.com/simopzz/dandori/internal/story"
 	"github.com/simopzz/dandori/internal/web"
 )
 
 // clashes are the settings demo mode refuses beside it: the dev mode's own, and the
-// production secrets a demo must never hold.
+// production secrets a demo must never hold, Claude's key for ADR 0025's reasons.
 var clashes = []string{
 	"DANDORI_DEV_NOW", "DANDORI_DEV_SEED", "DANDORI_DEV_KEEP", "DANDORI_DEV_USERS",
 	"ANTHROPIC_API_KEY", "DANDORI_SUPABASE_URL", "DANDORI_SUPABASE_PUBLISHABLE_KEY",
@@ -65,6 +66,11 @@ func ConfigFromEnv(getenv func(string) string) (Config, error) {
 		if getenv(name) != "" {
 			return Config{}, fmt.Errorf("DANDORI_DEMO_KITCHENS runs the demo, which refuses %s: unset it", name)
 		}
+	}
+	// The rule-based model answers the demo's Runs for now: ADR 0025 says what Claude
+	// would need first.
+	if getenv("DANDORI_LLM") == "claude" {
+		return Config{}, errors.New("DANDORI_DEMO_KITCHENS runs the demo, which refuses DANDORI_LLM=claude: set it to rules, or unset it")
 	}
 	return Config{Kitchens: n, KitchensPerAddress: perAddress}, nil
 }
@@ -111,14 +117,14 @@ func (w goneReason) message() web.Message {
 type Demo struct {
 	// Clock stands at the story's start until Play leaves it at its "now".
 	Clock *clock.Manual
-	Auth  *devmode.FakeAuth
+	Auth  *story.FakeAuth
 	// Model answers the story's Runs, then the LLM `New` was given.
-	Model *devmode.Router
+	Model *story.Router
 	// RealClock is real time, kept apart from Clock, which stands still: how long a
 	// Visitor has been away from their kitchen.
 	RealClock clock.Clock
 
-	kitchens           []devmode.CastMember
+	kitchens           []story.CastMember
 	kitchensPerAddress int
 	ready              atomic.Bool
 
@@ -176,10 +182,10 @@ type loan struct {
 // New invites a User for each of `cfg.Kitchens`, alternating Languages, into `auth`,
 // which the app must reach at its URL. `configured` answers Runs once the story's
 // are done.
-func New(cfg Config, c *clock.Manual, realClock clock.Clock, auth *devmode.FakeAuth, configured agent.LLM) *Demo {
-	d := &Demo{Clock: c, RealClock: realClock, Auth: auth, Model: devmode.NewRouter(configured), kitchensPerAddress: cfg.KitchensPerAddress, lent: map[string]lending{}, goneReasons: map[string]goneReason{}}
+func New(cfg Config, c *clock.Manual, realClock clock.Clock, auth *story.FakeAuth, configured agent.LLM) *Demo {
+	d := &Demo{Clock: c, RealClock: realClock, Auth: auth, Model: story.NewRouter(configured), kitchensPerAddress: cfg.KitchensPerAddress, lent: map[string]lending{}, goneReasons: map[string]goneReason{}}
 	for i := range cfg.Kitchens {
-		m := devmode.CastMember{
+		m := story.CastMember{
 			Email:    fmt.Sprintf("kitchen-%02d@demo.invalid", i+1),
 			ID:       fmt.Sprintf("00000000-0000-4000-9000-%012d", i+1),
 			Language: domain.Languages[i%len(domain.Languages)],
@@ -191,12 +197,12 @@ func New(cfg Config, c *clock.Manual, realClock clock.Clock, auth *devmode.FakeA
 }
 
 // Play plays every kitchen's story on `app`, then saves a copy of every row in its
-// database, the demo_copy schema, for their return. `reader` reads the Recipes the story
-// pastes. Until it is done, every page answers that the demo is starting. Then, until
-// `ctx` ends, it puts back each kitchen whose Visitor has been away an hour.
-func (d *Demo) Play(ctx context.Context, app App, reader agent.LLM, log *slog.Logger) error {
-	st := devmode.Stage{App: app.Handler, Clock: d.Clock, Auth: d.Auth, Model: d.Model, Reader: reader, Settle: app.Settle}
-	if err := devmode.PlayKitchens(ctx, st, d.kitchens); err != nil {
+// database, the demo_copy schema, for their return. Until it is done, every page answers
+// that the demo is starting. Then, until `ctx` ends, it puts back each kitchen whose
+// Visitor has been away an hour.
+func (d *Demo) Play(ctx context.Context, app App, log *slog.Logger) error {
+	st := story.Stage{App: app.Handler, Clock: d.Clock, Auth: d.Auth, Model: d.Model, Settle: app.Settle}
+	if err := story.PlayKitchens(ctx, st, d.kitchens); err != nil {
 		return err
 	}
 	if err := saveCopy(ctx, app.DatabaseURL); err != nil {
@@ -271,7 +277,7 @@ type server struct {
 func (d *Demo) Handler(app App, log *slog.Logger) http.Handler {
 	s := server{Demo: d, app: app, log: log}
 	pages := web.Languages(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		r = r.WithContext(web.WithDemo(r.Context()))
+		r = r.WithContext(web.WithRulesAnswering(web.WithDemo(r.Context())))
 		p := r.URL.Path
 		switch {
 		case p == "/sw.js", p == "/manifest.webmanifest", strings.HasPrefix(p, "/static/"):
@@ -415,7 +421,7 @@ func (s server) lend(w http.ResponseWriter, r *http.Request) {
 // signInto signs the browser in as the User of the kitchen `ln` lends it, and leads it
 // to Today.
 func (s server) signInto(w http.ResponseWriter, r *http.Request, ln loan) {
-	cookies, err := devmode.SignIn(r.Context(), s.app.Handler, s.Auth, s.kitchens[ln.kitchen].Email)
+	cookies, err := story.SignIn(r.Context(), s.app.Handler, s.Auth, s.kitchens[ln.kitchen].Email)
 	if err != nil {
 		s.free(ln)
 		httpx.ServerError(w, r, s.log, "lend a Demo Kitchen", err)
@@ -688,7 +694,7 @@ func (d *Demo) starting(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	now := d.Clock.Now()
-	_ = startingPage(now, devmode.StoryNow(now.Location()), lines).Render(r.Context(), w)
+	_ = startingPage(now, story.Now(now.Location()), lines).Render(r.Context(), w)
 }
 
 func (s server) entry(w http.ResponseWriter, r *http.Request) {

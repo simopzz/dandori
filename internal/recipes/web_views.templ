@@ -501,17 +501,17 @@ templ pasteForm(f PasteForm, inSheet bool) {
 		}
 	>
 		{{ hint := web.T(ctx, msgPasteHint) }}
-		if web.InDemo(ctx) {
+		if web.RulesAnswer(ctx) {
 			{{ hint = "" }}
 		}
-		@web.DemoHint() {
+		@web.ScriptHint() {
 			{ web.T(ctx, web.ScriptStandsIn) } { web.T(ctx, msgOnlyTheExample) }
 		}
 		@web.Field(web.T(ctx, msgPaste), hint, f.Err) {
 			<textarea
 				name="text"
 				rows="6"
-				readonly?={ web.InDemo(ctx) }
+				readonly?={ web.RulesAnswer(ctx) }
 				if f.Err != "" {
 					aria-invalid="true"
 					autofocus

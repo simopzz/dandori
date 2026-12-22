@@ -1,6 +1,7 @@
 package app_test
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -8,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/simopzz/dandori/internal/agent/fakellm"
 	"github.com/simopzz/dandori/internal/app"
 	"github.com/simopzz/dandori/internal/apptest"
-	"github.com/simopzz/dandori/internal/recipes"
 )
 
 const firstItalianKitchenUserID = "00000000-0000-4000-9000-000000000002"
@@ -24,7 +25,7 @@ func runOf(t *testing.T, h *apptest.Harness, userID, kind string) string {
 }
 
 func TestTheDemoSaysAScriptStandsInForTheModel(t *testing.T) {
-	h := apptest.Start(t, apptest.WithDemo(2, recipes.DemoLLM{}))
+	h := apptest.Start(t, apptest.WithDemo(2))
 	for _, c := range []struct {
 		language, userID                                    string
 		standsIn, checks, model, took, tokens, longest, ran string
@@ -73,7 +74,7 @@ func TestTheDemoSaysAScriptStandsInForTheModel(t *testing.T) {
 }
 
 func TestOutsideTheDemoNoPageSpeaksOfAScript(t *testing.T) {
-	s := demoKitchen(t, "English")
+	s := ruleBasedKitchen(t, "English")
 	s.Open("/profile")
 	s.DoesNotSee("script")
 	s.Sees("Signed in as ada@example.com")
@@ -90,7 +91,7 @@ func TestOutsideTheDemoNoPageSpeaksOfAScript(t *testing.T) {
 }
 
 func TestTheDemoReadsItsOwnExampleIntoARecipeDraft(t *testing.T) {
-	s := apptest.NewScenario(t, apptest.WithDemo(2, recipes.DemoLLM{}))
+	s := apptest.NewScenario(t, apptest.WithDemo(2))
 	for _, c := range []struct{ language, userID, name, why, check, add string }{
 		{"en", firstEnglishKitchenUserID, "Shakshuka", "The demo reads only this example, so you can't edit it. In the real app you can paste any recipe.", "Check the Recipe", "red pepper"},
 		{"it", firstItalianKitchenUserID, "Uova al pomodoro", "La demo legge solo questo esempio, quindi non si può modificare. Nell'app vera puoi incollare qualsiasi ricetta.", "Controlla la Ricetta", "peperone rosso"},
@@ -112,7 +113,6 @@ func TestTheDemoReadsItsOwnExampleIntoARecipeDraft(t *testing.T) {
 
 		// A read-only box binds no one who posts by hand: the example is read all
 		// the same.
-		s.Demo.Model.QueueModel(c.userID, recipes.DemoLLM{}, 2)
 		s.PastesRecipe("Something else\n\n1 kg of it")
 		s.Follows(c.check)
 		draft := apptest.Form(t, s.Page().Body, "recipe-form")
@@ -132,7 +132,7 @@ func TestTheDemoReadsItsOwnExampleIntoARecipeDraft(t *testing.T) {
 }
 
 func TestADemoKitchenReadsOnePasteAtATime(t *testing.T) {
-	s := apptest.NewScenario(t, apptest.WithDemo(2, recipes.DemoLLM{}))
+	s := apptest.NewScenario(t, apptest.WithDemo(2))
 	tryTheDemo(t, s.Harness, nil, "en")
 	s.Demo.Model.QueueModel(firstEnglishKitchenUserID, unansweringLLM{stopped: make(chan struct{})}, 1)
 	s.StartsPastingRecipe("")
@@ -157,8 +157,9 @@ func TestADemoKitchenReadsOnePasteAtATime(t *testing.T) {
 }
 
 func TestADemoPasteThatFailedOffersNoTryAgain(t *testing.T) {
-	s := apptest.NewScenario(t, apptest.WithDemo(2, recipes.DemoLLM{}))
+	s := apptest.NewScenario(t, apptest.WithDemo(2))
 	tryTheDemo(t, s.Harness, nil, "en")
+	s.Demo.Model.Queue(firstEnglishKitchenUserID, fakellm.Fail(errors.New("the model is unreachable")))
 	s.PastesRecipe("")
 	s.Sees("Failed")
 	s.Sees("Start again")
@@ -168,7 +169,7 @@ func TestADemoPasteThatFailedOffersNoTryAgain(t *testing.T) {
 }
 
 func TestEveryDemoPageIsUnindexedAndPreviewsTheSameCard(t *testing.T) {
-	h := apptest.Start(t, apptest.WithDemoStarting(2, recipes.DemoLLM{}), apptest.WithConfig(func(c *app.Config) { c.FaroURL = "https://faro.invalid/collect" }))
+	h := apptest.Start(t, apptest.WithDemoStarting(2), apptest.WithConfig(func(c *app.Config) { c.FaroURL = "https://faro.invalid/collect" }))
 	metas := regexp.MustCompile(`<meta (?:property="og:|name="twitter:)[^>]*>`)
 	var card string
 	check := func(what string, got apptest.Response) {

@@ -168,7 +168,7 @@ templ runPage(now time.Time, r Run, k KindPage, about Description, tryAgainURL s
 	@web.Layout(web.Tf(ctx, msgRunTitle, about.Title), cmp.Or(k.Tab, web.RunsTab)) {
 		@web.PageHeader("実行", about.Title, now)
 		@runFacts(now, r, about)
-		@web.DemoHint() {
+		@web.ScriptHint() {
 			{ web.T(ctx, web.ScriptStandsIn) }
 			if k.ChecksPlan {
 				{ " " + web.T(ctx, web.PlanChecksAreReal) }
@@ -496,7 +496,7 @@ templ technicalDetails(now time.Time, r Run, k KindPage) {
 	<dl class="run-technical">
 		<dt>{ web.T(ctx, msgStartedAt) }</dt>
 		<dd>{ web.DateTime(ctx, now, r.StartedAt.In(now.Location())) }</dd>
-		if web.InDemo(ctx) {
+		if web.RulesAnswer(ctx) {
 			<dt>{ web.T(ctx, msgModel) }</dt>
 			<dd>{ web.T(ctx, msgDemoScript) }</dd>
 		} else if t.Model != "" {
@@ -505,7 +505,7 @@ templ technicalDetails(now time.Time, r Run, k KindPage) {
 		}
 		<dt>{ web.T(ctx, msgModelTurns) }</dt>
 		<dd>{ fmt.Sprint(t.Turns) }</dd>
-		if !web.InDemo(ctx) {
+		if !web.RulesAnswer(ctx) {
 			<dt>{ web.T(ctx, msgTokenUse) }</dt>
 			<dd>{ web.Tf(ctx, msgTokens, t.Usage.Input, t.Usage.Output, t.Usage.Thinking, t.Usage.CacheRead, t.Usage.CacheWrite) }</dd>
 			if t.MostOutputCeiling > 0 {
@@ -549,7 +549,7 @@ templ traceEvent(ev StoredTraceEvent, zone *time.Location, k KindPage) {
 			<li class="say say-model say-thought" id={ fmt.Sprintf("say-%d", ev.Seq) }>
 				<details class="say-details">
 					<summary>
-						if web.InDemo(ctx) {
+						if web.RulesAnswer(ctx) {
 							{ web.T(ctx, msgThought) }
 						} else {
 							{ web.Tf(ctx, msgThoughtFor, minutesSeconds(time.Duration(ev.ThoughtMillis)*time.Millisecond)) }

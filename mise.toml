@@ -70,7 +70,7 @@ run = [
   "golangci-lint run ./...",
   "actionlint",
   "biome ci --error-on-warnings",
-  "go test -count=1 ./internal/web ./internal/clock ./internal/kitchen ./internal/devmode ./cmd/dandori ./scripts/wrap",
+  "go test -count=1 ./internal/web ./internal/clock ./internal/kitchen ./internal/story ./internal/devmode ./internal/demo ./cmd/dandori ./scripts/wrap",
 ]
 
 [tasks.devdb]

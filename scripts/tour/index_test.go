@@ -3,7 +3,7 @@ package main
 import (
 	"testing"
 
-	"github.com/simopzz/dandori/internal/devmode"
+	"github.com/simopzz/dandori/internal/story"
 )
 
 // A page is the same whichever User's ids and days it shows, so the index compares it
@@ -25,9 +25,9 @@ func TestAPageIsTheSameWhateverItsIDsAndDays(t *testing.T) {
 // The index groups the twins' entries of a page together, in the order pages first come.
 func TestTheIndexGroupsEntriesByPage(t *testing.T) {
 	entries := []Entry{
-		{N: 1, State: devmode.State{User: devmode.Regular, Path: "/plan/cycles/7"}},
-		{N: 2, State: devmode.State{User: devmode.Regular, Path: "/kitchen"}},
-		{N: 3, State: devmode.State{User: devmode.Italian, Path: "/plan/cycles/8"}},
+		{N: 1, State: story.State{User: story.Regular, Path: "/plan/cycles/7"}},
+		{N: 2, State: story.State{User: story.Regular, Path: "/kitchen"}},
+		{N: 3, State: story.State{User: story.Italian, Path: "/plan/cycles/8"}},
 	}
 	gs := groups(entries)
 	if len(gs) != 2 || gs[0].Page != "/plan/cycles/{id}" || len(gs[0].Entries) != 2 || gs[0].Entries[1].N != 3 || gs[1].Page != "/kitchen" {

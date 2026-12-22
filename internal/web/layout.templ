@@ -102,7 +102,11 @@ templ Layout(title string, current Tab) {
 // without a kitchen, a deep link would otherwise preview as the kitchen-cleared page.
 templ demoPreview() {
 	<meta property="og:title" content="Try Dandori"/>
-	<meta property="og:description" content={ "A private kitchen to try, with no sign-up. " + ScriptStandsIn.En }/>
+	{{ description := "A private kitchen to try, with no sign-up." }}
+	if RulesAnswer(ctx) {
+		{{ description += " " + ScriptStandsIn.En }}
+	}
+	<meta property="og:description" content={ description }/>
 	<meta property="og:image" content="https://dandori.simopzz.com/static/social-preview.png"/>
 	<meta name="twitter:card" content="summary_large_image"/>
 }

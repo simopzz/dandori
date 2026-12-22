@@ -114,9 +114,9 @@ templ Hint() {
 	</p>
 }
 
-// DemoHint is a Hint that shows only in the demo.
-templ DemoHint() {
-	if InDemo(ctx) {
+// ScriptHint is a Hint that shows only where the pages say a script answers Runs.
+templ ScriptHint() {
+	if RulesAnswer(ctx) {
 		@Hint() {
 			{ children... }
 		}

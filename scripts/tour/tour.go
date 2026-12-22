@@ -15,7 +15,7 @@ import (
 	"github.com/mxschmitt/playwright-go"
 
 	"github.com/simopzz/dandori/internal/clock"
-	"github.com/simopzz/dandori/internal/devmode"
+	"github.com/simopzz/dandori/internal/story"
 )
 
 // The widths, and window heights, of the two screenshots of each entry.
@@ -32,7 +32,7 @@ type Tour struct {
 // Entry's screenshots are by file name.
 type Entry struct {
 	N              int
-	State          devmode.State
+	State          story.State
 	Desktop, Phone string
 	// Problems are why it isn't the state the table says: none when it is, or when
 	// nothing could tell.
@@ -75,7 +75,7 @@ func tour(base, out string) (Tour, error) {
 	if err != nil {
 		return t, err
 	}
-	if want := devmode.StoryNow(loc).Format(panelTime); t.Clock != want {
+	if want := story.Now(loc).Format(panelTime); t.Clock != want {
 		return t, fmt.Errorf("the server's clock is at %s, not the story's now, %s: start it afresh with DANDORI_DEV_SEED=story mise run dev", t.Clock, want)
 	}
 
@@ -83,11 +83,11 @@ func tour(base, out string) (Tour, error) {
 	// is its entries' problem, and the tour goes on to the next.
 	contexts := map[string]playwright.BrowserContext{}
 	refused := map[string]error{}
-	for i, s := range devmode.States {
+	for i, s := range story.States {
 		e := Entry{N: i + 1, State: s}
 		name := fmt.Sprintf("%03d-%s-%s", e.N, strings.Split(s.User.Email, "@")[0], slug(s.Path))
 		e.Desktop, e.Phone = name+"-desktop.png", name+"-phone.png"
-		fmt.Printf("%3d/%d %s %s\n", e.N, len(devmode.States), s.User.Email, s.Path)
+		fmt.Printf("%3d/%d %s %s\n", e.N, len(story.States), s.User.Email, s.Path)
 		ctx, ok := contexts[s.User.Email]
 		if !ok && refused[s.User.Email] == nil {
 			ctx, err = signIn(browser, base, s.User.Email)
@@ -152,7 +152,7 @@ func signIn(browser playwright.Browser, base, email string) (playwright.BrowserC
 // visit loads the same document at phone width after desktop: the server is asked for the
 // page once, so a page a visit changes, as Today is, is the same in both. Problems are
 // why it isn't the state `s` says, a visit that failed included.
-func visit(ctx playwright.BrowserContext, base string, s devmode.State, desktopFile, phoneFile string) []string {
+func visit(ctx playwright.BrowserContext, base string, s story.State, desktopFile, phoneFile string) []string {
 	var (
 		mu       sync.Mutex
 		problems []string
@@ -265,7 +265,7 @@ func visibleText(l playwright.Locator) (string, error) {
 // show opens a sheet as the User does, by each of its Taps in turn, then its SheetButton.
 // `shownIn` is the element whose text holds what `s` Sees: the sheet, or the page's
 // main content.
-func show(page playwright.Page, s devmode.State) (shownIn string, problems []string) {
+func show(page playwright.Page, s story.State) (shownIn string, problems []string) {
 	shownIn = "main"
 	// It lies over the page, and on a phone over what a User taps.
 	if _, err := page.Evaluate(`document.getElementById("dev-panel")?.remove()`); err != nil {

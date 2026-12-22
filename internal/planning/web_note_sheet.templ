@@ -105,7 +105,7 @@ templ noteSheet(a noteAsk, n noteSheetState) {
 			@web.Hint() {
 				{ web.T(ctx, a.hint) }
 			}
-			@web.DemoHint() {
+			@web.ScriptHint() {
 				{ web.T(ctx, msgScriptReadsNoNotes) }
 			}
 			@web.Field(web.T(ctx, msgPlanningNote), optionalUnless(ctx, a.noteRequired), n.err) {

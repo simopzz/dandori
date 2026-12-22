@@ -131,8 +131,9 @@ func (h Handlers) Show(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	again := ""
-	// The demo reads only its own example, not what a Run was asked.
-	if run.Status == Failed && !web.InDemo(ctx) {
+	// Where the pages say a script answers, the paste form reads only its example, not
+	// what a Run was asked.
+	if run.Status == Failed && !web.RulesAnswer(ctx) {
 		again = kind.TryAgainURL
 	}
 	httpx.Render(w, r, h.Log, http.StatusOK, runPage(h.Clock.Now(), run, kind, about[run.ID], again, more))

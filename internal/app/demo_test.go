@@ -2,6 +2,7 @@ package app_test
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -15,9 +16,9 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/simopzz/dandori/internal/agent"
+	"github.com/simopzz/dandori/internal/agent/fakellm"
 	"github.com/simopzz/dandori/internal/apptest"
 	"github.com/simopzz/dandori/internal/httpx"
-	"github.com/simopzz/dandori/internal/recipes"
 )
 
 // addressesGiven is shared by tests running in parallel, each on a demo of its own.
@@ -91,7 +92,7 @@ func read(t *testing.T, res *http.Response, err error) apptest.Response {
 }
 
 func TestTheDemoLendsAKitchenOnlyFromItsButton(t *testing.T) {
-	h := apptest.Start(t, apptest.WithDemo(4, recipes.DemoLLM{}))
+	h := apptest.Start(t, apptest.WithDemo(4))
 
 	entry := h.Get(t, "/")
 	if entry.StatusCode != http.StatusOK {
@@ -123,7 +124,7 @@ func TestTheDemoLendsAKitchenOnlyFromItsButton(t *testing.T) {
 }
 
 func TestTheSameBrowserComesBackToItsOwnDemoKitchen(t *testing.T) {
-	h := apptest.Start(t, apptest.WithDemo(4, recipes.DemoLLM{}))
+	h := apptest.Start(t, apptest.WithDemo(4))
 	tryTheDemo(t, h, nil, "en")
 
 	if back := h.Get(t, "/"); strings.Contains(back.Body, `id="try-demo"`) {
@@ -142,7 +143,7 @@ func TestTheSameBrowserComesBackToItsOwnDemoKitchen(t *testing.T) {
 }
 
 func TestTheDemoSaysItIsStartingUntilItsKitchensArePlayed(t *testing.T) {
-	h := apptest.Start(t, apptest.WithDemoStarting(2, recipes.DemoLLM{}))
+	h := apptest.Start(t, apptest.WithDemoStarting(2))
 
 	for _, path := range []string{"/", "/plan", "/healthz"} {
 		got := h.Get(t, path)
@@ -177,7 +178,7 @@ func TestTheDemoSaysItIsStartingUntilItsKitchensArePlayed(t *testing.T) {
 }
 
 func TestTheDemoAnswersNoDevRouteAndNoSignInPage(t *testing.T) {
-	h := apptest.Start(t, apptest.WithDemo(2, recipes.DemoLLM{}))
+	h := apptest.Start(t, apptest.WithDemo(2))
 	tryTheDemo(t, h, nil, "en")
 
 	for _, path := range []string{"/sign-in", "/sign-in/sent", "/auth/confirm", "/_test/mail?email=kitchen-01@demo.invalid"} {
@@ -196,7 +197,7 @@ func TestTheDemoAnswersNoDevRouteAndNoSignInPage(t *testing.T) {
 }
 
 func TestTheDemoSavesACopyOfEveryRow(t *testing.T) {
-	h := apptest.Start(t, apptest.WithDemo(2, recipes.DemoLLM{}))
+	h := apptest.Start(t, apptest.WithDemo(2))
 
 	var differ bool
 	h.Scan(t, &differ, `
@@ -217,7 +218,7 @@ func TestTheDemoSavesACopyOfEveryRow(t *testing.T) {
 }
 
 func TestTheDemoCookieLastsAsTheSignInDoes(t *testing.T) {
-	h := apptest.Start(t, apptest.WithDemo(2, recipes.DemoLLM{}))
+	h := apptest.Start(t, apptest.WithDemo(2))
 	browser := another(t, h)
 	browser.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	res, err := browser.PostForm(h.URL+"/demo", url.Values{"language": {"en"}})
@@ -249,7 +250,7 @@ func staying(t *testing.T, h *apptest.Harness) *http.Client {
 }
 
 func TestPuttingAKitchenBackRestoresEveryRowOfIt(t *testing.T) {
-	h := apptest.Start(t, apptest.WithDemo(2, recipes.DemoLLM{}))
+	h := apptest.Start(t, apptest.WithDemo(2))
 	visitor := staying(t, h)
 	post(t, h, visitor, "/demo", url.Values{"language": {"en"}})
 	if profile := get(t, h, visitor, "/profile"); !strings.Contains(profile.Body, `id="leave-demo"`) {
@@ -296,7 +297,7 @@ func (m unansweringLLM) Send(ctx context.Context, _ agent.Request) (agent.Respon
 }
 
 func TestStartAgainStopsTheKitchensRunAndEndsItsSignIn(t *testing.T) {
-	s := apptest.NewScenario(t, apptest.WithDemo(2, recipes.DemoLLM{}))
+	s := apptest.NewScenario(t, apptest.WithDemo(2))
 	tryTheDemo(t, s.Harness, nil, "en")
 	model := unansweringLLM{stopped: make(chan struct{})}
 	s.Demo.Model.QueueModel(firstEnglishKitchenUserID, model, 1)
@@ -326,7 +327,7 @@ func TestStartAgainStopsTheKitchensRunAndEndsItsSignIn(t *testing.T) {
 }
 
 func TestLeaveTheDemoFreesTheKitchenAtOnce(t *testing.T) {
-	h := apptest.Start(t, apptest.WithDemo(2, recipes.DemoLLM{}))
+	h := apptest.Start(t, apptest.WithDemo(2))
 	visitor, next := staying(t, h), staying(t, h)
 	post(t, h, visitor, "/demo", url.Values{"language": {"en"}})
 	if res := post(t, h, next, "/demo", url.Values{"language": {"en"}}); res.StatusCode != http.StatusServiceUnavailable {
@@ -350,9 +351,9 @@ func TestLeaveTheDemoFreesTheKitchenAtOnce(t *testing.T) {
 }
 
 func TestADemoRunThatFailsOffersToStartAgain(t *testing.T) {
-	s := apptest.NewScenario(t, apptest.WithDemo(2, recipes.DemoLLM{}))
+	s := apptest.NewScenario(t, apptest.WithDemo(2))
 	tryTheDemo(t, s.Harness, nil, "en")
-	// The harness's script reads no Recipe once the story has played.
+	s.Demo.Model.Queue(firstEnglishKitchenUserID, fakellm.Fail(errors.New("the model is unreachable")))
 	s.PastesRecipe("Pasta e ceci\n\n200 g ceci, 100 g pasta")
 	s.Sees("Failed")
 	s.Submits("start-again")
@@ -398,7 +399,7 @@ func refreshToday(t *testing.T, h *apptest.Harness, browser *http.Client) {
 }
 
 func TestADemoKitchenIsKeptWhileUsedAndPutBackAnHourAfter(t *testing.T) {
-	h := apptest.Start(t, apptest.WithDemo(2, recipes.DemoLLM{}))
+	h := apptest.Start(t, apptest.WithDemo(2))
 	start := h.DemoRealClock.Now()
 	visitor := another(t, h)
 	tryTheDemo(t, h, visitor, "en")
@@ -433,7 +434,7 @@ func TestADemoKitchenIsKeptWhileUsedAndPutBackAnHourAfter(t *testing.T) {
 }
 
 func TestWithEveryKitchenTakenTheOneLeftLongestGoesAfterTenMinutes(t *testing.T) {
-	h := apptest.Start(t, apptest.WithDemo(4, recipes.DemoLLM{}))
+	h := apptest.Start(t, apptest.WithDemo(4))
 	start := h.DemoRealClock.Now()
 	first, second, late := another(t, h), another(t, h), another(t, h)
 	tryTheDemo(t, h, first, "en")
@@ -475,7 +476,7 @@ func TestWithEveryKitchenTakenTheOneLeftLongestGoesAfterTenMinutes(t *testing.T)
 }
 
 func TestADemoCookieForAKitchenGoneLeadsEveryPageToTheClearedPage(t *testing.T) {
-	h := apptest.Start(t, apptest.WithDemo(2, recipes.DemoLLM{}))
+	h := apptest.Start(t, apptest.WithDemo(2))
 	site, err := url.Parse(h.URL)
 	if err != nil {
 		t.Fatal(err)
@@ -507,7 +508,7 @@ func TestAThirdDemoKitchenIsNotLentToOneAddress(t *testing.T) {
 		"IPv6 64": {"2001:db8:0:1::7", "2001:db8:0:1:ffff::8", "2001:db8:0:1::9", "2001:db8:0:2::7"},
 	} {
 		t.Run(name, func(t *testing.T) {
-			h := apptest.Start(t, apptest.WithDemo(6, recipes.DemoLLM{}))
+			h := apptest.Start(t, apptest.WithDemo(6))
 			first := anotherAt(t, h, tc.first)
 			tryTheDemo(t, h, first, "en")
 			tryTheDemo(t, h, anotherAt(t, h, tc.second), "it")
@@ -553,7 +554,7 @@ func TestAThirdDemoKitchenIsNotLentToOneAddress(t *testing.T) {
 }
 
 func TestAnAddressOverItsLimitIsLentItsOwnKitchenLeftTenMinutes(t *testing.T) {
-	h := apptest.Start(t, apptest.WithDemo(6, recipes.DemoLLM{}))
+	h := apptest.Start(t, apptest.WithDemo(6))
 	start := h.DemoRealClock.Now()
 	const office = "203.0.113.7"
 	elsewhere, first, second, third := another(t, h), anotherAt(t, h, office), anotherAt(t, h, office), anotherAt(t, h, office)
@@ -588,7 +589,7 @@ func TestAnAddressOverItsLimitIsLentItsOwnKitchenLeftTenMinutes(t *testing.T) {
 }
 
 func TestAnAddressOverItsLimitExchangesItsKitchenForOneInTheLanguageAskedFor(t *testing.T) {
-	h := apptest.Start(t, apptest.WithDemo(4, recipes.DemoLLM{}))
+	h := apptest.Start(t, apptest.WithDemo(4))
 	start := h.DemoRealClock.Now()
 	const office = "203.0.113.7"
 	italian, english, third := anotherAt(t, h, office), anotherAt(t, h, office), anotherAt(t, h, office)
@@ -626,7 +627,7 @@ func TestAnAddressOverItsLimitExchangesItsKitchenForOneInTheLanguageAskedFor(t *
 }
 
 func TestAnAddressLentItsOwnKitchenWithEveryOtherInUseGivesUpOnlyThatOne(t *testing.T) {
-	h := apptest.Start(t, apptest.WithDemo(4, recipes.DemoLLM{}))
+	h := apptest.Start(t, apptest.WithDemo(4))
 	start := h.DemoRealClock.Now()
 	const office = "203.0.113.7"
 	italian, english, stranger := anotherAt(t, h, office), anotherAt(t, h, office), another(t, h)
@@ -649,7 +650,7 @@ func TestAnAddressLentItsOwnKitchenWithEveryOtherInUseGivesUpOnlyThatOne(t *test
 }
 
 func TestABrowserIsToldWhyItsKitchenWentThoughItFailedToGoBack(t *testing.T) {
-	h := apptest.Start(t, apptest.WithDemo(4, recipes.DemoLLM{}))
+	h := apptest.Start(t, apptest.WithDemo(4))
 	start := h.DemoRealClock.Now()
 	const office = "203.0.113.7"
 	italian := anotherAt(t, h, office)

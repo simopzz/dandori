@@ -156,7 +156,7 @@ Someone trying the public demo without an invite, who uses a Demo Kitchen as its
 _Avoid_: Guest, anonymous user, trial user
 
 **Demo Kitchen**:
-A ready-made kitchen with weeks of history, the dev story's regular User's, lent to one Visitor at a time, then put back as it was.
+A ready-made kitchen with weeks of history, the story's regular User's, lent to one Visitor at a time, then put back as it was.
 _Avoid_: Sandbox, demo account, test kitchen
 
 ### Goals

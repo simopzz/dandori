@@ -41,8 +41,8 @@ Rules code review checks against. Each says what it protects.
   behaves the same on every page.*
 - **A new page, sheet or state joins the dev story.** An issue that adds a
   page, a sheet or a new state of one adds that state to the story in
-  `internal/devmode/story.go` and its row to the states table in
-  `internal/devmode/states.go`, naming the button that opens its sheet if one
+  `internal/story/story.go` and its row to the states table in
+  `internal/story/states.go`, naming the button that opens its sheet if one
   does, then runs `mise run seed-doc`
   (`docs/agents/seed.md`). *Protects: every page can be reviewed and
   screenshotted in the states a User reaches after weeks of use.*

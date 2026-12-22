@@ -12,9 +12,9 @@ import (
 
 	"github.com/simopzz/dandori/internal/agent"
 	"github.com/simopzz/dandori/internal/agent/fakellm"
+	"github.com/simopzz/dandori/internal/agent/rulellm"
 	"github.com/simopzz/dandori/internal/app"
 	"github.com/simopzz/dandori/internal/apptest"
-	"github.com/simopzz/dandori/internal/recipes"
 	"github.com/simopzz/dandori/internal/runs"
 )
 
@@ -637,11 +637,11 @@ func TestBrowserARunsInputAndTraceDataAreFoldedUntilOpened(t *testing.T) {
 	b.ShotPage(t, "run-open")
 }
 
-// demoKitchen's Runs ask the demo model mise run dev uses.
-func demoKitchen(t *testing.T, language string) *apptest.Scenario {
+// ruleBasedKitchen's Runs ask the rule-based model, as in mise run dev.
+func ruleBasedKitchen(t *testing.T, language string) *apptest.Scenario {
 	t.Helper()
 	s := apptest.NewScenario(t, apptest.WithConfig(func(c *app.Config) {
-		c.Runs = runs.Config{LLM: recipes.DemoLLM{}, Model: "a demo model"}
+		c.Runs = runs.Config{LLM: rulellm.LLM{}, Model: "the rule-based model"}
 	}))
 	s.Invite("ada@example.com")
 	s.SignsIn("ada@example.com")
@@ -649,15 +649,15 @@ func demoKitchen(t *testing.T, language string) *apptest.Scenario {
 	return s
 }
 
-// The demo model makes a Recipe Draft of any paste without a real model: named after its
-// first line, and taking an Ingredient the User knows in the unit they know it in.
-func TestTheDemoLLMReadsAnyPasteIntoARecipeDraft(t *testing.T) {
-	s := demoKitchen(t, "English")
+// Named after its first line, and taking an Ingredient the User knows in the unit they
+// know it in.
+func TestTheRuleBasedModelReadsAnyPasteIntoARecipeDraft(t *testing.T) {
+	s := ruleBasedKitchen(t, "English")
 	s.Open("/ingredients")
 	s.AddsIngredient(apptest.IngredientFormValues{Name: "Olive oil", Unit: "g", UsualLocation: "pantry", Kcal: "900", Protein: "0", Carbs: "0", Fat: "100"})
 
 	s.PastesRecipe("  Nonna's ragù\nSlow-cooked for hours.")
-	s.Sees("Model a demo model")
+	s.Sees("Model the rule-based model")
 	s.Sees("Here is the Recipe: Nonna's ragù")
 	s.Follows("Check the Recipe")
 	draftHolds(t, s, map[string]string{
@@ -667,9 +667,8 @@ func TestTheDemoLLMReadsAnyPasteIntoARecipeDraft(t *testing.T) {
 	})
 }
 
-// The demo model writes in the Language the system prompt names.
-func TestTheDemoLLMWritesInTheUsersLanguage(t *testing.T) {
-	s := demoKitchen(t, "Italiano")
+func TestTheRuleBasedModelWritesInTheUsersLanguage(t *testing.T) {
+	s := ruleBasedKitchen(t, "Italiano")
 	s.PastesRecipe("Ragù della nonna")
 	s.Follows("Controlla la Ricetta")
 	draftHolds(t, s, map[string]string{"name": "Ragù della nonna", "ing_name_0": "pasta secca", "ing_quantity_0": "160"})

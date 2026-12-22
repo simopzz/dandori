@@ -4,6 +4,7 @@ import (
 	"go/parser"
 	"go/token"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -43,6 +44,11 @@ func TestFeaturesKeepTheirOrder(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		nested, err := filepath.Glob(filepath.Join("..", p.Name(), "*", "*.go")) // agent's models
+		if err != nil {
+			t.Fatal(err)
+		}
+		files = append(files, nested...)
 		fset := token.NewFileSet()
 		for _, path := range files {
 			if strings.HasSuffix(path, "_test.go") {
@@ -60,5 +66,16 @@ func TestFeaturesKeepTheirOrder(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+// The dev mode's clock switch and User switch must never be deployed, and the demo is.
+func TestTheDemoDoesNotDependOnTheDevMode(t *testing.T) {
+	out, err := exec.Command("go", "list", "-deps", "../demo").Output()
+	if err != nil {
+		t.Fatalf("go list -deps: %v", err)
+	}
+	if slices.Contains(strings.Fields(string(out)), internalPkg+"devmode") {
+		t.Error("internal/demo depends on internal/devmode: what both need belongs in internal/story")
 	}
 }

@@ -8,13 +8,13 @@ import (
 	"time"
 
 	"github.com/simopzz/dandori/internal/clock"
-	"github.com/simopzz/dandori/internal/devmode"
+	"github.com/simopzz/dandori/internal/story"
 )
 
 // Asked while the demo is still starting, as on every deploy.
 func TestTheDemoMountsNoDevRoutes(t *testing.T) {
-	c := clock.NewManual(devmode.StoryStart(time.UTC))
-	auth, err := devmode.NewFakeAuth(c)
+	c := clock.NewManual(story.Start(time.UTC))
+	auth, err := story.NewFakeAuth(c)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -39,6 +39,9 @@ func TestTheDemosConfig(t *testing.T) {
 		"2 per address":         {env: map[string]string{"DANDORI_DEMO_KITCHENS": "4"}, want: Config{4, 2}},
 		"as many as set":        {env: map[string]string{"DANDORI_DEMO_KITCHENS": "4", "DANDORI_DEMO_KITCHENS_PER_ADDRESS": "3"}, want: Config{4, 3}},
 		"none per address":      {env: map[string]string{"DANDORI_DEMO_KITCHENS": "4", "DANDORI_DEMO_KITCHENS_PER_ADDRESS": "0"}, err: true},
+		"the rule-based model":  {env: map[string]string{"DANDORI_DEMO_KITCHENS": "4", "DANDORI_LLM": "rules"}, want: Config{4, 2}},
+		"Claude":                {env: map[string]string{"DANDORI_DEMO_KITCHENS": "4", "DANDORI_LLM": "claude"}, err: true},
+		"a Claude key":          {env: map[string]string{"DANDORI_DEMO_KITCHENS": "4", "ANTHROPIC_API_KEY": "sk-ant-test"}, err: true},
 		"no number per address": {env: map[string]string{"DANDORI_DEMO_KITCHENS": "4", "DANDORI_DEMO_KITCHENS_PER_ADDRESS": "two"}, err: true},
 	} {
 		got, err := ConfigFromEnv(func(name string) string { return tc.env[name] })
