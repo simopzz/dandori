@@ -102,6 +102,10 @@ var (
 		En: "Your lasting wishes for every Plan: variety, effort, what you enjoy. Every planning Run reads it and follows it as far as the rules of the Plan allow. Saving it starts no planning Run: it applies from the next one.",
 		It: "I tuoi desideri durevoli per ogni Piano: varietà, impegno, cosa ti piace. Ogni Run di pianificazione li legge e li segue per quanto le regole del Piano lo permettono. Salvarli non avvia alcun Run: valgono dal prossimo.",
 	}
+	msgScriptReadsNoBrief = web.Message{
+		En: "The demo's script doesn't read these wishes. In the real app, the AI model does.",
+		It: "Lo script della demo non legge questi desideri. Nell'app vera, il modello di IA sì.",
+	}
 	msgWishes           = web.Message{En: "Wishes", It: "Desideri"}
 	msgBriefPlaceholder = web.Message{
 		En: "Low-care Recipes, about 15 active minutes",

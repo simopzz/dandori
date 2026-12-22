@@ -408,7 +408,7 @@ alert), and `section` gives a group a `Section`'s spacing without its heading.
 Base elements (`input`, `select`, `textarea`, `table`, `dl`, `h1`–`h3`, lists)
 are styled once in `app.css`: every text input, select and textarea a square
 2px ink box (`--radius` 0) on white, a refused one's box a step heavier and VOID red, the
-dense grids' cells included; tables ruled like rows, `dl` as a two-column list
+dense grids' cells included; a read-only textarea as tall as its text, on the page's ground; tables ruled like rows, `dl` as a two-column list
 of facts.
 
 Five feature-shaped components, and Today's and the Plan's, live in `app.css` because nothing else needs
@@ -583,7 +583,9 @@ and stamped with what became of it, a thing with no page of its own naming its i
 (what it made on a line of its own on a phone); `run-actions` under it holds Technical
 details, a `TextButtonFold` onto when it started, the model, its turns, tokens, tool calls
 counted by what Dandori answered them, and retries, beside the kind's own actions (Open
-the Cycle, Plan again), Try again or Cancel. The `conversation` follows, two fixed
+the Cycle, Plan again), Try again or Cancel. In the demo a `Hint` under the band says a
+script stands in for the AI model, the model is "Demo script", and nothing measured shows:
+no time taken, no tokens, no time thought; nor does Try again. The `conversation` follows, two fixed
 columns under its `conversation-heads`, the model's on the left and Dandori's on the
 right, held at the top as it scrolls: each `say` a square block, the model's flat in the
 grid's grey, Dandori's white in a 2px ink rule led by its Stamp (DRAFTED, CHECKED, STORED,

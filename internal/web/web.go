@@ -119,7 +119,11 @@ func Faro(url string, next http.Handler) http.Handler {
 	})
 }
 
+// faroURL is "" in the demo, whatever is configured: it watches no Visitor's browser.
 func faroURL(ctx context.Context) string {
+	if InDemo(ctx) {
+		return ""
+	}
 	url, _ := ctx.Value(faroKey{}).(string)
 	return url
 }

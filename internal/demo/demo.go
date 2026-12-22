@@ -271,6 +271,8 @@ type server struct {
 func (d *Demo) Handler(app App, log *slog.Logger) http.Handler {
 	s := server{Demo: d, app: app, log: log}
 	return web.Languages(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-Robots-Tag", "noindex")
+		r = r.WithContext(web.WithDemo(r.Context()))
 		p := r.URL.Path
 		switch {
 		case p == "/sw.js", p == "/manifest.webmanifest", strings.HasPrefix(p, "/static/"):
@@ -289,7 +291,7 @@ func (d *Demo) Handler(app App, log *slog.Logger) http.Handler {
 			s.leave(w, r)
 		default:
 			if _, ok := d.loanOf(r); ok {
-				app.Handler.ServeHTTP(w, r.WithContext(web.WithDemo(r.Context())))
+				app.Handler.ServeHTTP(w, r)
 				return
 			}
 			if reason, l, ok := d.goneReasonOf(r); ok {

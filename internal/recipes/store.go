@@ -190,6 +190,13 @@ func CountPastedRecipeDrafts(ctx context.Context, q db.Querier) (int, error) {
 	return n, err
 }
 
+// lockParsing lasts until the transaction ends, so of two parse Runs started together the
+// second sees the first.
+func lockParsing(ctx context.Context, q db.Querier) error {
+	_, err := q.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('parsing'), hashtext(current_user_id()::text))`)
+	return err
+}
+
 // Parse Runs going hold the User's Language. Like CountRecipes, row-level security leaves
 // their rows.
 func CountParseRunsGoing(ctx context.Context, q db.Querier) (int, error) {

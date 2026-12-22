@@ -29,6 +29,19 @@ var (
 	msgLeaveDemo      = Message{En: "Leave the demo", It: "Esci dalla demo"}
 )
 
+// What the demo's pages say answers its Runs. PlanChecksAreReal follows ScriptStandsIn
+// where there is a Plan.
+var (
+	ScriptStandsIn = Message{
+		En: "In this demo a script stands in for the AI model.",
+		It: "In questa demo uno script fa le veci del modello di IA.",
+	}
+	PlanChecksAreReal = Message{
+		En: "The checks on the plan are the real ones.",
+		It: "I controlli sul piano sono quelli veri.",
+	}
+)
+
 var (
 	msgNotFoundTitle     = Message{En: "Nothing here", It: "Qui non c'è niente"}
 	msgNotFoundPageTitle = Message{En: "Nothing here · Dandori", It: "Qui non c'è niente · Dandori"}

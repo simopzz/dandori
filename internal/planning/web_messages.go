@@ -74,13 +74,17 @@ var (
 )
 
 var (
-	msgApprove      = web.Message{En: "Approve", It: "Approva"}
-	msgApproved     = web.Message{En: "Plan approved.", It: "Piano approvato."}
-	msgPlanningNote = web.Message{En: "Planning Note", It: "Nota di pianificazione"}
-	msgReject       = web.Message{En: "Reject", It: "Rifiuta"}
-	msgRejectOpen   = web.Message{En: "Reject…", It: "Rifiuta…"}
-	msgRejectTitle  = web.Message{En: "Reject this Plan", It: "Rifiuta questo Piano"}
-	msgRejected     = web.Message{En: "Plan Proposal rejected.", It: "Proposta di Piano rifiutata."}
+	msgApprove            = web.Message{En: "Approve", It: "Approva"}
+	msgApproved           = web.Message{En: "Plan approved.", It: "Piano approvato."}
+	msgPlanningNote       = web.Message{En: "Planning Note", It: "Nota di pianificazione"}
+	msgScriptReadsNoNotes = web.Message{
+		En: "The demo's script doesn't read notes. In the real app, the AI model does.",
+		It: "Lo script della demo non legge le note. Nell'app vera, il modello di IA sì.",
+	}
+	msgReject      = web.Message{En: "Reject", It: "Rifiuta"}
+	msgRejectOpen  = web.Message{En: "Reject…", It: "Rifiuta…"}
+	msgRejectTitle = web.Message{En: "Reject this Plan", It: "Rifiuta questo Piano"}
+	msgRejected    = web.Message{En: "Plan Proposal rejected.", It: "Proposta di Piano rifiutata."}
 	// Why approving a Plan Proposal was refused, by the hard rule it breaks now.
 	msgStartsInThePast = web.Message{
 		En: "This Plan Proposal starts at a Slot that has passed, so it can't be approved. Reject it with a Planning Note to have it planned again, or reject it and plan the Cycle again.",

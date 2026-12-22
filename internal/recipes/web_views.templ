@@ -500,10 +500,18 @@ templ pasteForm(f PasteForm, inSheet bool) {
 			hx-status:422={ "target:#" + web.SheetBodyID(pasteSheetID) + " select:#paste-form swap:innerHTML push:false" }
 		}
 	>
-		@web.Field(web.T(ctx, msgPaste), web.T(ctx, msgPasteHint), f.Err) {
+		{{ hint := web.T(ctx, msgPasteHint) }}
+		if web.InDemo(ctx) {
+			{{ hint = "" }}
+			@web.Hint() {
+				{ web.T(ctx, web.ScriptStandsIn) } { web.T(ctx, msgOnlyTheExample) }
+			}
+		}
+		@web.Field(web.T(ctx, msgPaste), hint, f.Err) {
 			<textarea
 				name="text"
 				rows="6"
+				readonly?={ web.InDemo(ctx) }
 				if f.Err != "" {
 					aria-invalid="true"
 					autofocus

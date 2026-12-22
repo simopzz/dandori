@@ -36,6 +36,8 @@ type KindPage struct {
 	// TryAgainURL is posted what the Run was asked, as the form field text. Without one,
 	// there is no button.
 	TryAgainURL string
+	// ChecksPlan is whether Dandori checks a Plan in it.
+	ChecksPlan bool
 	// Tab is the Runs tab when unset.
 	Tab web.Tab
 	// About may be nothing.
@@ -129,7 +131,8 @@ func (h Handlers) Show(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	again := ""
-	if run.Status == Failed {
+	// The demo reads only its own example, not what a Run was asked.
+	if run.Status == Failed && !web.InDemo(ctx) {
 		again = kind.TryAgainURL
 	}
 	httpx.Render(w, r, h.Log, http.StatusOK, runPage(h.Clock.Now(), run, kind, about[run.ID], again, more))

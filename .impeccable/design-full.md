@@ -370,6 +370,7 @@ Each form has one ink block. Every other action is underlined words.
 - **Search:** the same box with the square magnifier inside on the left.
 - **Segmented:** square toggles in one 2px ink box, split by 2px rules, the box's own ink in a rule-wide gap, so a set that wraps keeps its rules and each option grows to fill its line. An option not chosen underlines under the pointer.
 - **Check:** a 1.25rem checkbox, a square in 2px ink reversed with a white check when ticked (soft ink while disabled), before its label, the whole line its target. Checks fill as many 10rem columns as the width allows.
+- **Read-only:** A textarea the User can't type in (the demo's recipe to paste) keeps its 2px ink box, transparent on the ground, as tall as its text and with no resize handle.
 - **Field row:** Fields side by side (at least 5.5rem each) share their label, control and error rows, so the controls line up when a label wraps.
 
 ### Navigation
