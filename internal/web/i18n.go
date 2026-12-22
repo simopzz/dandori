@@ -226,7 +226,7 @@ func switchURL(u *url.URL, l domain.Language) templ.SafeURL {
 
 type demoKey struct{}
 
-// WithDemo marks a page a Visitor opens in a Demo Kitchen: it offers the demo's ways out.
+// WithDemo marks a request to the public demo, whose pages say what in them isn't real.
 func WithDemo(ctx context.Context) context.Context { return context.WithValue(ctx, demoKey{}, true) }
 
 func InDemo(ctx context.Context) bool { return ctx.Value(demoKey{}) != nil }

@@ -692,6 +692,9 @@ templ proposalBand(p PlanProposalView, ds []proposalDay) {
 				}
 			</p>
 		}
+		if web.InDemo(ctx) {
+			<p class="band-line">{ web.T(ctx, web.ScriptStandsIn) } { web.T(ctx, web.PlanChecksAreReal) }</p>
+		}
 		@decision(p)
 	</section>
 }

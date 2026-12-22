@@ -48,14 +48,15 @@ func (h Handlers) kitchenPages() kitchen.Handlers {
 
 func (h Handlers) RunPage() runs.KindPage {
 	return runs.KindPage{
-		Kind:     planningKind,
-		Tab:      web.CycleTab,
-		About:    h.about,
-		Name:     msgPlanningKind,
-		Opening:  msgPlanningOpening,
-		Describe: h.describeRuns,
-		Tools:    runTools,
-		Reasons:  planningReasons,
+		Kind:       planningKind,
+		ChecksPlan: true,
+		Tab:        web.CycleTab,
+		About:      h.about,
+		Name:       msgPlanningKind,
+		Opening:    msgPlanningOpening,
+		Describe:   h.describeRuns,
+		Tools:      runTools,
+		Reasons:    planningReasons,
 	}
 }
 

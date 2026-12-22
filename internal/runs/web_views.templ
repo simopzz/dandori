@@ -168,6 +168,12 @@ templ runPage(now time.Time, r Run, k KindPage, about Description, tryAgainURL s
 	@web.Layout(web.Tf(ctx, msgRunTitle, about.Title), cmp.Or(k.Tab, web.RunsTab)) {
 		@web.PageHeader("実行", about.Title, now)
 		@runFacts(now, r, about)
+		@web.DemoHint() {
+			{ web.T(ctx, web.ScriptStandsIn) }
+			if k.ChecksPlan {
+				{ " " + web.T(ctx, web.PlanChecksAreReal) }
+			}
+		}
 		<div class="run-actions">
 			@web.TextButtonFold(web.T(ctx, msgTechnical), false) {
 				@technicalDetails(now, r, k)
@@ -318,16 +324,19 @@ templ runFacts(now time.Time, r Run, about Description) {
 				@statusStamp(r.Status)
 			</dd>
 		</div>
-		<div>
-			<dt>{ web.T(ctx, msgTook) }</dt>
-			<dd>
-				if r.Status == Going {
-					{ web.Tf(ctx, msgSoFar, duration(ctx, now.Sub(r.StartedAt))) }
-				} else {
-					{ duration(ctx, r.endedAt(now).Sub(r.StartedAt)) }
-				}
-			</dd>
-		</div>
+		// The demo's clock stands still, so every Run there would take 0 s.
+		if !web.InDemo(ctx) {
+			<div>
+				<dt>{ web.T(ctx, msgTook) }</dt>
+				<dd>
+					if r.Status == Going {
+						{ web.Tf(ctx, msgSoFar, duration(ctx, now.Sub(r.StartedAt))) }
+					} else {
+						{ duration(ctx, r.endedAt(now).Sub(r.StartedAt)) }
+					}
+				</dd>
+			</div>
+		}
 		<div class="run-facts-outputs">
 			<dt>{ web.T(ctx, msgItMade) }</dt>
 			<dd>
@@ -487,17 +496,22 @@ templ technicalDetails(now time.Time, r Run, k KindPage) {
 	<dl class="run-technical">
 		<dt>{ web.T(ctx, msgStartedAt) }</dt>
 		<dd>{ web.DateTime(ctx, now, r.StartedAt.In(now.Location())) }</dd>
-		if t.Model != "" {
+		if web.InDemo(ctx) {
+			<dt>{ web.T(ctx, msgModel) }</dt>
+			<dd>{ web.T(ctx, msgDemoScript) }</dd>
+		} else if t.Model != "" {
 			<dt>{ web.T(ctx, msgModel) }</dt>
 			<dd><code>{ t.Model }</code></dd>
 		}
 		<dt>{ web.T(ctx, msgModelTurns) }</dt>
 		<dd>{ fmt.Sprint(t.Turns) }</dd>
-		<dt>{ web.T(ctx, msgTokenUse) }</dt>
-		<dd>{ web.Tf(ctx, msgTokens, t.Usage.Input, t.Usage.Output, t.Usage.Thinking, t.Usage.CacheRead, t.Usage.CacheWrite) }</dd>
-		if t.MostOutputCeiling > 0 {
-			<dt>{ web.T(ctx, msgMostOutput) }</dt>
-			<dd>{ web.Tf(ctx, msgOutputOfCeiling, t.MostOutput, t.MostOutputCeiling) }</dd>
+		if !web.InDemo(ctx) {
+			<dt>{ web.T(ctx, msgTokenUse) }</dt>
+			<dd>{ web.Tf(ctx, msgTokens, t.Usage.Input, t.Usage.Output, t.Usage.Thinking, t.Usage.CacheRead, t.Usage.CacheWrite) }</dd>
+			if t.MostOutputCeiling > 0 {
+				<dt>{ web.T(ctx, msgMostOutput) }</dt>
+				<dd>{ web.Tf(ctx, msgOutputOfCeiling, t.MostOutput, t.MostOutputCeiling) }</dd>
+			}
 		}
 		<dt>{ web.T(ctx, msgToolCalls) }</dt>
 		<dd>
@@ -534,7 +548,13 @@ templ traceEvent(ev StoredTraceEvent, zone *time.Location, k KindPage) {
 		case agent.ModelThought:
 			<li class="say say-model say-thought" id={ fmt.Sprintf("say-%d", ev.Seq) }>
 				<details class="say-details">
-					<summary>{ web.Tf(ctx, msgThoughtFor, minutesSeconds(time.Duration(ev.ThoughtMillis)*time.Millisecond)) }</summary>
+					<summary>
+						if web.InDemo(ctx) {
+							{ web.T(ctx, msgThought) }
+						} else {
+							{ web.Tf(ctx, msgThoughtFor, minutesSeconds(time.Duration(ev.ThoughtMillis)*time.Millisecond)) }
+						}
+					</summary>
 					@web.Markdown(ev.Text)
 				</details>
 			</li>

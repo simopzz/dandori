@@ -14,13 +14,31 @@ import (
 
 var ErrNoRecipeDraft = errors.New("the User has no such Recipe Draft")
 
-// StartParse is the Run's id.
-func (s *Service) StartParse(ctx context.Context, l domain.Language, text string) (int64, error) {
+// ErrParseGoing is a parse Run started alone while another is going.
+var ErrParseGoing = errors.New("another parse Run is going")
+
+// StartParse is the Run's id. With `alone` it is ErrParseGoing while another of the
+// User's parse Runs is going.
+func (s *Service) StartParse(ctx context.Context, l domain.Language, text string, alone bool) (int64, error) {
 	known, err := s.ingredients.List(ctx)
 	if err != nil {
 		return 0, err
 	}
-	return s.runs.Start(ctx, parseKind, text, s.parseBrief(l, text, known), nil)
+	return s.runs.Start(ctx, parseKind, text, s.parseBrief(l, text, known), func(tx pgx.Tx, _ int64) error {
+		if !alone {
+			return nil
+		}
+		if err := lockParsing(ctx, tx); err != nil {
+			return err
+		}
+		// This Run is already recorded as going.
+		if going, err := CountParseRunsGoing(ctx, tx); err != nil {
+			return err
+		} else if going > 1 {
+			return ErrParseGoing
+		}
+		return nil
+	})
 }
 
 // errRunEnded is a Recipe Draft its Run stores once it is no longer going, say cancelled.

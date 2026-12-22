@@ -25,6 +25,7 @@ import (
 const (
 	refusedNothingPasted   httpx.Refusal = "nothing pasted"
 	refusedPasteTooLong    httpx.Refusal = "pasted text too long"
+	refusedParseGoing      httpx.Refusal = "another parse Run is going"
 	refusedRecipe          httpx.Refusal = "Recipe refused" // the fields refused follow
 	refusedToConfirm       httpx.Refusal = "Recipe's new Ingredient to confirm"
 	refusedNameTaken       httpx.Refusal = "Recipe name taken"
@@ -53,19 +54,29 @@ func (h Handlers) Library(w http.ResponseWriter, r *http.Request) {
 	httpx.Render(w, r, h.Log, http.StatusOK, library(h.Clock.Now(), drafts, recipes, search))
 }
 
+// newPaste is blank, or holds the example in the demo.
+func newPaste(ctx context.Context) PasteForm {
+	if web.InDemo(ctx) {
+		return PasteForm{Text: demoExamples[web.LanguageOf(ctx)].text}
+	}
+	return PasteForm{}
+}
+
 func (h Handlers) ShowPaste(w http.ResponseWriter, r *http.Request) {
-	httpx.Render(w, r, h.Log, http.StatusOK, pastePage(h.Clock.Now(), PasteForm{}))
+	ctx := r.Context()
+	httpx.Render(w, r, h.Log, http.StatusOK, pastePage(h.Clock.Now(), newPaste(ctx)))
 }
 
 func (h Handlers) ShowPasteSheet(w http.ResponseWriter, r *http.Request) {
-	httpx.Render(w, r, h.Log, http.StatusOK, pasteForm(PasteForm{}, true))
+	ctx := r.Context()
+	httpx.Render(w, r, h.Log, http.StatusOK, pasteForm(newPaste(ctx), true))
 }
 
 // pasteLimit counts characters of the paste trimmed.
 const pasteLimit = 20000
 
 // Paste refuses a blank paste, or one over pasteLimit characters, on its field, on the
-// paste page.
+// paste page. The demo reads its example, whatever is posted, one at a time.
 func (h Handlers) Paste(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	if err := r.ParseForm(); err != nil {
@@ -73,6 +84,9 @@ func (h Handlers) Paste(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	text := strings.TrimSpace(r.PostForm.Get("text"))
+	if web.InDemo(ctx) {
+		text = newPaste(ctx).Text
+	}
 	if text == "" {
 		paste := PasteForm{Text: r.PostForm.Get("text"), Err: web.T(ctx, msgPasteRequired)}
 		httpx.Refused(r, refusedNothingPasted, nil)
@@ -86,7 +100,12 @@ func (h Handlers) Paste(w http.ResponseWriter, r *http.Request) {
 		httpx.Render(w, r, h.Log, http.StatusUnprocessableEntity, pastePage(h.Clock.Now(), paste))
 		return
 	}
-	id, err := h.Service.StartParse(ctx, web.LanguageOf(ctx), text)
+	id, err := h.Service.StartParse(ctx, web.LanguageOf(ctx), text, web.InDemo(ctx))
+	if errors.Is(err, ErrParseGoing) {
+		httpx.Refused(r, refusedParseGoing, nil)
+		httpx.Render(w, r, h.Log, http.StatusUnprocessableEntity, pastePage(h.Clock.Now(), PasteForm{Text: text, Err: web.T(ctx, msgBeingRead)}))
+		return
+	}
 	if err != nil {
 		httpx.ServerError(w, r, h.Log, "start a parse Run", err)
 		return

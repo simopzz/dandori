@@ -32,6 +32,7 @@ var (
 	msgHours           = web.Message{En: "%d h %d min", It: "%d h %d min"}
 	msgTechnical       = web.Message{En: "Technical details", It: "Dettagli tecnici"}
 	msgModel           = web.Message{En: "Model", It: "Modello"}
+	msgDemoScript      = web.Message{En: "Demo script", It: "Script della demo"}
 	msgModelTurns      = web.Message{En: "Model turns", It: "Turni del modello"}
 	msgTokenUse        = web.Message{En: "Tokens", It: "Token"}
 	msgMostOutput      = web.Message{En: "Most output in one turn", It: "Massimo in uscita in un turno"}
@@ -53,9 +54,11 @@ var (
 	msgOpening      = web.Message{En: "Here is what to do, and what you need for it.", It: "Ecco cosa fare, e quello che ti serve."}
 	msgWorking      = web.Message{En: "The model is working", It: "Il modello sta lavorando"}
 	msgThoughtFor   = web.Message{En: "Thought for %s", It: "Ha ragionato per %s"}
-	msgLastWord     = web.Message{En: "last word %s ago", It: "ultima parola %s fa"}
-	msgNoWordYet    = web.Message{En: "nothing from it yet", It: "ancora niente"}
-	msgSilent       = web.Message{
+	// msgThought stands for msgThoughtFor in the demo, whose clock stands still.
+	msgThought   = web.Message{En: "Thinking", It: "Ragionamento"}
+	msgLastWord  = web.Message{En: "last word %s ago", It: "ultima parola %s fa"}
+	msgNoWordYet = web.Message{En: "nothing from it yet", It: "ancora niente"}
+	msgSilent    = web.Message{
 		En: "Nothing from the model for %s: it may still be working, and nothing has failed.",
 		It: "Niente dal modello da %s: potrebbe star ancora lavorando, e niente è fallito.",
 	}

@@ -30,10 +30,18 @@ var (
 	msgDeleteAsk    = web.Message{En: "Delete the Recipe %s?", It: "Eliminare la Ricetta %s?"}
 	msgInPlan       = web.Message{En: "%s is in a Plan or a Plan Proposal, so it can't be deleted.", It: "%s è in un Piano o in una Proposta di Piano, quindi non si può eliminare."}
 
-	msgPaste               = web.Message{En: "Paste a recipe", It: "Incolla una ricetta"}
-	msgPasteTitle          = web.Message{En: "Paste a recipe · Dandori", It: "Incolla una ricetta · Dandori"}
-	msgPasteHint           = web.Message{En: "in any language", It: "in qualsiasi lingua"}
-	msgRead                = web.Message{En: "Read it", It: "Leggila"}
+	msgPaste          = web.Message{En: "Paste a recipe", It: "Incolla una ricetta"}
+	msgPasteTitle     = web.Message{En: "Paste a recipe · Dandori", It: "Incolla una ricetta · Dandori"}
+	msgPasteHint      = web.Message{En: "in any language", It: "in qualsiasi lingua"}
+	msgRead           = web.Message{En: "Read it", It: "Leggila"}
+	msgOnlyTheExample = web.Message{
+		En: "The demo reads only this example, so you can't edit it. In the real app you can paste any recipe.",
+		It: "La demo legge solo questo esempio, quindi non si può modificare. Nell'app vera puoi incollare qualsiasi ricetta.",
+	}
+	msgBeingRead = web.Message{
+		En: "A recipe is already being read. Wait for it to finish.",
+		It: "C'è già una ricetta in lettura. Aspetta che finisca.",
+	}
 	msgPasteRequired       = web.Message{En: "Paste a recipe to read.", It: "Incolla una ricetta da leggere."}
 	msgPasteTooLong        = web.Message{En: "Paste at most %s characters; this is %s.", It: "Incolla al massimo %s caratteri; questa ne ha %s."}
 	msgParseKind           = web.Message{En: "Reading a Recipe", It: "Lettura di una Ricetta"}

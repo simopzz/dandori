@@ -270,7 +270,8 @@ type server struct {
 // the demo" page to a browser lent none.
 func (d *Demo) Handler(app App, log *slog.Logger) http.Handler {
 	s := server{Demo: d, app: app, log: log}
-	return web.Languages(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	pages := web.Languages(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		r = r.WithContext(web.WithDemo(r.Context()))
 		p := r.URL.Path
 		switch {
 		case p == "/sw.js", p == "/manifest.webmanifest", strings.HasPrefix(p, "/static/"):
@@ -289,7 +290,7 @@ func (d *Demo) Handler(app App, log *slog.Logger) http.Handler {
 			s.leave(w, r)
 		default:
 			if _, ok := d.loanOf(r); ok {
-				app.Handler.ServeHTTP(w, r.WithContext(web.WithDemo(r.Context())))
+				app.Handler.ServeHTTP(w, r)
 				return
 			}
 			if reason, l, ok := d.goneReasonOf(r); ok {
@@ -303,6 +304,11 @@ func (d *Demo) Handler(app App, log *slog.Logger) http.Handler {
 			http.Redirect(w, r, "/", http.StatusSeeOther)
 		}
 	}))
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Out here, web.Languages' own redirects carry it too.
+		w.Header().Set("X-Robots-Tag", "noindex")
+		pages.ServeHTTP(w, r)
+	})
 }
 
 // loanOf is the kitchen lent to the browser's demo cookie, signed in as the demo signed

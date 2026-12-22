@@ -36,6 +36,9 @@ templ Layout(title string, current Tab) {
 			<meta name="google" content="notranslate"/>
 			<meta name="theme-color" content={ themeColour }/>
 			<title>{ title }</title>
+			if InDemo(ctx) {
+				@demoPreview()
+			}
 			<link rel="manifest" href="/manifest.webmanifest"/>
 			<link rel="icon" href="/static/favicon-16.png" sizes="16x16" type="image/png"/>
 			<link rel="icon" href="/static/favicon-32.png" sizes="32x32" type="image/png"/>
@@ -93,6 +96,15 @@ templ Layout(title string, current Tab) {
 			@notices(noticeOf(ctx))
 		</body>
 	</html>
+}
+
+// demoPreview is the card a shared link to any page of the demo shows, always in English:
+// without a kitchen, a deep link would otherwise preview as the kitchen-cleared page.
+templ demoPreview() {
+	<meta property="og:title" content="Try Dandori"/>
+	<meta property="og:description" content={ "A private kitchen to try, with no sign-up. " + ScriptStandsIn.En }/>
+	<meta property="og:image" content="https://dandori.simopzz.com/static/social-preview.png"/>
+	<meta name="twitter:card" content="summary_large_image"/>
 }
 
 // wordmark is 段取り over "dandori", linking Today: in the top bar on a phone and at the
