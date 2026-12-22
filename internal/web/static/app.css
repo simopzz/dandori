@@ -517,13 +517,14 @@ a.btn-text > .icon { margin-top: calc(-1 * var(--space-1)); }
     padding: var(--grid) var(--grid) var(--space-7) calc(var(--rail-width) + var(--grid));
   }
 
-  /* A page before signing in has little on it: a column eighteen cells wide, centred on
-     the cell lines right of the rail, its top a fifth of the way down. */
+  /* A page before signing in has little on it: a column eighteen cells wide, set three
+     cells in from the rail and three down, level with the rail's first tab, on any
+     screen: centred, it drifted away from the rail as screens grew. */
   .page-signed-out {
     --signed-out-width: calc(18 * var(--grid));
     max-width: none;
-    padding-top: round(down, 20vh, var(--grid));
-    padding-left: calc(var(--rail-width) + max(var(--grid), round(down, (100vw - var(--rail-width) - var(--signed-out-width)) / 2, var(--grid))));
+    padding-top: calc(3 * var(--grid));
+    padding-left: calc(var(--rail-width) + 3 * var(--grid));
   }
 
   .page-signed-out > * { max-width: var(--signed-out-width); }

@@ -542,7 +542,8 @@ tabs show from 900px.
 
 Before signing in, the rail from 900px holds the `LanguageSwitch` as tabs. Its page
 (`page-signed-out`), with little on it, is a column eighteen cells wide from 900px,
-centred on the cell lines right of the rail, its top a fifth of the way down.
+three cells in from the rail and three down, level with the rail's first tab, on any
+screen.
 
 The error pages add two. `error-stamp` spaces the page's Stamp between its title and its
 lede, and `error-trace` sets a failure's trace in its `Verbatim` box, mono 600, selected
