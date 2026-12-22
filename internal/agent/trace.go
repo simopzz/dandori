@@ -70,6 +70,9 @@ const (
 	ModelFailed          FailureReason = "model_failed"
 	// NoResult: the model ended its turn without leaving what the Run is for.
 	NoResult FailureReason = "no_result"
+	// ScriptFoundNoPlan: the script standing in for the model found no Plan that keeps
+	// every hard rule.
+	ScriptFoundNoPlan FailureReason = "script_found_no_plan"
 	// Crashed, NoModel and Interrupted are the Run engine's own.
 	Crashed     FailureReason = "crashed"
 	NoModel     FailureReason = "no_model"

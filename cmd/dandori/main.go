@@ -11,7 +11,7 @@
 // and logs go and the token they are sent with (unset, they go nowhere),
 // ANTHROPIC_API_KEY, which Runs ask Claude with (unset, every Run fails for having no
 // model), DANDORI_MODEL, the Claude model (default claude-opus-5-5), and
-// DANDORI_DEMO_LLM, which set to true answers every Run with recipes.DemoLLM instead,
+// DANDORI_DEMO_LLM, which set to true answers every Run with devmode.Script instead,
 // asking no real model and costing nothing, and DANDORI_FARO_URL, the Faro collector the
 // pages send the browser's telemetry to (unset, they load no Faro).
 //
@@ -87,7 +87,7 @@ func run(log *slog.Logger, args []string) error {
 		}
 		switch {
 		case os.Getenv("DANDORI_DEMO_LLM") == "true":
-			cfg.Runs = runs.Config{LLM: recipes.DemoLLM{}, Model: "a demo model"}
+			cfg.Runs = runs.Config{LLM: devmode.Script{Reader: recipes.DemoLLM{}, Pause: devmode.ScriptPause}, Model: "a demo model"}
 		case os.Getenv("ANTHROPIC_API_KEY") != "":
 			cfg.Runs = runs.Config{LLM: anthropic.New(), Model: os.Getenv("DANDORI_MODEL")}
 		}

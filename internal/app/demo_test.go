@@ -352,7 +352,7 @@ func TestLeaveTheDemoFreesTheKitchenAtOnce(t *testing.T) {
 func TestADemoRunThatFailsOffersToStartAgain(t *testing.T) {
 	s := apptest.NewScenario(t, apptest.WithDemo(2, recipes.DemoLLM{}))
 	tryTheDemo(t, s.Harness, nil, "en")
-	// No model answers the kitchen's Run once the story has played.
+	// The harness's script reads no Recipe once the story has played.
 	s.PastesRecipe("Pasta e ceci\n\n200 g ceci, 100 g pasta")
 	s.Sees("Failed")
 	s.Submits("start-again")
