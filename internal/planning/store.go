@@ -359,6 +359,32 @@ func loadPendingProposal(ctx context.Context, q db.Querier, cycleID int64, r res
 	return &p, recipeDrafts, err
 }
 
+// loadRejectedPlan is the Plan of the Cycle's latest Plan Proposal if the User rejected
+// it, or is rejecting it: a planning Run starting finds one pending only then. Otherwise
+// it is empty.
+func loadRejectedPlan(ctx context.Context, q db.Querier, cycleID int64, r resolver, l domain.Language, zone *time.Location) (domain.Plan, error) {
+	var proposalID int64
+	var status domain.PlanProposalStatus
+	err := q.QueryRow(ctx, `
+		SELECT pp.id, pp.status FROM plan_proposal pp JOIN cycle_run cr ON cr.run_id = pp.run_id
+		WHERE cr.cycle_id = $1 ORDER BY pp.id DESC LIMIT 1`, cycleID).Scan(&proposalID, &status)
+	if errors.Is(err, pgx.ErrNoRows) || err == nil && status != domain.Pending && status != domain.Rejected {
+		return domain.Plan{}, nil
+	}
+	if err != nil {
+		return domain.Plan{}, err
+	}
+	stored, err := loadRecipeDrafts(ctx, q, proposalID)
+	if err != nil {
+		return domain.Plan{}, err
+	}
+	recipeDrafts, err := readRecipeDrafts(l, r.ingredients, stored)
+	if err != nil {
+		return domain.Plan{}, err
+	}
+	return loadPlan(ctx, q, proposalID, r, zone, recipeDrafts...)
+}
+
 // loadApprovedProposals are of any Cycle, oldest first: those planning a Slot on or after
 // `from`, filled or not, with the Cycle each plans in the same order.
 func loadApprovedProposals(ctx context.Context, q db.Querier, from time.Time, r resolver, zone *time.Location) (approved []domain.PlanProposal, cycleIDs []int64, err error) {

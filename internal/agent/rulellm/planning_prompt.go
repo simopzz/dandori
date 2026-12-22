@@ -28,7 +28,7 @@ var (
 	promptStock      = regexp.MustCompile(`(?m)^- ([\d.e+]+) \w+ .+ \(Ingredient (\d+)\), (\w+)$`)
 	promptEatsMade   = regexp.MustCompile(`^- ` + promptSlot + `: (.+) at ([\d.]+)×, prepared at ` + promptSlot + `$`)
 	promptEatsSetOut = regexp.MustCompile(`^- ` + promptSlot + `: ([\d.e+]+) \w+ (.+), set out at ` + promptSlot + `$`)
-	promptEatsHeld   = regexp.MustCompile(`^- ` + promptSlot + `: Portion (-?\d+), `)
+	promptEatsHeld   = regexp.MustCompile(`^- ` + promptSlot + `: Portion (-?\d+), (.+)$`)
 )
 
 // promptSlot is a domain.Slot as a string.
@@ -38,6 +38,8 @@ const (
 	deviationsHeading = "Deviations on the Slots to plan:"
 	kitchenHeading    = "\nWhat the kitchen will hold at "
 	eatsHeading       = " What the Plan eats from "
+	rejectedHeading   = " What the rejected one would have eaten from "
+	changesAsked      = ", to change what the user's Planning Notes ask."
 	currentCycle      = "\nThis Cycle is current: "
 	deliveryOrdered   = "\nIts Delivery is ordered, so it brings only these"
 )
@@ -61,6 +63,10 @@ type planningPrompt struct {
 	// no more than `stock`.
 	arrived, stockFixed bool
 	eats                []plannedEating
+	// rejected is what the last Plan Proposal would have eaten, if the User rejected it.
+	rejected []plannedEating
+	// changesAsked is whether the Run changes the Plan only because the User asks.
+	changesAsked bool
 }
 
 type heldPortion struct {
@@ -69,8 +75,9 @@ type heldPortion struct {
 	location domain.StorageLocation
 }
 
-// plannedEating is a Slot of the Plan being replaced: `portionID`'s, or else a Portion of
-// `name` prepared at `prepared`, of a Recipe at `size` or `quantity` of an Ingredient.
+// plannedEating is a Slot of the Plan being replaced or rejected, eating `name`:
+// `portionID`'s, or else a Portion prepared at `prepared`, of a Recipe at `size` or
+// `quantity` of an Ingredient.
 type plannedEating struct {
 	slot, prepared domain.Slot
 	name           string
@@ -185,14 +192,20 @@ func (p *planningPrompt) readKitchen(kitchen string) {
 	for _, m := range promptStock.FindAllStringSubmatch(kitchen, -1) {
 		p.stock[domain.StockKey{IngredientID: number(m[2]), Location: domain.StorageLocation(m[3])}] += quantity(m[1])
 	}
-	_, eats, _ := strings.Cut(kitchen, eatsHeading)
-	for _, line := range strings.Split(eats, "\n")[1:] {
-		if e, ok := p.eating(line); ok {
-			p.eats = append(p.eats, e)
-		} else {
+	p.eats, p.rejected = p.eatings(kitchen, eatsHeading), p.eatings(kitchen, rejectedHeading)
+	p.changesAsked = strings.Contains(kitchen, changesAsked)
+}
+
+func (p *planningPrompt) eatings(kitchen, heading string) (eats []plannedEating) {
+	_, after, _ := strings.Cut(kitchen, heading)
+	for _, line := range strings.Split(after, "\n")[1:] {
+		e, ok := p.eating(line)
+		if !ok {
 			break
 		}
+		eats = append(eats, e)
 	}
+	return eats
 }
 
 func (p *planningPrompt) eating(line string) (e plannedEating, ok bool) {
@@ -214,7 +227,7 @@ func (p *planningPrompt) eating(line string) (e plannedEating, ok bool) {
 		return e, read(m, 5)
 	}
 	if m := promptEatsHeld.FindStringSubmatch(line); m != nil {
-		e.portionID = number(m[3])
+		e.portionID, e.name = number(m[3]), m[4]
 		return e, read(m, 0)
 	}
 	return e, false

@@ -52,6 +52,18 @@ func (w planningWords) batches() string {
 		"Le Ricette del ricettario si alternano. Ogni cena fa due Porzioni, la seconda per un altro pranzo o per il congelatore.")
 }
 
+func (w planningWords) otherOrder() string {
+	return w.in("They start from another Recipe than in the Plan rejected.", "Si comincia da un'altra Ricetta rispetto al Piano rifiutato.")
+}
+
+func (w planningWords) newRecipe(name string) string {
+	return fmt.Sprintf(w.in("%s is a new Recipe: approving the Plan adds it to the Recipe Library.", "%s è una Ricetta nuova: approvando il Piano entra nel Ricettario."), name)
+}
+
+func (w planningWords) noLonger(name string, s domain.Slot) string {
+	return fmt.Sprintf(w.in("%s: no longer %s.", "%s: non più %s."), capitalised(w.slot(s)), name)
+}
+
 func (w planningWords) readsPlan(kept int, empty []domain.Slot) string {
 	said := fmt.Sprintf(w.in("Slots of the Plan that stay as they are: %d.", "Pasti del Piano che restano come sono: %d."), kept)
 	if len(empty) == 0 {

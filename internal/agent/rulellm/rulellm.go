@@ -12,8 +12,9 @@ import (
 )
 
 // LLM plans a Cycle with no Plan from its Recipe Library, repairs one that has a Plan,
-// and reads a pasted recipe, submitting each through the Run's own tools. It keeps
-// nothing between turns: each reads the Run's whole conversation.
+// drafts a ready-made Recipe when the User asks for another Plan, and reads a pasted
+// recipe, submitting each through the Run's own tools. It keeps nothing between turns:
+// each reads the Run's whole conversation.
 type LLM struct {
 	// Pause is before each turn of a planning Run.
 	Pause time.Duration
