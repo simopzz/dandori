@@ -16,14 +16,14 @@ import (
 	"github.com/simopzz/dandori/internal/runs"
 )
 
-func serveDemo(ctx context.Context, log *slog.Logger, cfg app.Config, addr string, kitchens int, loc *time.Location) error {
+func serveDemo(ctx context.Context, log *slog.Logger, cfg app.Config, addr string, demoConfig demo.Config, loc *time.Location) error {
 	c := clock.NewManual(devmode.StoryStart(loc))
 	auth, closeAuth, err := loopbackAuth(c)
 	if err != nil {
 		return err
 	}
 	defer closeAuth()
-	d := demo.New(kitchens, c, clock.Real(loc), auth, recipes.DemoLLM{})
+	d := demo.New(demoConfig, c, clock.Real(loc), auth, recipes.DemoLLM{})
 	cfg.Clock = d.Clock
 	cfg.Auth = auth.AuthConfig()
 	cfg.Runs = runs.Config{LLM: d.Model, Model: "a demo model"}

@@ -8,6 +8,7 @@ import (
 	"net/http/cookiejar"
 	"net/url"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -19,8 +20,19 @@ import (
 	"github.com/simopzz/dandori/internal/recipes"
 )
 
-// another is a browser of its own on the same demo: no cookie of the harness's.
+// addressesGiven is shared by tests running in parallel, each on a demo of its own.
+var addressesGiven atomic.Uint32
+
+// another is a browser of its own on the same demo, at an address of its own: no cookie
+// of the harness's.
 func another(t *testing.T, h *apptest.Harness) *http.Client {
+	t.Helper()
+	n := addressesGiven.Add(1)
+	return anotherAt(t, h, fmt.Sprintf("198.18.%d.%d", n>>8, n&0xff))
+}
+
+// anotherAt is a browser of its own at `address`, as Caddy forwards it.
+func anotherAt(t *testing.T, h *apptest.Harness, address string) *http.Client {
 	t.Helper()
 	jar, err := cookiejar.New(nil)
 	if err != nil {
@@ -28,7 +40,19 @@ func another(t *testing.T, h *apptest.Harness) *http.Client {
 	}
 	client := *h.Client
 	client.Jar = jar
+	client.Transport = forwardedFor{address: address, next: h.Client.Transport}
 	return &client
+}
+
+type forwardedFor struct {
+	address string
+	next    http.RoundTripper
+}
+
+func (f forwardedFor) RoundTrip(r *http.Request) (*http.Response, error) {
+	r = r.Clone(r.Context())
+	r.Header.Set("X-Forwarded-For", f.address)
+	return f.next.RoundTrip(r)
 }
 
 // tryTheDemo posts the entry's form in `language` from `browser`, the harness's own
@@ -472,5 +496,173 @@ func TestADemoCookieForAKitchenGoneLeadsEveryPageToTheClearedPage(t *testing.T) 
 	fresh := apptest.Form(t, cleared.Body, "fresh-kitchen")
 	if got := h.PostForm(t, fresh.Action, fresh.Values); !strings.Contains(apptest.Text(got.Body), "Una Proposta di Piano per il prossimo Ciclo ti aspetta") {
 		t.Errorf("a fresh kitchen from the cleared page landed on %s:\n%s", got.Path, apptest.Text(got.Body))
+	}
+}
+
+func isLent(got apptest.Response) bool { return got.StatusCode == http.StatusOK && got.Path == "/" }
+
+func TestAThirdDemoKitchenIsNotLentToOneAddress(t *testing.T) {
+	for name, tc := range map[string]struct{ first, second, third, elsewhere string }{
+		"IPv4":    {"203.0.113.7", "203.0.113.7", "203.0.113.7", "203.0.113.8"},
+		"IPv6 64": {"2001:db8:0:1::7", "2001:db8:0:1:ffff::8", "2001:db8:0:1::9", "2001:db8:0:2::7"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			h := apptest.Start(t, apptest.WithDemo(6, recipes.DemoLLM{}))
+			first := anotherAt(t, h, tc.first)
+			tryTheDemo(t, h, first, "en")
+			tryTheDemo(t, h, anotherAt(t, h, tc.second), "it")
+
+			third := anotherAt(t, h, tc.third)
+			got := tryTheDemo(t, h, third, "it")
+			text := apptest.Text(got.Body)
+			if got.StatusCode != http.StatusTooManyRequests || !strings.Contains(text, "Da questa rete ci sono già Cucine Demo aperte") {
+				t.Errorf("a third kitchen asked for in Italian from one address answered %d:\n%s", got.StatusCode, text)
+			}
+			if !strings.Contains(got.Body, `href="https://dandori.simopzz.com/"`) {
+				t.Error("the page over the limit doesn't link to the landing page")
+			}
+			if got := tryTheDemo(t, h, anotherAt(t, h, tc.elsewhere), "en"); !isLent(got) {
+				t.Errorf("a browser at another address got %d", got.StatusCode)
+			}
+
+			// The first browser moves to another network, its cookie kept.
+			moved := anotherAt(t, h, "192.0.2.1")
+			moved.Jar = first.Jar
+			if got := tryTheDemo(t, h, moved, "it"); !strings.Contains(got.Body, "A Plan Proposal for the next Cycle is waiting") {
+				t.Errorf("the browser that kept its cookie got %d, not its own English kitchen", got.StatusCode)
+			}
+			if got := post(t, h, moved, "/demo/start-again", nil); !isLent(got) {
+				t.Fatalf("Start again answered %d", got.StatusCode)
+			}
+			if got := tryTheDemo(t, h, third, "en"); got.StatusCode != http.StatusTooManyRequests {
+				t.Errorf("once a kitchen lent to the address was started again, a third answered %d", got.StatusCode)
+			}
+
+			moved.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+			post(t, h, moved, "/demo/leave", nil)
+			if got := tryTheDemo(t, h, third, "en"); !isLent(got) {
+				t.Errorf("once the address held 1 kitchen, asking for another answered %d", got.StatusCode)
+			}
+			for _, address := range []string{tc.first, tc.second, tc.third, tc.elsewhere} {
+				if strings.Contains(h.Logged(), address) {
+					t.Errorf("the log holds the address %s", address)
+				}
+			}
+		})
+	}
+}
+
+func TestAnAddressOverItsLimitIsLentItsOwnKitchenLeftTenMinutes(t *testing.T) {
+	h := apptest.Start(t, apptest.WithDemo(6, recipes.DemoLLM{}))
+	start := h.DemoRealClock.Now()
+	const office = "203.0.113.7"
+	elsewhere, first, second, third := another(t, h), anotherAt(t, h, office), anotherAt(t, h, office), anotherAt(t, h, office)
+	// Left longest of all, but at another address.
+	tryTheDemo(t, h, elsewhere, "en")
+	h.DemoRealClock.Set(start.Add(time.Minute))
+	tryTheDemo(t, h, first, "en")
+	changeKitchen(t, h, first)
+	h.DemoRealClock.Set(start.Add(2 * time.Minute))
+	tryTheDemo(t, h, second, "en")
+
+	h.DemoRealClock.Set(start.Add(10*time.Minute + 30*time.Second))
+	if got := tryTheDemo(t, h, third, "en"); got.StatusCode != http.StatusTooManyRequests {
+		t.Fatalf("a third kitchen asked for when the address's own were left under 10 minutes answered %d", got.StatusCode)
+	}
+	h.DemoRealClock.Set(start.Add(13 * time.Minute))
+	if got := tryTheDemo(t, h, third, "en"); !isLent(got) {
+		t.Fatalf("a third kitchen asked for when both of the address's were left 10 minutes answered %d", got.StatusCode)
+	}
+	if storedProfileHasTheChange(t, h, "00000000-0000-4000-9000-000000000003") || profilePageShowsTheChange(t, h, third) {
+		t.Error("the address's own kitchen was lent again as its last Visitor left it")
+	}
+	got := get(t, h, first, "/")
+	if text := apptest.Text(got.Body); got.StatusCode != http.StatusGone || !strings.Contains(text, "asked for from your network") {
+		t.Errorf("the browser whose kitchen its own address was lent again got %d:\n%s", got.StatusCode, text)
+	}
+	for name, browser := range map[string]*http.Client{"the address's other browser": second, "the browser elsewhere": elsewhere} {
+		if got := get(t, h, browser, "/"); !isLent(got) {
+			t.Errorf("%s lost its kitchen: %d", name, got.StatusCode)
+		}
+	}
+}
+
+func TestAnAddressOverItsLimitExchangesItsKitchenForOneInTheLanguageAskedFor(t *testing.T) {
+	h := apptest.Start(t, apptest.WithDemo(4, recipes.DemoLLM{}))
+	start := h.DemoRealClock.Now()
+	const office = "203.0.113.7"
+	italian, english, third := anotherAt(t, h, office), anotherAt(t, h, office), anotherAt(t, h, office)
+	tryTheDemo(t, h, italian, "it")
+	changeKitchen(t, h, italian)
+	h.DemoRealClock.Set(start.Add(5 * time.Minute))
+	tryTheDemo(t, h, english, "en")
+	elsewhere := staying(t, h)
+	tryTheDemo(t, h, elsewhere, "en")
+
+	h.DemoRealClock.Set(start.Add(11 * time.Minute))
+	if got := tryTheDemo(t, h, third, "en"); got.StatusCode != http.StatusServiceUnavailable {
+		t.Fatalf("with every English kitchen in use, asking for one answered %d, want the full page", got.StatusCode)
+	}
+	if !storedProfileHasTheChange(t, h, "00000000-0000-4000-9000-000000000002") {
+		t.Fatal("the address's Italian kitchen was put back though no English one could be lent")
+	}
+
+	post(t, h, elsewhere, "/demo/leave", nil)
+	if got := tryTheDemo(t, h, third, "en"); !strings.Contains(got.Body, "A Plan Proposal for the next Cycle is waiting") {
+		t.Fatalf("asking for a free English kitchen in exchange answered %d", got.StatusCode)
+	}
+	if storedProfileHasTheChange(t, h, "00000000-0000-4000-9000-000000000002") {
+		t.Error("the Italian kitchen exchanged wasn't put back")
+	}
+	if got := get(t, h, italian, "/"); got.StatusCode != http.StatusGone || !strings.Contains(apptest.Text(got.Body), "dalla tua rete") {
+		t.Errorf("the browser whose Italian kitchen was exchanged got %d:\n%s", got.StatusCode, apptest.Text(got.Body))
+	}
+	// Both Italian kitchens are free again.
+	for range 2 {
+		if got := tryTheDemo(t, h, another(t, h), "it"); !isLent(got) {
+			t.Errorf("an Italian kitchen asked for once the exchanged one was freed answered %d", got.StatusCode)
+		}
+	}
+}
+
+func TestAnAddressLentItsOwnKitchenWithEveryOtherInUseGivesUpOnlyThatOne(t *testing.T) {
+	h := apptest.Start(t, apptest.WithDemo(4, recipes.DemoLLM{}))
+	start := h.DemoRealClock.Now()
+	const office = "203.0.113.7"
+	italian, english, stranger := anotherAt(t, h, office), anotherAt(t, h, office), another(t, h)
+	tryTheDemo(t, h, italian, "it")
+	h.DemoRealClock.Set(start.Add(5 * time.Minute))
+	tryTheDemo(t, h, english, "en")
+	h.DemoRealClock.Set(start.Add(16 * time.Minute))
+	tryTheDemo(t, h, stranger, "en")
+
+	if got := tryTheDemo(t, h, anotherAt(t, h, office), "en"); !isLent(got) {
+		t.Fatalf("asking for the address's own English kitchen, left 11 minutes, answered %d", got.StatusCode)
+	}
+	got := get(t, h, english, "/")
+	if text := apptest.Text(got.Body); got.StatusCode != http.StatusGone || !strings.Contains(text, "asked for from your network") {
+		t.Errorf("the browser whose English kitchen its own address was lent got %d:\n%s", got.StatusCode, text)
+	}
+	if got := get(t, h, italian, "/"); !isLent(got) {
+		t.Errorf("the address's Italian kitchen went too: %d", got.StatusCode)
+	}
+}
+
+func TestABrowserIsToldWhyItsKitchenWentThoughItFailedToGoBack(t *testing.T) {
+	h := apptest.Start(t, apptest.WithDemo(4, recipes.DemoLLM{}))
+	start := h.DemoRealClock.Now()
+	const office = "203.0.113.7"
+	italian := anotherAt(t, h, office)
+	tryTheDemo(t, h, italian, "it")
+	h.DemoRealClock.Set(start.Add(time.Minute))
+	tryTheDemo(t, h, anotherAt(t, h, office), "it")
+	h.Exec(t, `DROP SCHEMA demo_copy CASCADE`)
+
+	h.DemoRealClock.Set(start.Add(11 * time.Minute))
+	if got := tryTheDemo(t, h, anotherAt(t, h, office), "en"); !isLent(got) {
+		t.Fatalf("asking for a free English kitchen in exchange answered %d", got.StatusCode)
+	}
+	if got := get(t, h, italian, "/"); got.StatusCode != http.StatusGone || !strings.Contains(apptest.Text(got.Body), "dalla tua rete") {
+		t.Errorf("the browser whose kitchen failed to go back got %d:\n%s", got.StatusCode, apptest.Text(got.Body))
 	}
 }

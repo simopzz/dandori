@@ -25,8 +25,8 @@
 //
 // DANDORI_DEMO_KITCHENS runs the public demo instead: it plays the dev story's regular
 // User once per Demo Kitchen, half in each Language, then lends each to one Visitor at a
-// time (internal/demo). It is refused beside the dev mode's settings, Claude's key
-// and Supabase's.
+// time (internal/demo), DANDORI_DEMO_KITCHENS_PER_ADDRESS of them (default 2) at most to
+// one address. It is refused beside the dev mode's settings, Claude's key and Supabase's.
 package main
 
 import (
@@ -91,7 +91,7 @@ func run(log *slog.Logger, args []string) error {
 		case os.Getenv("ANTHROPIC_API_KEY") != "":
 			cfg.Runs = runs.Config{LLM: anthropic.New(), Model: os.Getenv("DANDORI_MODEL")}
 		}
-		demoKitchens, err := demo.KitchensFromEnv(os.Getenv)
+		demoConfig, err := demo.ConfigFromEnv(os.Getenv)
 		if err != nil {
 			return err
 		}
@@ -119,8 +119,8 @@ func run(log *slog.Logger, args []string) error {
 		switch {
 		case dev != nil:
 			return serveDev(ctx, appLog, cfg, addr, dev)
-		case demoKitchens > 0:
-			return serveDemo(ctx, appLog, cfg, addr, demoKitchens, loc)
+		case demoConfig.Kitchens > 0:
+			return serveDemo(ctx, appLog, cfg, addr, demoConfig, loc)
 		}
 		return serveProduction(ctx, appLog, cfg, addr)
 	case "healthcheck":
