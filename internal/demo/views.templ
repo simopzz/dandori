@@ -83,24 +83,34 @@ templ entryPage(today time.Time) {
 }
 
 // fullPage says every kitchen in Language `asked` is in use, and offers those in `other`,
-// if not "".
+// if not "". With none to offer, the landing page is the only way on.
 templ fullPage(today time.Time, asked, other domain.Language) {
 	@web.Layout(web.T(ctx, msgFullTitle), web.SignedOut) {
 		@web.PageHeader("満席", web.T(ctx, msgFull), today) {
 			<p class="lede">{ web.Tf(ctx, msgFullIn, web.T(ctx, web.LanguageNames[asked])) }</p>
 		}
-		<div class="stack">
-			if other != "" {
-				@lendForm("try-demo", other) {
-					{ web.T(web.WithLanguage(ctx, other), msgTryIn) }
+		if other != "" {
+			<form novalidate id="try-demo" class="stack" method="post" action="/demo">
+				<input type="hidden" name="language" value={ string(other) }/>
+				@web.Hint() {
+					{ web.Tf(ctx, msgFreeIn, web.T(ctx, web.LanguageNames[other])) } { web.T(ctx, msgKitchenLanguageHint) }
 				}
-			}
-			<p>
-				@web.TextLink(templ.Attributes{"href": landingURL}) {
+				@web.Actions() {
+					@web.Button(templ.Attributes{"type": "submit", "lang": string(other)}) {
+						{ web.T(web.WithLanguage(ctx, other), msgTryIn) }
+					}
+					@web.TextLink(templ.Attributes{"href": landingURL}) {
+						{ web.T(ctx, msgLanding) }
+					}
+				}
+			</form>
+		} else {
+			@web.Actions() {
+				@web.ButtonLink(templ.Attributes{"href": landingURL}) {
 					{ web.T(ctx, msgLanding) }
 				}
-			</p>
-		</div>
+			}
+		}
 	}
 }
 

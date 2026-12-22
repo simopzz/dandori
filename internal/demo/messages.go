@@ -32,6 +32,8 @@ var (
 		En: "Every Demo Kitchen in %s is in use. Try again in a few minutes.",
 		It: "Tutte le Cucine Demo in %s sono in uso. Riprova tra qualche minuto.",
 	}
+	// msgFreeIn is given the Language's own name.
+	msgFreeIn       = web.Message{En: "There's a kitchen free in %s.", It: "C'è una cucina libera in %s."}
 	msgLanding      = web.Message{En: "Dandori's front page", It: "La pagina iniziale di Dandori"}
 	msgClearedTitle = web.Message{En: "Your Demo Kitchen was cleared · Dandori", It: "La tua Cucina Demo è stata sgomberata · Dandori"}
 	msgCleared      = web.Message{En: "Your Demo Kitchen was cleared", It: "La tua Cucina Demo è stata sgomberata"}
