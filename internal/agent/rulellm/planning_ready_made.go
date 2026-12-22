@@ -9,16 +9,17 @@ import (
 // newRecipeID is the id draft_recipe gives a Run's first Recipe Draft.
 const newRecipeID = -1
 
-// readyMade is the ready-made Recipe, as draft_recipe takes it and as the rules plan it.
-type readyMade struct {
+// readyMadeRecipe is the ready-made Recipe, as draft_recipe takes it and as the rules
+// plan it.
+type readyMadeRecipe struct {
 	submitted submittedRecipe
 	recipe    domain.Recipe
 }
 
-// readyMade is nil when the User already has the Recipe, excludes a food in it, owns no
-// appliance for it or measures an Ingredient of it in another unit.
-func (p *planningPrompt) readyMade() *readyMade {
-	submitted := readyMadeRecipe[p.language]
+// readyMadeRecipe is nil when the User already has the Recipe, excludes a food in it,
+// owns no appliance for it or measures an Ingredient of it in another unit.
+func (p *planningPrompt) readyMadeRecipe() *readyMadeRecipe {
+	submitted := readyMadeRecipes[p.language]
 	name := domain.NormaliseRecipeName(submitted.Name)
 	if slices.ContainsFunc(p.recipes, func(r domain.Recipe) bool { return domain.NormaliseRecipeName(r.Name) == name }) {
 		return nil
@@ -40,12 +41,12 @@ func (p *planningPrompt) readyMade() *readyMade {
 	if !p.canCook(recipe) {
 		return nil
 	}
-	return &readyMade{submitted, recipe}
+	return &readyMadeRecipe{submitted, recipe}
 }
 
-// readyMadeRecipe is made of what a Demo Kitchen of either Language still holds in the
+// readyMadeRecipes is made of what a Demo Kitchen of either Language still holds in the
 // current Cycle, whose Delivery has come: the Italian one has no pasta left.
-var readyMadeRecipe = map[domain.Language]submittedRecipe{
+var readyMadeRecipes = map[domain.Language]submittedRecipe{
 	domain.English: {
 		Name: "Potatoes with spinach, chickpeas and feta", Portions: 2, ActiveMinutes: 10, TotalMinutes: 25,
 		SlotKinds: []domain.SlotKind{domain.Lunch, domain.Dinner}, Appliances: []domain.ApplianceKind{domain.Hob},

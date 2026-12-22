@@ -347,42 +347,41 @@ func loadPendingProposal(ctx context.Context, q db.Querier, cycleID int64, r res
 	if err != nil {
 		return nil, nil, err
 	}
-	stored, err := loadRecipeDrafts(ctx, q, p.ID)
-	if err != nil {
-		return nil, nil, err
-	}
-	recipeDrafts, err := readRecipeDrafts(l, r.ingredients, stored)
-	if err != nil {
-		return nil, nil, err
-	}
-	p.Plan, err = loadPlan(ctx, q, p.ID, r, zone, recipeDrafts...)
+	var recipeDrafts []recipes.ProposalRecipeDraft
+	p.Plan, recipeDrafts, err = loadPlanWithDrafts(ctx, q, p.ID, r, l, zone)
 	return &p, recipeDrafts, err
 }
 
-// loadRejectedPlan is the Plan of the Cycle's latest Plan Proposal if the User rejected
-// it, or is rejecting it: a planning Run starting finds one pending only then. Otherwise
-// it is empty.
+func loadPlanWithDrafts(ctx context.Context, q db.Querier, proposalID int64, r resolver, l domain.Language, zone *time.Location) (domain.Plan, []recipes.ProposalRecipeDraft, error) {
+	stored, err := loadRecipeDrafts(ctx, q, proposalID)
+	if err != nil {
+		return domain.Plan{}, nil, err
+	}
+	recipeDrafts, err := readRecipeDrafts(l, r.ingredients, stored)
+	if err != nil {
+		return domain.Plan{}, nil, err
+	}
+	plan, err := loadPlan(ctx, q, proposalID, r, zone, recipeDrafts...)
+	return plan, recipeDrafts, err
+}
+
+// loadRejectedPlan is the Plan the User rejected, or is rejecting, since they last
+// approved one for the Cycle, empty for none: a planning Run starting finds one pending
+// only then. A Plan Proposal replaced since doesn't undo a rejection.
 func loadRejectedPlan(ctx context.Context, q db.Querier, cycleID int64, r resolver, l domain.Language, zone *time.Location) (domain.Plan, error) {
 	var proposalID int64
 	var status domain.PlanProposalStatus
 	err := q.QueryRow(ctx, `
 		SELECT pp.id, pp.status FROM plan_proposal pp JOIN cycle_run cr ON cr.run_id = pp.run_id
-		WHERE cr.cycle_id = $1 ORDER BY pp.id DESC LIMIT 1`, cycleID).Scan(&proposalID, &status)
-	if errors.Is(err, pgx.ErrNoRows) || err == nil && status != domain.Pending && status != domain.Rejected {
+		WHERE cr.cycle_id = $1 AND pp.status <> $2 ORDER BY pp.id DESC LIMIT 1`, cycleID, domain.Replaced).Scan(&proposalID, &status)
+	if errors.Is(err, pgx.ErrNoRows) || err == nil && status == domain.Approved {
 		return domain.Plan{}, nil
 	}
 	if err != nil {
 		return domain.Plan{}, err
 	}
-	stored, err := loadRecipeDrafts(ctx, q, proposalID)
-	if err != nil {
-		return domain.Plan{}, err
-	}
-	recipeDrafts, err := readRecipeDrafts(l, r.ingredients, stored)
-	if err != nil {
-		return domain.Plan{}, err
-	}
-	return loadPlan(ctx, q, proposalID, r, zone, recipeDrafts...)
+	plan, _, err := loadPlanWithDrafts(ctx, q, proposalID, r, l, zone)
+	return plan, err
 }
 
 // loadApprovedProposals are of any Cycle, oldest first: those planning a Slot on or after

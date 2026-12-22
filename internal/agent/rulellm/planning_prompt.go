@@ -39,7 +39,8 @@ const (
 	kitchenHeading    = "\nWhat the kitchen will hold at "
 	eatsHeading       = " What the Plan eats from "
 	rejectedHeading   = " What the rejected one would have eaten from "
-	changesAsked      = ", to change what the user's Planning Notes ask."
+	notesAskedChanges = ", to change what the user's Planning Notes ask."
+	changesReported   = "because the user reported changes to their meals"
 	currentCycle      = "\nThis Cycle is current: "
 	deliveryOrdered   = "\nIts Delivery is ordered, so it brings only these"
 )
@@ -63,10 +64,11 @@ type planningPrompt struct {
 	// no more than `stock`.
 	arrived, stockFixed bool
 	eats                []plannedEating
-	// rejected is what the last Plan Proposal would have eaten, if the User rejected it.
-	rejected []plannedEating
-	// changesAsked is whether the Run changes the Plan only because the User asks.
-	changesAsked bool
+	// rejectedEats is what the Plan Proposal the User rejected last would have eaten.
+	rejectedEats []plannedEating
+	// changesAsked is whether the Run changes the Plan only because the User asks, and
+	// repairsDeviation whether a Deviation, or a discard, awaits it.
+	changesAsked, repairsDeviation bool
 }
 
 type heldPortion struct {
@@ -192,8 +194,8 @@ func (p *planningPrompt) readKitchen(kitchen string) {
 	for _, m := range promptStock.FindAllStringSubmatch(kitchen, -1) {
 		p.stock[domain.StockKey{IngredientID: number(m[2]), Location: domain.StorageLocation(m[3])}] += quantity(m[1])
 	}
-	p.eats, p.rejected = p.eatings(kitchen, eatsHeading), p.eatings(kitchen, rejectedHeading)
-	p.changesAsked = strings.Contains(kitchen, changesAsked)
+	p.eats, p.rejectedEats = p.eatings(kitchen, eatsHeading), p.eatings(kitchen, rejectedHeading)
+	p.changesAsked, p.repairsDeviation = strings.Contains(kitchen, notesAskedChanges), strings.Contains(kitchen, changesReported)
 }
 
 func (p *planningPrompt) eatings(kitchen, heading string) (eats []plannedEating) {

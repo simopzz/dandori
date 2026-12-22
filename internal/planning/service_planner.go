@@ -235,7 +235,7 @@ func planPrompt(c domain.Cycle, p domain.Profile, planned []domain.Slot, brief s
 		}
 	}
 	if eats := eatenFrom(rejected, planned, held); len(eats) > 0 {
-		fmt.Fprintf(&b, "\nThe user rejected the last Plan Proposal for this Cycle: submit a different Plan. What the rejected one would have eaten from %s on:\n", from)
+		fmt.Fprintf(&b, "\nThe user rejected a Plan Proposal for this Cycle: submit a different Plan. What the rejected one would have eaten from %s on:\n", from)
 		for _, e := range eats {
 			fmt.Fprintf(&b, "- %s\n", e)
 		}

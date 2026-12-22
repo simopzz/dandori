@@ -22,27 +22,26 @@ const (
 type planChange struct {
 	// avoid is the name of what each Slot must not eat.
 	avoid map[domain.Slot]string
-	// ready, unless nil, is prepared at readyAt.
-	ready   *readyMade
-	readyAt domain.Slot
+	// newRecipe, unless nil, is prepared at newRecipeAt.
+	newRecipe   *readyMadeRecipe
+	newRecipeAt domain.Slot
 }
 
 // repair is the Plan being replaced less what can't stay and what `change` takes out, its
-// empty Slots filled by `order` from what the kitchen holds. One it finds nothing for
-// stays empty, for the Plan Verdict to refuse, and `whole` is false: so it is when
-// `change.ready` can't be prepared.
+// empty Slots filled by `order`. `whole` is false when one stays empty, for the Plan
+// Verdict to refuse, or when `change.newRecipe` can't be prepared.
 func (p *planningPrompt) repair(order fillOrder, change planChange) (d planDraft, whole bool) {
 	r := &planRepair{planningPrompt: p, say: planningWords{p.language}, filled: map[domain.Slot]bool{}, avoid: change.avoid}
 	placed := 0
-	if change.ready != nil { // before the rest, which stays only as far as it leaves the kitchen enough
-		recipe := change.ready.recipe
-		if !r.prepares(domain.PrepSession{Slot: change.readyAt, Recipe: &recipe, Size: 1}, []domain.Slot{change.readyAt}) {
+	if change.newRecipe != nil { // before the rest, which stays only as far as it leaves the kitchen enough
+		recipe := change.newRecipe.recipe
+		if !r.prepares(domain.PrepSession{Slot: change.newRecipeAt, Recipe: &recipe, Size: 1}, []domain.Slot{change.newRecipeAt}) {
 			return planDraft{}, false
 		}
 		placed = 1
 		r.says(r.say.newRecipe(recipe.Name))
-		r.says(r.say.cooks(recipe.Name, change.readyAt, r.stockFixed))
-		d.newRecipe = &change.ready.submitted
+		r.says(r.say.cooks(recipe.Name, change.newRecipeAt, r.stockFixed))
+		d.newRecipe = &change.newRecipe.submitted
 	}
 	r.keep()
 	kept, empty := len(r.filled)-placed, r.emptySlots()
@@ -65,19 +64,19 @@ func (p *planningPrompt) repair(order fillOrder, change planChange) (d planDraft
 // can have it, where it changes the fewest Slots.
 func (p *planningPrompt) differentRepairs() (drafts []planDraft) {
 	differs := func(d planDraft) bool {
-		return p.changes(d.plan, p.rejected) > 0 && (!p.changesAsked || p.changes(d.plan, p.eats) > 0)
+		return p.slotsChanged(d.plan, p.rejectedEats) > 0 && (!p.changesAsked || p.slotsChanged(d.plan, p.eats) > 0)
 	}
-	planned, rejected := namesBySlot(p.eats), namesBySlot(p.rejected)
+	planned, rejected := namesBySlot(p.eats), namesBySlot(p.rejectedEats)
 	slots := slices.Clone(p.slots) // lunches and dinners first
 	slices.SortStableFunc(slots, func(a, b domain.Slot) int { return cmp.Compare(slotKindOrder[a.Kind], slotKindOrder[b.Kind]) })
 
-	if ready := p.readyMade(); ready != nil && p.changesAsked {
+	if ready := p.readyMadeRecipe(); ready != nil && !p.repairsDeviation {
 		for _, at := range slots {
 			if !slices.Contains(ready.recipe.SlotKinds, at.Kind) {
 				continue
 			}
-			d, whole := p.repair(cookFirst, planChange{map[domain.Slot]string{at: planned[at]}, ready, at})
-			if whole && differs(d) && (len(drafts) == 0 || p.changes(d.plan, p.eats) < p.changes(drafts[0].plan, p.eats)) {
+			d, whole := p.repair(cookFirst, planChange{avoid: map[domain.Slot]string{at: planned[at]}, newRecipe: ready, newRecipeAt: at})
+			if whole && differs(d) && (len(drafts) == 0 || p.slotsChanged(d.plan, p.eats) < p.slotsChanged(drafts[0].plan, p.eats)) {
 				drafts = []planDraft{d}
 			}
 		}
@@ -108,8 +107,8 @@ func namesBySlot(eats []plannedEating) map[domain.Slot]string {
 	return names
 }
 
-// changes is how many of the Slots to fill `plan` puts other food in than `eats`.
-func (p *planningPrompt) changes(plan domain.Plan, eats []plannedEating) (n int) {
+// slotsChanged is how many of the Slots to fill `plan` puts other food in than `eats`.
+func (p *planningPrompt) slotsChanged(plan domain.Plan, eats []plannedEating) (n int) {
 	was, is := namesBySlot(eats), p.eatenBySlot(plan)
 	for _, s := range p.slots {
 		if was[s] != is[s] {

@@ -41,7 +41,7 @@ func (m LLM) planningStep(req agent.Request) (fakellm.Step, error) {
 		return fakellm.Step{}, err
 	}
 	if m.Story != (StoryPlan{}) { // its Plans stay as the story tells them
-		p.rejected, p.changesAsked = nil, false
+		p.rejectedEats, p.changesAsked = nil, false
 	}
 	say := planningWords{p.language}
 	drafts := m.drafts(p)
@@ -99,12 +99,12 @@ const maxDrafts = 2
 // the Plan has to differ from another and can't.
 func (m LLM) drafts(p *planningPrompt) []planDraft {
 	if len(p.eats) == 0 && !p.stockFixed {
-		if len(p.rejected) == 0 {
+		if len(p.rejectedEats) == 0 {
 			return []planDraft{m.fromNothing(p, 0, nil)}
 		}
 		return m.differentFromNothing(p)
 	}
-	if len(p.rejected) > 0 || p.changesAsked {
+	if len(p.rejectedEats) > 0 || p.changesAsked {
 		return p.differentRepairs()
 	}
 	first, _ := p.repair(cookFirst, planChange{})
@@ -146,14 +146,14 @@ func draftInput(plan domain.Plan) map[string]any {
 // differentFromNothing is a draft with the ready-made Recipe, if it can have it, then
 // those without, each different from the Plan rejected.
 func (m LLM) differentFromNothing(p *planningPrompt) (drafts []planDraft) {
-	add := func(ready *readyMade, upTo int) {
+	add := func(ready *readyMadeRecipe, upTo int) {
 		for shift := 0; shift <= len(p.recipes) && len(drafts) < upTo; shift++ {
-			if d := m.fromNothing(p, shift, ready); p.changes(d.plan, p.rejected) > 0 {
+			if d := m.fromNothing(p, shift, ready); p.slotsChanged(d.plan, p.rejectedEats) > 0 {
 				drafts = append(drafts, d)
 			}
 		}
 	}
-	if ready := p.readyMade(); ready != nil {
+	if ready := p.readyMadeRecipe(); ready != nil {
 		add(ready, 1)
 	}
 	add(nil, maxDrafts)
@@ -161,11 +161,9 @@ func (m LLM) differentFromNothing(p *planningPrompt) (drafts []planDraft) {
 }
 
 // fromNothing takes the library's Recipes in turn, starting `shift` later, and prepares
-// `ready`, unless nil, at the dinner `shift` after the first. A dinner's second Portion
-// is a lunch three days on, so the story's Monday Meal Out empties Thursday's; the first
-// dinner's is the next day's, for a back-to-back soft miss. A Slot nothing fits
+// `ready`, unless nil, at the dinner `shift` after the first. A Slot nothing fits
 // stays empty.
-func (m LLM) fromNothing(p *planningPrompt, shift int, ready *readyMade) planDraft {
+func (m LLM) fromNothing(p *planningPrompt, shift int, ready *readyMadeRecipe) planDraft {
 	size := cmp.Or(m.Story.Size, 1)
 	turn, dinnersToFill := map[domain.SlotKind]int{}, 0
 	for _, k := range domain.SlotKinds {
@@ -227,6 +225,8 @@ func (m LLM) fromNothing(p *planningPrompt, shift int, ready *readyMade) planDra
 		}
 		session.Portions = []domain.PlannedPortion{portion(slot)}
 		if slot.Kind == domain.Dinner {
+			// A lunch three days on, so the story's Monday Meal Out empties Thursday's;
+			// the first is the next day's, for a back-to-back soft miss.
 			days := 3
 			if dinners == 0 {
 				days = 1

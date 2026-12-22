@@ -3,6 +3,7 @@ package app_test
 import (
 	"fmt"
 	"net/http"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -60,6 +61,29 @@ func TestAPlanProposalEatingAPlannedPortionIsApprovedOnceItIsPrepared(t *testing
 	s.Submits("approve")
 	s.SeesNotice("Plan approved.")
 	s.Sees("Rice bowl 438 kcal · 9 g protein Dinner already in the kitchen")
+}
+
+// Rejected once it is prepared, it is told as the kitchen holds it now.
+func TestARejectedPlanProposalEatingAPlannedPortionIsToldOnceItIsPrepared(t *testing.T) {
+	s := plannerWithKitchen(t, "ada@example.com")
+	approvesFriday(t, s)
+	s.At("Thu 20:00")
+	s.DraftsPlan(apptest.Plan{
+		PrepSessions: yogurtSetOut([]string{"2026-11-07", "2026-11-08"}, "2026-11-07 dinner"),
+		Portions:     []apptest.PortionInSlot{{Portion: "Rice bowl, freezer", At: "2026-11-07 dinner"}},
+	}, "A Plan.")
+	s.OpensCycle(afterFriday)
+	s.PlansCycle()
+
+	s.At("Fri 13:05")
+	s.Model.Script(fakellm.Reply("I can't."))
+	s.OpensUpcomingCycle()
+	s.RejectsPlanProposal("No rice.")
+	s.Settle()
+	_, rejected, _ := strings.Cut(lastPrompt(t, s), "What the rejected one would have eaten")
+	if !regexp.MustCompile(`- dinner on Sat 7 Nov: Portion \d+, Rice bowl`).MatchString(rejected) {
+		t.Errorf("the planner isn't told the rejected Plan ate the Rice bowl:\n%s", rejected)
+	}
 }
 
 // The upcoming Cycle's Plan puts the forecast carry-over in Slots before it is prepared:

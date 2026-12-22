@@ -1,7 +1,6 @@
 package app_test
 
 import (
-	"encoding/json"
 	"fmt"
 	"maps"
 	"slices"
@@ -17,7 +16,7 @@ const (
 	upcomingSlots = 27
 )
 
-func (k lentKitchen) readyMade() string {
+func (k lentKitchen) readyMadeName() string {
 	return k.in("Potatoes with spinach, chickpeas and feta", "Patate con spinaci, ceci e feta")
 }
 
@@ -28,31 +27,14 @@ func cyclePathOf(t *testing.T, s *apptest.Scenario, k lentKitchen, deliveryOn st
 	return fmt.Sprintf("/plan/cycles/%d", id)
 }
 
-// proposedNames is the name of what the Cycle's latest Plan Proposal puts in each Slot
-// from its first on.
+// proposedNames is the name of what the Cycle's latest Plan Proposal puts in each Slot.
 func proposedNames(t *testing.T, s *apptest.Scenario, k lentKitchen, deliveryOn string) map[string]string {
 	t.Helper()
-	var doc string
-	s.Scan(t, &doc, `
-		WITH latest AS (
-			SELECT p.id FROM plan_proposal p JOIN cycle_run cr ON cr.run_id = p.run_id JOIN cycle c ON c.id = cr.cycle_id
-			WHERE p.user_id = $1 AND c.delivery_on = $2 ORDER BY p.id DESC LIMIT 1
-		), made AS (
-			SELECT pp.id, ps.plan_proposal_id, coalesce(r.name, i.name, d.document->>'name') AS name, pp.eat_on || ' ' || pp.eat_kind AS eaten
-			FROM planned_portion pp JOIN prep_session ps ON ps.id = pp.prep_session_id
-			LEFT JOIN recipe r ON r.id = ps.recipe_id LEFT JOIN ingredient i ON i.id = ps.ingredient_id
-			LEFT JOIN proposal_recipe_draft d ON d.id = ps.draft_id
-		)
-		SELECT coalesce(json_object_agg(eaten, name), '{}')::text FROM (
-			SELECT eaten, name FROM made WHERE plan_proposal_id = (SELECT id FROM latest) AND eaten IS NOT NULL
-			UNION ALL
-			SELECT k.eat_on || ' ' || k.eat_kind, coalesce(m.name, p.name)
-			FROM kept_portion k LEFT JOIN made m ON m.id = k.planned_portion_id LEFT JOIN portion p ON p.id = k.portion_id
-			WHERE k.plan_proposal_id = (SELECT id FROM latest)
-		) x`, k.userID, deliveryOn)
 	names := map[string]string{}
-	if err := json.Unmarshal([]byte(doc), &names); err != nil {
-		t.Fatal(err)
+	for _, p := range latestProposal(t, s.Harness, k.userID, deliveryOn, "") {
+		if p.Eaten != "" {
+			names[p.Eaten] = p.Name
+		}
 	}
 	return names
 }
@@ -68,7 +50,7 @@ func proposes(t *testing.T, s *apptest.Scenario, k lentKitchen, deliveryOn strin
 	if len(names) != slots {
 		t.Errorf("the Plan Proposal fills %d Slots, want %d: %v", len(names), slots, names)
 	}
-	if has := slices.Contains(slices.Collect(maps.Values(names)), k.readyMade()); has != readyMade {
+	if has := slices.Contains(slices.Collect(maps.Values(names)), k.readyMadeName()); has != readyMade {
 		t.Errorf("the Plan Proposal has the ready-made Recipe: %t, want %t: %v", has, readyMade, names)
 	}
 	return names
@@ -104,7 +86,7 @@ func TestTheDemoScriptPlansTheUpcomingCycleFromTheLibraryAfterAMealOut(t *testin
 func TestRejectingTheUpcomingPlanProposalBringsTheReadyMadeRecipe(t *testing.T) {
 	inDemoKitchens(t, func(t *testing.T, s *apptest.Scenario, k lentKitchen) {
 		s.Open("/recipes")
-		s.DoesNotSee(k.readyMade())
+		s.DoesNotSee(k.readyMadeName())
 		s.Open(cyclePathOf(t, s, k, upcomingDelivery))
 		first := proposedNames(t, s, k, upcomingDelivery)
 		s.RejectsPlanProposal(k.note())
@@ -115,7 +97,7 @@ func TestRejectingTheUpcomingPlanProposalBringsTheReadyMadeRecipe(t *testing.T) 
 		differ(t, second, third)
 		approvesProposal(s, k)
 		s.Open("/recipes")
-		s.Sees(k.readyMade())
+		s.Sees(k.readyMadeName())
 
 		// In the library now, it isn't drafted again: the Plan changes another way.
 		s.Open(cyclePathOf(t, s, k, upcomingDelivery))
@@ -182,6 +164,37 @@ func TestAskingForChangesToTheCurrentPlanBringsTheReadyMadeRecipeAndARepairDoesN
 		differ(t, repaired, again)
 		approvesProposal(s, k)
 		s.Open("/recipes")
-		s.Sees(k.readyMade())
+		s.Sees(k.readyMadeName())
+	})
+}
+
+// The Meal Out replaces the second Plan Proposal, but the first stays rejected.
+func TestARejectionStandsOnceTheNextPlanProposalIsReplaced(t *testing.T) {
+	inDemoKitchens(t, func(t *testing.T, s *apptest.Scenario, k lentKitchen) {
+		rejected := proposedNames(t, s, k, upcomingDelivery)
+		s.Open(cyclePathOf(t, s, k, upcomingDelivery))
+		s.RejectsPlanProposal(k.note())
+		s.Settle()
+		aroundFridaysDinner(t, s, k)
+		approvesProposal(s, k)
+		s.Open(cyclePathOf(t, s, k, upcomingDelivery) + "/check")
+		s.StartsPlanning()
+		differ(t, rejected, proposes(t, s, k, upcomingDelivery, upcomingSlots, true))
+	})
+}
+
+// Friday's Meal Out changes what carries over into the approved Plan, which planning
+// again repairs from the library: rejecting that is asking for another.
+func TestRejectingTheUpcomingPlanPlannedAgainBringsTheReadyMadeRecipe(t *testing.T) {
+	inDemoKitchens(t, func(t *testing.T, s *apptest.Scenario, k lentKitchen) {
+		s.Open(cyclePathOf(t, s, k, upcomingDelivery))
+		approvesProposal(s, k)
+		aroundFridaysDinner(t, s, k)
+		approvesProposal(s, k)
+		s.Open(cyclePathOf(t, s, k, upcomingDelivery))
+		s.Submits("plan-again")
+		again := proposes(t, s, k, upcomingDelivery, upcomingSlots, false)
+		s.RejectsPlanProposal(k.note())
+		differ(t, again, proposes(t, s, k, upcomingDelivery, upcomingSlots, true))
 	})
 }

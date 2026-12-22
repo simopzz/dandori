@@ -184,7 +184,7 @@ func TestRejectingWithANotePlansAgainToldEveryNoteNewestFirst(t *testing.T) {
 	lastPromptHolds(t, s, []string{
 		"Plan every Slot from breakfast on Fri 6 Nov on.",
 		"The user's Planning Notes on this Cycle, newest first. Keep to every one: a newer note overrides an older one only where the two contradict each other.\n<note>\nLess rice, please.\n</note>",
-		"The user rejected the last Plan Proposal for this Cycle: submit a different Plan. What the rejected one would have eaten from breakfast on Fri 6 Nov on:\n- breakfast on Fri 6 Nov: ",
+		"The user rejected a Plan Proposal for this Cycle: submit a different Plan. What the rejected one would have eaten from breakfast on Fri 6 Nov on:\n- breakfast on Fri 6 Nov: ",
 	})
 
 	s.Model.Script(fakellm.Reply("I can't."))

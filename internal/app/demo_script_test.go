@@ -39,21 +39,21 @@ func slotsToCome() []string {
 
 type storedPortion struct{ Name, Prepared, Location, Eaten string }
 
-// planOf is the Planned Portions of the User's latest Plan Proposal of `status`, and the
-// name of what it puts in each Slot from Wednesday's snack on: no page shows where a
-// Planned Portion is kept.
-func planOf(t *testing.T, h *apptest.Harness, userID, status string) (planned []storedPortion, nameBySlot map[string]string) {
+// latestProposal is what the Cycle's latest Plan Proposal of `status`, "" for any,
+// prepares and puts in Slots: no page shows where a Planned Portion is kept.
+func latestProposal(t *testing.T, h *apptest.Harness, userID, deliveryOn, status string) (portions []storedPortion) {
 	t.Helper()
 	var doc string
 	h.Scan(t, &doc, `
 		WITH latest AS (
 			SELECT p.id FROM plan_proposal p JOIN cycle_run cr ON cr.run_id = p.run_id JOIN cycle c ON c.id = cr.cycle_id
-			WHERE p.user_id = $1 AND p.status = $2 AND c.delivery_on = '2026-11-22' ORDER BY p.id DESC LIMIT 1
+			WHERE p.user_id = $1 AND c.delivery_on = $2 AND $3 IN ('', p.status) ORDER BY p.id DESC LIMIT 1
 		), made AS (
-			SELECT pp.id, ps.plan_proposal_id, coalesce(r.name, i.name) AS name, ps.prepared_on || ' ' || ps.prepared_kind AS prepared,
+			SELECT pp.id, ps.plan_proposal_id, coalesce(r.name, i.name, d.document->>'name') AS name, ps.prepared_on || ' ' || ps.prepared_kind AS prepared,
 				pp.location, coalesce(pp.eat_on || ' ' || pp.eat_kind, '') AS eaten
 			FROM planned_portion pp JOIN prep_session ps ON ps.id = pp.prep_session_id
 			LEFT JOIN recipe r ON r.id = ps.recipe_id LEFT JOIN ingredient i ON i.id = ps.ingredient_id
+			LEFT JOIN proposal_recipe_draft d ON d.id = ps.draft_id
 		), slotted AS (
 			SELECT coalesce(m.name, p.name) AS name, '' AS prepared, '' AS location, k.eat_on || ' ' || k.eat_kind AS eaten
 			FROM kept_portion k LEFT JOIN made m ON m.id = k.planned_portion_id LEFT JOIN portion p ON p.id = k.portion_id
@@ -62,14 +62,20 @@ func planOf(t *testing.T, h *apptest.Harness, userID, status string) (planned []
 		SELECT coalesce(json_agg(x), '[]')::text FROM (
 			SELECT name, prepared, location, eaten FROM made WHERE plan_proposal_id = (SELECT id FROM latest)
 			UNION ALL SELECT * FROM slotted
-		) x`, userID, status)
-	var all []storedPortion
-	if err := json.Unmarshal([]byte(doc), &all); err != nil {
+		) x`, userID, deliveryOn, status)
+	if err := json.Unmarshal([]byte(doc), &portions); err != nil {
 		t.Fatal(err)
 	}
+	return portions
+}
+
+// planOf is the Planned Portions of the current Cycle's latest Plan Proposal of `status`,
+// and the name of what it puts in each Slot, from Wednesday's snack on.
+func planOf(t *testing.T, h *apptest.Harness, userID, status string) (planned []storedPortion, nameBySlot map[string]string) {
+	t.Helper()
 	toCome := slotsToCome()
 	nameBySlot = map[string]string{}
-	for _, p := range all {
+	for _, p := range latestProposal(t, h, userID, currentDelivery, status) {
 		if slices.Contains(toCome, p.Prepared) {
 			planned = append(planned, p)
 		}
