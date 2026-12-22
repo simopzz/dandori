@@ -23,7 +23,7 @@ func serveDemo(ctx context.Context, log *slog.Logger, cfg app.Config, addr strin
 		return err
 	}
 	defer closeAuth()
-	d := demo.New(demoConfig, c, clock.Real(loc), auth, recipes.DemoLLM{})
+	d := demo.New(demoConfig, c, clock.Real(loc), auth, devmode.Script{Reader: recipes.DemoLLM{}, Pause: devmode.ScriptPause})
 	cfg.Clock = d.Clock
 	cfg.Auth = auth.AuthConfig()
 	cfg.Runs = runs.Config{LLM: d.Model, Model: "a demo model"}

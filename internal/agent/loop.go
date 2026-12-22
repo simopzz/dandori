@@ -120,6 +120,9 @@ func (l Loop) send(ctx context.Context, req Request, tr Trace) (Response, error)
 		if ctx.Err() != nil {
 			return Response{}, ctx.Err()
 		}
+		if failure, ok := errors.AsType[*Failure](err); ok { // a script standing in for the model says why
+			return Response{}, failure
+		}
 		retryable, ok := errors.AsType[*RetryableError](err)
 		if !ok || attempt > l.Retries {
 			return Response{}, &Failure{Reason: ModelFailed, Detail: err.Error()}

@@ -185,7 +185,7 @@ var (
 	stressBrief = strings.Repeat("Plan around my training: heavier dinners on Monday, Wednesday and Friday, lighter ones on the rest. "+
 		"I cook on Sunday afternoons and on Wednesday evenings only, so batch everything into those two sessions. ", 4) +
 		"Never repeat the same dinner two days running, and keep breakfasts under ten minutes."
-	stressExclusions = "cream, mushrooms, coriander, blue cheese, anchovies, liver, kidney, tripe, olives, capers, aubergine, celery"
+	stressExclusions = "cream, mushrooms, coriander, blue cheese, anchovies, liver, tongue, tripe, radicchio, capers, aubergine, celery"
 	stressAllergies  = "peanuts, tree nuts, sesame, shellfish, mustard"
 	stressSummary    = "Small Portions all week, around Tuesday's Deviations."
 	stressNotes      = []string{

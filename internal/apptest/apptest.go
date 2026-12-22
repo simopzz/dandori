@@ -196,7 +196,7 @@ func Start(t testing.TB, opts ...Option) *Harness {
 	var realClock *clock.Manual
 	if s.demo != nil {
 		realClock = clock.NewManual(time.Date(2026, time.December, 21, 9, 0, 0, 0, time.UTC))
-		demoMode = demo.New(demo.Config{Kitchens: s.demo.kitchens, KitchensPerAddress: demo.DefaultKitchensPerAddress}, manual, realClock, fake.FakeAuth, nil)
+		demoMode = demo.New(demo.Config{Kitchens: s.demo.kitchens, KitchensPerAddress: demo.DefaultKitchensPerAddress}, manual, realClock, fake.FakeAuth, devmode.Script{})
 		cfg.Runs.LLM = demoMode.Model
 	}
 	if s.config != nil {

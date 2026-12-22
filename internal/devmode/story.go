@@ -419,7 +419,8 @@ func (a *actor) plansFromCheck(cycleID, summary string, size float64) error {
 
 // plansBy submits `form`, on the Cycle's page at `under`, which starts a planning Run.
 func (a *actor) plansBy(under, form string, set url.Values, cycleID, summary string, size float64) error {
-	a.play.st.Model.Queue(a.member.ID, PlanningTurns(summary, size, a.breakfastsPreparedOn)...)
+	script := Script{story: storyPlan{summary: summary, size: size, breakfastsPreparedOn: a.breakfastsPreparedOn}}
+	a.play.st.Model.QueueModel(a.member.ID, script, maxPlanningTurns)
 	run, err := a.browser.submit("/plan/cycles/"+cycleID+under, form, set)
 	if err != nil {
 		return err

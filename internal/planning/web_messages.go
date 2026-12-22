@@ -231,6 +231,10 @@ var (
 // what was said more, verbatim.
 var planningReasons = map[agent.FailureReason]web.Message{
 	agent.NoResult: {En: "The model ended without a Plan Proposal.", It: "Il modello ha finito senza una Proposta di Piano."},
+	agent.ScriptFoundNoPlan: {
+		En: "The demo's script couldn't find a Plan that keeps every hard rule.",
+		It: "Lo script della demo non ha trovato un Piano che rispetti tutte le regole rigide.",
+	},
 	brokeHardRules: {
 		En: "The planner submitted three Plans breaking hard rules:\n%s",
 		It: "Il pianificatore ha proposto tre Piani che violano regole rigide:\n%s",
