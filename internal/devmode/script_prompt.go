@@ -29,7 +29,6 @@ var (
 	promptEatsMade   = regexp.MustCompile(`^- ` + promptSlot + `: (.+) at ([\d.]+)×, prepared at ` + promptSlot + `$`)
 	promptEatsSetOut = regexp.MustCompile(`^- ` + promptSlot + `: ([\d.e+]+) \w+ (.+), set out at ` + promptSlot + `$`)
 	promptEatsHeld   = regexp.MustCompile(`^- ` + promptSlot + `: Portion (-?\d+), `)
-	noteInBrackets   = regexp.MustCompile(` \([^)]*\)`)
 )
 
 // promptSlot is a domain.Slot as a string.
@@ -70,7 +69,7 @@ type heldPortion struct {
 	location domain.StorageLocation
 }
 
-// plannedEating is a Slot of the Plan being replaced: PortionID's, or else a Portion of
+// plannedEating is a Slot of the Plan being replaced: `portionID`'s, or else a Portion of
 // `name` prepared at `prepared`, of a Recipe at `size` or `quantity` of an Ingredient.
 type plannedEating struct {
 	slot, prepared domain.Slot
@@ -104,8 +103,10 @@ func (p *planningPrompt) readUser(stable string) {
 		}
 	}
 	if m := promptOwns.FindStringSubmatch(stable); m != nil {
-		for k := range strings.SplitSeq(noteInBrackets.ReplaceAllString(m[1], ""), ", ") {
-			p.owned[domain.ApplianceKind(k)] = ""
+		for _, k := range domain.ApplianceKinds { // each maybe with a note, which may hold brackets
+			if regexp.MustCompile(`(^|, )` + string(k) + `( \(|, |$)`).MatchString(m[1]) {
+				p.owned[k] = ""
+			}
 		}
 	}
 	byID := map[int64]domain.Ingredient{}

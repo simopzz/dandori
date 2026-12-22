@@ -13,10 +13,18 @@ import (
 	"github.com/simopzz/dandori/internal/recipes"
 )
 
-// demoLanguages are the first Demo Kitchen of each Language.
-var demoLanguages = []struct{ language, userID, summary string }{
-	{"en", firstEnglishKitchenUserID, "Everything else in the Plan stays."},
-	{"it", firstItalianKitchenUserID, "Il resto del Piano resta com'è."},
+// lentKitchen is the first Demo Kitchen of a Language.
+type lentKitchen struct{ language, userID string }
+
+func (k lentKitchen) in(en, it string) string {
+	if k.language == "it" {
+		return it
+	}
+	return en
+}
+
+func (k lentKitchen) summary() string {
+	return k.in("Everything else in the Plan stays.", "Il resto del Piano resta com'è.")
 }
 
 // slotsToCome are the current Cycle's at the demo's Wednesday, 12:30.
@@ -74,12 +82,12 @@ func planOf(t *testing.T, h *apptest.Harness, userID, status string) (planned []
 }
 
 // inDemoKitchens runs `test` in a Demo Kitchen of each Language, both at once.
-func inDemoKitchens(t *testing.T, test func(t *testing.T, s *apptest.Scenario, userID, summary string)) {
-	for _, l := range demoLanguages {
-		t.Run(l.language, func(t *testing.T) {
+func inDemoKitchens(t *testing.T, test func(t *testing.T, s *apptest.Scenario, k lentKitchen)) {
+	for _, k := range []lentKitchen{{"en", firstEnglishKitchenUserID}, {"it", firstItalianKitchenUserID}} {
+		t.Run(k.language, func(t *testing.T) {
 			s := apptest.NewScenario(t, apptest.WithDemo(2, recipes.DemoLLM{}))
-			tryTheDemo(t, s.Harness, nil, l.language)
-			test(t, s, l.userID, l.summary)
+			tryTheDemo(t, s.Harness, nil, k.language)
+			test(t, s, k)
 		})
 	}
 }
@@ -97,13 +105,13 @@ const emptyBefore = "2026-11-26 lunch"
 // repairs plans around what was reported, checks that the Plan Proposal keeps every
 // Portion `touched` is false for and fills every Slot to come but `empty`, then
 // approves it.
-func repairs(t *testing.T, s *apptest.Scenario, userID, summary string, empty []string, touched func(storedPortion) bool) {
+func repairs(t *testing.T, s *apptest.Scenario, k lentKitchen, empty []string, touched func(storedPortion) bool) {
 	t.Helper()
-	planned, names := planOf(t, s.Harness, userID, "approved")
+	planned, names := planOf(t, s.Harness, k.userID, "approved")
 	scriptPlansAround(s)
 	s.Open("/plan")
-	s.Sees(summary)
-	repaired, repairedNames := planOf(t, s.Harness, userID, "pending")
+	s.Sees(k.summary())
+	repaired, repairedNames := planOf(t, s.Harness, k.userID, "pending")
 	for _, p := range planned {
 		if !touched(p) && !slices.Contains(repaired, p) {
 			t.Errorf("the repair lost %+v:\n%+v", p, repaired)
@@ -123,7 +131,7 @@ func repairs(t *testing.T, s *apptest.Scenario, userID, summary string, empty []
 		}
 	}
 	s.Submits("approve")
-	s.SeesNotice(map[string]string{firstEnglishKitchenUserID: "Plan approved.", firstItalianKitchenUserID: "Piano approvato."}[userID])
+	s.SeesNotice(k.in("Plan approved.", "Piano approvato."))
 }
 
 func deviationPath(slot string) string {
@@ -132,20 +140,20 @@ func deviationPath(slot string) string {
 }
 
 func repairsAroundEverySlot(t *testing.T, form string) {
-	inDemoKitchens(t, func(t *testing.T, s *apptest.Scenario, userID, summary string) {
+	inDemoKitchens(t, func(t *testing.T, s *apptest.Scenario, k lentKitchen) {
 		for _, slot := range slotsToCome() {
 			t.Run(slot, func(t *testing.T) {
 				s.Open(deviationPath(slot))
 				s.Submits(form)
 				// What was prepared at the Slot is gone, whatever Slot it filled.
-				planned, _ := planOf(t, s.Harness, userID, "approved")
+				planned, _ := planOf(t, s.Harness, k.userID, "approved")
 				var emptied []string
 				for _, p := range planned {
 					if p.Prepared == slot && p.Eaten != "" {
 						emptied = append(emptied, p.Eaten)
 					}
 				}
-				repairs(t, s, userID, summary, []string{slot}, func(p storedPortion) bool {
+				repairs(t, s, k, []string{slot}, func(p storedPortion) bool {
 					return p.Prepared == slot || p.Eaten == slot || slices.Contains(emptied, p.Eaten)
 				})
 				s.PostForm(t, "/demo/start-again", nil)
@@ -166,67 +174,107 @@ func TestTheDemoScriptRepairsAroundASkippedSlotToCome(t *testing.T) {
 const tuesdaysSecondPortion = "2026-11-27 lunch"
 
 func TestTheDemoScriptRepairsAfterAPrepSessionNotPrepared(t *testing.T) {
-	inDemoKitchens(t, func(t *testing.T, s *apptest.Scenario, userID, summary string) {
+	inDemoKitchens(t, func(t *testing.T, s *apptest.Scenario, k lentKitchen) {
 		var id int64
-		s.Scan(t, &id, `SELECT max(id) FROM prep_session WHERE user_id = $1 AND prepared_on = '2026-11-24' AND prepared_kind = 'dinner'`, userID)
+		s.Scan(t, &id, `SELECT max(id) FROM prep_session WHERE user_id = $1 AND prepared_on = '2026-11-24' AND prepared_kind = 'dinner'`, k.userID)
 		s.Open(fmt.Sprintf("/plan/prep-sessions/%d/not-prepared", id))
 		s.SubmitsWith("log-not-prepared", map[string]string{"2026-11-24_dinner_kind": "skipped"})
-		repairs(t, s, userID, summary, nil, func(p storedPortion) bool { return p.Eaten == tuesdaysSecondPortion })
+		repairs(t, s, k, nil, func(p storedPortion) bool { return p.Eaten == tuesdaysSecondPortion })
 	})
 }
 
 func TestTheDemoScriptRepairsAfterPortionsDiscarded(t *testing.T) {
-	inDemoKitchens(t, func(t *testing.T, s *apptest.Scenario, userID, summary string) {
+	inDemoKitchens(t, func(t *testing.T, s *apptest.Scenario, k lentKitchen) {
 		var id int64
 		s.Scan(t, &id, `
 			SELECT p.id FROM portion p JOIN planned_portion pp ON pp.id = p.planned_portion_id JOIN prep_session ps ON ps.id = pp.prep_session_id
-			WHERE p.user_id = $1 AND ps.prepared_on = '2026-11-24' AND pp.eat_on = '2026-11-27'`, userID)
+			WHERE p.user_id = $1 AND ps.prepared_on = '2026-11-24' AND pp.eat_on = '2026-11-27'`, k.userID)
 		s.Open(fmt.Sprintf("/kitchen/portions/discard?portion=%d&location=fridge", id))
 		s.SubmitsWith("discard-form", map[string]string{"quantity": "1"})
-		repairs(t, s, userID, summary, nil, func(p storedPortion) bool { return p.Eaten == tuesdaysSecondPortion })
+		repairs(t, s, k, nil, func(p storedPortion) bool { return p.Eaten == tuesdaysSecondPortion })
 	})
 }
 
-// The Plan has the chicken and the salmon, and the freezer Portions of the chicken.
+// Friday's dinner is out, and the kitchen can fill every other Slot without the dishes
+// named: some only if an earlier Slot leaves a later one what it needs.
 func TestTheDemoScriptLeavesOutWhatTheProfileExcludes(t *testing.T) {
-	inDemoKitchens(t, func(t *testing.T, s *apptest.Scenario, userID, summary string) {
-		excluded, allergy, dishes, kept := "chicken", "salmon", []string{"Chicken", "Salmon"}, "Roasted chickpeas"
-		if userID == firstItalianKitchenUserID {
-			excluded, allergy, dishes, kept = "pollo", "salmone", []string{"Pollo", "Salmone"}, "Ceci arrostiti"
+	inDemoKitchens(t, func(t *testing.T, s *apptest.Scenario, k lentKitchen) {
+		for _, tt := range []struct {
+			exclusions, allergies, without string // without are names' parts, by comma
+		}{
+			{k.in("chicken", "pollo"), k.in("salmon", "salmone"), k.in("Chicken,Salmon", "Pollo,Salmone")},
+			{k.in("apple", "mele"), "", k.in("apple,Apple", "mela,Mela")},
+			{"", k.in("chickpeas", "ceci"), k.in("chickpeas", "ceci,Ceci")},
+		} {
+			t.Run(tt.exclusions+" "+tt.allergies, func(t *testing.T) {
+				s.Open("/profile")
+				s.SavesDietaryRestrictions(tt.exclusions, tt.allergies)
+				names := aroundFridaysDinner(t, s, k)
+				for slot, name := range names {
+					for part := range strings.SplitSeq(tt.without, ",") {
+						if strings.Contains(name, part) {
+							t.Errorf("%s has %s, which the Profile excludes", slot, name)
+						}
+					}
+				}
+				s.PostForm(t, "/demo/start-again", nil)
+			})
 		}
-		s.Open("/profile")
-		s.SavesDietaryRestrictions(excluded, allergy)
-		s.Open(deviationPath("2026-11-27 dinner"))
-		s.Submits("log-meal-out")
-		scriptPlansAround(s)
-		s.Open("/plan")
-		s.Sees(summary)
-		_, names := planOf(t, s.Harness, userID, "pending")
-		if len(names) != len(slotsToCome())-1 {
-			t.Errorf("the repair fills %d Slots, want every one but Friday's dinner: %v", len(names), names)
-		}
-		keeps := false
-		for slot, name := range names {
-			keeps = keeps || name == kept
-			for _, dish := range dishes {
-				if strings.HasPrefix(name, dish) {
-					t.Errorf("%s has %s, which the Profile excludes", slot, name)
+	})
+}
+
+// aroundFridaysDinner is the name of what fills each Slot to come once Friday's dinner is
+// a Meal Out the script planned around.
+func aroundFridaysDinner(t *testing.T, s *apptest.Scenario, k lentKitchen) map[string]string {
+	t.Helper()
+	s.Open(deviationPath("2026-11-27 dinner"))
+	s.Submits("log-meal-out")
+	scriptPlansAround(s)
+	s.Open("/plan")
+	s.Sees(k.summary())
+	_, names := planOf(t, s.Harness, k.userID, "pending")
+	if len(names) != len(slotsToCome())-1 {
+		t.Errorf("the repair fills %d Slots, want every one but Friday's dinner: %v", len(names), names)
+	}
+	return names
+}
+
+func TestTheDemoScriptCooksOnlyWithTheAppliancesOwned(t *testing.T) {
+	inDemoKitchens(t, func(t *testing.T, s *apptest.Scenario, k lentKitchen) {
+		salmon := k.in("Salmon with potatoes and peas", "Salmone con patate e piselli")
+		roasts := func(names map[string]string) bool {
+			for _, name := range names {
+				if name == salmon {
+					return true
 				}
 			}
+			return false
 		}
-		if !keeps {
-			t.Errorf("the repair drops %s, which nothing excludes: %v", kept, names)
+		s.Open("/profile")
+		s.SavesAppliances([]string{"hob", "oven"}, map[string]string{"hob": "gas (4 rings)", "oven": "fan (60 cm), new"})
+		if names := aroundFridaysDinner(t, s, k); !roasts(names) {
+			t.Errorf("the repair drops the salmon, though the oven is owned: %v", names)
+		}
+		s.PostForm(t, "/demo/start-again", nil)
+		s.Open("/profile")
+		s.SavesAppliances([]string{"hob"}, nil)
+		planned := map[string]string{}
+		aroundFridaysDinner(t, s, k)
+		made, _ := planOf(t, s.Harness, k.userID, "pending")
+		for _, p := range made { // salmon already in the freezer needs no oven
+			planned[p.Prepared] = p.Name
+		}
+		if roasts(planned) {
+			t.Errorf("the repair cooks the salmon without an oven: %v", made)
 		}
 	})
 }
 
 func TestTheDemoScriptFailsSayingItFoundNoPlan(t *testing.T) {
-	inDemoKitchens(t, func(t *testing.T, s *apptest.Scenario, userID, _ string) {
+	inDemoKitchens(t, func(t *testing.T, s *apptest.Scenario, k lentKitchen) {
 		// Every Ingredient of the breakfasts.
-		excluded, failed := "yogurt, granola, banana, oats, apple", "The demo's script couldn't find a Plan that keeps every hard rule."
-		if userID == firstItalianKitchenUserID {
-			excluded, failed = "yogurt, granola, banana, avena, mela", "Lo script della demo non ha trovato un Piano che rispetti tutte le regole rigide."
-		}
+		excluded := k.in("yogurt, granola, banana, oats, apple", "yogurt, granola, banana, avena, mela")
+		failed := k.in("The demo's script couldn't find a Plan that keeps every hard rule.", "Lo script della demo non ha trovato un Piano che rispetti tutte le regole rigide.")
 		s.Open("/profile")
 		s.SavesDietaryRestrictions(excluded, "")
 		s.Open(deviationPath("2026-11-27 dinner"))
@@ -243,14 +291,14 @@ func TestTheDemoScriptFailsSayingItFoundNoPlan(t *testing.T) {
 // What waits in the fridge goes first: Friday's chilli in English, and in Italian the
 // frittata Monday's Meal Out displaced.
 func TestTheDemoScriptSaysWhatItMoves(t *testing.T) {
-	inDemoKitchens(t, func(t *testing.T, s *apptest.Scenario, userID, _ string) {
+	inDemoKitchens(t, func(t *testing.T, s *apptest.Scenario, k lentKitchen) {
 		says := []string{
 			"Left empty: Thursday's lunch.",
 			"Turkey chilli goes to Thursday's lunch: the kitchen still holds everything for it.",
 			"The draft keeps every hard rule, so it becomes the Plan Proposal.",
 			"Model turns 3",
 		}
-		if userID == firstItalianKitchenUserID {
+		if k.language == "it" {
 			says = []string{
 				"Restano vuoti: pranzo di giovedì.",
 				"Frittata di spinaci e feta va al pranzo di giovedì: in cucina c'è ancora tutto il necessario.",

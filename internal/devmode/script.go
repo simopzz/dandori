@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"reflect"
 	"regexp"
 	"slices"
 	"strconv"
@@ -116,7 +117,7 @@ func (s Script) drafts(p *planningPrompt) []scriptDraft {
 		return []scriptDraft{s.fromNothing(p)}
 	}
 	first, second := p.repair(cookFirst), p.repair(eatHeldFirst)
-	if second.moves == first.moves {
+	if reflect.DeepEqual(second.plan, first.plan) {
 		return []scriptDraft{first}
 	}
 	return []scriptDraft{first, second}
@@ -150,15 +151,9 @@ func draftInput(plan domain.Plan) map[string]any {
 	return map[string]any{"prep_sessions": sessions, "unslotted_portions": slotted}
 }
 
-// fromNothing rotates the Recipe Library's Recipes through the Slots: breakfast and the
-// snack prepare one Portion eaten then, and dinner a batch of two, the second eaten again
-// at lunch three days later, clear of back to back as the planner is told to keep it
-// (three, not two, so the story's Monday Meal Out empties Thursday's lunch, not
-// Wednesday's, which is now), or kept in the freezer when that lunch isn't planned. The
-// first dinner's second Portion is eaten at the next day's lunch instead, back to back,
-// so each Plan shows that soft miss once. A lunch no dinner fills prepares its own, and a
-// Slot no Recipe is for sets out an Ingredient usually in the fridge. A Slot it has
-// nothing for stays empty, for the Plan Verdict to refuse.
+// fromNothing takes the library's Recipes in turn. A dinner's second Portion is a lunch
+// three days on, so the story's Monday Meal Out empties Thursday's; the first dinner's is
+// the next day's, for a back-to-back soft miss. A Slot nothing fits stays empty.
 func (s Script) fromNothing(p *planningPrompt) scriptDraft {
 	size := cmp.Or(s.story.size, 1)
 	turn := map[domain.SlotKind]int{}
