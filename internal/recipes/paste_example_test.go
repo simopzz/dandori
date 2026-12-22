@@ -27,7 +27,10 @@ func TestTheRuleBasedModelReadsThePasteExampleAsTheRecipeItTells(t *testing.T) {
 			Portions     int
 			TotalMinutes int `json:"total_minutes"`
 			Steps        []string
-			Ingredients  []struct{ Name string }
+			Ingredients  []struct {
+				Name     string
+				Quantity float64
+			}
 		}
 		if err := json.Unmarshal(res.Content[len(res.Content)-1].Input, &read); err != nil {
 			t.Fatal(err)
@@ -36,8 +39,15 @@ func TestTheRuleBasedModelReadsThePasteExampleAsTheRecipeItTells(t *testing.T) {
 			t.Fatalf("the example in %s is read as no Recipe: %+v", l, read)
 		}
 		tells := append([]string{read.Name + "\n", fmt.Sprintf(" %d, %d min", read.Portions, read.TotalMinutes)}, read.Steps...)
-		for _, ing := range read.Ingredients {
-			tells = append(tells, ing.Name)
+		listed := strings.Split(strings.Split(text, "\n")[3], ", ")
+		if len(listed) != len(read.Ingredients) {
+			t.Fatalf("the example in %s lists %d Ingredients and is read as having %d", l, len(listed), len(read.Ingredients))
+		}
+		for i, ing := range read.Ingredients {
+			spoons := strings.Contains(listed[i], "sp ") || strings.Contains(listed[i], "cucchiai") // read in g or ml
+			if !strings.Contains(listed[i], ing.Name) || !spoons && !strings.HasPrefix(listed[i], fmt.Sprint(ing.Quantity)+" ") {
+				t.Errorf("the example in %s lists %q, read as %v of %s", l, listed[i], ing.Quantity, ing.Name)
+			}
 		}
 		for _, want := range tells {
 			if !strings.Contains(text, want) {

@@ -44,10 +44,8 @@ type newIngredient struct {
 // shows tokens.
 var readingUsage = agent.Usage{Input: 1200, Output: 300, CacheRead: 1000}
 
-// readRecipe submits the paste form's example as what it is, and for any other paste one
-// Recipe named after its first line, in the Language the system prompt names, each of its
-// Ingredients the User knows in the unit they know it in, then ends its turn; a refusal
-// ends it saying why.
+// readRecipe submits the paste form's example as what it is, and any other paste as one
+// Recipe named after its first line. An Ingredient the User knows keeps its unit.
 func readRecipe(req agent.Request) (agent.Response, error) {
 	last := req.Messages[len(req.Messages)-1].Content
 	if len(req.Messages) > 1 {

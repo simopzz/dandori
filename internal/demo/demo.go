@@ -30,7 +30,7 @@ import (
 )
 
 // clashes are the settings demo mode refuses beside it: the dev mode's own, and the
-// production secrets a demo must never hold.
+// production secrets a demo must never hold, Claude's key for ADR 0025's reasons.
 var clashes = []string{
 	"DANDORI_DEV_NOW", "DANDORI_DEV_SEED", "DANDORI_DEV_KEEP", "DANDORI_DEV_USERS",
 	"ANTHROPIC_API_KEY", "DANDORI_SUPABASE_URL", "DANDORI_SUPABASE_PUBLISHABLE_KEY",

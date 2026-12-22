@@ -13,7 +13,7 @@ func Seed(next http.Handler) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		err := story.ReadyKitchen(r.Context(), next, r.Cookies())
 		switch {
-		case errors.Is(err, story.ErrNotReady):
+		case errors.Is(err, story.ErrNotSignedUp):
 			http.Error(w, "seed: "+err.Error(), http.StatusConflict)
 		case err != nil:
 			http.Error(w, "seed: "+err.Error(), http.StatusUnprocessableEntity)

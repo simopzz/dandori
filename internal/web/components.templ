@@ -114,7 +114,7 @@ templ Hint() {
 	</p>
 }
 
-// ScriptHint is a Hint that shows only where the rule-based model answers Runs.
+// ScriptHint is a Hint that shows only where the pages say a script answers Runs.
 templ ScriptHint() {
 	if RulesAnswer(ctx) {
 		@Hint() {

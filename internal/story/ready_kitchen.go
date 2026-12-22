@@ -43,8 +43,8 @@ func recipe(name string, slots, ingredientQuantities []string, steps ...string) 
 	return f
 }
 
-// ErrNotReady is a User who hasn't signed in and chosen a Language.
-var ErrNotReady = errors.New("sign in and choose a Language first")
+// ErrNotSignedUp is a User who hasn't signed in and chosen a Language.
+var ErrNotSignedUp = errors.New("sign in and choose a Language first")
 
 // ReadyKitchen posts the app's own forms to `next`, signed in by the session `cookies`,
 // so what it writes is what they would have typed. It fails naming the first post
@@ -55,7 +55,7 @@ func ReadyKitchen(ctx context.Context, next http.Handler, cookies []*http.Cookie
 		v.cookies[c.Name] = c
 	}
 	if v.do(http.MethodGet, "/profile", nil).Code != http.StatusOK {
-		return ErrNotReady
+		return ErrNotSignedUp
 	}
 	return readyKitchen(v)
 }

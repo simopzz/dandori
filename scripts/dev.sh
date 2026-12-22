@@ -8,8 +8,9 @@ set -euo pipefail
 export DANDORI_DATABASE_URL="postgres://postgres:postgres@127.0.0.1:5434/postgres?sslmode=disable"
 # Beside another dev server on DANDORI_DEV_ADDR, else on .env's DANDORI_ADDR.
 export DANDORI_ADDR="${DANDORI_DEV_ADDR:-${DANDORI_ADDR:-127.0.0.1:8080}}"
-# The rule-based model answers Runs, which costs nothing, unless DANDORI_LLM=claude is set
-# in the shell or .env: then they ask Claude with .env's ANTHROPIC_API_KEY.
+# The rule-based model answers Runs, which costs nothing, unless .env sets
+# DANDORI_LLM=claude: then they ask Claude with its ANTHROPIC_API_KEY. Under mise, .env's
+# value wins over the shell's.
 export DANDORI_LLM="${DANDORI_LLM:-rules}"
 # Supabase's URL and key under either name: DANDORI_ as in .env.example, or bare as
 # provision.sh writes them.

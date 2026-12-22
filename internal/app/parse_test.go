@@ -649,9 +649,8 @@ func ruleBasedKitchen(t *testing.T, language string) *apptest.Scenario {
 	return s
 }
 
-// The rule-based model makes a Recipe Draft of any paste without a real model: named
-// after its first line, and taking an Ingredient the User knows in the unit they know
-// it in.
+// Named after its first line, and taking an Ingredient the User knows in the unit they
+// know it in.
 func TestTheRuleBasedModelReadsAnyPasteIntoARecipeDraft(t *testing.T) {
 	s := ruleBasedKitchen(t, "English")
 	s.Open("/ingredients")
@@ -668,7 +667,6 @@ func TestTheRuleBasedModelReadsAnyPasteIntoARecipeDraft(t *testing.T) {
 	})
 }
 
-// The rule-based model writes in the Language the system prompt names.
 func TestTheRuleBasedModelWritesInTheUsersLanguage(t *testing.T) {
 	s := ruleBasedKitchen(t, "Italiano")
 	s.PastesRecipe("Ragù della nonna")
