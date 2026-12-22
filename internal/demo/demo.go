@@ -270,8 +270,7 @@ type server struct {
 // the demo" page to a browser lent none.
 func (d *Demo) Handler(app App, log *slog.Logger) http.Handler {
 	s := server{Demo: d, app: app, log: log}
-	return web.Languages(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("X-Robots-Tag", "noindex")
+	pages := web.Languages(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		r = r.WithContext(web.WithDemo(r.Context()))
 		p := r.URL.Path
 		switch {
@@ -305,6 +304,11 @@ func (d *Demo) Handler(app App, log *slog.Logger) http.Handler {
 			http.Redirect(w, r, "/", http.StatusSeeOther)
 		}
 	}))
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Out here, web.Languages' own redirects carry it too.
+		w.Header().Set("X-Robots-Tag", "noindex")
+		pages.ServeHTTP(w, r)
+	})
 }
 
 // loanOf is the kitchen lent to the browser's demo cookie, signed in as the demo signed

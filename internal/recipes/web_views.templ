@@ -503,9 +503,9 @@ templ pasteForm(f PasteForm, inSheet bool) {
 		{{ hint := web.T(ctx, msgPasteHint) }}
 		if web.InDemo(ctx) {
 			{{ hint = "" }}
-			@web.Hint() {
-				{ web.T(ctx, web.ScriptStandsIn) } { web.T(ctx, msgOnlyTheExample) }
-			}
+		}
+		@web.DemoHint() {
+			{ web.T(ctx, web.ScriptStandsIn) } { web.T(ctx, msgOnlyTheExample) }
 		}
 		@web.Field(web.T(ctx, msgPaste), hint, f.Err) {
 			<textarea

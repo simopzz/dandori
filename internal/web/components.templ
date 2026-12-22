@@ -114,6 +114,15 @@ templ Hint() {
 	</p>
 }
 
+// DemoHint is a Hint that shows only in the demo.
+templ DemoHint() {
+	if InDemo(ctx) {
+		@Hint() {
+			{ children... }
+		}
+	}
+}
+
 templ Empty() {
 	<p class="empty">
 		{ children... }

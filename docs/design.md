@@ -325,6 +325,7 @@ elements themselves.
 | `FieldGroup(legend, hint)` | A group of a form's fields, a `Section` as a fieldset. `hint` follows the legend in brackets, as a `Field`'s does: `optional` for a group that may be left empty (a Recipe's Steps). |
 | `FieldGroupAction(id, legend, action)` | A `FieldGroup` with a secondary action beside its legend, for one that changes what the legend names (the Count form's `Choose another`); on a long legend it drops to the next line, at the far end. `id` is the legend text's, which alone names the group. |
 | `Hint()` | A quiet paragraph explaining what follows. |
+| `DemoHint()` | A `Hint` that shows only in the demo, saying what there isn't real: under a Run's facts, in the note sheet, by the Planning Brief and the recipe to paste. |
 | `Empty()` | What a list or a page says when it has nothing in it: it says what would be here, why it isn't, and links the one action that fills it. Today, before it has a Plan, says so large over the next step's button instead, then each thing planning still needs, a link named for its action. |
 | `Disclosure(summary, open)` | A group of a page's content a click away (the add form above the Ingredients side sheet's list): a quiet summary line with a chevron, closed until opened, or open when it holds what the User is at, such as a refused form. |
 | `Fold(summary, hasBody)` | A line that opens in place to show what it holds: a chevron at its start points right while closed and down while open, and it starts closed. When not `hasBody` it is the line alone, aligned with its neighbours. |

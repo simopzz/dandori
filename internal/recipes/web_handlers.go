@@ -54,8 +54,8 @@ func (h Handlers) Library(w http.ResponseWriter, r *http.Request) {
 	httpx.Render(w, r, h.Log, http.StatusOK, library(h.Clock.Now(), drafts, recipes, search))
 }
 
-// blankPaste is filled with the example in the demo.
-func blankPaste(ctx context.Context) PasteForm {
+// newPaste is blank, or holds the example in the demo.
+func newPaste(ctx context.Context) PasteForm {
 	if web.InDemo(ctx) {
 		return PasteForm{Text: demoExamples[web.LanguageOf(ctx)].text}
 	}
@@ -64,12 +64,12 @@ func blankPaste(ctx context.Context) PasteForm {
 
 func (h Handlers) ShowPaste(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	httpx.Render(w, r, h.Log, http.StatusOK, pastePage(h.Clock.Now(), blankPaste(ctx)))
+	httpx.Render(w, r, h.Log, http.StatusOK, pastePage(h.Clock.Now(), newPaste(ctx)))
 }
 
 func (h Handlers) ShowPasteSheet(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	httpx.Render(w, r, h.Log, http.StatusOK, pasteForm(blankPaste(ctx), true))
+	httpx.Render(w, r, h.Log, http.StatusOK, pasteForm(newPaste(ctx), true))
 }
 
 // pasteLimit counts characters of the paste trimmed.
@@ -85,7 +85,7 @@ func (h Handlers) Paste(w http.ResponseWriter, r *http.Request) {
 	}
 	text := strings.TrimSpace(r.PostForm.Get("text"))
 	if web.InDemo(ctx) {
-		text = blankPaste(ctx).Text
+		text = newPaste(ctx).Text
 	}
 	if text == "" {
 		paste := PasteForm{Text: r.PostForm.Get("text"), Err: web.T(ctx, msgPasteRequired)}

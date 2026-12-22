@@ -168,12 +168,10 @@ templ runPage(now time.Time, r Run, k KindPage, about Description, tryAgainURL s
 	@web.Layout(web.Tf(ctx, msgRunTitle, about.Title), cmp.Or(k.Tab, web.RunsTab)) {
 		@web.PageHeader("実行", about.Title, now)
 		@runFacts(now, r, about)
-		if web.InDemo(ctx) {
-			@web.Hint() {
-				{ web.T(ctx, web.ScriptStandsIn) }
-				if k.ChecksPlan {
-					{ " " + web.T(ctx, web.PlanChecksAreReal) }
-				}
+		@web.DemoHint() {
+			{ web.T(ctx, web.ScriptStandsIn) }
+			if k.ChecksPlan {
+				{ " " + web.T(ctx, web.PlanChecksAreReal) }
 			}
 		}
 		<div class="run-actions">

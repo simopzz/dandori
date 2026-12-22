@@ -212,6 +212,7 @@ func TestEveryDemoPageIsUnindexedAndPreviewsTheSameCard(t *testing.T) {
 	cleared := another(t, h)
 	cleared.Jar.SetCookies(site, []*http.Cookie{{Name: "demo", Value: "it-forgotten"}})
 	check("the kitchen cleared page", get(t, h, cleared, "/plan"))
+	check("the Language switch", apptest.Response{Header: get(t, h, staying(t, h), "/?lang=it").Header, Body: card})
 	for _, path := range []string{"/static/app.css", "/healthz", "/sign-in"} {
 		if got := h.Get(t, path); got.Header.Get("X-Robots-Tag") != "noindex" {
 			t.Errorf("%s sends no noindex", path)
