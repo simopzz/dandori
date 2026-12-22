@@ -19,7 +19,7 @@ DANDORI_DEV_NOW=2026-11-25T08:00 DANDORI_DEV_USERS=ada@example.com mise run dev
 
 ## Demo mode
 
-`DANDORI_DEMO_KITCHENS=4 mise run dev` runs the public demo (`internal/demo`) instead, on a database of its own made afresh each start: it plays the story's regular User once per Demo Kitchen, half in each Language, and logs `msg="the demo is ready"`; until then every page says the demo is starting. `/` offers a button per Language ("Try it in English", "Provala in italiano"), which lends a kitchen in it and lands on Today. It serves none of the routes below, no dev panel and no sign-in page, and refuses `DANDORI_DEV_*`, Claude's key and Supabase's beside it.
+`DANDORI_DEMO_KITCHENS=4 mise run dev` runs the public demo (`internal/demo`) instead, on a database of its own made afresh each start: it plays the story's regular User once per Demo Kitchen, half in each Language, and logs `msg="the demo is ready"`; until then every page says the demo is starting. `/` offers a button per Language ("Try it in English", "Provala in italiano"), which lends a kitchen in it and lands on Today. One address holds at most 2 at a time, or `DANDORI_DEMO_KITCHENS_PER_ADDRESS`: every browser on this machine is one address, unless it sends an `X-Forwarded-For` of its own. It serves none of the routes below, no dev panel and no sign-in page, and refuses `DANDORI_DEV_*`, Claude's key and Supabase's beside it.
 
 ## The routes under /_test/
 

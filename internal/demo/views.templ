@@ -114,6 +114,21 @@ templ fullPage(today time.Time, asked, other domain.Language) {
 	}
 }
 
+// addressAtLimitPage accuses no one: whoever asks may be a colleague of those the
+// kitchens are lent to.
+templ addressAtLimitPage(today time.Time) {
+	@web.Layout(web.T(ctx, msgAddressAtLimitTitle), web.SignedOut) {
+		@web.PageHeader("先客", web.T(ctx, msgAddressAtLimit), today) {
+			<p class="lede">{ web.T(ctx, msgAddressAtLimitText) }</p>
+		}
+		@web.Actions() {
+			@web.ButtonLink(templ.Attributes{"href": landingURL}) {
+				{ web.T(ctx, msgLandingPage) }
+			}
+		}
+	}
+}
+
 // clearedPage says why the Visitor's kitchen is gone, `reason` in their Language `l`.
 templ clearedPage(today time.Time, l domain.Language, reason web.Message) {
 	@web.Layout(web.T(ctx, msgClearedTitle), web.SignedOut) {

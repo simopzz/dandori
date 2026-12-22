@@ -33,8 +33,14 @@ var (
 		It: "Tutte le Cucine Demo in %s sono in uso. Riprova tra qualche minuto.",
 	}
 	// msgFreeIn is given the Language's own name.
-	msgFreeIn       = web.Message{En: "There's a kitchen free in %s.", It: "C'è una cucina libera in %s."}
-	msgLandingPage  = web.Message{En: "Dandori's front page", It: "La pagina iniziale di Dandori"}
+	msgFreeIn              = web.Message{En: "There's a kitchen free in %s.", It: "C'è una cucina libera in %s."}
+	msgLandingPage         = web.Message{En: "Dandori's front page", It: "La pagina iniziale di Dandori"}
+	msgAddressAtLimitTitle = web.Message{En: "Kitchens already open · Dandori", It: "Cucine già aperte · Dandori"}
+	msgAddressAtLimit      = web.Message{En: "Kitchens already open", It: "Cucine già aperte"}
+	msgAddressAtLimitText  = web.Message{
+		En: "There are already Demo Kitchens open from this network. Try again in a few minutes.",
+		It: "Da questa rete ci sono già Cucine Demo aperte. Riprova tra qualche minuto.",
+	}
 	msgClearedTitle = web.Message{En: "Your Demo Kitchen was cleared · Dandori", It: "La tua Cucina Demo è stata sgomberata · Dandori"}
 	msgCleared      = web.Message{En: "Your Demo Kitchen was cleared", It: "La tua Cucina Demo è stata sgomberata"}
 	msgRestarted    = web.Message{
@@ -48,6 +54,10 @@ var (
 	msgTakenOver = web.Message{
 		En: "You were away over 10 minutes while every kitchen was in use, so it was put back and lent to someone else.",
 		It: "Non la usavi da più di 10 minuti e ogni cucina era in uso, quindi è stata rimessa com'era e prestata a qualcun altro.",
+	}
+	msgTakenByOwnAddress = web.Message{
+		En: "You were away over 10 minutes and another kitchen was asked for from your network, so it was put back as it was.",
+		It: "Non la usavi da più di 10 minuti e dalla tua rete è stata chiesta un'altra cucina, quindi è stata rimessa com'era.",
 	}
 	msgFreshKitchen = web.Message{En: "Get a fresh kitchen", It: "Prendi una cucina nuova"}
 )

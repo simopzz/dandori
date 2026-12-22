@@ -20,11 +20,30 @@ func TestTheDemoMountsNoDevRoutes(t *testing.T) {
 	}
 	asked := ""
 	app := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { asked = r.URL.Path })
-	h := New(2, c, c, auth, nil).Handler(App{Handler: app}, slog.New(slog.DiscardHandler))
+	h := New(Config{Kitchens: 2, KitchensPerAddress: 2}, c, c, auth, nil).Handler(App{Handler: app}, slog.New(slog.DiscardHandler))
 	for _, path := range []string{"/_test/clock", "/_test/as", "/_test/seed", "/_test/supabase/auth/v1/otp"} {
 		h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodPost, path, nil))
 		if asked != "" {
 			t.Errorf("POST %s reached the app at %q", path, asked)
+		}
+	}
+}
+
+func TestTheDemosConfig(t *testing.T) {
+	for name, tc := range map[string]struct {
+		env  map[string]string
+		want Config
+		err  bool
+	}{
+		"no demo":               {env: map[string]string{"DANDORI_DEMO_KITCHENS_PER_ADDRESS": "3"}},
+		"2 per address":         {env: map[string]string{"DANDORI_DEMO_KITCHENS": "4"}, want: Config{4, 2}},
+		"as many as set":        {env: map[string]string{"DANDORI_DEMO_KITCHENS": "4", "DANDORI_DEMO_KITCHENS_PER_ADDRESS": "3"}, want: Config{4, 3}},
+		"none per address":      {env: map[string]string{"DANDORI_DEMO_KITCHENS": "4", "DANDORI_DEMO_KITCHENS_PER_ADDRESS": "0"}, err: true},
+		"no number per address": {env: map[string]string{"DANDORI_DEMO_KITCHENS": "4", "DANDORI_DEMO_KITCHENS_PER_ADDRESS": "two"}, err: true},
+	} {
+		got, err := ConfigFromEnv(func(name string) string { return tc.env[name] })
+		if got != tc.want || (err != nil) != tc.err {
+			t.Errorf("%s: got %+v, %v", name, got, err)
 		}
 	}
 }

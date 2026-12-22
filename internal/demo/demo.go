@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"net/netip"
 	"strconv"
 	"strings"
 	"sync"
@@ -34,23 +35,38 @@ var clashes = []string{
 	"ANTHROPIC_API_KEY", "DANDORI_SUPABASE_URL", "DANDORI_SUPABASE_PUBLISHABLE_KEY",
 }
 
-// KitchensFromEnv is how many Demo Kitchens DANDORI_DEMO_KITCHENS asks for, half in each
-// Language; 0 when it is unset, which is no demo.
-func KitchensFromEnv(getenv func(string) string) (int, error) {
+// DefaultKitchensPerAddress is a guess, for the load test to change.
+const DefaultKitchensPerAddress = 2
+
+type Config struct {
+	// Kitchens is how many Demo Kitchens there are, half in each Language; 0 is no demo.
+	Kitchens int
+	// KitchensPerAddress is how many one address may hold at a time, across Languages.
+	KitchensPerAddress int
+}
+
+// ConfigFromEnv reads DANDORI_DEMO_KITCHENS and DANDORI_DEMO_KITCHENS_PER_ADDRESS.
+func ConfigFromEnv(getenv func(string) string) (Config, error) {
 	raw := getenv("DANDORI_DEMO_KITCHENS")
 	if raw == "" {
-		return 0, nil
+		return Config{}, nil
 	}
 	n, err := strconv.Atoi(raw)
 	if err != nil || n < 2 || n%len(domain.Languages) != 0 {
-		return 0, fmt.Errorf("DANDORI_DEMO_KITCHENS: %q is no even number of kitchens, 2 or more", raw)
+		return Config{}, fmt.Errorf("DANDORI_DEMO_KITCHENS: %q is no even number of kitchens, 2 or more", raw)
+	}
+	perAddress := DefaultKitchensPerAddress
+	if raw := getenv("DANDORI_DEMO_KITCHENS_PER_ADDRESS"); raw != "" {
+		if perAddress, err = strconv.Atoi(raw); err != nil || perAddress < 1 {
+			return Config{}, fmt.Errorf("DANDORI_DEMO_KITCHENS_PER_ADDRESS: %q is no number of kitchens, 1 or more", raw)
+		}
 	}
 	for _, name := range clashes {
 		if getenv(name) != "" {
-			return 0, fmt.Errorf("DANDORI_DEMO_KITCHENS runs the demo, which refuses %s: unset it", name)
+			return Config{}, fmt.Errorf("DANDORI_DEMO_KITCHENS runs the demo, which refuses %s: unset it", name)
 		}
 	}
-	return n, nil
+	return Config{Kitchens: n, KitchensPerAddress: perAddress}, nil
 }
 
 // cookieName holds the token a Visitor's browser is lent its kitchen under.
@@ -62,7 +78,8 @@ const landingURL = "https://dandori.simopzz.com/"
 // How long a Visitor has been away is real time, on Demo.RealClock.
 const (
 	putBackAfter = time.Hour
-	// takeOverAfter applies only when every kitchen in the Language is in use.
+	// takeOverAfter applies only when every kitchen in the Language is in use, or the
+	// address asking holds all it may.
 	takeOverAfter          = 10 * time.Minute
 	checkLeftKitchensEvery = time.Minute
 )
@@ -74,6 +91,8 @@ const (
 	restarted goneReason = iota
 	awayAnHour
 	takenOver
+	// takenByOwnAddress is a kitchen another browser at its address asked for.
+	takenByOwnAddress
 )
 
 func (w goneReason) message() web.Message {
@@ -82,6 +101,8 @@ func (w goneReason) message() web.Message {
 		return msgAwayAnHour
 	case takenOver:
 		return msgTakenOver
+	case takenByOwnAddress:
+		return msgTakenByOwnAddress
 	default:
 		return msgRestarted
 	}
@@ -97,8 +118,9 @@ type Demo struct {
 	// Visitor has been away from their kitchen.
 	RealClock clock.Clock
 
-	kitchens []devmode.CastMember
-	ready    atomic.Bool
+	kitchens           []devmode.CastMember
+	kitchensPerAddress int
+	ready              atomic.Bool
 
 	mu   sync.Mutex
 	lent map[string]lending // by token
@@ -128,6 +150,9 @@ type lending struct {
 	access string
 	// lastSeen is when, on Demo.RealClock, the Visitor last asked for a page.
 	lastSeen time.Time
+	// address is where the kitchen was asked for, wherever its Visitor moves; zero once
+	// it counts against none. It is kept nowhere else, and never logged.
+	address netip.Prefix
 }
 
 // awayFor is whether the Visitor signed in to `l` has been away `d` at `at`.
@@ -135,9 +160,9 @@ func (l lending) awayFor(d time.Duration, at time.Time) bool {
 	return l.access != "" && at.Sub(l.lastSeen) >= d
 }
 
-// reserved holds kitchen `i` for a browser, before it is signed in or while its kitchen
-// is put back, so no one else is lent it, but opens it to no one.
-func reserved(i int) lending { return lending{kitchen: i} }
+// reserved holds a kitchen for a browser, before it is signed in or while its kitchen is
+// put back, so no one else is lent it, but opens it to no one.
+func reserved(ln loan) lending { return lending{kitchen: ln.kitchen, address: ln.address} }
 
 func (l lending) opensTo(access string) bool { return l.access != "" && l.access == access }
 
@@ -145,13 +170,15 @@ func (l lending) opensTo(access string) bool { return l.access != "" && l.access
 type loan struct {
 	token   string
 	kitchen int
+	address netip.Prefix
 }
 
-// New invites `kitchens` Users, alternating Languages, into `auth`, which the app must
-// reach at its URL. `configured` answers Runs once the story's are done.
-func New(kitchens int, c *clock.Manual, realClock clock.Clock, auth *devmode.FakeAuth, configured agent.LLM) *Demo {
-	d := &Demo{Clock: c, RealClock: realClock, Auth: auth, Model: devmode.NewRouter(configured), lent: map[string]lending{}, goneReasons: map[string]goneReason{}}
-	for i := range kitchens {
+// New invites a User for each of `cfg.Kitchens`, alternating Languages, into `auth`,
+// which the app must reach at its URL. `configured` answers Runs once the story's
+// are done.
+func New(cfg Config, c *clock.Manual, realClock clock.Clock, auth *devmode.FakeAuth, configured agent.LLM) *Demo {
+	d := &Demo{Clock: c, RealClock: realClock, Auth: auth, Model: devmode.NewRouter(configured), kitchensPerAddress: cfg.KitchensPerAddress, lent: map[string]lending{}, goneReasons: map[string]goneReason{}}
+	for i := range cfg.Kitchens {
 		m := devmode.CastMember{
 			Email:    fmt.Sprintf("kitchen-%02d@demo.invalid", i+1),
 			ID:       fmt.Sprintf("00000000-0000-4000-9000-%012d", i+1),
@@ -182,27 +209,34 @@ func (d *Demo) Play(ctx context.Context, app App, reader agent.LLM, log *slog.Lo
 }
 
 // putBackLeftKitchens puts back and frees each kitchen whose Visitor has been away an
-// hour at `at`. One that fails to go back stays reserved.
+// hour at `at`.
 func (s server) putBackLeftKitchens(ctx context.Context, at time.Time) {
 	s.mu.Lock()
-	away := map[string]int{}
+	var left []loan
 	for token, l := range s.lent {
 		if l.awayFor(putBackAfter, at) {
-			away[token] = l.kitchen
-			s.lent[token] = reserved(l.kitchen)
+			ln := loan{token: token, kitchen: l.kitchen}
+			left = append(left, ln)
+			s.lent[token] = reserved(ln)
 		}
 	}
 	s.mu.Unlock()
-	for token, i := range away {
-		if err := s.putBack(ctx, i); err != nil {
-			s.log.ErrorContext(ctx, "put back a Demo Kitchen left an hour", "err", err)
-			continue
-		}
-		s.mu.Lock()
-		delete(s.lent, token)
-		s.goneReasons[token] = awayAnHour
-		s.mu.Unlock()
+	for _, ln := range left {
+		s.putBackAndFree(ctx, ln, awayAnHour)
 	}
+}
+
+// putBackAndFree puts back and frees a kitchen already reserved, gone for `reason`. One
+// that fails to go back stays reserved, which is logged.
+func (s server) putBackAndFree(ctx context.Context, ln loan, reason goneReason) {
+	if err := s.putBack(ctx, ln); err != nil {
+		s.log.ErrorContext(ctx, "put back a Demo Kitchen its Visitor left", "err", err)
+		return
+	}
+	s.mu.Lock()
+	delete(s.lent, ln.token)
+	s.goneReasons[ln.token] = reason
+	s.mu.Unlock()
 }
 
 func saveCopy(ctx context.Context, databaseURL string) error {
@@ -291,7 +325,7 @@ func (d *Demo) loanOf(r *http.Request) (loan, bool) {
 		l.lastSeen = d.RealClock.Now()
 		d.lent[c.Value] = l
 	}
-	return loan{token: c.Value, kitchen: l.kitchen}, true
+	return loan{token: c.Value, kitchen: l.kitchen, address: l.address}, true
 }
 
 // goneReasonOf is why the kitchen the browser's demo cookie names is no longer its own,
@@ -346,14 +380,23 @@ func (s server) lend(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "language: choose en or it", http.StatusBadRequest)
 		return
 	}
-	ln, tookOver, ok := s.take(newToken(l), l)
-	if !ok {
+	ln, t := s.take(newToken(l), l, addressOf(r))
+	switch t.refusal {
+	case kitchensInUse:
 		s.full(w, r, l)
 		return
+	case addressAtLimit:
+		ctx := web.WithLanguage(r.Context(), l)
+		httpx.Render(w, r.WithContext(ctx), s.log, http.StatusTooManyRequests, addressAtLimitPage(s.Clock.Now()))
+		return
+	}
+	ctx := context.WithoutCancel(r.Context())
+	if t.exchanged.token != "" {
+		s.putBackAndFree(ctx, t.exchanged, takenByOwnAddress)
 	}
 	// The Visitor it was taken from left it as they used it.
-	if tookOver {
-		if err := s.putBack(context.WithoutCancel(r.Context()), ln.kitchen); err != nil {
+	if t.tookOver {
+		if err := s.putBack(ctx, ln); err != nil {
 			httpx.ServerError(w, r, s.log, "put back a Demo Kitchen taken over", err)
 			return
 		}
@@ -374,7 +417,7 @@ func (s server) signInto(w http.ResponseWriter, r *http.Request, ln loan) {
 	// The demo cookie lasts as the sign-in does: a browser that kept one but not the
 	// other would be lent a second kitchen.
 	maxAge := 0
-	l := reserved(ln.kitchen)
+	l := reserved(ln)
 	l.lastSeen = s.RealClock.Now()
 	for _, c := range cookies {
 		c.Secure = secure
@@ -411,22 +454,35 @@ func (s server) putBackLent(w http.ResponseWriter, r *http.Request) (ln loan, ok
 		return loan{}, false
 	}
 	s.mu.Lock()
-	s.lent[ln.token] = reserved(ln.kitchen)
+	s.lent[ln.token] = reserved(ln)
 	s.mu.Unlock()
 	// A Visitor who closes the tab mid-return would otherwise leave it half done.
-	if err := s.putBack(context.WithoutCancel(r.Context()), ln.kitchen); err != nil {
+	if err := s.putBack(context.WithoutCancel(r.Context()), ln); err != nil {
 		httpx.ServerError(w, r, s.log, "put a Demo Kitchen back", err)
 		return loan{}, false
 	}
 	return ln, true
 }
 
-// putBack stops kitchen `i`'s Runs, then puts back every row of its User as the copy has
-// them, ids included, with foreign key checks off. A table with no column telling a
-// User's rows fails it, rather than be left as the Visitor left it.
-func (s server) putBack(ctx context.Context, i int) error {
-	userID := s.kitchens[i].ID
+// putBack stops the kitchen's Runs, then puts back its rows. One that fails to go back
+// stays reserved, held by no address.
+func (s server) putBack(ctx context.Context, ln loan) error {
+	userID := s.kitchens[ln.kitchen].ID
 	s.app.StopRunsOf(userID)
+	err := s.restoreRows(ctx, userID)
+	if err != nil {
+		ln.address = netip.Prefix{}
+		s.mu.Lock()
+		s.lent[ln.token] = reserved(ln)
+		s.mu.Unlock()
+	}
+	return err
+}
+
+// restoreRows puts back every row of the User as the copy has them, ids included, with
+// foreign key checks off. A table with no column telling a User's rows fails it, rather
+// than be left as the Visitor left it.
+func (s server) restoreRows(ctx context.Context, userID string) error {
 	conn, err := pgx.Connect(ctx, s.app.DatabaseURL)
 	if err != nil {
 		return err
@@ -476,45 +532,116 @@ func (s server) leave(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, landingURL, http.StatusSeeOther)
 }
 
-// take lends `token` the next kitchen in Language `l`; `tookOver` says another Visitor
-// held it, so it must be put back first.
-func (d *Demo) take(token string, l domain.Language) (ln loan, tookOver, ok bool) {
+// addressOf is the address `r` came from, as Caddy forwards it: the whole of an IPv4 one,
+// the /64 of an IPv6 one, which is a single customer's. Caddy drops what the browser
+// itself put in the header.
+func addressOf(r *http.Request) netip.Prefix {
+	forwarded := r.Header.Get("X-Forwarded-For")
+	ip, err := netip.ParseAddr(strings.TrimSpace(forwarded[strings.LastIndex(forwarded, ",")+1:]))
+	if err != nil {
+		direct, _ := netip.ParseAddrPort(r.RemoteAddr)
+		ip = direct.Addr()
+	}
+	ip = ip.Unmap()
+	bits := 64
+	if ip.Is4() {
+		bits = 32
+	}
+	address, _ := ip.Prefix(bits)
+	return address
+}
+
+type refusal int
+
+const (
+	notRefused refusal = iota
+	kitchensInUse
+	addressAtLimit
+)
+
+// taking is how a kitchen was taken, or why none was.
+type taking struct {
+	refusal refusal
+	// tookOver says another browser held the kitchen, so it must be put back first.
+	tookOver bool
+	// exchanged is the address's own kitchen in the other Language, reserved, to put back
+	// and free in return; zero when there is none.
+	exchanged loan
+}
+
+// take lends `token` a kitchen in Language `l`, asked for from `address`. An address that
+// holds all it may gives up its own kitchen left longest: lent again if it is in `l`, or
+// else exchanged for one that is.
+func (d *Demo) take(token string, l domain.Language, address netip.Prefix) (loan, taking) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
-	i, takenFrom, ok := d.nextKitchen(l)
-	if !ok {
-		return loan{}, false, false
+	held := 0
+	for _, ln := range d.lent {
+		if ln.address == address {
+			held++
+		}
+	}
+	own := ""
+	if held >= d.kitchensPerAddress {
+		own = d.leftLongest(func(ln lending) bool { return ln.address == address })
+		if own == "" {
+			return loan{}, taking{refusal: addressAtLimit}
+		}
+	}
+	var i int
+	var takenFrom string
+	reason := takenOver
+	if own != "" && d.kitchens[d.lent[own].kitchen].Language == l {
+		i, takenFrom, reason = d.lent[own].kitchen, own, takenByOwnAddress
+	} else {
+		var ok bool
+		if i, takenFrom, ok = d.nextKitchen(l); !ok {
+			return loan{}, taking{refusal: kitchensInUse}
+		}
+	}
+	t := taking{tookOver: takenFrom != ""}
+	// A kitchen taken over from the address itself already makes room for this one.
+	if own != "" && d.lent[takenFrom].address != address {
+		t.exchanged = loan{token: own, kitchen: d.lent[own].kitchen}
+		d.lent[own] = reserved(t.exchanged)
 	}
 	if takenFrom != "" {
 		delete(d.lent, takenFrom)
-		d.goneReasons[takenFrom] = takenOver
+		d.goneReasons[takenFrom] = reason
 	}
-	d.lent[token] = reserved(i)
-	return loan{token: token, kitchen: i}, takenFrom != "", true
+	ln := loan{token: token, kitchen: i, address: address}
+	d.lent[token] = reserved(ln)
+	return ln, t
+}
+
+// leftLongest is the token lent the kitchen whose Visitor has been away longest, if
+// takeOverAfter, of the lendings `counts` accepts; "" when there is none. Hold mu.
+func (d *Demo) leftLongest(counts func(lending) bool) string {
+	now := d.RealClock.Now()
+	longest := ""
+	for token, ln := range d.lent {
+		if counts(ln) && ln.awayFor(takeOverAfter, now) &&
+			(longest == "" || ln.lastSeen.Before(d.lent[longest].lastSeen)) {
+			longest = token
+		}
+	}
+	return longest
 }
 
 // nextKitchen is the kitchen in Language `l` to lend next: the first not lent, or else
-// the one whose Visitor has been away longest, if takeOverAfter, lent to the token
-// `takenFrom`. Hold mu.
+// the one left longest, lent to the token `takenFrom`. Hold mu.
 func (d *Demo) nextKitchen(l domain.Language) (kitchen int, takenFrom string, ok bool) {
 	taken := map[int]bool{}
-	now := d.RealClock.Now()
-	for token, ln := range d.lent {
+	for _, ln := range d.lent {
 		taken[ln.kitchen] = true
-		if d.kitchens[ln.kitchen].Language == l && ln.awayFor(takeOverAfter, now) &&
-			(takenFrom == "" || ln.lastSeen.Before(d.lent[takenFrom].lastSeen)) {
-			takenFrom = token
-		}
 	}
 	for i, k := range d.kitchens {
 		if k.Language == l && !taken[i] {
 			return i, "", true
 		}
 	}
-	if takenFrom == "" {
-		return 0, "", false
-	}
-	return d.lent[takenFrom].kitchen, takenFrom, true
+	takenFrom = d.leftLongest(func(ln lending) bool { return d.kitchens[ln.kitchen].Language == l })
+	return d.lent[takenFrom].kitchen, takenFrom, takenFrom != ""
 }
 
 // full says every kitchen in Language `l` is in use, offering the other Language if it
