@@ -54,8 +54,8 @@ func GuideMarked(ctx context.Context, mark GuideMark, attrs templ.Attributes) te
 	return marked
 }
 
-// GuideMarkedAt is GuideMarked on the guide's Meal Out Slot alone.
-func GuideMarkedAt(ctx context.Context, slot domain.Slot, mark GuideMark, attrs templ.Attributes) templ.Attributes {
+// GuideMarkedForSlot is GuideMarked on the guide's Meal Out Slot alone.
+func GuideMarkedForSlot(ctx context.Context, slot domain.Slot, mark GuideMark, attrs templ.Attributes) templ.Attributes {
 	if g, ok := guideOf(ctx); !ok || !g.MealOutSlot.Equal(slot) {
 		return attrs
 	}

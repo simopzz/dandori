@@ -175,9 +175,9 @@ func busyCycles(ctx context.Context, q db.Querier) ([]int64, error) {
 	return pgx.CollectRows(rows, pgx.RowTo[int64])
 }
 
-// loadProposalStatuses' `latest` is that of the Cycle's latest Run, "" when it left no
+// loadProposalStanding's `latest` is that of the Cycle's latest Run, "" when it left no
 // Plan Proposal.
-func loadProposalStatuses(ctx context.Context, q db.Querier, cycleID int64) (latest domain.PlanProposalStatus, approvedAny bool, err error) {
+func loadProposalStanding(ctx context.Context, q db.Querier, cycleID int64) (latest domain.PlanProposalStatus, approvedAny bool, err error) {
 	err = q.QueryRow(ctx, `
 		SELECT coalesce((array_agg(pp.status ORDER BY cr.run_id DESC))[1], ''), coalesce(bool_or(pp.status = $2), false)
 		FROM cycle_run cr LEFT JOIN plan_proposal pp ON pp.run_id = cr.run_id

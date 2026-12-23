@@ -143,8 +143,8 @@ type App struct {
 	// Settle waits for every Run going to end.
 	Settle     func()
 	StopRunsOf func(userID string)
-	// MealOutPlanningAt reads the kitchen of the User in its context.
-	MealOutPlanningAt func(context.Context, domain.Slot) (domain.MealOutPlanning, error)
+	// MealOutPlanningFor is `planning`'s read of the kitchen of the User in its context.
+	MealOutPlanningFor func(context.Context, domain.Slot) (domain.MealOutPlanning, error)
 	// DatabaseURL is a superuser's, which the demo's own Postgres has: the demo reads and
 	// writes every User's rows past row-level security.
 	DatabaseURL string

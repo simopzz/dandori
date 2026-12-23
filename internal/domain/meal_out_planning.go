@@ -9,8 +9,9 @@ type MealOutPlanning struct {
 	// Decided is whether the Meal Out awaits no Plan Proposal, or the User rejected the
 	// Cycle's latest.
 	Decided bool
-	// UpcomingID is the upcoming Cycle, 0 for none. UpcomingBusy is whether it is being
-	// planned or has a Plan Proposal pending, which keeps the Slot's from being planned.
-	UpcomingID                    int64
-	UpcomingBusy, UpcomingHasPlan bool
+	// UpcomingCycleID is the upcoming Cycle, 0 for none. UpcomingCycleBusy is whether it
+	// is being planned or has a Plan Proposal pending, which keeps the Slot's from
+	// being planned.
+	UpcomingCycleID                         int64
+	UpcomingCycleBusy, UpcomingCycleHasPlan bool
 }

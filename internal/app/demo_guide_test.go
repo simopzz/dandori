@@ -11,19 +11,11 @@ import (
 	"golang.org/x/net/html"
 
 	"github.com/simopzz/dandori/internal/apptest"
+	"github.com/simopzz/dandori/internal/htmlpage"
 )
 
 // The Slot whose Meal Out the guide's story starts from.
 const fridayDinnerSlot = "2026-11-27 dinner"
-
-func attrOf(n *html.Node, name string) string {
-	for _, a := range n.Attr {
-		if a.Key == name {
-			return a.Val
-		}
-	}
-	return ""
-}
 
 func elementsWhere(t *testing.T, page string, is func(*html.Node) bool) (found []*html.Node) {
 	t.Helper()
@@ -41,11 +33,11 @@ func elementsWhere(t *testing.T, page string, is func(*html.Node) bool) (found [
 
 func guideStepOf(t *testing.T, page string) string {
 	t.Helper()
-	guides := elementsWhere(t, page, func(n *html.Node) bool { return attrOf(n, "id") == "demo-guide" })
+	guides := elementsWhere(t, page, func(n *html.Node) bool { return htmlpage.Attr(n, "id") == "demo-guide" })
 	if len(guides) != 1 {
 		t.Fatalf("the page has %d guides, want 1", len(guides))
 	}
-	return attrOf(guides[0], "data-step")
+	return htmlpage.Attr(guides[0], "data-step")
 }
 
 // guideIsAt fails unless the page open is at the guide's `step`, saying `says`, with the
@@ -63,20 +55,16 @@ func guideIsAt(t *testing.T, s *apptest.Scenario, step, says, mark, pressed stri
 	if mark == "" {
 		return
 	}
-	marked := elementsWhere(t, page, func(n *html.Node) bool { return attrOf(n, "data-guide") == mark })
+	marked := elementsWhere(t, page, func(n *html.Node) bool { return htmlpage.Attr(n, "data-guide") == mark })
 	for _, n := range marked {
-		var b strings.Builder
-		for d := range n.Descendants() {
-			if d.Type == html.TextNode {
-				b.WriteString(d.Data)
-			}
-		}
-		if strings.Contains(b.String(), pressed) {
+		if strings.Contains(htmlpage.ShownText(n), pressed) {
 			return
 		}
 	}
 	t.Errorf("%s: none of the %d elements marked %q shows %q", s.Page().Path, len(marked), mark, pressed)
 }
+
+var englishKitchen = lentKitchen{"en", firstEnglishKitchenUserID}
 
 func inEnglishDemoKitchen(t *testing.T) *apptest.Scenario {
 	t.Helper()
@@ -98,7 +86,7 @@ func TestTheDemosStoryCanBeFollowedAndPutBack(t *testing.T) {
 	guideIsAt(t, s, "out", "This kitchen is yours for a while.", "", "")
 	s.Open("/plan")
 	guideIsAt(t, s, "out", "Press Friday's dinner in the grid.", "friday", "Turkey chilli")
-	s.Open(fmt.Sprintf("%s?day=2026-11-27", currentCyclePath(t, s)))
+	s.Open(fmt.Sprintf("%s?day=2026-11-27", cyclePathOf(t, s, englishKitchen, currentDelivery)))
 	guideIsAt(t, s, "out", "This is your Friday.", "slot", "Turkey chilli")
 	s.Open(deviationPath(fridayDinnerSlot))
 	guideIsAt(t, s, "out", "Say you're out that evening.", "meal-out", "Log a Meal Out")
@@ -116,24 +104,12 @@ func TestTheDemosStoryCanBeFollowedAndPutBack(t *testing.T) {
 	guideIsAt(t, s, "decide", "You decide.", "approve", "Approve")
 	s.Submits("approve")
 	guideIsAt(t, s, "done", "The next Cycle has no Plan yet", "", "")
+	s.Follows("Open the next Cycle")
+	s.IsAt(cyclePathOf(t, s, englishKitchen, upcomingDelivery))
 
 	s.Client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	s.PostForm(t, "/demo/leave", nil)
 	isAsSaved(t, s.Harness)
-}
-
-func currentCyclePath(t *testing.T, s *apptest.Scenario) string {
-	t.Helper()
-	var id int64
-	s.Scan(t, &id, `SELECT id FROM cycle WHERE user_id = $1 AND delivery_on = $2`, firstEnglishKitchenUserID, currentDelivery)
-	return fmt.Sprintf("/plan/cycles/%d", id)
-}
-
-func nextCyclePath(t *testing.T, s *apptest.Scenario) string {
-	t.Helper()
-	var id int64
-	s.Scan(t, &id, `SELECT max(id) FROM cycle WHERE user_id = $1`, firstEnglishKitchenUserID)
-	return fmt.Sprintf("/plan/cycles/%d", id)
 }
 
 func TestTheGuideFollowsAKitchenChangedAnotherWay(t *testing.T) {
@@ -210,9 +186,44 @@ func TestTheGuideFollowsAKitchenChangedAnotherWay(t *testing.T) {
 	}
 }
 
+func TestTheGuideMarksOnlyTheCurrentCyclesPlanAroundIt(t *testing.T) {
+	s := inEnglishDemoKitchen(t)
+	next := cyclePathOf(t, s, englishKitchen, upcomingDelivery)
+	s.Open(next)
+	s.Submits("approve")
+	s.Open(deviationPath("2026-12-01 dinner"))
+	s.Submits("log-meal-out")
+	logsFridaysMealOut(s)
+	marks := func() int {
+		return len(elementsWhere(t, s.Page().Body, func(n *html.Node) bool { return htmlpage.Attr(n, "data-guide") == "plan-around" }))
+	}
+	s.Open("/")
+	if got := marks(); got != 1 {
+		t.Errorf("Today marks %d Plan around it, want the current Cycle's alone", got)
+	}
+	s.Open(next)
+	apptest.Form(t, s.Page().Body, "plan-around-it")
+	if got := marks(); got != 0 {
+		t.Errorf("the next Cycle's page marks %d Plan around it, want none", got)
+	}
+}
+
+func TestTheGuideDoesNotLinkThePageItIsOn(t *testing.T) {
+	s := inEnglishDemoKitchen(t)
+	logsFridaysMealOut(s)
+	plansNextCycle(t, s)
+	next := cyclePathOf(t, s, englishKitchen, upcomingDelivery)
+	s.Open("/recipes")
+	s.Follows("Open the next Cycle")
+	s.IsAt(next)
+	if apptest.HasLink(t, s.Page().Body, "Open the next Cycle") {
+		t.Error("on the next Cycle's page the guide links it")
+	}
+}
+
 func plansNextCycle(t *testing.T, s *apptest.Scenario) {
 	t.Helper()
-	s.Open(nextCyclePath(t, s) + "/check")
+	s.Open(cyclePathOf(t, s, englishKitchen, upcomingDelivery) + "/check")
 	s.Submits("plan-cycle")
 	s.Settle()
 }
@@ -240,7 +251,7 @@ func TestTheGuideOffersTheWaysOutOfTheDemo(t *testing.T) {
 
 func guideIsFolded(t *testing.T, page string) bool {
 	t.Helper()
-	folds := elementsWhere(t, page, func(n *html.Node) bool { return n.Data == "details" && attrOf(n.Parent, "id") == "demo-guide" })
+	folds := elementsWhere(t, page, func(n *html.Node) bool { return n.Data == "details" && htmlpage.Attr(n.Parent, "id") == "demo-guide" })
 	if len(folds) != 1 {
 		t.Fatalf("the guide has %d folds, want 1", len(folds))
 	}
@@ -396,7 +407,6 @@ func bottomAndTop(t *testing.T, l playwright.Locator) (bottom, top float64) {
 	return box.Y + box.Height, box.Y
 }
 
-// The walk by hand, through the day's sheet and the Slot's, on a phone and on desktop.
 func TestBrowserTheGuideLeadsThroughTheSheets(t *testing.T) {
 	for _, width := range []int{390, 1280, 1600} {
 		t.Run(fmt.Sprint(width), func(t *testing.T) {

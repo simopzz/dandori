@@ -9,7 +9,7 @@ import (
 // guideStrip loads itself again once a Deviation is saved from a sheet, which renders
 // no page.
 templ guideStrip(g guide, folded bool) {
-	{{ at := g.number() }}
+	{{ at := g.stepIndex() }}
 	<div
 		hidden
 		data-quiet
@@ -19,7 +19,7 @@ templ guideStrip(g guide, folded bool) {
 		hx-target={ "#" + guideID }
 		hx-swap="outerHTML"
 	></div>
-	<d-demo-guide id={ guideID } class="guide" role="complementary" aria-label={ web.T(ctx, msgGuide) } data-step={ string(g.step) }>
+	<d-demo-guide id={ guideID } class="guide" role="complementary" aria-label={ web.T(ctx, msgGuide) } data-step={ string(g.step) } data-fold-cookie={ guideCookie + "=folded" }>
 		<details open?={ !folded }>
 			<summary>
 				@web.Stamp(web.StampPlain) {
@@ -33,7 +33,7 @@ templ guideStrip(g guide, folded bool) {
 			</summary>
 			<div class="guide-exits">
 				if g.step == storyEnd {
-					@web.TextLink(templ.Attributes{"href": builtURL, "target": "_blank", "rel": "noopener"}) {
+					@web.TextLink(templ.Attributes{"href": howItsBuiltURL, "target": "_blank", "rel": "noopener"}) {
 						{ web.T(ctx, msgHowBuilt) }
 					}
 				}
@@ -60,7 +60,7 @@ templ guideStrip(g guide, folded bool) {
 			</ol>
 			<div role="status">
 				for _, says := range g.words {
-					<div class="guide-words" data-for={ string(says.mark) } hidden?={ says.mark != "" }>
+					<div class="guide-words" data-for={ string(says.mark) } data-beside={ string(says.beside) } hidden?={ says.mark != "" }>
 						<div>
 							<h2>{ web.T(ctx, says.title) }</h2>
 							<p>
@@ -76,7 +76,7 @@ templ guideStrip(g guide, folded bool) {
 								}
 								if says.offersFold {
 									@web.TextButton(templ.Attributes{"type": "button", "data-folds-guide": true}) {
-										{ web.T(ctx, msgLookFirst) }
+										{ web.T(ctx, msgJustLookAround) }
 									}
 								}
 							}

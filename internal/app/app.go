@@ -120,8 +120,8 @@ func (a *App) Settle() { a.runs.Wait() }
 
 func (a *App) StopRunsOf(userID string) { a.runs.StopRunsOf(userID) }
 
-func (a *App) MealOutPlanningAt(ctx context.Context, slot domain.Slot) (domain.MealOutPlanning, error) {
-	return a.planning.MealOutPlanningAt(ctx, slot, a.clock.Now())
+func (a *App) MealOutPlanningFor(ctx context.Context, slot domain.Slot) (domain.MealOutPlanning, error) {
+	return a.planning.MealOutPlanningFor(ctx, slot, a.clock.Now())
 }
 
 // Schedule beats on the app's clock every ledger.BeatEvery until `ctx` ends, each beat

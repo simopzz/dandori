@@ -49,7 +49,11 @@ func (v cycleView) noteAsk() (_ noteAsk, ok bool) {
 	case p.GoingRunID != 0:
 		return noteAsk{}, false
 	case status == ChangesAwaiting && !p.AnyCycleBusy:
-		return planAroundItAsk(c.ID), true
+		a := planAroundItAsk(c.ID)
+		if v.upcoming() {
+			a.guideMark = ""
+		}
+		return a, true
 	case status == PlanNeedsProposal && !p.AnyCycleBusy, status != ChangesAwaiting && p.FailedRun != nil:
 		return planAgainAsk(c.ID), true
 	case p.Plan != nil && !p.AnyCycleBusy && p.FailedRun == nil:

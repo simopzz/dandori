@@ -243,8 +243,12 @@ templ planningReminderRow(r Reminder) {
 			<span class="row-meta">{ deliveryOn(ctx, r.DeliveryOn) }</span>
 		}
 		if r.CanPlan && r.AwaitingChanges > 0 {
+			{{ mark := web.GuidePlanAround }}
+			if r.Upcoming {
+				{{ mark = "" }}
+			}
 			<form novalidate id={ fmt.Sprintf("plan-around-it-%d", r.CycleID) } class="row-action" method="post" action={ changesURL(r.CycleID) }>
-				@web.TextButton(web.GuideMarked(ctx, web.GuidePlanAround, templ.Attributes{"type": "submit"})) {
+				@web.TextButton(web.GuideMarked(ctx, mark, templ.Attributes{"type": "submit"})) {
 					{ web.T(ctx, msgPlanAroundIt) }
 				}
 			</form>

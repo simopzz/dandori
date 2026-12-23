@@ -62,7 +62,6 @@ var (
 	msgFreshKitchen = web.Message{En: "Get a fresh kitchen", It: "Prendi una cucina nuova"}
 )
 
-// The guide's words.
 var (
 	msgGuide     = web.Message{En: "The demo's guide", It: "La guida della demo"}
 	msgDemo      = web.Message{En: "Demo", It: "Demo"}
@@ -82,7 +81,7 @@ var (
 		It: "Cambia quello che vuoi: nessun altro la vede. Il suo orologio segna sempre mercoledì, 12:30.",
 	}
 	msgStartWithFriday = web.Message{En: "Start with Friday", It: "Comincia da venerdì"}
-	msgLookFirst       = web.Message{En: "Just look around", It: "Solo uno sguardo"}
+	msgJustLookAround  = web.Message{En: "Just look around", It: "Solo uno sguardo"}
 	msgInvited         = web.Message{En: "On Friday you're invited to dinner.", It: "Venerdì sei a cena fuori."}
 	msgInvitedText     = web.Message{
 		En: "The Plan has you cooking that evening. Open the Cycle to change it.",
@@ -142,5 +141,5 @@ var (
 		En: "The next Cycle has no Plan yet: ask for one, or look at the Recipes and the Grocery List.",
 		It: "Il prossimo Ciclo non ha ancora un Piano: chiedilo, o guarda le Ricette e la Lista della Spesa.",
 	}
-	msgLookAround = web.Message{En: "Look at the Recipes and the Grocery List.", It: "Guarda le Ricette e la Lista della Spesa."}
+	msgSeeRecipesAndList = web.Message{En: "Look at the Recipes and the Grocery List.", It: "Guarda le Ricette e la Lista della Spesa."}
 )

@@ -262,10 +262,12 @@ code { font-family: var(--font-mono); font-size: var(--text-sm); }
 /* ── shared components ────────────────────────────────────────────────── */
 
 /* Words for a screen reader alone. A CellField's label and a Recipe line's "per Portion"
-   are so only where a column's head says them, and show on a phone. */
+   are so only where a column's head says them, and show on a phone; the name of a step the
+   demo's guide isn't at is so only on a phone. */
 .sr-only,
 .cell-label,
-.recipe-line-per {
+.recipe-line-per,
+.guide-steps li:not(.guide-now) .guide-step-name {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -2053,10 +2055,10 @@ d-show-repeats { display: contents; }
 
 .proposal-band :is(a, .btn-text) { color: var(--color-on-fill); }
 
-.proposal-band .btn { background: var(--color-on-fill); border-color: var(--color-on-fill); color: var(--color-fill); }
+:is(.proposal-band, .guide) .btn { background: var(--color-on-fill); border-color: var(--color-on-fill); color: var(--color-fill); }
 
 @media (hover: hover) {
-  .proposal-band .btn:hover { background: var(--color-grid); border-color: var(--color-grid); }
+  :is(.proposal-band, .guide) .btn:hover { background: var(--color-grid); border-color: var(--color-grid); }
 }
 
 .proposal-band .actions { margin-top: var(--space-2); }
@@ -2102,12 +2104,6 @@ html:has(.guide) { scroll-padding-block: calc(var(--notices-height, 0px) + var(-
 
 .guide .btn-text { color: var(--color-on-fill); }
 
-.guide .btn { background: var(--color-on-fill); border-color: var(--color-on-fill); color: var(--color-fill); }
-
-@media (hover: hover) {
-  .guide .btn:hover { background: var(--color-grid); border-color: var(--color-grid); }
-}
-
 /* On a phone the ways out stand in the Profile, and here only once the story ends. */
 .guide-exits { display: none; flex-wrap: wrap; gap: 0 var(--space-5); }
 
@@ -2115,7 +2111,7 @@ html:has(.guide) { scroll-padding-block: calc(var(--notices-height, 0px) + var(-
 
 .guide-steps { display: flex; gap: var(--space-1); margin: 0 0 var(--space-3); padding: 0; list-style: none; }
 
-.guide-steps li { display: flex; align-items: center; justify-content: center; gap: var(--space-2); min-width: 2.25rem; min-height: 2.25rem; padding: 0 var(--space-2); border: var(--rule) solid var(--color-hairline); color: var(--color-hairline); font-weight: 700; }
+.guide-steps li { position: relative; display: flex; align-items: center; justify-content: center; gap: var(--space-2); min-width: 2.25rem; min-height: 2.25rem; padding: 0 var(--space-2); border: var(--rule) solid var(--color-hairline); color: var(--color-hairline); font-weight: 700; }
 
 .guide-steps .guide-done { background: var(--color-fill-hover); border-color: var(--color-fill-hover); color: var(--color-on-fill); }
 
@@ -2129,18 +2125,14 @@ html:has(.guide) { scroll-padding-block: calc(var(--notices-height, 0px) + var(-
 
 .guide-words p { margin: 0; max-width: var(--measure); }
 
-@media (max-width: 899px) {
-  .guide-steps li { position: relative; }
-
-  .guide-steps li:not(.guide-now) .guide-step-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-}
-
 @media (min-width: 900px) {
   .guide { inset: auto 0 0 var(--rail-width); padding: var(--space-2) var(--grid); }
 
   .guide-fold { margin-left: var(--space-3); }
 
   .guide details[open] .guide-exits { display: flex; position: absolute; top: var(--space-2); right: var(--grid); }
+
+  .guide-steps li:not(.guide-now) .guide-step-name { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
 
   .guide-steps li { flex: 1; justify-content: flex-start; padding: 0 var(--space-3); }
 

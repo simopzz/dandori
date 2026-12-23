@@ -453,7 +453,7 @@ func dayClasses(d gridDay, chosen time.Time, class string) string {
 
 templ gridCellOf(cycleID int64, d gridDay, kind domain.SlotKind, chosen time.Time) {
 	{{ cell, cls := d.cells[kind], dayClasses(d, chosen, "grid-cell") }}
-	<td class={ cls } { web.GuideMarkedAt(ctx, domain.Slot{On: d.On, Kind: kind}, web.GuideFriday, nil)... }>
+	<td class={ cls } { web.GuideMarkedForSlot(ctx, domain.Slot{On: d.On, Kind: kind}, web.GuideFriday, nil)... }>
 		if cell.filled || cell.cooks || cell.deviation != nil || cell.empty || cell.notPrepared {
 			@dayLink(cycleID, d.On, true, false) {
 				if cell.filled {

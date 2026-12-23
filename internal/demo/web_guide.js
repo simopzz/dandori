@@ -15,7 +15,7 @@ customElements.define(
 			// Not on toggle, which comes late enough for a page opened at once to miss the fold.
 			this.folds = new MutationObserver(([{ target }]) => {
 				// biome-ignore lint/suspicious/noDocumentCookie: the Cookie Store API isn't in every browser.
-				document.cookie = `guide=folded; path=/; samesite=lax; max-age=${target.open ? 0 : 86400}`;
+				document.cookie = `${this.dataset.foldCookie}; path=/; samesite=lax; max-age=${target.open ? 0 : 86400}`;
 			});
 			whenParsed(() => {
 				this.folds.observe(this.querySelector("details"), {
@@ -76,16 +76,20 @@ customElements.define(
 				this.showPopover();
 			}
 			const all = [...this.querySelectorAll(".guide-words")];
-			const markedFor = ({ dataset }) =>
-				[...top.querySelectorAll(`[data-guide="${dataset.for}"]`)].find((el) =>
+			const marked = (mark) =>
+				[...top.querySelectorAll(`[data-guide="${mark}"]`)].find((el) =>
 					el.checkVisibility(),
 				);
-			const says = all.findLast(markedFor) ?? all[0];
+			const says =
+				all.findLast(
+					({ dataset }) =>
+						marked(dataset.for) && (!dataset.beside || marked(dataset.beside)),
+				) ?? all[0];
 			for (const words of all) words.hidden = words !== says;
 			if (this.says === says) return;
 			this.says = says;
 			if (this.querySelector("details").open)
-				markedFor(says)?.scrollIntoView({
+				marked(says.dataset.for)?.scrollIntoView({
 					block: "nearest",
 					inline: "nearest",
 				});

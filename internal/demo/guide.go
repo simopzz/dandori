@@ -12,6 +12,7 @@ import (
 
 	"github.com/simopzz/dandori/internal/db"
 	"github.com/simopzz/dandori/internal/domain"
+	"github.com/simopzz/dandori/internal/story"
 	"github.com/simopzz/dandori/internal/web"
 )
 
@@ -20,7 +21,7 @@ const guideCookie = "guide"
 
 const guideID = "demo-guide"
 
-const builtURL = "https://github.com/simopzz/dandori#how-its-built"
+const howItsBuiltURL = "https://github.com/simopzz/dandori#how-its-built"
 
 // cyclePath is the current Cycle's page, which `planning` serves.
 const cyclePath = "/plan"
@@ -48,6 +49,8 @@ var numberedSteps = []numberedStep{{sayOut, msgSayOut}, {askAPlan, msgAskAPlan},
 // guideWords show while the element `mark` is on screen in the page or its top sheet, or,
 // for "", while none of the others' is.
 type guideWords struct {
+	// beside, unless "", is a mark that must be on screen too.
+	beside     web.GuideMark
 	mark       web.GuideMark
 	title      web.Message
 	text       []web.Message
@@ -61,10 +64,9 @@ type guide struct {
 	words []guideWords
 }
 
-// guideOf is what the guide says on the page at `path`.
 func guideOf(p domain.MealOutPlanning, path string, scripted bool) guide {
 	text := func(ms ...web.Message) []web.Message { return ms }
-	nextCycle := fmt.Sprintf("%s/cycles/%d", cyclePath, p.UpcomingID)
+	nextCycle := fmt.Sprintf("%s/cycles/%d", cyclePath, p.UpcomingCycleID)
 	switch {
 	case !p.Logged:
 		first := guideWords{title: msgInvited, text: text(msgInvitedText), button: msgOpenCycle, href: cyclePath}
@@ -98,8 +100,8 @@ func guideOf(p domain.MealOutPlanning, path string, scripted bool) guide {
 			{mark: web.GuideSendBack, title: msgSendBack, text: sendBack},
 		}}
 	case p.Decided:
-		last := guideWords{title: msgStoryEnd, text: text(msgStillYours, msgLookAround)}
-		if p.UpcomingID != 0 && !p.UpcomingBusy && !p.UpcomingHasPlan {
+		last := guideWords{title: msgStoryEnd, text: text(msgStillYours, msgSeeRecipesAndList)}
+		if p.UpcomingCycleID != 0 && !p.UpcomingCycleBusy && !p.UpcomingCycleHasPlan {
 			last.text = text(msgStillYours, msgNextUnplanned)
 			if path != nextCycle {
 				last.button, last.href = msgOpenNextCycle, nextCycle
@@ -107,9 +109,13 @@ func guideOf(p domain.MealOutPlanning, path string, scripted bool) guide {
 		}
 		return guide{storyEnd, []guideWords{last}}
 	}
-	closeDay := guideWords{mark: web.GuideCloseDay, title: msgFridayIsMealOut, text: text(msgCloseDay)}
-	if p.UpcomingBusy {
-		return guide{askAPlan, []guideWords{{title: msgNextFirst, text: text(msgNextFirstText), button: msgOpenNextCycle, href: nextCycle}, closeDay}}
+	closeDay := guideWords{beside: web.GuideSlot, mark: web.GuideCloseDay, title: msgFridayIsMealOut, text: text(msgCloseDay)}
+	if p.UpcomingCycleBusy {
+		first := guideWords{title: msgNextFirst, text: text(msgNextFirstText)}
+		if path != nextCycle {
+			first.button, first.href = msgOpenNextCycle, nextCycle
+		}
+		return guide{askAPlan, []guideWords{first, closeDay}}
 	}
 	return guide{askAPlan, []guideWords{
 		{title: msgCycleChanged, text: text(msgOpenAndPlanAround), button: msgOpenCycle, href: cyclePath},
@@ -121,12 +127,12 @@ func guideOf(p domain.MealOutPlanning, path string, scripted bool) guide {
 // withGuide gives the page asked for, in the kitchen `ln` lends, its guide. A guide that
 // fails to load is logged, and the page shows without it.
 func (s server) withGuide(r *http.Request, ln loan) *http.Request {
-	now := s.Clock.Now()
-	friday := domain.Slot{On: time.Date(now.Year(), time.November, 27, 0, 0, 0, 0, now.Location()), Kind: domain.Dinner}
+	y, m, wednesday := story.Now(s.Clock.Now().Location()).Date()
+	friday := domain.Slot{On: time.Date(y, m, wednesday+2, 0, 0, 0, 0, s.Clock.Now().Location()), Kind: domain.Dinner}
 	c, err := r.Cookie(guideCookie)
 	folded := err == nil && c.Value == "folded"
 	strip := templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
-		p, err := s.app.MealOutPlanningAt(db.WithUser(ctx, s.kitchens[ln.kitchen].ID), friday)
+		p, err := s.app.MealOutPlanningFor(db.WithUser(ctx, s.kitchens[ln.kitchen].ID), friday)
 		if err != nil {
 			s.log.ErrorContext(ctx, "load the demo's guide", "err", err)
 			return nil
@@ -136,8 +142,8 @@ func (s server) withGuide(r *http.Request, ln loan) *http.Request {
 	return r.WithContext(web.WithGuide(r.Context(), web.Guide{MealOutSlot: friday, Strip: strip}))
 }
 
-// number counts from 0; the story's end comes after every numbered step.
-func (g guide) number() int {
+// stepIndex is past every numbered step at the story's end.
+func (g guide) stepIndex() int {
 	if i := slices.IndexFunc(numberedSteps, func(n numberedStep) bool { return n.step == g.step }); i >= 0 {
 		return i
 	}

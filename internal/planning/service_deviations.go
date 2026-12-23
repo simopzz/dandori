@@ -127,7 +127,7 @@ func loadDeviationStatus(ctx context.Context, q db.Querier, slot domain.Slot, no
 	return deviationStatusOf(slot, deviations, cycles, times, now), nil
 }
 
-func (s *Service) MealOutPlanningAt(ctx context.Context, slot domain.Slot, now time.Time) (p domain.MealOutPlanning, err error) {
+func (s *Service) MealOutPlanningFor(ctx context.Context, slot domain.Slot, now time.Time) (p domain.MealOutPlanning, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
 		status, err := loadDeviationStatus(ctx, tx, slot, now)
 		if err != nil {
@@ -136,7 +136,7 @@ func (s *Service) MealOutPlanningAt(ctx context.Context, slot domain.Slot, now t
 		if p.GoingRunID, err = goingRunID(ctx, tx, status.OpenCycleID); err != nil {
 			return err
 		}
-		latest, _, err := loadProposalStatuses(ctx, tx, status.OpenCycleID)
+		latest, _, err := loadProposalStanding(ctx, tx, status.OpenCycleID)
 		if err != nil {
 			return err
 		}
@@ -152,12 +152,12 @@ func (s *Service) MealOutPlanningAt(ctx context.Context, slot domain.Slot, now t
 		if err != nil || upcoming == nil {
 			return err
 		}
-		p.UpcomingID = upcoming.ID
-		if _, p.UpcomingHasPlan, err = loadProposalStatuses(ctx, tx, upcoming.ID); err != nil {
+		p.UpcomingCycleID = upcoming.ID
+		if _, p.UpcomingCycleHasPlan, err = loadProposalStanding(ctx, tx, upcoming.ID); err != nil {
 			return err
 		}
 		busy, err := busyCycles(ctx, tx)
-		p.UpcomingBusy = slices.Contains(busy, upcoming.ID)
+		p.UpcomingCycleBusy = slices.Contains(busy, upcoming.ID)
 		return err
 	})
 	return p, err

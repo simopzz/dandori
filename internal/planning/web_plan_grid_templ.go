@@ -1202,7 +1202,7 @@ func gridCellOf(cycleID int64, d gridDay, kind domain.SlotKind, chosen time.Time
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templ.RenderAttributes(ctx, templ_7745c5c3_Buffer, web.GuideMarkedAt(ctx, domain.Slot{On: d.On, Kind: kind}, web.GuideFriday, nil))
+		templ_7745c5c3_Err = templ.RenderAttributes(ctx, templ_7745c5c3_Buffer, web.GuideMarkedForSlot(ctx, domain.Slot{On: d.On, Kind: kind}, web.GuideFriday, nil))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
