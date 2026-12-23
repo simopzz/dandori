@@ -139,7 +139,7 @@ var (
 	msgStillYours    = web.Message{En: "The kitchen is still yours.", It: "La cucina è ancora tua."}
 	msgNextUnplanned = web.Message{
 		En: "The next Cycle has no Plan yet: ask for one, or look at the Recipes and the Grocery List.",
-		It: "Il prossimo Ciclo non ha ancora un Piano: chiedilo, o guarda le Ricette e la Lista della Spesa.",
+		It: "Il prossimo Ciclo non ha ancora un Piano: chiedilo, o guarda le Ricette e la Lista della spesa.",
 	}
-	msgSeeRecipesAndList = web.Message{En: "Look at the Recipes and the Grocery List.", It: "Guarda le Ricette e la Lista della Spesa."}
+	msgSeeRecipesAndList = web.Message{En: "Look at the Recipes and the Grocery List.", It: "Guarda le Ricette e la Lista della spesa."}
 )

@@ -429,6 +429,9 @@ func TestADemoKitchenIsKeptWhileUsedAndPutBackAnHourAfter(t *testing.T) {
 		t.Error("the kitchen wasn't put back an hour after its Visitor's last page, Today's refresh aside")
 	}
 	cleared := get(t, h, visitor, "/plan")
+	if got := cleared.Header.Get("Cache-Control"); got != "no-store" {
+		t.Errorf("the page saying the kitchen was cleared has Cache-Control %q, want no-store: a browser keeps a 410 of its own accord", got)
+	}
 	if cleared.StatusCode != http.StatusGone || !strings.Contains(apptest.Text(cleared.Body), "You were away for an hour") {
 		t.Errorf("the Visitor back after an hour got %d:\n%s", cleared.StatusCode, apptest.Text(cleared.Body))
 	}

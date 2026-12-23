@@ -7,15 +7,14 @@ customElements.define(
 		connectedCallback() {
 			this.stop = new AbortController();
 			const { signal } = this.stop;
-			const root = document.documentElement;
-			this.resized = new ResizeObserver(() =>
-				root.style.setProperty("--guide-height", `${this.offsetHeight}px`),
-			);
+			this.resized = new ResizeObserver(() => this.measure());
 			this.resized.observe(this);
 			// Not on toggle, which comes late enough for a page opened at once to miss the fold.
 			this.folds = new MutationObserver(([{ target }]) => {
 				// biome-ignore lint/suspicious/noDocumentCookie: the Cookie Store API isn't in every browser.
 				document.cookie = `${this.dataset.foldCookie}; path=/; samesite=lax; max-age=${target.open ? 0 : 86400}`;
+				this.says = null;
+				this.follow();
 			});
 			whenParsed(() => {
 				this.folds.observe(this.querySelector("details"), {
@@ -59,6 +58,13 @@ customElements.define(
 			);
 		}
 
+		measure() {
+			document.documentElement.style.setProperty(
+				"--guide-height",
+				`${this.offsetHeight}px`,
+			);
+		}
+
 		follow(closing) {
 			const top =
 				[...document.querySelectorAll("dialog:modal")]
@@ -88,6 +94,7 @@ customElements.define(
 			for (const words of all) words.hidden = words !== says;
 			if (this.says === says) return;
 			this.says = says;
+			this.measure();
 			if (this.querySelector("details").open)
 				marked(says.dataset.for)?.scrollIntoView({
 					block: "nearest",

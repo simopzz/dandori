@@ -381,6 +381,8 @@ func (s server) cleared(w http.ResponseWriter, r *http.Request, reason goneReaso
 		return
 	}
 	ctx := web.WithLanguage(r.Context(), l)
+	// A browser may keep a 410, and show it over the next kitchen's Today.
+	w.Header().Set("Cache-Control", "no-store")
 	httpx.Render(w, r.WithContext(ctx), s.log, http.StatusGone, clearedPage(s.Clock.Now(), l, reason.message()))
 }
 

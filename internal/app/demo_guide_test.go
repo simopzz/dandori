@@ -386,6 +386,10 @@ func TestBrowserTheGuideFoldsAndShowsAgain(t *testing.T) {
 		t.Fatal(err)
 	}
 	guideSays(t, b, "Press Friday's dinner in the grid.")
+	_, guideTop := bottomAndTop(t, b.Locator("#demo-guide"))
+	if foot, _ := bottomAndTop(t, b.Locator(`[data-guide="friday"]`)); foot > guideTop {
+		t.Errorf("shown again, the guide starts at %v, over Friday's dinner, which ends at %v", guideTop, foot)
+	}
 	b.Open(t, "/")
 	guideSays(t, b, "This kitchen is yours for a while.")
 }
@@ -493,5 +497,24 @@ func TestBrowserTheGuideLeadsThroughTheSheets(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// The landing page is another site, which only a page load, not htmx, can be led to. The
+// answer is made up, so that the test doesn't open it.
+func TestBrowserLeavingTheDemoLoadsAPage(t *testing.T) {
+	b := demoBrowser(t, 1280, 900)
+	loadsPage := make(chan bool, 1)
+	if err := b.Route("**/demo/leave", func(r playwright.Route) {
+		loadsPage <- r.Request().IsNavigationRequest()
+		if err := r.Fulfill(playwright.RouteFulfillOptions{Body: "left"}); err != nil {
+			t.Error(err)
+		}
+	}); err != nil {
+		t.Fatal(err)
+	}
+	b.Click(t, "Leave the demo")
+	if !<-loadsPage {
+		t.Error("htmx sends Leave the demo, and can't follow its redirect to another site")
 	}
 }
