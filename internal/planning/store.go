@@ -348,11 +348,11 @@ func loadPendingProposal(ctx context.Context, q db.Querier, cycleID int64, r res
 		return nil, nil, err
 	}
 	var recipeDrafts []recipes.ProposalRecipeDraft
-	p.Plan, recipeDrafts, err = loadPlanWithDrafts(ctx, q, p.ID, r, l, zone)
+	p.Plan, recipeDrafts, err = loadPlanWithRecipeDrafts(ctx, q, p.ID, r, l, zone)
 	return &p, recipeDrafts, err
 }
 
-func loadPlanWithDrafts(ctx context.Context, q db.Querier, proposalID int64, r resolver, l domain.Language, zone *time.Location) (domain.Plan, []recipes.ProposalRecipeDraft, error) {
+func loadPlanWithRecipeDrafts(ctx context.Context, q db.Querier, proposalID int64, r resolver, l domain.Language, zone *time.Location) (domain.Plan, []recipes.ProposalRecipeDraft, error) {
 	stored, err := loadRecipeDrafts(ctx, q, proposalID)
 	if err != nil {
 		return domain.Plan{}, nil, err
@@ -380,7 +380,7 @@ func loadRejectedPlan(ctx context.Context, q db.Querier, cycleID int64, r resolv
 	if err != nil {
 		return domain.Plan{}, err
 	}
-	plan, _, err := loadPlanWithDrafts(ctx, q, proposalID, r, l, zone)
+	plan, _, err := loadPlanWithRecipeDrafts(ctx, q, proposalID, r, l, zone)
 	return plan, err
 }
 

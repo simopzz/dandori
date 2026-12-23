@@ -100,9 +100,9 @@ const maxDrafts = 2
 func (m LLM) drafts(p *planningPrompt) []planDraft {
 	if len(p.eats) == 0 && !p.stockFixed {
 		if len(p.rejectedEats) == 0 {
-			return []planDraft{m.fromNothing(p, 0, nil)}
+			return []planDraft{m.libraryDraft(p, 0, nil)}
 		}
-		return m.differentFromNothing(p)
+		return m.differentLibraryDrafts(p)
 	}
 	if len(p.rejectedEats) > 0 || p.changesAsked {
 		return p.differentRepairs()
@@ -143,27 +143,27 @@ func draftInput(plan domain.Plan) map[string]any {
 	return map[string]any{"prep_sessions": sessions, "unslotted_portions": slotted}
 }
 
-// differentFromNothing is a draft with the ready-made Recipe, if it can have it, then
+// differentLibraryDrafts is a draft with the ready-made Recipe, if it can have it, then
 // those without, each different from the Plan rejected.
-func (m LLM) differentFromNothing(p *planningPrompt) (drafts []planDraft) {
-	add := func(ready *readyMadeRecipe, upTo int) {
+func (m LLM) differentLibraryDrafts(p *planningPrompt) (drafts []planDraft) {
+	add := func(newRecipe *readyMadeRecipe, upTo int) {
 		for shift := 0; shift <= len(p.recipes) && len(drafts) < upTo; shift++ {
-			if d := m.fromNothing(p, shift, ready); p.slotsChanged(d.plan, p.rejectedEats) > 0 {
+			if d := m.libraryDraft(p, shift, newRecipe); p.slotsChanged(d.plan, p.rejectedEats) > 0 {
 				drafts = append(drafts, d)
 			}
 		}
 	}
-	if ready := p.readyMadeRecipe(); ready != nil {
-		add(ready, 1)
+	if newRecipe := p.readyMadeRecipe(); newRecipe != nil {
+		add(newRecipe, 1)
 	}
 	add(nil, maxDrafts)
 	return drafts
 }
 
-// fromNothing takes the library's Recipes in turn, starting `shift` later, and prepares
-// `ready`, unless nil, at the dinner `shift` after the first. A Slot nothing fits
-// stays empty.
-func (m LLM) fromNothing(p *planningPrompt, shift int, ready *readyMadeRecipe) planDraft {
+// libraryDraft is a Plan made afresh: it takes the library's Recipes in turn, starting
+// `shift` later, and prepares `newRecipe`, unless nil, at the dinner `shift` after the
+// first. A Slot nothing fits stays empty.
+func (m LLM) libraryDraft(p *planningPrompt, shift int, newRecipe *readyMadeRecipe) planDraft {
 	size := cmp.Or(m.Story.Size, 1)
 	turn, dinnersToFill := map[domain.SlotKind]int{}, 0
 	for _, k := range domain.SlotKinds {
@@ -209,8 +209,8 @@ func (m LLM) fromNothing(p *planningPrompt, shift int, ready *readyMadeRecipe) p
 		switch {
 		case slot.Kind != domain.Dinner:
 			session.Recipe = next(slot.Kind, slot.Kind)
-		case ready != nil && dinners == shift%dinnersToFill:
-			session.Recipe = &ready.recipe
+		case newRecipe != nil && dinners == shift%dinnersToFill:
+			session.Recipe = &newRecipe.recipe
 		default:
 			session.Recipe = next(domain.Dinner, domain.Lunch)
 		}
@@ -253,12 +253,12 @@ func (m LLM) fromNothing(p *planningPrompt, shift int, ready *readyMadeRecipe) p
 	say := planningWords{p.language}
 	said := say.batches()
 	if shift > 0 {
-		said += " " + say.otherOrder()
+		said += " " + say.startsFromAnotherRecipe()
 	}
 	d := planDraft{plan: plan, reads: say.readsLibrary(len(p.recipes), len(p.slots))}
-	if ready != nil {
-		said = say.newRecipe(ready.recipe.Name) + " " + said
-		d.newRecipe = &ready.submitted
+	if newRecipe != nil {
+		said = say.newRecipe(newRecipe.recipe.Name) + " " + said
+		d.newRecipe = &newRecipe.submitted
 	}
 	d.moves, d.summary = said, said
 	return d

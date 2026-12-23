@@ -140,8 +140,8 @@ func stablePrompt(p domain.Profile, library []domain.Recipe, ingredients []domai
 
 // planPrompt is told after stablePrompt. `k` is the kitchen at `planned[0]`: its Portion
 // Lots are those the Run may put in Slots, and its Plan, the Cycle's, the one the Run
-// replaces. `rejected` is the Plan the User rejected last, empty for none.
-func planPrompt(c domain.Cycle, p domain.Profile, planned []domain.Slot, brief string, notes []string, now time.Time, k cycleKitchen, rejected domain.Plan) string {
+// replaces. `rejectedPlan` is the Plan the User rejected last, empty for none.
+func planPrompt(c domain.Cycle, p domain.Profile, planned []domain.Slot, brief string, notes []string, now time.Time, k cycleKitchen, rejectedPlan domain.Plan) string {
 	cyclePlan, portions := k.cyclePlan, k.portions
 	slots, from := c.Slots(p.SlotTimes), planned[0]
 	var b strings.Builder
@@ -234,7 +234,7 @@ func planPrompt(c domain.Cycle, p domain.Profile, planned []domain.Slot, brief s
 			held = append(held, domain.Portion{ID: id, Name: lot.Name})
 		}
 	}
-	if eats := eatenFrom(rejected, planned, held); len(eats) > 0 {
+	if eats := eatenFrom(rejectedPlan, planned, held); len(eats) > 0 {
 		fmt.Fprintf(&b, "\nThe user rejected a Plan Proposal for this Cycle: submit a different Plan. What the rejected one would have eaten from %s on:\n", from)
 		for _, e := range eats {
 			fmt.Fprintf(&b, "- %s\n", e)

@@ -181,7 +181,7 @@ func (s *Service) start(ctx context.Context, c domain.Cycle, from domain.Slot, n
 	}
 	told := k
 	_, told.lots = cyclePlan.KeptAndFreed(slots[0], slots[len(slots)-1], k.lots)
-	rejected.UnslottedPortions = k.heldAsNow(rejected.UnslottedPortions, told.lots)
+	rejected.UnslottedPortions = k.unslottedPortionsNow(rejected.UnslottedPortions, told.lots)
 	prompt := planPrompt(c, p, slots, brief, notes, now, told, rejected)
 	asked, _, _ := strings.Cut(prompt, "\n")
 	return s.runs.Start(ctx, planningKind, asked, pr.brief(p.Language, stablePrompt(p, library, ingredients), prompt), func(tx pgx.Tx, runID int64) error {

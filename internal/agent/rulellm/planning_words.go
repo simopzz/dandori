@@ -52,7 +52,7 @@ func (w planningWords) batches() string {
 		"Le Ricette del ricettario si alternano. Ogni cena fa due Porzioni, la seconda per un altro pranzo o per il congelatore.")
 }
 
-func (w planningWords) otherOrder() string {
+func (w planningWords) startsFromAnotherRecipe() string {
 	return w.in("They start from another Recipe than in the Plan rejected.", "Si comincia da un'altra Ricetta rispetto al Piano rifiutato.")
 }
 
