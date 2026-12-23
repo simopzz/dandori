@@ -179,7 +179,9 @@ test names included. Locals and receivers keep Go's short names.
 `internal/web/glossary_test.go` enforces their mechanical part in CI:
 `TestNamesAvoidWhatTheGlossaryAvoids` fails a name that uses a word
 `GLOSSARY.md` avoids, and `TestIDsSayWhose` fails an integer field,
-parameter or result named just a glossary term. Code review checks the rest.
+parameter or result named just a glossary term. Code review checks the rest:
+it lists every name the diff adds, or whose behaviour it changes, and says
+what each reads as without its doc comment.
 
 - **A name says what the thing is or returns, as a glossary noun.** It
   fails as an adjective with no noun (`AssumedRow`, `Kept`), as a name that
