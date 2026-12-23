@@ -175,6 +175,16 @@ func busyCycles(ctx context.Context, q db.Querier) ([]int64, error) {
 	return pgx.CollectRows(rows, pgx.RowTo[int64])
 }
 
+// loadProposalStatuses' `latest` is that of the Cycle's latest Run, "" when it left no
+// Plan Proposal.
+func loadProposalStatuses(ctx context.Context, q db.Querier, cycleID int64) (latest domain.PlanProposalStatus, approvedAny bool, err error) {
+	err = q.QueryRow(ctx, `
+		SELECT coalesce((array_agg(pp.status ORDER BY cr.run_id DESC))[1], ''), coalesce(bool_or(pp.status = $2), false)
+		FROM cycle_run cr LEFT JOIN plan_proposal pp ON pp.run_id = cr.run_id
+		WHERE cr.cycle_id = $1`, cycleID, domain.Approved).Scan(&latest, &approvedAny)
+	return latest, approvedAny, err
+}
+
 // endPendingProposal's `status` is Rejected or Replaced. It is whether the Cycle had a
 // Plan Proposal pending.
 func endPendingProposal(ctx context.Context, q db.Querier, cycleID int64, status domain.PlanProposalStatus, why endCause, at time.Time) (ended bool, err error) {

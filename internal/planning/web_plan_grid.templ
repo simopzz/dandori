@@ -381,7 +381,7 @@ templ planGrid(c domain.Cycle, g cycleGrid) {
 							{ web.Capitalised(web.T(ctx, web.SlotKindNames[k])) }
 						</th>
 						for _, d := range g.days {
-							@gridCellOf(c.ID, d, d.cells[k], g.chosen)
+							@gridCellOf(c.ID, d, k, g.chosen)
 						}
 					</tr>
 				}
@@ -451,9 +451,9 @@ func dayClasses(d gridDay, chosen time.Time, class string) string {
 	return cls
 }
 
-templ gridCellOf(cycleID int64, d gridDay, cell gridCell, chosen time.Time) {
-	{{ cls := dayClasses(d, chosen, "grid-cell") }}
-	<td class={ cls }>
+templ gridCellOf(cycleID int64, d gridDay, kind domain.SlotKind, chosen time.Time) {
+	{{ cell, cls := d.cells[kind], dayClasses(d, chosen, "grid-cell") }}
+	<td class={ cls } { web.GuideMarkedAt(ctx, domain.Slot{On: d.On, Kind: kind}, web.GuideFriday, nil)... }>
 		if cell.filled || cell.cooks || cell.deviation != nil || cell.empty || cell.notPrepared {
 			@dayLink(cycleID, d.On, true, false) {
 				if cell.filled {

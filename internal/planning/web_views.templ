@@ -223,7 +223,7 @@ templ failedAlert(runID int64, failure string) {
 	@web.Alert() {
 		<p>{ web.Tf(ctx, msgFailed, failure) }</p>
 		<a href={ templ.SafeURL(fmt.Sprintf("/runs/%d", runID)) }>{ web.T(ctx, msgSeeTrace) }</a>
-		@web.StartAgain()
+		@web.StartAgain("start-again")
 	}
 }
 

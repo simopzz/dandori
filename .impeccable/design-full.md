@@ -386,6 +386,7 @@ Each form has one ink block. Every other action is underlined words.
 - **Alert:** a 2px VOID red border; the first line bold.
 - **Verbatim:** a paste or a Trace Event's data, kept as written, in a 1px hairline box.
 - **Notice:** at the top of the screen, or at the foot of an open sheet on every width, 1rem in from its edges on a phone and above its keyboard, holding the check, the text and Close. A 2px white inner line drains clockwise over 5s, pausing while hovered or focused. It drops in and rises out.
+- **The demo's guide:** in the demo only, an ink strip at the foot, right of the rail on desktop and above a phone's tabs, over an open sheet too. A Demo stamp and the time on its first line, which is all that shows once folded; under it four numbered steps, the one at hand white, those done in the hover ink with a check, those to come outlined. What to press next on the page has a 4px outline in `next`, pulsing, still without motion.
 - **Busy bar:** 4px across the top, ink blocks 1rem wide on a 2rem period marching right (0.6s loop), shown only after 300ms, and never for a request no one waits on (Today refreshing itself).
 - **Reduced motion:** every transition and animation is off. The busy bar stands still and whole and still waits its 300ms; a Notice appears and goes without moving, its line whole.
 

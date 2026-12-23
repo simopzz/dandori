@@ -276,6 +276,14 @@ func TestPuttingAKitchenBackRestoresEveryRowOfIt(t *testing.T) {
 
 	post(t, h, visitor, "/demo/leave", nil)
 
+	isAsSaved(t, h)
+}
+
+// isAsSaved fails for each table that differs from the copy saved before any kitchen
+// was lent.
+func isAsSaved(t *testing.T, h *apptest.Harness) {
+	t.Helper()
+	var tables []string
 	h.Scan(t, &tables, `SELECT array_agg(tablename::text ORDER BY tablename) FROM pg_tables WHERE schemaname = 'public'`)
 	for _, table := range tables {
 		live, saved := pgx.Identifier{"public", table}.Sanitize(), pgx.Identifier{"demo_copy", table}.Sanitize()

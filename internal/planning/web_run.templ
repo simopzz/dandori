@@ -39,7 +39,7 @@ func (h Handlers) describeRuns(ctx context.Context, list []runs.Run) (map[int64]
 				Word:  stamp.word,
 			})
 			if m.ProposalStatus == domain.Pending {
-				d.Offer = runs.Offer{Line: msgPlanReady, Button: msgSeeProposal, Href: string(cycleURL(m.Cycle.ID))}
+				d.Offer = runs.Offer{Line: msgPlanReady, Button: msgSeeProposal, Href: string(cycleURL(m.Cycle.ID)), GuideMark: web.GuideProposal}
 			}
 		}
 		if n := len(m.RecipeDrafts); n > 0 {

@@ -139,7 +139,7 @@ templ draftPage(now time.Time, rec domain.Recipe, cycleID int64) {
 templ decision(p PlanProposalView) {
 	@web.Actions() {
 		<form novalidate id="approve" method="post" action={ templ.SafeURL(fmt.Sprintf("/plan/proposals/%d/approve", p.ID)) }>
-			@web.Button(templ.Attributes{"type": "submit"}) {
+			@web.Button(web.GuideMarked(ctx, web.GuideApprove, templ.Attributes{"type": "submit"})) {
 				{ web.T(ctx, msgApprove) }
 			}
 		</form>

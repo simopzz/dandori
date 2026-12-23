@@ -38,6 +38,7 @@ import (
 	"github.com/simopzz/dandori/internal/db"
 	"github.com/simopzz/dandori/internal/demo"
 	"github.com/simopzz/dandori/internal/devmode"
+	"github.com/simopzz/dandori/internal/domain"
 	"github.com/simopzz/dandori/internal/runs"
 	"github.com/simopzz/dandori/internal/story"
 	"github.com/simopzz/dandori/internal/telemetry"
@@ -252,6 +253,9 @@ func Start(t testing.TB, opts ...Option) *Harness {
 		Handler: appHandler, Settle: h.Settle, DatabaseURL: instance.URL(),
 		// The app changes when the test restarts it.
 		StopRunsOf: func(userID string) { h.app.StopRunsOf(userID) },
+		MealOutPlanningAt: func(ctx context.Context, slot domain.Slot) (domain.MealOutPlanning, error) {
+			return h.app.MealOutPlanningAt(ctx, slot)
+		},
 	}
 	if demoMode != nil {
 		serving = demoMode.Handler(demoApp, logger)

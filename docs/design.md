@@ -293,6 +293,27 @@ wrong: a refusal stays on its field, and a failure is an `Alert`.
   gives it its swap only in the sheet, so there it is boosted and redirects to
   where the change shows, with the Notice.
 
+## The demo's guide
+
+In the demo alone, an ink strip on every page of a lent kitchen walks the
+Visitor through one story: Friday's dinner becomes a Meal Out, the Cycle is
+planned around it, and they decide (`internal/demo/guide.go`).
+
+- **Where**: at the foot, right of the rail on desktop and above the tabs on a
+  phone. Pages and sheets keep room for it by `--guide-height`. Over an open
+  sheet it stays where it was, in view and usable; a Notice sits above it.
+- **What**: a `Demo` stamp and the demo's time, always; four numbered steps, the
+  one at hand white, those done grey with a check, those to come outlined; what
+  to do now, and at most one button. "Hide the guide" folds it to its first line,
+  and it stays folded from page to page.
+- **What to press next** has an orange outline, `--color-next`, which pulses,
+  or stands still without motion. The page marks it with `web.GuideMarked`, and
+  the guide says the words of the mark on screen and scrolls to it. Folded, it
+  outlines nothing. A focused element shows its focus ring instead.
+- **Ways out**: "Start again" and "Leave the demo" on desktop, and on a phone
+  only once the story ends, as they stand in the Profile. The end adds "How
+  it's built".
+
 ## Refusals
 
 - **The server's refusal is the only error a User sees.** Every `<form>` has
@@ -396,8 +417,8 @@ elements themselves.
 | `SheetRowLink(class, id, href, src)` | A `SideSheetLink` that is a whole row's line, laid out by `class`: a row that opens the sheet of what it lists (the Kitchen's `line stock-line`). A link to a sheet already open beneath the one it is in closes its own, going back to that sheet. |
 | `LanguageSwitch(u)` | The pages before a User has chosen their Language (sign-in, the Language choice): a link to each Language, named in itself, staying at `u`. The choice is remembered in this browser. |
 | `LiveMark()` | Four cells an orange fill steps along once a second, before an orange `live-line` saying what is at work now: a Run going, the demo starting. |
-| `StartAgain()` | In the demo only, a `DestructiveButton`, since it discards what the Visitor changed, that puts the Visitor's Demo Kitchen back as it was and leads to Today: in the Profile and beside a Run's failure. Outside the demo it renders nothing. |
-| `LeaveDemo()` | A `TextButton` that frees the Visitor's Demo Kitchen and leads to the landing page, where "Sign out" stands outside the demo. |
+| `StartAgain(id)` | In the demo only, a `DestructiveButton`, since it discards what the Visitor changed, that puts the Visitor's Demo Kitchen back as it was and leads to Today: in the Profile, beside a Run's failure and in the demo's guide. Outside the demo it renders nothing. |
+| `LeaveDemo(id)` | A `TextButton` that frees the Visitor's Demo Kitchen and leads to the landing page, where "Sign out" stands outside the demo, and in the demo's guide. |
 | `Markdown(text)` | Text an agent wrote in Markdown, such as a Run's notes. Raw HTML in it is left out. |
 | `Verbatim(text)` | Text shown exactly as it was, its lines kept, on the surface: what the User pasted (on a Run and its Recipe Draft), what a Run's model sent a tool and what the tool said. |
 | `Icon(name)` | A line icon on a 20×20 grid, inline SVG in the text colour (see [Icons](#icons)). Draw new ones in `icons.go`; an unknown name fails the render. |

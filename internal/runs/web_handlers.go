@@ -58,6 +58,7 @@ type Description struct {
 type Offer struct {
 	Line, Button web.Message
 	Href         string
+	GuideMark    web.GuideMark
 }
 
 // Output's Text counts it in the User's Language, linking Href unless that is "". A

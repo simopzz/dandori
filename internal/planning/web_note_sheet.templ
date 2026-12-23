@@ -19,11 +19,12 @@ type noteAsk struct {
 	title        web.Message
 	hint         web.Message
 	send         web.Message
+	guideMark    web.GuideMark
 	noteRequired bool
 }
 
 func planAroundItAsk(cycleID int64) noteAsk {
-	return noteAsk{nowFormID: "plan-around-it", formID: "plan-around-it-note", action: changesURL(cycleID), title: msgPlanAroundIt, hint: msgPlanAroundItHint, send: msgPlanAroundIt}
+	return noteAsk{nowFormID: "plan-around-it", formID: "plan-around-it-note", action: changesURL(cycleID), title: msgPlanAroundIt, hint: msgPlanAroundItHint, send: msgPlanAroundIt, guideMark: web.GuidePlanAround}
 }
 
 func planAgainAsk(cycleID int64) noteAsk {
@@ -35,7 +36,7 @@ func changesAsk(cycleID int64) noteAsk {
 }
 
 func rejectAsk(proposalID int64) noteAsk {
-	return noteAsk{formID: "reject", action: templ.SafeURL(fmt.Sprintf("/plan/proposals/%d/reject", proposalID)), title: msgRejectTitle, hint: msgRejectHint, send: msgReject}
+	return noteAsk{formID: "reject", action: templ.SafeURL(fmt.Sprintf("/plan/proposals/%d/reject", proposalID)), title: msgRejectTitle, hint: msgRejectHint, send: msgReject, guideMark: web.GuideSendBack}
 }
 
 // noteAsk is the one the Cycle page offers, if any.
@@ -81,7 +82,7 @@ func (v cycleView) noteSheetState(ctx context.Context, a noteAsk) noteSheetState
 templ planNow(a noteAsk) {
 	<div class="plan-now">
 		<form novalidate id={ a.nowFormID } method="post" action={ a.action }>
-			@web.Button(templ.Attributes{"type": "submit"}) {
+			@web.Button(web.GuideMarked(ctx, a.guideMark, templ.Attributes{"type": "submit"})) {
 				{ web.T(ctx, a.send) }
 			}
 		</form>
@@ -120,7 +121,7 @@ templ noteSheet(a noteAsk, n noteSheetState) {
 				>{ n.typed }</textarea>
 			}
 			@web.Actions() {
-				@web.Button(templ.Attributes{"type": "submit"}) {
+				@web.Button(web.GuideMarked(ctx, a.guideMark, templ.Attributes{"type": "submit"})) {
 					{ web.T(ctx, a.send) }
 				}
 			}

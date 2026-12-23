@@ -278,7 +278,7 @@ func deviationRowLink(class string, s domain.Slot, from deviationOrigin, standin
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = web.SheetRowLink(class, deviationSheetID, deviationURL(s, "", from), deviationURL(s, "/sheet", from)).Render(templ.WithChildren(ctx, templ_7745c5c3_Var5), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = web.SheetRowLinkWith(class, deviationSheetID, deviationURL(s, "", from), deviationURL(s, "/sheet", from), web.GuideMarkedAt(ctx, s, web.GuideSlot, nil)).Render(templ.WithChildren(ctx, templ_7745c5c3_Var5), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1197,7 +1197,7 @@ func logForms(f deviationForm, inSheet bool) templ.Component {
 					}
 					return nil
 				})
-				templ_7745c5c3_Err = web.Button(templ.Attributes{"type": "submit"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var48), templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = web.Button(web.GuideMarkedAt(ctx, f.Slot, web.GuideMealOut, templ.Attributes{"type": "submit"})).Render(templ.WithChildren(ctx, templ_7745c5c3_Var48), templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

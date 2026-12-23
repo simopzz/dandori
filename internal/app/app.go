@@ -24,6 +24,7 @@ import (
 	"github.com/simopzz/dandori/internal/auth"
 	"github.com/simopzz/dandori/internal/clock"
 	"github.com/simopzz/dandori/internal/db"
+	"github.com/simopzz/dandori/internal/domain"
 	"github.com/simopzz/dandori/internal/httpx"
 	"github.com/simopzz/dandori/internal/ingredients"
 	"github.com/simopzz/dandori/internal/kitchen"
@@ -118,6 +119,10 @@ func (a *App) Close() {
 func (a *App) Settle() { a.runs.Wait() }
 
 func (a *App) StopRunsOf(userID string) { a.runs.StopRunsOf(userID) }
+
+func (a *App) MealOutPlanningAt(ctx context.Context, slot domain.Slot) (domain.MealOutPlanning, error) {
+	return a.planning.MealOutPlanningAt(ctx, slot, a.clock.Now())
+}
 
 // Schedule beats on the app's clock every ledger.BeatEvery until `ctx` ends, each beat
 // a span.

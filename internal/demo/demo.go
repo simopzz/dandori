@@ -143,6 +143,8 @@ type App struct {
 	// Settle waits for every Run going to end.
 	Settle     func()
 	StopRunsOf func(userID string)
+	// MealOutPlanningAt reads the kitchen of the User in its context.
+	MealOutPlanningAt func(context.Context, domain.Slot) (domain.MealOutPlanning, error)
 	// DatabaseURL is a superuser's, which the demo's own Postgres has: the demo reads and
 	// writes every User's rows past row-level security.
 	DatabaseURL string
@@ -295,8 +297,8 @@ func (d *Demo) Handler(app App, log *slog.Logger) http.Handler {
 		case r.Method == http.MethodPost && p == "/demo/leave":
 			s.leave(w, r)
 		default:
-			if _, ok := d.loanOf(r); ok {
-				app.Handler.ServeHTTP(w, r)
+			if ln, ok := d.loanOf(r); ok {
+				app.Handler.ServeHTTP(w, s.withGuide(r, ln))
 				return
 			}
 			if reason, l, ok := d.goneReasonOf(r); ok {
@@ -445,11 +447,16 @@ func (s server) signInto(w http.ResponseWriter, r *http.Request, ln loan) {
 	s.lent[ln.token] = l
 	s.mu.Unlock()
 	http.SetCookie(w, demoCookie(r, ln.token, maxAge))
+	unfoldGuide(w)
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
 func demoCookie(r *http.Request, token string, maxAge int) *http.Cookie {
 	return &http.Cookie{Name: cookieName, Value: token, Path: "/", MaxAge: maxAge, HttpOnly: true, Secure: httpx.IsHTTPS(r), SameSite: http.SameSiteLaxMode}
+}
+
+func unfoldGuide(w http.ResponseWriter) {
+	http.SetCookie(w, &http.Cookie{Name: guideCookie, Path: "/", MaxAge: -1})
 }
 
 func (d *Demo) free(ln loan) {
@@ -543,6 +550,7 @@ func (s server) leave(w http.ResponseWriter, r *http.Request) {
 	s.free(ln)
 	auth.ClearSession(w, r)
 	http.SetCookie(w, demoCookie(r, "", -1))
+	unfoldGuide(w)
 	http.Redirect(w, r, landingURL, http.StatusSeeOther)
 }
 

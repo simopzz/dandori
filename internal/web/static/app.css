@@ -73,6 +73,9 @@
   --sheet-width: min(44rem, 60vw);
 }
 
+/* The room the demo's guide takes, which web_guide.js then measures. */
+:root:has(.guide) { --guide-height: 15rem; }
+
 @media (min-width: 900px) {
   :root {
     --grid: 2.5rem;
@@ -435,13 +438,13 @@ a.btn-text > .icon { margin-top: calc(-1 * var(--space-1)); }
 .page {
   max-width: calc(var(--measure) + 2 * var(--space-4));
   margin: 0 auto;
-  padding: var(--space-5) var(--space-4) calc(var(--tabs-height) + var(--space-7) + env(safe-area-inset-bottom));
+  padding: var(--space-5) var(--space-4) calc(var(--tabs-height) + var(--guide-height, 0px) + var(--space-7) + env(safe-area-inset-bottom));
 }
 
 /* On a phone a page with a floating add button ends far enough below it for its last row
    to scroll clear of the button. */
 @media (width < 900px) {
-  body:has(.fab-group) .page { padding-bottom: calc(var(--tabs-height) + var(--fab-size) + var(--space-4) + var(--space-6) + env(safe-area-inset-bottom)); }
+  body:has(.fab-group) .page { padding-bottom: calc(var(--tabs-height) + var(--guide-height, 0px) + var(--fab-size) + var(--space-4) + var(--space-6) + env(safe-area-inset-bottom)); }
 }
 
 /* The dateline: the page's Japanese name and today's date, in the shell though the page's
@@ -517,7 +520,7 @@ a.btn-text > .icon { margin-top: calc(-1 * var(--space-1)); }
   .page {
     max-width: calc(var(--rail-width) + var(--measure) + 2 * var(--grid));
     margin: 0;
-    padding: var(--grid) var(--grid) var(--space-7) calc(var(--rail-width) + var(--grid));
+    padding: var(--grid) var(--grid) calc(var(--space-7) + var(--guide-height, 0px)) calc(var(--rail-width) + var(--grid));
   }
 
   /* A page before signing in has little on it: a column eighteen cells wide, set three
@@ -1362,7 +1365,7 @@ body:has(.htmx-request:not([data-quiet])) .busy-bar::before { animation: busy-ma
   position: fixed;
   z-index: 11;
   right: var(--space-4);
-  bottom: calc(var(--tabs-height) + var(--space-4) + env(safe-area-inset-bottom));
+  bottom: calc(var(--tabs-height) + var(--guide-height, 0px) + var(--space-4) + env(safe-area-inset-bottom));
   display: flex;
 }
 
@@ -1405,7 +1408,7 @@ body:has(.htmx-request:not([data-quiet])) .busy-bar::before { animation: busy-ma
 /* What else a page adds, opening over its fab-group. */
 .fab-menu {
   position: fixed;
-  inset: auto var(--space-4) calc(var(--tabs-height) + var(--space-4) + var(--fab-size) + var(--space-2) + env(safe-area-inset-bottom)) auto;
+  inset: auto var(--space-4) calc(var(--tabs-height) + var(--guide-height, 0px) + var(--space-4) + var(--fab-size) + var(--space-2) + env(safe-area-inset-bottom)) auto;
   margin: 0;
   padding: 0;
   background: var(--color-surface);
@@ -1474,9 +1477,9 @@ html:has(dialog:modal) { overflow: hidden; }
 .sheet-head h2 { font-size: var(--text-xl); margin: 0; text-wrap: balance; }
 
 @media (min-width: 900px) {
-  .fab-group { bottom: var(--grid); right: var(--grid); }
+  .fab-group { bottom: calc(var(--grid) + var(--guide-height, 0px)); right: var(--grid); }
 
-  .fab-menu { inset: auto var(--grid) calc(var(--grid) + var(--fab-size) + var(--space-2)) auto; }
+  .fab-menu { inset: auto var(--grid) calc(var(--grid) + var(--guide-height, 0px) + var(--fab-size) + var(--space-2)) auto; }
 
   .sheet {
     margin: 0 0 0 auto;
@@ -2057,6 +2060,115 @@ d-show-repeats { display: contents; }
 }
 
 .proposal-band .actions { margin-top: var(--space-2); }
+
+/* ── the demo's guide ─────────────────────────────────────────────────── */
+
+/* An ink strip at the foot, above a phone's tabs, over everything but a Notice. In an open
+   sheet, where web_guide.js moves it, it stays where it was, and the sheet makes room. */
+.guide {
+  --focus-ring: 3px solid var(--color-on-fill); /* ink is lost on ink */
+  position: fixed;
+  z-index: 12;
+  inset: auto 0 calc(var(--tabs-height) + env(safe-area-inset-bottom));
+  width: auto;
+  height: auto;
+  max-height: 60dvh;
+  overflow-y: auto;
+  margin: 0;
+  border: 0;
+  padding: var(--space-1) var(--space-4);
+  background: var(--color-fill);
+  color: var(--color-on-fill);
+  font-size: var(--text-sm);
+}
+
+.sheet .guide { bottom: max(var(--keyboard-height, 0px), env(safe-area-inset-bottom)); }
+
+/* What it scrolls to clears it, and the Notices at the top. */
+html:has(.guide) { scroll-padding-block: calc(var(--notices-height, 0px) + var(--space-5)) calc(var(--tabs-height) + var(--guide-height)); }
+
+.sheet:has(> .guide) {
+  --foot-clear: calc(max(var(--keyboard-height, 0px), env(safe-area-inset-bottom)) + var(--guide-height));
+  padding-bottom: calc(var(--space-6) + var(--foot-clear));
+  scroll-padding-bottom: var(--foot-clear);
+}
+
+.guide summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-3); min-height: var(--tap); cursor: pointer; }
+
+.guide-fold { margin-left: auto; font-weight: 600; text-decoration: underline; text-decoration-thickness: var(--underline); text-underline-offset: 0.2em; }
+
+.guide details[open] .guide-show,
+.guide details:not([open]) .guide-hide { display: none; }
+
+.guide .btn-text { color: var(--color-on-fill); }
+
+.guide .btn { background: var(--color-on-fill); border-color: var(--color-on-fill); color: var(--color-fill); }
+
+@media (hover: hover) {
+  .guide .btn:hover { background: var(--color-grid); border-color: var(--color-grid); }
+}
+
+/* On a phone the ways out stand in the Profile, and here only once the story ends. */
+.guide-exits { display: none; flex-wrap: wrap; gap: 0 var(--space-5); }
+
+.guide[data-step="done"] .guide-exits { display: flex; }
+
+.guide-steps { display: flex; gap: var(--space-1); margin: 0 0 var(--space-3); padding: 0; list-style: none; }
+
+.guide-steps li { display: flex; align-items: center; justify-content: center; gap: var(--space-2); min-width: 2.25rem; min-height: 2.25rem; padding: 0 var(--space-2); border: var(--rule) solid var(--color-hairline); color: var(--color-hairline); font-weight: 700; }
+
+.guide-steps .guide-done { background: var(--color-fill-hover); border-color: var(--color-fill-hover); color: var(--color-on-fill); }
+
+.guide-steps .guide-now { flex: 1; background: var(--color-on-fill); border-color: var(--color-on-fill); color: var(--color-fill); }
+
+.guide-words:not([hidden]) { display: grid; gap: var(--space-2); margin-bottom: var(--space-2); }
+
+.guide-words .actions { margin: 0; }
+
+.guide-words h2 { margin: 0; font-size: var(--text-lg); }
+
+.guide-words p { margin: 0; max-width: var(--measure); }
+
+@media (max-width: 899px) {
+  .guide-steps li { position: relative; }
+
+  .guide-steps li:not(.guide-now) .guide-step-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+
+@media (min-width: 900px) {
+  .guide { inset: auto 0 0 var(--rail-width); padding: var(--space-2) var(--grid); }
+
+  .guide-fold { margin-left: var(--space-3); }
+
+  .guide details[open] .guide-exits { display: flex; position: absolute; top: var(--space-2); right: var(--grid); }
+
+  .guide-steps li { flex: 1; justify-content: flex-start; padding: 0 var(--space-3); }
+
+  .guide-words:not([hidden]) { grid-template-columns: 1fr auto; align-items: center; column-gap: var(--space-6); }
+}
+
+/* What to press next: the element the guide's words now speak of, while the guide is open.
+   A focused one shows its focus ring instead. */
+body:has(.guide details[open] [data-for="friday"]:not([hidden])) [data-guide="friday"],
+body:has(.guide details[open] [data-for="slot"]:not([hidden])) [data-guide="slot"],
+body:has(.guide details[open] [data-for="meal-out"]:not([hidden])) [data-guide="meal-out"],
+body:has(.guide details[open] [data-for="close-day"]:not([hidden])) [data-guide="close-day"],
+body:has(.guide details[open] [data-for="plan-around"]:not([hidden])) [data-guide="plan-around"],
+body:has(.guide details[open] [data-for="proposal"]:not([hidden])) [data-guide="proposal"],
+body:has(.guide details[open] [data-for="approve"]:not([hidden])) [data-guide="approve"],
+body:has(.guide details[open] [data-for="send-back"]:not([hidden])) [data-guide="send-back"] {
+  scroll-margin: var(--space-4);
+
+  &:not(:focus-visible) {
+    outline: calc(2 * var(--rule)) solid var(--color-next);
+    outline-offset: calc(-1 * var(--rule));
+    animation: guide-next 1.4s ease-in-out infinite;
+  }
+
+  &:is(.btn, .btn-text):not(:focus-visible) { outline-offset: var(--rule); }
+}
+
+@keyframes guide-next { 50% { outline-color: transparent; } }
 
 /* ── Runs ─────────────────────────────────────────────────────────────── */
 

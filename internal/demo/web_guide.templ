@@ -1,0 +1,89 @@
+package demo
+
+import (
+	"fmt"
+
+	"github.com/simopzz/dandori/internal/web"
+)
+
+// guideStrip loads itself again once a Deviation is saved from a sheet, which renders
+// no page.
+templ guideStrip(g guide, folded bool) {
+	{{ at := g.number() }}
+	<div
+		hidden
+		data-quiet
+		hx-get={ cyclePath }
+		hx-trigger={ deviationSaved + " from:body" }
+		hx-select={ "#" + guideID }
+		hx-target={ "#" + guideID }
+		hx-swap="outerHTML"
+	></div>
+	<d-demo-guide id={ guideID } class="guide" role="complementary" aria-label={ web.T(ctx, msgGuide) } data-step={ string(g.step) }>
+		<details open?={ !folded }>
+			<summary>
+				@web.Stamp(web.StampPlain) {
+					{ web.T(ctx, msgDemo) }
+				}
+				<span>{ web.T(ctx, msgDemoTime) }</span>
+				<span class="guide-fold">
+					<span class="guide-hide">{ web.T(ctx, msgHideGuide) }</span>
+					<span class="guide-show">{ web.T(ctx, msgShowGuide) }</span>
+				</span>
+			</summary>
+			<div class="guide-exits">
+				if g.step == storyEnd {
+					@web.TextLink(templ.Attributes{"href": builtURL, "target": "_blank", "rel": "noopener"}) {
+						{ web.T(ctx, msgHowBuilt) }
+					}
+				}
+				@web.StartAgain("guide-start-again")
+				@web.LeaveDemo("guide-leave-demo")
+			</div>
+			<ol class="guide-steps">
+				for i, n := range numberedSteps {
+					<li
+						class={ templ.KV("guide-done", i < at), templ.KV("guide-now", i == at) }
+						if i == at {
+							aria-current="step"
+						}
+					>
+						if i < at {
+							@web.Icon("check")
+							<span class="sr-only">{ web.T(ctx, msgStepDone) }</span>
+						} else {
+							<span>{ fmt.Sprint(i + 1) }</span>
+						}
+						<span class="guide-step-name">{ web.T(ctx, n.name) }</span>
+					</li>
+				}
+			</ol>
+			<div role="status">
+				for _, says := range g.words {
+					<div class="guide-words" data-for={ string(says.mark) } hidden?={ says.mark != "" }>
+						<div>
+							<h2>{ web.T(ctx, says.title) }</h2>
+							<p>
+								for _, m := range says.text {
+									{ web.T(ctx, m) + " " }
+								}
+							</p>
+						</div>
+						if says.href != "" {
+							@web.Actions() {
+								@web.ButtonLink(templ.Attributes{"href": says.href}) {
+									{ web.T(ctx, says.button) }
+								}
+								if says.offersFold {
+									@web.TextButton(templ.Attributes{"type": "button", "data-folds-guide": true}) {
+										{ web.T(ctx, msgLookFirst) }
+									}
+								}
+							}
+						}
+					</div>
+				}
+			</div>
+		</details>
+	</d-demo-guide>
+}
