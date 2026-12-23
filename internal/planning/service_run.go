@@ -153,8 +153,12 @@ func (s *Service) start(ctx context.Context, c domain.Cycle, from domain.Slot, n
 		return 0, err
 	}
 	var notes []string
+	var rejected domain.Plan
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
-		notes, err = loadNotes(ctx, tx, c.ID)
+		if notes, err = loadNotes(ctx, tx, c.ID); err != nil {
+			return err
+		}
+		rejected, err = loadRejectedPlan(ctx, tx, c.ID, k.resolver, p.Language, now.Location())
 		return err
 	})
 	if err != nil {
@@ -177,7 +181,8 @@ func (s *Service) start(ctx context.Context, c domain.Cycle, from domain.Slot, n
 	}
 	told := k
 	_, told.lots = cyclePlan.KeptAndFreed(slots[0], slots[len(slots)-1], k.lots)
-	prompt := planPrompt(c, p, slots, brief, notes, now, told)
+	rejected.UnslottedPortions = k.unslottedPortionsNow(rejected.UnslottedPortions, told.lots)
+	prompt := planPrompt(c, p, slots, brief, notes, now, told, rejected)
 	asked, _, _ := strings.Cut(prompt, "\n")
 	return s.runs.Start(ctx, planningKind, asked, pr.brief(p.Language, stablePrompt(p, library, ingredients), prompt), func(tx pgx.Tx, runID int64) error {
 		// The planning lock first, as in Drop, so a reject and a drop never deadlock.

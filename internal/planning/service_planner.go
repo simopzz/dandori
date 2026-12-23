@@ -139,9 +139,9 @@ func stablePrompt(p domain.Profile, library []domain.Recipe, ingredients []domai
 }
 
 // planPrompt is told after stablePrompt. `k` is the kitchen at `planned[0]`: its Portion
-// Lots are those the Run may put in Slots, and its Plan, the Cycle's, the one the
-// Run replaces.
-func planPrompt(c domain.Cycle, p domain.Profile, planned []domain.Slot, brief string, notes []string, now time.Time, k cycleKitchen) string {
+// Lots are those the Run may put in Slots, and its Plan, the Cycle's, the one the Run
+// replaces. `rejectedPlan` is the Plan the User rejected last, empty for none.
+func planPrompt(c domain.Cycle, p domain.Profile, planned []domain.Slot, brief string, notes []string, now time.Time, k cycleKitchen, rejectedPlan domain.Plan) string {
 	cyclePlan, portions := k.cyclePlan, k.portions
 	slots, from := c.Slots(p.SlotTimes), planned[0]
 	var b strings.Builder
@@ -223,6 +223,19 @@ func planPrompt(c domain.Cycle, p domain.Profile, planned []domain.Slot, brief s
 			why = "because " + strings.Join(changed, " and ") + ", and to change what any Planning Notes ask"
 		}
 		fmt.Fprintf(&b, "\nThe Cycle has a Plan, which this Plan Proposal replaces from %s on, %s. Before then the Plan stays, and so do its Prep Sessions: the Portions they prepared and don't eat by then are among the Portions without a Slot above, with negative ids, to put in Slots again. What the Plan eats from %s on:\n", from, why, from)
+		for _, e := range eats {
+			fmt.Fprintf(&b, "- %s\n", e)
+		}
+	}
+
+	var held []domain.Portion // the rejected Plan's are among those told above
+	for _, lot := range k.lots {
+		for _, id := range lot.IDs {
+			held = append(held, domain.Portion{ID: id, Name: lot.Name})
+		}
+	}
+	if eats := eatenFrom(rejectedPlan, planned, held); len(eats) > 0 {
+		fmt.Fprintf(&b, "\nThe user rejected a Plan Proposal for this Cycle: submit a different Plan. What the rejected one would have eaten from %s on:\n", from)
 		for _, e := range eats {
 			fmt.Fprintf(&b, "- %s\n", e)
 		}

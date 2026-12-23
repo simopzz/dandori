@@ -91,22 +91,27 @@ func brokenRulesNow(ctx context.Context, tx pgx.Tx, p domain.Profile, cycleID in
 		return err
 	}
 	plan := pending.Plan
-	// A Portion it names by PlannedID, of another Cycle's Plan, may have been prepared
-	// since: the kitchen holds it by its own id now. The Cycle's own Plan frees its
-	// Portions by PlannedID still.
 	_, free := k.cyclePlan.KeptAndFreed(first, last, k.lots)
-	plan.UnslottedPortions = slices.Clone(plan.UnslottedPortions)
-	for i, u := range plan.UnslottedPortions {
-		freed := slices.ContainsFunc(free, func(l domain.PortionLot) bool { return slices.Contains(l.IDs, u.PortionID) })
-		if id, ok := k.portionIDByPlannedID[domain.PlannedID(u.PortionID)]; ok && u.PortionID < 0 && !freed {
-			plan.UnslottedPortions[i].PortionID = id
-		}
-	}
+	plan.UnslottedPortions = k.unslottedPortionsNow(plan.UnslottedPortions, free)
 	v := domain.Judge(plan, c, first, p, k.cyclePlan, k.deviations, k.lots, k.stock, k.approved.SlotNutrition(k.portions), now)
 	if len(v.Violations) > 0 {
 		return &BrokenRulesError{Violations: v.Violations}
 	}
 	return nil
+}
+
+// unslottedPortionsNow names each Portion as the kitchen holds it now: one named by
+// PlannedID, of another Cycle's Plan, may have been prepared since, and has its own id.
+// The Cycle's own Plan frees its Portions, `free`, by PlannedID still.
+func (k cycleKitchen) unslottedPortionsNow(unslotted []domain.UnslottedPortion, free []domain.PortionLot) []domain.UnslottedPortion {
+	unslotted = slices.Clone(unslotted)
+	for i, u := range unslotted {
+		freed := slices.ContainsFunc(free, func(l domain.PortionLot) bool { return slices.Contains(l.IDs, u.PortionID) })
+		if id, ok := k.portionIDByPlannedID[domain.PlannedID(u.PortionID)]; ok && u.PortionID < 0 && !freed {
+			unslotted[i].PortionID = id
+		}
+	}
+	return unslotted
 }
 
 // approve clears the Cycle's need for a new Plan Proposal and its reported changes

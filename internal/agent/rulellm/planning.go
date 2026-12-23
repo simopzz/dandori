@@ -40,6 +40,9 @@ func (m LLM) planningStep(req agent.Request) (fakellm.Step, error) {
 	if err != nil {
 		return fakellm.Step{}, err
 	}
+	if m.Story != (StoryPlan{}) { // its Plans stay as the story tells them
+		p.rejectedEats, p.changesAsked = nil, false
+	}
 	say := planningWords{p.language}
 	drafts := m.drafts(p)
 	checked := 0
@@ -73,7 +76,11 @@ func (m LLM) planningStep(req agent.Request) (fakellm.Step, error) {
 	if checked > 0 {
 		said = say.triesAgain() + "\n\n" + said
 	}
-	return fakellm.CallTools(said, fakellm.Call{Tool: "check_plan", Input: draftInput(d.plan)}).Thinks(d.reads), nil
+	calls := []fakellm.Call{{Tool: "check_plan", Input: draftInput(d.plan)}}
+	if d.newRecipe != nil { // refused, check_plan can't read the draft, and the next has none
+		calls = slices.Insert(calls, 0, fakellm.Call{Tool: "draft_recipe", Input: d.newRecipe})
+	}
+	return fakellm.CallTools(said, calls...).Thinks(d.reads), nil
 }
 
 // planDraft is a draft Plan, with what the rules say they read, do in it and sum it
@@ -81,14 +88,27 @@ func (m LLM) planningStep(req agent.Request) (fakellm.Step, error) {
 type planDraft struct {
 	plan                  domain.Plan
 	reads, moves, summary string
+	// newRecipe is nil unless `plan` prepares it, as newRecipeID.
+	newRecipe *submittedRecipe
 }
 
-// drafts are those to check, in order, while each breaks a hard rule: at least one.
+// maxDrafts keeps a Run within MaxPlanningTurns.
+const maxDrafts = 2
+
+// drafts are those to check, in order, while each breaks a hard rule. There are none when
+// the Plan has to differ from another and can't.
 func (m LLM) drafts(p *planningPrompt) []planDraft {
 	if len(p.eats) == 0 && !p.stockFixed {
-		return []planDraft{m.fromNothing(p)}
+		if len(p.rejectedEats) == 0 {
+			return []planDraft{m.libraryDraft(p, 0, nil)}
+		}
+		return m.differentLibraryDrafts(p)
 	}
-	first, second := p.repair(cookFirst), p.repair(eatHeldFirst)
+	if len(p.rejectedEats) > 0 || p.changesAsked {
+		return p.differentRepairs()
+	}
+	first, _ := p.repair(cookFirst, planChange{})
+	second, _ := p.repair(eatHeldFirst, planChange{})
 	if reflect.DeepEqual(second.plan, first.plan) {
 		return []planDraft{first}
 	}
@@ -123,12 +143,37 @@ func draftInput(plan domain.Plan) map[string]any {
 	return map[string]any{"prep_sessions": sessions, "unslotted_portions": slotted}
 }
 
-// fromNothing takes the library's Recipes in turn. A dinner's second Portion is a lunch
-// three days on, so the story's Monday Meal Out empties Thursday's; the first dinner's is
-// the next day's, for a back-to-back soft miss. A Slot nothing fits stays empty.
-func (m LLM) fromNothing(p *planningPrompt) planDraft {
+// differentLibraryDrafts is a draft with the ready-made Recipe, if it can have it, then
+// those without, each different from the Plan rejected.
+func (m LLM) differentLibraryDrafts(p *planningPrompt) (drafts []planDraft) {
+	add := func(newRecipe *readyMadeRecipe, upTo int) {
+		for shift := 0; shift <= len(p.recipes) && len(drafts) < upTo; shift++ {
+			if d := m.libraryDraft(p, shift, newRecipe); p.slotsChanged(d.plan, p.rejectedEats) > 0 {
+				drafts = append(drafts, d)
+			}
+		}
+	}
+	if newRecipe := p.readyMadeRecipe(); newRecipe != nil {
+		add(newRecipe, 1)
+	}
+	add(nil, maxDrafts)
+	return drafts
+}
+
+// libraryDraft is a Plan made afresh: it takes the library's Recipes in turn, starting
+// `shift` later, and prepares `newRecipe`, unless nil, at the dinner `shift` after the
+// first. A Slot nothing fits stays empty.
+func (m LLM) libraryDraft(p *planningPrompt, shift int, newRecipe *readyMadeRecipe) planDraft {
 	size := cmp.Or(m.Story.Size, 1)
-	turn := map[domain.SlotKind]int{}
+	turn, dinnersToFill := map[domain.SlotKind]int{}, 0
+	for _, k := range domain.SlotKinds {
+		turn[k] = shift
+	}
+	for _, s := range p.slots {
+		if s.Kind == domain.Dinner {
+			dinnersToFill++
+		}
+	}
 	next := func(k, also domain.SlotKind) *domain.Recipe {
 		var fit []*domain.Recipe
 		for i, r := range p.recipes {
@@ -161,10 +206,13 @@ func (m LLM) fromNothing(p *planningPrompt) planDraft {
 			continue
 		}
 		session := domain.PrepSession{Slot: slot, Size: size}
-		if slot.Kind == domain.Dinner {
-			session.Recipe = next(domain.Dinner, domain.Lunch)
-		} else {
+		switch {
+		case slot.Kind != domain.Dinner:
 			session.Recipe = next(slot.Kind, slot.Kind)
+		case newRecipe != nil && dinners == shift%dinnersToFill:
+			session.Recipe = &newRecipe.recipe
+		default:
+			session.Recipe = next(domain.Dinner, domain.Lunch)
 		}
 		if session.Recipe == nil {
 			if setOut == nil || slot.Kind == domain.Dinner {
@@ -177,6 +225,8 @@ func (m LLM) fromNothing(p *planningPrompt) planDraft {
 		}
 		session.Portions = []domain.PlannedPortion{portion(slot)}
 		if slot.Kind == domain.Dinner {
+			// A lunch three days on, so the story's Monday Meal Out empties Thursday's;
+			// the first is the next day's, for a back-to-back soft miss.
 			days := 3
 			if dinners == 0 {
 				days = 1
@@ -201,7 +251,17 @@ func (m LLM) fromNothing(p *planningPrompt) planDraft {
 		}
 	}
 	say := planningWords{p.language}
-	return planDraft{plan, say.readsLibrary(len(p.recipes), len(p.slots)), say.batches(), say.batches()}
+	said := say.batches()
+	if shift > 0 {
+		said += " " + say.startsFromAnotherRecipe()
+	}
+	d := planDraft{plan: plan, reads: say.readsLibrary(len(p.recipes), len(p.slots))}
+	if newRecipe != nil {
+		said = say.newRecipe(newRecipe.recipe.Name) + " " + said
+		d.newRecipe = &newRecipe.submitted
+	}
+	d.moves, d.summary = said, said
+	return d
 }
 
 func (p *planningPrompt) canCook(r domain.Recipe) bool {
