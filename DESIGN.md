@@ -99,7 +99,6 @@ components:
   button-primary:
     backgroundColor: "{colors.fill}"
     textColor: "{colors.on-fill}"
-    typography: "{typography.label}"
     rounded: "{rounded.none}"
     padding: "0 1.5rem"
     height: "{spacing.tap}"
@@ -190,7 +189,7 @@ components:
   plan-grid-cell:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
-    padding: "0.5rem 0.25rem"
+    padding: "0.5rem"
     width: "5.5rem"
     height: "4.25rem"
   plan-grid-today:
