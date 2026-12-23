@@ -6,7 +6,7 @@ The tag `v1` is the codebase before this one, with no history in common: read it
 
 Before writing code, list the domain decisions the issue leaves open (behaviour it implies but doesn't state) and confirm them with the user.
 
-Before every commit, run `mise run check`: everything CI runs. The pre-commit hook, which `mise install` turns on, runs its fast part, `mise run guardrails`. Commit before running `code-review`, which reads `HEAD`.
+Before every commit, run `mise run check`: everything CI runs. The pre-commit hook, which `mise install` turns on, runs its fast part, `mise run guardrails`. Commit before running `code-review`, which reads `HEAD`. Review the commit that fixes its findings too, against the Names and Comments sections of `docs/agents/coding-standards.md`.
 
 ## Agent skills
 
