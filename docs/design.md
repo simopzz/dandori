@@ -306,13 +306,13 @@ planned around it, and they decide (`internal/demo/guide.go`).
   one at hand white, those done grey with a check, those to come outlined; what
   to do now, and at most one button. "Hide the guide" folds it to its first line,
   and it stays folded from page to page.
-- **What to press next** has an orange outline, `--color-next`, which pulses,
-  or stands still without motion. The page marks it with `web.GuideMarked`, and
+- **What to press next** has an orange outline, `--color-next`, which pulses
+  three times and holds, or stands still without motion. The page marks it with `web.GuideMarked`, and
   the guide says the words of the mark on screen and scrolls to it. Folded, it
   outlines nothing. A focused element shows its focus ring instead.
-- **Ways out**: "Start again" and "Leave the demo" on desktop, and on a phone
-  only once the story ends, as they stand in the Profile. The end adds "How
-  it's built".
+- **Ways out**: "Start again" and "Leave the demo" at the end of the first line
+  from 640px, and on a phone only once the story ends, in place of the steps, as
+  they stand in the Profile. The end adds "How it's built" to what to do.
 
 ## Refusals
 

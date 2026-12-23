@@ -2032,7 +2032,7 @@ d-show-repeats { display: contents; }
 
 .proposal-band h2 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin: 0; font-size: var(--text-lg); }
 
-.proposal-band .stamp { background: transparent; border-color: var(--color-on-fill); color: var(--color-on-fill); }
+:is(.proposal-band, .guide) .stamp { background: transparent; border-color: var(--color-on-fill); color: var(--color-on-fill); }
 
 .band-note { max-width: var(--measure); }
 
@@ -2095,52 +2095,75 @@ html:has(.guide) { scroll-padding-block: calc(var(--notices-height, 0px) + var(-
   scroll-padding-bottom: var(--foot-clear);
 }
 
-.guide summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-3); min-height: var(--tap); cursor: pointer; }
+.guide details { position: relative; }
 
-.guide-fold { margin-left: auto; font-weight: 600; text-decoration: underline; text-decoration-thickness: var(--underline); text-underline-offset: 0.2em; }
+.guide summary { display: flex; align-items: center; gap: var(--space-3); min-height: var(--tap); cursor: pointer; }
+
+.guide-fold { flex: none; margin-left: auto; font-weight: 600; text-decoration: underline; text-decoration-thickness: var(--underline); text-underline-offset: 0.2em; }
 
 .guide details[open] .guide-show,
 .guide details:not([open]) .guide-hide { display: none; }
 
+@media (hover: hover) {
+  .guide summary:hover .guide-fold { text-decoration-thickness: 3px; }
+}
+
 .guide .btn-text { color: var(--color-on-fill); }
 
 /* On a phone the ways out stand in the Profile, and here only once the story ends. */
-.guide-exits { display: none; flex-wrap: wrap; gap: 0 var(--space-5); }
+.guide-exits { display: none; gap: var(--space-5); }
 
 .guide[data-step="done"] .guide-exits { display: flex; }
 
 .guide-steps { display: flex; gap: var(--space-1); margin: 0 0 var(--space-3); padding: 0; list-style: none; }
 
-.guide-steps li { position: relative; display: flex; align-items: center; justify-content: center; gap: var(--space-2); min-width: 2.25rem; min-height: 2.25rem; padding: 0 var(--space-2); border: var(--rule) solid var(--color-hairline); color: var(--color-hairline); font-weight: 700; }
+.guide-steps li { position: relative; display: flex; align-items: center; justify-content: center; gap: var(--space-2); min-width: 2.25rem; min-height: 2.25rem; padding: 0 var(--space-2); border: var(--rule) solid var(--color-hairline); color: var(--color-hairline); font-weight: 700; white-space: nowrap; }
 
 .guide-steps .guide-done { background: var(--color-fill-hover); border-color: var(--color-fill-hover); color: var(--color-on-fill); }
 
-.guide-steps .guide-now { flex: 1; background: var(--color-on-fill); border-color: var(--color-on-fill); color: var(--color-fill); }
+.guide-steps .guide-now { flex: 1; justify-content: flex-start; padding: 0 var(--space-3); background: var(--color-on-fill); border-color: var(--color-on-fill); color: var(--color-fill); }
 
 .guide-words:not([hidden]) { display: grid; gap: var(--space-2); margin-bottom: var(--space-2); }
 
 .guide-words .actions { margin: 0; }
 
-.guide-words h2 { margin: 0; font-size: var(--text-lg); }
+.guide-words h2 { margin: 0; font-size: var(--text-lg); text-wrap: balance; }
 
-.guide-words p { margin: 0; max-width: var(--measure); }
+.guide-words p { margin: 0; max-width: var(--measure); text-wrap: pretty; }
 
-@media (min-width: 900px) {
-  .guide { inset: auto 0 0 var(--rail-width); padding: var(--space-2) var(--grid); }
+/* Four checks and no name say less than the room they take from a phone. */
+@media (width < 640px) {
+  .guide[data-step="done"] .guide-steps { display: none; }
+}
 
+@media (width >= 640px) {
   .guide-fold { margin-left: var(--space-3); }
 
-  .guide details[open] .guide-exits { display: flex; position: absolute; top: var(--space-2); right: var(--grid); }
+  .guide-exits { display: flex; position: absolute; top: 0; right: 0; }
+
+  /* As wide as each other, until the longest name needs more. */
+  .guide-steps { display: grid; grid-template-columns: repeat(4, minmax(max-content, 1fr)); }
 
   .guide-steps li:not(.guide-now) .guide-step-name { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
 
-  .guide-steps li { flex: 1; justify-content: flex-start; padding: 0 var(--space-3); }
+  .guide-steps li { justify-content: flex-start; padding: 0 var(--space-3); }
 
-  .guide-words:not([hidden]) { grid-template-columns: 1fr auto; align-items: center; column-gap: var(--space-6); }
+  .guide-words:not([hidden]):has(.actions) { grid-template-columns: 1fr auto; align-items: center; column-gap: var(--space-5); }
+}
+
+@media (min-width: 900px) {
+  .guide { inset: auto 0 0 var(--rail-width); padding: var(--space-2) var(--grid); }
+}
+
+/* Without its ink, the strip needs an edge and the step at hand its reversal. */
+@media (forced-colors: active) {
+  .guide { border-top: var(--rule) solid CanvasText; }
+
+  .guide-steps .guide-now { forced-color-adjust: none; background: CanvasText; color: Canvas; }
 }
 
 /* What to press next: the element the guide's words now speak of, while the guide is open.
-   A focused one shows its focus ring instead. */
+   It pulses three times, then holds. A focused one shows its focus ring instead. */
 body:has(.guide details[open] [data-for="friday"]:not([hidden])) [data-guide="friday"],
 body:has(.guide details[open] [data-for="slot"]:not([hidden])) [data-guide="slot"],
 body:has(.guide details[open] [data-for="meal-out"]:not([hidden])) [data-guide="meal-out"],
@@ -2154,10 +2177,10 @@ body:has(.guide details[open] [data-for="send-back"]:not([hidden])) [data-guide=
   &:not(:focus-visible) {
     outline: calc(2 * var(--rule)) solid var(--color-next);
     outline-offset: calc(-1 * var(--rule));
-    animation: guide-next 1.4s ease-in-out infinite;
+    animation: guide-next 1.4s ease-in-out 3;
   }
 
-  &:is(.btn, .btn-text):not(:focus-visible) { outline-offset: var(--rule); }
+  &:is(.btn, .btn-text, .row-link):not(:focus-visible) { outline-offset: var(--rule); }
 }
 
 @keyframes guide-next { 50% { outline-color: transparent; } }

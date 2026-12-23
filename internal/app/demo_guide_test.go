@@ -500,6 +500,42 @@ func TestBrowserTheGuideLeadsThroughTheSheets(t *testing.T) {
 	}
 }
 
+// In Italian, whose names are longer, at its last step, which holds the most.
+func TestBrowserTheGuideCutsNothingOff(t *testing.T) {
+	b := apptest.Start(t, apptest.WithDemo(2)).Browser(t)
+	b.Open(t, "/")
+	b.Click(t, "Provala in italiano")
+	guideSays(t, b, "Questa cucina è tua per un po'.")
+	b.Open(t, deviationPath(fridayDinnerSlot))
+	b.Click(t, "Registra un Pasto Fuori")
+	guideSays(t, b, "La cena di venerdì ora è un Pasto Fuori.")
+	b.Open(t, "/plan")
+	b.FollowsRun(t, func() { b.Click(t, "Pianifica di conseguenza") })
+	b.Open(t, "/plan")
+	b.Click(t, "Approva")
+	guideSays(t, b, "Questo è Dandori")
+	for _, size := range [][2]int{{320, 568}, {390, 844}, {640, 900}, {844, 390}, {900, 700}, {1280, 900}} {
+		if err := b.SetViewportSize(size[0], size[1]); err != nil {
+			t.Fatal(err)
+		}
+		cut, err := b.Locator("#demo-guide").Evaluate(`(guide) => {
+			const cut = [guide, ...guide.querySelectorAll(".guide-steps li")]
+				.filter((el) => el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight)
+				.map((el) => el.textContent.trim());
+			const fold = guide.querySelector(".guide-fold").getBoundingClientRect();
+			const exits = guide.querySelector(".guide-exits").getBoundingClientRect();
+			if (exits.top < fold.bottom && exits.left < fold.right) cut.push("the fold, under the ways out");
+			return cut.join("; ");
+		}`, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if cut != "" {
+			t.Errorf("at %dx%d the guide cuts off %s", size[0], size[1], cut)
+		}
+	}
+}
+
 // The landing page is another site, which only a page load, not htmx, can be led to. The
 // answer is made up, so that the test doesn't open it.
 func TestBrowserLeavingTheDemoLoadsAPage(t *testing.T) {

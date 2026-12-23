@@ -31,15 +31,6 @@ templ guideStrip(g guide, folded bool) {
 					<span class="guide-show">{ web.T(ctx, msgShowGuide) }</span>
 				</span>
 			</summary>
-			<div class="guide-exits">
-				if g.step == storyEnd {
-					@web.TextLink(templ.Attributes{"href": howItsBuiltURL, "target": "_blank", "rel": "noopener"}) {
-						{ web.T(ctx, msgHowBuilt) }
-					}
-				}
-				@web.StartAgain("guide-start-again")
-				@web.LeaveDemo("guide-leave-demo")
-			</div>
 			<ol class="guide-steps">
 				for i, n := range numberedSteps {
 					<li
@@ -69,10 +60,17 @@ templ guideStrip(g guide, folded bool) {
 								}
 							</p>
 						</div>
-						if says.href != "" {
+						if says.href != "" || g.step == storyEnd {
 							@web.Actions() {
-								@web.ButtonLink(templ.Attributes{"href": says.href}) {
-									{ web.T(ctx, says.button) }
+								if says.href != "" {
+									@web.ButtonLink(templ.Attributes{"href": says.href}) {
+										{ web.T(ctx, says.button) }
+									}
+								}
+								if g.step == storyEnd {
+									@web.TextLink(templ.Attributes{"href": howItsBuiltURL, "target": "_blank", "rel": "noopener"}) {
+										{ web.T(ctx, msgHowBuilt) }
+									}
 								}
 								if says.offersFold {
 									@web.TextButton(templ.Attributes{"type": "button", "data-folds-guide": true}) {
@@ -83,6 +81,10 @@ templ guideStrip(g guide, folded bool) {
 						}
 					</div>
 				}
+			</div>
+			<div class="guide-exits">
+				@web.StartAgain("guide-start-again")
+				@web.LeaveDemo("guide-leave-demo")
 			</div>
 		</details>
 	</d-demo-guide>
