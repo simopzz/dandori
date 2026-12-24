@@ -295,10 +295,12 @@ wrong: a refusal stays on its field, and a failure is an `Alert`.
 
 ## The demo's footer
 
-Every page of the demo ends, inside `main`, with a `footer` holding one `TextLink` to
-`/privacy`, which `Layout` adds. The privacy page (`internal/web/privacy.templ`) is a
-signed-out page, in a lent kitchen too: the `LanguageSwitch`, a lede, then a `Section` of
-prose for each question, the last a link to the owner's GitHub profile.
+Every page of the demo ends, inside `main`, with a `footer` (`.page-foot`) holding one
+small, soft `TextLink`, which `Layout` adds: to `/privacy`, and on that
+page, which has no tabs, back to the demo. The privacy page
+(`internal/web/privacy.templ`, `OnPrivacy`) looks like a signed-out page, in a lent kitchen
+too: the `LanguageSwitch`, a lede, then a `Section` of prose, 65ch wide at most, for each
+question, the last a link to the owner's GitHub profile.
 
 ## The demo's guide
 

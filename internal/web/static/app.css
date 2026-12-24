@@ -538,6 +538,19 @@ a.btn-text > .icon { margin-top: calc(-1 * var(--space-1)); }
   .page-signed-out > * { max-width: var(--signed-out-width); }
 }
 
+/* The privacy page's prose, narrower than its headings' rules. */
+.page-signed-out > .section > p { max-width: 65ch; text-wrap: pretty; }
+
+/* The demo's footer, quieter than what the page above it asks for. No rule: under a list,
+   it would draw one more row, empty. */
+.page-foot { margin-top: round(up, var(--space-6), var(--grid)); }
+
+.page-foot > .btn-text { font-size: var(--text-sm); font-weight: 400; color: var(--color-text-soft); }
+
+@media (hover: hover) {
+  .page-foot > .btn-text:hover { color: var(--color-text); }
+}
+
 /* page header */
 
 /* Whole cells tall, three on a phone and two on desktop, so the first Section's rule lands

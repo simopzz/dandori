@@ -11,7 +11,7 @@ const contactURL = "https://github.com/simopzz"
 // is kept of a signed-in User. Its figures are the Grafana Cloud
 // stack's: docs/agents/grafana.md.
 templ PrivacyPage(today time.Time) {
-	@Layout(T(ctx, msgPrivacyPageTitle), SignedOut) {
+	@Layout(T(ctx, msgPrivacyPageTitle), OnPrivacy) {
 		@LanguageSwitch(&url.URL{Path: "/privacy"})
 		@PageHeader("個人", T(ctx, msgPrivacy), today) {
 			<p class="lede">{ T(ctx, msgPrivacyLede) }</p>

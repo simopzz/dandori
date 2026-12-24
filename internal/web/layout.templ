@@ -7,10 +7,11 @@ import (
 
 type Tab string
 
-// SignedOut is a page before the User is signed in and has chosen their Language, or one
-// for anyone, as the privacy page: its shell has no tabs to lead anywhere yet.
+// SignedOut is a page before the User is signed in and has chosen their Language: its
+// shell has no tabs to lead anywhere yet. OnPrivacy, for anyone, has none either.
 const (
 	SignedOut  Tab = "signed-out"
+	OnPrivacy  Tab = "/privacy"
 	TodayTab   Tab = "/"
 	CycleTab   Tab = "/plan"
 	RecipesTab Tab = "/recipes"
@@ -21,6 +22,8 @@ const (
 	// show, none of them current.
 	NoTab Tab = ""
 )
+
+func (t Tab) signedOut() bool { return t == SignedOut || t == OnPrivacy }
 
 // Layout boosts every link and form, a form's buttons disabled while its request is in
 // flight; ADR 0009 says why a rejection keeps its address and why settling is off. A
@@ -79,7 +82,7 @@ templ Layout(title string, current Tab) {
 			</header>
 			<nav class="shell" aria-label={ T(ctx, msgMainNav) }>
 				@wordmark()
-				if current != SignedOut {
+				if !current.signedOut() {
 					<div class="tabs">
 						@tabLink(TodayTab, current, "calendar-day", T(ctx, msgToday), false)
 						@tabLink(CycleTab, current, "calendar", T(ctx, msgCycle), false)
@@ -90,12 +93,18 @@ templ Layout(title string, current Tab) {
 					</div>
 				}
 			</nav>
-			<main class={ "page", templ.KV("page-signed-out", current == SignedOut) }>
+			<main class={ "page", templ.KV("page-signed-out", current.signedOut()) }>
 				{ children... }
 				if InDemo(ctx) {
-					<footer class="section">
-						@TextLink(templ.Attributes{"href": "/privacy"}) {
-							{ T(ctx, msgPrivacy) }
+					<footer class="page-foot">
+						if current == OnPrivacy {
+							@TextLink(templ.Attributes{"href": "/"}) {
+								{ T(ctx, msgBackToDemo) }
+							}
+						} else {
+							@TextLink(templ.Attributes{"href": "/privacy"}) {
+								{ T(ctx, msgPrivacy) }
+							}
 						}
 					</footer>
 				}

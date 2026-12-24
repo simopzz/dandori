@@ -28,6 +28,7 @@ var (
 	msgStartAgain     = Message{En: "Start again", It: "Ricomincia"}
 	msgLeaveDemo      = Message{En: "Leave the demo", It: "Esci dalla demo"}
 	msgPrivacy        = Message{En: "Privacy", It: "Privacy"}
+	msgBackToDemo     = Message{En: "Back to the demo", It: "Torna alla demo"}
 )
 
 var (

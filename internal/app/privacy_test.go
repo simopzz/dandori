@@ -27,10 +27,10 @@ func answersPrivacy(t *testing.T, where string, page apptest.Response, wanted ..
 	}
 }
 
-func linksToPrivacy(t *testing.T, page string) bool {
+func footerLinksTo(t *testing.T, page, href string) bool {
 	t.Helper()
 	return len(elementsWhere(t, page, func(n *html.Node) bool {
-		return n.Data == "a" && htmlpage.Attr(n, "href") == "/privacy" && n.Parent.Data == "footer"
+		return n.Data == "a" && htmlpage.Attr(n, "href") == href && n.Parent.Data == "footer"
 	})) == 1
 }
 
@@ -38,7 +38,7 @@ func TestThePrivacyPageAnswersInBothLanguagesWithNoSession(t *testing.T) {
 	h := apptest.Start(t)
 	answersPrivacy(t, "production", h.Get(t, "/privacy"), "What's recorded", "Germany")
 	answersPrivacy(t, "production in Italian", h.Get(t, "/privacy?lang=it"), "Dove, e per quanto", "Germania")
-	if linksToPrivacy(t, h.Get(t, "/sign-in").Body) {
+	if footerLinksTo(t, h.Get(t, "/sign-in").Body, "/privacy") {
 		t.Error("a page outside the demo has the demo's footer")
 	}
 }
@@ -55,7 +55,7 @@ func TestEveryDemoPageLinksThePrivacyPage(t *testing.T) {
 	h := apptest.Start(t, apptest.WithDemoStarting(2))
 	links := func(where, page string) {
 		t.Helper()
-		if !linksToPrivacy(t, page) {
+		if !footerLinksTo(t, page, "/privacy") {
 			t.Errorf("%s doesn't link the privacy page in its footer", where)
 		}
 	}
@@ -63,7 +63,11 @@ func TestEveryDemoPageLinksThePrivacyPage(t *testing.T) {
 	answersPrivacy(t, "while the demo starts", h.Get(t, "/privacy"), "What's recorded")
 	h.PlayDemo(t)
 	links("the entry", h.Get(t, "/").Body)
-	answersPrivacy(t, "with no kitchen", h.Get(t, "/privacy"), "What's recorded")
+	privacy := h.Get(t, "/privacy")
+	answersPrivacy(t, "with no kitchen", privacy, "What's recorded")
+	if !footerLinksTo(t, privacy.Body, "/") {
+		t.Error("the privacy page's footer doesn't lead back to the demo")
+	}
 
 	// The entry is in English: only the button pressed says Italian.
 	links("Today", tryTheDemo(t, h, nil, "it").Body)
