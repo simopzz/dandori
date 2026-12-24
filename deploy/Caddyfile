@@ -1,3 +1,19 @@
+# Caddy's own error log would hold a visitor's address, and the page they came from, when
+# the app doesn't answer, as during a deploy: /privacy says neither is recorded.
+{
+	log default {
+		format filter {
+			wrap json
+			fields {
+				request>remote_ip delete
+				request>remote_port delete
+				request>client_ip delete
+				request>headers delete
+			}
+		}
+	}
+}
+
 {$DANDORI_DOMAIN} {
 	encode zstd gzip
 	reverse_proxy app:8080

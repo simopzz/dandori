@@ -84,7 +84,7 @@ spec:
       limit: 20
       metricsQueryType: range
       query: '{ resource.service.name = "dandori" && resource.deployment.environment.name
-        = "demo" && span.dandori.demo.step = "kitchen_lent" } | count_over_time()'
+        = "demo" && span.dandori.demo.milestone = "kitchen_lent" } | count_over_time()'
       queryType: traceql
       refId: A
       step: 1d
@@ -94,7 +94,7 @@ spec:
   - datasource:
       type: tempo
       uid: grafanacloud-traces
-    description: Each loan counts once at each step, however often it takes it.
+    description: Each loan counts once at each milestone, however often it gets there.
     fieldConfig:
       defaults:
         custom:
@@ -117,13 +117,13 @@ spec:
       limit: 20
       metricsQueryType: range
       query: '{ resource.service.name = "dandori" && resource.deployment.environment.name
-        = "demo" && span.dandori.demo.step != nil && span.dandori.demo.step != "kitchen_lent"
-        } | count_over_time() by (span.dandori.demo.step)'
+        = "demo" && span.dandori.demo.milestone != nil && span.dandori.demo.milestone
+        != "kitchen_lent" } | count_over_time() by (span.dandori.demo.milestone)'
       queryType: traceql
       refId: A
       step: 1d
       tableType: traces
-    title: Demo Kitchens reaching each step per day
+    title: Demo Kitchens reaching each milestone per day
     type: timeseries
   refresh: ""
   schemaVersion: 42

@@ -1,6 +1,7 @@
 package app_test
 
 import (
+	"fmt"
 	"net/http"
 	"net/url"
 	"slices"
@@ -10,23 +11,26 @@ import (
 	"github.com/simopzz/dandori/internal/apptest"
 )
 
-// stepsCounted are the steps on the spans ended since the last Reset, in order.
-func stepsCounted(spans *recordedSpans) (steps []string) {
+// milestonesCounted are the milestones on the spans ended since the last Reset, in order.
+func milestonesCounted(t *testing.T, spans *recordedSpans) (milestones []string) {
 	for _, s := range spans.GetSpans() {
-		if step, ok := attr(s, "dandori.demo.step"); ok {
-			steps = append(steps, step.AsString())
+		if m, ok := attr(s, "dandori.demo.milestone"); ok {
+			if s.Parent.IsValid() {
+				t.Errorf("the %s span is under a request, which could tell the kitchen", m.AsString())
+			}
+			milestones = append(milestones, m.AsString())
 		}
 	}
-	return steps
+	return milestones
 }
 
-func TestTheDemoCountsEachStepOncePerLoan(t *testing.T) {
+func TestTheDemoCountsEachMilestoneOncePerLoan(t *testing.T) {
 	opt, spans := withSpans(t)
 	s := apptest.NewScenario(t, apptest.WithDemo(2), opt)
 	counts := func(after string, want ...string) {
 		t.Helper()
 		s.Settle()
-		if got := stepsCounted(spans); !slices.Equal(got, want) {
+		if got := milestonesCounted(t, spans); !slices.Equal(got, want) {
 			t.Errorf("after %s the spans count %q, want %q", after, got, want)
 		}
 		spans.Reset()
@@ -48,7 +52,7 @@ func TestTheDemoCountsEachStepOncePerLoan(t *testing.T) {
 	counts("a planning Run", "run_started")
 	s.Open("/plan")
 	s.Submits("approve")
-	counts("approving", "plan_decided")
+	counts("approving", "proposal_decided")
 
 	s.PostForm(t, "/demo/start-again", nil)
 	logsFridaysMealOut(s)
@@ -62,6 +66,20 @@ func TestTheDemoCountsEachStepOncePerLoan(t *testing.T) {
 	counts("the kitchen lent again", "kitchen_lent", "meal_out_logged")
 }
 
+func TestAMealOutInPlaceOfAPrepSessionNotPreparedCounts(t *testing.T) {
+	opt, spans := withSpans(t)
+	s := apptest.NewScenario(t, apptest.WithDemo(2), opt)
+	tryTheDemo(t, s.Harness, nil, "en")
+	var id int64
+	s.Scan(t, &id, `SELECT max(id) FROM prep_session WHERE user_id = $1 AND prepared_on = '2026-11-24' AND prepared_kind = 'dinner'`, englishKitchen.userID)
+	s.Open(fmt.Sprintf("/plan/prep-sessions/%d/not-prepared", id))
+	spans.Reset()
+	s.SubmitsWith("log-not-prepared", map[string]string{"2026-11-24_dinner_kind": "meal_out"})
+	if got, want := milestonesCounted(t, spans), []string{"meal_out_logged"}; !slices.Equal(got, want) {
+		t.Errorf("a dinner not prepared and eaten out counts %q, want %q", got, want)
+	}
+}
+
 func TestRejectingAPlanProposalCountsAsDeciding(t *testing.T) {
 	opt, spans := withSpans(t)
 	s := apptest.NewScenario(t, apptest.WithDemo(2), opt)
@@ -71,9 +89,9 @@ func TestRejectingAPlanProposalCountsAsDeciding(t *testing.T) {
 	s.PostForm(t, strings.Replace(apptest.Form(t, s.Page().Body, "approve").Action, "/approve", "/reject", 1), url.Values{"note": {"More fish"}})
 	s.Settle()
 
-	got := stepsCounted(spans)
+	got := milestonesCounted(t, spans)
 	slices.Sort(got)
-	if want := []string{"plan_decided", "run_started"}; !slices.Equal(got, want) {
+	if want := []string{"proposal_decided", "run_started"}; !slices.Equal(got, want) {
 		t.Errorf("rejecting with a note, which plans again, counts %q, want %q", got, want)
 	}
 }

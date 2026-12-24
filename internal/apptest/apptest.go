@@ -252,11 +252,11 @@ func Start(t testing.TB, opts ...Option) *Harness {
 	demoApp := demo.App{
 		Handler: appHandler, Settle: h.Settle, DatabaseURL: instance.URL(),
 		// The app changes when the test restarts it.
-		StopRunsOf: func(userID string) { h.app.StopRunsOf(userID) },
-		Spans:      cfg.TracerProvider,
+		StopRunsOf:     func(userID string) { h.app.StopRunsOf(userID) },
+		TracerProvider: cfg.TracerProvider,
 	}
-	if demoApp.Spans == nil {
-		demoApp.Spans = noop.NewTracerProvider()
+	if demoApp.TracerProvider == nil {
+		demoApp.TracerProvider = noop.NewTracerProvider()
 	}
 	if demoMode != nil {
 		serving = demoMode.Handler(demoApp, logger)

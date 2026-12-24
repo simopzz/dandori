@@ -121,8 +121,8 @@ const (
 	ReferringHost  attribute.Key = "dandori.referring_host"
 )
 
-// DemoStep is on the demo's own spans, as docs/agents/grafana.md lists them.
-const DemoStep attribute.Key = "dandori.demo.step"
+// DemoMilestone is on the demo's own spans, as docs/agents/grafana.md lists them.
+const DemoMilestone attribute.Key = "dandori.demo.milestone"
 
 // The attributes Dandori puts on a Run's span and on its calls to the model, as
 // docs/agents/grafana.md lists them.

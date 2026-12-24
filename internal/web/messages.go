@@ -42,23 +42,23 @@ var (
 		It: "Ogni richiesta: quando è arrivata, la pagina richiesta, com'è stata la risposta, e quale browser e quali lingue il tuo browser dice che usi. Nella pagina iniziale, anche il sito da cui arrivi: il suo nome, come linkedin.com, mai la pagina. Il tuo indirizzo IP non viene registrato.",
 	}
 	msgRecordedCounts = Message{
-		En: "The demo also counts the kitchens it lends, and how many of them log a Meal Out, start a Run and decide on a Plan, without saying which. While you have a Demo Kitchen it holds your IP address in memory, so one network can't take them all, and forgets it when the kitchen goes back.",
-		It: "La demo conta anche le cucine che presta, e quante registrano un Pasto Fuori, avviano un Run e decidono su un Piano, senza dire quali. Finché hai una Cucina Demo tiene il tuo indirizzo IP in memoria, perché una sola rete non le prenda tutte, e lo dimentica quando la cucina torna indietro.",
+		En: "The demo also counts the kitchens it lends, and how many of them log a Meal Out, ask for a Plan and decide on a Plan Proposal, without saying which. While you have a Demo Kitchen it holds your IP address in memory, so one network can't take them all, and forgets it when the kitchen goes back.",
+		It: "La demo conta anche le cucine che presta, e quante registrano un Pasto Fuori, chiedono un Piano e decidono su una Proposta di Piano, senza dire quali. Finché hai una Cucina Demo tiene il tuo indirizzo IP in memoria, perché una sola rete non le prenda tutte, e lo dimentica quando la cucina torna indietro.",
 	}
 	msgKeptWhere     = Message{En: "Where, and for how long", It: "Dove, e per quanto"}
 	msgKeptWhereText = Message{
-		En: "In Grafana Cloud, in Germany, for 14 days.",
-		It: "Su Grafana Cloud, in Germania, per 14 giorni.",
+		En: "In Grafana Cloud, in Germany, for 14 days. The server also keeps a log of its own errors, without your IP address.",
+		It: "Su Grafana Cloud, in Germania, per 14 giorni. Anche il server tiene un registro dei propri errori, senza il tuo indirizzo IP.",
 	}
 	msgWhatYouChange     = Message{En: "What you change in the demo", It: "Quello che cambi nella demo"}
 	msgWhatYouChangeText = Message{
-		En: "It stays in your Demo Kitchen until the kitchen is put back as it was, for good: when you leave, or after you've been away, an hour at most.",
-		It: "Resta nella tua Cucina Demo finché la cucina non viene rimessa com'era, per sempre: quando esci, o dopo che non la usi, al massimo per un'ora.",
+		En: "It stays in your Demo Kitchen until the kitchen is put back as it was, for good: when you leave or start again, or after you've been away, about an hour at most.",
+		It: "Resta nella tua Cucina Demo finché la cucina non viene rimessa com'era, per sempre: quando esci o ricominci, o quando non la usi, dopo un'ora circa al massimo.",
 	}
 	msgCookies     = Message{En: "Cookies", It: "Cookie"}
 	msgCookiesText = Message{
-		En: "The demo's cookies tell it which kitchen is yours: it can't work without them. Others remember your Language and where you are in the guide. None is for counting visits, and no other company's script runs on these pages.",
-		It: "I cookie della demo le dicono qual è la tua cucina: senza, non può funzionare. Altri ricordano la tua lingua e a che punto sei della guida. Nessuno serve a contare le visite, e in queste pagine non c'è nessuno script di altre aziende.",
+		En: "The demo's cookies tell it which kitchen is yours: it can't work without them. The others only make the pages work, such as remembering your Language and where you are in the guide. None is for counting visits, and no other company's script runs on these pages.",
+		It: "I cookie della demo le dicono qual è la tua cucina: senza, non può funzionare. Gli altri servono solo a far funzionare le pagine, come ricordare la tua lingua e a che punto sei della guida. Nessuno serve a contare le visite, e in queste pagine non c'è nessuno script di altre aziende.",
 	}
 	msgContact     = Message{En: "Questions", It: "Domande"}
 	msgContactLink = Message{En: "Write to me through GitHub", It: "Scrivimi tramite GitHub"}

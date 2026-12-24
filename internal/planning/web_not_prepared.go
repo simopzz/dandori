@@ -99,6 +99,11 @@ func (h Handlers) LogNotPrepared(w http.ResponseWriter, r *http.Request) {
 		h.notPreparedRefused(w, r, f, err)
 		return
 	}
+	for _, d := range posted {
+		if d.Kind == domain.MealOut {
+			web.CountDemoMilestone(ctx, web.DemoMealOutLogged)
+		}
+	}
 	h.notPreparedSaved(w, r, f, msgNotPreparedLogged, ended, true)
 }
 

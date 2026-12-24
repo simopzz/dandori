@@ -38,24 +38,23 @@ type Guide struct {
 	// MealOutSlot is the Slot whose Meal Out the guide's story starts from.
 	MealOutSlot domain.Slot
 	Strip       templ.Component
-	// StepReached counts the kitchen reaching a step, the first time it does.
-	StepReached func(DemoStep)
+	// CountMilestone counts the kitchen's first time at a milestone alone.
+	CountMilestone func(DemoMilestone)
 }
 
-// DemoStep is what the demo counts kitchens reaching.
-type DemoStep string
+type DemoMilestone string
 
 const (
-	KitchenLent   DemoStep = "kitchen_lent"
-	MealOutLogged DemoStep = "meal_out_logged"
-	RunStarted    DemoStep = "run_started"
-	PlanDecided   DemoStep = "plan_decided"
+	DemoKitchenLent     DemoMilestone = "kitchen_lent"
+	DemoMealOutLogged   DemoMilestone = "meal_out_logged"
+	DemoRunStarted      DemoMilestone = "run_started"
+	DemoProposalDecided DemoMilestone = "proposal_decided"
 )
 
-// ReachStep does nothing where there is no guide.
-func ReachStep(ctx context.Context, step DemoStep) {
+// CountDemoMilestone does nothing outside the demo.
+func CountDemoMilestone(ctx context.Context, m DemoMilestone) {
 	if g, ok := guideOf(ctx); ok {
-		g.StepReached(step)
+		g.CountMilestone(m)
 	}
 }
 

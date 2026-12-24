@@ -113,7 +113,7 @@ func (s server) withGuide(r *http.Request, ln loan) *http.Request {
 	})
 	return r.WithContext(web.WithGuide(r.Context(), web.Guide{
 		MealOutSlot: friday, Strip: strip,
-		StepReached: func(step web.DemoStep) { s.countStep(r.Context(), ln, step) },
+		CountMilestone: func(m web.DemoMilestone) { s.countFirst(r.Context(), ln, m) },
 	}))
 }
 

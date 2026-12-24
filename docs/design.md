@@ -425,7 +425,7 @@ elements themselves.
 | `SheetTextLink(id, href, src)` | A `SideSheetLink` drawn as a `TextButton`: a secondary action that opens a sheet, as Today's "It went otherwise…". |
 | `SheetRowLink(class, id, href, src)` | A `SideSheetLink` that is a whole row's line, laid out by `class`: a row that opens the sheet of what it lists (the Kitchen's `line stock-line`). A link to a sheet already open beneath the one it is in closes its own, going back to that sheet. |
 | `SheetRowLinkWith(class, id, href, src, attrs)` | A `SheetRowLink` with more attributes, such as the demo guide's mark. |
-| `LanguageSwitch(u)` | The pages before a User has chosen their Language (sign-in, the Language choice): a link to each Language, named in itself, staying at `u`. The choice is remembered in this browser. |
+| `LanguageSwitch(u)` | The pages before a User has chosen their Language (sign-in, the Language choice) and the privacy page: a link to each Language, named in itself, staying at `u`. The choice is remembered in this browser. |
 | `LiveMark()` | Four cells an orange fill steps along once a second, before an orange `live-line` saying what is at work now: a Run going, the demo starting. |
 | `StartAgain(id)` | In the demo only, a `DestructiveButton`, since it discards what the Visitor changed, that puts the Visitor's Demo Kitchen back as it was and leads to Today: in the Profile, beside a Run's failure and in the demo's guide. Outside the demo it renders nothing. |
 | `LeaveDemo(id)` | A `TextButton` that frees the Visitor's Demo Kitchen and leads to the landing page, where "Sign out" stands outside the demo, and in the demo's guide. |

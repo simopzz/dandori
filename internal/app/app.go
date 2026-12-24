@@ -172,7 +172,7 @@ func (a *App) Handler() http.Handler {
 	mux.Handle("GET /language", choosing(prof.ShowLanguageChoice))
 	mux.Handle("POST /language", choosing(prof.ChooseLanguage))
 	mux.HandleFunc("GET /privacy", a.privacy)
-	mux.Handle("GET /{$}", referred(signedIn(day.Show)))
+	mux.Handle("GET /{$}", withReferringHost(signedIn(day.Show)))
 	mux.Handle("GET /today/put-away", signedIn(day.ShowDeliveryPutAway))
 	mux.Handle("GET /plan", signedIn(plan.Show))
 	mux.Handle("POST /plan", signedIn(plan.Open))
@@ -293,9 +293,9 @@ func unaddressed(next http.Handler) http.Handler {
 	})
 }
 
-// referred puts the referring site's host on the span of a visit to the landing page: a
-// request with no session, and not from htmx, as Today's refresh is.
-func referred(next http.Handler) http.Handler {
+// withReferringHost puts the referring site's host on the span of a visit to the landing
+// page: a request with no session, and not from htmx, as Today's refresh is.
+func withReferringHost(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if _, err := r.Cookie(auth.AccessCookie); err != nil && !httpx.IsHTMX(r) {
 			trace.SpanFromContext(r.Context()).SetAttributes(telemetry.ReferringHost.String(referringHost(r)))

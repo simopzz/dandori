@@ -147,9 +147,8 @@ type App struct {
 	StopRunsOf func(userID string)
 	// DatabaseURL is a superuser's, which the demo's own Postgres has: the demo reads and
 	// writes every User's rows past row-level security.
-	DatabaseURL string
-	// Spans makes the demo's own spans.
-	Spans trace.TracerProvider
+	DatabaseURL    string
+	TracerProvider trace.TracerProvider
 }
 
 type lending struct {
@@ -163,11 +162,11 @@ type lending struct {
 	// address is where the kitchen was asked for, wherever its Visitor moves; zero once
 	// it counts against none. It is kept nowhere else, and never logged.
 	address netip.Prefix
-	reached stepsReached
+	counted milestonesCounted
 }
 
-// stepsReached are the steps a loan was counted at, kept through Start again. Hold mu.
-type stepsReached map[web.DemoStep]bool
+// milestonesCounted are kept through Start again, which is the same loan. Hold mu.
+type milestonesCounted map[web.DemoMilestone]bool
 
 // awayFor is whether the Visitor signed in to `l` has been away `d` at `at`.
 func (l lending) awayFor(d time.Duration, at time.Time) bool {
@@ -177,7 +176,7 @@ func (l lending) awayFor(d time.Duration, at time.Time) bool {
 // reserved holds a kitchen for a browser, before it is signed in or while its kitchen is
 // put back, so no one else is lent it, but opens it to no one.
 func reserved(ln loan) lending {
-	return lending{kitchen: ln.kitchen, address: ln.address, reached: ln.reached}
+	return lending{kitchen: ln.kitchen, address: ln.address, counted: ln.counted}
 }
 
 func (l lending) opensTo(access string) bool { return l.access != "" && l.access == access }
@@ -187,7 +186,7 @@ type loan struct {
 	token   string
 	kitchen int
 	address netip.Prefix
-	reached stepsReached
+	counted milestonesCounted
 }
 
 // New invites a User for each of `cfg.Kitchens`, alternating Languages, into `auth`,
@@ -351,7 +350,7 @@ func (d *Demo) loanOf(r *http.Request) (loan, bool) {
 		l.lastSeen = d.RealClock.Now()
 		d.lent[c.Value] = l
 	}
-	return loan{token: c.Value, kitchen: l.kitchen, address: l.address, reached: l.reached}, true
+	return loan{token: c.Value, kitchen: l.kitchen, address: l.address, counted: l.counted}, true
 }
 
 // goneReasonOf is why the kitchen the browser's demo cookie names is no longer its own,
@@ -433,21 +432,22 @@ func (s server) lend(w http.ResponseWriter, r *http.Request) {
 	// The pages with no session speak the kitchen's Language too.
 	web.KeepLanguage(w, r, l)
 	if s.signInto(w, r, ln) {
-		s.countStep(r.Context(), ln, web.KitchenLent)
+		s.countFirst(r.Context(), ln, web.DemoKitchenLent)
 	}
 }
 
-// countStep makes a span of the loan reaching `step`, the first time it does.
-func (s server) countStep(ctx context.Context, ln loan, step web.DemoStep) {
+// countFirst makes a span of the loan's first time at `m`. It is under no request, whose
+// address could tell which kitchen it was.
+func (s server) countFirst(ctx context.Context, ln loan, m web.DemoMilestone) {
 	s.mu.Lock()
-	counted := ln.reached[step]
-	ln.reached[step] = true
+	again := ln.counted[m]
+	ln.counted[m] = true
 	s.mu.Unlock()
-	if counted {
+	if again {
 		return
 	}
-	_, span := s.app.Spans.Tracer("github.com/simopzz/dandori/internal/demo").Start(ctx, "demo step",
-		trace.WithAttributes(telemetry.DemoStep.String(string(step))))
+	_, span := s.app.TracerProvider.Tracer("github.com/simopzz/dandori/internal/demo").Start(ctx, "demo milestone",
+		trace.WithNewRoot(), trace.WithAttributes(telemetry.DemoMilestone.String(string(m))))
 	span.End()
 }
 
@@ -674,7 +674,7 @@ func (d *Demo) take(token string, l domain.Language, address netip.Prefix) (loan
 		}
 		delete(d.lent, takenFrom)
 	}
-	ln := loan{token: token, kitchen: i, address: address, reached: stepsReached{}}
+	ln := loan{token: token, kitchen: i, address: address, counted: milestonesCounted{}}
 	d.lent[token] = reserved(ln)
 	return ln, t
 }
