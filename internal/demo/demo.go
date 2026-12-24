@@ -296,7 +296,7 @@ func (d *Demo) Handler(app App, log *slog.Logger) http.Handler {
 			s.leave(w, r)
 		default:
 			if _, ok := d.loanOf(r); ok {
-				app.Handler.ServeHTTP(w, r)
+				app.Handler.ServeHTTP(w, s.withGuide(r))
 				return
 			}
 			if reason, l, ok := d.goneReasonOf(r); ok {
@@ -379,6 +379,8 @@ func (s server) cleared(w http.ResponseWriter, r *http.Request, reason goneReaso
 		return
 	}
 	ctx := web.WithLanguage(r.Context(), l)
+	// A browser may keep a 410, and show it over the next kitchen's Today.
+	w.Header().Set("Cache-Control", "no-store")
 	httpx.Render(w, r.WithContext(ctx), s.log, http.StatusGone, clearedPage(s.Clock.Now(), l, reason.message()))
 }
 
@@ -445,11 +447,18 @@ func (s server) signInto(w http.ResponseWriter, r *http.Request, ln loan) {
 	s.lent[ln.token] = l
 	s.mu.Unlock()
 	http.SetCookie(w, demoCookie(r, ln.token, maxAge))
+	resetGuide(w)
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
 func demoCookie(r *http.Request, token string, maxAge int) *http.Cookie {
 	return &http.Cookie{Name: cookieName, Value: token, Path: "/", MaxAge: maxAge, HttpOnly: true, Secure: httpx.IsHTTPS(r), SameSite: http.SameSiteLaxMode}
+}
+
+func resetGuide(w http.ResponseWriter) {
+	for _, name := range []string{guideFoldCookie, guideStepCookie} {
+		http.SetCookie(w, &http.Cookie{Name: name, Path: "/", MaxAge: -1})
+	}
 }
 
 func (d *Demo) free(ln loan) {
@@ -543,6 +552,12 @@ func (s server) leave(w http.ResponseWriter, r *http.Request) {
 	s.free(ln)
 	auth.ClearSession(w, r)
 	http.SetCookie(w, demoCookie(r, "", -1))
+	resetGuide(w)
+	// htmx can't follow a redirect to another site.
+	if httpx.IsHTMX(r) {
+		w.Header().Set("HX-Redirect", landingURL)
+		return
+	}
 	http.Redirect(w, r, landingURL, http.StatusSeeOther)
 }
 

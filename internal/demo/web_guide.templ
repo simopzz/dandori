@@ -1,0 +1,80 @@
+package demo
+
+import (
+	"fmt"
+
+	"github.com/simopzz/dandori/internal/web"
+)
+
+templ guideStrip(g guide, folded bool) {
+	{{ at := g.stepIndex() }}
+	<d-demo-guide id={ guideID } class="guide" role="complementary" aria-label={ web.T(ctx, msgGuide) } data-step={ string(g.step) } data-fold-cookie={ guideFoldCookie + "=folded" } data-step-cookie={ guideStepCookie }>
+		<details open?={ !folded }>
+			<summary>
+				@web.Stamp(web.StampPlain) {
+					{ web.T(ctx, msgDemo) }
+				}
+				<span>{ web.T(ctx, msgDemoTime) }</span>
+				<span class="guide-fold">
+					<span class="guide-hide">{ web.T(ctx, msgHideGuide) }</span>
+					<span class="guide-show">{ web.T(ctx, msgShowGuide) }</span>
+				</span>
+			</summary>
+			<ol class="guide-steps">
+				for i, n := range numberedSteps {
+					<li
+						data-at={ string(n.step) }
+						class={ templ.KV("guide-done", i < at), templ.KV("guide-now", i == at) }
+						if i == at {
+							aria-current="step"
+						}
+					>
+						<span class="guide-check">
+							@web.Icon("check")
+							<span class="sr-only">{ web.T(ctx, msgStepDone) }</span>
+						</span>
+						<span class="guide-number">{ fmt.Sprint(i + 1) }</span>
+						<span class="guide-step-name">{ web.T(ctx, n.name) }</span>
+					</li>
+				}
+			</ol>
+			<div role="status">
+				for _, says := range g.words {
+					<div class="guide-words" data-at={ string(says.step) } data-for={ string(says.mark) } data-beside={ string(says.besideMark) } hidden?={ says.step != g.step || says.mark != "" }>
+						<div>
+							<h2>{ web.T(ctx, says.title) }</h2>
+							<p>
+								for _, m := range says.text {
+									{ web.T(ctx, m) + " " }
+								}
+							</p>
+						</div>
+						if says.href != "" || says.step == storyEnd {
+							@web.Actions() {
+								if says.href != "" {
+									@web.ButtonLink(templ.Attributes{"href": says.href}) {
+										{ web.T(ctx, says.button) }
+									}
+								}
+								if says.step == storyEnd {
+									@web.TextLink(templ.Attributes{"href": howItsBuiltURL, "target": "_blank", "rel": "noopener"}) {
+										{ web.T(ctx, msgHowBuilt) }
+									}
+								}
+								if says.offersFold {
+									@web.TextButton(templ.Attributes{"type": "button", "data-folds-guide": true}) {
+										{ web.T(ctx, msgJustLookAround) }
+									}
+								}
+							}
+						}
+					</div>
+				}
+			</div>
+			<div class="guide-exits">
+				@web.StartAgain("guide-start-again")
+				@web.LeaveDemo("guide-leave-demo")
+			</div>
+		</details>
+	</d-demo-guide>
+}

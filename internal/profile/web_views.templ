@@ -166,8 +166,8 @@ templ profileSections(email string, forms profileForms) {
 				{ web.T(ctx, msgDemoKitchenHint) }
 			}
 			@web.Actions() {
-				@web.StartAgain()
-				@web.LeaveDemo()
+				@web.StartAgain("start-again")
+				@web.LeaveDemo("leave-demo")
 			}
 		}
 	} else {

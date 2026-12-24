@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-17T14:54:28+00:00",
+  "generatedAt": "2026-12-23T21:44:12+00:00",
   "title": "Design System: Dandori",
   "seededFrom": {
     "world": "crouwel-grid-specimen",
@@ -414,6 +414,11 @@
         "purpose": "A going Run's live line: an orange fill stepping along four outlined cells once a second, each fading after it; the first lit and still under reduced motion."
       },
       {
+        "name": "guide-next",
+        "value": "1.4s ease-in-out 3",
+        "purpose": "In the demo, the outline of what to press next: 4px in Signal Orange, fading out and back three times, then holding; still under reduced motion."
+      },
+      {
         "name": "reduced-motion",
         "value": "prefers-reduced-motion: reduce",
         "purpose": "Transitions and animations off; the busy bar still and whole, still after 300ms."
@@ -431,6 +436,10 @@
       {
         "name": "side-column",
         "value": "1200px"
+      },
+      {
+        "name": "plan-panel",
+        "value": "1440px"
       }
     ],
     "focus": {
@@ -443,11 +452,6 @@
         "name": "grid-ground",
         "value": "linear-gradient(#ececec 1px, transparent 1px), linear-gradient(90deg, #ececec 1px, transparent 1px) / var(--grid) var(--grid)",
         "purpose": "The construction grid behind every page."
-      },
-      {
-        "name": "live-run-blocks",
-        "value": "linear-gradient(90deg, #ff4f1f 0 50%, transparent 50%) 0 0 / 0.75rem 100%",
-        "purpose": "The live line's mark, one cell wide and 0.375rem tall: hard-stop orange blocks, a going Run's now."
       }
     ]
   },
@@ -488,9 +492,9 @@
       "name": "Navigation Rail",
       "kind": "nav",
       "refersTo": "tab-current",
-      "description": "The desktop rail: 段取り, tabs as words, the current one reversed in ink, a 2px ink edge.",
-      "html": "<nav class=\"ds-rail\"><a class=\"ds-wm\" href=\"#\">段取り</a><a class=\"ds-tab\" aria-current=\"page\" href=\"#\">Today</a><a class=\"ds-tab\" href=\"#\">Cycle</a><a class=\"ds-tab\" href=\"#\">Recipes</a><a class=\"ds-tab\" href=\"#\">Kitchen</a><a class=\"ds-tab\" href=\"#\">Profile</a></nav>",
-      "css": ".ds-rail{display:flex;flex-direction:column;width:12.5rem;background:var(--color-bg,#fff);border-right:2px solid var(--color-rule,#111);font-family: var(--font-body);}.ds-wm{display:flex;align-items:center;height:7.5rem;padding:0 1.5rem;font-size:1.5rem;font-weight:700;color:var(--color-text,#111);text-decoration:none}.ds-tab{display:flex;align-items:center;min-height:2.75rem;padding:0 1.5rem;font-weight:600;color:var(--color-text,#111);text-decoration:none}.ds-tab:hover{text-decoration:underline}.ds-tab:focus-visible{outline:3px solid var(--color-text,#111);outline-offset:2px}.ds-tab[aria-current=page]{background:var(--color-fill,#111);color:var(--color-on-fill,#fff);text-decoration:none}"
+      "description": "The desktop rail: 段取り over \"dandori\", a hairline and the dateline at its head, tabs as words, the current one reversed in ink, a 2px ink edge.",
+      "html": "<nav class=\"ds-rail\"><div class=\"ds-head\"><a class=\"ds-wm\" href=\"#\"><span>段取り</span><small>dandori</small></a><p class=\"ds-date\"><b>今日</b> · Wed, Nov 25</p></div><a class=\"ds-tab\" aria-current=\"page\" href=\"#\">Today</a><a class=\"ds-tab\" href=\"#\">Cycle</a><a class=\"ds-tab\" href=\"#\">Recipes</a><a class=\"ds-tab\" href=\"#\">Kitchen</a><a class=\"ds-tab\" href=\"#\">Profile</a></nav>",
+      "css": ".ds-rail{display:flex;flex-direction:column;width:12.5rem;background:var(--color-bg,#fff);border-right:2px solid var(--color-rule,#111);font-family: var(--font-body);}.ds-head{display:flex;flex-direction:column;justify-content:center;gap:.75rem;height:7.5rem;padding:0 1.5rem}.ds-wm{display:inline-grid;justify-content:start;row-gap:.125rem;font-size:1.5rem;font-weight:700;line-height:1;color:var(--color-text,#111);text-decoration:none}.ds-wm:focus-visible{outline:3px solid var(--color-text,#111);outline-offset:2px}.ds-wm small{font-size:1rem;font-weight:400;color:var(--color-text-soft,#595959)}.ds-date{margin:0;padding-top:.75rem;border-top:1px solid var(--color-hairline,#bdbdbd);font-size:.75rem;font-weight:600;line-height:1;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}.ds-date b{font-size:.875rem;font-weight:700;letter-spacing:normal}.ds-tab{display:flex;align-items:center;min-height:2.75rem;padding:0 1.5rem;font-weight:600;color:var(--color-text,#111);text-decoration:none}.ds-tab:hover{text-decoration:underline}.ds-tab:focus-visible{outline:3px solid var(--color-text,#111);outline-offset:2px}.ds-tab[aria-current=page]{background:var(--color-fill,#111);color:var(--color-on-fill,#fff);text-decoration:none}"
     },
     {
       "name": "Section with Rows",
@@ -528,9 +532,9 @@
       "name": "Plan Grid",
       "kind": "custom",
       "refersTo": "plan-grid-cell",
-      "description": "The Cycle as one ink-ruled table in a sideways-scrolling box: sticky Slot column, today reversed between heavier rules, the chosen day outlined, marks as coloured squares, misses filled yellow and repeats a repeat icon among the marks.",
-      "html": "<div class=\"ds-grid-box\"><table class=\"ds-grid\"><thead><tr><th class=\"ds-corner\"></th><th class=\"ds-day ds-today\">Tue<br><span>10</span></th><th class=\"ds-day ds-chosen\">Wed<br><span>11</span></th></tr></thead><tbody><tr><th class=\"ds-corner\"><span class=\"ds-key\" style=\"background:var(--color-slot-dinner,#3a4bff)\"></span>Dinner</th><td class=\"ds-cell\"><span class=\"ds-name\">Chicken rice bowl</span><span class=\"ds-marks\"><span class=\"ds-mark\" style=\"--c:var(--color-slot-thaw,#7fd4ff)\">thawed</span><svg viewBox=\"0 0 20 20\" width=\"12\" height=\"12\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"square\"><path d=\"M3 7h13 M13 4l3 3-3 3 M17 13H4 M7 10l-3 3 3 3\"/></svg></span></td><td class=\"ds-cell ds-chosen\"><span class=\"ds-name\">Turkey chilli</span><span class=\"ds-marks\"><span class=\"ds-mark\" style=\"--c:var(--color-slot-prep,#111111)\">prep</span></span></td></tr><tr><th class=\"ds-corner\">Calories, kcal<span class=\"ds-bounds\">2024-2376</span></th><td class=\"ds-cell ds-miss\"><b class=\"ds-name\">2835 <svg viewBox=\"0 0 20 20\" width=\"12\" height=\"12\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"square\"><path d=\"M4 14h12l-6-8z\"/></svg></b></td><td class=\"ds-cell ds-chosen\"><b class=\"ds-name\">2310</b></td></tr></tbody></table></div>",
-      "css": ".ds-grid-box{overflow-x:auto;border:2px solid var(--color-rule,#111111);background:var(--color-surface,#ffffff);max-width:20rem}.ds-grid{border-collapse:collapse;table-layout:fixed;min-width:17.25rem;font-size:.875rem;line-height:1.3;color:var(--color-text,#111111)}.ds-grid th,.ds-grid td{border:1px solid var(--color-rule,#111111);padding:.5rem .25rem;vertical-align:top;text-align:left;width:5.5rem}.ds-corner{position:sticky;left:0;background:var(--color-surface,#ffffff);width:7.75rem!important;font-weight:700;box-shadow:inset -2px 0 0 var(--color-rule,#111111)}.ds-key{display:block;height:.5rem;margin-bottom:.5rem}.ds-bounds{display:block;font-weight:400;color:var(--color-text-soft,#595959)}.ds-day{font-weight:700}.ds-day span{font-weight:400}.ds-today{background:var(--color-fill,#111111);color:var(--color-on-fill,#ffffff)}.ds-chosen{outline:2px solid var(--color-rule,#111111);outline-offset:-2px}.ds-cell{height:4.25rem}.ds-name{display:block}.ds-marks{display:flex;align-items:center;gap:.25rem;margin-top:.25rem;color:var(--color-text-soft,#595959)}.ds-mark{display:flex;align-items:center;gap:.25rem}.ds-mark::before{content:\"\";width:.625rem;height:.625rem;background:var(--c)}.ds-miss{background:var(--color-miss,#fdf2b0)}"
+      "description": "The Cycle as one ink-ruled table in a sideways-scrolling box: sticky Slot column, today reversed between heavier rules, the chosen day in one 2px box, a flame where the Slot takes cooking, struck where it was not prepared, a repeat icon, and misses filled yellow.",
+      "html": "<div class=\"ds-grid-box\"><table class=\"ds-grid\"><thead><tr><th class=\"ds-corner\"></th><th class=\"ds-day ds-today\">Tue<br><span>10</span></th><th class=\"ds-day ds-chosen ds-top\">Wed<br><span>11</span></th></tr></thead><tbody><tr><th class=\"ds-corner\"><span class=\"ds-key\" style=\"background:var(--color-slot-dinner,#3a4bff)\"></span>Dinner</th><td class=\"ds-cell ds-now\"><span class=\"ds-name\">Chicken rice bowl</span><span class=\"ds-marks\"><svg viewBox=\"0 0 20 20\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"square\" aria-hidden=\"true\"><path d=\"M6 18h8l2-4v-4l-5-8v5L8 5l-4 6v3z M8 18v-3l2-3 2 3v3\"/></svg><svg viewBox=\"0 0 20 20\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"square\" aria-hidden=\"true\"><path d=\"M3 7h13 M13 4l3 3-3 3 M17 13H4 M7 10l-3 3 3 3\"/></svg></span></td><td class=\"ds-cell ds-chosen\"><span class=\"ds-name\">Turkey chilli</span><span class=\"ds-marks\"><svg viewBox=\"0 0 20 20\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"square\" aria-hidden=\"true\"><path d=\"M6 18h8l2-4v-4l-5-8v5L8 5l-4 6v3z M2 2l16 16\"/></svg><span class=\"ds-soft\">Not prepared</span></span></td></tr><tr><th class=\"ds-corner\">Calories, kcal<span class=\"ds-bounds\">2024–2376</span></th><td class=\"ds-cell ds-now ds-miss\"><b>2835 <svg viewBox=\"0 0 20 20\" width=\"12\" height=\"12\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"square\"><path d=\"M4 14h12l-6-8z\"/></svg></b></td><td class=\"ds-cell ds-chosen ds-foot\"><b>2310</b></td></tr></tbody></table></div>",
+      "css": ".ds-grid-box{overflow-x:auto;border:2px solid var(--color-rule,#111111);background:var(--color-surface,#ffffff);max-width:20rem}.ds-grid{border-collapse:collapse;table-layout:fixed;min-width:17.25rem;font-size:.875rem;line-height:1.3;color:var(--color-text,#111111)}.ds-grid th,.ds-grid td{border:1px solid var(--color-rule,#111111);padding:.5rem;vertical-align:top;text-align:left;width:5.5rem}.ds-corner{position:sticky;left:0;background:var(--color-surface,#ffffff);width:7.75rem!important;font-weight:700;box-shadow:inset -2px 0 0 var(--color-rule,#111111)}.ds-key{display:block;height:.5rem;margin-bottom:.5rem}.ds-bounds{display:block;font-weight:400;color:var(--color-text-soft,#595959)}.ds-day{font-weight:700}.ds-day span{font-weight:400}.ds-today{background:var(--color-fill,#111111);color:var(--color-on-fill,#ffffff)}.ds-grid .ds-now,.ds-grid .ds-today{border-inline:2px solid var(--color-rule,#111111)}.ds-chosen{--e:var(--color-rule,#111111);box-shadow:inset 2px 0 var(--e),inset -2px 0 var(--e)}.ds-top{box-shadow:inset 2px 0 var(--e),inset -2px 0 var(--e),inset 0 2px var(--e)}.ds-foot{box-shadow:inset 2px 0 var(--e),inset -2px 0 var(--e),inset 0 -2px var(--e)}.ds-cell{height:4.25rem}.ds-name{display:block}.ds-marks{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem .5rem;margin-top:.25rem}.ds-soft{color:var(--color-text-soft,#595959)}.ds-miss{background:var(--color-miss,#fdf2b0)}"
     },
     {
       "name": "Proposal Band",
@@ -631,5 +635,10 @@
       "**Don't** carry state by hue alone.",
       "**Don't** put an eyebrow or kicker over a title, a Section, a sheet or a row."
     ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "867ba70966fdb58cff0d38bea9776110313ee120132a6b54b3950804686ab5e2"
   }
 }

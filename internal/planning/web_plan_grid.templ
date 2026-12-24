@@ -381,7 +381,7 @@ templ planGrid(c domain.Cycle, g cycleGrid) {
 							{ web.Capitalised(web.T(ctx, web.SlotKindNames[k])) }
 						</th>
 						for _, d := range g.days {
-							@gridCellOf(c.ID, d, d.cells[k], g.chosen)
+							@gridCellOf(c.ID, d, k, g.chosen)
 						}
 					</tr>
 				}
@@ -451,9 +451,13 @@ func dayClasses(d gridDay, chosen time.Time, class string) string {
 	return cls
 }
 
-templ gridCellOf(cycleID int64, d gridDay, cell gridCell, chosen time.Time) {
-	{{ cls := dayClasses(d, chosen, "grid-cell") }}
-	<td class={ cls }>
+templ gridCellOf(cycleID int64, d gridDay, kind domain.SlotKind, chosen time.Time) {
+	{{ cell, cls := d.cells[kind], dayClasses(d, chosen, "grid-cell") }}
+	{{ mark := web.GuideFriday }}
+	if cell.deviation != nil && cell.deviation.Kind == domain.MealOut {
+		{{ mark = web.GuideFridayOut }}
+	}
+	<td class={ cls } { web.GuideMarkedForSlot(ctx, domain.Slot{On: d.On, Kind: kind}, mark, nil)... }>
 		if cell.filled || cell.cooks || cell.deviation != nil || cell.empty || cell.notPrepared {
 			@dayLink(cycleID, d.On, true, false) {
 				if cell.filled {
@@ -659,7 +663,7 @@ templ fitRow(t domain.Targets, d gridDay, target domain.TargetKind) {
 
 // The planner's note shows two lines until the User reads it whole: d-planner-note offers
 // that only when they cut it short.
-templ proposalBand(p PlanProposalView, ds []proposalDay) {
+templ proposalBand(p PlanProposalView, ds []proposalDay, approveMark web.GuideMark) {
 	<section id={ proposalSectionID } class="proposal-band" aria-labelledby="proposal-title">
 		<h2 id="proposal-title">
 			{ web.T(ctx, msgPlanProposal) }
@@ -695,7 +699,7 @@ templ proposalBand(p PlanProposalView, ds []proposalDay) {
 		if web.RulesAnswer(ctx) {
 			<p class="band-line">{ web.T(ctx, web.ScriptStandsIn) } { web.T(ctx, web.PlanChecksAreReal) }</p>
 		}
-		@decision(p)
+		@decision(p, approveMark)
 	</section>
 }
 

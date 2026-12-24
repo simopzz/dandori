@@ -93,6 +93,9 @@ templ Layout(title string, current Tab) {
 			<main class={ "page", templ.KV("page-signed-out", current == SignedOut) }>
 				{ children... }
 			</main>
+			if g, ok := guideOf(ctx); ok {
+				@g.Strip
+			}
 			@notices(noticeOf(ctx))
 		</body>
 	</html>

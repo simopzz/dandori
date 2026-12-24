@@ -1068,7 +1068,13 @@ templ SheetTextLink(id string, href, src templ.SafeURL) {
 
 // SheetRowLink is laid out as the children's own classes say.
 templ SheetRowLink(class, id string, href, src templ.SafeURL) {
-	@sheetLink("row-link "+class, id, href, src, nil) {
+	@SheetRowLinkWith(class, id, href, src, nil) {
+		{ children... }
+	}
+}
+
+templ SheetRowLinkWith(class, id string, href, src templ.SafeURL, attrs templ.Attributes) {
+	@sheetLink("row-link "+class, id, href, src, attrs) {
 		{ children... }
 	}
 }
@@ -1104,7 +1110,9 @@ templ PanelSheet(id string, open bool) {
 		data-open?={ open }
 	>
 		<div class="sheet-head">
-			<button type="button" class="btn-text" commandfor={ id } command="close">{ T(ctx, msgClose) }</button>
+			@TextButton(GuideMarked(ctx, GuideCloseDay, templ.Attributes{"type": "button", "commandfor": id, "command": "close"})) {
+				{ T(ctx, msgClose) }
+			}
 		</div>
 		<div id={ SheetBodyID(id) } class="sheet-body">
 			{ children... }
@@ -1147,10 +1155,11 @@ templ LiveMark() {
 }
 
 // StartAgain puts the Visitor's Demo Kitchen back as it was, discarding what they
-// changed; it shows only in the demo.
-templ StartAgain() {
+// changed; it shows only in the demo. `id` is its form's, as a page can hold more
+// than one.
+templ StartAgain(id string) {
 	if InDemo(ctx) {
-		<form novalidate id="start-again" method="post" action="/demo/start-again">
+		<form novalidate id={ id } method="post" action="/demo/start-again">
 			@DestructiveButton(templ.Attributes{"type": "submit"}) {
 				{ T(ctx, msgStartAgain) }
 			}
@@ -1159,8 +1168,8 @@ templ StartAgain() {
 }
 
 // LeaveDemo frees the Visitor's Demo Kitchen, in place of signing out.
-templ LeaveDemo() {
-	<form novalidate id="leave-demo" method="post" action="/demo/leave">
+templ LeaveDemo(id string) {
+	<form novalidate id={ id } method="post" action="/demo/leave">
 		@TextButton(templ.Attributes{"type": "submit"}) {
 			{ T(ctx, msgLeaveDemo) }
 		}

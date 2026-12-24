@@ -99,7 +99,6 @@ components:
   button-primary:
     backgroundColor: "{colors.fill}"
     textColor: "{colors.on-fill}"
-    typography: "{typography.label}"
     rounded: "{rounded.none}"
     padding: "0 1.5rem"
     height: "{spacing.tap}"
@@ -190,7 +189,7 @@ components:
   plan-grid-cell:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
-    padding: "0.5rem 0.25rem"
+    padding: "0.5rem"
     width: "5.5rem"
     height: "4.25rem"
   plan-grid-today:
@@ -266,7 +265,7 @@ Ink on white, with four reserved signals: orange for time, red for failure, yell
 - **Lifted Ink** (`fill-hover`): a primary or add button under the pointer, and the second stripe of a busy button. White on it is 11:1.
 
 ### Secondary
-- **Signal Orange** (`next`): the next time on Today and the now line. It is 3.3:1, so it is for large type only.
+- **Signal Orange** (`next`): the next time on Today, the now line, a going Run's live mark, and in the demo the outline of what to press next. It is 3.3:1, so it is for large type and marks, never small words.
 - **Burnt Signal** (`next-text`): next/now set small. 5.1:1.
 
 ### Tertiary
@@ -338,7 +337,7 @@ Every corner is square, including the icons. Line weight sets rank: a 2px ink ru
 
 ### Buttons
 Each form has one ink block. Every other action is underlined words.
-- **Primary:** an ink block with a 2px border in its fill. It moves down 1px when pressed. Under the pointer it turns Lifted Ink (0.15s).
+- **Primary:** an ink block with a 2px border in its fill, its words at 600 1rem. It moves down 1px when pressed. Under the pointer it turns Lifted Ink (0.15s).
 - **Focus** (every control): a 3px ink ring with a 2px gap, so a focused field never reads as refused.
 - **Busy:** after 300ms, ink/lifted-ink stripes run along a primary button (0.4s loop). A text button turns soft with a dotted underline.
 - **Text:** a 1.5px underline at 0.2em offset, 3px under the pointer. A negative margin returns its padding, so the text lines up with the column. Disabled, it is soft ink with no underline.
@@ -386,6 +385,7 @@ Each form has one ink block. Every other action is underlined words.
 - **Alert:** a 2px VOID red border; the first line bold.
 - **Verbatim:** a paste or a Trace Event's data, kept as written, in a 1px hairline box.
 - **Notice:** at the top of the screen, or at the foot of an open sheet on every width, 1rem in from its edges on a phone and above its keyboard, holding the check, the text and Close. A 2px white inner line drains clockwise over 5s, pausing while hovered or focused. It drops in and rises out.
+- **The demo's guide:** in the demo only, an ink strip at the foot, right of the rail on desktop and above a phone's tabs, over an open sheet too. A Demo stamp and the time on its first line, which is all that shows once folded; under it four numbered steps, the one at hand white, those done in the hover ink with a check, those to come outlined. What to press next on the page has a 4px outline in `next`, pulsing three times over 4.2s, then holding, still without motion. From 640px the steps show their names, as wide as each other, the words and their button stand side by side, and the ways out end the first line; below it only the step at hand is named.
 - **Busy bar:** 4px across the top, ink blocks 1rem wide on a 2rem period marching right (0.6s loop), shown only after 300ms, and never for a request no one waits on (Today refreshing itself).
 - **Reduced motion:** every transition and animation is off. The busy bar stands still and whole and still waits its 300ms; a Notice appears and goes without moving, its line whole.
 

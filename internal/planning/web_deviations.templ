@@ -129,7 +129,7 @@ templ deviationLink(s domain.Slot, from deviationOrigin) {
 }
 
 templ deviationRowLink(class string, s domain.Slot, from deviationOrigin, standing bool) {
-	@web.SheetRowLink(class, deviationSheetID, deviationURL(s, "", from), deviationURL(s, "/sheet", from)) {
+	@web.SheetRowLinkWith(class, deviationSheetID, deviationURL(s, "", from), deviationURL(s, "/sheet", from), web.GuideMarkedForSlot(ctx, s, web.GuideSlot, nil)) {
 		{ children... }
 		<span class="row-edit">
 			@web.Icon("pencil")
@@ -326,7 +326,7 @@ templ logForms(f deviationForm, inSheet bool) {
 		@postDeviation("log-meal-out", f, "", domain.MealOut, inSheet) {
 			@profile.MealOutFields(f.MealOut)
 			@web.Actions() {
-				@web.Button(templ.Attributes{"type": "submit"}) {
+				@web.Button(web.GuideMarkedForSlot(ctx, f.Slot, web.GuideMealOut, templ.Attributes{"type": "submit"})) {
 					if f.Deviation != nil && f.Deviation.Kind == domain.MealOut {
 						{ web.T(ctx, msgSaveMealOut) }
 					} else {

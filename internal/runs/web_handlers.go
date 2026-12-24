@@ -53,11 +53,14 @@ type Description struct {
 	Outputs []Output
 	// Offer is the zero Offer unless what the Run left is waiting for the User.
 	Offer Offer
+	// GuideMark marks where the Run goes, while it does.
+	GuideMark web.GuideMark
 }
 
 type Offer struct {
 	Line, Button web.Message
 	Href         string
+	GuideMark    web.GuideMark
 }
 
 // Output's Text counts it in the User's Language, linking Href unless that is "". A

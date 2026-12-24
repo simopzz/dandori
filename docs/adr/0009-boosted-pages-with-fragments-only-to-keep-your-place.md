@@ -1,6 +1,6 @@
 # Boosted pages, with fragments only to keep your place
 
-Every link and form rides an `hx-boost` on `<body>`: htmx fetches the page and swaps the body, so the handlers answer htmx and a plain browser the same way (redirect after a write, the page re-rendered with 422 on a rejection) and none of them branch on `HX-Request`. A boosted swap scrolls to the top, which is right for moving between pages and wrong for acting on one row of a long list. Only there, such as a Stock item halfway down the Stock page, does a form swap a fragment of its own, so the user keeps their place and sees an error beside the row it is about.
+Every link and form rides an `hx-boost` on `<body>`: htmx fetches the page and swaps the body, so the handlers answer htmx and a plain browser the same way (redirect after a write, the page re-rendered with 422 on a rejection) and none of them branch on `HX-Request`, but for "Leave the demo": htmx can't follow a redirect to another site, so it is sent there with `HX-Redirect`. A boosted swap scrolls to the top, which is right for moving between pages and wrong for acting on one row of a long list. Only there, such as a Stock item halfway down the Stock page, does a form swap a fragment of its own, so the user keeps their place and sees an error beside the row it is about.
 
 ## Considered Options
 

@@ -19,6 +19,7 @@ type noteAsk struct {
 	title        web.Message
 	hint         web.Message
 	send         web.Message
+	guideMark    web.GuideMark
 	noteRequired bool
 }
 
@@ -44,11 +45,15 @@ func (v cycleView) noteAsk() (_ noteAsk, ok bool) {
 	status := p.PlanningStatus()
 	switch {
 	case p.PendingProposal != nil:
-		return rejectAsk(p.PendingProposal.ID), true
+		a := rejectAsk(p.PendingProposal.ID)
+		a.guideMark = currentGuideMark(v.upcoming(), web.GuideSendBack)
+		return a, true
 	case p.GoingRunID != 0:
 		return noteAsk{}, false
 	case status == ChangesAwaiting && !p.AnyCycleBusy:
-		return planAroundItAsk(c.ID), true
+		a := planAroundItAsk(c.ID)
+		a.guideMark = currentGuideMark(v.upcoming(), web.GuidePlanAround)
+		return a, true
 	case status == PlanNeedsProposal && !p.AnyCycleBusy, status != ChangesAwaiting && p.FailedRun != nil:
 		return planAgainAsk(c.ID), true
 	case p.Plan != nil && !p.AnyCycleBusy && p.FailedRun == nil:
@@ -81,7 +86,7 @@ func (v cycleView) noteSheetState(ctx context.Context, a noteAsk) noteSheetState
 templ planNow(a noteAsk) {
 	<div class="plan-now">
 		<form novalidate id={ a.nowFormID } method="post" action={ a.action }>
-			@web.Button(templ.Attributes{"type": "submit"}) {
+			@web.Button(web.GuideMarked(ctx, a.guideMark, templ.Attributes{"type": "submit"})) {
 				{ web.T(ctx, a.send) }
 			}
 		</form>
@@ -120,7 +125,7 @@ templ noteSheet(a noteAsk, n noteSheetState) {
 				>{ n.typed }</textarea>
 			}
 			@web.Actions() {
-				@web.Button(templ.Attributes{"type": "submit"}) {
+				@web.Button(web.GuideMarked(ctx, a.guideMark, templ.Attributes{"type": "submit"})) {
 					{ web.T(ctx, a.send) }
 				}
 			}

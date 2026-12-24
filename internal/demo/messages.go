@@ -61,3 +61,84 @@ var (
 	}
 	msgFreshKitchen = web.Message{En: "Get a fresh kitchen", It: "Prendi una cucina nuova"}
 )
+
+var (
+	msgGuide     = web.Message{En: "The demo's guide", It: "La guida della demo"}
+	msgDemo      = web.Message{En: "Demo", It: "Demo"}
+	msgDemoTime  = web.Message{En: "Wed 25 Nov, 12:30", It: "Mer 25 nov, 12:30"}
+	msgHideGuide = web.Message{En: "Hide the guide", It: "Nascondi la guida"}
+	msgShowGuide = web.Message{En: "Show the guide", It: "Mostra la guida"}
+	msgHowBuilt  = web.Message{En: "How it's built", It: "Com'è fatta"}
+	msgStepDone  = web.Message{En: "Done:", It: "Fatto:"}
+	msgSayOut    = web.Message{En: "Say you're out", It: "Segna che sei fuori"}
+	msgAskAPlan  = web.Message{En: "Ask for a Plan", It: "Chiedi un Piano"}
+	msgWatchRun  = web.Message{En: "Watch it", It: "Guardalo"}
+	msgDecide    = web.Message{En: "Decide", It: "Decidi"}
+
+	msgHello     = web.Message{En: "This kitchen is yours for a while.", It: "Questa cucina è tua per un po'."}
+	msgHelloText = web.Message{
+		En: "Change what you like: nobody else sees it. Its clock always says Wednesday, 12:30.",
+		It: "Cambia quello che vuoi: nessun altro la vede. Il suo orologio segna sempre mercoledì, 12:30.",
+	}
+	msgStartWithFriday = web.Message{En: "Start with Friday", It: "Comincia da venerdì"}
+	msgJustLookAround  = web.Message{En: "Just look around", It: "Solo uno sguardo"}
+	msgInvited         = web.Message{En: "On Friday you're invited to dinner.", It: "Venerdì sei a cena fuori."}
+	msgInvitedText     = web.Message{
+		En: "The Plan has you cooking that evening. Open the Cycle to change it.",
+		It: "Il Piano ti fa cucinare, quella sera. Apri il Ciclo per cambiarlo.",
+	}
+	msgOpenCycle    = web.Message{En: "Open the Cycle", It: "Apri il Ciclo"}
+	msgPressFriday  = web.Message{En: "Press Friday's dinner in the grid.", It: "Premi la cena di venerdì nella griglia."}
+	msgYourFriday   = web.Message{En: "This is your Friday.", It: "Questo è il tuo venerdì."}
+	msgPressSlot    = web.Message{En: "Press its dinner to say it goes otherwise.", It: "Premi la cena per dire che andrà diversamente."}
+	msgSayMealOut   = web.Message{En: "Say you're out that evening.", It: "Segna che ceni fuori."}
+	msgPressMealOut = web.Message{
+		En: "Press “Log a Meal Out”. The numbers are your usual guess, fine as they are.",
+		It: "Premi “Registra un Pasto Fuori”. I numeri sono la tua stima solita, vanno bene così.",
+	}
+	msgFridayIsMealOut = web.Message{En: "Friday's dinner is a Meal Out now.", It: "La cena di venerdì ora è un Pasto Fuori."}
+	msgCloseDay        = web.Message{
+		En: "Nothing gets cooked for it. Close the day to see it in the Cycle.",
+		It: "Non si cucina nulla. Chiudi il giorno per vederlo nel Ciclo.",
+	}
+	msgCycleChanged      = web.Message{En: "The Cycle has changed, its Plan hasn't.", It: "Il Ciclo è cambiato, il suo Piano no."}
+	msgOpenAndPlanAround = web.Message{
+		En: "Open the Cycle and press “Plan around it”: Dandori works out the days that are left.",
+		It: "Apri il Ciclo e premi “Pianifica di conseguenza”: Dandori sistema i giorni che restano.",
+	}
+	msgPressPlanAround = web.Message{
+		En: "Friday's dinner is a Meal Out now. Press “Plan around it”, and Dandori works out the days that are left.",
+		It: "La cena di venerdì ora è un Pasto Fuori. Premi “Pianifica di conseguenza”, e Dandori sistema i giorni che restano.",
+	}
+	msgNextFirst     = web.Message{En: "The next Cycle is being planned.", It: "Si sta pianificando il prossimo Ciclo."}
+	msgNextFirstText = web.Message{
+		En: "Dandori plans one Cycle at a time: decide on its Plan Proposal first, then plan around Friday.",
+		It: "Dandori pianifica un Ciclo alla volta: decidi prima sulla sua Proposta di Piano, poi pensa a venerdì.",
+	}
+	msgPlanBeingMade  = web.Message{En: "A new Plan is being made.", It: "Sta nascendo un nuovo Piano."}
+	msgFifteenSeconds = web.Message{En: "It takes about 15 seconds.", It: "Ci vogliono circa 15 secondi."}
+	msgPlanReady      = web.Message{En: "The new Plan is ready.", It: "Il nuovo Piano è pronto."}
+	msgPlanReadyText  = web.Message{
+		En: "It keeps every hard rule. Now it needs your yes.",
+		It: "Rispetta tutte le regole rigide. Ora manca il tuo sì.",
+	}
+	msgYouDecide     = web.Message{En: "You decide.", It: "Decidi tu."}
+	msgYouDecideText = web.Message{
+		En: "The planner's note says what moves. Approve the Plan Proposal, or send it back.",
+		It: "La nota del pianificatore dice cosa si sposta. Approva la Proposta di Piano, o rimandala indietro.",
+	}
+	msgSeeProposal       = web.Message{En: "See the Plan Proposal", It: "Vedi la Proposta di Piano"}
+	msgSendBack          = web.Message{En: "Send it back if you like.", It: "Rimandala pure indietro."}
+	msgSendBackText      = web.Message{En: "With a note you get a different Plan.", It: "Con una nota avrai un Piano diverso."}
+	msgScriptReadsNoNote = web.Message{
+		En: "This demo's script can't read it. In the real app, the AI model does.",
+		It: "Lo script di questa demo non la legge. Nell'app vera, il modello di IA sì.",
+	}
+	msgStoryEnd      = web.Message{En: "That's Dandori: life changes, the Plan follows.", It: "Questo è Dandori: la vita cambia, il Piano la segue."}
+	msgStillYours    = web.Message{En: "The kitchen is still yours.", It: "La cucina è ancora tua."}
+	msgNextUnplanned = web.Message{
+		En: "The next Cycle has no Plan yet: open it to ask for one, or look at the Recipes and the Grocery List.",
+		It: "Il prossimo Ciclo non ha ancora un Piano: aprilo per chiederlo, o guarda le Ricette e la Lista della spesa.",
+	}
+	msgSeeRecipesAndList = web.Message{En: "Look at the Recipes and the Grocery List.", It: "Guarda le Ricette e la Lista della spesa."}
+)
