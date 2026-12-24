@@ -48,9 +48,8 @@ var numberedSteps = []numberedStep{{sayOut, msgSayOut}, {askAPlan, msgAskAPlan},
 // guideWords show at their `step` while the element `mark` is on screen in the page or
 // its top sheet, or, for "", while none of the step's others' is.
 type guideWords struct {
-	step guideStep
-	// beside, unless "", is a mark that must be on screen too.
-	beside     web.GuideMark
+	step       guideStep
+	besideMark web.GuideMark
 	mark       web.GuideMark
 	title      web.Message
 	text       []web.Message
@@ -86,7 +85,7 @@ func wordsOn(path string, scripted bool) []guideWords {
 
 		{step: askAPlan, title: msgCycleChanged, text: text(msgOpenAndPlanAround), button: msgOpenCycle, href: cyclePath},
 		{step: askAPlan, mark: web.GuideNextFirst, title: msgNextFirst, text: text(msgNextFirstText)},
-		{step: askAPlan, beside: web.GuideSlot, mark: web.GuideCloseDay, title: msgFridayIsMealOut, text: text(msgCloseDay)},
+		{step: askAPlan, besideMark: web.GuideSlot, mark: web.GuideCloseDay, title: msgFridayIsMealOut, text: text(msgCloseDay)},
 		{step: askAPlan, mark: web.GuidePlanAround, title: msgCycleChanged, text: text(msgPressPlanAround)},
 
 		{step: watchRun, title: msgPlanBeingMade, text: going, button: msgOpenCycle, href: cyclePath},
@@ -103,7 +102,6 @@ func wordsOn(path string, scripted bool) []guideWords {
 	}
 }
 
-// withGuide gives the page asked for in a lent kitchen its guide.
 func (d *Demo) withGuide(r *http.Request) *http.Request {
 	zone := d.Clock.Now().Location()
 	y, m, wednesday := story.Now(zone).Date()

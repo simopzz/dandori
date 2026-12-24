@@ -437,7 +437,6 @@ func TestBrowserTheGuideLeadsThroughTheSheets(t *testing.T) {
 	}
 }
 
-// guideReaches waits for the guide's step.
 func guideReaches(t *testing.T, b *apptest.Browser, step, says string) {
 	t.Helper()
 	if err := playwright.NewPlaywrightAssertions().Locator(b.Locator("#demo-guide")).ToHaveAttribute("data-step", step); err != nil {
@@ -601,21 +600,21 @@ func TestBrowserTheGuideCutsNothingOff(t *testing.T) {
 	}
 }
 
-// The landing page is another site, which only a page load, not htmx, can be led to. The
-// answer is made up, so that the test doesn't open it.
-func TestBrowserLeavingTheDemoLoadsAPage(t *testing.T) {
+func TestBrowserLeavingTheDemoLeadsToTheLandingPage(t *testing.T) {
 	b := demoBrowser(t, 1280, 900)
-	loadsPage := make(chan bool, 1)
-	if err := b.Route("**/demo/leave", func(r playwright.Route) {
-		loadsPage <- r.Request().IsNavigationRequest()
-		if err := r.Fulfill(playwright.RouteFulfillOptions{Body: "left"}); err != nil {
+	// Made up, so that the test doesn't open the real one.
+	if err := b.Route("https://dandori.simopzz.com/", func(r playwright.Route) {
+		if err := r.Fulfill(playwright.RouteFulfillOptions{Body: "the landing page"}); err != nil {
 			t.Error(err)
 		}
 	}); err != nil {
 		t.Fatal(err)
 	}
+	held := b.Hold(t, "/demo/leave")
 	b.Click(t, "Leave the demo")
-	if !<-loadsPage {
-		t.Error("htmx sends Leave the demo, and can't follow its redirect to another site")
+	if err := playwright.NewPlaywrightAssertions().Locator(b.Locator("#guide-leave-demo button")).ToBeDisabled(); err != nil {
+		t.Errorf("Leave the demo can be pressed again while it is sent: %v", err)
 	}
+	held.Release()
+	b.LandsAt(t, regexp.MustCompile(`^https://dandori\.simopzz\.com/$`))
 }

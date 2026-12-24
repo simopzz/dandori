@@ -1169,8 +1169,7 @@ templ StartAgain(id string) {
 
 // LeaveDemo frees the Visitor's Demo Kitchen, in place of signing out.
 templ LeaveDemo(id string) {
-	// Not boosted: htmx can't follow the redirect to another site.
-	<form novalidate id={ id } method="post" action="/demo/leave" hx-boost="false">
+	<form novalidate id={ id } method="post" action="/demo/leave">
 		@TextButton(templ.Attributes{"type": "submit"}) {
 			{ T(ctx, msgLeaveDemo) }
 		}

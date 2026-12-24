@@ -40,7 +40,7 @@ templ guideStrip(g guide, folded bool) {
 			</ol>
 			<div role="status">
 				for _, says := range g.words {
-					<div class="guide-words" data-at={ string(says.step) } data-for={ string(says.mark) } data-beside={ string(says.beside) } hidden?={ says.step != g.step || says.mark != "" }>
+					<div class="guide-words" data-at={ string(says.step) } data-for={ string(says.mark) } data-beside={ string(says.besideMark) } hidden?={ says.step != g.step || says.mark != "" }>
 						<div>
 							<h2>{ web.T(ctx, says.title) }</h2>
 							<p>

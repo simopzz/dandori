@@ -553,6 +553,11 @@ func (s server) leave(w http.ResponseWriter, r *http.Request) {
 	auth.ClearSession(w, r)
 	http.SetCookie(w, demoCookie(r, "", -1))
 	resetGuide(w)
+	// htmx can't follow a redirect to another site.
+	if httpx.IsHTMX(r) {
+		w.Header().Set("HX-Redirect", landingURL)
+		return
+	}
 	http.Redirect(w, r, landingURL, http.StatusSeeOther)
 }
 
