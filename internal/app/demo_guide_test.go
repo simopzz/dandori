@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -40,28 +41,30 @@ func guideStepOf(t *testing.T, page string) string {
 	return htmlpage.Attr(guides[0], "data-step")
 }
 
-// guideIsAt fails unless the page open is at the guide's `step`, saying `says`, with the
-// element to press next, if `mark` isn't "", marked for its outline and
-// showing `pressed`.
-func guideIsAt(t *testing.T, s *apptest.Scenario, step, says, mark, pressed string) {
+// marks fails unless an element with that `mark` for the guide holds the `text`.
+func marks(t *testing.T, s *apptest.Scenario, mark, text string) {
 	t.Helper()
-	page := s.Page().Body
-	if got := guideStepOf(t, page); got != step {
-		t.Fatalf("%s: the guide is at %q, want %q", s.Page().Path, got, step)
-	}
-	if text := apptest.ElementText(t, page, "demo-guide"); !strings.Contains(text, says) {
-		t.Errorf("%s: the guide doesn't say %q:\n%s", s.Page().Path, says, text)
-	}
-	if mark == "" {
-		return
-	}
-	marked := elementsWhere(t, page, func(n *html.Node) bool { return htmlpage.Attr(n, "data-guide") == mark })
+	marked := markedElements(t, s, mark)
 	for _, n := range marked {
-		if strings.Contains(htmlpage.ShownText(n), pressed) {
+		if strings.Contains(htmlpage.ShownText(n), text) {
 			return
 		}
 	}
-	t.Errorf("%s: none of the %d elements marked %q shows %q", s.Page().Path, len(marked), mark, pressed)
+	t.Errorf("%s: none of the %d elements marked %q shows %q", s.Page().Path, len(marked), mark, text)
+}
+
+func marksNo(t *testing.T, s *apptest.Scenario, not ...string) {
+	t.Helper()
+	for _, mark := range not {
+		if n := len(markedElements(t, s, mark)); n != 0 {
+			t.Errorf("%s: %d elements are marked %q, want none", s.Page().Path, n, mark)
+		}
+	}
+}
+
+func markedElements(t *testing.T, s *apptest.Scenario, mark string) []*html.Node {
+	t.Helper()
+	return elementsWhere(t, s.Page().Body, func(n *html.Node) bool { return htmlpage.Attr(n, "data-guide") == mark })
 }
 
 var englishKitchen = lentKitchen{"en", firstEnglishKitchenUserID}
@@ -79,171 +82,109 @@ func logsFridaysMealOut(s *apptest.Scenario) {
 	s.Submits("log-meal-out")
 }
 
-// The check that keeps the demo true: a change to the app that breaks its story
-// fails here.
+// The script tells the guide's step from these marks, which the browser tests follow.
 func TestTheDemosStoryCanBeFollowedAndPutBack(t *testing.T) {
 	s := inEnglishDemoKitchen(t)
-	guideIsAt(t, s, "out", "This kitchen is yours for a while.", "", "")
 	s.Open("/plan")
-	guideIsAt(t, s, "out", "Press Friday's dinner in the grid.", "friday", "Turkey chilli")
+	marks(t, s, "friday", "Turkey chilli")
+	marksNo(t, s, "friday-out", "plan-around", "approve")
 	s.Open(fmt.Sprintf("%s?day=2026-11-27", cyclePathOf(t, s, englishKitchen, currentDelivery)))
-	guideIsAt(t, s, "out", "This is your Friday.", "slot", "Turkey chilli")
+	marks(t, s, "slot", "Turkey chilli")
 	s.Open(deviationPath(fridayDinnerSlot))
-	guideIsAt(t, s, "out", "Say you're out that evening.", "meal-out", "Log a Meal Out")
+	marks(t, s, "meal-out", "Log a Meal Out")
 	s.Submits("log-meal-out")
 
 	s.Open("/plan")
-	guideIsAt(t, s, "ask", "The Cycle has changed, its Plan hasn't.", "plan-around", "Plan around it")
+	marks(t, s, "friday-out", "Meal Out")
+	marks(t, s, "plan-around", "Plan around it")
+	marksNo(t, s, "friday")
 	s.Submits("plan-around-it")
 	run := s.Page().Path
 	s.Settle()
 	s.Open(run)
-	guideIsAt(t, s, "decide", "The new Plan is ready.", "proposal", "See the Plan Proposal")
+	marks(t, s, "proposal", "See the Plan Proposal")
 
 	s.Open("/plan")
-	guideIsAt(t, s, "decide", "You decide.", "approve", "Approve")
+	marks(t, s, "approve", "Approve")
 	s.Submits("approve")
-	guideIsAt(t, s, "done", "The next Cycle has no Plan yet", "", "")
-	s.Follows("Open the next Cycle")
-	s.IsAt(cyclePathOf(t, s, englishKitchen, upcomingDelivery))
+	marks(t, s, "friday-out", "Meal Out")
+	marks(t, s, "next-cycle", "Upcoming")
+	marksNo(t, s, "friday", "plan-around", "next-first", "progress", "approve", "send-back")
 
 	s.Client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	s.PostForm(t, "/demo/leave", nil)
 	isAsSaved(t, s.Harness)
 }
 
-func TestTheGuideFollowsAKitchenChangedAnotherWay(t *testing.T) {
-	unanswered := func(s *apptest.Scenario) {
-		s.Demo.Model.QueueModel(firstEnglishKitchenUserID, unansweringLLM{stopped: make(chan struct{})}, 1)
-	}
-	for _, tt := range []struct {
-		name       string
-		does       func(t *testing.T, s *apptest.Scenario)
-		step, says string
-	}{
-		{"a Meal Out on another Slot", func(_ *testing.T, s *apptest.Scenario) {
-			s.Open(deviationPath("2026-11-26 dinner"))
-			s.Submits("log-meal-out")
-		}, "out", "On Friday you're invited to dinner."},
-		{"Friday's dinner skipped", func(_ *testing.T, s *apptest.Scenario) {
-			s.Open(deviationPath(fridayDinnerSlot))
-			s.Submits("log-skipped")
-		}, "out", "On Friday you're invited to dinner."},
-		{"Friday's dinner skipped, then a Meal Out", func(_ *testing.T, s *apptest.Scenario) {
-			s.Open(deviationPath(fridayDinnerSlot))
-			s.Submits("log-skipped")
-			logsFridaysMealOut(s)
-		}, "ask", "The Cycle has changed, its Plan hasn't."},
-		{"the Meal Out removed", func(_ *testing.T, s *apptest.Scenario) {
-			logsFridaysMealOut(s)
-			s.Open(deviationPath(fridayDinnerSlot))
-			s.Submits("remove-deviation")
-		}, "out", "On Friday you're invited to dinner."},
-		{"the Run still going", func(_ *testing.T, s *apptest.Scenario) {
-			logsFridaysMealOut(s)
-			unanswered(s)
-			s.Open("/plan")
-			s.Submits("plan-around-it")
-		}, "watch", "In this demo a script stands in for the AI model. The checks on the plan are the real ones."},
-		{"the Run cancelled", func(_ *testing.T, s *apptest.Scenario) {
-			logsFridaysMealOut(s)
-			unanswered(s)
-			s.Open("/plan")
-			s.Submits("plan-around-it")
-			s.CancelsRun(apptest.Form(t, s.Page().Body, "cancel-run"))
-		}, "ask", "The Cycle has changed, its Plan hasn't."},
-		{"the Plan Proposal rejected", func(_ *testing.T, s *apptest.Scenario) {
-			logsFridaysMealOut(s)
-			scriptPlansAround(s)
-			s.Open("/plan")
-			s.Submits("reject")
-		}, "done", "The next Cycle has no Plan yet"},
-		{"the Plan Proposal sent back with a note", func(_ *testing.T, s *apptest.Scenario) {
-			logsFridaysMealOut(s)
-			scriptPlansAround(s)
-			unanswered(s)
-			s.Open("/plan")
-			s.SubmitsWith("reject", map[string]string{"note": "Something lighter"})
-		}, "watch", "A new Plan is being made."},
-		{"the next Cycle planned before going around Friday", func(t *testing.T, s *apptest.Scenario) {
-			logsFridaysMealOut(s)
-			plansNextCycle(t, s)
-		}, "ask", "The next Cycle is being planned."},
-		{"the next Cycle planned once Friday is", func(t *testing.T, s *apptest.Scenario) {
-			logsFridaysMealOut(s)
-			scriptPlansAround(s)
-			s.Open("/plan")
-			s.Submits("approve")
-			plansNextCycle(t, s)
-		}, "done", "Look at the Recipes and the Grocery List."},
-	} {
-		t.Run(tt.name, func(t *testing.T) {
-			s := inEnglishDemoKitchen(t)
-			tt.does(t, s)
-			s.Open("/recipes")
-			guideIsAt(t, s, tt.step, tt.says, "", "")
-		})
-	}
+func TestTheGuideMarksARunGoing(t *testing.T) {
+	s := inEnglishDemoKitchen(t)
+	logsFridaysMealOut(s)
+	s.Demo.Model.QueueModel(firstEnglishKitchenUserID, unansweringLLM{stopped: make(chan struct{})}, 1)
+	s.Open("/plan")
+	s.Submits("plan-around-it")
+	marks(t, s, "run", "")
+	s.Open("/plan")
+	marks(t, s, "progress", "See progress")
+	marksNo(t, s, "plan-around", "approve")
 }
 
-func TestTheGuideMarksOnlyTheCurrentCyclesPlanAroundIt(t *testing.T) {
+// The story is the current Cycle's: planning the next one mustn't move the guide on.
+func TestTheGuideMarksOnlyTheCurrentCyclesPlanning(t *testing.T) {
 	s := inEnglishDemoKitchen(t)
 	next := cyclePathOf(t, s, englishKitchen, upcomingDelivery)
 	s.Open(next)
+	marksNo(t, s, "approve", "send-back")
 	s.Submits("approve")
 	s.Open(deviationPath("2026-12-01 dinner"))
 	s.Submits("log-meal-out")
 	logsFridaysMealOut(s)
-	marks := func() int {
-		return len(elementsWhere(t, s.Page().Body, func(n *html.Node) bool { return htmlpage.Attr(n, "data-guide") == "plan-around" }))
-	}
 	s.Open("/")
-	if got := marks(); got != 1 {
+	if got := len(markedElements(t, s, "plan-around")); got != 1 {
 		t.Errorf("Today marks %d Plan around it, want the current Cycle's alone", got)
 	}
 	s.Open(next)
-	apptest.Form(t, s.Page().Body, "plan-around-it")
-	if got := marks(); got != 0 {
-		t.Errorf("the next Cycle's page marks %d Plan around it, want none", got)
-	}
-}
-
-func TestTheGuideDoesNotLinkThePageItIsOn(t *testing.T) {
-	s := inEnglishDemoKitchen(t)
-	logsFridaysMealOut(s)
-	plansNextCycle(t, s)
-	next := cyclePathOf(t, s, englishKitchen, upcomingDelivery)
-	s.Open("/recipes")
-	s.Follows("Open the next Cycle")
-	s.IsAt(next)
-	if apptest.HasLink(t, s.Page().Body, "Open the next Cycle") {
-		t.Error("on the next Cycle's page the guide links it")
-	}
-}
-
-func plansNextCycle(t *testing.T, s *apptest.Scenario) {
-	t.Helper()
-	s.Open(cyclePathOf(t, s, englishKitchen, upcomingDelivery) + "/check")
-	s.Submits("plan-cycle")
-	s.Settle()
-}
-
-func TestTheGuideOffersTheWaysOutOfTheDemo(t *testing.T) {
-	s := inEnglishDemoKitchen(t)
-	const built = `href="https://github.com/simopzz/dandori#how-its-built"`
-	if strings.Contains(s.Page().Body, built) {
-		t.Error("the guide links How it's built before its last step")
-	}
-	logsFridaysMealOut(s)
-	scriptPlansAround(s)
+	s.Demo.Model.QueueModel(firstEnglishKitchenUserID, unansweringLLM{stopped: make(chan struct{})}, 1)
+	marksNo(t, s, "plan-around")
+	s.Submits("plan-around-it")
+	marksNo(t, s, "run")
+	s.Open(next)
+	marksNo(t, s, "progress")
 	s.Open("/plan")
-	s.Submits("approve")
-	if !strings.Contains(s.Page().Body, built) {
-		t.Error("the guide's last step doesn't link How it's built")
+	marks(t, s, "next-first", "Upcoming")
+}
+
+func reachesStep(t *testing.T, s *apptest.Scenario, step string) {
+	t.Helper()
+	setsCookie(t, s, "guide-step", step)
+}
+
+func setsCookie(t *testing.T, s *apptest.Scenario, name, value string) {
+	t.Helper()
+	site, err := url.Parse(s.URL)
+	if err != nil {
+		t.Fatal(err)
 	}
+	s.Client.Jar.SetCookies(site, []*http.Cookie{{Name: name, Value: value, Path: "/"}})
+}
+
+func TestTheGuideArrivesAtTheStepReachedUntilTheKitchenStartsAgain(t *testing.T) {
+	s := inEnglishDemoKitchen(t)
+	for _, tt := range []struct{ kept, want string }{
+		{"ask", "ask"}, {"watch", "watch"}, {"decide", "decide"}, {"done", "done"}, {"<b>", "out"},
+	} {
+		reachesStep(t, s, tt.kept)
+		s.Open("/recipes")
+		if got := guideStepOf(t, s.Page().Body); got != tt.want {
+			t.Errorf("with %q kept the guide is at %q, want %q", tt.kept, got, tt.want)
+		}
+	}
+	reachesStep(t, s, "done")
+	s.Open("/recipes")
 	s.Submits("guide-start-again")
 	s.IsAt("/")
-	guideIsAt(t, s, "out", "This kitchen is yours for a while.", "", "")
+	if got := guideStepOf(t, s.Page().Body); got != "out" {
+		t.Errorf("once the kitchen started again the guide is at %q", got)
+	}
 	if f := apptest.Form(t, s.Page().Body, "guide-leave-demo"); f.Action != "/demo/leave" {
 		t.Errorf("the guide's Leave the demo posts to %s", f.Action)
 	}
@@ -268,11 +209,7 @@ func TestTheGuideStaysFoldedUntilTheKitchenStartsAgain(t *testing.T) {
 	if guideIsFolded(t, s.Page().Body) {
 		t.Error("the guide is folded on arrival")
 	}
-	site, err := url.Parse(s.URL)
-	if err != nil {
-		t.Fatal(err)
-	}
-	s.Client.Jar.SetCookies(site, []*http.Cookie{{Name: "guide", Value: "folded", Path: "/"}})
+	setsCookie(t, s, "guide", "folded")
 	s.Open("/plan")
 	if !guideIsFolded(t, s.Page().Body) {
 		t.Error("the guide folded on one page is open on the next")
@@ -316,7 +253,7 @@ func demoBrowser(t *testing.T, width, height int) *apptest.Browser {
 	return b
 }
 
-// outlined is the outline and animation of the only element marked `mark` on screen.
+// outlined is the outline and animation of the first element marked `mark` on screen.
 func outlined(t *testing.T, b *apptest.Browser, mark string) string {
 	t.Helper()
 	css, err := b.Locator(`[data-guide="`+mark+`"]:visible`).First().Evaluate(`(el) => {
@@ -492,10 +429,138 @@ func TestBrowserTheGuideLeadsThroughTheSheets(t *testing.T) {
 			guideSays(t, b, "That's Dandori: life changes, the Plan follows.")
 			shot("done")
 			for _, text := range []string{"How it's built", "Start again", "Leave the demo"} {
-				if err := playwright.NewPlaywrightAssertions().Locator(guide.GetByText(text)).ToBeVisible(); err != nil {
+				if err := playwright.NewPlaywrightAssertions().Locator(guide.Locator(".guide-words:visible, .guide-exits").GetByText(text)).ToBeVisible(); err != nil {
 					t.Errorf("the guide's last step doesn't show %s: %v", text, err)
 				}
 			}
+		})
+	}
+}
+
+// guideReaches waits for the guide's step.
+func guideReaches(t *testing.T, b *apptest.Browser, step, says string) {
+	t.Helper()
+	if err := playwright.NewPlaywrightAssertions().Locator(b.Locator("#demo-guide")).ToHaveAttribute("data-step", step); err != nil {
+		t.Fatal(err)
+	}
+	guideSays(t, b, says)
+}
+
+func TestBrowserTheGuideFollowsAVisitorWhoStrays(t *testing.T) {
+	logs := func(t *testing.T, b *apptest.Browser, slot, press string) {
+		t.Helper()
+		b.Open(t, deviationPath(slot))
+		b.Click(t, press)
+		b.LandsAt(t, regexp.MustCompile(`/plan/cycles/`))
+	}
+	plansAround := func(t *testing.T, b *apptest.Browser) {
+		t.Helper()
+		b.Open(t, "/plan")
+		b.FollowsRun(t, func() { b.Click(t, "Plan around it") })
+	}
+	rejects := func(t *testing.T, b *apptest.Browser, note string) {
+		t.Helper()
+		b.Open(t, "/plan")
+		b.Click(t, "Reject…")
+		if err := b.Locator("#reject textarea").Fill(note); err != nil {
+			t.Fatal(err)
+		}
+		if err := b.Locator("#reject [type=submit]").Click(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	const thursday = "2026-11-26 dinner"
+	for name, strays := range map[string]func(t *testing.T, h *apptest.Harness, b *apptest.Browser){
+		"a rejection before the Meal Out doesn't end the story": func(t *testing.T, _ *apptest.Harness, b *apptest.Browser) {
+			logs(t, b, thursday, "Log a Meal Out")
+			guideReaches(t, b, "out", "Friday")
+			plansAround(t, b)
+			guideReaches(t, b, "out", "On Friday you're invited to dinner.")
+			rejects(t, b, "")
+			guideReaches(t, b, "out", "Press Friday's dinner in the grid.")
+			logs(t, b, fridayDinnerSlot, "Log a Meal Out")
+			b.Open(t, "/plan")
+			guideReaches(t, b, "ask", "Press “Plan around it”")
+			plansAround(t, b)
+			guideReaches(t, b, "decide", "The new Plan is ready.")
+			rejects(t, b, "")
+			guideReaches(t, b, "done", "The next Cycle has no Plan yet")
+			b.Open(t, "/recipes")
+			guideReaches(t, b, "done", "Look at the Recipes and the Grocery List.")
+		},
+		"Friday skipped, then out, then as planned": func(t *testing.T, _ *apptest.Harness, b *apptest.Browser) {
+			logs(t, b, fridayDinnerSlot, "Skip this Slot")
+			guideReaches(t, b, "out", "Friday")
+			b.Open(t, deviationPath(fridayDinnerSlot))
+			b.Opens(t, "Change")
+			b.Click(t, "Log a Meal Out")
+			b.LandsAt(t, regexp.MustCompile(`/plan/cycles/`))
+			b.Open(t, "/recipes")
+			guideReaches(t, b, "ask", "The Cycle has changed, its Plan hasn't.")
+			b.Open(t, deviationPath(fridayDinnerSlot))
+			if err := b.Locator("#remove-deviation [type=submit]").Click(); err != nil {
+				t.Fatal(err)
+			}
+			b.LandsAt(t, regexp.MustCompile(`/plan/cycles/`))
+			guideReaches(t, b, "out", "Friday")
+		},
+		"a Run cancelled, then one sent back with a note": func(t *testing.T, h *apptest.Harness, b *apptest.Browser) {
+			logs(t, b, fridayDinnerSlot, "Log a Meal Out")
+			h.Demo.Model.QueueModel(firstEnglishKitchenUserID, unansweringLLM{stopped: make(chan struct{})}, 1)
+			b.Open(t, "/plan")
+			b.Click(t, "Plan around it")
+			guideReaches(t, b, "watch", "A new Plan is being made.")
+			b.Open(t, "/plan")
+			guideReaches(t, b, "watch", "a script stands in for the AI model")
+			b.Shot(t, "guide-progress")
+			if got := outlined(t, b, "progress"); got != "solid guide-next" {
+				t.Errorf("the Run's link has %q, want the outline", got)
+			}
+			if err := b.Locator(`[data-guide="progress"]`).Click(); err != nil {
+				t.Fatal(err)
+			}
+			b.Click(t, "Cancel")
+			b.Sees(t, "ancelled")
+			b.Open(t, "/plan")
+			guideReaches(t, b, "ask", "Press “Plan around it”")
+			plansAround(t, b)
+			guideReaches(t, b, "decide", "The new Plan is ready.")
+			h.Demo.Model.QueueModel(firstEnglishKitchenUserID, unansweringLLM{stopped: make(chan struct{})}, 1)
+			rejects(t, b, "Something lighter")
+			guideReaches(t, b, "watch", "A new Plan is being made.")
+		},
+		"the next Cycle planned first": func(t *testing.T, _ *apptest.Harness, b *apptest.Browser) {
+			logs(t, b, fridayDinnerSlot, "Log a Meal Out")
+			b.Open(t, "/plan")
+			if err := b.Locator(`[data-guide="next-cycle"]`).Click(); err != nil {
+				t.Fatal(err)
+			}
+			b.LandsAt(t, regexp.MustCompile(`/plan/cycles/`))
+			if err := b.Locator(`a[href$="/check"]`).Click(); err != nil {
+				t.Fatal(err)
+			}
+			b.LandsAt(t, regexp.MustCompile(`/check$`))
+			b.FollowsRun(t, func() {
+				if err := b.Locator("#plan-cycle [type=submit]").Click(); err != nil {
+					t.Error(err)
+				}
+			})
+			guideReaches(t, b, "ask", "The Cycle has changed, its Plan hasn't.")
+			b.Open(t, "/plan")
+			guideReaches(t, b, "ask", "The next Cycle is being planned.")
+			b.Shot(t, "guide-next-first")
+			if got := outlined(t, b, "next-first"); got != "solid guide-next" {
+				t.Errorf("the next Cycle's link has %q, want the outline", got)
+			}
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			h := apptest.Start(t, apptest.WithDemo(2))
+			b := h.Browser(t)
+			b.Open(t, "/")
+			b.Click(t, "Try it in English")
+			guideSays(t, b, "This kitchen is yours for a while.")
+			strays(t, h, b)
 		})
 	}
 }

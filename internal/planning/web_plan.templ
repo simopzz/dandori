@@ -76,7 +76,7 @@ templ cycleActions(v cycleView) {
 		}
 	}
 	if v.Planning.GoingRunID != 0 {
-		@beingPlanned(v.Planning.GoingRunID)
+		@beingPlanned(v)
 	} else if v.Planning.PendingProposal == nil {
 		if a, ok := v.noteAsk(); ok {
 			if a.noteRequired {

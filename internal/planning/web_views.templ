@@ -47,6 +47,15 @@ func (v cycleView) hasGroceryList() bool { return v.Cycle != nil && v.Planning.P
 
 func (v cycleView) upcoming() bool { return v.Cycle != nil && !v.Cycle.Delivery.ArrivedBy(v.now) }
 
+// currentGuideMark is `mark` for the current Cycle, whose planning the demo's guide
+// follows, and "" for the upcoming one.
+func (v cycleView) currentGuideMark(mark web.GuideMark) web.GuideMark {
+	if v.upcoming() {
+		return ""
+	}
+	return mark
+}
+
 func (v cycleView) droppable() bool {
 	return v.upcoming() && v.Cycle.Delivery.State == domain.Tentative
 }
@@ -85,21 +94,34 @@ templ cyclePage(now time.Time, v cycleView) {
 
 // The upcoming Cycle's link says how planning it stands, so a Plan Proposal waiting is
 // never hidden behind the current Cycle.
-templ switchCycles(shown int64, l cycleLinks) {
+templ switchCycles(v cycleView) {
+	{{ l := *v.Links }}
 	<nav class="cycle-switch" aria-label={ web.T(ctx, msgCycles) }>
-		if shown == l.Upcoming.ID {
+		if v.Cycle.ID == l.Upcoming.ID {
 			@web.TextLink(templ.Attributes{"href": string(cycleURL(l.Current.ID))}) {
 				@web.Icon("arrow-left")
 				{ web.Tf(ctx, msgCurrentDates, dates(ctx, l.Current)) }
 			}
 		} else {
-			@web.TextLink(templ.Attributes{"href": string(cycleURL(l.Upcoming.ID))}) {
+			@web.TextLink(web.GuideMarked(ctx, upcomingGuideMark(v), templ.Attributes{"href": string(cycleURL(l.Upcoming.ID))})) {
 				{ web.Tf(ctx, msgUpcomingDates, dates(ctx, l.Upcoming)) }
 				@web.Icon("arrow-right")
 			}
 			@planningTag(l.Planning)
 		}
 	</nav>
+}
+
+func upcomingGuideMark(v cycleView) web.GuideMark {
+	switch p := v.Links.Planning; {
+	case p.GoingRunID != 0 || p.PendingProposal != nil:
+		if v.Planning.AwaitingChanges > 0 {
+			return web.GuideNextFirst
+		}
+	case p.Plan == nil:
+		return web.GuideNextCycle
+	}
+	return ""
 }
 
 templ planningTag(p CyclePlanning) {
@@ -190,7 +212,7 @@ templ cycleBody(now time.Time, v cycleView) {
 				@web.ActionsApart() {
 					<div class="actions">
 						if p.GoingRunID != 0 {
-							@beingPlanned(p.GoingRunID)
+							@beingPlanned(v)
 						} else if p.PendingProposal == nil && p.Plan == nil {
 							if a, ok := v.noteAsk(); ok {
 								@planNow(a)
@@ -227,11 +249,11 @@ templ failedAlert(runID int64, failure string) {
 	}
 }
 
-templ beingPlanned(runID int64) {
+templ beingPlanned(v cycleView) {
 	@web.Stamp(web.StampTentative) {
 		{ web.T(ctx, msgBeingPlannedTag) }
 	}
-	@web.TextLink(templ.Attributes{"href": fmt.Sprintf("/runs/%d", runID)}) {
+	@web.TextLink(web.GuideMarked(ctx, v.currentGuideMark(web.GuideProgress), templ.Attributes{"href": fmt.Sprintf("/runs/%d", v.Planning.GoingRunID)})) {
 		{ web.T(ctx, msgSeeProgress) }
 	}
 }

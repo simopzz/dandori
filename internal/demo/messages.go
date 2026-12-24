@@ -115,7 +115,6 @@ var (
 		En: "Dandori plans one Cycle at a time: decide on its Plan Proposal first, then plan around Friday.",
 		It: "Dandori pianifica un Ciclo alla volta: decidi prima sulla sua Proposta di Piano, poi pensa a venerdì.",
 	}
-	msgOpenNextCycle  = web.Message{En: "Open the next Cycle", It: "Apri il prossimo Ciclo"}
 	msgPlanBeingMade  = web.Message{En: "A new Plan is being made.", It: "Sta nascendo un nuovo Piano."}
 	msgFifteenSeconds = web.Message{En: "It takes about 15 seconds.", It: "Ci vogliono circa 15 secondi."}
 	msgPlanReady      = web.Message{En: "The new Plan is ready.", It: "Il nuovo Piano è pronto."}
@@ -138,8 +137,8 @@ var (
 	msgStoryEnd      = web.Message{En: "That's Dandori: life changes, the Plan follows.", It: "Questo è Dandori: la vita cambia, il Piano la segue."}
 	msgStillYours    = web.Message{En: "The kitchen is still yours.", It: "La cucina è ancora tua."}
 	msgNextUnplanned = web.Message{
-		En: "The next Cycle has no Plan yet: ask for one, or look at the Recipes and the Grocery List.",
-		It: "Il prossimo Ciclo non ha ancora un Piano: chiedilo, o guarda le Ricette e la Lista della spesa.",
+		En: "The next Cycle has no Plan yet: open it to ask for one, or look at the Recipes and the Grocery List.",
+		It: "Il prossimo Ciclo non ha ancora un Piano: aprilo per chiederlo, o guarda le Ricette e la Lista della spesa.",
 	}
 	msgSeeRecipesAndList = web.Message{En: "Look at the Recipes and the Grocery List.", It: "Guarda le Ricette e la Lista della spesa."}
 )

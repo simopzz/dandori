@@ -1,6 +1,27 @@
 // d-demo-guide keeps the demo's guide in view and in step with the page: it moves into the
 // top open sheet, which makes the rest of the page inert, says its words for the element on
-// screen there, and keeps in a cookie whether it is folded, for the server to render it so.
+// screen there, and keeps in cookies its step and whether it is folded, for the server to
+// render it so.
+//
+// The step comes from the elements the page marks. The Cycle's page tells how the kitchen
+// stands; any other may say nothing of it, which leaves the step as it was.
+const stepFrom = (step) => {
+	const has = (...marks) =>
+		marks.some((mark) => document.querySelector(`[data-guide="${mark}"]`));
+	if (has("friday")) return "out";
+	if (step === "out" && !has("friday-out")) return step;
+	if (has("run", "progress")) return "watch";
+	if (has("proposal", "approve")) return "decide";
+	// Rejected, a Plan Proposal leaves the changes awaiting another: the story is over.
+	if (has("plan-around", "next-first")) return step === "done" ? step : "ask";
+	return has("friday-out") ? "done" : step;
+};
+
+const keep = (cookie, seconds) => {
+	// biome-ignore lint/suspicious/noDocumentCookie: the Cookie Store API isn't in every browser.
+	document.cookie = `${cookie}; path=/; samesite=lax; max-age=${seconds}`;
+};
+
 customElements.define(
 	"d-demo-guide",
 	class extends HTMLElement {
@@ -11,8 +32,7 @@ customElements.define(
 			this.resized.observe(this);
 			// Not on toggle, which comes late enough for a page opened at once to miss the fold.
 			this.folds = new MutationObserver(([{ target }]) => {
-				// biome-ignore lint/suspicious/noDocumentCookie: the Cookie Store API isn't in every browser.
-				document.cookie = `${this.dataset.foldCookie}; path=/; samesite=lax; max-age=${target.open ? 0 : 86400}`;
+				keep(this.dataset.foldCookie, target.open ? 0 : 86400);
 				this.says = null;
 				this.follow();
 			});
@@ -47,6 +67,15 @@ customElements.define(
 				capture,
 			);
 			document.addEventListener("toggle", follow, capture);
+			// Nothing on the page that follows tells a rejection from a Plan never asked for.
+			document.addEventListener(
+				"submit",
+				(e) => {
+					if (e.target.querySelector('[data-guide="send-back"]'))
+						this.keepStep("done");
+				},
+				capture,
+			);
 			this.addEventListener(
 				"click",
 				(e) => {
@@ -65,6 +94,25 @@ customElements.define(
 			);
 		}
 
+		keepStep(step) {
+			keep(`${this.dataset.stepCookie}=${step}`, 86400);
+		}
+
+		moveOn() {
+			const step = stepFrom(this.dataset.step);
+			if (step === this.dataset.step) return;
+			this.dataset.step = step;
+			this.keepStep(step);
+			const items = [...this.querySelectorAll(".guide-steps li")];
+			const at = items.findIndex((li) => li.dataset.at === step);
+			for (const [i, li] of items.entries()) {
+				li.classList.toggle("guide-done", at < 0 || i < at);
+				li.classList.toggle("guide-now", i === at);
+				if (i === at) li.setAttribute("aria-current", "step");
+				else li.removeAttribute("aria-current");
+			}
+		}
+
 		follow(closing) {
 			const top =
 				[...document.querySelectorAll("dialog:modal")]
@@ -81,16 +129,18 @@ customElements.define(
 				this.popover = "manual";
 				this.showPopover();
 			}
+			this.moveOn();
 			const all = [...this.querySelectorAll(".guide-words")];
+			const now = all.filter(({ dataset }) => dataset.at === this.dataset.step);
 			const marked = (mark) =>
 				[...top.querySelectorAll(`[data-guide="${mark}"]`)].find((el) =>
 					el.checkVisibility(),
 				);
 			const says =
-				all.findLast(
+				now.findLast(
 					({ dataset }) =>
 						marked(dataset.for) && (!dataset.beside || marked(dataset.beside)),
-				) ?? all[0];
+				) ?? now[0];
 			for (const words of all) words.hidden = words !== says;
 			if (this.says === says) return;
 			this.says = says;

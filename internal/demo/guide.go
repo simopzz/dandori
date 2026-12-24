@@ -2,7 +2,6 @@ package demo
 
 import (
 	"context"
-	"fmt"
 	"io"
 	"net/http"
 	"slices"
@@ -10,14 +9,17 @@ import (
 
 	"github.com/a-h/templ"
 
-	"github.com/simopzz/dandori/internal/db"
 	"github.com/simopzz/dandori/internal/domain"
 	"github.com/simopzz/dandori/internal/story"
 	"github.com/simopzz/dandori/internal/web"
 )
 
-// guideCookie is "folded" once the Visitor folded the guide: web_guide.js sets it.
-const guideCookie = "guide"
+// web_guide.js sets both: guideFoldCookie is "folded" once the Visitor folded the guide,
+// guideStepCookie the guideStep they have reached.
+const (
+	guideFoldCookie = "guide"
+	guideStepCookie = "guide-step"
+)
 
 const guideID = "demo-guide"
 
@@ -25,9 +27,6 @@ const howItsBuiltURL = "https://github.com/simopzz/dandori#how-its-built"
 
 // cyclePath is the current Cycle's page, which `planning` serves.
 const cyclePath = "/plan"
-
-// deviationSaved is the event `planning` triggers once a Deviation is logged or removed.
-const deviationSaved = "deviation-saved"
 
 type guideStep string
 
@@ -46,9 +45,10 @@ type numberedStep struct {
 
 var numberedSteps = []numberedStep{{sayOut, msgSayOut}, {askAPlan, msgAskAPlan}, {watchRun, msgWatchRun}, {decide, msgDecide}}
 
-// guideWords show while the element `mark` is on screen in the page or its top sheet, or,
-// for "", while none of the others' is.
+// guideWords show at their `step` while the element `mark` is on screen in the page or
+// its top sheet, or, for "", while none of the step's others' is.
 type guideWords struct {
+	step guideStep
 	// beside, unless "", is a mark that must be on screen too.
 	beside     web.GuideMark
 	mark       web.GuideMark
@@ -60,86 +60,74 @@ type guideWords struct {
 }
 
 type guide struct {
-	step  guideStep
+	step guideStep
+	// words are every step's, as web_guide.js moves the step on without asking
+	// the server.
 	words []guideWords
 }
 
-func guideOf(p domain.MealOutPlanning, path string, scripted bool) guide {
+func wordsOn(path string, scripted bool) []guideWords {
 	text := func(ms ...web.Message) []web.Message { return ms }
-	nextCycle := fmt.Sprintf("%s/cycles/%d", cyclePath, p.UpcomingCycleID)
-	switch {
-	case !p.Logged:
-		first := guideWords{title: msgInvited, text: text(msgInvitedText), button: msgOpenCycle, href: cyclePath}
-		if path == "/" {
-			first = guideWords{title: msgHello, text: text(msgHelloText), button: msgStartWithFriday, href: cyclePath, offersFold: true}
-		}
-		return guide{sayOut, []guideWords{
-			first,
-			{mark: web.GuideFriday, title: msgInvited, text: text(msgPressFriday)},
-			{mark: web.GuideSlot, title: msgYourFriday, text: text(msgPressSlot)},
-			{mark: web.GuideMealOut, title: msgSayMealOut, text: text(msgPressMealOut)},
-		}}
-	case p.GoingRunID != 0:
-		var says []web.Message
-		if scripted {
-			says = text(msgFifteenSeconds, web.ScriptStandsIn, web.PlanChecksAreReal)
-		}
-		return guide{watchRun, []guideWords{
-			{title: msgPlanBeingMade, text: says, button: msgWatchRun, href: fmt.Sprintf("/runs/%d", p.GoingRunID)},
-			{mark: web.GuideRun, title: msgPlanBeingMade, text: says},
-		}}
-	case p.ProposalPending:
-		sendBack := text(msgSendBackText)
-		if scripted {
-			sendBack = append(sendBack, msgScriptReadsNoNote)
-		}
-		return guide{decide, []guideWords{
-			{title: msgYouDecide, text: text(msgYouDecideText), button: msgSeeProposal, href: cyclePath},
-			{mark: web.GuideProposal, title: msgPlanReady, text: text(msgPlanReadyText)},
-			{mark: web.GuideApprove, title: msgYouDecide, text: text(msgYouDecideText)},
-			{mark: web.GuideSendBack, title: msgSendBack, text: sendBack},
-		}}
-	case p.Decided:
-		last := guideWords{title: msgStoryEnd, text: text(msgStillYours, msgSeeRecipesAndList)}
-		if p.UpcomingCycleID != 0 && !p.UpcomingCycleBusy && !p.UpcomingCycleHasPlan {
-			last.text = text(msgStillYours, msgNextUnplanned)
-			if path != nextCycle {
-				last.button, last.href = msgOpenNextCycle, nextCycle
-			}
-		}
-		return guide{storyEnd, []guideWords{last}}
+	first := guideWords{step: sayOut, title: msgInvited, text: text(msgInvitedText), button: msgOpenCycle, href: cyclePath}
+	if path == "/" {
+		first = guideWords{step: sayOut, title: msgHello, text: text(msgHelloText), button: msgStartWithFriday, href: cyclePath, offersFold: true}
 	}
-	closeDay := guideWords{beside: web.GuideSlot, mark: web.GuideCloseDay, title: msgFridayIsMealOut, text: text(msgCloseDay)}
-	if p.UpcomingCycleBusy {
-		first := guideWords{title: msgNextFirst, text: text(msgNextFirstText)}
-		if path != nextCycle {
-			first.button, first.href = msgOpenNextCycle, nextCycle
-		}
-		return guide{askAPlan, []guideWords{first, closeDay}}
+	var going []web.Message
+	sendBack := text(msgSendBackText)
+	if scripted {
+		going = text(msgFifteenSeconds, web.ScriptStandsIn, web.PlanChecksAreReal)
+		sendBack = append(sendBack, msgScriptReadsNoNote)
 	}
-	return guide{askAPlan, []guideWords{
-		{title: msgCycleChanged, text: text(msgOpenAndPlanAround), button: msgOpenCycle, href: cyclePath},
-		closeDay,
-		{mark: web.GuidePlanAround, title: msgCycleChanged, text: text(msgPressPlanAround)},
-	}}
+	return []guideWords{
+		first,
+		{step: sayOut, mark: web.GuideFriday, title: msgInvited, text: text(msgPressFriday)},
+		{step: sayOut, mark: web.GuideSlot, title: msgYourFriday, text: text(msgPressSlot)},
+		{step: sayOut, mark: web.GuideMealOut, title: msgSayMealOut, text: text(msgPressMealOut)},
+
+		{step: askAPlan, title: msgCycleChanged, text: text(msgOpenAndPlanAround), button: msgOpenCycle, href: cyclePath},
+		{step: askAPlan, mark: web.GuideNextFirst, title: msgNextFirst, text: text(msgNextFirstText)},
+		{step: askAPlan, beside: web.GuideSlot, mark: web.GuideCloseDay, title: msgFridayIsMealOut, text: text(msgCloseDay)},
+		{step: askAPlan, mark: web.GuidePlanAround, title: msgCycleChanged, text: text(msgPressPlanAround)},
+
+		{step: watchRun, title: msgPlanBeingMade, text: going, button: msgOpenCycle, href: cyclePath},
+		{step: watchRun, mark: web.GuideProgress, title: msgPlanBeingMade, text: going},
+		{step: watchRun, mark: web.GuideRun, title: msgPlanBeingMade, text: going},
+
+		{step: decide, title: msgYouDecide, text: text(msgYouDecideText), button: msgSeeProposal, href: cyclePath},
+		{step: decide, mark: web.GuideProposal, title: msgPlanReady, text: text(msgPlanReadyText)},
+		{step: decide, mark: web.GuideApprove, title: msgYouDecide, text: text(msgYouDecideText)},
+		{step: decide, mark: web.GuideSendBack, title: msgSendBack, text: sendBack},
+
+		{step: storyEnd, title: msgStoryEnd, text: text(msgStillYours, msgSeeRecipesAndList)},
+		{step: storyEnd, mark: web.GuideNextCycle, title: msgStoryEnd, text: text(msgStillYours, msgNextUnplanned)},
+	}
 }
 
-// withGuide gives the page asked for, in the kitchen `ln` lends, its guide. A guide that
-// fails to load is logged, and the page shows without it.
-func (s server) withGuide(r *http.Request, ln loan) *http.Request {
-	y, m, wednesday := story.Now(s.Clock.Now().Location()).Date()
-	friday := domain.Slot{On: time.Date(y, m, wednesday+2, 0, 0, 0, 0, s.Clock.Now().Location()), Kind: domain.Dinner}
-	c, err := r.Cookie(guideCookie)
-	folded := err == nil && c.Value == "folded"
+// withGuide gives the page asked for in a lent kitchen its guide.
+func (d *Demo) withGuide(r *http.Request) *http.Request {
+	zone := d.Clock.Now().Location()
+	y, m, wednesday := story.Now(zone).Date()
+	friday := domain.Slot{On: time.Date(y, m, wednesday+2, 0, 0, 0, 0, zone), Kind: domain.Dinner}
+	fold, err := r.Cookie(guideFoldCookie)
+	folded := err == nil && fold.Value == "folded"
 	strip := templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
-		p, err := s.app.MealOutPlanningFor(db.WithUser(ctx, s.kitchens[ln.kitchen].ID), friday)
-		if err != nil {
-			s.log.ErrorContext(ctx, "load the demo's guide", "err", err)
-			return nil
-		}
-		return guideStrip(guideOf(p, r.URL.Path, web.RulesAnswer(ctx)), folded).Render(ctx, w)
+		return guideStrip(guide{stepReached(r), wordsOn(r.URL.Path, web.RulesAnswer(ctx))}, folded).Render(ctx, w)
 	})
 	return r.WithContext(web.WithGuide(r.Context(), web.Guide{MealOutSlot: friday, Strip: strip}))
+}
+
+// stepReached is the first for a cookie missing or naming no step.
+func stepReached(r *http.Request) guideStep {
+	c, err := r.Cookie(guideStepCookie)
+	if err != nil {
+		return sayOut
+	}
+	for _, step := range []guideStep{askAPlan, watchRun, decide, storyEnd} {
+		if c.Value == string(step) {
+			return step
+		}
+	}
+	return sayOut
 }
 
 // stepIndex is past every numbered step at the story's end.

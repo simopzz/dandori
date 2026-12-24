@@ -297,7 +297,9 @@ wrong: a refusal stays on its field, and a failure is an `Alert`.
 
 In the demo alone, an ink strip on every page of a lent kitchen walks the
 Visitor through one story: Friday's dinner becomes a Meal Out, the Cycle is
-planned around it, and they decide (`internal/demo/guide.go`).
+planned around it, and they decide (`internal/demo/guide.go`). `web_guide.js`
+tells the step from the marks on the page, the Cycle's above all, and keeps it in
+a cookie: a page that says nothing of the story leaves it as it was.
 
 - **Where**: at the foot, right of the rail on desktop and above the tabs on a
   phone. Pages and sheets keep room for it by `--guide-height`. Over an open

@@ -2119,6 +2119,11 @@ html:has(.guide) { scroll-padding-block: calc(var(--notices-height, 0px) + var(-
 
 .guide-steps li { position: relative; display: flex; align-items: center; justify-content: center; gap: var(--space-2); min-width: 2.25rem; min-height: 2.25rem; padding: 0 var(--space-2); border: var(--rule) solid var(--color-hairline); color: var(--color-hairline); font-weight: 700; white-space: nowrap; }
 
+.guide-check { display: flex; }
+
+.guide-steps li:not(.guide-done) .guide-check,
+.guide-steps .guide-done .guide-number { display: none; }
+
 .guide-steps .guide-done { background: var(--color-fill-hover); border-color: var(--color-fill-hover); color: var(--color-on-fill); }
 
 .guide-steps .guide-now { flex: 1; justify-content: flex-start; padding: 0 var(--space-3); background: var(--color-on-fill); border-color: var(--color-on-fill); color: var(--color-fill); }
@@ -2169,9 +2174,12 @@ body:has(.guide details[open] [data-for="slot"]:not([hidden])) [data-guide="slot
 body:has(.guide details[open] [data-for="meal-out"]:not([hidden])) [data-guide="meal-out"],
 body:has(.guide details[open] [data-for="close-day"]:not([hidden])) [data-guide="close-day"],
 body:has(.guide details[open] [data-for="plan-around"]:not([hidden])) [data-guide="plan-around"],
+body:has(.guide details[open] [data-for="next-first"]:not([hidden])) [data-guide="next-first"],
+body:has(.guide details[open] [data-for="progress"]:not([hidden])) [data-guide="progress"],
 body:has(.guide details[open] [data-for="proposal"]:not([hidden])) [data-guide="proposal"],
 body:has(.guide details[open] [data-for="approve"]:not([hidden])) [data-guide="approve"],
-body:has(.guide details[open] [data-for="send-back"]:not([hidden])) [data-guide="send-back"] {
+body:has(.guide details[open] [data-for="send-back"]:not([hidden])) [data-guide="send-back"],
+body:has(.guide details[open] [data-for="next-cycle"]:not([hidden])) [data-guide="next-cycle"] {
   scroll-margin: var(--space-4);
 
   &:not(:focus-visible) {

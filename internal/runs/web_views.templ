@@ -233,11 +233,7 @@ templ runPage(now time.Time, r Run, k KindPage, about Description, tryAgainURL s
 				</ol>
 			</div>
 			if r.Status == Going {
-				{{ mark := web.GuideMark("") }}
-				if k.ChecksPlan {
-					{{ mark = web.GuideRun }}
-				}
-				<div class="conversation-now" { web.GuideMarked(ctx, mark, nil)... }>
+				<div class="conversation-now" { web.GuideMarked(ctx, about.GuideMark, nil)... }>
 					@workingLine()
 					<div id={ liveThoughtID } class="say-thought-live"></div>
 				</div>

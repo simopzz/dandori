@@ -62,7 +62,7 @@ func proposalPage(now time.Time, v cycleView) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = proposalBand(p, ds).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = proposalBand(p, ds, v.currentGuideMark(web.GuideApprove)).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -201,7 +201,7 @@ func cycleHeader(now time.Time, v cycleView, actions, status templ.Component) te
 						return templ_7745c5c3_Err
 					}
 					if v.Links != nil {
-						templ_7745c5c3_Err = switchCycles(v.Cycle.ID, *v.Links).Render(ctx, templ_7745c5c3_Buffer)
+						templ_7745c5c3_Err = switchCycles(v).Render(ctx, templ_7745c5c3_Buffer)
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}
@@ -555,7 +555,7 @@ func draftPage(now time.Time, rec domain.Recipe, cycleID int64) templ.Component 
 	})
 }
 
-func decision(p PlanProposalView) templ.Component {
+func decision(p PlanProposalView, approveMark web.GuideMark) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -628,7 +628,7 @@ func decision(p PlanProposalView) templ.Component {
 				}
 				return nil
 			})
-			templ_7745c5c3_Err = web.Button(web.GuideMarked(ctx, web.GuideApprove, templ.Attributes{"type": "submit"})).Render(templ.WithChildren(ctx, templ_7745c5c3_Var27), templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = web.Button(web.GuideMarked(ctx, approveMark, templ.Attributes{"type": "submit"})).Render(templ.WithChildren(ctx, templ_7745c5c3_Var27), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

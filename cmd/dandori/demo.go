@@ -37,7 +37,7 @@ func serveDemo(ctx context.Context, log *slog.Logger, cfg app.Config, addr strin
 	}
 	defer a.Close()
 	a.Schedule(ctx)
-	da := demo.App{Handler: a.Handler(), Settle: a.Settle, StopRunsOf: a.StopRunsOf, MealOutPlanningFor: a.MealOutPlanningFor, DatabaseURL: cfg.DatabaseURL}
+	da := demo.App{Handler: a.Handler(), Settle: a.Settle, StopRunsOf: a.StopRunsOf, DatabaseURL: cfg.DatabaseURL}
 	return serveUntilDone(ctx, log, ln, d.Handler(da, log), func() error {
 		if err := d.Play(ctx, da, log); err != nil {
 			return fmt.Errorf("the demo failed to start: %w", err)

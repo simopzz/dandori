@@ -16,11 +16,12 @@ import (
 // describeRuns titles a Run whose Cycle was dropped as planning one, never by what it
 // asked the model, which is in English.
 func (h Handlers) describeRuns(ctx context.Context, list []runs.Run) (map[int64]runs.Description, error) {
+	now := h.Clock.Now()
 	ids := make([]int64, len(list))
 	for i, r := range list {
 		ids[i] = r.ID
 	}
-	outputs, err := h.Service.RunOutputsOf(ctx, ids, h.Clock.Now().Location())
+	outputs, err := h.Service.RunOutputsOf(ctx, ids, now.Location())
 	if err != nil {
 		return nil, err
 	}
@@ -30,6 +31,10 @@ func (h Handlers) describeRuns(ctx context.Context, list []runs.Run) (map[int64]
 	}
 	for _, m := range outputs {
 		d := runs.Description{Title: web.Tf(ctx, msgPlanningCycle, dates(ctx, m.Cycle))}
+		var offerMark web.GuideMark
+		if m.Cycle.Delivery.ArrivedBy(now) {
+			d.GuideMark, offerMark = web.GuideRun, web.GuideProposal
+		}
 		if m.ProposalStatus != "" {
 			stamp := proposalStamps[m.ProposalStatus]
 			d.Outputs = append(d.Outputs, runs.Output{
@@ -39,7 +44,7 @@ func (h Handlers) describeRuns(ctx context.Context, list []runs.Run) (map[int64]
 				Word:  stamp.word,
 			})
 			if m.ProposalStatus == domain.Pending {
-				d.Offer = runs.Offer{Line: msgPlanReady, Button: msgSeeProposal, Href: string(cycleURL(m.Cycle.ID)), GuideMark: web.GuideProposal}
+				d.Offer = runs.Offer{Line: msgPlanReady, Button: msgSeeProposal, Href: string(cycleURL(m.Cycle.ID)), GuideMark: offerMark}
 			}
 		}
 		if n := len(m.RecipeDrafts); n > 0 {

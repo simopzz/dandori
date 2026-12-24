@@ -328,7 +328,7 @@ func cycleActions(v cycleView) templ.Component {
 			}
 		}
 		if v.Planning.GoingRunID != 0 {
-			templ_7745c5c3_Err = beingPlanned(v.Planning.GoingRunID).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = beingPlanned(v).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

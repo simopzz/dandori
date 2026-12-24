@@ -17,7 +17,7 @@ templ proposalPage(now time.Time, v cycleView) {
 	@cycleTop() {
 		@cycleHeader(now, v, cycleActions(v), nil)
 		@decisionAlert(v.Refusal)
-		@proposalBand(p, ds)
+		@proposalBand(p, ds, v.currentGuideMark(web.GuideApprove))
 		if a, ok := v.noteAsk(); ok {
 			@noteSheet(a, v.noteSheetState(ctx, a))
 		}
@@ -50,7 +50,7 @@ templ cycleHeader(now time.Time, v cycleView, actions, status templ.Component) {
 							}
 						</div>
 						if v.Links != nil {
-							@switchCycles(v.Cycle.ID, *v.Links)
+							@switchCycles(v)
 						}
 					}
 				</div>
@@ -136,10 +136,10 @@ templ draftPage(now time.Time, rec domain.Recipe, cycleID int64) {
 	}
 }
 
-templ decision(p PlanProposalView) {
+templ decision(p PlanProposalView, approveMark web.GuideMark) {
 	@web.Actions() {
 		<form novalidate id="approve" method="post" action={ templ.SafeURL(fmt.Sprintf("/plan/proposals/%d/approve", p.ID)) }>
-			@web.Button(web.GuideMarked(ctx, web.GuideApprove, templ.Attributes{"type": "submit"})) {
+			@web.Button(web.GuideMarked(ctx, approveMark, templ.Attributes{"type": "submit"})) {
 				{ web.T(ctx, msgApprove) }
 			}
 		</form>

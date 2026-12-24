@@ -32,7 +32,7 @@ type noteAsk struct {
 }
 
 func planAroundItAsk(cycleID int64) noteAsk {
-	return noteAsk{nowFormID: "plan-around-it", formID: "plan-around-it-note", action: changesURL(cycleID), title: msgPlanAroundIt, hint: msgPlanAroundItHint, send: msgPlanAroundIt, guideMark: web.GuidePlanAround}
+	return noteAsk{nowFormID: "plan-around-it", formID: "plan-around-it-note", action: changesURL(cycleID), title: msgPlanAroundIt, hint: msgPlanAroundItHint, send: msgPlanAroundIt}
 }
 
 func planAgainAsk(cycleID int64) noteAsk {
@@ -44,7 +44,7 @@ func changesAsk(cycleID int64) noteAsk {
 }
 
 func rejectAsk(proposalID int64) noteAsk {
-	return noteAsk{formID: "reject", action: templ.SafeURL(fmt.Sprintf("/plan/proposals/%d/reject", proposalID)), title: msgRejectTitle, hint: msgRejectHint, send: msgReject, guideMark: web.GuideSendBack}
+	return noteAsk{formID: "reject", action: templ.SafeURL(fmt.Sprintf("/plan/proposals/%d/reject", proposalID)), title: msgRejectTitle, hint: msgRejectHint, send: msgReject}
 }
 
 // noteAsk is the one the Cycle page offers, if any.
@@ -53,14 +53,14 @@ func (v cycleView) noteAsk() (_ noteAsk, ok bool) {
 	status := p.PlanningStatus()
 	switch {
 	case p.PendingProposal != nil:
-		return rejectAsk(p.PendingProposal.ID), true
+		a := rejectAsk(p.PendingProposal.ID)
+		a.guideMark = v.currentGuideMark(web.GuideSendBack)
+		return a, true
 	case p.GoingRunID != 0:
 		return noteAsk{}, false
 	case status == ChangesAwaiting && !p.AnyCycleBusy:
 		a := planAroundItAsk(c.ID)
-		if v.upcoming() {
-			a.guideMark = ""
-		}
+		a.guideMark = v.currentGuideMark(web.GuidePlanAround)
 		return a, true
 	case status == PlanNeedsProposal && !p.AnyCycleBusy, status != ChangesAwaiting && p.FailedRun != nil:
 		return planAgainAsk(c.ID), true

@@ -127,42 +127,6 @@ func loadDeviationStatus(ctx context.Context, q db.Querier, slot domain.Slot, no
 	return deviationStatusOf(slot, deviations, cycles, times, now), nil
 }
 
-func (s *Service) MealOutPlanningFor(ctx context.Context, slot domain.Slot, now time.Time) (p domain.MealOutPlanning, err error) {
-	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		status, err := loadDeviationStatus(ctx, tx, slot, now)
-		if err != nil {
-			return err
-		}
-		if p.GoingRunID, err = goingRunID(ctx, tx, status.OpenCycleID); err != nil {
-			return err
-		}
-		latest, _, err := loadProposalStanding(ctx, tx, status.OpenCycleID)
-		if err != nil {
-			return err
-		}
-		p.ProposalPending = latest == domain.Pending
-		if d := status.Deviation; d != nil && d.Kind == domain.MealOut {
-			p.Logged = true
-			// shortcut: a Plan Proposal rejected before the Meal Out was logged counts
-			// too, as the demo's still clock can't tell which came first; order them once
-			// it matters.
-			p.Decided = d.AwaitsCycleID == 0 || latest == domain.Rejected
-		}
-		_, upcoming, err := loadOpenCycles(ctx, tx, now)
-		if err != nil || upcoming == nil {
-			return err
-		}
-		p.UpcomingCycleID = upcoming.ID
-		if _, p.UpcomingCycleHasPlan, err = loadProposalStanding(ctx, tx, upcoming.ID); err != nil {
-			return err
-		}
-		busy, err := busyCycles(ctx, tx)
-		p.UpcomingCycleBusy = slices.Contains(busy, upcoming.ID)
-		return err
-	})
-	return p, err
-}
-
 type EndedPlanning string
 
 const (
