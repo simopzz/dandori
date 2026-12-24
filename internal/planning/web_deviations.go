@@ -161,6 +161,7 @@ func (h Handlers) LogDeviation(w http.ResponseWriter, r *http.Request) {
 	said := msgSlotSkipped
 	if kind == domain.MealOut {
 		said = msgMealOutLogged
+		web.ReachStep(r.Context(), web.MealOutLogged)
 	}
 	h.deviationSaved(w, r, slot, said, ended)
 }

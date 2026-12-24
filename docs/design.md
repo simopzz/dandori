@@ -293,6 +293,13 @@ wrong: a refusal stays on its field, and a failure is an `Alert`.
   gives it its swap only in the sheet, so there it is boosted and redirects to
   where the change shows, with the Notice.
 
+## The demo's footer
+
+Every page of the demo ends, inside `main`, with a `footer` holding one `TextLink` to
+`/privacy`, which `Layout` adds. The privacy page (`internal/web/privacy.templ`) is a
+signed-out page, in a lent kitchen too: the `LanguageSwitch`, a lede, then a `Section` of
+prose for each question, the last a link to the owner's GitHub profile.
+
 ## The demo's guide
 
 In the demo alone, an ink strip on every page of a lent kitchen walks the

@@ -1,0 +1,40 @@
+package web
+
+import (
+	"net/url"
+	"time"
+)
+
+const contactURL = "https://github.com/simopzz"
+
+// PrivacyPage covers the pages anyone can open, the landing page and the demo, not what
+// is kept of a signed-in User. Its figures are the Grafana Cloud
+// stack's: docs/agents/grafana.md.
+templ PrivacyPage(today time.Time) {
+	@Layout(T(ctx, msgPrivacyPageTitle), SignedOut) {
+		@LanguageSwitch(&url.URL{Path: "/privacy"})
+		@PageHeader("個人", T(ctx, msgPrivacy), today) {
+			<p class="lede">{ T(ctx, msgPrivacyLede) }</p>
+		}
+		@Section(T(ctx, msgRecorded)) {
+			<p>{ T(ctx, msgRecordedRequests) }</p>
+			<p>{ T(ctx, msgRecordedCounts) }</p>
+		}
+		@Section(T(ctx, msgKeptWhere)) {
+			<p>{ T(ctx, msgKeptWhereText) }</p>
+		}
+		@Section(T(ctx, msgWhatYouChange)) {
+			<p>{ T(ctx, msgWhatYouChangeText) }</p>
+		}
+		@Section(T(ctx, msgCookies)) {
+			<p>{ T(ctx, msgCookiesText) }</p>
+		}
+		@Section(T(ctx, msgContact)) {
+			<p>
+				@TextLink(templ.Attributes{"href": contactURL, "target": "_blank", "rel": "noopener"}) {
+					{ T(ctx, msgContactLink) }
+				}
+			</p>
+		}
+	}
+}

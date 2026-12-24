@@ -124,6 +124,63 @@ func TestARequestIsASpanWithItsQueriesUnderIt(t *testing.T) {
 	}
 }
 
+// As Caddy forwards it, and as the connection has it.
+func TestNoRequestSpanHoldsTheClientsAddress(t *testing.T) {
+	h, spans := startWithSpans(t)
+	responseHeader(t, h, "/sign-in", http.Header{"X-Forwarded-For": {"203.0.113.9"}, "User-Agent": {"a browser"}})
+
+	request := requestSpan(t, spans)
+	for _, a := range request.Attributes {
+		if a.Key == "client.address" || strings.HasPrefix(string(a.Key), "network.peer.") || strings.Contains(a.Value.String(), "203.0.113.9") {
+			t.Errorf("the request span's %s = %q tells the client's address", a.Key, a.Value.String())
+		}
+	}
+	hasAttrs(t, "request span", request, map[attribute.Key]attribute.Value{"user_agent.original": attribute.StringValue("a browser")})
+}
+
+func TestTheLandingPagesSpanHoldsTheReferringHostAlone(t *testing.T) {
+	h, spans := startWithSpans(t)
+	for _, c := range []struct{ name, referrer, want string }{
+		{"another site", "https://www.linkedin.com/in/ada?trk=secret", "www.linkedin.com"},
+		{"none", "", "direct"},
+		{"no address", "://", "direct"},
+		{"Dandori itself", h.URL + "/sign-in", "direct"},
+		{"the demo", strings.Replace(h.URL, "://", "://demo.", 1) + "/profile", "direct"},
+	} {
+		spans.Reset()
+		responseHeader(t, h, "/", http.Header{"Referer": {c.referrer}})
+		landing := onlySpan(t, spans.GetSpans(), "GET /{$}", func(s tracetest.SpanStub) bool { return s.Name == "GET /{$}" })
+		hasAttrs(t, "from "+c.name+", the landing page's span", landing, map[attribute.Key]attribute.Value{"dandori.referring_host": attribute.StringValue(c.want)})
+		for _, a := range landing.Attributes {
+			if strings.Contains(a.Value.String(), "secret") || strings.Contains(a.Value.String(), "/in/ada") {
+				t.Errorf("the landing page's span holds the referring address in %s = %q", a.Key, a.Value.String())
+			}
+		}
+	}
+}
+
+func TestOnlyAVisitToTheLandingPageHoldsAReferringHost(t *testing.T) {
+	h, spans := startWithSpans(t)
+	from := http.Header{"Referer": {"https://www.linkedin.com/"}}
+	refresh := from.Clone()
+	refresh.Set("HX-Request", "true")
+	holdsNone := func(what, path string, header http.Header) {
+		t.Helper()
+		spans.Reset()
+		responseHeader(t, h, path, header)
+		for _, s := range spans.GetSpans() {
+			if v, ok := attr(s, "dandori.referring_host"); ok {
+				t.Errorf("%s: %s holds the referring host %q", what, s.Name, v.AsString())
+			}
+		}
+	}
+	holdsNone("the sign-in page", "/sign-in", from)
+	holdsNone("Today refreshed without a session", "/", refresh)
+	h.Invite("ada@example.com")
+	h.SignUp(t, "ada@example.com")
+	holdsNone("a signed-in User's Today", "/", from)
+}
+
 // The container's health check asks every ten seconds, and every page loads the static
 // assets, the service worker and the manifest: their requests are not spans.
 func TestTheHealthCheckAndAssetsAreNotSpans(t *testing.T) {

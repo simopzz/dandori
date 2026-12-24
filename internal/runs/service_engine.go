@@ -165,8 +165,12 @@ func (e *Engine) Start(ctx context.Context, kind Kind, askedText string, b agent
 		return 0, errors.New("Dandori is shutting down") //nolint:staticcheck // the product's name
 	}
 	_, span := e.tracer.Start(ctx, "run "+string(kind), oteltrace.WithAttributes(
-		telemetry.RunID.Int64(id), telemetry.RunKind.String(string(kind)), telemetry.UserID.String(userID)))
+		telemetry.RunID.Int64(id), telemetry.RunKind.String(string(kind))))
+	telemetry.NameUser(ctx, span, userID)
 	runCtx := oteltrace.ContextWithSpan(context.WithValue(context.WithValue(db.WithUser(e.ctx, userID), idKey{}, id), kindKey{}, kind), span)
+	if telemetry.UserUnnamed(ctx) {
+		runCtx = telemetry.WithUserUnnamed(runCtx)
+	}
 	runCtx, cancelRun := context.WithCancel(runCtx)
 	tr := &liveRun{e: e, userID: userID, runID: id, kind: kind, cancel: cancelRun, spanCtx: runCtx, subs: map[chan RunUpdate]struct{}{}, done: make(chan struct{})}
 	e.live[id] = tr

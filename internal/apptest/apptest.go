@@ -30,6 +30,7 @@ import (
 	_ "github.com/jackc/pgx/v5/stdlib" // registers the "pgx" driver pgtestdb connects with
 	"github.com/peterldowns/pgtestdb"
 	"github.com/peterldowns/pgtestdb/migrators/goosemigrator"
+	"go.opentelemetry.io/otel/trace/noop"
 
 	"github.com/simopzz/dandori/internal/agent/fakellm"
 	"github.com/simopzz/dandori/internal/agent/rulellm"
@@ -252,6 +253,10 @@ func Start(t testing.TB, opts ...Option) *Harness {
 		Handler: appHandler, Settle: h.Settle, DatabaseURL: instance.URL(),
 		// The app changes when the test restarts it.
 		StopRunsOf: func(userID string) { h.app.StopRunsOf(userID) },
+		Spans:      cfg.TracerProvider,
+	}
+	if demoApp.Spans == nil {
+		demoApp.Spans = noop.NewTracerProvider()
 	}
 	if demoMode != nil {
 		serving = demoMode.Handler(demoApp, logger)

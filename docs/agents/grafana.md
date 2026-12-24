@@ -25,7 +25,8 @@ The tools name their arguments differently:
 |---|---|
 | Service | `resource.service.name = "dandori"`, at `resource.service.version`: the commit the image was built from (`dev` for a local build). |
 | Where from | `resource.deployment.environment.name`: `"prod"` (the server) or `"dev"` (`mise run dev`). Filter on it in every query and panel. |
-| Request spans | server spans named for the route, e.g. `GET /profile`, `GET /{$}` for Home; `http.route`, the status code, the client IP and the attributes below. `/healthz`, `/static/*`, `/sw.js` and `/manifest.webmanifest` have none. Only a 5xx is an error span. Every response carries its span's trace id in `X-Trace-Id`, and the 500 page shows it: search Tempo for the id a report quotes. |
+| Request spans | server spans named for the route, e.g. `GET /profile`, `GET /{$}` for Home; `http.route`, the status code, the user agent and the attributes below, never the client's address. `/healthz`, `/static/*`, `/sw.js` and `/manifest.webmanifest` have none. Only a 5xx is an error span. Every response carries its span's trace id in `X-Trace-Id`, and the 500 page shows it: search Tempo for the id a report quotes. |
+| Demo step spans | `demo step`, a point in time: the first time a loan of a Demo Kitchen reaches a step, `dandori.demo.step`. `kitchen_lent` is a root span; `meal_out_logged`, `run_started` (a planning Run) and `plan_decided` (approved or rejected) are under the request that did it. Start again is the same loan. The story played at startup makes none. |
 | Query spans | client spans under the request or beat, named for the SQL's operation (`SELECT`, `BEGIN`, …), with the SQL but never its arguments. |
 | Supabase spans | client spans under the request that called Supabase Auth, named for the call: `supabase fetch JWKS` (a fresh server's, or a key it hasn't seen, at most once a minute), `supabase renew session`, `supabase send magic link`, `supabase verify link`, `supabase sign out`. The URL and status code as attributes, never a token, the API key or an email. A 4xx Supabase refused is an error span. |
 | Beat spans | `kitchen beat`, every five minutes on the clock, with its queries under it. A beat that fails for a User logs the error; its span stays OK. |
@@ -39,11 +40,12 @@ Dandori's own attributes are under `dandori.`; in TraceQL, `span.dandori.user.id
 
 | Attribute | |
 |---|---|
-| `dandori.user.id` | The signed-in User's id: Supabase's user UUID, as `user_id` in the database. Absent when no one is signed in. |
+| `dandori.user.id` | The signed-in User's id: Supabase's user UUID, as `user_id` in the database. Absent when no one is signed in, and in the demo, from log lines too. |
 | `dandori.signed_in` | `true` when the route checked the session and found a User; `false` otherwise, including on routes that never check (`/sign-in`, `/auth/confirm`, `POST /sign-out`). |
 | `dandori.language` | The Language the page spoke: `en` or `it`. The User's own once signed in and chosen, before that the one the pages were switched to, else `en`. |
 | `http.request.header.accept-language` | The browser's `Accept-Language`, as sent. |
 | `dandori.htmx`, `dandori.htmx.boosted` | Whether htmx sent the request (`HX-Request`), and from a boosted link or form (`HX-Boosted`). |
+| `dandori.referring_host` | On a visit to the landing page, a `GET /` with no session and not from htmx: the host of the site whose link led there, never the full URL, or `direct` for none or one of Dandori's own. |
 | `dandori.refusal` | On a 422 (or a 401 or 403, which nothing answers yet), why, in English: a short reason such as `sign-in link expired or used` or `Language stays: a parse Run is going`, followed by the fields a form refused, as in `Ingredient refused: name, unit`. Never what the User typed. |
 
 ### Run and model call span attributes
@@ -52,7 +54,7 @@ Dandori's own attributes are under `dandori.`; in TraceQL, `span.dandori.user.id
 |---|---|
 | `dandori.run.id` | The Run's id, an integer, as `run.id` in the database and in its page's path, `/runs/<id>`. On the Run's span and on each of its calls'. |
 | `dandori.run.kind` | The Run's kind (`parse`, `planning`). On the Run's span and on each of its calls'. |
-| `dandori.user.id` | On the Run's span: whose it is. |
+| `dandori.user.id` | On the Run's span: whose it is. Absent in the demo. |
 | `dandori.run.status` | On the Run's span: how it ended, `succeeded`, `failed` or `cancelled`. |
 | `gen_ai.operation.name`, `gen_ai.request.model` | `chat`, and the model asked. |
 | `gen_ai.provider.name`, `gen_ai.response.model` | `anthropic`, and the model that answered: another than the one asked after a server-side fallback. Absent with the rule-based model. |
@@ -100,18 +102,21 @@ In Loki each report is a logfmt line under the labels `service_name="dandori"` (
 
 ### Privacy
 
-A User is identified by their internal id only: never their email, a token, the API key or what they typed into a form, in a span, a log line, the `X-Trace-Id` header or what the browser sends Faro, whose URLs go without their query string. The client IP `otelhttp` records stays while Dandori is a small private beta. Anything added to the telemetry keeps to this.
+A User is identified by their internal id only: never their email, a token, the API key or what they typed into a form, in a span, a log line, the `X-Trace-Id` header or what the browser sends Faro, whose URLs go without their query string. No span or log line holds the client's address, in any environment, and none in the demo names the Visitor's kitchen: they count Visitors, never follow one. Anything added to the telemetry keeps to this.
+
+`/privacy` (`internal/web/privacy.templ`) tells visitors what is recorded, that it is kept in Germany (the stack's region, `prod-eu-west-2`, in Grafana's docs) and for how long. Change it with any of these, such as the retention of a paid plan.
 
 Grafana calls a span's tree a trace; in this repo's code and docs it is spans, since a Run's Trace is a domain term (`GLOSSARY.md`).
 
 ## Dashboards and alerts
 
-A dashboard or an alert lives in the owner's Grafana Cloud stack, beside whatever they built themselves: show them what it will hold (panels and their queries, a rule's query and condition) and get a yes before creating or changing one. Put Dandori's in the `Dandori` folder (UID `dandori`), and give each dashboard an environment variable over `deployment.environment.name`, defaulting to `prod`. Create through the provisioning API with `X-Disable-Provenance: true`, so the owner can still edit it in the UI.
+A dashboard or an alert lives in the owner's Grafana Cloud stack, beside whatever they built themselves: show them what it will hold (panels and their queries, a rule's query and condition) and get a yes before creating or changing one. Put Dandori's in the `Dandori` folder (UID `dandori`), and give each dashboard an environment variable over `deployment.environment.name`, defaulting to `prod`, unless each of its panels has data in one environment only. Create through the provisioning API with `X-Disable-Provenance: true`, so the owner can still edit it in the UI.
 
 | | |
 |---|---|
 | Dashboard | `Dandori`, UID `dandori-overview`, variable `env` (`prod`, `dev`). Panels: requests, p95 latency and 5xx per route (TraceQL metrics over the request spans; the p95 is Tempo's histogram bucket, a power of two), Supabase failures (its error spans, by call), the beat (`kitchen beat` spans beside the beat's error lines), the server's error lines (Loki), and the output tokens per model call, their max and p95 by Run kind, against the calls' ceiling (TraceQL over the `chat` spans). |
 | Dashboard | `Dandori (Long Range)`, UID `dandori-long-range`, variable `env` (`prod`, `dev`). Panels: uptime, TLS expiry and probe latency (Synthetic Monitoring), requests, p95 latency and 5xx per route, Postgres operations, Supabase calls and Anthropic calls with their p95 (Prometheus span metrics), and the server's logs beside the browser's (Loki). Its windows reach past the 14 days the traces and logs are kept: the span metrics are what go that far back. |
+| Dashboard | `Dandori showcase`, UID `dandori-showcase`, no variable, 14 days in one-day bars. Panels: landing page visits by `dandori.referring_host` (`prod`), Demo Kitchens lent, and Demo Kitchens reaching each other `dandori.demo.step` (`demo`), all TraceQL metrics. |
 | `Dandori is down` | UID `dandori-down`. Fires when the Synthetic Monitoring check `dandori-healthz` (GET `https://dandori.simopzz.com/healthz` from Frankfurt and Paris every 2 minutes) has failed from both probes for 5 minutes: `max(probe_success{job="dandori-healthz"}) < 1` in `grafanacloud-prom`. No data, the check gone, notifies too. |
 | `Dandori server errors` | UID `dandori-errors`. Fires at 3 or more of prod's error lines in 5 minutes, `sum(count_over_time({service_name="dandori", deployment_environment_name="prod"} \| detected_level="error" [5m])) > 2` in `grafanacloud-logs`. Tempo can't back an alert, so it counts log lines, not spans: a failed beat or render counts too. No data means none, and is OK. |
 | `Dandori Run failed` | UID `dandori-run-failed`. Fires on any of prod's error-level `a Run failed` lines in 15 minutes, `sum(count_over_time({service_name="dandori", deployment_environment_name="prod"} \| detected_level="error" \|= "a Run failed" [15m])) > 0` in `grafanacloud-logs`. A Run fails at error level when Dandori or the model went wrong; a refusal (`model_refused`) or a deploy (`interrupted`) logs a warning and doesn't fire it. Each line carries `run`, `kind` and `reason`. No data means none, and is OK. |

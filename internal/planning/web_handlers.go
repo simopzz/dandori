@@ -171,6 +171,7 @@ func (h Handlers) Approve(w http.ResponseWriter, r *http.Request) {
 		h.refused(w, r, cycleID, "approve a Plan Proposal", err)
 		return
 	}
+	web.ReachStep(r.Context(), web.PlanDecided)
 	web.Answer{Notice: web.T(r.Context(), msgApproved), RedirectTo: string(cycleURL(cycleID))}.Write(w, r, h.Log)
 }
 
@@ -184,14 +185,22 @@ func (h Handlers) Reject(w http.ResponseWriter, r *http.Request) {
 	if err == nil {
 		runID, err = h.Service.Reject(r.Context(), id, r.PostFormValue("note"), h.Clock.Now())
 	}
+	if err == nil {
+		web.ReachStep(r.Context(), web.PlanDecided)
+	}
 	switch {
 	case err != nil:
 		h.refused(w, r, cycleID, "reject a Plan Proposal", err)
 	case runID != 0:
-		web.Answer{RedirectTo: fmt.Sprintf("/runs/%d", runID)}.Write(w, r, h.Log)
+		h.runStarted(w, r, runID)
 	default:
 		web.Answer{Notice: web.T(r.Context(), msgRejected), RedirectTo: string(cycleURL(cycleID))}.Write(w, r, h.Log)
 	}
+}
+
+func (h Handlers) runStarted(w http.ResponseWriter, r *http.Request, runID int64) {
+	web.ReachStep(r.Context(), web.RunStarted)
+	web.Answer{RedirectTo: fmt.Sprintf("/runs/%d", runID)}.Write(w, r, h.Log)
 }
 
 func (h Handlers) PlanAgain(w http.ResponseWriter, r *http.Request) {
@@ -204,7 +213,7 @@ func (h Handlers) PlanAgain(w http.ResponseWriter, r *http.Request) {
 		h.refused(w, r, id, "plan a Cycle again", err)
 		return
 	}
-	web.Answer{RedirectTo: fmt.Sprintf("/runs/%d", runID)}.Write(w, r, h.Log)
+	h.runStarted(w, r, runID)
 }
 
 func (h Handlers) AskForChanges(w http.ResponseWriter, r *http.Request) {
@@ -217,7 +226,7 @@ func (h Handlers) AskForChanges(w http.ResponseWriter, r *http.Request) {
 		h.refused(w, r, id, "ask for changes to a Plan", err)
 		return
 	}
-	web.Answer{RedirectTo: fmt.Sprintf("/runs/%d", runID)}.Write(w, r, h.Log)
+	h.runStarted(w, r, runID)
 }
 
 // refused answers unknown when there's nothing to decide, plan or drop, and the Cycle
@@ -312,7 +321,7 @@ func (h Handlers) ConfirmKitchenCheck(w http.ResponseWriter, r *http.Request) {
 	case err != nil:
 		h.refused(w, r, id, "start planning the Cycle", err)
 	default:
-		web.Answer{RedirectTo: fmt.Sprintf("/runs/%d", runID)}.Write(w, r, h.Log)
+		h.runStarted(w, r, runID)
 	}
 }
 

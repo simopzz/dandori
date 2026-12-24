@@ -1,0 +1,140 @@
+apiVersion: dashboard.grafana.app/v1
+kind: Dashboard
+metadata:
+  annotations:
+    grafana.app/folder: dandori
+  labels: {}
+  name: dandori-showcase
+  namespace: stacks-1904440
+spec:
+  annotations:
+    list:
+    - builtIn: 1
+      datasource:
+        type: grafana
+        uid: -- Grafana --
+      enable: true
+      hide: true
+      iconColor: rgba(0, 211, 255, 1)
+      name: Annotations & Alerts
+      type: dashboard
+  editable: true
+  fiscalYearStartMonth: 0
+  graphTooltip: 0
+  links: []
+  panels:
+  - datasource:
+      type: tempo
+      uid: grafanacloud-traces
+    description: Production requests for / with no session, crawlers included. "direct"
+      named no site, or one of Dandori's own.
+    fieldConfig:
+      defaults:
+        custom:
+          drawStyle: bars
+          fillOpacity: 80
+          stacking:
+            mode: normal
+        decimals: 0
+      overrides: []
+    gridPos:
+      h: 8
+      w: 24
+      x: 0
+      "y": 0
+    id: 1
+    targets:
+    - datasource:
+        type: tempo
+        uid: grafanacloud-traces
+      limit: 20
+      metricsQueryType: range
+      query: '{ resource.service.name = "dandori" && resource.deployment.environment.name
+        = "prod" && span.dandori.referring_host != nil } | count_over_time() by (span.dandori.referring_host)'
+      queryType: traceql
+      refId: A
+      step: 1d
+      tableType: traces
+    title: Landing page visits per day, by referring host
+    type: timeseries
+  - datasource:
+      type: tempo
+      uid: grafanacloud-traces
+    description: Each press of Try the demo that got a kitchen. Start again is the
+      same loan.
+    fieldConfig:
+      defaults:
+        custom:
+          drawStyle: bars
+          fillOpacity: 80
+          stacking:
+            mode: normal
+        decimals: 0
+      overrides: []
+    gridPos:
+      h: 8
+      w: 12
+      x: 0
+      "y": 8
+    id: 2
+    targets:
+    - datasource:
+        type: tempo
+        uid: grafanacloud-traces
+      limit: 20
+      metricsQueryType: range
+      query: '{ resource.service.name = "dandori" && resource.deployment.environment.name
+        = "demo" && span.dandori.demo.step = "kitchen_lent" } | count_over_time()'
+      queryType: traceql
+      refId: A
+      step: 1d
+      tableType: traces
+    title: Demo Kitchens lent per day
+    type: timeseries
+  - datasource:
+      type: tempo
+      uid: grafanacloud-traces
+    description: Each loan counts once at each step, however often it takes it.
+    fieldConfig:
+      defaults:
+        custom:
+          drawStyle: bars
+          fillOpacity: 80
+          stacking:
+            mode: normal
+        decimals: 0
+      overrides: []
+    gridPos:
+      h: 8
+      w: 12
+      x: 12
+      "y": 8
+    id: 3
+    targets:
+    - datasource:
+        type: tempo
+        uid: grafanacloud-traces
+      limit: 20
+      metricsQueryType: range
+      query: '{ resource.service.name = "dandori" && resource.deployment.environment.name
+        = "demo" && span.dandori.demo.step != nil && span.dandori.demo.step != "kitchen_lent"
+        } | count_over_time() by (span.dandori.demo.step)'
+      queryType: traceql
+      refId: A
+      step: 1d
+      tableType: traces
+    title: Demo Kitchens reaching each step per day
+    type: timeseries
+  refresh: ""
+  schemaVersion: 42
+  tags:
+  - dandori
+  templating:
+    list: []
+  time:
+    from: now-14d
+    to: now
+  timepicker: {}
+  timezone: browser
+  title: Dandori showcase
+  weekStart: ""

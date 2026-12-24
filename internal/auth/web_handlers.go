@@ -51,7 +51,9 @@ func (h Handlers) SignedIn(next http.Handler) http.Handler {
 		if renewed != nil {
 			keepSession(w, r, *renewed)
 		}
-		trace.SpanFromContext(r.Context()).SetAttributes(telemetry.UserID.String(userID), telemetry.SignedIn.Bool(true))
+		span := trace.SpanFromContext(r.Context())
+		telemetry.NameUser(r.Context(), span, userID)
+		span.SetAttributes(telemetry.SignedIn.Bool(true))
 		next.ServeHTTP(w, r.WithContext(db.WithUser(r.Context(), userID)))
 	})
 }

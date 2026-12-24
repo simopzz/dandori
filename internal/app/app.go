@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"runtime/debug"
 	"strings"
 	"time"
@@ -137,7 +138,7 @@ func (a *App) Schedule(ctx context.Context) {
 // arrived included (ADR-0021). Every request but the health check and the assets is a
 // span with no parent: one a traceparent header names, sent from the internet, is
 // ignored. The span says who asked, in what Language, and why a request was refused,
-// never with their email (docs/agents/grafana.md).
+// never with their email or address (docs/agents/grafana.md).
 func (a *App) Handler() http.Handler {
 	signIn := auth.Handlers{Service: a.auth, Clock: a.clock, Log: a.log}
 	prof := profile.Handlers{Service: a.profile, Clock: a.clock, Log: a.log, Email: a.auth.Email}
@@ -170,7 +171,8 @@ func (a *App) Handler() http.Handler {
 	mux.HandleFunc("POST /sign-out", signIn.SignOut)
 	mux.Handle("GET /language", choosing(prof.ShowLanguageChoice))
 	mux.Handle("POST /language", choosing(prof.ChooseLanguage))
-	mux.Handle("GET /{$}", signedIn(day.Show))
+	mux.HandleFunc("GET /privacy", a.privacy)
+	mux.Handle("GET /{$}", referred(signedIn(day.Show)))
 	mux.Handle("GET /today/put-away", signedIn(day.ShowDeliveryPutAway))
 	mux.Handle("GET /plan", signedIn(plan.Show))
 	mux.Handle("POST /plan", signedIn(plan.Open))
@@ -275,10 +277,40 @@ func (a *App) Handler() http.Handler {
 	mux.Handle("GET /ingredients/{id}/delete", signedIn(ings.ShowDelete))
 	mux.Handle("GET /ingredients/{id}/delete/sheet", signedIn(ings.ShowDeleteSheet))
 	mux.Handle("POST /ingredients/{id}/delete", signedIn(ings.Delete))
-	return otelhttp.NewHandler(described(web.Faro(a.faroURL, web.Languages(web.Notices(errorPages(a.clock, a.log, whoAsks, named(recovered(a.log, mux))))))), "request",
+	return unaddressed(otelhttp.NewHandler(described(web.Faro(a.faroURL, web.Languages(web.Notices(errorPages(a.clock, a.log, whoAsks, named(recovered(a.log, mux))))))), "request",
 		otelhttp.WithTracerProvider(a.spans),
 		otelhttp.WithPropagators(propagation.NewCompositeTextMapPropagator()),
-		otelhttp.WithFilter(traced))
+		otelhttp.WithFilter(traced)))
+}
+
+// unaddressed takes the client's address off the request, as otelhttp would record it.
+func unaddressed(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		r = r.Clone(r.Context())
+		r.RemoteAddr = ""
+		r.Header.Del("X-Forwarded-For")
+		next.ServeHTTP(w, r)
+	})
+}
+
+// referred puts the referring site's host on the span of a visit to the landing page: a
+// request with no session, and not from htmx, as Today's refresh is.
+func referred(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if _, err := r.Cookie(auth.AccessCookie); err != nil && !httpx.IsHTMX(r) {
+			trace.SpanFromContext(r.Context()).SetAttributes(telemetry.ReferringHost.String(referringHost(r)))
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+// referringHost is "direct" when the browser names no site, or one of Dandori's own.
+func referringHost(r *http.Request) string {
+	from, err := url.Parse(r.Referer())
+	if err != nil || from.Host == "" || from.Host == r.Host || strings.HasSuffix(from.Host, "."+r.Host) {
+		return "direct"
+	}
+	return from.Hostname()
 }
 
 // traced leaves out the health check, which asks every ten seconds, and the assets every
@@ -349,6 +381,10 @@ func (a *App) ping(ctx context.Context) error {
 		return fmt.Errorf("database unreachable: %w", err)
 	}
 	return nil
+}
+
+func (a *App) privacy(w http.ResponseWriter, r *http.Request) {
+	httpx.Render(w, r.WithContext(web.WithoutFaro(r.Context())), a.log, http.StatusOK, web.PrivacyPage(a.clock.Now()))
 }
 
 func (a *App) health(w http.ResponseWriter, r *http.Request) {
