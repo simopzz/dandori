@@ -49,8 +49,8 @@ func (v cycleView) upcoming() bool { return v.Cycle != nil && !v.Cycle.Delivery.
 
 // currentGuideMark is `mark` for the current Cycle, whose planning the demo's guide
 // follows, and "" for the upcoming one.
-func (v cycleView) currentGuideMark(mark web.GuideMark) web.GuideMark {
-	if v.upcoming() {
+func currentGuideMark(upcoming bool, mark web.GuideMark) web.GuideMark {
+	if upcoming {
 		return ""
 	}
 	return mark
@@ -253,7 +253,7 @@ templ beingPlanned(v cycleView) {
 	@web.Stamp(web.StampTentative) {
 		{ web.T(ctx, msgBeingPlannedTag) }
 	}
-	@web.TextLink(web.GuideMarked(ctx, v.currentGuideMark(web.GuideProgress), templ.Attributes{"href": fmt.Sprintf("/runs/%d", v.Planning.GoingRunID)})) {
+	@web.TextLink(web.GuideMarked(ctx, currentGuideMark(v.upcoming(), web.GuideProgress), templ.Attributes{"href": fmt.Sprintf("/runs/%d", v.Planning.GoingRunID)})) {
 		{ web.T(ctx, msgSeeProgress) }
 	}
 }

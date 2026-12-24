@@ -57,8 +57,8 @@ func (v cycleView) upcoming() bool { return v.Cycle != nil && !v.Cycle.Delivery.
 
 // currentGuideMark is `mark` for the current Cycle, whose planning the demo's guide
 // follows, and "" for the upcoming one.
-func (v cycleView) currentGuideMark(mark web.GuideMark) web.GuideMark {
-	if v.upcoming() {
+func currentGuideMark(upcoming bool, mark web.GuideMark) web.GuideMark {
+	if upcoming {
 		return ""
 	}
 	return mark
@@ -1113,7 +1113,7 @@ func beingPlanned(v cycleView) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = web.TextLink(web.GuideMarked(ctx, v.currentGuideMark(web.GuideProgress), templ.Attributes{"href": fmt.Sprintf("/runs/%d", v.Planning.GoingRunID)})).Render(templ.WithChildren(ctx, templ_7745c5c3_Var53), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = web.TextLink(web.GuideMarked(ctx, currentGuideMark(v.upcoming(), web.GuideProgress), templ.Attributes{"href": fmt.Sprintf("/runs/%d", v.Planning.GoingRunID)})).Render(templ.WithChildren(ctx, templ_7745c5c3_Var53), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

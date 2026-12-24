@@ -54,13 +54,13 @@ func (v cycleView) noteAsk() (_ noteAsk, ok bool) {
 	switch {
 	case p.PendingProposal != nil:
 		a := rejectAsk(p.PendingProposal.ID)
-		a.guideMark = v.currentGuideMark(web.GuideSendBack)
+		a.guideMark = currentGuideMark(v.upcoming(), web.GuideSendBack)
 		return a, true
 	case p.GoingRunID != 0:
 		return noteAsk{}, false
 	case status == ChangesAwaiting && !p.AnyCycleBusy:
 		a := planAroundItAsk(c.ID)
-		a.guideMark = v.currentGuideMark(web.GuidePlanAround)
+		a.guideMark = currentGuideMark(v.upcoming(), web.GuidePlanAround)
 		return a, true
 	case status == PlanNeedsProposal && !p.AnyCycleBusy, status != ChangesAwaiting && p.FailedRun != nil:
 		return planAgainAsk(c.ID), true

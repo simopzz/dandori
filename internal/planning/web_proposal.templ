@@ -17,7 +17,7 @@ templ proposalPage(now time.Time, v cycleView) {
 	@cycleTop() {
 		@cycleHeader(now, v, cycleActions(v), nil)
 		@decisionAlert(v.Refusal)
-		@proposalBand(p, ds, v.currentGuideMark(web.GuideApprove))
+		@proposalBand(p, ds, currentGuideMark(v.upcoming(), web.GuideApprove))
 		if a, ok := v.noteAsk(); ok {
 			@noteSheet(a, v.noteSheetState(ctx, a))
 		}
