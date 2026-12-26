@@ -17,7 +17,9 @@ import (
 
 	"github.com/simopzz/dandori/internal/agent"
 	"github.com/simopzz/dandori/internal/agent/fakellm"
+	"github.com/simopzz/dandori/internal/app"
 	"github.com/simopzz/dandori/internal/apptest"
+	"github.com/simopzz/dandori/internal/demo"
 	"github.com/simopzz/dandori/internal/httpx"
 )
 
@@ -441,6 +443,47 @@ func TestADemoKitchenIsKeptWhileUsedAndPutBackAnHourAfter(t *testing.T) {
 	}
 	if profilePageShowsTheChange(t, h, next) {
 		t.Error("the next Visitor was lent the kitchen as the last one left it")
+	}
+}
+
+// A megabyte is less than any demo's database takes.
+func TestPastItsSizeTheDemoWipesItsDatabaseAndPlaysAgain(t *testing.T) {
+	h := apptest.Start(t, apptest.WithDemo(2), apptest.WithMaxDemoDatabaseMB(1))
+	visitor := another(t, h)
+	tryTheDemo(t, h, visitor, "en")
+	changeKitchen(t, h, visitor)
+	h.Exec(t, `CREATE TABLE filler AS SELECT 'as if the demo had grown'`)
+
+	h.DemoRealClock.Set(h.DemoRealClock.Now().Add(time.Minute))
+
+	var filler bool
+	if h.Scan(t, &filler, `SELECT to_regclass('filler') IS NOT NULL`); filler {
+		t.Error("the demo restarted without wiping its database")
+	}
+	if got := get(t, h, visitor, "/plan"); got.StatusCode != http.StatusGone || !strings.Contains(apptest.Text(got.Body), "The demo restarted") {
+		t.Errorf("the Visitor of before the restart got %d:\n%s", got.StatusCode, apptest.Text(got.Body))
+	}
+	next := another(t, h)
+	if today := tryTheDemo(t, h, next, "en"); !strings.Contains(apptest.Text(today.Body), "A Plan Proposal for the next Cycle is waiting") {
+		t.Errorf("a kitchen lent after the restart answered %d without the story's Plan Proposal:\n%s", today.StatusCode, apptest.Text(today.Body))
+	}
+	if profilePageShowsTheChange(t, h, next) {
+		t.Error("a kitchen lent after the restart is as a Visitor left it before")
+	}
+}
+
+func TestTheDemoWipesNoDatabaseButItsOwn(t *testing.T) {
+	var databaseURL string
+	h := apptest.Start(t, apptest.WithConfig(func(c *app.Config) { databaseURL = c.DatabaseURL }))
+	h.Invite("ada@example.com")
+	h.SignUp(t, "ada@example.com")
+
+	if err := demo.Wipe(t.Context(), databaseURL); err == nil {
+		t.Error("the demo wiped a database of the real app's")
+	}
+	var users int
+	if h.Scan(t, &users, `SELECT count(*) FROM "user"`); users != 1 {
+		t.Errorf("%d Users are left, want 1", users)
 	}
 }
 

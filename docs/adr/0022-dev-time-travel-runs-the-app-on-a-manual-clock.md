@@ -16,5 +16,5 @@ The `/_test/` routes are mounted only when `DANDORI_DEV_NOW` is set, an operator
 
 - A traveled run writes Movements dated in the fake future into the dev database: the dev data is disposable, and part of it goes when a traveled session is over.
 - The driver signs in through the app's own pages, with the magic link a User gets: only the Supabase behind it is fake.
-- The override is dev-only by design. The public demo is a mode of its own, on a manual clock too, and which model answers is a separate choice from either (ADR-0025).
+- The override is dev-only by design. The public demo is a mode of its own, on a manual clock too, deployed as a second instance beside production (ADR-0026), and which model answers is a separate choice from either (ADR-0025).
 - How a driver uses it: `docs/agents/dev-mode.md`.

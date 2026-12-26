@@ -245,3 +245,23 @@ jobs:
       - name: The page is served over TLS
         if: steps.tip.outputs.skip != 'true'
         run: curl -fsS --retry 10 --retry-delay 6 --retry-all-errors "https://${{ vars.DANDORI_DOMAIN }}/healthz"
+      # The demo (ADR-0026), after production is up: from here on a failure turns the job
+      # red and leaves production as deployed. Its image is on the server already. It is
+      # healthy once its story has played, which takes minutes.
+      - name: Deploy the demo
+        if: steps.tip.outputs.skip != 'true'
+        env:
+          HOST: deploy@${{ secrets.DEPLOY_HOST }}
+          OTEL_EXPORTER_OTLP_ENDPOINT: ${{ secrets.OTEL_EXPORTER_OTLP_ENDPOINT }}
+          DEMO_OTEL_EXPORTER_OTLP_HEADERS: ${{ secrets.DEMO_OTEL_EXPORTER_OTLP_HEADERS }}
+        run: |
+          ssh "$HOST" 'mkdir -p /srv/dandori/demo'
+          scp deploy/demo/compose.yaml "$HOST:/srv/dandori/demo/"
+          printf "DANDORI_IMAGE='%s'\nOTEL_EXPORTER_OTLP_ENDPOINT='%s'\nDEMO_OTEL_EXPORTER_OTLP_HEADERS='%s'\n" \
+            "$IMAGE" "$OTEL_EXPORTER_OTLP_ENDPOINT" "$DEMO_OTEL_EXPORTER_OTLP_HEADERS" \
+            | ssh "$HOST" 'umask 077 && cat > /srv/dandori/demo/.env'
+          ssh "$HOST" 'cd /srv/dandori/demo && docker compose up -d --wait --wait-timeout 600 --remove-orphans'
+          ssh "$HOST" 'docker image prune -af'
+      - name: The demo is served over TLS
+        if: steps.tip.outputs.skip != 'true'
+        run: curl -fsS --retry 10 --retry-delay 6 --retry-all-errors "https://demo.${{ vars.DANDORI_DOMAIN }}/healthz"

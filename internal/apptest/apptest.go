@@ -83,6 +83,8 @@ type settings struct {
 	unmigrated bool
 	startsAt   time.Time
 	demo       *demoOptions
+	// maxDemoDatabaseMB is of no effect outside demo mode.
+	maxDemoDatabaseMB int
 }
 
 type demoOptions struct {
@@ -127,6 +129,13 @@ func WithDemoStarting(kitchens int) Option {
 	return func(s *settings) { s.demo = &demoOptions{kitchens: kitchens, starting: true} }
 }
 
+// WithMaxDemoDatabaseMB, beside WithDemo, restarts the demo, as Compose does, at each
+// minute of DemoRealClock its database is past `mb`: Set returns once it has
+// played again.
+func WithMaxDemoDatabaseMB(mb int) Option {
+	return func(s *settings) { s.maxDemoDatabaseMB = mb }
+}
+
 // Start runs the test in parallel, tearing everything down when it ends. A failed test's
 // database is kept for inspection, and the test prints the requests its app served, in
 // order, then what the app logged.
@@ -136,7 +145,7 @@ func Start(t testing.TB, opts ...Option) *Harness {
 	if p, ok := t.(interface{ Parallel() }); ok {
 		p.Parallel()
 	}
-	var s settings
+	s := settings{maxDemoDatabaseMB: demo.DefaultMaxDatabaseMB}
 	for _, opt := range opts {
 		opt(&s)
 	}
@@ -204,7 +213,7 @@ func Start(t testing.TB, opts ...Option) *Harness {
 	var realClock *clock.Manual
 	if s.demo != nil {
 		realClock = clock.NewManual(time.Date(2026, time.December, 21, 9, 0, 0, 0, time.UTC))
-		demoMode = newDemo(s.demo.kitchens, manual, realClock, fake.FakeAuth)
+		demoMode = newDemo(s.demo.kitchens, s.maxDemoDatabaseMB, manual, realClock, fake.FakeAuth)
 		cfg.Runs.LLM = demoMode.Model
 	}
 	if s.config != nil {
@@ -266,8 +275,15 @@ func Start(t testing.TB, opts ...Option) *Harness {
 	if demoApp.TracerProvider == nil {
 		demoApp.TracerProvider = noop.NewTracerProvider()
 	}
+	var serveDemo func()
 	if demoMode != nil {
-		serving = demoMode.Handler(demoApp, logger)
+		// A restart serves another Demo at the same address.
+		var demoHandler atomic.Pointer[http.Handler]
+		serveDemo = func() {
+			hd := demoMode.Handler(demoApp, logger)
+			demoHandler.Store(&hd)
+		}
+		serving = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { (*demoHandler.Load()).ServeHTTP(w, r) })
 	}
 	srv := httptest.NewServer(served.record(serving))
 	t.Cleanup(func() {
@@ -282,19 +298,37 @@ func Start(t testing.TB, opts ...Option) *Harness {
 	}
 	h.URL, h.Client, h.handler = srv.URL, client, appHandler
 	if demoMode != nil {
+		open := func(t testing.TB) {
+			ctx, closeDemo := context.WithCancel(t.Context())
+			demoApp.Restart = func() {
+				closeDemo()
+				stop()
+				if err := demo.Wipe(t.Context(), instance.URL()); err != nil {
+					t.Fatal(err)
+				}
+				manual.SkipTo(story.Start(zone(t)))
+				demoMode = newDemo(s.demo.kitchens, s.maxDemoDatabaseMB, manual, realClock, fake.FakeAuth)
+				h.Demo, cfg.Runs.LLM = demoMode, demoMode.Model
+				boot(t)
+				serveDemo()
+				h.playDemo(t)
+			}
+			demoMode.Open(ctx, demoApp, logger)
+		}
+		serveDemo()
 		h.playDemo = func(t testing.TB) {
 			t.Helper()
 			if err := demoMode.Play(t.Context(), demoApp); err != nil {
 				t.Fatal(err)
 			}
-			demoMode.Open(t.Context(), demoApp, logger)
+			open(t)
 		}
 		if !s.demo.starting {
 			// The play signed every kitchen's User in, on an Auth of its own.
 			for _, email := range fake.Invitees() {
 				fake.Confirm(email)
 			}
-			demoMode.Open(t.Context(), demoApp, logger)
+			open(t)
 		}
 	}
 	return h

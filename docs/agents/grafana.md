@@ -24,7 +24,7 @@ The tools name their arguments differently:
 | | |
 |---|---|
 | Service | `resource.service.name = "dandori"`, at `resource.service.version`: the commit the image was built from (`dev` for a local build). |
-| Where from | `resource.deployment.environment.name`: `"prod"` (the server), `"dev"` (`mise run dev`) or `"demo"` (the public demo, once deployed). Filter on it in every query and panel. |
+| Where from | `resource.deployment.environment.name`: `"prod"` (the server), `"dev"` (`mise run dev`) or `"demo"` (the public demo, sent with a token of its own). Filter on it in every query and panel. |
 | Request spans | server spans named for the route, e.g. `GET /profile`, `GET /{$}` for Home; `http.route`, the status code, the user agent and the attributes below, never the client's address. `/healthz`, `/static/*`, `/sw.js` and `/manifest.webmanifest` have none. Only a 5xx is an error span. Every response carries its span's trace id in `X-Trace-Id`, and the 500 page shows it: search Tempo for the id a report quotes. |
 | Demo milestone spans | `demo milestone`, a point in time: the first time a loan of a Demo Kitchen reaches a milestone, `dandori.demo.milestone`: `kitchen_lent`, `meal_out_logged`, `run_started` (a planning Run) or `proposal_decided` (approved or rejected). Under no request, so it can't tell which kitchen. Start again is the same loan. The story played at startup makes none. |
 | Query spans | client spans under the request or beat, named for the SQL's operation (`SELECT`, `BEGIN`, …), with the SQL but never its arguments. |

@@ -26,8 +26,10 @@
 // DANDORI_DEMO_KITCHENS runs the public demo instead: it plays the story's regular User
 // once per Demo Kitchen, half in each Language, then lends each to one Visitor at a time
 // (internal/demo), DANDORI_DEMO_KITCHENS_PER_ADDRESS of them (default 2) at most to one
-// address. The rule-based model answers its Runs. It is refused beside the dev mode's
-// settings, DANDORI_LLM=claude, Claude's key and Supabase's.
+// address. It wipes its database whenever it starts, and stops, to be started again, once
+// that passes DANDORI_DEMO_MAX_DATABASE_MB (default 1024). The rule-based model answers
+// its Runs. It is refused beside the dev mode's settings, DANDORI_LLM=claude, Claude's
+// key and Supabase's.
 package main
 
 import (

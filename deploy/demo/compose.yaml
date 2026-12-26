@@ -1,0 +1,67 @@
+# The public demo beside production (ADR-0026), a Compose project of its own: CI copies
+# this file to /srv/dandori/demo and writes the .env next to it with DANDORI_IMAGE,
+# production's, Grafana Cloud's OTLP endpoint and the demo's own token for it. It holds no
+# secret of production's: anyone can use the demo.
+name: dandori-demo
+
+services:
+  # Not "app": Caddy is on this network and production's, and would find both by that name.
+  demo:
+    image: ${DANDORI_IMAGE:?}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DANDORI_DATABASE_URL: postgres://postgres:postgres@db:5432/postgres?sslmode=disable
+      DANDORI_DEMO_KITCHENS: 30
+      DANDORI_DEMO_KITCHENS_PER_ADDRESS: 2
+      DANDORI_DEMO_MAX_DATABASE_MB: 1024
+      DANDORI_LLM: rules
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:?}
+      OTEL_EXPORTER_OTLP_HEADERS: ${DEMO_OTEL_EXPORTER_OTLP_HEADERS:?}
+      # The alert rules select prod, so nothing a Visitor does sets one off.
+      OTEL_RESOURCE_ATTRIBUTES: deployment.environment.name=demo
+    # Healthy once the story has played, which takes minutes on a quarter of a vCPU.
+    healthcheck:
+      start_period: 10m
+    networks: [caddy, db]
+    cpus: 0.25
+    # A container has 1024 unless told otherwise: production's go first.
+    cpu_shares: 128
+    mem_limit: 256m
+    memswap_limit: 256m
+    logging: &logging
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  db:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    # The WAL isn't in the size the demo restarts at, and takes up to 1 GB by default.
+    command: postgres -c max_wal_size=128MB -c shared_buffers=64MB
+    environment:
+      # Reached only from the demo's app, over a network of their own.
+      POSTGRES_PASSWORD: postgres
+      # Outside the image's volume, so the rows go with the container.
+      PGDATA: /var/lib/postgresql/demo
+    healthcheck:
+      # Over TCP: while the image initialises, its temporary server has only the socket.
+      test: ["CMD", "pg_isready", "-q", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 5s
+      start_period: 60s
+    networks: [db]
+    cpus: 0.25
+    cpu_shares: 128
+    mem_limit: 256m
+    memswap_limit: 256m
+    logging: *logging
+
+networks:
+  # Production's Compose project makes it, with only Caddy on it.
+  caddy:
+    name: dandori-demo-caddy
+    external: true
+  db:
+    internal: true
