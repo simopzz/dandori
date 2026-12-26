@@ -3,6 +3,7 @@ package apptest
 import (
 	"fmt"
 	"net/http"
+	"net/http/cookiejar"
 	"slices"
 	"strings"
 	"testing"
@@ -26,7 +27,19 @@ type Scenario struct {
 // moves it.
 func NewScenario(t testing.TB, opts ...Option) *Scenario {
 	t.Helper()
-	s := &Scenario{Harness: Start(t, opts...), t: t}
+	return Start(t, opts...).Scenario(t)
+}
+
+// Scenario is for a subtest `t` on an app its parent started. The browser is a fresh one,
+// with no cookies, so an app's scenarios run one after the other.
+func (h *Harness) Scenario(t testing.TB) *Scenario {
+	t.Helper()
+	jar, err := cookiejar.New(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.Client.Jar = jar
+	s := &Scenario{Harness: h, t: t}
 	s.record("starts")
 	t.Cleanup(func() {
 		if t.Failed() {
