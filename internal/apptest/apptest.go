@@ -33,7 +33,6 @@ import (
 	"go.opentelemetry.io/otel/trace/noop"
 
 	"github.com/simopzz/dandori/internal/agent/fakellm"
-	"github.com/simopzz/dandori/internal/agent/rulellm"
 	"github.com/simopzz/dandori/internal/app"
 	"github.com/simopzz/dandori/internal/clock"
 	"github.com/simopzz/dandori/internal/db"
@@ -113,13 +112,15 @@ func WithClockAt(at time.Time) Option {
 }
 
 // WithDemo boots the app in demo mode, as DANDORI_DEMO_KITCHENS does, with `kitchens`
-// Demo Kitchens, half in each Language, played on the story's clock before Start returns.
-// The server is the demo's: it serves no /_test/ route.
+// Demo Kitchens, half in each Language, already played: its database is a copy of one
+// played once for the package's tests, without WithConfig's changes. The server is the
+// demo's: it serves no /_test/ route.
 func WithDemo(kitchens int) Option {
 	return func(s *settings) { s.demo = &demoOptions{kitchens: kitchens} }
 }
 
-// WithDemoStarting is WithDemo leaving its kitchens unplayed until PlayDemo.
+// WithDemoStarting is WithDemo leaving its kitchens unplayed until PlayDemo, which plays
+// them on the test's own app: for a test about the play itself.
 func WithDemoStarting(kitchens int) Option {
 	return func(s *settings) { s.demo = &demoOptions{kitchens: kitchens, starting: true} }
 }
@@ -155,6 +156,9 @@ func Start(t testing.TB, opts ...Option) *Harness {
 	if s.unmigrated {
 		migrator = pgtestdb.NoopMigrator{}
 	}
+	if s.demo != nil && !s.demo.starting {
+		migrator = playedDemo{Migrator: migrator, kitchens: s.demo.kitchens, start: story.Start(zone(t))}
+	}
 	instance := pgtestdb.Custom(t, pgtestdb.Config{
 		DriverName:                "pgx",
 		Host:                      admin.Hostname(),
@@ -177,8 +181,10 @@ func Start(t testing.TB, opts ...Option) *Harness {
 	logger := telemetry.Logger(logTo, nil)
 	startsAt := s.startsAt
 	switch {
-	case s.demo != nil:
+	case s.demo != nil && s.demo.starting:
 		startsAt = story.Start(zone(t))
+	case s.demo != nil:
+		startsAt = story.Now(zone(t))
 	case startsAt.IsZero():
 		startsAt = time.Date(2026, time.November, 2, 0, 0, 0, 0, zone(t))
 	}
@@ -196,7 +202,7 @@ func Start(t testing.TB, opts ...Option) *Harness {
 	var realClock *clock.Manual
 	if s.demo != nil {
 		realClock = clock.NewManual(time.Date(2026, time.December, 21, 9, 0, 0, 0, time.UTC))
-		demoMode = demo.New(demo.Config{Kitchens: s.demo.kitchens, KitchensPerAddress: demo.DefaultKitchensPerAddress}, manual, realClock, fake.FakeAuth, rulellm.LLM{})
+		demoMode = newDemo(s.demo.kitchens, manual, realClock, fake.FakeAuth)
 		cfg.Runs.LLM = demoMode.Model
 	}
 	if s.config != nil {
@@ -276,12 +282,13 @@ func Start(t testing.TB, opts ...Option) *Harness {
 	if demoMode != nil {
 		h.playDemo = func(t testing.TB) {
 			t.Helper()
-			if err := demoMode.Play(t.Context(), demoApp, logger); err != nil {
+			if err := demoMode.Play(t.Context(), demoApp); err != nil {
 				t.Fatal(err)
 			}
+			demoMode.Open(t.Context(), demoApp, logger)
 		}
 		if !s.demo.starting {
-			h.PlayDemo(t)
+			demoMode.Open(t.Context(), demoApp, logger)
 		}
 	}
 	return h
@@ -332,14 +339,22 @@ func zone(t testing.TB) *time.Location {
 
 func startFakeAuth(t testing.TB, c clock.Clock) *FakeAuth {
 	t.Helper()
-	f, err := story.NewFakeAuth(c)
+	f, stop, err := serveFakeAuth(c)
 	if err != nil {
 		t.Fatal(err)
 	}
-	srv := httptest.NewServer(f.Handler())
-	t.Cleanup(srv.Close)
-	f.URL = srv.URL
+	t.Cleanup(stop)
 	return &FakeAuth{f}
+}
+
+func serveFakeAuth(c clock.Clock) (f *story.FakeAuth, stop func(), err error) {
+	f, err = story.NewFakeAuth(c)
+	if err != nil {
+		return nil, nil, err
+	}
+	srv := httptest.NewServer(f.Handler())
+	f.URL = srv.URL
+	return f, srv.Close, nil
 }
 
 // Exec is for fixtures of what the app can't create through its pages yet.

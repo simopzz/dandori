@@ -207,10 +207,8 @@ func New(cfg Config, c *clock.Manual, realClock clock.Clock, auth *story.FakeAut
 }
 
 // Play plays every kitchen's story on `app`, then saves a copy of every row in its
-// database, the demo_copy schema, for their return. Until it is done, every page answers
-// that the demo is starting. Then, until `ctx` ends, it puts back each kitchen whose
-// Visitor has been away an hour.
-func (d *Demo) Play(ctx context.Context, app App, log *slog.Logger) error {
+// database, the demo_copy schema, for their return.
+func (d *Demo) Play(ctx context.Context, app App) error {
 	st := story.Stage{App: app.Handler, Clock: d.Clock, Auth: d.Auth, Model: d.Model, Settle: app.Settle}
 	if err := story.PlayKitchens(ctx, st, d.kitchens); err != nil {
 		return err
@@ -218,10 +216,16 @@ func (d *Demo) Play(ctx context.Context, app App, log *slog.Logger) error {
 	if err := saveCopy(ctx, app.DatabaseURL); err != nil {
 		return fmt.Errorf("save a copy of the Demo Kitchens: %w", err)
 	}
+	return nil
+}
+
+// Open starts lending the kitchens Play left in `app`'s database, with Clock where it
+// left it. Until then, every page answers that the demo is starting. Until `ctx` ends, it
+// puts back each kitchen whose Visitor has been away an hour.
+func (d *Demo) Open(ctx context.Context, app App, log *slog.Logger) {
 	d.ready.Store(true)
 	s := server{Demo: d, app: app, log: log}
 	d.RealClock.Every(ctx, checkLeftKitchensEvery, func(at time.Time) { s.putBackLeftKitchens(ctx, at) })
-	return nil
 }
 
 // putBackLeftKitchens puts back and frees each kitchen whose Visitor has been away an
