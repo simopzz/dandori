@@ -86,12 +86,14 @@ func planOf(t *testing.T, h *apptest.Harness, userID, status string) (planned []
 	return planned, nameBySlot
 }
 
-// inDemoKitchens runs `test` in a Demo Kitchen of each Language, both at once.
+// inDemoKitchens runs `test` in a Demo Kitchen of each Language, on one demo. One after
+// the other: Settle waits for every User's Runs, and can't while another User starts one.
 func inDemoKitchens(t *testing.T, test func(t *testing.T, s *apptest.Scenario, k lentKitchen)) {
+	h := apptest.Start(t, apptest.WithDemo(2))
 	for _, k := range []lentKitchen{{"en", firstEnglishKitchenUserID}, {"it", firstItalianKitchenUserID}} {
 		t.Run(k.language, func(t *testing.T) {
-			s := apptest.NewScenario(t, apptest.WithDemo(2))
-			tryTheDemo(t, s.Harness, nil, k.language)
+			s := h.Scenario(t)
+			tryTheDemo(t, h, nil, k.language)
 			test(t, s, k)
 		})
 	}

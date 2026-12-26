@@ -3,6 +3,7 @@ package apptest
 import (
 	"fmt"
 	"net/http"
+	"net/http/cookiejar"
 	"slices"
 	"strings"
 	"testing"
@@ -22,11 +23,23 @@ type Scenario struct {
 	timeline []string
 }
 
-// NewScenario's clock stands at the start of Monday 2 November 2026 until a step
-// moves it.
+// NewScenario's clock stands at the start of Monday 2 November 2026, unless an option
+// sets it, until a step moves it.
 func NewScenario(t testing.TB, opts ...Option) *Scenario {
 	t.Helper()
-	s := &Scenario{Harness: Start(t, opts...), t: t}
+	return Start(t, opts...).Scenario(t)
+}
+
+// Scenario drops the browser's cookies, the last scenario's too, so an app's scenarios
+// run one after the other. The clock and the data stay as they were.
+func (h *Harness) Scenario(t testing.TB) *Scenario {
+	t.Helper()
+	jar, err := cookiejar.New(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.Client.Jar = jar
+	s := &Scenario{Harness: h, t: t}
 	s.record("starts")
 	t.Cleanup(func() {
 		if t.Failed() {
