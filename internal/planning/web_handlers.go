@@ -191,14 +191,14 @@ func (h Handlers) Reject(w http.ResponseWriter, r *http.Request) {
 	}
 	web.CountDemoMilestone(r.Context(), web.DemoProposalDecided)
 	if runID != 0 {
-		h.leadToRun(w, r, runID)
+		h.answerRunStarted(w, r, runID)
 		return
 	}
 	web.Answer{Notice: web.T(r.Context(), msgRejected), RedirectTo: string(cycleURL(cycleID))}.Write(w, r, h.Log)
 }
 
-// leadToRun answers a request that started a planning Run.
-func (h Handlers) leadToRun(w http.ResponseWriter, r *http.Request, runID int64) {
+// answerRunStarted leads to the planning Run the request started, which the demo counts.
+func (h Handlers) answerRunStarted(w http.ResponseWriter, r *http.Request, runID int64) {
 	web.CountDemoMilestone(r.Context(), web.DemoRunStarted)
 	web.Answer{RedirectTo: fmt.Sprintf("/runs/%d", runID)}.Write(w, r, h.Log)
 }
@@ -213,7 +213,7 @@ func (h Handlers) PlanAgain(w http.ResponseWriter, r *http.Request) {
 		h.refused(w, r, id, "plan a Cycle again", err)
 		return
 	}
-	h.leadToRun(w, r, runID)
+	h.answerRunStarted(w, r, runID)
 }
 
 func (h Handlers) AskForChanges(w http.ResponseWriter, r *http.Request) {
@@ -226,7 +226,7 @@ func (h Handlers) AskForChanges(w http.ResponseWriter, r *http.Request) {
 		h.refused(w, r, id, "ask for changes to a Plan", err)
 		return
 	}
-	h.leadToRun(w, r, runID)
+	h.answerRunStarted(w, r, runID)
 }
 
 // refused answers unknown when there's nothing to decide, plan or drop, and the Cycle
@@ -321,7 +321,7 @@ func (h Handlers) ConfirmKitchenCheck(w http.ResponseWriter, r *http.Request) {
 	case err != nil:
 		h.refused(w, r, id, "start planning the Cycle", err)
 	default:
-		h.leadToRun(w, r, runID)
+		h.answerRunStarted(w, r, runID)
 	}
 }
 
