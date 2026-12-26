@@ -119,6 +119,9 @@ func Faro(url string, next http.Handler) http.Handler {
 	})
 }
 
+// WithoutFaro keeps Faro off a page anyone can open, which promises it loads none.
+func WithoutFaro(ctx context.Context) context.Context { return context.WithValue(ctx, faroKey{}, "") }
+
 // faroURL is "" in the demo, whatever is configured: it watches no Visitor's browser.
 func faroURL(ctx context.Context) string {
 	if InDemo(ctx) {

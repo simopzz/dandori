@@ -102,8 +102,8 @@ func wordsOn(path string, scripted bool) []guideWords {
 	}
 }
 
-func (d *Demo) withGuide(r *http.Request) *http.Request {
-	zone := d.Clock.Now().Location()
+func (s server) withGuide(r *http.Request, ln loan) *http.Request {
+	zone := s.Clock.Now().Location()
 	y, m, wednesday := story.Now(zone).Date()
 	friday := domain.Slot{On: time.Date(y, m, wednesday+2, 0, 0, 0, 0, zone), Kind: domain.Dinner}
 	fold, err := r.Cookie(guideFoldCookie)
@@ -111,7 +111,10 @@ func (d *Demo) withGuide(r *http.Request) *http.Request {
 	strip := templ.ComponentFunc(func(ctx context.Context, w io.Writer) error {
 		return guideStrip(guide{stepReached(r), wordsOn(r.URL.Path, web.RulesAnswer(ctx))}, folded).Render(ctx, w)
 	})
-	return r.WithContext(web.WithGuide(r.Context(), web.Guide{MealOutSlot: friday, Strip: strip}))
+	return r.WithContext(web.WithGuide(r.Context(), web.Guide{
+		MealOutSlot: friday, Strip: strip,
+		CountMilestone: func(m web.DemoMilestone) { s.countFirst(r.Context(), ln, m) },
+	}))
 }
 
 // stepReached is the first for a cookie missing or naming no step.

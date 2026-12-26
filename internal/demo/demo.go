@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"go.opentelemetry.io/otel/trace"
 
 	"github.com/simopzz/dandori/internal/agent"
 	"github.com/simopzz/dandori/internal/auth"
@@ -26,6 +27,7 @@ import (
 	"github.com/simopzz/dandori/internal/domain"
 	"github.com/simopzz/dandori/internal/httpx"
 	"github.com/simopzz/dandori/internal/story"
+	"github.com/simopzz/dandori/internal/telemetry"
 	"github.com/simopzz/dandori/internal/web"
 )
 
@@ -145,7 +147,8 @@ type App struct {
 	StopRunsOf func(userID string)
 	// DatabaseURL is a superuser's, which the demo's own Postgres has: the demo reads and
 	// writes every User's rows past row-level security.
-	DatabaseURL string
+	DatabaseURL    string
+	TracerProvider trace.TracerProvider
 }
 
 type lending struct {
@@ -159,7 +162,11 @@ type lending struct {
 	// address is where the kitchen was asked for, wherever its Visitor moves; zero once
 	// it counts against none. It is kept nowhere else, and never logged.
 	address netip.Prefix
+	counted milestonesCounted
 }
+
+// milestonesCounted are kept through Start again, which is the same loan. Hold mu.
+type milestonesCounted map[web.DemoMilestone]bool
 
 // awayFor is whether the Visitor signed in to `l` has been away `d` at `at`.
 func (l lending) awayFor(d time.Duration, at time.Time) bool {
@@ -168,7 +175,9 @@ func (l lending) awayFor(d time.Duration, at time.Time) bool {
 
 // reserved holds a kitchen for a browser, before it is signed in or while its kitchen is
 // put back, so no one else is lent it, but opens it to no one.
-func reserved(ln loan) lending { return lending{kitchen: ln.kitchen, address: ln.address} }
+func reserved(ln loan) lending {
+	return lending{kitchen: ln.kitchen, address: ln.address, counted: ln.counted}
+}
 
 func (l lending) opensTo(access string) bool { return l.access != "" && l.access == access }
 
@@ -177,6 +186,7 @@ type loan struct {
 	token   string
 	kitchen int
 	address netip.Prefix
+	counted milestonesCounted
 }
 
 // New invites a User for each of `cfg.Kitchens`, alternating Languages, into `auth`,
@@ -277,10 +287,12 @@ type server struct {
 func (d *Demo) Handler(app App, log *slog.Logger) http.Handler {
 	s := server{Demo: d, app: app, log: log}
 	pages := web.Languages(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		r = r.WithContext(web.WithRulesAnswering(web.WithDemo(r.Context())))
+		// The kitchen's id on every request would tell a Visitor's path.
+		ctx := telemetry.WithUserUnnamed(r.Context())
+		r = r.WithContext(web.WithRulesAnswering(web.WithDemo(ctx)))
 		p := r.URL.Path
 		switch {
-		case p == "/sw.js", p == "/manifest.webmanifest", strings.HasPrefix(p, "/static/"):
+		case p == "/privacy", p == "/sw.js", p == "/manifest.webmanifest", strings.HasPrefix(p, "/static/"):
 			app.Handler.ServeHTTP(w, r)
 		case strings.HasPrefix(p, "/_test/"), strings.HasPrefix(p, "/sign-in"), strings.HasPrefix(p, "/auth/"):
 			http.NotFound(w, r)
@@ -295,8 +307,8 @@ func (d *Demo) Handler(app App, log *slog.Logger) http.Handler {
 		case r.Method == http.MethodPost && p == "/demo/leave":
 			s.leave(w, r)
 		default:
-			if _, ok := d.loanOf(r); ok {
-				app.Handler.ServeHTTP(w, s.withGuide(r))
+			if ln, ok := d.loanOf(r); ok {
+				app.Handler.ServeHTTP(w, s.withGuide(r, ln))
 				return
 			}
 			if reason, l, ok := d.goneReasonOf(r); ok {
@@ -338,7 +350,7 @@ func (d *Demo) loanOf(r *http.Request) (loan, bool) {
 		l.lastSeen = d.RealClock.Now()
 		d.lent[c.Value] = l
 	}
-	return loan{token: c.Value, kitchen: l.kitchen, address: l.address}, true
+	return loan{token: c.Value, kitchen: l.kitchen, address: l.address, counted: l.counted}, true
 }
 
 // goneReasonOf is why the kitchen the browser's demo cookie names is no longer its own,
@@ -417,17 +429,36 @@ func (s server) lend(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	s.signInto(w, r, ln)
+	// The pages with no session speak the kitchen's Language too.
+	web.KeepLanguage(w, r, l)
+	if s.signInto(w, r, ln) {
+		s.countFirst(r.Context(), ln, web.DemoKitchenLent)
+	}
 }
 
-// signInto signs the browser in as the User of the kitchen `ln` lends it, and leads it
-// to Today.
-func (s server) signInto(w http.ResponseWriter, r *http.Request, ln loan) {
+// countFirst makes a span of the loan's first time at `m`. It is under no request, whose
+// address could tell which kitchen it was.
+func (s server) countFirst(ctx context.Context, ln loan, m web.DemoMilestone) {
+	s.mu.Lock()
+	again := ln.counted[m]
+	ln.counted[m] = true
+	s.mu.Unlock()
+	if again {
+		return
+	}
+	_, span := s.app.TracerProvider.Tracer("github.com/simopzz/dandori/internal/demo").Start(ctx, "demo milestone",
+		trace.WithNewRoot(), trace.WithAttributes(telemetry.DemoMilestone.String(string(m))))
+	span.End()
+}
+
+// signInto signs the browser in as the User of the kitchen `ln` lends it, and leads it to
+// Today. When it can't, it answers with the error and is false.
+func (s server) signInto(w http.ResponseWriter, r *http.Request, ln loan) bool {
 	cookies, err := story.SignIn(r.Context(), s.app.Handler, s.Auth, s.kitchens[ln.kitchen].Email)
 	if err != nil {
 		s.free(ln)
 		httpx.ServerError(w, r, s.log, "lend a Demo Kitchen", err)
-		return
+		return false
 	}
 	secure := httpx.IsHTTPS(r)
 	// The demo cookie lasts as the sign-in does: a browser that kept one but not the
@@ -449,6 +480,7 @@ func (s server) signInto(w http.ResponseWriter, r *http.Request, ln loan) {
 	http.SetCookie(w, demoCookie(r, ln.token, maxAge))
 	resetGuide(w)
 	http.Redirect(w, r, "/", http.StatusSeeOther)
+	return true
 }
 
 func demoCookie(r *http.Request, token string, maxAge int) *http.Cookie {
@@ -642,7 +674,7 @@ func (d *Demo) take(token string, l domain.Language, address netip.Prefix) (loan
 		}
 		delete(d.lent, takenFrom)
 	}
-	ln := loan{token: token, kitchen: i, address: address}
+	ln := loan{token: token, kitchen: i, address: address, counted: milestonesCounted{}}
 	d.lent[token] = reserved(ln)
 	return ln, t
 }

@@ -104,6 +104,7 @@ var States = concat(
 		{LanguageChosen, "/ingredients", "No Ingredients.", "", nil, ""},
 		{LanguageChosen, "/recipes", "An empty Recipe Library.", "", nil, ""},
 
+		{NeverSignedIn, "/privacy", "What the front page and the demo record, with no session needed.", "Grafana Cloud", nil, ""},
 		{NeverSignedIn, "/language", "The Language choice their first sign-in lands on.", "", nil, ""},
 
 		{Stress, "/", "No Plan yet, and a Plan Proposal waiting, which Today leads with; everything else is set up.", "Your Plan Proposal is ready", nil, ""},

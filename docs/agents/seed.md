@@ -163,6 +163,7 @@ Each page and sheet the screenshot tour visits, as its User sees it at "now". A 
 
 | Page | Shows |
 |---|---|
+| `/privacy` | What the front page and the demo record, with no session needed. |
 | `/language` | The Language choice their first sign-in lands on. |
 
 ### `stress@example.com`

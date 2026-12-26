@@ -118,7 +118,11 @@ const (
 	HTMXBoosted    attribute.Key = "dandori.htmx.boosted"
 	Refusal        attribute.Key = "dandori.refusal"
 	AcceptLanguage attribute.Key = "http.request.header.accept-language"
+	ReferringHost  attribute.Key = "dandori.referring_host"
 )
+
+// DemoMilestone is on the demo's own spans, as docs/agents/grafana.md lists them.
+const DemoMilestone attribute.Key = "dandori.demo.milestone"
 
 // The attributes Dandori puts on a Run's span and on its calls to the model, as
 // docs/agents/grafana.md lists them.
@@ -149,7 +153,8 @@ func (t *Telemetry) Shutdown(ctx context.Context) error {
 
 // A line Logger logs with a span's context carries the span's ids, trace_id and span_id,
 // on `w`, so it links to the span; the OTLP record carries them as its own. A line logged
-// in a signed-in User's request carries their id, dandori.user.id, on both.
+// in a signed-in User's request carries their id, dandori.user.id, on both,
+// unless WithUserUnnamed.
 func Logger(w io.Writer, logs log.LoggerProvider) *slog.Logger {
 	var h slog.Handler = adding{slog.NewTextHandler(w, nil), spanIDs}
 	if logs != nil {
@@ -165,8 +170,25 @@ func spanIDs(ctx context.Context) []slog.Attr {
 	return nil
 }
 
+type userUnnamedKey struct{}
+
+// WithUserUnnamed keeps the User's id off the request's spans and log lines, and off
+// those of the Runs it starts.
+func WithUserUnnamed(ctx context.Context) context.Context {
+	return context.WithValue(ctx, userUnnamedKey{}, true)
+}
+
+func UserUnnamed(ctx context.Context) bool { return ctx.Value(userUnnamedKey{}) != nil }
+
+// NameUser puts the User's id on `span`, unless `ctx` is WithUserUnnamed.
+func NameUser(ctx context.Context, span trace.Span, userID string) {
+	if !UserUnnamed(ctx) {
+		span.SetAttributes(UserID.String(userID))
+	}
+}
+
 func userID(ctx context.Context) []slog.Attr {
-	if id, ok := db.UserID(ctx); ok {
+	if id, ok := db.UserID(ctx); ok && !UserUnnamed(ctx) {
 		return []slog.Attr{slog.String(string(UserID), id)}
 	}
 	return nil

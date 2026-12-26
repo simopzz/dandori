@@ -144,7 +144,7 @@ run = '''
 rm -rf deploy/grafana
 gcx --context dandori resources pull -p deploy/grafana -o yaml \
   folders/dandori \
-  dashboards.v1.dashboard.grafana.app/dandori-overview,dandori-long-range \
+  dashboards.v1.dashboard.grafana.app/dandori-overview,dandori-long-range,dandori-showcase \
   alertrules/dandori-down,dandori-errors,dandori-run-failed,dandori-near-ceiling \
   checks.syntheticmonitoring/dandori-healthz-97962
 # Grafana rewrites these on every write, a push too: left in, a push then a pull

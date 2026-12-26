@@ -239,6 +239,8 @@ jobs:
             | ssh "$HOST" 'umask 077 && cat > /srv/dandori/.env'
           printf '%s' "$GHCR_TOKEN" | ssh "$HOST" "docker login ghcr.io -u '${{ github.actor }}' --password-stdin"
           ssh "$HOST" 'cd /srv/dandori && docker compose pull && docker compose up -d --wait --wait-timeout 120 --remove-orphans'
+          # Compose doesn't restart Caddy for a changed Caddyfile.
+          ssh "$HOST" 'cd /srv/dandori && docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile'
           ssh "$HOST" 'docker logout ghcr.io; docker image prune -af'
       - name: The page is served over TLS
         if: steps.tip.outputs.skip != 'true'

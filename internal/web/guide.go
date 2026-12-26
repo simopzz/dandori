@@ -38,6 +38,24 @@ type Guide struct {
 	// MealOutSlot is the Slot whose Meal Out the guide's story starts from.
 	MealOutSlot domain.Slot
 	Strip       templ.Component
+	// CountMilestone counts the kitchen's first time at a milestone alone.
+	CountMilestone func(DemoMilestone)
+}
+
+type DemoMilestone string
+
+const (
+	DemoKitchenLent     DemoMilestone = "kitchen_lent"
+	DemoMealOutLogged   DemoMilestone = "meal_out_logged"
+	DemoRunStarted      DemoMilestone = "run_started"
+	DemoProposalDecided DemoMilestone = "proposal_decided"
+)
+
+// CountDemoMilestone does nothing outside the demo.
+func CountDemoMilestone(ctx context.Context, m DemoMilestone) {
+	if g, ok := guideOf(ctx); ok {
+		g.CountMilestone(m)
+	}
 }
 
 type guideKey struct{}
