@@ -44,7 +44,7 @@ func (p demoMigrator) Hash() (string, error) {
 }
 
 func (p demoMigrator) Migrate(ctx context.Context, db *sql.DB, conf pgtestdb.Config) error {
-	demoDatabases.add(conf.Database)
+	playedDemos.add(conf.Database)
 	if err := p.Migrator.Migrate(ctx, db, conf); err != nil {
 		return err
 	}
@@ -78,25 +78,25 @@ func (p demoMigrator) play(ctx context.Context, databaseURL string, log *logBuff
 	return d.Play(ctx, demo.App{Handler: a.Handler(), Settle: a.Settle, DatabaseURL: databaseURL})
 }
 
-// databaseNames are of those this process played a demo in, for Main to drop. One killed
-// or timed out leaves its own until the test database starts again.
-type databaseNames struct {
+// playedDatabases are those this process played a demo in, for Main to drop. A process
+// killed or timed out leaves its own until the test database restarts.
+type playedDatabases struct {
 	mu    sync.Mutex
 	names []string
 }
 
-var demoDatabases databaseNames
+var playedDemos playedDatabases
 
-func (ns *databaseNames) add(name string) {
-	ns.mu.Lock()
-	defer ns.mu.Unlock()
-	ns.names = append(ns.names, name)
+func (p *playedDatabases) add(name string) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.names = append(p.names, name)
 }
 
-func (ns *databaseNames) drop() error {
-	ns.mu.Lock()
-	defer ns.mu.Unlock()
-	if len(ns.names) == 0 {
+func (p *playedDatabases) drop() error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if len(p.names) == 0 {
 		return nil
 	}
 	ctx := context.Background()
@@ -106,11 +106,11 @@ func (ns *databaseNames) drop() error {
 	}
 	defer conn.Close(ctx)
 	var errs []error
-	for _, name := range ns.names {
+	for _, name := range p.names {
 		// Postgres refuses to drop a template.
-		_, unmark := conn.Exec(ctx, `UPDATE pg_database SET datistemplate = false WHERE datname = $1`, name)
-		_, drop := conn.Exec(ctx, "DROP DATABASE IF EXISTS "+pgx.Identifier{name}.Sanitize())
-		errs = append(errs, unmark, drop)
+		_, unmarkErr := conn.Exec(ctx, `UPDATE pg_database SET datistemplate = false WHERE datname = $1`, name)
+		_, dropErr := conn.Exec(ctx, "DROP DATABASE IF EXISTS "+pgx.Identifier{name}.Sanitize())
+		errs = append(errs, unmarkErr, dropErr)
 	}
 	return errors.Join(errs...)
 }

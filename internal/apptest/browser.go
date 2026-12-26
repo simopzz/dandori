@@ -197,7 +197,7 @@ func chromium(t testing.TB) playwright.Browser {
 // the shared Chromium stops and the played demos' databases are dropped.
 func Main(m *testing.M) {
 	code := m.Run()
-	if err := demoDatabases.drop(); err != nil {
+	if err := playedDemos.drop(); err != nil {
 		fmt.Fprintf(os.Stderr, "drop the played demos: %v\n", err)
 	}
 	if shared.browser != nil {

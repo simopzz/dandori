@@ -47,8 +47,9 @@ import (
 type Harness struct {
 	URL    string
 	Client *http.Client
-	// Clock stands at Monday 2 November 2026 in clock.DefaultZone until the test moves
-	// it. Moving it past a beat runs the scheduler before Set returns.
+	// Clock stands at Monday 2 November 2026 in clock.DefaultZone, unless an option sets
+	// it, until the test moves it. Moving it past a beat runs the scheduler before
+	// Set returns.
 	Clock *clock.Manual
 	Auth  *FakeAuth
 	// Model gives each request its next scripted answer, except in demo mode.
@@ -62,7 +63,7 @@ type Harness struct {
 
 	app     *app.App
 	restart func(t testing.TB)
-	// playDemo plays the Demo Kitchens, until which every page says the demo is starting.
+	// playDemo plays and opens the Demo Kitchens WithDemoStarting left unplayed.
 	playDemo func(t testing.TB)
 
 	databaseURL string

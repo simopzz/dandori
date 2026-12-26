@@ -220,10 +220,10 @@ func (d *Demo) Play(ctx context.Context, app App) error {
 	return nil
 }
 
-// Open starts lending the kitchens a Play left in `app`'s database. Clock must stand at
-// the story's "now", as Play leaves it. Until then, every page answers that the demo is
-// starting. Until `ctx` ends, it puts back each kitchen whose Visitor has been away
-// an hour.
+// Open starts lending the kitchens a Play left in `app`'s database: before it, a
+// kitchen's pages answer that the demo is starting. Clock must stand at the story's
+// "now", as Play leaves it. Until `ctx` ends, each kitchen whose Visitor has been away an
+// hour is put back.
 func (d *Demo) Open(ctx context.Context, app App, log *slog.Logger) {
 	d.ready.Store(true)
 	s := server{Demo: d, app: app, log: log}

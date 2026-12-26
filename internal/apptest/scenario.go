@@ -27,12 +27,12 @@ type Scenario struct {
 // sets it, until a step moves it.
 func NewScenario(t testing.TB, opts ...Option) *Scenario {
 	t.Helper()
-	return Start(t, opts...).Scenario(t)
+	return Start(t, opts...).NewScenario(t)
 }
 
-// Scenario drops the browser's cookies, the last scenario's too, so an app's scenarios
+// NewScenario drops the browser's cookies, the last scenario's too, so an app's scenarios
 // run one after the other. The clock and the data stay as they were.
-func (h *Harness) Scenario(t testing.TB) *Scenario {
+func (h *Harness) NewScenario(t testing.TB) *Scenario {
 	t.Helper()
 	jar, err := cookiejar.New(nil)
 	if err != nil {

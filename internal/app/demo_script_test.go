@@ -92,7 +92,7 @@ func inDemoKitchens(t *testing.T, test func(t *testing.T, s *apptest.Scenario, k
 	h := apptest.Start(t, apptest.WithDemo(2))
 	for _, k := range []lentKitchen{{"en", firstEnglishKitchenUserID}, {"it", firstItalianKitchenUserID}} {
 		t.Run(k.language, func(t *testing.T) {
-			s := h.Scenario(t)
+			s := h.NewScenario(t)
 			tryTheDemo(t, h, nil, k.language)
 			test(t, s, k)
 		})
