@@ -23,15 +23,15 @@ type Scenario struct {
 	timeline []string
 }
 
-// NewScenario's clock stands at the start of Monday 2 November 2026 until a step
-// moves it.
+// NewScenario's clock stands at the start of Monday 2 November 2026, unless an option
+// sets it, until a step moves it.
 func NewScenario(t testing.TB, opts ...Option) *Scenario {
 	t.Helper()
 	return Start(t, opts...).Scenario(t)
 }
 
-// Scenario is for a subtest `t` on an app its parent started. The browser is a fresh one,
-// with no cookies, so an app's scenarios run one after the other.
+// Scenario drops the browser's cookies, the last scenario's too, so an app's scenarios
+// run one after the other. The clock and the data stay as they were.
 func (h *Harness) Scenario(t testing.TB) *Scenario {
 	t.Helper()
 	jar, err := cookiejar.New(nil)
