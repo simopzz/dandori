@@ -117,7 +117,8 @@ func (w goneReason) message() web.Message {
 }
 
 type Demo struct {
-	// Clock stands at the story's start until Play leaves it at its "now".
+	// Clock stands at the story's start until Play leaves it at its "now", or at "now"
+	// from the start for kitchens already played.
 	Clock *clock.Manual
 	Auth  *story.FakeAuth
 	// Model answers the story's Runs, then the LLM `New` was given.
@@ -207,10 +208,8 @@ func New(cfg Config, c *clock.Manual, realClock clock.Clock, auth *story.FakeAut
 }
 
 // Play plays every kitchen's story on `app`, then saves a copy of every row in its
-// database, the demo_copy schema, for their return. Until it is done, every page answers
-// that the demo is starting. Then, until `ctx` ends, it puts back each kitchen whose
-// Visitor has been away an hour.
-func (d *Demo) Play(ctx context.Context, app App, log *slog.Logger) error {
+// database, the demo_copy schema, for their return.
+func (d *Demo) Play(ctx context.Context, app App) error {
 	st := story.Stage{App: app.Handler, Clock: d.Clock, Auth: d.Auth, Model: d.Model, Settle: app.Settle}
 	if err := story.PlayKitchens(ctx, st, d.kitchens); err != nil {
 		return err
@@ -218,10 +217,17 @@ func (d *Demo) Play(ctx context.Context, app App, log *slog.Logger) error {
 	if err := saveCopy(ctx, app.DatabaseURL); err != nil {
 		return fmt.Errorf("save a copy of the Demo Kitchens: %w", err)
 	}
+	return nil
+}
+
+// Open starts lending the kitchens a Play left in `app`'s database: before it, a
+// kitchen's pages answer that the demo is starting. Clock must stand at the story's
+// "now", as Play leaves it. Until `ctx` ends, each kitchen whose Visitor has been away an
+// hour is put back.
+func (d *Demo) Open(ctx context.Context, app App, log *slog.Logger) {
 	d.ready.Store(true)
 	s := server{Demo: d, app: app, log: log}
 	d.RealClock.Every(ctx, checkLeftKitchensEvery, func(at time.Time) { s.putBackLeftKitchens(ctx, at) })
-	return nil
 }
 
 // putBackLeftKitchens puts back and frees each kitchen whose Visitor has been away an

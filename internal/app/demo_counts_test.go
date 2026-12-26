@@ -26,7 +26,8 @@ func milestonesCounted(t *testing.T, spans *recordedSpans) (milestones []string)
 
 func TestTheDemoCountsEachMilestoneOncePerLoan(t *testing.T) {
 	opt, spans := withSpans(t)
-	s := apptest.NewScenario(t, apptest.WithDemo(2), opt)
+	s := apptest.NewScenario(t, apptest.WithDemoStarting(2), opt)
+	s.PlayDemo(t)
 	counts := func(after string, want ...string) {
 		t.Helper()
 		s.Settle()

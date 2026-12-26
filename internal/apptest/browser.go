@@ -193,10 +193,13 @@ func chromium(t testing.TB) playwright.Browser {
 	return shared.browser
 }
 
-// A package whose tests open a Browser calls Main from its TestMain, so the shared
-// Chromium stops.
+// A package whose tests open a Browser or start WithDemo calls Main from its TestMain, so
+// the shared Chromium stops and the played demos' databases are dropped.
 func Main(m *testing.M) {
 	code := m.Run()
+	if err := playedDemos.drop(); err != nil {
+		fmt.Fprintf(os.Stderr, "drop the played demos: %v\n", err)
+	}
 	if shared.browser != nil {
 		if err := shared.browser.Close(); err != nil {
 			fmt.Fprintf(os.Stderr, "close Chromium: %v\n", err)

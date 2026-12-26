@@ -96,6 +96,13 @@ func (f *FakeAuth) Invite(email string) { f.invite(email, "") }
 // User of a database built under real Supabase.
 func (f *FakeAuth) InviteAs(email, userID string) { f.invite(email, userID) }
 
+// Confirm marks an invited User as having redeemed a link before.
+func (f *FakeAuth) Confirm(email string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.confirmed[email] = true
+}
+
 // invite makes a User of its own when `userID` is empty.
 func (f *FakeAuth) invite(email, userID string) {
 	f.mu.Lock()

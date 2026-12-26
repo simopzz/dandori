@@ -6,5 +6,4 @@ import (
 	"github.com/simopzz/dandori/internal/apptest"
 )
 
-// TestMain stops, once every test has run, the Chromium the browser tests shared.
 func TestMain(m *testing.M) { apptest.Main(m) }
