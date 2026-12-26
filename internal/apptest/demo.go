@@ -26,25 +26,25 @@ func newDemo(kitchens int, c, realClock *clock.Manual, auth *story.FakeAuth) *de
 	return demo.New(demo.Config{Kitchens: kitchens, KitchensPerAddress: demo.DefaultKitchensPerAddress}, c, realClock, auth, rulellm.LLM{})
 }
 
-// playedDemo migrates a template database with Migrator, then plays the demo in it, for
+// demoMigrator migrates a template database with Migrator, then plays the demo in it, for
 // pgtestdb to copy for each test.
-type playedDemo struct {
+type demoMigrator struct {
 	pgtestdb.Migrator
 	kitchens int
 	start    time.Time
 }
 
-// thisProcess keeps a template from outliving the code that played it: pgtestdb reuses
+// processToken keeps a template from outliving the code that played it: pgtestdb reuses
 // one of the same hash, and the hash of the migrations says nothing of the story's.
-var thisProcess = rand.Text()
+var processToken = rand.Text()
 
-func (p playedDemo) Hash() (string, error) {
+func (p demoMigrator) Hash() (string, error) {
 	migrations, err := p.Migrator.Hash()
-	return fmt.Sprintf("%s demo %d %s", migrations, p.kitchens, thisProcess), err
+	return fmt.Sprintf("%s demo %d %s", migrations, p.kitchens, processToken), err
 }
 
-func (p playedDemo) Migrate(ctx context.Context, db *sql.DB, conf pgtestdb.Config) error {
-	playedDemos.add(conf.Database)
+func (p demoMigrator) Migrate(ctx context.Context, db *sql.DB, conf pgtestdb.Config) error {
+	demoDatabases.add(conf.Database)
 	if err := p.Migrator.Migrate(ctx, db, conf); err != nil {
 		return err
 	}
@@ -55,7 +55,7 @@ func (p playedDemo) Migrate(ctx context.Context, db *sql.DB, conf pgtestdb.Confi
 	return nil
 }
 
-func (p playedDemo) play(ctx context.Context, databaseURL string, log *logBuffer) error {
+func (p demoMigrator) play(ctx context.Context, databaseURL string, log *logBuffer) error {
 	c := clock.NewManual(p.start)
 	auth, stopAuth, err := serveFakeAuth(c)
 	if err != nil {
@@ -78,24 +78,25 @@ func (p playedDemo) play(ctx context.Context, databaseURL string, log *logBuffer
 	return d.Play(ctx, demo.App{Handler: a.Handler(), Settle: a.Settle, DatabaseURL: databaseURL})
 }
 
-// templates are the databases this process played a demo in, by name.
-type templates struct {
+// databaseNames are of those this process played a demo in, for Main to drop. One killed
+// or timed out leaves its own until the test database starts again.
+type databaseNames struct {
 	mu    sync.Mutex
 	names []string
 }
 
-var playedDemos templates
+var demoDatabases databaseNames
 
-func (ts *templates) add(name string) {
-	ts.mu.Lock()
-	defer ts.mu.Unlock()
-	ts.names = append(ts.names, name)
+func (ns *databaseNames) add(name string) {
+	ns.mu.Lock()
+	defer ns.mu.Unlock()
+	ns.names = append(ns.names, name)
 }
 
-func (ts *templates) drop() error {
-	ts.mu.Lock()
-	defer ts.mu.Unlock()
-	if len(ts.names) == 0 {
+func (ns *databaseNames) drop() error {
+	ns.mu.Lock()
+	defer ns.mu.Unlock()
+	if len(ns.names) == 0 {
 		return nil
 	}
 	ctx := context.Background()
@@ -105,7 +106,7 @@ func (ts *templates) drop() error {
 	}
 	defer conn.Close(ctx)
 	var errs []error
-	for _, name := range ts.names {
+	for _, name := range ns.names {
 		// Postgres refuses to drop a template.
 		_, unmark := conn.Exec(ctx, `UPDATE pg_database SET datistemplate = false WHERE datname = $1`, name)
 		_, drop := conn.Exec(ctx, "DROP DATABASE IF EXISTS "+pgx.Identifier{name}.Sanitize())

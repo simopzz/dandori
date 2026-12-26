@@ -117,7 +117,8 @@ func (w goneReason) message() web.Message {
 }
 
 type Demo struct {
-	// Clock stands at the story's start until Play leaves it at its "now".
+	// Clock stands at the story's start until Play leaves it at its "now", or at "now"
+	// from the start for kitchens already played.
 	Clock *clock.Manual
 	Auth  *story.FakeAuth
 	// Model answers the story's Runs, then the LLM `New` was given.
@@ -219,9 +220,10 @@ func (d *Demo) Play(ctx context.Context, app App) error {
 	return nil
 }
 
-// Open starts lending the kitchens Play left in `app`'s database, with Clock where it
-// left it. Until then, every page answers that the demo is starting. Until `ctx` ends, it
-// puts back each kitchen whose Visitor has been away an hour.
+// Open starts lending the kitchens a Play left in `app`'s database. Clock must stand at
+// the story's "now", as Play leaves it. Until then, every page answers that the demo is
+// starting. Until `ctx` ends, it puts back each kitchen whose Visitor has been away
+// an hour.
 func (d *Demo) Open(ctx context.Context, app App, log *slog.Logger) {
 	d.ready.Store(true)
 	s := server{Demo: d, app: app, log: log}

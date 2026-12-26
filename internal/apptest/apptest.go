@@ -6,7 +6,8 @@
 //
 // DANDORI_TEST_DATABASE_URL must point at a disposable Postgres server with pgvector, as
 // a superuser (`mise run testdb`). pgtestdb migrates a template database once per set of
-// migrations and clones it for every test.
+// migrations and clones it for every test; WithDemo's are played too, once per number of
+// kitchens in each test process.
 package apptest
 
 import (
@@ -112,9 +113,9 @@ func WithClockAt(at time.Time) Option {
 }
 
 // WithDemo boots the app in demo mode, as DANDORI_DEMO_KITCHENS does, with `kitchens`
-// Demo Kitchens, half in each Language, already played: its database is a copy of one
-// played once for the package's tests, without WithConfig's changes. The server is the
-// demo's: it serves no /_test/ route.
+// Demo Kitchens, half in each Language, already played, the clock at the story's end: its
+// database is a copy of one played once for the package's tests, without WithConfig's
+// changes. The server is the demo's: it serves no /_test/ route.
 func WithDemo(kitchens int) Option {
 	return func(s *settings) { s.demo = &demoOptions{kitchens: kitchens} }
 }
@@ -157,7 +158,7 @@ func Start(t testing.TB, opts ...Option) *Harness {
 		migrator = pgtestdb.NoopMigrator{}
 	}
 	if s.demo != nil && !s.demo.starting {
-		migrator = playedDemo{Migrator: migrator, kitchens: s.demo.kitchens, start: story.Start(zone(t))}
+		migrator = demoMigrator{Migrator: migrator, kitchens: s.demo.kitchens, start: story.Start(zone(t))}
 	}
 	instance := pgtestdb.Custom(t, pgtestdb.Config{
 		DriverName:                "pgx",
@@ -288,6 +289,10 @@ func Start(t testing.TB, opts ...Option) *Harness {
 			demoMode.Open(t.Context(), demoApp, logger)
 		}
 		if !s.demo.starting {
+			// The play signed every kitchen's User in, on an Auth of its own.
+			for _, email := range fake.Invitees() {
+				fake.Confirm(email)
+			}
 			demoMode.Open(t.Context(), demoApp, logger)
 		}
 	}
@@ -339,22 +344,22 @@ func zone(t testing.TB) *time.Location {
 
 func startFakeAuth(t testing.TB, c clock.Clock) *FakeAuth {
 	t.Helper()
-	f, stop, err := serveFakeAuth(c)
+	auth, stop, err := serveFakeAuth(c)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(stop)
-	return &FakeAuth{f}
+	return &FakeAuth{auth}
 }
 
-func serveFakeAuth(c clock.Clock) (f *story.FakeAuth, stop func(), err error) {
-	f, err = story.NewFakeAuth(c)
+func serveFakeAuth(c clock.Clock) (auth *story.FakeAuth, stop func(), err error) {
+	auth, err = story.NewFakeAuth(c)
 	if err != nil {
 		return nil, nil, err
 	}
-	srv := httptest.NewServer(f.Handler())
-	f.URL = srv.URL
-	return f, srv.Close, nil
+	srv := httptest.NewServer(auth.Handler())
+	auth.URL = srv.URL
+	return auth, srv.Close, nil
 }
 
 // Exec is for fixtures of what the app can't create through its pages yet.
