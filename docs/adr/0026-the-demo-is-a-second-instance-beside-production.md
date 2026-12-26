@@ -5,7 +5,7 @@ The public demo runs at `demo.dandori.simopzz.com` as a second instance of produ
 - **No way to production.** Its environment holds no database URL, Supabase key or Claude key of production's, only a Grafana token of its own, which can be revoked alone. Production's Caddy serves its host over a network that production's app isn't on.
 - **Production goes first.** The app and Postgres get a quarter of a vCPU and 256 MB each, and a smaller CPU share than production's containers. Caddy refuses a request body over 64 KB on its host.
 - **Nothing is kept.** The demo wipes its database each time it starts, then plays the story again: a deploy replaces only the app's container, so Postgres having no volume isn't enough. Each minute it measures the database, and past 1 GB it stops for Compose to start it again. It refuses to wipe a database whose tables aren't a demo's.
-- **Every merge deploys it**, after production and with the same image. A demo that fails turns the job red, with production already deployed.
+- **Every merge that deploys production deploys it**, after production and with the same image. A demo that fails turns the job red, with production already deployed.
 
 ## Considered Options
 

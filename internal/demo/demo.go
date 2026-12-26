@@ -48,9 +48,9 @@ type Config struct {
 	Kitchens int
 	// KitchensPerAddress is how many one address may hold at a time, across Languages.
 	KitchensPerAddress int
-	// MaxDatabaseMB is the size past which the demo restarts, wiping its database: the
-	// disk is production's too. Under what the story alone takes, about 30 MB for 30
-	// kitchens, it restarts every minute.
+	// MaxDatabaseMB is the size past which the demo stops, to start again wiped: the disk
+	// is production's too. Under what the story alone takes, about 30 MB for 30 kitchens,
+	// it restarts every minute.
 	MaxDatabaseMB int
 }
 
@@ -95,13 +95,14 @@ const cookieName = "demo"
 // landingURL is where "Leave the demo" leads: production's front page.
 const landingURL = "https://dandori.simopzz.com/"
 
-// How long a Visitor has been away is real time, on Demo.RealClock.
+// These are real time, on Demo.RealClock.
 const (
 	putBackAfter = time.Hour
 	// takeOverAfter applies only when every kitchen in the Language is in use, or the
 	// address asking holds all it may.
 	takeOverAfter = 10 * time.Minute
-	checkEvery    = time.Minute
+	// checkKitchensAndSizeEvery is for kitchens left an hour and the database's size.
+	checkKitchensAndSizeEvery = time.Minute
 )
 
 type goneReason int
@@ -136,7 +137,7 @@ type Demo struct {
 	// Model answers the story's Runs, then the LLM `New` was given.
 	Model *story.Router
 	// RealClock is real time, kept apart from Clock, which stands still: how long a
-	// Visitor has been away from their kitchen.
+	// Visitor has been away from their kitchen, and when to check the database's size.
 	RealClock clock.Clock
 
 	kitchens           []story.CastMember
@@ -159,8 +160,8 @@ type App struct {
 	// Settle waits for every Run going to end.
 	Settle     func()
 	StopRunsOf func(userID string)
-	// Restart stops the demo, to start again from Wipe.
-	Restart func()
+	// Stop ends the demo, for whatever runs it to start it again from Wipe.
+	Stop func()
 	// DatabaseURL is a superuser's, which the demo's own Postgres has: the demo reads and
 	// writes every User's rows past row-level security.
 	DatabaseURL    string
@@ -261,19 +262,20 @@ func (d *Demo) Play(ctx context.Context, app App) error {
 // Open starts lending the kitchens a Play left in `app`'s database: before it, a
 // kitchen's pages answer that the demo is starting. Clock must stand at the story's
 // "now", as Play leaves it. Until `ctx` ends, each kitchen whose Visitor has been away an
-// hour is put back, and the demo restarts once its database is past its size.
+// hour is put back, and the demo stops once its database is past its size.
 func (d *Demo) Open(ctx context.Context, app App, log *slog.Logger) {
 	d.ready.Store(true)
 	s := server{Demo: d, app: app, log: log}
-	d.RealClock.Every(ctx, checkEvery, func(at time.Time) {
-		if s.restartIfTooLarge(ctx) {
+	d.RealClock.Every(ctx, checkKitchensAndSizeEvery, func(at time.Time) {
+		if s.stopIfTooLarge(ctx) {
 			return
 		}
 		s.putBackLeftKitchens(ctx, at)
 	})
 }
 
-func (s server) restartIfTooLarge(ctx context.Context) (restarted bool) {
+// stopIfTooLarge is whether it stopped the demo.
+func (s server) stopIfTooLarge(ctx context.Context) bool {
 	sizeMB, err := databaseMB(ctx, s.app.DatabaseURL)
 	if err != nil {
 		s.log.ErrorContext(ctx, "measure the demo's database", "err", err)
@@ -282,8 +284,8 @@ func (s server) restartIfTooLarge(ctx context.Context) (restarted bool) {
 	if sizeMB <= s.maxDatabaseMB {
 		return false
 	}
-	s.log.WarnContext(ctx, "the demo restarts: its database is too large", "mb", sizeMB, "max_mb", s.maxDatabaseMB)
-	s.app.Restart()
+	s.log.WarnContext(ctx, "the demo stops, to start again: its database is too large", "mb", sizeMB, "max_mb", s.maxDatabaseMB)
+	s.app.Stop()
 	return true
 }
 

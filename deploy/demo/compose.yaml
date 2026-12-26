@@ -1,7 +1,6 @@
-# The public demo beside production (ADR-0026), a Compose project of its own: CI copies
-# this file to /srv/dandori/demo and writes the .env next to it with DANDORI_IMAGE,
-# production's, Grafana Cloud's OTLP endpoint and the demo's own token for it. It holds no
-# secret of production's: anyone can use the demo.
+# The public demo beside production (ADR-0026). CI copies this file to /srv/dandori/demo
+# and writes the .env next to it: production's image and OTLP endpoint, and the demo's own
+# Grafana token. No secret of production's goes in either.
 name: dandori-demo
 
 services:

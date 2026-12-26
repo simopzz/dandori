@@ -58,7 +58,7 @@ type Harness struct {
 	Demo *demo.Demo
 	// DemoRealClock stands in, in demo mode, for the real clock on which the demo counts
 	// how long each Visitor has been away. Moving it past a minute puts back every
-	// kitchen left an hour, before Set returns.
+	// kitchen left an hour, and checks the database's size, before Set returns.
 	DemoRealClock *clock.Manual
 
 	app     *app.App
@@ -300,7 +300,7 @@ func Start(t testing.TB, opts ...Option) *Harness {
 	if demoMode != nil {
 		open := func(t testing.TB) {
 			ctx, closeDemo := context.WithCancel(t.Context())
-			demoApp.Restart = func() {
+			demoApp.Stop = func() {
 				closeDemo()
 				stop()
 				if err := demo.Wipe(t.Context(), instance.URL()); err != nil {
