@@ -36,12 +36,14 @@ func TestTheDemosConfig(t *testing.T) {
 		err  bool
 	}{
 		"no demo":               {env: map[string]string{"DANDORI_DEMO_KITCHENS_PER_ADDRESS": "3"}},
-		"2 per address":         {env: map[string]string{"DANDORI_DEMO_KITCHENS": "4"}, want: Config{4, 2}},
-		"as many as set":        {env: map[string]string{"DANDORI_DEMO_KITCHENS": "4", "DANDORI_DEMO_KITCHENS_PER_ADDRESS": "3"}, want: Config{4, 3}},
+		"2 per address":         {env: map[string]string{"DANDORI_DEMO_KITCHENS": "4"}, want: Config{4, 2, 1024}},
+		"as many as set":        {env: map[string]string{"DANDORI_DEMO_KITCHENS": "4", "DANDORI_DEMO_KITCHENS_PER_ADDRESS": "3"}, want: Config{4, 3, 1024}},
 		"none per address":      {env: map[string]string{"DANDORI_DEMO_KITCHENS": "4", "DANDORI_DEMO_KITCHENS_PER_ADDRESS": "0"}, err: true},
-		"the rule-based model":  {env: map[string]string{"DANDORI_DEMO_KITCHENS": "4", "DANDORI_LLM": "rules"}, want: Config{4, 2}},
+		"the rule-based model":  {env: map[string]string{"DANDORI_DEMO_KITCHENS": "4", "DANDORI_LLM": "rules"}, want: Config{4, 2, 1024}},
 		"Claude":                {env: map[string]string{"DANDORI_DEMO_KITCHENS": "4", "DANDORI_LLM": "claude"}, err: true},
 		"a Claude key":          {env: map[string]string{"DANDORI_DEMO_KITCHENS": "4", "ANTHROPIC_API_KEY": "sk-ant-test"}, err: true},
+		"a size of its own":     {env: map[string]string{"DANDORI_DEMO_KITCHENS": "4", "DANDORI_DEMO_MAX_DATABASE_MB": "50"}, want: Config{4, 2, 50}},
+		"no size":               {env: map[string]string{"DANDORI_DEMO_KITCHENS": "4", "DANDORI_DEMO_MAX_DATABASE_MB": "0"}, err: true},
 		"no number per address": {env: map[string]string{"DANDORI_DEMO_KITCHENS": "4", "DANDORI_DEMO_KITCHENS_PER_ADDRESS": "two"}, err: true},
 	} {
 		got, err := ConfigFromEnv(func(name string) string { return tc.env[name] })

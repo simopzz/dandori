@@ -41,11 +41,17 @@ var clashes = []string{
 // DefaultKitchensPerAddress is a guess, for the load test to change.
 const DefaultKitchensPerAddress = 2
 
+const DefaultMaxDatabaseMB = 1024
+
 type Config struct {
 	// Kitchens is how many Demo Kitchens there are, half in each Language; 0 is no demo.
 	Kitchens int
 	// KitchensPerAddress is how many one address may hold at a time, across Languages.
 	KitchensPerAddress int
+	// MaxDatabaseMB is the size past which the demo stops, to start again wiped: the disk
+	// is production's too. Under what the story alone takes, it never stays open longer
+	// than a minute.
+	MaxDatabaseMB int
 }
 
 // ConfigFromEnv is zero, whatever else is set, when DANDORI_DEMO_KITCHENS is unset.
@@ -64,6 +70,12 @@ func ConfigFromEnv(getenv func(string) string) (Config, error) {
 			return Config{}, fmt.Errorf("DANDORI_DEMO_KITCHENS_PER_ADDRESS: %q is no number of kitchens, 1 or more", raw)
 		}
 	}
+	maxDatabaseMB := DefaultMaxDatabaseMB
+	if raw := getenv("DANDORI_DEMO_MAX_DATABASE_MB"); raw != "" {
+		if maxDatabaseMB, err = strconv.Atoi(raw); err != nil || maxDatabaseMB < 1 {
+			return Config{}, fmt.Errorf("DANDORI_DEMO_MAX_DATABASE_MB: %q is no number of megabytes, 1 or more", raw)
+		}
+	}
 	for _, name := range clashes {
 		if getenv(name) != "" {
 			return Config{}, fmt.Errorf("DANDORI_DEMO_KITCHENS runs the demo, which refuses %s: unset it", name)
@@ -74,7 +86,7 @@ func ConfigFromEnv(getenv func(string) string) (Config, error) {
 	if getenv("DANDORI_LLM") == "claude" {
 		return Config{}, errors.New("DANDORI_DEMO_KITCHENS runs the demo, which refuses DANDORI_LLM=claude: set it to rules, or unset it")
 	}
-	return Config{Kitchens: n, KitchensPerAddress: perAddress}, nil
+	return Config{Kitchens: n, KitchensPerAddress: perAddress, MaxDatabaseMB: maxDatabaseMB}, nil
 }
 
 // cookieName holds the token a Visitor's browser is lent its kitchen under.
@@ -83,13 +95,13 @@ const cookieName = "demo"
 // landingURL is where "Leave the demo" leads: production's front page.
 const landingURL = "https://dandori.simopzz.com/"
 
-// How long a Visitor has been away is real time, on Demo.RealClock.
+// These are real time, on Demo.RealClock.
 const (
 	putBackAfter = time.Hour
 	// takeOverAfter applies only when every kitchen in the Language is in use, or the
 	// address asking holds all it may.
-	takeOverAfter          = 10 * time.Minute
-	checkLeftKitchensEvery = time.Minute
+	takeOverAfter             = 10 * time.Minute
+	checkKitchensAndSizeEvery = time.Minute
 )
 
 type goneReason int
@@ -124,11 +136,12 @@ type Demo struct {
 	// Model answers the story's Runs, then the LLM `New` was given.
 	Model *story.Router
 	// RealClock is real time, kept apart from Clock, which stands still: how long a
-	// Visitor has been away from their kitchen.
+	// Visitor has been away from their kitchen, and when to check the database's size.
 	RealClock clock.Clock
 
 	kitchens           []story.CastMember
 	kitchensPerAddress int
+	maxDatabaseMB      int
 	ready              atomic.Bool
 
 	mu   sync.Mutex
@@ -146,6 +159,8 @@ type App struct {
 	// Settle waits for every Run going to end.
 	Settle     func()
 	StopRunsOf func(userID string)
+	// Stop ends the demo, for whatever runs it to start it again from Wipe.
+	Stop func()
 	// DatabaseURL is a superuser's, which the demo's own Postgres has: the demo reads and
 	// writes every User's rows past row-level security.
 	DatabaseURL    string
@@ -194,7 +209,7 @@ type loan struct {
 // which the app must reach at its URL. `configured` answers Runs once the story's
 // are done.
 func New(cfg Config, c *clock.Manual, realClock clock.Clock, auth *story.FakeAuth, configured agent.LLM) *Demo {
-	d := &Demo{Clock: c, RealClock: realClock, Auth: auth, Model: story.NewRouter(configured), kitchensPerAddress: cfg.KitchensPerAddress, lent: map[string]lending{}, goneReasons: map[string]goneReason{}}
+	d := &Demo{Clock: c, RealClock: realClock, Auth: auth, Model: story.NewRouter(configured), kitchensPerAddress: cfg.KitchensPerAddress, maxDatabaseMB: cfg.MaxDatabaseMB, lent: map[string]lending{}, goneReasons: map[string]goneReason{}}
 	for i := range cfg.Kitchens {
 		m := story.CastMember{
 			Email:    fmt.Sprintf("kitchen-%02d@demo.invalid", i+1),
@@ -205,6 +220,29 @@ func New(cfg Config, c *clock.Manual, realClock clock.Clock, auth *story.FakeAut
 		d.kitchens = append(d.kitchens, m)
 	}
 	return d
+}
+
+// Wipe empties the demo's database, which outlives the app's container on a deploy, for
+// the app to migrate and Play to fill again. A demo's always has a demo_copy schema: a
+// database with tables but no such schema is another's, given by mistake, and refused.
+func Wipe(ctx context.Context, databaseURL string) error {
+	conn, err := pgx.Connect(ctx, databaseURL)
+	if err != nil {
+		return err
+	}
+	defer conn.Close(ctx)
+	_, err = conn.Exec(ctx, `
+		DO $$
+		BEGIN
+			IF to_regnamespace('demo_copy') IS NULL AND EXISTS (SELECT FROM pg_tables WHERE schemaname = 'public') THEN
+				RAISE EXCEPTION 'database % has tables that are not a demo''s', current_database();
+			END IF;
+			DROP SCHEMA IF EXISTS demo_copy CASCADE;
+			DROP SCHEMA IF EXISTS public CASCADE;
+			CREATE SCHEMA public;
+			CREATE SCHEMA demo_copy;
+		END $$`)
+	return err
 }
 
 // Play plays every kitchen's story on `app`, then saves a copy of every row in its
@@ -223,11 +261,42 @@ func (d *Demo) Play(ctx context.Context, app App) error {
 // Open starts lending the kitchens a Play left in `app`'s database: before it, a
 // kitchen's pages answer that the demo is starting. Clock must stand at the story's
 // "now", as Play leaves it. Until `ctx` ends, each kitchen whose Visitor has been away an
-// hour is put back.
+// hour is put back, and the demo stops once its database is past Config.MaxDatabaseMB.
 func (d *Demo) Open(ctx context.Context, app App, log *slog.Logger) {
 	d.ready.Store(true)
 	s := server{Demo: d, app: app, log: log}
-	d.RealClock.Every(ctx, checkLeftKitchensEvery, func(at time.Time) { s.putBackLeftKitchens(ctx, at) })
+	d.RealClock.Every(ctx, checkKitchensAndSizeEvery, func(at time.Time) {
+		if s.stopIfDatabaseTooLarge(ctx) {
+			return
+		}
+		s.putBackLeftKitchens(ctx, at)
+	})
+}
+
+// stopIfDatabaseTooLarge is whether it stopped the demo.
+func (s server) stopIfDatabaseTooLarge(ctx context.Context) bool {
+	sizeMB, err := databaseMB(ctx, s.app.DatabaseURL)
+	if err != nil {
+		s.log.ErrorContext(ctx, "measure the demo's database", "err", err)
+		return false
+	}
+	if sizeMB <= s.maxDatabaseMB {
+		return false
+	}
+	s.log.WarnContext(ctx, "the demo stops, to start again: its database is too large", "mb", sizeMB, "max_mb", s.maxDatabaseMB)
+	s.app.Stop()
+	return true
+}
+
+func databaseMB(ctx context.Context, databaseURL string) (int, error) {
+	conn, err := pgx.Connect(ctx, databaseURL)
+	if err != nil {
+		return 0, err
+	}
+	defer conn.Close(ctx)
+	var mb int
+	err = conn.QueryRow(ctx, `SELECT pg_database_size(current_database()) / (1024 * 1024)`).Scan(&mb)
+	return mb, err
 }
 
 // putBackLeftKitchens puts back and frees each kitchen whose Visitor has been away an

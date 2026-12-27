@@ -15,6 +15,9 @@ import (
 )
 
 func serveDemo(ctx context.Context, log *slog.Logger, cfg app.Config, addr string, demoConfig demo.Config, loc *time.Location) error {
+	// Ends serving as a deploy's SIGTERM does, for Compose to start the container again.
+	ctx, stop := context.WithCancel(ctx)
+	defer stop()
 	c := clock.NewManual(story.Start(loc))
 	auth, closeAuth, err := loopbackAuth(c)
 	if err != nil {
@@ -31,13 +34,16 @@ func serveDemo(ctx context.Context, log *slog.Logger, cfg app.Config, addr strin
 		return err
 	}
 	defer ln.Close()
+	if err := demo.Wipe(ctx, cfg.DatabaseURL); err != nil {
+		return fmt.Errorf("wipe the demo's database: %w", err)
+	}
 	a, err := app.New(ctx, cfg, log)
 	if err != nil {
 		return err
 	}
 	defer a.Close()
 	a.Schedule(ctx)
-	da := demo.App{Handler: a.Handler(), Settle: a.Settle, StopRunsOf: a.StopRunsOf, DatabaseURL: cfg.DatabaseURL, TracerProvider: cfg.TracerProvider}
+	da := demo.App{Handler: a.Handler(), Settle: a.Settle, StopRunsOf: a.StopRunsOf, Stop: stop, DatabaseURL: cfg.DatabaseURL, TracerProvider: cfg.TracerProvider}
 	return serveUntilDone(ctx, log, ln, d.Handler(da, log), func() error {
 		if err := d.Play(ctx, da); err != nil {
 			return fmt.Errorf("the demo failed to start: %w", err)

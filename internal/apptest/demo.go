@@ -22,8 +22,8 @@ import (
 	"github.com/simopzz/dandori/internal/telemetry"
 )
 
-func newDemo(kitchens int, c, realClock *clock.Manual, auth *story.FakeAuth) *demo.Demo {
-	return demo.New(demo.Config{Kitchens: kitchens, KitchensPerAddress: demo.DefaultKitchensPerAddress}, c, realClock, auth, rulellm.LLM{})
+func newDemo(kitchens, maxDatabaseMB int, c, realClock *clock.Manual, auth *story.FakeAuth) *demo.Demo {
+	return demo.New(demo.Config{Kitchens: kitchens, KitchensPerAddress: demo.DefaultKitchensPerAddress, MaxDatabaseMB: maxDatabaseMB}, c, realClock, auth, rulellm.LLM{})
 }
 
 // demoMigrator migrates a template database with Migrator, then plays the demo in it, for
@@ -62,7 +62,7 @@ func (p demoMigrator) play(ctx context.Context, databaseURL string, log *logBuff
 		return err
 	}
 	defer stopAuth()
-	d := newDemo(p.kitchens, c, c, auth)
+	d := newDemo(p.kitchens, demo.DefaultMaxDatabaseMB, c, c, auth)
 	a, err := app.New(ctx, app.Config{
 		DatabaseURL: databaseURL, Clock: c, Auth: auth.AuthConfig(),
 		Runs: runs.Config{LLM: d.Model, Backoff: time.Millisecond},

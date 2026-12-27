@@ -6,8 +6,8 @@ var (
 	msgStartingTitle = web.Message{En: "The demo is starting · Dandori", It: "La demo si sta avviando · Dandori"}
 	msgStarting      = web.Message{En: "The demo is starting", It: "La demo si sta avviando"}
 	msgStartingText  = web.Message{
-		En: "Its kitchens are being made ready. This page opens by itself when they are, in a minute or so.",
-		It: "Si stanno preparando le sue cucine. Questa pagina si apre da sola appena sono pronte, in un minuto o poco più.",
+		En: "Its kitchens are being made ready. This page opens by itself when they are, in a few minutes.",
+		It: "Si stanno preparando le sue cucine. Questa pagina si apre da sola appena sono pronte, tra qualche minuto.",
 	}
 	msgStoryReached = web.Message{
 		En: "Their story has reached %s. It ends on %s.",
