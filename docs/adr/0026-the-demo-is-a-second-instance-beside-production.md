@@ -18,5 +18,5 @@ The public demo runs at `demo.dandori.simopzz.com` as a second instance of produ
 
 - A deploy, a restart or a full database ends every visit under way. The demo is away for the minutes the story takes to play on a quarter of a vCPU, which its pages say, and the deploy waits up to 10 of them.
 - There is nothing to back up or migrate.
-- The caps are starting numbers, to be changed by the load test on the server (#719).
+- The CPU and memory caps and the 30 kitchens are confirmed by a load test on the server (#719). With almost every kitchen reading and planning at once, and 520 requests a second on the entry page, production's signed-out pages stayed as fast as with no load. The demo's own pages took 1 to 3 seconds, slowed by the app's quarter of a vCPU. Memory peaked at 65 MB in the app and 179 MB in Postgres.
 - Production's Compose project makes the network the two share, so production starts without the demo, and the demo can't start until production's project has made it.

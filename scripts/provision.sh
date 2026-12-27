@@ -335,7 +335,7 @@ step "Project Settings → API Keys: copy the Publishable key (sb_publishable_�
 ask SUPABASE_PUBLISHABLE_KEY "Paste the publishable key:"
 write_env SUPABASE_PUBLISHABLE_KEY "$SUPABASE_PUBLISHABLE_KEY"
 step "Connect (top bar) → Session pooler → copy the URI (it has [YOUR-PASSWORD] in it)."
-note "Not the direct connection: it is IPv6 only, which Docker's default network and GitHub's runners can't reach."
+note "Not the direct connection: it is IPv6 only, which GitHub's runners can't reach."
 ask DB_URI "Paste the URI:"
 DANDORI_DATABASE_URL="${DB_URI/\[YOUR-PASSWORD\]/$DB_PASSWORD}"
 write_env DANDORI_DATABASE_URL "$DANDORI_DATABASE_URL"
