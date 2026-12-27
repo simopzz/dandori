@@ -19,4 +19,4 @@ The public demo runs at `demo.dandori.simopzz.com` as a second instance of produ
 - A deploy, a restart or a full database ends every visit under way. The demo is away for the minutes the story takes to play on a quarter of a vCPU, which its pages say, and the deploy waits up to 10 of them.
 - There is nothing to back up or migrate.
 - The caps are starting numbers, to be changed by the load test on the server (#719).
-- Production's Compose project makes the network the two share, so production starts without the demo and the demo doesn't start without production.
+- Production's Compose project makes the network the two share, so production starts without the demo, and the demo can't start until production's project has made it.

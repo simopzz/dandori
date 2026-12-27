@@ -37,8 +37,8 @@ services:
       - "443:443/udp"
     environment:
       DANDORI_DOMAIN: ${DANDORI_DOMAIN:?}
-    # Caddy alone is on the demo's network (deploy/demo/compose.yaml): the demo has no route
-    # to the app. It is made here, so production never waits for the demo.
+    # Of these services, only Caddy is on the demo's network (deploy/demo/compose.yaml): the
+    # demo has no route to the app. It is made here, so production never waits for the demo.
     networks: [default, demo]
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro

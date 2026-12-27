@@ -447,8 +447,8 @@ func TestADemoKitchenIsKeptWhileUsedAndPutBackAnHourAfter(t *testing.T) {
 }
 
 // A megabyte is less than any demo's database takes.
-func TestPastItsSizeTheDemoWipesItsDatabaseAndPlaysAgain(t *testing.T) {
-	h := apptest.Start(t, apptest.WithDemo(2), apptest.WithMaxDemoDatabaseMB(1))
+func TestPastItsMaxDatabaseSizeTheDemoWipesItAndPlaysAgain(t *testing.T) {
+	h := apptest.Start(t, apptest.WithDemo(2), apptest.WithDemoMaxDatabaseMB(1))
 	visitor := another(t, h)
 	tryTheDemo(t, h, visitor, "en")
 	changeKitchen(t, h, visitor)

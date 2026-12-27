@@ -49,8 +49,8 @@ type Config struct {
 	// KitchensPerAddress is how many one address may hold at a time, across Languages.
 	KitchensPerAddress int
 	// MaxDatabaseMB is the size past which the demo stops, to start again wiped: the disk
-	// is production's too. Under what the story alone takes, about 30 MB for 30 kitchens,
-	// it restarts every minute.
+	// is production's too. Under what the story alone takes, it never stays open longer
+	// than a minute.
 	MaxDatabaseMB int
 }
 
@@ -100,8 +100,7 @@ const (
 	putBackAfter = time.Hour
 	// takeOverAfter applies only when every kitchen in the Language is in use, or the
 	// address asking holds all it may.
-	takeOverAfter = 10 * time.Minute
-	// checkKitchensAndSizeEvery is for kitchens left an hour and the database's size.
+	takeOverAfter             = 10 * time.Minute
 	checkKitchensAndSizeEvery = time.Minute
 )
 
@@ -224,8 +223,8 @@ func New(cfg Config, c *clock.Manual, realClock clock.Clock, auth *story.FakeAut
 }
 
 // Wipe empties the demo's database, which outlives the app's container on a deploy, for
-// the app to migrate and Play to fill again. It refuses one with tables and no demo_copy
-// schema, which a demo never leaves: it is another's, given by mistake.
+// the app to migrate and Play to fill again. A demo's always has a demo_copy schema: a
+// database with tables but no such schema is another's, given by mistake, and refused.
 func Wipe(ctx context.Context, databaseURL string) error {
 	conn, err := pgx.Connect(ctx, databaseURL)
 	if err != nil {
@@ -262,20 +261,20 @@ func (d *Demo) Play(ctx context.Context, app App) error {
 // Open starts lending the kitchens a Play left in `app`'s database: before it, a
 // kitchen's pages answer that the demo is starting. Clock must stand at the story's
 // "now", as Play leaves it. Until `ctx` ends, each kitchen whose Visitor has been away an
-// hour is put back, and the demo stops once its database is past its size.
+// hour is put back, and the demo stops once its database is past Config.MaxDatabaseMB.
 func (d *Demo) Open(ctx context.Context, app App, log *slog.Logger) {
 	d.ready.Store(true)
 	s := server{Demo: d, app: app, log: log}
 	d.RealClock.Every(ctx, checkKitchensAndSizeEvery, func(at time.Time) {
-		if s.stopIfTooLarge(ctx) {
+		if s.stopIfDatabaseTooLarge(ctx) {
 			return
 		}
 		s.putBackLeftKitchens(ctx, at)
 	})
 }
 
-// stopIfTooLarge is whether it stopped the demo.
-func (s server) stopIfTooLarge(ctx context.Context) bool {
+// stopIfDatabaseTooLarge is whether it stopped the demo.
+func (s server) stopIfDatabaseTooLarge(ctx context.Context) bool {
 	sizeMB, err := databaseMB(ctx, s.app.DatabaseURL)
 	if err != nil {
 		s.log.ErrorContext(ctx, "measure the demo's database", "err", err)

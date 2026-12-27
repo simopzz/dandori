@@ -63,7 +63,7 @@ type Harness struct {
 
 	app     *app.App
 	restart func(t testing.TB)
-	// playDemo plays and opens the Demo Kitchens WithDemoStarting left unplayed.
+	// playDemo plays and opens the Demo Kitchens of a demo not yet played.
 	playDemo func(t testing.TB)
 
 	databaseURL string
@@ -83,8 +83,8 @@ type settings struct {
 	unmigrated bool
 	startsAt   time.Time
 	demo       *demoOptions
-	// maxDemoDatabaseMB is of no effect outside demo mode.
-	maxDemoDatabaseMB int
+	// demoMaxDatabaseMB is of no effect outside demo mode.
+	demoMaxDatabaseMB int
 }
 
 type demoOptions struct {
@@ -129,11 +129,11 @@ func WithDemoStarting(kitchens int) Option {
 	return func(s *settings) { s.demo = &demoOptions{kitchens: kitchens, starting: true} }
 }
 
-// WithMaxDemoDatabaseMB, beside WithDemo, restarts the demo, as Compose does, at each
+// WithDemoMaxDatabaseMB, beside WithDemo, restarts the demo, as Compose does, at each
 // minute of DemoRealClock its database is past `mb`: Set returns once it has
 // played again.
-func WithMaxDemoDatabaseMB(mb int) Option {
-	return func(s *settings) { s.maxDemoDatabaseMB = mb }
+func WithDemoMaxDatabaseMB(mb int) Option {
+	return func(s *settings) { s.demoMaxDatabaseMB = mb }
 }
 
 // Start runs the test in parallel, tearing everything down when it ends. A failed test's
@@ -145,7 +145,7 @@ func Start(t testing.TB, opts ...Option) *Harness {
 	if p, ok := t.(interface{ Parallel() }); ok {
 		p.Parallel()
 	}
-	s := settings{maxDemoDatabaseMB: demo.DefaultMaxDatabaseMB}
+	s := settings{demoMaxDatabaseMB: demo.DefaultMaxDatabaseMB}
 	for _, opt := range opts {
 		opt(&s)
 	}
@@ -213,7 +213,7 @@ func Start(t testing.TB, opts ...Option) *Harness {
 	var realClock *clock.Manual
 	if s.demo != nil {
 		realClock = clock.NewManual(time.Date(2026, time.December, 21, 9, 0, 0, 0, time.UTC))
-		demoMode = newDemo(s.demo.kitchens, s.maxDemoDatabaseMB, manual, realClock, fake.FakeAuth)
+		demoMode = newDemo(s.demo.kitchens, s.demoMaxDatabaseMB, manual, realClock, fake.FakeAuth)
 		cfg.Runs.LLM = demoMode.Model
 	}
 	if s.config != nil {
@@ -307,7 +307,7 @@ func Start(t testing.TB, opts ...Option) *Harness {
 					t.Fatal(err)
 				}
 				manual.SkipTo(story.Start(zone(t)))
-				demoMode = newDemo(s.demo.kitchens, s.maxDemoDatabaseMB, manual, realClock, fake.FakeAuth)
+				demoMode = newDemo(s.demo.kitchens, s.demoMaxDatabaseMB, manual, realClock, fake.FakeAuth)
 				h.Demo, cfg.Runs.LLM = demoMode, demoMode.Model
 				boot(t)
 				serveDemo()
