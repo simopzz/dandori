@@ -16,6 +16,7 @@ import (
 
 	"github.com/simopzz/dandori/internal/clock"
 	"github.com/simopzz/dandori/internal/story"
+	"github.com/simopzz/dandori/scripts/devserver"
 )
 
 // The widths, and window heights, of the two screenshots of each entry.
@@ -57,25 +58,20 @@ func (t Tour) missedEntries() []Entry {
 // table tells the pages at that time.
 func tour(base, out string) (Tour, error) {
 	t := Tour{Base: base}
-	pw, err := playwright.Run(&playwright.RunOptions{Verbose: false})
+	browser, stop, err := devserver.Browser()
 	if err != nil {
-		return t, fmt.Errorf("start Playwright (mise run browsers installs it): %w", err)
+		return t, err
 	}
-	defer func() { _ = pw.Stop() }()
-	browser, err := pw.Chromium.Launch()
-	if err != nil {
-		return t, fmt.Errorf("launch Chromium (mise run browsers installs it): %w", err)
-	}
-	defer func() { _ = browser.Close() }()
+	defer stop()
 
-	if t.Clock, err = readClock(browser, base); err != nil {
+	if t.Clock, err = devserver.Clock(browser, base); err != nil {
 		return t, err
 	}
 	loc, err := time.LoadLocation(clock.DefaultZone)
 	if err != nil {
 		return t, err
 	}
-	if want := story.Now(loc).Format(panelTime); t.Clock != want {
+	if want := story.Now(loc).Format(devserver.ClockFormat); t.Clock != want {
 		return t, fmt.Errorf("the server's clock is at %s, not the story's now, %s: start it afresh with DANDORI_DEV_SEED=story mise run dev", t.Clock, want)
 	}
 
@@ -90,7 +86,7 @@ func tour(base, out string) (Tour, error) {
 		fmt.Printf("%3d/%d %s %s\n", e.N, len(story.States), s.User.Email, s.Path)
 		ctx, ok := contexts[s.User.Email]
 		if !ok && refused[s.User.Email] == nil {
-			ctx, err = signIn(browser, base, s.User.Email)
+			ctx, err = devserver.SignIn(browser, base, s.User.Email, playwright.BrowserNewContextOptions{Viewport: &desktop})
 			if err != nil {
 				refused[s.User.Email] = err
 			} else {
@@ -110,44 +106,6 @@ func tour(base, out string) (Tour, error) {
 
 // patience is in milliseconds.
 var patience = playwright.Float(5000)
-
-const panelTime = "Mon 2 Jan 2006, 15:04"
-
-func readClock(browser playwright.Browser, base string) (string, error) {
-	page, err := browser.NewPage()
-	if err != nil {
-		return "", err
-	}
-	defer func() { _ = page.Close() }()
-	if _, err := page.Goto(base + "/sign-in"); err != nil {
-		return "", fmt.Errorf("open the dev server (start it with DANDORI_DEV_SEED=story mise run dev): %w", err)
-	}
-	now, err := page.Locator("#dev-panel .dev-panel-now").TextContent(playwright.LocatorTextContentOptions{Timeout: patience})
-	if err != nil {
-		return "", fmt.Errorf("read the dev panel's clock: is the server in dev mode? %w", err)
-	}
-	return strings.TrimSpace(now), nil
-}
-
-// signIn doesn't follow the dev switch's redirect, so it doesn't open Today before the
-// tour does.
-func signIn(browser playwright.Browser, base, email string) (playwright.BrowserContext, error) {
-	ctx, err := browser.NewContext(playwright.BrowserNewContextOptions{Viewport: &desktop})
-	if err != nil {
-		return nil, err
-	}
-	resp, err := ctx.Request().Post(base+"/_test/as", playwright.APIRequestContextPostOptions{
-		Form:         map[string]any{"email": email},
-		MaxRedirects: playwright.Int(0),
-	})
-	if err != nil {
-		return nil, fmt.Errorf("sign in as %s: %w", email, err)
-	}
-	if resp.Status() != http.StatusSeeOther && resp.Status() != http.StatusFound {
-		return nil, fmt.Errorf("sign in as %s: the dev switch answered %d (is the server seeded?)", email, resp.Status())
-	}
-	return ctx, nil
-}
 
 // visit loads the same document at phone width after desktop: the server is asked for the
 // page once, so a page a visit changes, as Today is, is the same in both. Problems are
@@ -251,7 +209,7 @@ func visibleText(l playwright.Locator) (string, error) {
 		const nodes = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
 		let text = "";
 		while (nodes.nextNode()) {
-			if (nodes.currentNode.parentElement.checkVisibility()) text += nodes.currentNode.data;
+			if (nodes.currentNode.parentElement.checkVisibility()) text += nodes.currentNode.data + " ";
 		}
 		return text;
 	}`, nil, playwright.LocatorEvaluateOptions{Timeout: patience})
@@ -309,11 +267,10 @@ func show(page playwright.Page, s story.State) (shownIn string, problems []strin
 	return shownIn, nil
 }
 
-// screenshot waits for fonts and for the animations that end: a Run going spins for ever.
-// When `whole`, it is all of the page, shot in a window as tall as the page, so what is
-// fixed to the window's bottom, as the phone's tabs are, is at the page's; else it is the
-// window, which is all an open sheet is drawn over. A page taller than tallest is cut
-// there, a `problem`.
+// screenshot is of all the page when `whole`, shot in a window as tall as the page, so
+// what is fixed to the window's bottom, as the phone's tabs are, is at the page's; else
+// it is the window, which is all an open sheet is drawn over. A page taller than tallest
+// is cut there, a `problem`.
 func screenshot(page playwright.Page, file string, whole bool, problem func(string)) error {
 	if whole {
 		size := page.ViewportSize()
@@ -338,13 +295,7 @@ func screenshot(page playwright.Page, file string, whole bool, problem func(stri
 			return err
 		}
 	}
-	if _, err := page.Evaluate(`async () => {
-		document.getElementById("dev-panel")?.remove();
-		await document.fonts.ready;
-		await Promise.all(document.getAnimations()
-			.filter(a => a.effect?.getComputedTiming().iterations !== Infinity)
-			.map(a => a.finished.catch(() => {})));
-	}`); err != nil {
+	if err := devserver.Settle(page); err != nil {
 		return err
 	}
 	_, err := page.Screenshot(playwright.PageScreenshotOptions{Path: &file, Animations: playwright.ScreenshotAnimationsDisabled})
