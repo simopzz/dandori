@@ -27,7 +27,6 @@ var (
 	msgChanged        = Message{En: "changed", It: "modificato"}
 	msgStartAgain     = Message{En: "Start again", It: "Ricomincia"}
 	msgLeaveDemo      = Message{En: "Leave the demo", It: "Esci dalla demo"}
-	msgPrivacy        = Message{En: "Privacy", It: "Privacy"}
 	msgBackToDemo     = Message{En: "Back to the demo", It: "Torna alla demo"}
 )
 
@@ -62,7 +61,13 @@ var (
 		It: "I cookie della demo le dicono qual è la tua cucina: senza, non può funzionare. Gli altri servono solo a far funzionare le pagine, come ricordare la tua lingua e a che punto sei della guida. Nessuno serve a contare le visite, e in queste pagine non c'è nessuno script di altre aziende.",
 	}
 	msgContact     = Message{En: "Questions", It: "Domande"}
-	msgContactLink = Message{En: "Write to me through GitHub", It: "Scrivimi tramite GitHub"}
+	msgContactLink = Message{En: "Write to me through simopzz.dev", It: "Scrivimi tramite simopzz.dev"}
+)
+
+var (
+	Privacy    = Message{En: "Privacy", It: "Privacy"}
+	TryTheDemo = Message{En: "Try the demo", It: "Prova la demo"}
+	msgVersion = Message{En: "Version %s", It: "Versione %s"}
 )
 
 // What the pages say answers Runs where RulesAnswer. PlanChecksAreReal follows

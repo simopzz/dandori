@@ -116,6 +116,9 @@ var States = concat(
 		{LanguageChosen, "/ingredients", "No Ingredients.", "", nil, ""},
 		{LanguageChosen, "/recipes", "An empty Recipe Library.", "", nil, ""},
 
+		{NoSession, "/", "The landing page: one Wednesday, hour by hour, with the pictures `mise run shots` takes.", "Start cooking at 6:55.", nil, ""},
+		{NoSession, "/sign-in", "Signing in, or trying the demo.", "Try the demo", nil, ""},
+
 		{NeverSignedIn, "/privacy", "What the front page and the demo record, with no session needed.", "Grafana Cloud", nil, ""},
 		{NeverSignedIn, "/language", "The Language choice their first sign-in lands on.", "", nil, ""},
 
@@ -214,8 +217,10 @@ func CheckStates(ctx context.Context, st Stage) error {
 		v, ok := browsers[s.User.Email]
 		if !ok {
 			v = newBrowser(ctx, st.App, s.User.Email)
-			if err := v.signIn(st.Auth); err != nil {
-				return err
+			if s.User != NoSession {
+				if err := v.signIn(st.Auth); err != nil {
+					return err
+				}
 			}
 			browsers[s.User.Email] = v
 		}

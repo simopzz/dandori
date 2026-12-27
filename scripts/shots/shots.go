@@ -36,8 +36,7 @@ type crop struct {
 	margin                   float64
 }
 
-// The words are copied from the landing page's prototype: once the page is built, its own
-// Messages should be what is checked.
+// TestThePageSaysWhatItsPicturesShow holds the words to the landing page's own.
 var shots = []shot{
 	{
 		name: "today", path: "/",

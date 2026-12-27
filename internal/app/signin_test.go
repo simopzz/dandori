@@ -22,7 +22,7 @@ func TestPagesNeedASignedInUser(t *testing.T) {
 	s := apptest.NewScenario(t)
 	s.Invite("ada@example.com")
 
-	s.Open("/")
+	s.Open("/plan")
 	s.IsAt("/sign-in")
 	s.Open("/language")
 	s.IsAt("/sign-in")
@@ -35,7 +35,8 @@ func TestPagesNeedASignedInUser(t *testing.T) {
 	s.Sees("Signed in as ada@example.com")
 
 	s.SignsOut()
-	s.Open("/")
+	s.IsAt("/sign-in")
+	s.Open("/plan")
 	s.IsAt("/sign-in")
 }
 

@@ -34,6 +34,9 @@ func TestBrowserSignsInByMagicLink(t *testing.T) {
 	b := h.Browser(t)
 
 	b.Open(t, "/")
+	if err := b.Locator(".landing-top a", playwright.PageLocatorOptions{HasText: "Sign in"}).Click(); err != nil {
+		t.Fatalf("leave the landing page for sign-in: %v", err)
+	}
 	b.IsAt(t, "/sign-in")
 	b.SignUp(t, "ada@example.com")
 	b.Open(t, "/profile")

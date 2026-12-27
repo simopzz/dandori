@@ -55,6 +55,9 @@ templ signInPage(today time.Time, f SignInForm) {
 				@web.Button(templ.Attributes{"type": "submit"}) {
 					{ web.T(ctx, msgSendLink) }
 				}
+				@web.TextLink(templ.Attributes{"href": web.DemoURL(ctx)}) {
+					{ web.T(ctx, web.TryTheDemo) }
+				}
 			}
 		</form>
 	}

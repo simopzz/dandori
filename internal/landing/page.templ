@@ -1,0 +1,164 @@
+package landing
+
+import (
+	"net/url"
+	"strings"
+
+	"github.com/simopzz/dandori/internal/domain"
+	"github.com/simopzz/dandori/internal/web"
+)
+
+var pageURL = &url.URL{Path: "/"}
+
+// Page's own links to the app aren't boosted: a boosted swap keeps the page's head, so
+// the page it opens would load no Faro.
+templ Page() {
+	@web.Document(web.T(ctx, msgTitle)) {
+		<div class="landing">
+			<header class="landing-top">
+				@web.Wordmark(unboosted)
+				<div class="landing-links">
+					@web.LanguageSwitch(pageURL)
+					<a href={ web.RepoURL }>{ web.T(ctx, msgGitHub) }</a>
+					<a href="/sign-in" { unboosted... }>{ web.T(ctx, msgSignIn) }</a>
+				</div>
+			</header>
+			<main>
+				@opening()
+				@walk()
+			</main>
+			@end()
+		</div>
+	}
+}
+
+var unboosted = templ.Attributes{"hx-boost": "false"}
+
+templ tryTheDemo() {
+	@web.ButtonLink(templ.Attributes{"href": web.DemoURL(ctx)}) {
+		{ web.T(ctx, web.TryTheDemo) }
+	}
+}
+
+templ opening() {
+	<section class="landing-opening">
+		<h1>
+			<span class="slot-prep">{ web.T(ctx, msgCookAt) }</span>
+			<span class={ "slot-" + string(domain.Dinner) }>{ web.T(ctx, msgDinnerAt) }</span>
+		</h1>
+		<div class="landing-words">
+			<p class="landing-say">{ web.T(ctx, msgWhatItDoes) }</p>
+			<div class="landing-demo">
+				@tryTheDemo()
+				<p>{ web.T(ctx, msgNoSignUp) }</p>
+			</div>
+			<p class="landing-note">{ web.T(ctx, msgPersonalProject) }</p>
+		</div>
+		@shot("today", web.T(ctx, altToday), "eager")
+	</section>
+}
+
+// shot's `loading` is the img's attribute: "lazy" for one below the first screen.
+templ shot(name, alt, loading string) {
+	{{ desktop, phone := picture(ctx, name, "desktop"), picture(ctx, name, "phone") }}
+	<picture class="landing-shot">
+		<source media="(width < 640px)" srcset={ phone.Path } width={ phone.Width } height={ phone.Height }/>
+		<img src={ desktop.Path } width={ desktop.Width } height={ desktop.Height } alt={ alt } loading={ loading }/>
+	</picture>
+}
+
+templ walk() {
+	<section class="walk" aria-labelledby="walk-title">
+		<d-walk-clock class="walk-bar">
+			<p aria-hidden="true">
+				<span class="walk-time">{ morning.time(ctx) }</span>
+				<span class="walk-day">{ web.T(ctx, morning.day) }</span>
+			</p>
+			@tryTheDemo()
+		</d-walk-clock>
+		<div class="walk-now" aria-hidden="true"></div>
+		@leg(morning, "") {
+			<h2 id="walk-title">{ web.T(ctx, msgAWednesday) }</h2>
+		}
+		@band(breakfast, string(domain.Breakfast), web.SlotKindNames[domain.Breakfast])
+		@idea(breakfast, msgNothingToLog, msgNothingToLogText, "assumed", altAssumed, "")
+		@band(lunch, string(domain.Lunch), web.SlotKindNames[domain.Lunch])
+		@idea(lunch, msgCookOnce, msgCookOnceText, "plan", altPlan, "")
+		@idea(invitation, msgInvitedOut, msgInvitedOutText, "change", altChange, "walk-leg-ink")
+		@band(snack, string(domain.Snack), web.SlotKindNames[domain.Snack])
+		@band(cooking, "prep", msgCooking)
+		@leg(cooking, "") {
+			<div class="landing-words">
+				<h3><time>{ cooking.time(ctx) }</time> { web.T(ctx, msgStartCooking) }</h3>
+				<p class="landing-say">{ web.T(ctx, msgStartCookingText) }</p>
+				<p class="landing-note">{ web.T(ctx, msgSeenAtLunch) }</p>
+			</div>
+			@shot("day", web.T(ctx, altDay), "lazy")
+		}
+		@band(dinner, string(domain.Dinner), web.SlotKindNames[domain.Dinner])
+		@leg(nextMorning, "") {
+			<div class="landing-words">
+				<h3><time>{ web.T(ctx, nextMorning.day) }, { nextMorning.time(ctx) }</time> { web.T(ctx, msgYouDecide) }</h3>
+				<dl class="landing-roles">
+					@role(msgClaudeDrafts, msgClaudeDraftsText)
+					@role(msgDandoriChecks, msgDandoriChecksText)
+					@role(msgYouApprove, msgYouApproveText)
+				</dl>
+				<p class="landing-note">{ web.T(ctx, msgScriptInTheDemo) }</p>
+			</div>
+			@shot("run", web.T(ctx, altRun), "lazy")
+		}
+	</section>
+}
+
+// band is a block of a Slot's colour, or a Prep Session's ink, as the app's strip has it.
+// The headings after it say its hour, so a screen reader skips it.
+templ band(h hour, slot string, name web.Message) {
+	<div class={ "walk-band", "slot-" + slot } aria-hidden="true" { h.attrs(ctx)... }>
+		<p>{ web.Capitalised(web.T(ctx, name)) }</p>
+	</div>
+}
+
+templ leg(h hour, class string) {
+	<div class={ "walk-leg", class } { h.attrs(ctx)... }>
+		{ children... }
+	</div>
+}
+
+templ idea(h hour, heading, text web.Message, shotName string, alt web.Message, class string) {
+	@leg(h, class) {
+		<div class="landing-words">
+			<h3><time>{ h.time(ctx) }</time> { web.T(ctx, heading) }</h3>
+			<p class="landing-say">{ web.T(ctx, text) }</p>
+		</div>
+		@shot(shotName, web.T(ctx, alt), "lazy")
+	}
+}
+
+templ role(who, does web.Message) {
+	<div>
+		<dt>{ web.T(ctx, who) }</dt>
+		<dd>{ web.T(ctx, does) }</dd>
+	</div>
+}
+
+templ end() {
+	<footer class="landing-end">
+		<h2><span lang="ja">段取り</span> { web.T(ctx, msgNameMeans) }</h2>
+		<div class="landing-words">
+			<p class="landing-say">{ web.T(ctx, msgWhoBuiltIt) }</p>
+			<p class="landing-say">{ web.T(ctx, msgByInvitation) } <a href={ web.ContactURL }>{ strings.TrimPrefix(web.ContactURL, "https://") }</a>.</p>
+			<div class="landing-links">
+				<a href={ web.HowItsBuiltURL }>{ web.T(ctx, msgHowBuilt) }</a>
+				<a href={ web.RepoURL }>{ web.T(ctx, msgTheCode) }</a>
+				<a href={ web.ContactURL }>{ web.T(ctx, msgAboutMe) }</a>
+			</div>
+		</div>
+		@tryTheDemo()
+		<div class="landing-foot">
+			<p>{ web.T(ctx, msgMadeUp) }</p>
+			<a href="/privacy" { unboosted... }>{ web.T(ctx, web.Privacy) }</a>
+			@web.Version()
+		</div>
+	</footer>
+}

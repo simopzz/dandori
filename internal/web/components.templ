@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/simopzz/dandori/internal/domain"
+	"github.com/simopzz/dandori/internal/telemetry"
 )
 
 // The shared components every page is built from. docs/design.md says when to use each;
@@ -1146,6 +1147,11 @@ templ LanguageSwitch(u *url.URL) {
 			>{ T(ctx, LanguageNames[l]) }</a>
 		}
 	</nav>
+}
+
+// Version is the commit the app was built from, as short as git shows it.
+templ Version() {
+	<p class="version">{ Tf(ctx, msgVersion, telemetry.ShortVersion()) }</p>
 }
 
 // LiveMark is four cells an orange fill steps along once a second: something is at work

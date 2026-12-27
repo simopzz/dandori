@@ -57,7 +57,7 @@ templ guideStrip(g guide, folded bool) {
 									}
 								}
 								if says.step == storyEnd {
-									@web.TextLink(templ.Attributes{"href": howItsBuiltURL, "target": "_blank", "rel": "noopener"}) {
+									@web.TextLink(templ.Attributes{"href": web.HowItsBuiltURL, "target": "_blank", "rel": "noopener"}) {
 										{ web.T(ctx, msgHowBuilt) }
 									}
 								}

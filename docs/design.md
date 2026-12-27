@@ -300,7 +300,30 @@ small, soft `TextLink`, which `Layout` adds: to `/privacy`, and on that
 page, which has no tabs, back to the demo. The privacy page
 (`internal/web/privacy.templ`, `OnPrivacy`) looks like a signed-out page, in a lent kitchen
 too: the `LanguageSwitch`, a lede, then a `Section` of prose, 65ch wide at most, for each
-question, the last a link to the owner's GitHub profile.
+question, the last a link to simopzz.dev, the pages' one way to get in touch.
+
+## The landing page
+
+`/` with no session (`internal/landing`) is the app's day strip at the size of the page, one
+Wednesday walked through down it, on `Document` without the shell. Its words are everyday
+ones, not the glossary's, and its Messages are the only ones the glossary's guardrail skips.
+
+- `landing-top` holds the wordmark, the `LanguageSwitch`, GitHub and Sign in.
+- `landing-opening`'s `h1` is a strip of its own: when to start cooking on ink, up to dinner
+  on dinner's blue. Under it, what Dandori does, "Try the demo" and a still of Today.
+- `walk` is a `walk-band` for each Slot, and for the cooking before dinner, in its colour,
+  its name filling it, and under it a `walk-leg`: the hour and the idea as an `h3`, with a
+  picture. From 900px the picture stands beside the words. The bands are `aria-hidden`: the
+  headings say the hours.
+- `walk-bar` (`d-walk-clock`) stays at the top of the walk with the hour of the part under
+  it and "Try the demo". Its lower edge is the now line (`walk-now`), over a band's colour
+  but behind the words and pictures that pass it. Without script it keeps the first hour.
+- `landing-end` is an ink block: the name's meaning, who built it, invitations, the links,
+  the demo, then the privacy page and the version.
+
+Its pictures are `mise run shots`' (`docs/agents/seed.md`), in the page's Language, the
+phone's under 640px. It loads no Faro, so its links into the app and the signed-out pages'
+wordmark aren't boosted: a boosted swap would keep the head of the page it leaves.
 
 ## The demo's guide
 
@@ -347,7 +370,8 @@ elements themselves.
 
 | Component | Use it for |
 | --- | --- |
-| `Layout(title, tab)` | Every full page. Renders the head and the shell, whose tabs a page before signing in and choosing a Language (`SignedOut`) leaves out. |
+| `Document(title)` | The html every full page is in, its head included, with no shell: for `Layout`, and the landing page. |
+| `Layout(title, tab)` | Every full page of the app. Renders the head and the shell, whose tabs a page before signing in and choosing a Language (`SignedOut`) leaves out. |
 | `PageHeader(ja, title, today)` | The top of every page; `today` is the app's clock's time, which the dateline shows as the date. Children, if any, are a `<p class="lede">` under the title. |
 | `PageHeaderUnseen(ja, title, today)` | A `PageHeader` whose title only a screen reader reads, for a page whose first content says what it is: Today, led by its next time. |
 | `PageHeaderBeside(ja, title, beside, today)` | A `PageHeader` whose title has `beside` after it, in the body face and smaller, what the page is of ("Cycle · Thu, Nov 5 – Sat, Nov 14"); where it doesn't fit it goes under the title, without its dot. |
@@ -427,7 +451,8 @@ elements themselves.
 | `SheetTextLink(id, href, src)` | A `SideSheetLink` drawn as a `TextButton`: a secondary action that opens a sheet, as Today's "It went otherwise…". |
 | `SheetRowLink(class, id, href, src)` | A `SideSheetLink` that is a whole row's line, laid out by `class`: a row that opens the sheet of what it lists (the Kitchen's `line stock-line`). A link to a sheet already open beneath the one it is in closes its own, going back to that sheet. |
 | `SheetRowLinkWith(class, id, href, src, attrs)` | A `SheetRowLink` with more attributes, such as the demo guide's mark. |
-| `LanguageSwitch(u)` | The pages before a User has chosen their Language (sign-in, the Language choice) and the privacy page: a link to each Language, named in itself, staying at `u`. The choice is remembered in this browser. |
+| `Version()` | The commit the app was built from, short: the foot of the Profile and of the landing page. |
+| `LanguageSwitch(u)` | The pages before a User has chosen their Language (sign-in, the Language choice) and the privacy page: a link to each Language, named in itself, staying at `u`. The choice is remembered in this browser; until one is made, the pages speak the browser's own. |
 | `LiveMark()` | Four cells an orange fill steps along once a second, before an orange `live-line` saying what is at work now: a Run going, the demo starting. |
 | `StartAgain(id)` | In the demo only, a `DestructiveButton`, since it discards what the Visitor changed, that puts the Visitor's Demo Kitchen back as it was and leads to Today: in the Profile, beside a Run's failure and in the demo's guide. Outside the demo it renders nothing. |
 | `LeaveDemo(id)` | A `TextButton` that frees the Visitor's Demo Kitchen and leads to the landing page, where "Sign out" stands outside the demo, and in the demo's guide. |

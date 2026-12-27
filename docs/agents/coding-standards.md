@@ -30,7 +30,8 @@ Rules code review checks against. Each says what it protects.
   terms, never a word it lists under _Avoid_;
   `internal/web/glossary_test.go` enforces it in CI. A word used in its
   ordinary sense, not as the avoided synonym, goes in that test's
-  `ordinarySense` list with the reason, and the same holds for Go names
+  `ordinarySense` list with the reason, the landing page's Messages are in
+  everyday words and not checked, and the same holds for Go names
   and test names, with `nameSense` as their list. *Protects: the user
   reads the same words the model and the code use.*
 - **No per-feature restyling of base elements.** No selectors like

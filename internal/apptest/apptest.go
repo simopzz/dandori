@@ -465,6 +465,16 @@ func (h *Harness) Get(t testing.TB, path string) Response {
 	return Response{StatusCode: res.StatusCode, Header: res.Header, Body: string(body), Method: res.Request.Method, Path: res.Request.URL.Path}
 }
 
+func (h *Harness) GetWith(t testing.TB, path string, header http.Header) Response {
+	t.Helper()
+	req, err := http.NewRequest(http.MethodGet, h.URL+path, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header = header
+	return h.do(t, req)
+}
+
 func (h *Harness) HTMXGet(t testing.TB, path string) Response {
 	t.Helper()
 	req, err := http.NewRequest(http.MethodGet, h.URL+path, nil)

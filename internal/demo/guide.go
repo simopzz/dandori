@@ -23,8 +23,6 @@ const (
 
 const guideID = "demo-guide"
 
-const howItsBuiltURL = "https://github.com/simopzz/dandori#how-its-built"
-
 // cyclePath is the current Cycle's page, which `planning` serves.
 const cyclePath = "/plan"
 

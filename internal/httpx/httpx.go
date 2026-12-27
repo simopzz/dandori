@@ -34,6 +34,12 @@ func IsSelfRefresh(r *http.Request) bool { return r.Header.Get(SelfRefreshHeader
 // IsHTMX includes a boosted request.
 func IsHTMX(r *http.Request) bool { return r.Header.Get("HX-Request") == "true" }
 
+// OpensPage reports whether `r` opens a page at its address: a plain browser's, a boosted
+// link's or Back's, not one htmx sent to refresh or swap part of the page it is on.
+func OpensPage(r *http.Request) bool {
+	return !IsHTMX(r) || r.Header.Get("HX-Boosted") == "true" || r.Header.Get("HX-History-Restore-Request") == "true"
+}
+
 // IsPartial reports whether htmx sent `r` to swap part of a page, so a fragment answers
 // it: not a boosted one, swapping the whole body, which is answered as a plain browser
 // is. htmx 4 marks a request that uses hx-select "full" too, so that one gets the whole
