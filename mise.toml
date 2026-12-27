@@ -107,6 +107,10 @@ run = "cp .impeccable/design-full.md DESIGN.md && rm .impeccable/design-full.md 
 description = "Screenshot every page and sheet of the dev seed's states table, at desktop and phone widths, into .tour/ with an index.html: against DANDORI_DEV_SEED=story mise run dev (docs/agents/seed.md)"
 run = "go run ./scripts/tour"
 
+[tasks.shots]
+description = "Retake every picture the landing page and the README show, from a freshly seeded server of its own, failing when a screen no longer shows what the page says of it (docs/agents/seed.md); -- -trial <folder> to try it on uncommitted changes"
+run = [{ task = "devdb" }, { task = "generate" }, "go run ./scripts/shots"]
+
 [tasks.pr-image]
 description = "Publish images for a PR on the pr-images branch and print their <img> tags: mise run pr-image <pr> <image>..."
 run = "scripts/pr-image.sh"

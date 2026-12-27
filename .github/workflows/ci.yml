@@ -46,6 +46,15 @@ jobs:
         run: mise run generate
       - name: Generated code is committed
         run: git diff --exit-code
+      - name: The landing page's pictures may be old
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        run: |
+          git fetch -q --depth=1 origin main
+          changed=$(git diff --name-only FETCH_HEAD -- internal/{today,planning,runs}/web_* internal/web/*.templ internal/web/static internal/story)
+          if [ -n "$changed" ] && ! grep -q '^internal/web/static/landing/' <<<"$changed"; then
+            echo "::warning::This changes pages the landing page's pictures show: consider mise run shots (docs/agents/seed.md)"
+          fi
       - name: Test database is up
         run: &testdb-up |
           status=0
