@@ -46,8 +46,9 @@ services:
       - caddy_config:/config
 
 networks:
-  # Without IPv6, Docker's proxy relays an IPv6 visitor from its own address: to the demo
-  # they would all be one address, sharing its 2 kitchens.
+  # Without IPv6, Caddy sees every IPv6 visitor at the address of Docker's proxy, and the
+  # demo limits them all as one. On one of Caddy's networks is enough: its ports are
+  # published there over IPv6.
   default:
     enable_ipv6: true
   demo:
