@@ -387,10 +387,10 @@ var (
 	msgCheckedWord             = web.Message{En: "Checked", It: "Controllata"}
 	msgChecked                 = web.Message{En: "Checked.", It: "Controllata."}
 	msgKeepsHardRules          = web.Message{En: "Draft Plan %d keeps every hard rule.", It: "La bozza di Piano %d rispetta ogni regola rigida."}
-	msgKeepsHardRulesMisses    = web.Message{En: "Draft Plan %d keeps every hard rule, and misses %d soft ones.", It: "La bozza di Piano %d rispetta ogni regola rigida, ma manca %d regole flessibili."}
+	msgKeepsHardRulesMisses    = web.Message{En: "Draft Plan %d keeps every hard rule, and misses %d soft ones.", It: "La bozza di Piano %d rispetta ogni regola rigida, ma non rispetta %d regole flessibili."}
 	msgBreaksWord              = web.Message{En: "Breaks rules", It: "Viola regole"}
 	msgBreaksHardRule          = web.Message{En: "Draft Plan %d breaks a hard rule.", It: "La bozza di Piano %d viola una regola rigida."}
-	msgKeepsHardRulesMissesOne = web.Message{En: "Draft Plan %d keeps every hard rule, and misses a soft one.", It: "La bozza di Piano %d rispetta ogni regola rigida, ma manca una regola flessibile."}
+	msgKeepsHardRulesMissesOne = web.Message{En: "Draft Plan %d keeps every hard rule, and misses a soft one.", It: "La bozza di Piano %d rispetta ogni regola rigida, ma non rispetta una regola flessibile."}
 	msgPlanOneToFix            = web.Message{En: "It can't be read: 1 thing to fix.", It: "Non si riesce a leggere: 1 cosa da sistemare."}
 	msgBreaksHardRules         = web.Message{En: "Draft Plan %d breaks %d hard rules.", It: "La bozza di Piano %d viola %d regole rigide."}
 	msgPlanToFix               = web.Message{En: "It can't be read: %d things to fix.", It: "Non si riesce a leggere: %d cose da sistemare."}

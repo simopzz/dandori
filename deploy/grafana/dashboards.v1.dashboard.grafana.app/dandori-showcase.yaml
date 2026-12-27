@@ -31,10 +31,7 @@ spec:
     fieldConfig:
       defaults:
         custom:
-          drawStyle: bars
           fillOpacity: 80
-          stacking:
-            mode: normal
         decimals: 0
       overrides: []
     gridPos:
@@ -43,6 +40,16 @@ spec:
       x: 0
       "y": 0
     id: 1
+    options:
+      legend:
+        displayMode: list
+        placement: bottom
+        showLegend: true
+      stacking: normal
+      tooltip:
+        mode: multi
+      xTickLabelRotation: 0
+      xTickLabelSpacing: 50
     targets:
     - datasource:
         type: tempo
@@ -53,10 +60,42 @@ spec:
         = "prod" && span.dandori.referring_host != nil } | count_over_time() by (span.dandori.referring_host)'
       queryType: traceql
       refId: A
-      step: 1d
+      step: 1h
       tableType: traces
     title: Landing page visits per day, by referring host
-    type: timeseries
+    transformations:
+    - id: seriesToRows
+      options: {}
+    - id: sortBy
+      options:
+        fields: {}
+        sort:
+        - field: Time
+    - id: formatTime
+      options:
+        outputFormat: D MMM
+        timeField: Time
+        useTimezone: true
+    - id: groupBy
+      options:
+        fields:
+          Metric:
+            aggregations: []
+            operation: groupby
+          Time:
+            aggregations: []
+            operation: groupby
+          Value:
+            aggregations:
+            - sum
+            operation: aggregate
+    - id: groupingToMatrix
+      options:
+        columnField: Metric
+        emptyValue: zero
+        rowField: Time
+        valueField: Value (sum)
+    type: barchart
   - datasource:
       type: tempo
       uid: grafanacloud-traces
@@ -65,10 +104,7 @@ spec:
     fieldConfig:
       defaults:
         custom:
-          drawStyle: bars
           fillOpacity: 80
-          stacking:
-            mode: normal
         decimals: 0
       overrides: []
     gridPos:
@@ -77,6 +113,16 @@ spec:
       x: 0
       "y": 8
     id: 2
+    options:
+      legend:
+        displayMode: list
+        placement: bottom
+        showLegend: false
+      stacking: normal
+      tooltip:
+        mode: multi
+      xTickLabelRotation: 0
+      xTickLabelSpacing: 50
     targets:
     - datasource:
         type: tempo
@@ -87,10 +133,33 @@ spec:
         = "demo" && span.dandori.demo.milestone = "kitchen_lent" } | count_over_time()'
       queryType: traceql
       refId: A
-      step: 1d
+      step: 1h
       tableType: traces
     title: Demo Kitchens lent per day
-    type: timeseries
+    transformations:
+    - id: seriesToRows
+      options: {}
+    - id: sortBy
+      options:
+        fields: {}
+        sort:
+        - field: Time
+    - id: formatTime
+      options:
+        outputFormat: D MMM
+        timeField: Time
+        useTimezone: true
+    - id: groupBy
+      options:
+        fields:
+          Time:
+            aggregations: []
+            operation: groupby
+          Value:
+            aggregations:
+            - sum
+            operation: aggregate
+    type: barchart
   - datasource:
       type: tempo
       uid: grafanacloud-traces
@@ -98,10 +167,7 @@ spec:
     fieldConfig:
       defaults:
         custom:
-          drawStyle: bars
           fillOpacity: 80
-          stacking:
-            mode: normal
         decimals: 0
       overrides: []
     gridPos:
@@ -110,6 +176,16 @@ spec:
       x: 12
       "y": 8
     id: 3
+    options:
+      legend:
+        displayMode: list
+        placement: bottom
+        showLegend: true
+      stacking: normal
+      tooltip:
+        mode: multi
+      xTickLabelRotation: 0
+      xTickLabelSpacing: 50
     targets:
     - datasource:
         type: tempo
@@ -121,10 +197,42 @@ spec:
         != "kitchen_lent" } | count_over_time() by (span.dandori.demo.milestone)'
       queryType: traceql
       refId: A
-      step: 1d
+      step: 1h
       tableType: traces
     title: Demo Kitchens reaching each milestone per day
-    type: timeseries
+    transformations:
+    - id: seriesToRows
+      options: {}
+    - id: sortBy
+      options:
+        fields: {}
+        sort:
+        - field: Time
+    - id: formatTime
+      options:
+        outputFormat: D MMM
+        timeField: Time
+        useTimezone: true
+    - id: groupBy
+      options:
+        fields:
+          Metric:
+            aggregations: []
+            operation: groupby
+          Time:
+            aggregations: []
+            operation: groupby
+          Value:
+            aggregations:
+            - sum
+            operation: aggregate
+    - id: groupingToMatrix
+      options:
+        columnField: Metric
+        emptyValue: zero
+        rowField: Time
+        valueField: Value (sum)
+    type: barchart
   refresh: ""
   schemaVersion: 42
   tags:
