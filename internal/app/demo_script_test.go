@@ -106,9 +106,9 @@ func scriptPlansAround(s *apptest.Scenario) {
 	s.Settle()
 }
 
-// emptyBefore is what the story's Meal Out on Monday, and the one removed from Saturday,
-// left empty.
-var emptyBefore = []string{"2026-11-26 lunch", "2026-11-28 dinner"}
+// slotsEmptyBefore are what the story's Meal Out on Monday, and the one removed from
+// Saturday, left empty.
+var slotsEmptyBefore = []string{"2026-11-26 lunch", "2026-11-28 dinner"}
 
 // repairs plans around what was reported, checks that the Plan Proposal keeps every
 // Portion `touched` is false for and fills every Slot to come but `empty`, then
@@ -134,7 +134,7 @@ func repairs(t *testing.T, s *apptest.Scenario, k lentKitchen, empty []string, t
 			}
 		case !filled:
 			t.Errorf("the repair leaves %s empty", slot)
-		case !slices.Contains(emptyBefore, slot) && !touched(storedPortion{Name: names[slot], Eaten: slot}) && name != names[slot]:
+		case !slices.Contains(slotsEmptyBefore, slot) && !touched(storedPortion{Name: names[slot], Eaten: slot}) && name != names[slot]:
 			t.Errorf("the repair changes %s from %s to %s", slot, names[slot], name)
 		}
 	}
@@ -179,7 +179,7 @@ func TestTheDemoScriptRepairsAroundASkippedSlotToCome(t *testing.T) {
 }
 
 // Wednesday's lunch made Friday's too.
-const wednesdaysSecondPortion = "2026-11-27 lunch"
+const slotOfWednesdaysSecondPortion = "2026-11-27 lunch"
 
 func TestTheDemoScriptRepairsAfterAPrepSessionNotPrepared(t *testing.T) {
 	inDemoKitchens(t, func(t *testing.T, s *apptest.Scenario, k lentKitchen) {
@@ -187,7 +187,7 @@ func TestTheDemoScriptRepairsAfterAPrepSessionNotPrepared(t *testing.T) {
 		s.Scan(t, &id, `SELECT max(id) FROM prep_session WHERE user_id = $1 AND prepared_on = '2026-11-25' AND prepared_kind = 'lunch'`, k.userID)
 		s.Open(fmt.Sprintf("/plan/prep-sessions/%d/not-prepared", id))
 		s.SubmitsWith("log-not-prepared", map[string]string{"2026-11-25_lunch_kind": "skipped"})
-		repairs(t, s, k, nil, func(p storedPortion) bool { return p.Eaten == wednesdaysSecondPortion })
+		repairs(t, s, k, nil, func(p storedPortion) bool { return p.Eaten == slotOfWednesdaysSecondPortion })
 	})
 }
 
@@ -199,7 +199,7 @@ func TestTheDemoScriptRepairsAfterPortionsDiscarded(t *testing.T) {
 			WHERE p.user_id = $1 AND ps.prepared_on = '2026-11-25' AND pp.eat_on = '2026-11-27'`, k.userID)
 		s.Open(fmt.Sprintf("/kitchen/portions/discard?portion=%d&location=fridge", id))
 		s.SubmitsWith("discard-form", map[string]string{"quantity": "1"})
-		repairs(t, s, k, nil, func(p storedPortion) bool { return p.Eaten == wednesdaysSecondPortion })
+		repairs(t, s, k, nil, func(p storedPortion) bool { return p.Eaten == slotOfWednesdaysSecondPortion })
 	})
 }
 

@@ -79,8 +79,8 @@ func fridayOutStates(m CastMember, currentCycleID, planRunID string) []State {
 	in := func(w words) string { return w.in(m.Language) }
 	cycle := "/plan/cycles/" + currentCycleID
 	return []State{
-		{m, "/", "Today at lunch, a Plan Proposal around Friday's Meal Out waiting for the current Cycle.", "", nil, ""},
-		{m, cycle, "The current Cycle's pending Plan Proposal by the demo's script: the lasagne at Thursday's lunch, Friday's dinner moved to Saturday's, both marked as changed.", in(seenRepair), nil, ""},
+		{m, "/", "Today at lunch, a Plan Proposal around Friday's Meal Out waiting for the current Cycle.", in(seenProposalWaits), nil, ""},
+		{m, cycle, "The current Cycle's pending Plan Proposal by the demo's script: the lasagne at Thursday's lunch, Friday's dinner moved to Saturday's, both marked as changed.", in(seenLasagneChanged), nil, ""},
 		{m, cycle + "?day=2026-11-25", "Wednesday open in the day panel: the lasagne to thaw tonight, as the pending Plan Proposal has it.", in(seenThawTonight), nil, ""},
 		{m, cycle + "?day=2026-11-27", "Friday open in the day panel: its dinner a Meal Out.", in(seenMealOut), nil, ""},
 		{m, "/runs/" + planRunID, "The planning Run of that Plan Proposal, by the demo's script, offered at the end of its conversation.", in(seenPlanReady), nil, ""},

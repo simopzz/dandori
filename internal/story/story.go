@@ -178,7 +178,7 @@ func playStory(ctx context.Context, st Stage, twinMembers []CastMember, everyone
 	p.at("2026-11-18 09:00")
 	currentCycleIDs := map[*actor]string{}
 	for _, a := range twins {
-		id := a.opens("2026-11-22", "10:00", "12:00", "2026-11-28")
+		id := a.opensCycle("2026-11-22", "10:00", "12:00", "2026-11-28")
 		currentCycleIDs[a] = id
 		// Removed on Monday, it leaves Saturday's dinner empty: the demo's script then
 		// has where to move Friday's.
@@ -209,16 +209,16 @@ func playStory(ctx context.Context, st Stage, twinMembers []CastMember, everyone
 	p.at("2026-11-23 09:00")
 	for _, a := range twins {
 		a.logs("2026-11-23", "dinner", "log-meal-out")
-		a.logs("2026-11-28", "dinner", "remove-deviation")
-		a.keepsForDinners(regularDinnerOnly.in(a.language))
-		a.countsPortionsToNothing(regularFrozenEaten.in(a.language), domain.Freezer)
+		a.removesDeviation("2026-11-28", "dinner")
+		a.keepsForDinners(regularDinnerOnlyRecipe.in(a.language))
+		a.countsAPortionLotToNothing(regularFrozenPortionEaten.in(a.language), domain.Freezer)
 	}
 	p.at("2026-11-23 10:00")
 	stress.signsUpStressed()
 	p.at("2026-11-24 21:00")
 	for _, a := range twins {
 		a.didNotPrepareBreakfast("2026-11-24")
-		usedUp := ingredientNamed(regularIngredients, regularUsedUp[a.language])
+		usedUp := ingredientNamed(regularIngredients, regularUsedUpIngredient[a.language])
 		a.counts(usedUp.name.en, usedUp.usual, "0")
 	}
 	p.at("2026-11-25 08:00")
@@ -237,7 +237,7 @@ func playStory(ctx context.Context, st Stage, twinMembers []CastMember, everyone
 	p.at("2026-11-25 11:30")
 	chosen.signsUp()
 	recountedUpcoming := recounted.plans("2026-11-29", "10:00", "12:00", "2026-12-05", "The week after.", 1)
-	recounted.countsPortionsToNothing("", domain.Fridge)
+	recounted.countsAPortionLotToNothing("", domain.Fridge)
 	notedUpcoming := noted.plans("2026-11-29", "10:00", "12:00", "2026-12-05", "A first go at the week after.", 1)
 	noted.rejectsAtLength(notedUpcoming)
 	noted.approves(notedUpcoming)
@@ -424,12 +424,12 @@ var cyclePath = regexp.MustCompile(`^/plan/cycles/(\d+)`)
 // plans plans the Cycle from its Kitchen Check into a pending Plan Proposal summed up as
 // `summary`, its Recipes at `size`.
 func (a *actor) plans(delivery, from, to, ends, summary string, size float64) (cycleID string) {
-	cycleID = a.opens(delivery, from, to, ends)
+	cycleID = a.opensCycle(delivery, from, to, ends)
 	a.do(func() error { return a.plansFromCheck(cycleID, summary, size) })
 	return cycleID
 }
 
-func (a *actor) opens(delivery, from, to, ends string) (cycleID string) {
+func (a *actor) opensCycle(delivery, from, to, ends string) (cycleID string) {
 	a.do(func() error {
 		check, err := a.browser.submit("/plan/open", "open-cycle", url.Values{
 			"delivery": {a.typedDate(delivery)}, "from": {from}, "to": {to}, "ends": {a.typedDate(ends)},
@@ -536,6 +536,13 @@ func (a *actor) logs(on, kind, form string) {
 	})
 }
 
+func (a *actor) removesDeviation(on, kind string) {
+	a.do(func() error {
+		_, err := a.browser.submit("/plan/slots/"+on+"/"+kind+"/deviation", "remove-deviation", nil)
+		return err
+	})
+}
+
 // didNotPrepareBreakfast logs not prepared the Prep Session of the breakfast on the day
 // `on`, YYYY-MM-DD, which fills nothing later.
 func (a *actor) didNotPrepareBreakfast(on string) {
@@ -589,9 +596,9 @@ func (a *actor) discardsOne(name string) {
 	})
 }
 
-// countsPortionsToNothing counts the first Portion Lot named `name` at `location`, or of
-// any name for "".
-func (a *actor) countsPortionsToNothing(name string, location domain.StorageLocation) {
+// countsAPortionLotToNothing counts the first Portion Lot named `name` at `location`, or
+// of any name for "".
+func (a *actor) countsAPortionLotToNothing(name string, location domain.StorageLocation) {
 	a.do(func() error {
 		page, err := a.browser.get("/kitchen")
 		if err != nil {

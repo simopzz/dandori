@@ -202,8 +202,12 @@ func (m LLM) libraryDraft(p *planningPrompt, shift int, newRecipe *readyMadeReci
 		eaten[s] = true
 		return domain.PlannedPortion{Location: domain.Fridge, Slot: &s}
 	}
-	preparesTwoLunches := func(s domain.Slot) bool {
-		return s.Kind == domain.Lunch && s.On.Format(time.DateOnly) == m.Story.TwoLunchesPreparedOn
+	var firstLunch, secondLunch domain.Slot // both prepared at the first
+	for _, s := range p.slots {
+		later := domain.Slot{On: s.On.AddDate(0, 0, 2), Kind: domain.Lunch}
+		if s.Kind == domain.Lunch && s.On.Format(time.DateOnly) == m.Story.TwoLunchesPreparedOn && slices.Contains(p.slots, later) {
+			firstLunch, secondLunch = s, later
+		}
 	}
 	var plan domain.Plan
 	dinners := 0
@@ -230,8 +234,8 @@ func (m LLM) libraryDraft(p *planningPrompt, shift int, newRecipe *readyMadeReci
 			}
 		}
 		session.Portions = []domain.PlannedPortion{portion(slot)}
-		if preparesTwoLunches(slot) {
-			session.Portions = append(session.Portions, portion(domain.Slot{On: slot.On.AddDate(0, 0, 2), Kind: domain.Lunch}))
+		if slot == firstLunch {
+			session.Portions = append(session.Portions, portion(secondLunch))
 		}
 		if slot.Kind == domain.Dinner {
 			// A lunch three days on, so the story's Monday Meal Out empties Thursday's;
@@ -242,7 +246,7 @@ func (m LLM) libraryDraft(p *planningPrompt, shift int, newRecipe *readyMadeReci
 			}
 			dinners++
 			again := domain.Slot{On: slot.On.AddDate(0, 0, days), Kind: domain.Lunch}
-			if slices.Contains(p.slots, again) && !preparesTwoLunches(domain.Slot{On: again.On.AddDate(0, 0, -2), Kind: domain.Lunch}) {
+			if slices.Contains(p.slots, again) && again != secondLunch {
 				session.Portions = append(session.Portions, portion(again))
 			} else {
 				session.Portions = append(session.Portions, domain.PlannedPortion{Location: domain.Freezer})
