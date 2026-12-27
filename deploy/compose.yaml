@@ -46,6 +46,10 @@ services:
       - caddy_config:/config
 
 networks:
+  # Without IPv6, Docker's proxy relays an IPv6 visitor from its own address: to the demo
+  # they would all be one address, sharing its 2 kitchens.
+  default:
+    enable_ipv6: true
   demo:
     name: dandori-demo-caddy
 

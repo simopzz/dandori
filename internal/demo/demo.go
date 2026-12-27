@@ -38,7 +38,8 @@ var clashes = []string{
 	"ANTHROPIC_API_KEY", "DANDORI_SUPABASE_URL", "DANDORI_SUPABASE_PUBLISHABLE_KEY",
 }
 
-// DefaultKitchensPerAddress is a guess, for the load test to change.
+// DefaultKitchensPerAddress is a guess: no load test says how many people share
+// an address.
 const DefaultKitchensPerAddress = 2
 
 const DefaultMaxDatabaseMB = 1024
