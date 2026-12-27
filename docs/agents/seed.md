@@ -41,6 +41,8 @@ It changes nothing it doesn't have to: it signs in through `/_test/as` without o
 | `recounted@example.com` | English | Their current Cycle half-way; counting down a Portion its Plan still needs replaced the next Cycle's Plan Proposal, and planning it again failed. |
 | `notes@example.com` | English | Two Cycles, each Plan approved after 8 rejections with a Planning Note; a Meal Out logged ahead on the current one. |
 | `modificato@example.com` | Italian | A first Cycle planned in Italian, and a pending Plan Proposal changing its Plan around a Meal Out. |
+| `friday@example.com` | English | The regular User's story, then Friday's dinner logged as a Meal Out and the demo's script's Plan Proposal around it pending: the landing page's Wednesday. |
+| `venerdi@example.com` | Italian | The Italian User's story, then the same. |
 
 ## The states
 
@@ -51,18 +53,18 @@ Each page and sheet the screenshot tour visits, as its User sees it at "now". A 
 | Page | Shows |
 |---|---|
 | `/` | Today at lunch, which is now; dinner later. Tuesday's breakfast logged not prepared; reported changes await a Plan Proposal; the next Cycle's Plan Proposal waits. |
-| `/plan` | The current Cycle half-way: delivered on Sunday and planned from its lunch, so Sunday's figures are soft and not judged; a Meal Out on Monday's dinner, Tuesday's breakfast skipped and not prepared, Thursday's lunch a dash with nothing planned; a flame on each Slot that cooks; the chicken with rice of Sunday's lunch, Sunday's dinner and Monday's lunch eaten back to back, a repeat icon in each cell's marks; Misses in the grid, Portion Lots left unused. |
-| `/plan/cycles/7?day=2026-11-23` | Monday open in the day panel: its dinner a Meal Out. |
-| `/plan/cycles/7?day=2026-11-24` | Tuesday open in the day panel: its breakfast's Prep Session not prepared. |
-| `/plan/cycles/7/grocery-list` | The current Cycle's Grocery List, ordered and delivered. |
-| `/plan/cycles/12` | The next Cycle, its Delivery tentative, with a pending Plan Proposal: Approve, Reject…. |
-| `/plan/cycles/12/grocery-list` | The next Cycle's Grocery List, to mark ordered. |
+| `/plan` | The current Cycle half-way: delivered on Sunday and planned from its lunch, so Sunday's figures are soft and not judged; a Meal Out on Monday's dinner, Tuesday's breakfast skipped and not prepared, Thursday's lunch and Saturday's dinner a dash with nothing planned; a flame on each Slot that cooks; the chicken with rice of Sunday's lunch, Sunday's dinner and Monday's lunch eaten back to back, a repeat icon in each cell's marks; Misses in the grid, Portion Lots left unused. |
+| `/plan/cycles/13?day=2026-11-23` | Monday open in the day panel: its dinner a Meal Out. |
+| `/plan/cycles/13?day=2026-11-24` | Tuesday open in the day panel: its breakfast's Prep Session not prepared. |
+| `/plan/cycles/13/grocery-list` | The current Cycle's Grocery List, ordered and delivered. |
+| `/plan/cycles/20` | The next Cycle, its Delivery tentative, with a pending Plan Proposal: Approve, Reject…. |
+| `/plan/cycles/20/grocery-list` | The next Cycle's Grocery List, to mark ordered. |
 | `/plan/slots/2026-11-23/dinner/deviation` | Monday's dinner, its Meal Out logged ahead. |
 | `/plan/slots/2026-11-25/lunch/deviation/sheet?from=today`, over `/` | The sheet reporting a change to the lunch just eaten, opened from Today: what was assumed there, used apart from its Portions. |
-| `/plan/slots/2026-11-26/dinner/deviation/sheet`, over `/plan/cycles/7?day=2026-11-26` | The sheet reporting a change to Thursday's dinner, still to come. |
-| `/plan/prep-sessions/173/sheet?from=today`, over `/` | The sheet of the lunch being prepared, opened from Today: its Ingredients scaled to the Plan, its steps as written. |
-| `/plan/prep-sessions/173/sheet`, over `/plan/cycles/7?day=2026-11-25` | The same sheet, opened from Wednesday's row in the day panel. |
-| `/plan/prep-sessions/168/not-prepared` | Tuesday's breakfast, logged not prepared. |
+| `/plan/slots/2026-11-26/dinner/deviation/sheet`, over `/plan/cycles/13?day=2026-11-26` | The sheet reporting a change to Thursday's dinner, still to come. |
+| `/plan/prep-sessions/310/sheet?from=today`, over `/` | The sheet of the lunch being prepared, opened from Today: its Ingredients scaled to the Plan, its steps as written. |
+| `/plan/prep-sessions/310/sheet`, over `/plan/cycles/13?day=2026-11-25` | The same sheet, opened from Wednesday's row in the day panel. |
+| `/plan/prep-sessions/305/not-prepared` | Tuesday's breakfast, logged not prepared. |
 | `/kitchen` | Pantry, fridge and freezer: Stock Items, some counted, and Portion Lots in the freezer. |
 | `/kitchen/movements?ingredient=6&location=fridge` | Chicken in the fridge: Counted, Moved to the freezer, Thawed, Delivered, Used up. |
 | `/kitchen/movements?ingredient=6&location=freezer` | Chicken in the freezer: moved in, thawed out. |
@@ -70,7 +72,7 @@ Each page and sheet the screenshot tour visits, as its User sees it at "now". A 
 | `/kitchen/move/sheet?ingredient=6&location=freezer`, over `/kitchen` and `/kitchen/movements/sheet?ingredient=6&location=freezer` | The sheet moving chicken out of the freezer. |
 | `/kitchen/move/sheet?ingredient=6&location=freezer`, over `/kitchen/movements?ingredient=6&location=freezer` | The sheet moving chicken out of the freezer, opened over its Movements as a page of their own. |
 | `/kitchen/portions` | Add Portions. |
-| `/kitchen/discards/7` | The Portion of lasagne discarded this morning. |
+| `/kitchen/discards/17` | The Portion of lasagne discarded this morning. |
 | `/ingredients` | 25 Ingredients: three Staples, frozen peas used from frozen. |
 | `/ingredients/6` | The chicken breast, editable. |
 | `/recipes` | The Recipe Library: 10 Recipes, and a pasted Recipe Draft pending. |
@@ -81,10 +83,10 @@ Each page and sheet the screenshot tour visits, as its User sees it at "now". A 
 | `/recipes/paste` | Pasting a recipe. |
 | `/runs` | Every Run: planning Runs and parses, one failed. |
 | `/runs/1` | The planning Run of the first Cycle, three weeks ago: what the model thought, folded, before its first tool call. |
-| `/runs/9` | The planning Run whose Plan Proposal was rejected with a Planning Note. |
-| `/runs/5` | A parse that failed, the model unreachable. |
-| `/runs/24` | The parse of the pasted Recipe Draft, offered at the end of its conversation. |
-| `/runs/26` | The planning Run of the next Cycle's pending Plan Proposal, offered at the end of its conversation. |
+| `/runs/17` | The planning Run whose Plan Proposal was rejected with a Planning Note. |
+| `/runs/9` | A parse that failed, the model unreachable. |
+| `/runs/36` | The parse of the pasted Recipe Draft, offered at the end of its conversation. |
+| `/runs/40` | The planning Run of the next Cycle's pending Plan Proposal, offered at the end of its conversation. |
 | `/profile` | Every form filled: Targets, appliances, foods, the Meal Out estimate, Slot times, the Planning Brief. |
 
 ### `italiano@example.com`
@@ -92,18 +94,18 @@ Each page and sheet the screenshot tour visits, as its User sees it at "now". A 
 | Page | Shows |
 |---|---|
 | `/` | Today at lunch, which is now; dinner later. Tuesday's breakfast logged not prepared; reported changes await a Plan Proposal; the next Cycle's Plan Proposal waits. |
-| `/plan` | The current Cycle half-way: delivered on Sunday and planned from its lunch, so Sunday's figures are soft and not judged; a Meal Out on Monday's dinner, Tuesday's breakfast skipped and not prepared, Thursday's lunch a dash with nothing planned; a flame on each Slot that cooks; the chicken with rice of Sunday's lunch, Sunday's dinner and Monday's lunch eaten back to back, a repeat icon in each cell's marks; Misses in the grid, Portion Lots left unused. |
-| `/plan/cycles/8?day=2026-11-23` | Monday open in the day panel: its dinner a Meal Out. |
-| `/plan/cycles/8?day=2026-11-24` | Tuesday open in the day panel: its breakfast's Prep Session not prepared. |
-| `/plan/cycles/8/grocery-list` | The current Cycle's Grocery List, ordered and delivered. |
-| `/plan/cycles/13` | The next Cycle, its Delivery tentative, with a pending Plan Proposal: Approve, Reject…. |
-| `/plan/cycles/13/grocery-list` | The next Cycle's Grocery List, to mark ordered. |
+| `/plan` | The current Cycle half-way: delivered on Sunday and planned from its lunch, so Sunday's figures are soft and not judged; a Meal Out on Monday's dinner, Tuesday's breakfast skipped and not prepared, Thursday's lunch and Saturday's dinner a dash with nothing planned; a flame on each Slot that cooks; the chicken with rice of Sunday's lunch, Sunday's dinner and Monday's lunch eaten back to back, a repeat icon in each cell's marks; Misses in the grid, Portion Lots left unused. |
+| `/plan/cycles/14?day=2026-11-23` | Monday open in the day panel: its dinner a Meal Out. |
+| `/plan/cycles/14?day=2026-11-24` | Tuesday open in the day panel: its breakfast's Prep Session not prepared. |
+| `/plan/cycles/14/grocery-list` | The current Cycle's Grocery List, ordered and delivered. |
+| `/plan/cycles/21` | The next Cycle, its Delivery tentative, with a pending Plan Proposal: Approve, Reject…. |
+| `/plan/cycles/21/grocery-list` | The next Cycle's Grocery List, to mark ordered. |
 | `/plan/slots/2026-11-23/dinner/deviation` | Monday's dinner, its Meal Out logged ahead. |
 | `/plan/slots/2026-11-25/lunch/deviation/sheet?from=today`, over `/` | The sheet reporting a change to the lunch just eaten, opened from Today: what was assumed there, used apart from its Portions. |
-| `/plan/slots/2026-11-26/dinner/deviation/sheet`, over `/plan/cycles/8?day=2026-11-26` | The sheet reporting a change to Thursday's dinner, still to come. |
-| `/plan/prep-sessions/219/sheet?from=today`, over `/` | The sheet of the lunch being prepared, opened from Today: its Ingredients scaled to the Plan, its steps as written. |
-| `/plan/prep-sessions/219/sheet`, over `/plan/cycles/8?day=2026-11-25` | The same sheet, opened from Wednesday's row in the day panel. |
-| `/plan/prep-sessions/214/not-prepared` | Tuesday's breakfast, logged not prepared. |
+| `/plan/slots/2026-11-26/dinner/deviation/sheet`, over `/plan/cycles/14?day=2026-11-26` | The sheet reporting a change to Thursday's dinner, still to come. |
+| `/plan/prep-sessions/354/sheet?from=today`, over `/` | The sheet of the lunch being prepared, opened from Today: its Ingredients scaled to the Plan, its steps as written. |
+| `/plan/prep-sessions/354/sheet`, over `/plan/cycles/14?day=2026-11-25` | The same sheet, opened from Wednesday's row in the day panel. |
+| `/plan/prep-sessions/349/not-prepared` | Tuesday's breakfast, logged not prepared. |
 | `/kitchen` | Pantry, fridge and freezer: Stock Items, some counted, and Portion Lots in the freezer. |
 | `/kitchen/movements?ingredient=31&location=fridge` | Chicken in the fridge: Counted, Moved to the freezer, Thawed, Delivered, Used up. |
 | `/kitchen/movements?ingredient=31&location=freezer` | Chicken in the freezer: moved in, thawed out. |
@@ -111,7 +113,7 @@ Each page and sheet the screenshot tour visits, as its User sees it at "now". A 
 | `/kitchen/move/sheet?ingredient=31&location=freezer`, over `/kitchen` and `/kitchen/movements/sheet?ingredient=31&location=freezer` | The sheet moving chicken out of the freezer. |
 | `/kitchen/move/sheet?ingredient=31&location=freezer`, over `/kitchen/movements?ingredient=31&location=freezer` | The sheet moving chicken out of the freezer, opened over its Movements as a page of their own. |
 | `/kitchen/portions` | Add Portions. |
-| `/kitchen/discards/8` | The Portion of lasagne discarded this morning. |
+| `/kitchen/discards/18` | The Portion of lasagne discarded this morning. |
 | `/ingredients` | 25 Ingredients: three Staples, frozen peas used from frozen. |
 | `/ingredients/31` | The chicken breast, editable. |
 | `/recipes` | The Recipe Library: 10 Recipes, and a pasted Recipe Draft pending. |
@@ -122,10 +124,10 @@ Each page and sheet the screenshot tour visits, as its User sees it at "now". A 
 | `/recipes/paste` | Pasting a recipe. |
 | `/runs` | Every Run: planning Runs and parses, one failed. |
 | `/runs/2` | The planning Run of the first Cycle, three weeks ago: what the model thought, folded, before its first tool call. |
-| `/runs/11` | The planning Run whose Plan Proposal was rejected with a Planning Note. |
-| `/runs/6` | A parse that failed, the model unreachable. |
-| `/runs/25` | The parse of the pasted Recipe Draft, offered at the end of its conversation. |
-| `/runs/27` | The planning Run of the next Cycle's pending Plan Proposal, offered at the end of its conversation. |
+| `/runs/19` | The planning Run whose Plan Proposal was rejected with a Planning Note. |
+| `/runs/10` | A parse that failed, the model unreachable. |
+| `/runs/37` | The parse of the pasted Recipe Draft, offered at the end of its conversation. |
+| `/runs/41` | The planning Run of the next Cycle's pending Plan Proposal, offered at the end of its conversation. |
 | `/profile` | Every form filled: Targets, appliances, foods, the Meal Out estimate, Slot times, the Planning Brief. |
 
 ### `delivered@example.com`
@@ -171,18 +173,18 @@ Each page and sheet the screenshot tour visits, as its User sees it at "now". A 
 | Page | Shows |
 |---|---|
 | `/` | No Plan yet, and a Plan Proposal waiting, which Today leads with; everything else is set up. |
-| `/plan/cycles/14` | A pending Plan Proposal of small Portions, missing the Targets every day, planned from the Delivery's lunch, so its first day isn't judged; Tuesday's Slots each a Deviation's icon and name. |
-| `/plan/cycles/14`, "Reject…" pressed | 8 earlier Planning Notes, one a single unbroken 300-character line, under the form rejecting the Plan Proposal, in its sheet. |
-| `/plan/cycles/14?day=2026-12-01` | Tuesday open: a Deviation in every Slot. |
-| `/plan/cycles/14/grocery-list` | A long Grocery List. |
+| `/plan/cycles/24` | A pending Plan Proposal of small Portions, missing the Targets every day, planned from the Delivery's lunch, so its first day isn't judged; Tuesday's Slots each a Deviation's icon and name. |
+| `/plan/cycles/24`, "Reject…" pressed | 8 earlier Planning Notes, one a single unbroken 300-character line, under the form rejecting the Plan Proposal, in its sheet. |
+| `/plan/cycles/24?day=2026-12-01` | Tuesday open: a Deviation in every Slot. |
+| `/plan/cycles/24/grocery-list` | A long Grocery List. |
 | `/runs` | 15 Runs: succeeded, failed, cancelled and one still going. |
-| `/runs/36` | A planning Run whose Plan Proposal a Meal Out replaced. |
-| `/runs/40` | A parse that failed, the model out of tokens: its one turn wrote all 64000 it could, after what it thought, folded. |
-| `/runs/41` | A parse cancelled while it went. |
-| `/runs/55` | A parse still going, the model thinking: its latest paragraph in place, and the working line. |
+| `/runs/52` | A planning Run whose Plan Proposal a Meal Out replaced. |
+| `/runs/56` | A parse that failed, the model out of tokens: its one turn wrote all 64000 it could, after what it thought, folded. |
+| `/runs/57` | A parse cancelled while it went. |
+| `/runs/73` | A parse still going, the model thinking: its latest paragraph in place, and the working line. |
 | `/recipes` | 11 Recipes, one with a 70-character name. |
-| `/recipes/27` | That Recipe: 20 Ingredient rows, 15 steps. |
-| `/recipes/27/edit` | Editing it. |
+| `/recipes/47` | That Recipe: 20 Ingredient rows, 15 steps. |
+| `/recipes/47/edit` | Editing it. |
 | `/ingredients` | 60 Ingredients, some with 40-character names. |
 | `/profile` | A long Planning Brief and Dietary Restrictions, every appliance with notes. |
 | `/kitchen` | The kitchen of 60 Ingredients. |
@@ -191,25 +193,45 @@ Each page and sheet the screenshot tour visits, as its User sees it at "now". A 
 
 | Page | Shows |
 |---|---|
-| `/runs/42` | A planning Run whose Plan Proposal a Count of Portions replaced. |
+| `/runs/58` | A planning Run whose Plan Proposal a Count of Portions replaced. |
 | `/` | The current Cycle's Plan to plan again, after the Count. |
 | `/plan` | The current Cycle's Plan out of date: Plan again plans at once, Add a note… opens its sheet. |
 | `/plan`, "Add a note…" pressed | The sheet planning again with a Planning Note, with no earlier one. |
-| `/plan/cycles/15` | The next Cycle, with no Plan, its planning Run failed: Plan again, Add a note…. |
-| `/plan/cycles/15`, "Add a note…" pressed | The sheet planning it again with a Planning Note. |
-| `/runs/54` | That failed planning Run, its page offering Plan again as the Cycle's does. |
-| `/runs/54`, "Add a note…" pressed | The same sheet, opened from the Run's page. |
+| `/plan/cycles/25` | The next Cycle, with no Plan, its planning Run failed: Plan again, Add a note…. |
+| `/plan/cycles/25`, "Add a note…" pressed | The sheet planning it again with a Planning Note. |
+| `/runs/70` | That failed planning Run, its page offering Plan again as the Cycle's does. |
+| `/runs/70`, "Add a note…" pressed | The same sheet, opened from the Run's page. |
 
 ### `notes@example.com`
 
 | Page | Shows |
 |---|---|
-| `/plan/cycles/11` | The current Cycle, a Meal Out logged ahead on Friday's breakfast: the reported change awaits a Plan Proposal. |
-| `/plan/cycles/11`, "Add a note…" pressed | 8 earlier Planning Notes, one a single unbroken 300-character line, under the form planning around the Meal Out, in its sheet. |
-| `/plan/cycles/16`, "Ask for changes…" pressed | The upcoming Cycle, its Plan approved: 8 earlier Planning Notes, one a single unbroken 300-character line, under the form asking for changes, in its sheet. |
+| `/plan/cycles/19` | The current Cycle, a Meal Out logged ahead on Friday's breakfast: the reported change awaits a Plan Proposal. |
+| `/plan/cycles/19`, "Add a note…" pressed | 8 earlier Planning Notes, one a single unbroken 300-character line, under the form planning around the Meal Out, in its sheet. |
+| `/plan/cycles/26`, "Ask for changes…" pressed | The upcoming Cycle, its Plan approved: 8 earlier Planning Notes, one a single unbroken 300-character line, under the form asking for changes, in its sheet. |
 
 ### `modificato@example.com`
 
 | Page | Shows |
 |---|---|
-| `/plan/cycles/17` | A pending Plan Proposal changing the Plan around Monday's Meal Out, in Italian: a solid square in the cell of each changed Slot, named in the legend. |
+| `/plan/cycles/27` | A pending Plan Proposal changing the Plan around Monday's Meal Out, in Italian: a solid square in the cell of each changed Slot, named in the legend. |
+
+### `friday@example.com`
+
+| Page | Shows |
+|---|---|
+| `/` | Today at lunch, a Plan Proposal around Friday's Meal Out waiting for the current Cycle. |
+| `/plan/cycles/15` | The current Cycle's pending Plan Proposal by the demo's script: the lasagne at Thursday's lunch, Friday's dinner moved to Saturday's, both marked as changed. |
+| `/plan/cycles/15?day=2026-11-25` | Wednesday open in the day panel: the lasagne to thaw tonight, as the pending Plan Proposal has it. |
+| `/plan/cycles/15?day=2026-11-27` | Friday open in the day panel: its dinner a Meal Out. |
+| `/runs/71` | The planning Run of that Plan Proposal, by the demo's script, offered at the end of its conversation. |
+
+### `venerdi@example.com`
+
+| Page | Shows |
+|---|---|
+| `/` | Today at lunch, a Plan Proposal around Friday's Meal Out waiting for the current Cycle. |
+| `/plan/cycles/16` | The current Cycle's pending Plan Proposal by the demo's script: the lasagne at Thursday's lunch, Friday's dinner moved to Saturday's, both marked as changed. |
+| `/plan/cycles/16?day=2026-11-25` | Wednesday open in the day panel: the lasagne to thaw tonight, as the pending Plan Proposal has it. |
+| `/plan/cycles/16?day=2026-11-27` | Friday open in the day panel: its dinner a Meal Out. |
+| `/runs/72` | The planning Run of that Plan Proposal, by the demo's script, offered at the end of its conversation. |
