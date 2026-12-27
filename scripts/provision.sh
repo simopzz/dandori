@@ -197,7 +197,7 @@ finish() {
 # Keep every stage inside run_wizard and the last line as is: bash then parses
 # the whole file before the first prompt, so an edit mid-run can't break it.
 
-# Provisions v2's cloud (#109): a Hetzner VPS, dandori.simopzz.com on Porkbun,
+# Provisions v2's cloud (#109): a Hetzner VPS, dandori.simopzz.com on Cloudflare,
 # a Supabase project in Frankfurt with magic links sent through Resend, and a
 # Grafana Cloud stack. See docs/adr/0017-hosted-on-hetzner-with-docker-compose.md.
 # What it captures goes to .env.provision (gitignored) and to the GitHub
@@ -308,14 +308,14 @@ set_secret DEPLOY_KNOWN_HOSTS "$(ssh-keyscan -t ed25519 "$SERVER_IPV4" 2>/dev/nu
 pause "Docker answered as 'deploy'. Continue to DNS?"
 
 # ── 4 ──────────────────────────────────────────────────────────────────────
-stage "Porkbun: $DOMAIN"
-open_url "https://porkbun.com/account/domainsSpeedy"
-step "On simopzz.com, open DNS (Details → DNS Records)."
-step "Add: type A, host 'dandori', answer $SERVER_IPV4."
-step "Add: type AAAA, host 'dandori', answer $SERVER_IPV6."
+stage "Cloudflare: $DOMAIN"
+open_url "https://dash.cloudflare.com"
+step "On simopzz.com, open DNS → Records. Set each record's proxy status to DNS only."
+step "Add: type A, name 'dandori', address $SERVER_IPV4."
+step "Add: type AAAA, name 'dandori', address $SERVER_IPV6."
 pause "Added both?"
-resolves "$DOMAIN" A "$SERVER_IPV4" || warn "A record not visible yet: check it on Porkbun"
-resolves "$DOMAIN" AAAA "$SERVER_IPV6" || warn "AAAA record not visible yet: check it on Porkbun"
+resolves "$DOMAIN" A "$SERVER_IPV4" || warn "A record not visible yet: check it on Cloudflare"
+resolves "$DOMAIN" AAAA "$SERVER_IPV6" || warn "AAAA record not visible yet: check it on Cloudflare"
 set_var DANDORI_DOMAIN "$DOMAIN"
 pause "Continue to Supabase?"
 
@@ -350,7 +350,7 @@ say "Supabase only emails its own team unless it has its own SMTP: magic links g
 open_url "https://resend.com/domains"
 step "Add Domain: simopzz.com, region EU (Ireland)."
 step "Resend lists DNS records (MX and TXT on 'send', TXT on 'resend._domainkey')."
-step "Add each on Porkbun (simopzz.com → DNS), the host without '.simopzz.com'."
+step "Add each on Cloudflare (simopzz.com → DNS → Records), DNS only, the name without '.simopzz.com'."
 step "Back on Resend, Verify DNS Records, and wait until the domain shows Verified."
 pause "Verified?"
 open_url "https://resend.com/api-keys"
