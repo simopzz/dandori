@@ -166,7 +166,7 @@ var (
 		{"Lighter lunches this week: the frittata and the soup take turns.", "Pranzi più leggeri questa settimana: la frittata e la zuppa si alternano."},
 		{"Chicken on three dinners, the soup midweek, porridge and yogurt in turn.", "Pollo a tre cene, la zuppa a metà settimana, porridge e yogurt a turno."},
 		{"Chicken twice at most, as you asked, and the lentil soup kept for the weekend.", "Pollo al massimo due volte, come hai chiesto, e la zuppa di lenticchie tenuta per il fine settimana."},
-		{"Next week starts with the chilli, then fish on Wednesday.", "La prossima settimana comincia con il chili, poi pesce mercoledì."},
+		{"Next week starts with the chicken, then fish on Wednesday.", "La prossima settimana comincia con il chili, poi pesce giovedì."},
 	}
 	replannedSummary = words{"The dinners move around Monday's Meal Out.", "Le cene si spostano attorno al Pasto Fuori di lunedì."}
 	regularPaste     = words{
@@ -178,6 +178,20 @@ var (
 		"Lasagne della nonna\n\nQuella con la besciamella, per 6.",
 	}
 	regularLasagne = words{"Lasagne", "Lasagne"}
+)
+
+// Once Friday's dinner is a Meal Out, these leave the demo's script nothing but the
+// frozen lasagne for Thursday's lunch, and Friday's Recipe for Saturday's dinner.
+var (
+	// regularDinnerOnlyRecipe is Friday's Recipe, which could fill Thursday's
+	// lunch otherwise.
+	regularDinnerOnlyRecipe = words{"Turkey chilli", "Zuppa di lenticchie rosse"}
+	// regularFrozenPortionEaten comes before the lasagne by name, as the script
+	// takes them.
+	regularFrozenPortionEaten = words{"Chicken with rice and courgette", "Chili di tacchino"}
+	// regularUsedUpIngredient is the English name of what Monday's Meal Out left over,
+	// enough to cook its dinner's Recipe on Thursday.
+	regularUsedUpIngredient = map[domain.Language]string{domain.English: "pasta", domain.Italian: "eggs"}
 )
 
 // Stress texts: long, and one line unbroken.
@@ -202,16 +216,19 @@ var (
 
 // What the states table checks the twins' pages show, as each Language's pages say it.
 var (
-	seenMealOut     = words{"Meal Out", "Pasto Fuori"}
-	seenNotPrepared = words{"Not prepared", "Non preparato"}
-	seenThawed      = words{"Thawed", "Scongelato"}
-	seenFailed      = words{"Failed", "Fallita"}
-	seenRecipeReady = words{"The Recipe is ready to check.", "La Ricetta è pronta da controllare."}
-	seenPlanReady   = words{"The new Plan is ready for you to decide.", "Il nuovo Piano è pronto: decidi tu."}
-	seenWithRice    = words{"With basmati rice", "Con riso basmati"}
-	seenNewInDraft  = words{"dried pasta", "pasta secca"}
-	seenChanged     = words{"changed from the Plan", "modificato rispetto al Piano"}
-	seenAsWritten   = words{"The Recipe as written", "La Ricetta come è scritta"}
+	seenMealOut        = words{"Meal Out", "Pasto Fuori"}
+	seenNotPrepared    = words{"Not prepared", "Non preparato"}
+	seenThawed         = words{"Thawed", "Scongelato"}
+	seenFailed         = words{"Failed", "Fallita"}
+	seenRecipeReady    = words{"The Recipe is ready to check.", "La Ricetta è pronta da controllare."}
+	seenPlanReady      = words{"The new Plan is ready for you to decide.", "Il nuovo Piano è pronto: decidi tu."}
+	seenWithRice       = words{"With basmati rice", "Con riso basmati"}
+	seenNewInDraft     = words{"dried pasta", "pasta secca"}
+	seenChanged        = words{"changed from the Plan", "modificato rispetto al Piano"}
+	seenProposalWaits  = words{"A Plan Proposal for the current Cycle is waiting", "Una Proposta di Piano per il Ciclo in corso ti aspetta"}
+	seenThawTonight    = words{"Thaw tonight Lasagne for lunch tomorrow", "Da scongelare stasera Lasagne per pranzo di domani"}
+	seenLasagneChanged = words{"Lasagne changed from the Plan", "Lasagne modificato rispetto al Piano"}
+	seenAsWritten      = words{"The Recipe as written", "La Ricetta come è scritta"}
 
-	seenAssumedPortions = words{"1 prepared, 1 eaten", "1 preparata, 1 mangiata"}
+	seenAssumedPortions = words{"2 prepared, 1 eaten", "2 preparate, 1 mangiata"}
 )

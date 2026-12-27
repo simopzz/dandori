@@ -58,10 +58,14 @@ var (
 		"Two Cycles, each Plan approved after 8 rejections with a Planning Note; a Meal Out logged ahead on the current one."}
 	Replanned = CastMember{"modificato@example.com", "00000000-0000-4000-8000-000000000010", domain.Italian,
 		"A first Cycle planned in Italian, and a pending Plan Proposal changing its Plan around a Meal Out."}
+	FridayOut = CastMember{"friday@example.com", "00000000-0000-4000-8000-000000000011", domain.English,
+		"The regular User's story, then Friday's dinner logged as a Meal Out and the demo's script's Plan Proposal around it pending: the landing page's Wednesday."}
+	FridayOutItalian = CastMember{"venerdi@example.com", "00000000-0000-4000-8000-000000000012", domain.Italian,
+		"The Italian User's story, then the same."}
 )
 
 // Cast is in the order they act at each moment of the story.
-var Cast = []CastMember{Regular, Italian, JustDelivered, ReadyToPlan, LanguageChosen, NeverSignedIn, Stress, Recounted, Noted, Replanned}
+var Cast = []CastMember{Regular, Italian, JustDelivered, ReadyToPlan, LanguageChosen, NeverSignedIn, Stress, Recounted, Noted, Replanned, FridayOut, FridayOutItalian}
 
 // storyLayout is how the story writes its moments, read in the installation's zone.
 const storyLayout = "2006-01-02 15:04"
@@ -104,7 +108,7 @@ type Stage struct {
 // Play expects the cast invited and the clock before Start. It fails on the first post
 // the app refuses, naming it.
 func Play(ctx context.Context, st Stage) error {
-	return playStory(ctx, st, []CastMember{Regular, Italian}, true)
+	return playStory(ctx, st, []CastMember{Regular, Italian, FridayOut, FridayOutItalian}, true)
 }
 
 // PlayKitchens plays the regular User's part of the story for each of `kitchens`, in
@@ -127,6 +131,7 @@ func playStory(ctx context.Context, st Stage, twinMembers []CastMember, everyone
 	for _, m := range twinMembers {
 		a := cast(m)
 		a.absent = false
+		a.twoLunchesPreparedOn = "2026-11-25"
 		twins = append(twins, a)
 	}
 
@@ -171,8 +176,14 @@ func playStory(ctx context.Context, st Stage, twinMembers []CastMember, everyone
 		a.moves("chicken breast", domain.Fridge, "400", domain.Freezer)
 	}
 	p.at("2026-11-18 09:00")
+	currentCycleIDs := map[*actor]string{}
 	for _, a := range twins {
-		id := a.plans("2026-11-22", "10:00", "12:00", "2026-11-28", regularSummaries[3].in(a.language), 1)
+		id := a.opensCycle("2026-11-22", "10:00", "12:00", "2026-11-28")
+		currentCycleIDs[a] = id
+		// Removed on Monday, it leaves Saturday's dinner empty: the demo's script then
+		// has where to move Friday's.
+		a.logs("2026-11-28", "dinner", "log-meal-out")
+		a.do(func() error { return a.plansFromCheck(id, regularSummaries[3].in(a.language), 1) })
 		a.rejects(id, regularNote.in(a.language), regularSummaries[4].in(a.language), 1)
 		a.approves(id)
 		a.marksOrdered(id)
@@ -198,12 +209,17 @@ func playStory(ctx context.Context, st Stage, twinMembers []CastMember, everyone
 	p.at("2026-11-23 09:00")
 	for _, a := range twins {
 		a.logs("2026-11-23", "dinner", "log-meal-out")
+		a.removesDeviation("2026-11-28", "dinner")
+		a.keepsForDinners(regularDinnerOnlyRecipe.in(a.language))
+		a.countsAPortionLotToNothing(regularFrozenPortionEaten.in(a.language), domain.Freezer)
 	}
 	p.at("2026-11-23 10:00")
 	stress.signsUpStressed()
 	p.at("2026-11-24 21:00")
 	for _, a := range twins {
 		a.didNotPrepareBreakfast("2026-11-24")
+		usedUp := ingredientNamed(regularIngredients, regularUsedUpIngredient[a.language])
+		a.counts(usedUp.name.en, usedUp.usual, "0")
 	}
 	p.at("2026-11-25 08:00")
 	for _, a := range twins {
@@ -221,7 +237,7 @@ func playStory(ctx context.Context, st Stage, twinMembers []CastMember, everyone
 	p.at("2026-11-25 11:30")
 	chosen.signsUp()
 	recountedUpcoming := recounted.plans("2026-11-29", "10:00", "12:00", "2026-12-05", "The week after.", 1)
-	recounted.countsAFridgeLotToNothing()
+	recounted.countsAPortionLotToNothing("", domain.Fridge)
 	notedUpcoming := noted.plans("2026-11-29", "10:00", "12:00", "2026-12-05", "A first go at the week after.", 1)
 	noted.rejectsAtLength(notedUpcoming)
 	noted.approves(notedUpcoming)
@@ -238,8 +254,16 @@ func playStory(ctx context.Context, st Stage, twinMembers []CastMember, everyone
 	replanned.plansAround(replannedCycle, replannedSummary.in(replanned.language), 1)
 	p.at("2026-11-25 12:25")
 	recounted.failsToPlan(recountedUpcoming)
-	stress.leavesARunGoing()
 	p.at(storyNow)
+	for _, a := range twins {
+		if a.member == FridayOut || a.member == FridayOutItalian {
+			a.logs("2026-11-27", "dinner", "log-meal-out")
+			a.do(func() error {
+				return a.plansBy("", "plan-around-it", nil, currentCycleIDs[a], rulellm.StoryPlan{}) // as a Visitor's Run
+			})
+		}
+	}
+	stress.leavesARunGoing()
 	return p.err
 }
 
@@ -266,6 +290,9 @@ type actor struct {
 	// breakfastsPreparedOn is the date whose dinner their Plans prepare the next two
 	// breakfasts at too, "" for none.
 	breakfastsPreparedOn string
+	// twoLunchesPreparedOn is the date whose lunch their Plans prepare the lunch two days
+	// on at too, "" for none.
+	twoLunchesPreparedOn string
 }
 
 func (a *actor) do(step func() error) {
@@ -397,6 +424,12 @@ var cyclePath = regexp.MustCompile(`^/plan/cycles/(\d+)`)
 // plans plans the Cycle from its Kitchen Check into a pending Plan Proposal summed up as
 // `summary`, its Recipes at `size`.
 func (a *actor) plans(delivery, from, to, ends, summary string, size float64) (cycleID string) {
+	cycleID = a.opensCycle(delivery, from, to, ends)
+	a.do(func() error { return a.plansFromCheck(cycleID, summary, size) })
+	return cycleID
+}
+
+func (a *actor) opensCycle(delivery, from, to, ends string) (cycleID string) {
 	a.do(func() error {
 		check, err := a.browser.submit("/plan/open", "open-cycle", url.Values{
 			"delivery": {a.typedDate(delivery)}, "from": {from}, "to": {to}, "ends": {a.typedDate(ends)},
@@ -409,19 +442,22 @@ func (a *actor) plans(delivery, from, to, ends, summary string, size float64) (c
 			return fmt.Errorf("opening a Cycle led to %s", check)
 		}
 		cycleID = m[1]
-		return a.plansFromCheck(cycleID, summary, size)
+		return nil
 	})
 	return cycleID
 }
 
 func (a *actor) plansFromCheck(cycleID, summary string, size float64) error {
-	return a.plansBy("/check", "plan-cycle", nil, cycleID, summary, size)
+	return a.plansBy("/check", "plan-cycle", nil, cycleID, a.storyPlan(summary, size))
+}
+
+func (a *actor) storyPlan(summary string, size float64) rulellm.StoryPlan {
+	return rulellm.StoryPlan{Summary: summary, Size: size, BreakfastsPreparedOn: a.breakfastsPreparedOn, TwoLunchesPreparedOn: a.twoLunchesPreparedOn}
 }
 
 // plansBy submits `form`, on the Cycle's page at `under`, which starts a planning Run.
-func (a *actor) plansBy(under, form string, set url.Values, cycleID, summary string, size float64) error {
-	rules := rulellm.LLM{Story: rulellm.StoryPlan{Summary: summary, Size: size, BreakfastsPreparedOn: a.breakfastsPreparedOn}}
-	a.play.st.Model.QueueModel(a.member.ID, rules, rulellm.MaxPlanningTurns)
+func (a *actor) plansBy(under, form string, set url.Values, cycleID string, plan rulellm.StoryPlan) error {
+	a.play.st.Model.QueueModel(a.member.ID, rulellm.LLM{Story: plan}, rulellm.MaxPlanningTurns)
 	run, err := a.browser.submit("/plan/cycles/"+cycleID+under, form, set)
 	if err != nil {
 		return err
@@ -474,14 +510,14 @@ func (a *actor) approves(cycleID string) {
 // at `size`.
 func (a *actor) rejects(cycleID, note, summary string, size float64) {
 	a.do(func() error {
-		return a.plansBy("", "reject", url.Values{"note": {note}}, cycleID, summary, size)
+		return a.plansBy("", "reject", url.Values{"note": {note}}, cycleID, a.storyPlan(summary, size))
 	})
 }
 
 // plansAround plans the Cycle around its reported changes into a Plan Proposal summed up
 // as `summary`, its Recipes at `size`.
 func (a *actor) plansAround(cycleID, summary string, size float64) {
-	a.do(func() error { return a.plansBy("", "plan-around-it", nil, cycleID, summary, size) })
+	a.do(func() error { return a.plansBy("", "plan-around-it", nil, cycleID, a.storyPlan(summary, size)) })
 }
 
 func (a *actor) marksOrdered(cycleID string) {
@@ -496,6 +532,13 @@ func (a *actor) marksOrdered(cycleID string) {
 func (a *actor) logs(on, kind, form string) {
 	a.do(func() error {
 		_, err := a.browser.submit("/plan/slots/"+on+"/"+kind+"/deviation", form, nil)
+		return err
+	})
+}
+
+func (a *actor) removesDeviation(on, kind string) {
+	a.do(func() error {
+		_, err := a.browser.submit("/plan/slots/"+on+"/"+kind+"/deviation", "remove-deviation", nil)
 		return err
 	})
 }
@@ -553,7 +596,9 @@ func (a *actor) discardsOne(name string) {
 	})
 }
 
-func (a *actor) countsAFridgeLotToNothing() {
+// countsAPortionLotToNothing counts the first Portion Lot named `name` at `location`, or
+// of any name for "".
+func (a *actor) countsAPortionLotToNothing(name string, location domain.StorageLocation) {
 	a.do(func() error {
 		page, err := a.browser.get("/kitchen")
 		if err != nil {
@@ -563,18 +608,34 @@ func (a *actor) countsAFridgeLotToNothing() {
 		if err != nil {
 			return err
 		}
-		i := slices.IndexFunc(lots, func(l string) bool { return strings.Contains(l, "location=fridge") })
-		if i < 0 {
-			return errors.New("the kitchen holds no Portion Lot in the fridge")
-		}
-		if page, err = a.browser.get(lots[i]); err != nil {
+		for _, lot := range lots {
+			if !strings.Contains(lot, "location="+string(location)) {
+				continue
+			}
+			if page, err = a.browser.get(lot); err != nil {
+				return err
+			}
+			if !strings.Contains(pageText(page), name) {
+				continue
+			}
+			links, err := htmlpage.FindHrefs(page, "/kitchen/portions/count?")
+			if err != nil || links == nil {
+				return cmp.Or(err, fmt.Errorf("%s has no link to count", lot))
+			}
+			_, err = a.browser.submit(links[0], "count-form", url.Values{"stated": {"0"}})
 			return err
 		}
-		links, err := htmlpage.FindHrefs(page, "/kitchen/portions/count?")
-		if err != nil || links == nil {
-			return cmp.Or(err, fmt.Errorf("%s has no link to count", lots[i]))
+		return fmt.Errorf("the kitchen holds no Portion Lot %q in the %s", name, location)
+	})
+}
+
+func (a *actor) keepsForDinners(recipeName string) {
+	a.do(func() error {
+		recipe, err := a.browser.link("/recipes", recipeName)
+		if err != nil {
+			return err
 		}
-		_, err = a.browser.submit(links[0], "count-form", url.Values{"stated": {"0"}})
+		_, err = a.browser.submit(recipe+"/edit", "recipe-form", url.Values{"slots": {"dinner"}})
 		return err
 	})
 }

@@ -37,7 +37,7 @@ func twinStates(m CastMember, ids twinIDs) []State {
 	in := func(w words) string { return w.in(m.Language) }
 	return []State{
 		{m, "/", "Today at lunch, which is now; dinner later. Tuesday's breakfast logged not prepared; reported changes await a Plan Proposal; the next Cycle's Plan Proposal waits.", "", nil, ""},
-		{m, "/plan", "The current Cycle half-way: delivered on Sunday and planned from its lunch, so Sunday's figures are soft and not judged; a Meal Out on Monday's dinner, Tuesday's breakfast skipped and not prepared, Thursday's lunch a dash with nothing planned; a flame on each Slot that cooks; the chicken with rice of Sunday's lunch, Sunday's dinner and Monday's lunch eaten back to back, a repeat icon in each cell's marks; Misses in the grid, Portion Lots left unused.", in(seenMealOut), nil, ""},
+		{m, "/plan", "The current Cycle half-way: delivered on Sunday and planned from its lunch, so Sunday's figures are soft and not judged; a Meal Out on Monday's dinner, Tuesday's breakfast skipped and not prepared, Thursday's lunch and Saturday's dinner a dash with nothing planned; a flame on each Slot that cooks; the chicken with rice of Sunday's lunch, Sunday's dinner and Monday's lunch eaten back to back, a repeat icon in each cell's marks; Misses in the grid, Portion Lots left unused.", in(seenMealOut), nil, ""},
 		{m, "/plan/cycles/" + ids.currentCycleID + "?day=2026-11-23", "Monday open in the day panel: its dinner a Meal Out.", in(seenMealOut), nil, ""},
 		{m, "/plan/cycles/" + ids.currentCycleID + "?day=2026-11-24", "Tuesday open in the day panel: its breakfast's Prep Session not prepared.", in(seenNotPrepared), nil, ""},
 		{m, "/plan/cycles/" + ids.currentCycleID + "/grocery-list", "The current Cycle's Grocery List, ordered and delivered.", "", nil, ""},
@@ -75,14 +75,26 @@ func twinStates(m CastMember, ids twinIDs) []State {
 	}
 }
 
+func fridayOutStates(m CastMember, currentCycleID, planRunID string) []State {
+	in := func(w words) string { return w.in(m.Language) }
+	cycle := "/plan/cycles/" + currentCycleID
+	return []State{
+		{m, "/", "Today at lunch, a Plan Proposal around Friday's Meal Out waiting for the current Cycle.", in(seenProposalWaits), nil, ""},
+		{m, cycle, "The current Cycle's pending Plan Proposal by the demo's script: the lasagne at Thursday's lunch, Friday's dinner moved to Saturday's, both marked as changed.", in(seenLasagneChanged), nil, ""},
+		{m, cycle + "?day=2026-11-25", "Wednesday open in the day panel: the lasagne to thaw tonight, as the pending Plan Proposal has it.", in(seenThawTonight), nil, ""},
+		{m, cycle + "?day=2026-11-27", "Friday open in the day panel: its dinner a Meal Out.", in(seenMealOut), nil, ""},
+		{m, "/runs/" + planRunID, "The planning Run of that Plan Proposal, by the demo's script, offered at the end of its conversation.", in(seenPlanReady), nil, ""},
+	}
+}
+
 var States = concat(
 	twinStates(Regular, twinIDs{
-		currentCycleID: "7", nextCycleID: "12", discardID: "7", notPreparedSessionID: "168", lunchSessionID: "173",
-		recipeDraftID: "1", recipeID: "3", chickenID: "6", riceID: "10", firstRunID: "1", rejectedRunID: "9", failedRunID: "5", waitingPasteRunID: "24", nextCyclePlanRunID: "26",
+		currentCycleID: "13", nextCycleID: "20", discardID: "17", notPreparedSessionID: "305", lunchSessionID: "310",
+		recipeDraftID: "1", recipeID: "3", chickenID: "6", riceID: "10", firstRunID: "1", rejectedRunID: "17", failedRunID: "9", waitingPasteRunID: "36", nextCyclePlanRunID: "40",
 	}),
 	twinStates(Italian, twinIDs{
-		currentCycleID: "8", nextCycleID: "13", discardID: "8", notPreparedSessionID: "214", lunchSessionID: "219",
-		recipeDraftID: "2", recipeID: "13", chickenID: "31", riceID: "35", firstRunID: "2", rejectedRunID: "11", failedRunID: "6", waitingPasteRunID: "25", nextCyclePlanRunID: "27",
+		currentCycleID: "14", nextCycleID: "21", discardID: "18", notPreparedSessionID: "349", lunchSessionID: "354",
+		recipeDraftID: "2", recipeID: "13", chickenID: "31", riceID: "35", firstRunID: "2", rejectedRunID: "19", failedRunID: "10", waitingPasteRunID: "37", nextCyclePlanRunID: "41",
 	}),
 	[]State{
 		{JustDelivered, "/", "Put the Delivery away, with its lines; lunch being prepared now; two Prep Sessions at dinner, the second making the next two breakfasts.", "Overnight oats start at", nil, ""},
@@ -108,37 +120,39 @@ var States = concat(
 		{NeverSignedIn, "/language", "The Language choice their first sign-in lands on.", "", nil, ""},
 
 		{Stress, "/", "No Plan yet, and a Plan Proposal waiting, which Today leads with; everything else is set up.", "Your Plan Proposal is ready", nil, ""},
-		{Stress, "/plan/cycles/14", "A pending Plan Proposal of small Portions, missing the Targets every day, planned from the Delivery's lunch, so its first day isn't judged; Tuesday's Slots each a Deviation's icon and name.", stressSummary, nil, ""},
-		{Stress, "/plan/cycles/14", "8 earlier Planning Notes, one a single unbroken 300-character line, under the form rejecting the Plan Proposal, in its sheet.", stressNotes[3], nil, "Reject…"},
-		{Stress, "/plan/cycles/14?day=2026-12-01", "Tuesday open: a Deviation in every Slot.", "Skipped", nil, ""},
-		{Stress, "/plan/cycles/14/grocery-list", "A long Grocery List.", "", nil, ""},
+		{Stress, "/plan/cycles/24", "A pending Plan Proposal of small Portions, missing the Targets every day, planned from the Delivery's lunch, so its first day isn't judged; Tuesday's Slots each a Deviation's icon and name.", stressSummary, nil, ""},
+		{Stress, "/plan/cycles/24", "8 earlier Planning Notes, one a single unbroken 300-character line, under the form rejecting the Plan Proposal, in its sheet.", stressNotes[3], nil, "Reject…"},
+		{Stress, "/plan/cycles/24?day=2026-12-01", "Tuesday open: a Deviation in every Slot.", "Skipped", nil, ""},
+		{Stress, "/plan/cycles/24/grocery-list", "A long Grocery List.", "", nil, ""},
 		{Stress, "/runs", "15 Runs: succeeded, failed, cancelled and one still going.", "", nil, ""},
-		{Stress, "/runs/36", "A planning Run whose Plan Proposal a Meal Out replaced.", "replaced by the Meal Out", nil, ""},
-		{Stress, "/runs/40", "A parse that failed, the model out of tokens: its one turn wrote all 64000 it could, after what it thought, folded.", "ran too long", nil, ""},
-		{Stress, "/runs/41", "A parse cancelled while it went.", "Cancelled", nil, ""},
-		{Stress, "/runs/55", "A parse still going, the model thinking: its latest paragraph in place, and the working line.", "Going", nil, ""},
+		{Stress, "/runs/52", "A planning Run whose Plan Proposal a Meal Out replaced.", "replaced by the Meal Out", nil, ""},
+		{Stress, "/runs/56", "A parse that failed, the model out of tokens: its one turn wrote all 64000 it could, after what it thought, folded.", "ran too long", nil, ""},
+		{Stress, "/runs/57", "A parse cancelled while it went.", "Cancelled", nil, ""},
+		{Stress, "/runs/73", "A parse still going, the model thinking: its latest paragraph in place, and the working line.", "Going", nil, ""},
 		{Stress, "/recipes", "11 Recipes, one with a 70-character name.", "", nil, ""},
-		{Stress, "/recipes/27", "That Recipe: 20 Ingredient rows, 15 steps.", stressRecipe().name.en, nil, ""},
-		{Stress, "/recipes/27/edit", "Editing it.", "", nil, ""},
+		{Stress, "/recipes/47", "That Recipe: 20 Ingredient rows, 15 steps.", stressRecipe().name.en, nil, ""},
+		{Stress, "/recipes/47/edit", "Editing it.", "", nil, ""},
 		{Stress, "/ingredients", "60 Ingredients, some with 40-character names.", "", nil, ""},
 		{Stress, "/profile", "A long Planning Brief and Dietary Restrictions, every appliance with notes.", stressBrief, nil, ""},
 		{Stress, "/kitchen", "The kitchen of 60 Ingredients.", "", nil, ""},
 
-		{Recounted, "/runs/42", "A planning Run whose Plan Proposal a Count of Portions replaced.", "replaced by the Count of", nil, ""},
+		{Recounted, "/runs/58", "A planning Run whose Plan Proposal a Count of Portions replaced.", "replaced by the Count of", nil, ""},
 		{Recounted, "/", "The current Cycle's Plan to plan again, after the Count.", "plan the current Cycle again", nil, ""},
 		{Recounted, "/plan", "The current Cycle's Plan out of date: Plan again plans at once, Add a note… opens its sheet.", "Out of date", nil, ""},
 		{Recounted, "/plan", "The sheet planning again with a Planning Note, with no earlier one.", "Plan again", nil, "Add a note…"},
-		{Recounted, "/plan/cycles/15", "The next Cycle, with no Plan, its planning Run failed: Plan again, Add a note….", "Planning failed", nil, ""},
-		{Recounted, "/plan/cycles/15", "The sheet planning it again with a Planning Note.", "A note tells it what to change", nil, "Add a note…"},
-		{Recounted, "/runs/54", "That failed planning Run, its page offering Plan again as the Cycle's does.", "Plan again", nil, ""},
-		{Recounted, "/runs/54", "The same sheet, opened from the Run's page.", "A note tells it what to change", nil, "Add a note…"},
+		{Recounted, "/plan/cycles/25", "The next Cycle, with no Plan, its planning Run failed: Plan again, Add a note….", "Planning failed", nil, ""},
+		{Recounted, "/plan/cycles/25", "The sheet planning it again with a Planning Note.", "A note tells it what to change", nil, "Add a note…"},
+		{Recounted, "/runs/70", "That failed planning Run, its page offering Plan again as the Cycle's does.", "Plan again", nil, ""},
+		{Recounted, "/runs/70", "The same sheet, opened from the Run's page.", "A note tells it what to change", nil, "Add a note…"},
 
-		{Noted, "/plan/cycles/11", "The current Cycle, a Meal Out logged ahead on Friday's breakfast: the reported change awaits a Plan Proposal.", "1 reported change awaits a Plan Proposal", nil, ""},
-		{Noted, "/plan/cycles/11", "8 earlier Planning Notes, one a single unbroken 300-character line, under the form planning around the Meal Out, in its sheet.", stressNotes[3], nil, "Add a note…"},
-		{Noted, "/plan/cycles/16", "The upcoming Cycle, its Plan approved: 8 earlier Planning Notes, one a single unbroken 300-character line, under the form asking for changes, in its sheet.", stressNotes[3], nil, "Ask for changes…"},
+		{Noted, "/plan/cycles/19", "The current Cycle, a Meal Out logged ahead on Friday's breakfast: the reported change awaits a Plan Proposal.", "1 reported change awaits a Plan Proposal", nil, ""},
+		{Noted, "/plan/cycles/19", "8 earlier Planning Notes, one a single unbroken 300-character line, under the form planning around the Meal Out, in its sheet.", stressNotes[3], nil, "Add a note…"},
+		{Noted, "/plan/cycles/26", "The upcoming Cycle, its Plan approved: 8 earlier Planning Notes, one a single unbroken 300-character line, under the form asking for changes, in its sheet.", stressNotes[3], nil, "Ask for changes…"},
 
-		{Replanned, "/plan/cycles/17", "A pending Plan Proposal changing the Plan around Monday's Meal Out, in Italian: a solid square in the cell of each changed Slot, named in the legend.", seenChanged.in(Replanned.Language), nil, ""},
+		{Replanned, "/plan/cycles/27", "A pending Plan Proposal changing the Plan around Monday's Meal Out, in Italian: a solid square in the cell of each changed Slot, named in the legend.", seenChanged.in(Replanned.Language), nil, ""},
 	},
+	fridayOutStates(FridayOut, "15", "71"),
+	fridayOutStates(FridayOutItalian, "16", "72"),
 )
 
 // IsSheet reads the path before the query.

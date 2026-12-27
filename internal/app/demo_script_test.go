@@ -106,8 +106,9 @@ func scriptPlansAround(s *apptest.Scenario) {
 	s.Settle()
 }
 
-// emptyBefore is what the story's Meal Out on Monday left empty.
-const emptyBefore = "2026-11-26 lunch"
+// slotsEmptyBefore are what the story's Meal Out on Monday, and the one removed from
+// Saturday, left empty.
+var slotsEmptyBefore = []string{"2026-11-26 lunch", "2026-11-28 dinner"}
 
 // repairs plans around what was reported, checks that the Plan Proposal keeps every
 // Portion `touched` is false for and fills every Slot to come but `empty`, then
@@ -133,7 +134,7 @@ func repairs(t *testing.T, s *apptest.Scenario, k lentKitchen, empty []string, t
 			}
 		case !filled:
 			t.Errorf("the repair leaves %s empty", slot)
-		case slot != emptyBefore && !touched(storedPortion{Name: names[slot], Eaten: slot}) && name != names[slot]:
+		case !slices.Contains(slotsEmptyBefore, slot) && !touched(storedPortion{Name: names[slot], Eaten: slot}) && name != names[slot]:
 			t.Errorf("the repair changes %s from %s to %s", slot, names[slot], name)
 		}
 	}
@@ -177,16 +178,16 @@ func TestTheDemoScriptRepairsAroundASkippedSlotToCome(t *testing.T) {
 	repairsAroundEverySlot(t, "log-skipped")
 }
 
-// Tuesday's dinner made Friday's lunch too.
-const tuesdaysSecondPortion = "2026-11-27 lunch"
+// Wednesday's lunch made Friday's too.
+const slotOfWednesdaysSecondPortion = "2026-11-27 lunch"
 
 func TestTheDemoScriptRepairsAfterAPrepSessionNotPrepared(t *testing.T) {
 	inDemoKitchens(t, func(t *testing.T, s *apptest.Scenario, k lentKitchen) {
 		var id int64
-		s.Scan(t, &id, `SELECT max(id) FROM prep_session WHERE user_id = $1 AND prepared_on = '2026-11-24' AND prepared_kind = 'dinner'`, k.userID)
+		s.Scan(t, &id, `SELECT max(id) FROM prep_session WHERE user_id = $1 AND prepared_on = '2026-11-25' AND prepared_kind = 'lunch'`, k.userID)
 		s.Open(fmt.Sprintf("/plan/prep-sessions/%d/not-prepared", id))
-		s.SubmitsWith("log-not-prepared", map[string]string{"2026-11-24_dinner_kind": "skipped"})
-		repairs(t, s, k, nil, func(p storedPortion) bool { return p.Eaten == tuesdaysSecondPortion })
+		s.SubmitsWith("log-not-prepared", map[string]string{"2026-11-25_lunch_kind": "skipped"})
+		repairs(t, s, k, nil, func(p storedPortion) bool { return p.Eaten == slotOfWednesdaysSecondPortion })
 	})
 }
 
@@ -195,10 +196,10 @@ func TestTheDemoScriptRepairsAfterPortionsDiscarded(t *testing.T) {
 		var id int64
 		s.Scan(t, &id, `
 			SELECT p.id FROM portion p JOIN planned_portion pp ON pp.id = p.planned_portion_id JOIN prep_session ps ON ps.id = pp.prep_session_id
-			WHERE p.user_id = $1 AND ps.prepared_on = '2026-11-24' AND pp.eat_on = '2026-11-27'`, k.userID)
+			WHERE p.user_id = $1 AND ps.prepared_on = '2026-11-25' AND pp.eat_on = '2026-11-27'`, k.userID)
 		s.Open(fmt.Sprintf("/kitchen/portions/discard?portion=%d&location=fridge", id))
 		s.SubmitsWith("discard-form", map[string]string{"quantity": "1"})
-		repairs(t, s, k, nil, func(p storedPortion) bool { return p.Eaten == tuesdaysSecondPortion })
+		repairs(t, s, k, nil, func(p storedPortion) bool { return p.Eaten == slotOfWednesdaysSecondPortion })
 	})
 }
 
@@ -295,31 +296,48 @@ func TestTheDemoScriptFailsSayingItFoundNoPlan(t *testing.T) {
 	})
 }
 
-// What waits in the fridge goes first: Friday's chilli in English, and in Italian the
-// frittata Monday's Meal Out displaced.
-func TestTheDemoScriptSaysWhatItMoves(t *testing.T) {
+// The landing page and the video tell this Wednesday, naming its Recipes and times.
+func TestTheDemoTellsTheLandingPagesWednesday(t *testing.T) {
 	inDemoKitchens(t, func(t *testing.T, s *apptest.Scenario, k lentKitchen) {
-		says := []string{
-			"Left empty: Thursday's lunch.",
-			"Turkey chilli goes to Thursday's lunch: the kitchen still holds everything for it.",
-			"The draft keeps every hard rule, so it becomes the Plan Proposal.",
-			"Model turns 3",
+		lunch, dinner := k.in("Red lentil soup", "Pasta e ceci"), k.in("Salmon with potatoes and peas", "Pollo con riso e zucchine")
+		fridays := k.in("Turkey chilli", "Zuppa di lenticchie rosse")
+		planned, names := planOf(t, s.Harness, k.userID, "approved")
+		if names["2026-11-27 dinner"] != fridays {
+			t.Errorf("Friday's dinner is %s, want %s", names["2026-11-27 dinner"], fridays)
 		}
-		if k.language == "it" {
-			says = []string{
-				"Restano vuoti: pranzo di giovedì.",
-				"Frittata di spinaci e feta va al pranzo di giovedì: in cucina c'è ancora tutto il necessario.",
-				"La bozza rispetta tutte le regole rigide: diventa la Proposta di Piano.",
-				"Turni del modello 3",
-			}
+		if again := (storedPortion{dinner, "2026-11-25 dinner", "fridge", "2026-11-28 lunch"}); !slices.Contains(planned, again) {
+			t.Errorf("Wednesday's dinner doesn't make Saturday's lunch: %+v", planned)
 		}
+		if again := (storedPortion{lunch, "2026-11-25 lunch", "fridge", "2026-11-27 lunch"}); !slices.Contains(latestProposal(t, s.Harness, k.userID, currentDelivery, "approved"), again) {
+			t.Error("Wednesday's lunch doesn't make Friday's")
+		}
+		s.Open("/")
+		s.Sees(k.in("7:30 am Porridge with apple Breakfast assumed", "07:30 Porridge con mela Colazione presunto"))
+		s.Sees(k.in("12:30 pm ", "12:30 ") + lunch)
+		s.Sees(k.in("7:30 pm "+dinner+" Dinner · start at 6:55 pm", "19:30 "+dinner+" Cena · inizia alle 18:55"))
+
+		names = aroundFridaysDinner(t, s, k)
+		if names["2026-11-26 lunch"] != "Lasagne" || names["2026-11-28 dinner"] != fridays {
+			t.Errorf("the repair puts %s at Thursday's lunch and %s at Saturday's dinner", names["2026-11-26 lunch"], names["2026-11-28 dinner"])
+		}
+		s.Sees(k.in(
+			"Lasagne from the freezer goes to Thursday's lunch. Turkey chilli goes to Saturday's dinner: the kitchen still holds everything for it.",
+			"Lasagne dal congelatore va al pranzo di giovedì. Zuppa di lenticchie rosse va alla cena di sabato: in cucina c'è ancora tutto il necessario."))
+		approvesProposal(s, k)
+		s.Open("/")
+		s.Sees(k.in("Out of the freezer tonight Lasagne, for lunch tomorrow", "Dal congelatore stasera Lasagne, per pranzo di domani"))
+	})
+}
+
+func TestTheDemoScriptSaysWhatItDoes(t *testing.T) {
+	inDemoKitchens(t, func(t *testing.T, s *apptest.Scenario, k lentKitchen) {
 		s.Open(deviationPath("2026-11-27 dinner"))
 		s.Submits("log-meal-out")
 		scriptPlansAround(s)
 		s.Open(s.Page().Path)
-		for _, said := range says {
-			s.Sees(said)
-		}
+		s.Sees(k.in("Left empty: Thursday's lunch, Saturday's dinner.", "Restano vuoti: pranzo di giovedì, cena di sabato."))
+		s.Sees(k.in("The draft keeps every hard rule, so it becomes the Plan Proposal.", "La bozza rispetta tutte le regole rigide: diventa la Proposta di Piano."))
+		s.Sees(k.in("Model turns 3", "Turni del modello 3"))
 	})
 	if took := 3 * rulellm.PlanningPause; took != 15*time.Second {
 		t.Errorf("a planning Run of three turns pauses for %s, want 15s", took)
