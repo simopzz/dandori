@@ -1,34 +1,36 @@
 package main
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/mxschmitt/playwright-go"
 
 	"github.com/simopzz/dandori/internal/apptest"
-	"github.com/simopzz/dandori/scripts/stage"
+	"github.com/simopzz/dandori/scripts/devserver"
 )
 
-func TestMissingWantsTheWordsInOrder(t *testing.T) {
+func TestMissingWordsNamesThoseOutOfOrder(t *testing.T) {
 	const shown = "Lunch Soup Lasagne Soup Dinner Salmon"
 	for _, c := range []struct {
-		words []string
-		ok    bool
+		words   []string
+		missing string
 	}{
-		{nil, true},
-		{[]string{"Lunch", "Soup", "Soup", "Salmon"}, true},
-		{[]string{"Soup", "Soup", "Soup"}, false},
-		{[]string{"Salmon", "Soup"}, false},
-		{[]string{"Chilli"}, false},
+		{nil, ""},
+		{[]string{"Lunch", "Soup", "Soup", "Salmon"}, ""},
+		{[]string{"Soup", "Soup", "Soup"}, `["Soup"]`},
+		{[]string{"Salmon", "Soup"}, `["Soup"]`},
+		{[]string{"Chilli", "Lunch", "Pie"}, `["Chilli" "Pie"]`},
 	} {
-		if err := missing(shown, c.words); (err == nil) != c.ok {
-			t.Errorf("missing(%q) = %v, want none %t", c.words, err, c.ok)
+		err := missingWords(shown, c.words)
+		if (err == nil) != (c.missing == "") || err != nil && !strings.Contains(err.Error(), "doesn't show "+c.missing+",") {
+			t.Errorf("missingWords(%q) = %v, want %s", c.words, err, c.missing)
 		}
 	}
 }
 
 func TestBrowserTextInIsOnlyWhatThePictureShows(t *testing.T) {
-	browser, stop, err := stage.Browser()
+	browser, stop, err := devserver.Browser()
 	if err != nil {
 		apptest.NotInstalled(t, err)
 	}
@@ -42,15 +44,26 @@ func TestBrowserTextInIsOnlyWhatThePictureShows(t *testing.T) {
 		<p style="position: relative">under glass<span style="position: absolute; inset: 0"></span></p>
 		<p style="position: relative">covered<span style="position: absolute; inset: 0; background: white"></span></p>
 		<p style="overflow: hidden; width: 50px"><span style="margin-left: 60px">scrolled</span></p>
-		<p hidden>hidden</p>
+		<details style="height: 20px"><summary></summary>folded</details>
 		<p style="margin-top: 200px">below the crop</p>`); err != nil {
 		t.Fatal(err)
 	}
-	got, err := textIn(page, playwright.Rect{Width: 400, Height: 200})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if want := "shown bold under glass"; got != want {
-		t.Errorf("textIn = %q, want %q", got, want)
+	for _, c := range []struct {
+		height float64
+		cut    bool
+		want   string
+	}{
+		{200, false, "shown bold under glass"},
+		{30, false, "shown bold"},
+		{30, true, "shown bold under glass"},
+		{100, true, "shown bold under glass covered scrolled"},
+	} {
+		got, err := textIn(page, playwright.Rect{Width: 400, Height: c.height}, c.cut)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got != c.want {
+			t.Errorf("textIn %gpx, cut %t = %q, want %q", c.height, c.cut, got, c.want)
+		}
 	}
 }

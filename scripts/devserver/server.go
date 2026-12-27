@@ -1,4 +1,4 @@
-package stage
+package devserver
 
 import (
 	"bufio"
@@ -14,9 +14,8 @@ import (
 	"time"
 )
 
-// StartServer plays the dev story afresh on a server of its own at `addr`, and returns
-// once it is seeded. Its database is the one scripts/dev.sh makes for that port, so
-// `addr` must be free. The rule-based model answers every Run, whatever .env says, and no
+// StartServer returns once a server at `addr`, which must be free, has played the dev
+// story afresh. The rule-based model answers every Run, whatever .env says, and no
 // telemetry leaves.
 func StartServer(addr string) (stop func(), err error) {
 	free, err := net.Listen("tcp", addr)

@@ -14,7 +14,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/simopzz/dandori/scripts/stage"
+	"github.com/simopzz/dandori/scripts/devserver"
 )
 
 const (
@@ -34,26 +34,26 @@ func main() {
 }
 
 func run(trial string) error {
-	var commit string
+	var taken commit
 	if trial == "" {
 		var err error
-		if commit, err = cleanCommit(); err != nil {
+		if taken, err = cleanCommit(); err != nil {
 			return err
 		}
 	}
 	fmt.Println("seeding a server of its own…")
-	stop, err := stage.StartServer(addr)
+	stop, err := devserver.StartServer(addr)
 	if err != nil {
 		return err
 	}
 	defer stop()
-	browser, closeBrowser, err := stage.Browser()
+	browser, closeBrowser, err := devserver.Browser()
 	if err != nil {
 		return err
 	}
 	defer closeBrowser()
 
-	pictures, missed := take(browser, "http://"+addr)
+	pictures, still, missed := takeAll(browser, "http://"+addr)
 	if trial == "" && missed != nil {
 		return fmt.Errorf("no picture written:\n%w", missed)
 	}
@@ -61,8 +61,7 @@ func run(trial string) error {
 	if trial != "" {
 		landing, readme = trial, filepath.Join(trial, "readme-today.webp")
 	}
-	if still, ok := pictures[readmeStill]; ok {
-		delete(pictures, readmeStill)
+	if still != nil {
 		if err := write(readme, still); err != nil {
 			return errors.Join(missed, err)
 		}
@@ -73,7 +72,7 @@ func run(trial string) error {
 		}
 	}
 	if trial == "" {
-		manifest, err := json.MarshalIndent(map[string]string{"screenshots": commit}, "", "  ")
+		manifest, err := json.MarshalIndent(map[string]commit{"screenshots": taken}, "", "  ")
 		if err != nil {
 			return err
 		}
@@ -92,17 +91,25 @@ func write(file string, content []byte) error {
 	return os.WriteFile(file, content, 0o644)
 }
 
+// commit has its date too, as merging a branch by squash leaves its hash out of main.
+type commit struct {
+	Hash string `json:"commit"`
+	Date string `json:"date"`
+}
+
 // cleanCommit fails when the checkout differs from its commit in anything but the
 // pictures: the manifest would name a commit they weren't taken from.
-func cleanCommit() (string, error) {
+func cleanCommit() (commit, error) {
 	changed, err := git("status", "--porcelain", "--", ".", ":!"+landingDir, ":!"+readmeFile)
 	if err != nil {
-		return "", err
+		return commit{}, err
 	}
 	if changed != "" {
-		return "", fmt.Errorf("commit first, or try with -trial <folder>: the manifest names the commit the pictures are of, and the checkout has changes:\n%s", changed)
+		return commit{}, fmt.Errorf("commit first, or try with -trial <folder>: the manifest names the commit the pictures are of, and the checkout has changes:\n%s", changed)
 	}
-	return git("rev-parse", "HEAD")
+	head, err := git("log", "-1", "--format=%H %cs")
+	hash, date, _ := strings.Cut(head, " ")
+	return commit{hash, date}, err
 }
 
 func git(args ...string) (string, error) {

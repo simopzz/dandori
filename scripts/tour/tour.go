@@ -16,7 +16,7 @@ import (
 
 	"github.com/simopzz/dandori/internal/clock"
 	"github.com/simopzz/dandori/internal/story"
-	"github.com/simopzz/dandori/scripts/stage"
+	"github.com/simopzz/dandori/scripts/devserver"
 )
 
 // The widths, and window heights, of the two screenshots of each entry.
@@ -58,20 +58,20 @@ func (t Tour) missedEntries() []Entry {
 // table tells the pages at that time.
 func tour(base, out string) (Tour, error) {
 	t := Tour{Base: base}
-	browser, stop, err := stage.Browser()
+	browser, stop, err := devserver.Browser()
 	if err != nil {
 		return t, err
 	}
 	defer stop()
 
-	if t.Clock, err = stage.Clock(browser, base); err != nil {
+	if t.Clock, err = devserver.Clock(browser, base); err != nil {
 		return t, err
 	}
 	loc, err := time.LoadLocation(clock.DefaultZone)
 	if err != nil {
 		return t, err
 	}
-	if want := story.Now(loc).Format(stage.ClockFormat); t.Clock != want {
+	if want := story.Now(loc).Format(devserver.ClockFormat); t.Clock != want {
 		return t, fmt.Errorf("the server's clock is at %s, not the story's now, %s: start it afresh with DANDORI_DEV_SEED=story mise run dev", t.Clock, want)
 	}
 
@@ -86,7 +86,7 @@ func tour(base, out string) (Tour, error) {
 		fmt.Printf("%3d/%d %s %s\n", e.N, len(story.States), s.User.Email, s.Path)
 		ctx, ok := contexts[s.User.Email]
 		if !ok && refused[s.User.Email] == nil {
-			ctx, err = stage.SignIn(browser, base, s.User.Email, playwright.BrowserNewContextOptions{Viewport: &desktop})
+			ctx, err = devserver.SignIn(browser, base, s.User.Email, playwright.BrowserNewContextOptions{Viewport: &desktop})
 			if err != nil {
 				refused[s.User.Email] = err
 			} else {
@@ -267,10 +267,10 @@ func show(page playwright.Page, s story.State) (shownIn string, problems []strin
 	return shownIn, nil
 }
 
-// When `whole`, it is all of the page, shot in a window as tall as the page, so what is
-// fixed to the window's bottom, as the phone's tabs are, is at the page's; else it is the
-// window, which is all an open sheet is drawn over. A page taller than tallest is cut
-// there, a `problem`.
+// screenshot is of all the page when `whole`, shot in a window as tall as the page, so
+// what is fixed to the window's bottom, as the phone's tabs are, is at the page's; else
+// it is the window, which is all an open sheet is drawn over. A page taller than tallest
+// is cut there, a `problem`.
 func screenshot(page playwright.Page, file string, whole bool, problem func(string)) error {
 	if whole {
 		size := page.ViewportSize()
@@ -295,7 +295,7 @@ func screenshot(page playwright.Page, file string, whole bool, problem func(stri
 			return err
 		}
 	}
-	if err := stage.Settle(page); err != nil {
+	if err := devserver.Settle(page); err != nil {
 		return err
 	}
 	_, err := page.Screenshot(playwright.PageScreenshotOptions{Path: &file, Animations: playwright.ScreenshotAnimationsDisabled})

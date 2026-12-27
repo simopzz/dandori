@@ -31,11 +31,11 @@ It changes nothing it doesn't have to: it signs in through `/_test/as` without o
 
 `mise run shots` retakes every picture the landing page and the README show, in about 20 seconds: both Languages, desktop and phone widths, into `internal/web/static/landing/`, and the README's still into `assets/today.webp`. It starts a freshly seeded server of its own on port 8097 and stops it after, so no server need be up and yours can stay. No Run asks a paid model.
 
-- **Commit first**: it refuses a checkout with changes, as `manifest.json` beside the pictures names the commit they were taken from. Then commit the pictures.
+- **Commit first**: it refuses a checkout with changes, as `manifest.json` beside the pictures names the commit they were taken from, and its date. Then commit the pictures.
 - **To try a change**: `mise run shots -- -trial <folder>` works on any checkout, writes to that folder with no manifest, and writes the pictures that fail too.
 - **When it fails**: it names each picture and the words the page says of it that the picture doesn't show, or shows and mustn't, and writes nothing. Change the page's words or the story, and `shots` in `scripts/shots/shots.go`, which holds the crops and the words.
 
-Another command that plays the story, such as a recording, takes its server, clock and sign-in from `scripts/stage`.
+Another command that plays the story, such as a recording, takes its server, clock and sign-in from `scripts/devserver`.
 
 ## The cast
 

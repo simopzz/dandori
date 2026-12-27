@@ -51,7 +51,7 @@ jobs:
         continue-on-error: true
         run: |
           git fetch -q --depth=1 origin main
-          changed=$(git diff --name-only FETCH_HEAD -- internal/{today,planning,runs}/web_* internal/web/*.templ internal/web/static internal/story)
+          changed=$(git diff --name-only FETCH_HEAD -- internal/{today,planning,runs}/web_* internal/web internal/story internal/agent/rulellm ':!*_test.go')
           if [ -n "$changed" ] && ! grep -q '^internal/web/static/landing/' <<<"$changed"; then
             echo "::warning::This changes pages the landing page's pictures show: consider mise run shots (docs/agents/seed.md)"
           fi

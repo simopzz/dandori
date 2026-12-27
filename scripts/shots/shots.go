@@ -10,7 +10,7 @@ import (
 
 	"github.com/simopzz/dandori/internal/domain"
 	"github.com/simopzz/dandori/internal/story"
-	"github.com/simopzz/dandori/scripts/stage"
+	"github.com/simopzz/dandori/scripts/devserver"
 )
 
 // shot is one picture of the landing page, taken of each Language's User at each width.
@@ -18,28 +18,26 @@ type shot struct {
 	name string
 	// path is a page's, or the start of one the story's states table completes.
 	path string
-	// friday is whether its User has Friday's Meal Out and its Plan Proposal, and
-	// approved whether they have approved it.
-	friday, approved bool
-	// tap is pressed first, where the width shows it.
-	tap string
+	// Friday's Meal Out is logged and its Plan Proposal pending, or approved.
+	afterMealOut, afterApproval bool
+	// tapSelector's button is tapped first, where the width shows it.
+	tapSelector string
 	// crop is none for the window as it opens.
 	crop *crop
 	// The words the landing page says of the picture, in the order the picture shows
 	// them: at both widths, and those only the desktop's has room for.
 	words, desktopWords map[domain.Language][]string
-	// never are words the picture must not show.
-	never map[domain.Language][]string
+	forbiddenWords      map[domain.Language][]string
 }
 
-// crop is as wide as `sides`, from the top of `from` to the bottom of `to`, each the
-// first its selector finds, with `margin` pixels around.
+// crop's selectors each mean the first element they find. Its margin is in pixels.
 type crop struct {
-	sides, from, to string
-	margin          float64
+	widthOf, topOf, bottomOf string
+	margin                   float64
 }
 
-// The landing page's words are the prototype's (#690) until the page is built.
+// The words are copied from the landing page's prototype: once the page is built, its own
+// Messages should be what is checked.
 var shots = []shot{
 	{
 		name: "today", path: "/",
@@ -50,7 +48,7 @@ var shots = []shot{
 	},
 	{
 		name: "assumed", path: "/",
-		crop: &crop{sides: "#today-plan .rows", from: "#today-plan .row", to: "#today-plan .row:nth-child(3)", margin: 12},
+		crop: &crop{widthOf: "#today-plan .rows", topOf: "#today-plan .row", bottomOf: "#today-plan .row:nth-child(3)", margin: 12},
 		words: map[domain.Language][]string{
 			domain.English: {"7:30 am", "Porridge with apple", "assumed"},
 			domain.Italian: {"07:30", "Porridge con mela", "presunto"},
@@ -58,7 +56,7 @@ var shots = []shot{
 	},
 	{
 		name: "plan", path: "/plan",
-		crop: &crop{sides: ".plan-grid-box", from: "#plan-grid thead", to: "#plan-grid tbody"},
+		crop: &crop{widthOf: ".plan-grid-box", topOf: "#plan-grid thead", bottomOf: "#plan-grid tbody"},
 		words: map[domain.Language][]string{
 			domain.English: {"Wed", "Fri", "Lunch", "Red lentil soup", "Red lentil soup", "Dinner", "Salmon with potatoes and peas", "Turkey chilli"},
 			domain.Italian: {"Mer", "Ven", "Pranzo", "Pasta e ceci", "Pasta e ceci", "Cena", "Pollo con riso e zucchine", "Zuppa di lenticchie rosse"},
@@ -69,31 +67,31 @@ var shots = []shot{
 		},
 	},
 	{
-		name: "change", path: "/plan/cycles/", friday: true,
-		tap:  ".grid-more button:last-child",
-		crop: &crop{sides: "#plan-proposal", from: "#plan-proposal", to: "#plan-grid tbody"},
+		name: "change", path: cyclePage, afterMealOut: true,
+		tapSelector: ".grid-more button:last-child",
+		crop:        &crop{widthOf: "#plan-proposal", topOf: "#plan-proposal", bottomOf: "#plan-grid tbody"},
 		words: map[domain.Language][]string{
-			domain.English: {"Approve", "Reject…", "Thu", "Fri", "Sat", "Lunch", "Lasagne", "Dinner", "Meal Out", "Turkey chilli"},
-			domain.Italian: {"Approva", "Rifiuta…", "Gio", "Ven", "Sab", "Pranzo", "Lasagne", "Cena", "Pasto Fuori", "Zuppa di lenticchie rosse"},
+			domain.English: {"Approve", "Reject…", "Thu", "Fri", "Sat", "Lunch", "Lasagne", "Red lentil soup", "Salmon with potatoes and peas", "Dinner", "Spinach and feta frittata", "Meal Out", "Turkey chilli"},
+			domain.Italian: {"Approva", "Rifiuta…", "Gio", "Ven", "Sab", "Pranzo", "Lasagne", "Pasta e ceci", "Pollo con riso e zucchine", "Cena", "Salmone con patate e piselli", "Pasto Fuori", "Zuppa di lenticchie rosse"},
 		},
 	},
 	{
 		// It stops at the draft the model asks to check: the answer counts "soft ones",
-		// which means nothing outside the app (#741).
-		name: "run", path: "/runs/", friday: true,
-		crop: &crop{sides: ".conversation", from: ".conversation-heads", to: ".conversation-lines > .say-model:has(> .say-block > .say-line)", margin: 8},
+		// which means nothing outside the app.
+		name: "run", path: "/runs/", afterMealOut: true,
+		crop: &crop{widthOf: ".conversation", topOf: ".conversation-heads", bottomOf: ".conversation-lines > .say-model:has(> .say-block > .say-line)", margin: 8},
 		words: map[domain.Language][]string{
 			domain.English: {"Lasagne from the freezer goes to Thursday's lunch.", "Turkey chilli goes to Saturday's dinner", "Check this draft Plan"},
 			domain.Italian: {"Lasagne dal congelatore va al pranzo di giovedì.", "Zuppa di lenticchie rosse va alla cena di sabato", "Controlla questa bozza di Piano"},
 		},
-		never: map[domain.Language][]string{
+		forbiddenWords: map[domain.Language][]string{
 			domain.English: {"Plan Proposal", "soft ones"},
 			domain.Italian: {"Proposta di Piano", "regole flessibili"},
 		},
 	},
 	{
-		name: "day", path: "/", friday: true, approved: true,
-		crop: &crop{sides: "#today-plan .strip", from: "#today-plan .strip", to: "#today-plan .rows", margin: 12},
+		name: "day", path: "/", afterMealOut: true, afterApproval: true,
+		crop: &crop{widthOf: "#today-plan .strip", topOf: "#today-plan .strip", bottomOf: "#today-plan .rows", margin: 12},
 		words: map[domain.Language][]string{
 			domain.English: {"7:30 pm", "Salmon with potatoes and peas", "start at 6:55 pm", "Out of the freezer tonight", "Lasagne, for lunch tomorrow"},
 			domain.Italian: {"19:30", "Pollo con riso e zucchine", "inizia alle 18:55", "Dal congelatore stasera", "Lasagne, per pranzo di domani"},
@@ -116,31 +114,32 @@ var (
 // lies over it.
 const cropWindowHeight = 3000
 
-const readmeStill = "readme-today"
+const cyclePage = "/plan/cycles/"
 
-// take is the pictures by file name, and why any isn't what the page's words say.
-func take(browser playwright.Browser, base string) (map[string][]byte, error) {
-	pictures := map[string][]byte{}
+// takeAll is the landing page's pictures by file name, and the README's `still`, with why
+// any isn't what the page's words say.
+func takeAll(browser playwright.Browser, base string) (pictures map[string][]byte, still []byte, err error) {
+	pictures = map[string][]byte{}
 	var missed []error
-	for _, users := range []struct{ regular, friday story.CastMember }{
+	for _, users := range []struct{ regular, afterMealOut story.CastMember }{
 		{story.Regular, story.FridayOut},
 		{story.Italian, story.FridayOutItalian},
 	} {
 		approved := false
 		for _, s := range shots {
 			user := users.regular
-			if s.friday {
-				user = users.friday
+			if s.afterMealOut {
+				user = users.afterMealOut
 			}
-			if s.approved && !approved {
+			if s.afterApproval && !approved {
 				if err := approve(browser, base, user); err != nil {
-					return pictures, errors.Join(append(missed, err)...)
+					return pictures, nil, errors.Join(append(missed, err)...)
 				}
 				approved = true
 			}
 			for _, w := range []width{desktop, phone} {
 				name := fmt.Sprintf("%s-%s-%s.webp", s.name, user.Language, w.name)
-				picture, err := s.take(browser, base, user, w)
+				picture, err := s.picture(browser, base, user, w)
 				if err != nil {
 					missed = append(missed, fmt.Errorf("%s: %w", name, err))
 				}
@@ -153,33 +152,31 @@ func take(browser playwright.Browser, base string) (map[string][]byte, error) {
 	today := func(w width) []byte {
 		return pictures[fmt.Sprintf("today-%s-%s.webp", domain.English, w.name)]
 	}
-	still, err := sideBySide(browser, today(desktop), today(phone))
+	still, err = sideBySide(browser, today(desktop), today(phone))
 	if err != nil {
-		missed = append(missed, fmt.Errorf("%s: %w", readmeStill, err))
-	} else {
-		pictures[readmeStill] = still
+		missed = append(missed, fmt.Errorf("the README's still: %w", err))
 	}
-	return pictures, errors.Join(missed...)
+	return pictures, still, errors.Join(missed...)
 }
 
-// take returns a picture that misses its words too, with the error naming them.
-func (s shot) take(browser playwright.Browser, base string, user story.CastMember, w width) ([]byte, error) {
+// picture returns one that misses its words too, with the error naming them.
+func (s shot) picture(browser playwright.Browser, base string, user story.CastMember, w width) ([]byte, error) {
 	window := w.window
 	if s.crop != nil {
 		window.Height = cropWindowHeight
 	}
-	page, leave, err := open(browser, base, user, s.pathFor(user), playwright.BrowserNewContextOptions{
+	page, leave, err := open(browser, base, user, statePath(user, s.path), playwright.BrowserNewContextOptions{
 		Viewport: &window, DeviceScaleFactor: playwright.Float(2), ReducedMotion: playwright.ReducedMotionReduce,
 	})
 	if err != nil {
 		return nil, err
 	}
 	defer leave()
-	if err := stage.Settle(page); err != nil {
+	if err := devserver.Settle(page); err != nil {
 		return nil, err
 	}
-	if s.tap != "" {
-		if err := tapToTheEnd(page.Locator(s.tap)); err != nil {
+	if s.tapSelector != "" {
+		if err := tapToTheEnd(page.Locator(s.tapSelector)); err != nil {
 			return nil, err
 		}
 	}
@@ -188,20 +185,24 @@ func (s shot) take(browser playwright.Browser, base string, user story.CastMembe
 	}
 	clip := playwright.Rect{Width: float64(window.Width), Height: float64(window.Height)}
 	if s.crop != nil {
-		if clip, err = s.crop.on(page); err != nil {
+		if clip, err = s.crop.clipOn(page); err != nil {
 			return nil, err
 		}
 	}
-	shown, err := textIn(page, clip)
+	shown, err := textIn(page, clip, false)
 	if err != nil {
 		return nil, err
 	}
-	problems := []error{missing(shown, s.words[user.Language])}
-	if w == desktop {
-		problems = append(problems, missing(shown, s.desktopWords[user.Language]))
+	shownOrCut, err := textIn(page, clip, true)
+	if err != nil {
+		return nil, err
 	}
-	for _, word := range s.never[user.Language] {
-		if strings.Contains(shown, word) {
+	problems := []error{missingWords(shown, s.words[user.Language])}
+	if w == desktop {
+		problems = append(problems, missingWords(shown, s.desktopWords[user.Language]))
+	}
+	for _, word := range s.forbiddenWords[user.Language] {
+		if strings.Contains(shownOrCut, word) {
 			problems = append(problems, fmt.Errorf("shows %q", word))
 		}
 	}
@@ -211,22 +212,23 @@ func (s shot) take(browser playwright.Browser, base string, user story.CastMembe
 	return picture, errors.Join(append(problems, err)...)
 }
 
-// pathFor finds the page of `user` in the story's states table, for the ids in its path.
-func (s shot) pathFor(user story.CastMember) string {
-	if !strings.HasSuffix(s.path, "/") || s.path == "/" {
-		return s.path
+// statePath completes `path`, when it ends before an id, with the one the story's states
+// table has for `user`.
+func statePath(user story.CastMember, path string) string {
+	if !strings.HasSuffix(path, "/") || path == "/" {
+		return path
 	}
 	for _, state := range story.States {
-		if state.User.Email == user.Email && strings.HasPrefix(state.Path, s.path) {
+		if state.User.Email == user.Email && strings.HasPrefix(state.Path, path) {
 			return state.Path
 		}
 	}
-	return s.path
+	return path
 }
 
 // open fails unless `path` answers as itself.
 func open(browser playwright.Browser, base string, user story.CastMember, path string, options playwright.BrowserNewContextOptions) (playwright.Page, func(), error) {
-	ctx, err := stage.SignIn(browser, base, user.Email, options)
+	ctx, err := devserver.SignIn(browser, base, user.Email, options)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -249,7 +251,7 @@ func open(browser playwright.Browser, base string, user story.CastMember, path s
 
 // approve approves the pending Plan Proposal of `user` as they would.
 func approve(browser playwright.Browser, base string, user story.CastMember) error {
-	page, leave, err := open(browser, base, user, shot{path: "/plan/cycles/"}.pathFor(user), playwright.BrowserNewContextOptions{})
+	page, leave, err := open(browser, base, user, statePath(user, cyclePage), playwright.BrowserNewContextOptions{})
 	if err != nil {
 		return err
 	}
@@ -289,9 +291,9 @@ func redraw(page playwright.Page) error {
 	return err
 }
 
-func (c crop) on(page playwright.Page) (playwright.Rect, error) {
+func (c crop) clipOn(page playwright.Page) (playwright.Rect, error) {
 	var boxes [3]*playwright.Rect
-	for i, selector := range []string{c.sides, c.from, c.to} {
+	for i, selector := range []string{c.widthOf, c.topOf, c.bottomOf} {
 		box, err := page.Locator(selector).First().BoundingBox(playwright.LocatorBoundingBoxOptions{Timeout: playwright.Float(5000)})
 		if err != nil {
 			return playwright.Rect{}, fmt.Errorf("no %s to crop to: %w", selector, err)
@@ -301,17 +303,18 @@ func (c crop) on(page playwright.Page) (playwright.Rect, error) {
 		}
 		boxes[i] = box
 	}
-	sides, from, to := boxes[0], boxes[1], boxes[2]
+	width, top, bottom := boxes[0], boxes[1], boxes[2]
 	return playwright.Rect{
-		X: sides.X - c.margin, Y: from.Y - c.margin,
-		Width: sides.Width + 2*c.margin, Height: to.Y + to.Height - from.Y + 2*c.margin,
+		X: width.X - c.margin, Y: top.Y - c.margin,
+		Width: width.Width + 2*c.margin, Height: bottom.Y + bottom.Height - top.Y + 2*c.margin,
 	}, nil
 }
 
-// textIn is the text whole inside `clip` with nothing over it, as written, not as
-// rendered: an uppercased label isn't.
-func textIn(page playwright.Page, clip playwright.Rect) (string, error) {
-	text, err := page.Evaluate(`clip => {
+// textIn is the text whole inside `clip` with nothing over it or, when `cut`, all that is
+// even partly inside, covered or not. It is as written, whatever text-transform makes it.
+func textIn(page playwright.Page, clip playwright.Rect, cut bool) (string, error) {
+	text, err := page.Evaluate(`({ cut, ...clip }) => {
+		const right = clip.x + clip.width, bottom = clip.y + clip.height;
 		const nodes = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
 		const range = document.createRange();
 		let text = "";
@@ -319,8 +322,12 @@ func textIn(page playwright.Page, clip playwright.Rect) (string, error) {
 			const node = nodes.currentNode;
 			range.selectNodeContents(node);
 			const lines = [...range.getClientRects()].filter(r => r.width > 0);
+			if (cut) {
+				if (node.parentElement.checkVisibility() && lines.some(r => r.left < right && r.right > clip.x && r.top < bottom && r.bottom > clip.y)) text += node.data + " ";
+				continue;
+			}
 			const seen = lines.length > 0 && lines.every(r => {
-				if (r.left < clip.x || r.top < clip.y || r.right > clip.x + clip.width || r.bottom > clip.y + clip.height) return false;
+				if (r.left < clip.x || r.top < clip.y || r.right > right || r.bottom > bottom) return false;
 				for (const e of document.elementsFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2)) {
 					if (e === node.parentElement) return true;
 					if (getComputedStyle(e).backgroundColor !== "rgba(0, 0, 0, 0)") return false;
@@ -330,7 +337,7 @@ func textIn(page playwright.Page, clip playwright.Rect) (string, error) {
 			if (seen) text += node.data + " ";
 		}
 		return text;
-	}`, map[string]any{"x": clip.X, "y": clip.Y, "width": clip.Width, "height": clip.Height})
+	}`, map[string]any{"x": clip.X, "y": clip.Y, "width": clip.Width, "height": clip.Height, "cut": cut})
 	if err != nil {
 		return "", err
 	}
@@ -338,20 +345,21 @@ func textIn(page playwright.Page, clip playwright.Rect) (string, error) {
 	return strings.Join(strings.Fields(s), " "), nil
 }
 
-// missing names the first of `words` that `shown` doesn't have after the ones before it.
-func missing(shown string, words []string) error {
+// missingWords names each of `words` that `shown` doesn't have after the ones before it.
+func missingWords(shown string, words []string) error {
 	rest := shown
-	for i, word := range words {
-		_, after, ok := strings.Cut(rest, word)
-		if !ok {
-			if i == 0 {
-				return fmt.Errorf("doesn't show %q in: %s", word, shown)
-			}
-			return fmt.Errorf("doesn't show %q after %q in: %s", word, words[i-1], shown)
+	var missing []string
+	for _, word := range words {
+		if _, after, ok := strings.Cut(rest, word); ok {
+			rest = after
+		} else {
+			missing = append(missing, word)
 		}
-		rest = after
 	}
-	return nil
+	if missing == nil {
+		return nil
+	}
+	return fmt.Errorf("doesn't show %q, in the order of %q, in: %s", missing, words, shown)
 }
 
 // sideBySide is the two windows of Today at one height, on no background: GitHub shows it

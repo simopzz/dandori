@@ -1,6 +1,7 @@
-// Package stage is what the commands that picture the seeded app share: the dev server
-// playing the dev story, its clock, and a headless Chromium signed in as one of its cast.
-package stage
+// Package devserver is what the commands that picture the seeded app share: the dev
+// server playing the dev story, its clock, and a headless Chromium signed in as one of
+// its cast.
+package devserver
 
 import (
 	"errors"
