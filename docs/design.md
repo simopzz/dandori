@@ -322,8 +322,15 @@ ones, not the glossary's, and its Messages are the only ones the glossary's guar
   the demo, then the privacy page and the version.
 
 Its pictures are `mise run shots`' (`docs/agents/seed.md`), in the page's Language, the
-phone's under 640px. It loads no Faro, so its links into the app and the signed-out pages'
-wordmark aren't boosted: a boosted swap would keep the head of the page it leaves.
+phone's under 640px. It loads no Faro, and a boosted swap keeps the head of the page it
+leaves: so its links into the app aren't boosted, and htmx asking for it is told to load it
+afresh.
+
+Its own pieces: `landing-words` is a column of words, 40rem wide at most, of `landing-say`
+at 1.25rem and `landing-note` small in soft ink; `landing-demo` is "Try the demo" at 4rem
+tall over what it asks of a visitor; `landing-shot` boxes a picture in 2px ink;
+`landing-links` is a line of links at least 44px each; `landing-roles` lists who does what
+in planning, each on a 2px rule; `landing-foot` is the small last line.
 
 ## The demo's guide
 
@@ -599,7 +606,8 @@ to each section, 600 on hairlines; narrower, the `SideColumn` is hidden
 (`.profile [id]`). On a phone `runs-link` closes the page, the way to the Runs the
 tabs show from 900px.
 
-Before signing in, the rail from 900px holds the `LanguageSwitch` as tabs. Its page
+Before signing in, the rail from 900px holds the `LanguageSwitch` as tabs. The sign-in form
+ends with its button and "Try the demo" as a `TextLink`, for who has no invitation. Its page
 (`page-signed-out`), with little on it, is a column eighteen cells wide from 900px,
 three cells in from the rail and three down, level with the rail's first tab, on any
 screen.

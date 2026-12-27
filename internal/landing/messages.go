@@ -16,10 +16,9 @@ var (
 		En: "No sign-up. You get a temporary kitchen of your own.",
 		It: "Senza registrazione. Hai una cucina temporanea tutta tua.",
 	}
-	msgPersonalProject = web.Message{
-		En: "A personal project by Simone Pedrazzi, software engineer.",
-		It: "Un progetto personale di Simone Pedrazzi, software engineer.",
-	}
+	// msgPersonalProjectBy goes before the owner's name, and msgEngineer after it.
+	msgPersonalProjectBy = web.Message{En: "A personal project by", It: "Un progetto personale di"}
+	msgEngineer          = web.Message{En: "software engineer", It: "software engineer"}
 )
 
 var (

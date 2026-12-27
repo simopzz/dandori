@@ -182,13 +182,11 @@ const languageParam = "lang"
 // browserLanguage is the Language that best fits the browser's Accept-Language, English
 // when none does.
 func browserLanguage(r *http.Request) domain.Language {
-	if _, i := language.MatchStrings(languageMatcher, r.Header.Get("Accept-Language")); i == 1 {
-		return domain.Italian
-	}
-	return domain.English
+	_, i := language.MatchStrings(languageMatcher, r.Header.Get("Accept-Language"))
+	return domain.Languages[i]
 }
 
-// The first is what the matcher falls back to.
+// In domain.Languages' order, the first what the matcher falls back to.
 var languageMatcher = language.NewMatcher([]language.Tag{language.English, language.Italian})
 
 // Languages serves `next` in the Language the pages were switched to, or the browser's

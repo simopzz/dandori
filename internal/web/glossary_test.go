@@ -22,9 +22,9 @@ var ordinarySense = map[string]string{
 	"order": `the verb, as Today says "Order the next Delivery", not a Delivery`,
 }
 
-// plainWords is the landing page's folder: it speaks to people who have never met the
+// plainWordsFolder is the landing page's: it speaks to people who have never met the
 // glossary, so what it shows is in everyday words.
-const plainWords = "../landing/"
+const plainWordsFolder = "../landing/"
 
 // nameSense are names that use an avoided word in its ordinary sense, not as the term the
 // glossary avoids it for.
@@ -61,7 +61,7 @@ func TestPagesAvoidWhatTheGlossaryAvoids(t *testing.T) {
 	}
 
 	for _, m := range messages(t) {
-		if strings.HasPrefix(m.pos, plainWords) {
+		if strings.HasPrefix(m.pos, plainWordsFolder) {
 			continue
 		}
 		check(m.pos, m.en)

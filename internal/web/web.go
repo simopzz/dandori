@@ -1,5 +1,6 @@
-// Package web is the app shell: the Layout every page renders in, the shell's own pages,
-// and the static assets. Each feature keeps its own pages.
+// Package web is the app shell: the Document every page is, the Layout the app's pages
+// render in, the shell's own pages, and the static assets. Each feature keeps its
+// own pages.
 package web
 
 import (

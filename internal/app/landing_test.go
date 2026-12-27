@@ -33,12 +33,20 @@ const (
 func TestTheLandingPageOpensForAnyoneWithoutASession(t *testing.T) {
 	h := apptest.Start(t)
 	showsLanding(t, "with no session", h.Get(t, "/"), openingInEnglish)
-	showsLanding(t, "from a boosted link", h.GetWith(t, "/", http.Header{"Hx-Request": {"true"}, "Hx-Boosted": {"true"}}), openingInEnglish)
-	showsLanding(t, "going back", h.GetWith(t, "/", http.Header{"Hx-Request": {"true"}, "Hx-History-Restore-Request": {"true"}}), openingInEnglish)
+	// As htmx sends them: on Back, without HX-Request.
+	for visit, header := range map[string]http.Header{
+		"a boosted link": {"Hx-Request": {"true"}, "Hx-Boosted": {"true"}},
+		"Back":           {"Hx-History-Restore-Request": {"true"}},
+	} {
+		page := h.GetWithHeader(t, "/", header)
+		if page.Path != "/" || page.Header.Get("HX-Redirect") != "/" {
+			t.Errorf("%s: / answered at %s with HX-Redirect %q, want / loaded afresh", visit, page.Path, page.Header.Get("HX-Redirect"))
+		}
+	}
 
 	showsLanding(t, "switched to Italian", h.Get(t, "/?lang=it"), openingInItalian)
 	showsLanding(t, "by the cookie", h.Get(t, "/"), openingInItalian)
-	showsLanding(t, "by the cookie, over the browser's Language", h.GetWith(t, "/", http.Header{"Accept-Language": {"en-GB"}}), openingInItalian)
+	showsLanding(t, "by the cookie, over the browser's Language", h.GetWithHeader(t, "/", http.Header{"Accept-Language": {"en-GB"}}), openingInItalian)
 }
 
 func TestPagesWithNoSessionSpeakTheBrowsersLanguage(t *testing.T) {
@@ -50,9 +58,9 @@ func TestPagesWithNoSessionSpeakTheBrowsersLanguage(t *testing.T) {
 		{"fr-FR", openingInEnglish},
 		{"not a language;;", openingInEnglish},
 	} {
-		showsLanding(t, "Accept-Language: "+c.accepted, h.GetWith(t, "/", http.Header{"Accept-Language": {c.accepted}}), c.opening)
+		showsLanding(t, "Accept-Language: "+c.accepted, h.GetWithHeader(t, "/", http.Header{"Accept-Language": {c.accepted}}), c.opening)
 	}
-	if page := h.GetWith(t, "/sign-in", http.Header{"Accept-Language": {"it"}}); !strings.Contains(apptest.Text(page.Body), "Accedi") {
+	if page := h.GetWithHeader(t, "/sign-in", http.Header{"Accept-Language": {"it"}}); !strings.Contains(apptest.Text(page.Body), "Accedi") {
 		t.Error("the sign-in page isn't in the browser's Italian")
 	}
 }
@@ -63,7 +71,7 @@ func TestTheLandingPageStaysOutOfASessionsWay(t *testing.T) {
 		{"Hx-Request": {"true"}, "Hx-Request-Type": {"full"}, "Dandori-Self-Refresh": {"true"}},
 		{"Hx-Request": {"true"}, "Hx-Request-Type": {"full"}},
 	} {
-		if page := h.GetWith(t, "/", refresh); page.Path != "/sign-in" {
+		if page := h.GetWithHeader(t, "/", refresh); page.Path != "/sign-in" {
 			t.Errorf("Today's refresh %v with no session landed on %s, want /sign-in", refresh, page.Path)
 		}
 	}
@@ -80,7 +88,7 @@ func TestTheLandingPageStaysOutOfASessionsWay(t *testing.T) {
 	}
 }
 
-func TestTheLandingPagesLinks(t *testing.T) {
+func TestTheLandingPageLinksTheDemoTheCodeAndTheContact(t *testing.T) {
 	h := apptest.Start(t)
 	const (
 		demoInEnglish = "https://demo.dandori.simopzz.com/?lang=en"
@@ -130,7 +138,7 @@ func TestTheLandingPageLoadsNoFaro(t *testing.T) {
 		}
 	}
 	unboosted(h.Get(t, "/").Body, "/sign-in")
-	unboosted(h.Get(t, "/sign-in").Body, "/")
+	unboosted(h.Get(t, "/").Body, "/privacy")
 }
 
 func TestTheLandingPagesPicturesAreDescribedAndServed(t *testing.T) {
@@ -153,7 +161,7 @@ func TestTheLandingPagesPicturesAreDescribedAndServed(t *testing.T) {
 	}
 }
 
-func TestBrowserTheLandingPageRunsDownThePage(t *testing.T) {
+func TestBrowserTheLandingPageNeverOverflowsSideways(t *testing.T) {
 	h := apptest.Start(t)
 	b := h.Browser(t)
 	for _, lang := range []string{"en", "it"} {
@@ -204,4 +212,49 @@ func TestBrowserTheLandingPagesClockFollowsTheWalk(t *testing.T) {
 	if err := expect.Locator(b.Locator(".walk-bar a")).ToBeInViewport(); err != nil {
 		t.Errorf("Try the demo left the view: %v", err)
 	}
+}
+
+// Signed in, the document runs Faro: a swap of the landing page into it would leave
+// it so.
+func TestBrowserGoingBackToTheLandingPageLeavesFaroBehind(t *testing.T) {
+	h := apptest.Start(t, apptest.WithConfig(func(c *app.Config) { c.FaroURL = collector }))
+	h.Invite("ada@example.com")
+	b := h.Browser(t)
+	b.SignUp(t, "ada@example.com")
+	b.Open(t, "/")
+	if err := b.Locator(".tabs a[href='/profile']").Click(); err != nil {
+		t.Fatal(err)
+	}
+	b.IsAt(t, "/profile")
+	b.Click(t, "Sign out")
+	b.IsAt(t, "/sign-in")
+	leftFaro := func(how string) {
+		t.Helper()
+		expect := playwright.NewPlaywrightAssertions()
+		if err := expect.Locator(b.Locator(".landing")).ToBeVisible(); err != nil {
+			t.Fatalf("%s: no landing page: %v", how, err)
+		}
+		if err := expect.Locator(b.Locator("script[src*=faro]")).ToHaveCount(0); err != nil {
+			t.Errorf("%s: the landing page is in a document that runs Faro: %v", how, err)
+		}
+	}
+	if err := b.Locator(".shell .wordmark").Click(); err != nil {
+		t.Fatal(err)
+	}
+	leftFaro("from sign-in's wordmark")
+
+	b.Open(t, "/sign-in")
+	b.SignIn(t, "ada@example.com")
+	b.Open(t, "/")
+	if err := b.Locator(".tabs a[href='/profile']").Click(); err != nil {
+		t.Fatal(err)
+	}
+	b.IsAt(t, "/profile")
+	if err := b.Context().ClearCookies(); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := b.Evaluate(`history.back()`); err != nil {
+		t.Fatal(err)
+	}
+	leftFaro("going back")
 }

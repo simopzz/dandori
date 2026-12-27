@@ -307,11 +307,16 @@ func withReferringHost(next http.Handler) http.Handler {
 
 // landingWithNoSession leaves an expired session, whose cookie is still there, and
 // Today's refreshes to `next`, which sends them to sign-in: given the landing page, a
-// refresh would swap it into Today.
+// refresh would swap it into Today. An htmx visit loads it as a document of its own: a
+// swap would leave Faro, which it promises not to load, running from the page before.
 func (a *App) landingWithNoSession(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if _, err := r.Cookie(auth.AccessCookie); err == nil || !httpx.OpensPage(r) {
 			next.ServeHTTP(w, r)
+			return
+		}
+		if httpx.IsHTMX(r) {
+			w.Header().Set("HX-Redirect", "/")
 			return
 		}
 		httpx.Render(w, r.WithContext(web.WithoutFaro(r.Context())), a.log, http.StatusOK, landing.Page())

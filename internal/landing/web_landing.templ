@@ -8,6 +8,8 @@ import (
 	"github.com/simopzz/dandori/internal/web"
 )
 
+const owner = "Simone Pedrazzi"
+
 var pageURL = &url.URL{Path: "/"}
 
 // Page's own links to the app aren't boosted: a boosted swap keeps the page's head, so
@@ -16,11 +18,11 @@ templ Page() {
 	@web.Document(web.T(ctx, msgTitle)) {
 		<div class="landing">
 			<header class="landing-top">
-				@web.Wordmark(unboosted)
+				@web.Wordmark(boostOff)
 				<div class="landing-links">
 					@web.LanguageSwitch(pageURL)
 					<a href={ web.RepoURL }>{ web.T(ctx, msgGitHub) }</a>
-					<a href="/sign-in" { unboosted... }>{ web.T(ctx, msgSignIn) }</a>
+					<a href="/sign-in" { boostOff... }>{ web.T(ctx, msgSignIn) }</a>
 				</div>
 			</header>
 			<main>
@@ -32,7 +34,7 @@ templ Page() {
 	}
 }
 
-var unboosted = templ.Attributes{"hx-boost": "false"}
+var boostOff = templ.Attributes{"hx-boost": "false"}
 
 templ tryTheDemo() {
 	@web.ButtonLink(templ.Attributes{"href": web.DemoURL(ctx)}) {
@@ -52,7 +54,7 @@ templ opening() {
 				@tryTheDemo()
 				<p>{ web.T(ctx, msgNoSignUp) }</p>
 			</div>
-			<p class="landing-note">{ web.T(ctx, msgPersonalProject) }</p>
+			<p class="landing-note">{ web.T(ctx, msgPersonalProjectBy) } <a href={ web.ContactURL }>{ owner }</a>, { web.T(ctx, msgEngineer) }.</p>
 		</div>
 		@shot("today", web.T(ctx, altToday), "eager")
 	</section>
@@ -113,22 +115,22 @@ templ walk() {
 
 // band is a block of a Slot's colour, or a Prep Session's ink, as the app's strip has it.
 // The headings after it say its hour, so a screen reader skips it.
-templ band(h hour, slot string, name web.Message) {
-	<div class={ "walk-band", "slot-" + slot } aria-hidden="true" { h.attrs(ctx)... }>
+templ band(m moment, slot string, name web.Message) {
+	<div class={ "walk-band", "slot-" + slot } aria-hidden="true" { m.attrs(ctx)... }>
 		<p>{ web.Capitalised(web.T(ctx, name)) }</p>
 	</div>
 }
 
-templ leg(h hour, class string) {
-	<div class={ "walk-leg", class } { h.attrs(ctx)... }>
+templ leg(m moment, class string) {
+	<div class={ "walk-leg", class } { m.attrs(ctx)... }>
 		{ children... }
 	</div>
 }
 
-templ idea(h hour, heading, text web.Message, shotName string, alt web.Message, class string) {
-	@leg(h, class) {
+templ idea(m moment, heading, text web.Message, shotName string, alt web.Message, class string) {
+	@leg(m, class) {
 		<div class="landing-words">
-			<h3><time>{ h.time(ctx) }</time> { web.T(ctx, heading) }</h3>
+			<h3><time>{ m.time(ctx) }</time> { web.T(ctx, heading) }</h3>
 			<p class="landing-say">{ web.T(ctx, text) }</p>
 		</div>
 		@shot(shotName, web.T(ctx, alt), "lazy")
@@ -157,7 +159,7 @@ templ end() {
 		@tryTheDemo()
 		<div class="landing-foot">
 			<p>{ web.T(ctx, msgMadeUp) }</p>
-			<a href="/privacy" { unboosted... }>{ web.T(ctx, web.Privacy) }</a>
+			<a href="/privacy" { boostOff... }>{ web.T(ctx, web.Privacy) }</a>
 			@web.Version()
 		</div>
 	</footer>
