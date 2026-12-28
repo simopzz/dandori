@@ -87,7 +87,7 @@ Rules code review checks against. Each says what it protects.
   form's buttons while its request is in flight; a form that opts out of
   the boost keeps the same. *Protects: no duplicate writes.*
 - **A slow request shows the shared busy state**, not an `hx-indicator` of
-  its own: `Layout`'s busy bar and the pressed button, after 300 ms
+  its own: `Document`'s busy bar and the pressed button, after 300 ms
   ([Busy](../design.md#busy)). Work that calls the model runs as a Run and
   shows its Trace instead. *Protects: the user knows something is
   happening, the same way on every page.*

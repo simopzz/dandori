@@ -186,7 +186,8 @@ func browserLanguage(r *http.Request) domain.Language {
 	return domain.Languages[i]
 }
 
-// In domain.Languages' order, the first what the matcher falls back to.
+// languageMatcher's tags keep domain.Languages' order, which browserLanguage indexes by.
+// It falls back to the first.
 var languageMatcher = language.NewMatcher([]language.Tag{language.English, language.Italian})
 
 // Languages serves `next` in the Language the pages were switched to, or the browser's

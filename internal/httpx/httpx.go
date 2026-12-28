@@ -31,18 +31,18 @@ const SelfRefreshHeader = "Dandori-Self-Refresh"
 
 func IsSelfRefresh(r *http.Request) bool { return r.Header.Get(SelfRefreshHeader) != "" }
 
-// IsHTMX includes a boosted request, and the one htmx sends on Back, which has
+// IsHTMX includes a boosted request, and the one htmx sends on Back or Forward, which has
 // no HX-Request.
-func IsHTMX(r *http.Request) bool { return r.Header.Get("HX-Request") == "true" || isBack(r) }
+func IsHTMX(r *http.Request) bool { return r.Header.Get("HX-Request") == "true" || isBackOrForward(r) }
 
-func isBack(r *http.Request) bool {
+func isBackOrForward(r *http.Request) bool {
 	return r.Header.Get("HX-History-Restore-Request") == "true"
 }
 
 // OpensPage reports whether `r` opens a page at its address: a plain browser's, a boosted
 // link's or Back's, not one htmx sent to refresh or swap part of the page it is on.
 func OpensPage(r *http.Request) bool {
-	return !IsHTMX(r) || r.Header.Get("HX-Boosted") == "true" || isBack(r)
+	return !IsHTMX(r) || r.Header.Get("HX-Boosted") == "true" || isBackOrForward(r)
 }
 
 // IsPartial reports whether htmx sent `r` to swap part of a page, so a fragment answers

@@ -9,8 +9,8 @@ var (
 	msgCookAt     = web.Message{En: "Start cooking at 6:55.", It: "Ai fornelli dalle 18:55."}
 	msgDinnerAt   = web.Message{En: "Dinner's at 7:30.", It: "Si cena alle 19:30."}
 	msgWhatItDoes = web.Message{
-		En: "Dandori plans your meals around one grocery run. Every day it tells you what to eat, what to cook and when to start. When something changes, it replans.",
-		It: "Dandori organizza i tuoi pasti attorno a una sola spesa. Ogni giorno ti dice cosa mangiare, cosa cucinare e quando iniziare. Se cambia qualcosa, rifà il piano.",
+		En: "Dandori plans your week of meals around one grocery run. Every day it tells you what to eat, what to cook and when to start. When something changes, it replans.",
+		It: "Dandori organizza i pasti della settimana attorno a una sola spesa. Ogni giorno ti dice cosa mangiare, cosa cucinare e quando iniziare. Se cambia qualcosa, rifà il piano.",
 	}
 	msgNoSignUp = web.Message{
 		En: "No sign-up. You get a temporary kitchen of your own.",

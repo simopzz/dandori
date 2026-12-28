@@ -295,20 +295,22 @@ func unaddressed(next http.Handler) http.Handler {
 }
 
 // withReferringHost puts the referring site's host on the span of a visit to the landing
-// page: a request with no session, and not from htmx, as Today's refresh is.
+// page: a request with no session, not from htmx, as Today's refresh is, and not from a
+// page of this site, as a Language switch is.
 func withReferringHost(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if _, err := r.Cookie(auth.AccessCookie); err != nil && !httpx.IsHTMX(r) {
-			trace.SpanFromContext(r.Context()).SetAttributes(telemetry.ReferringHost.String(referringHost(r)))
+			if from := referringHost(r); from != "" {
+				trace.SpanFromContext(r.Context()).SetAttributes(telemetry.ReferringHost.String(from))
+			}
 		}
 		next.ServeHTTP(w, r)
 	})
 }
 
-// landingWithNoSession leaves an expired session, whose cookie is still there, and
-// Today's refreshes to `next`, which sends them to sign-in: given the landing page, a
-// refresh would swap it into Today. An htmx visit loads it as a document of its own: a
-// swap would leave Faro, which it promises not to load, running from the page before.
+// landingWithNoSession leaves an expired session, its cookie still there, and Today's
+// refreshes to `next`, which sends them to sign-in. An htmx visit is told to load the
+// page whole: a swap would keep the Faro of the page before.
 func (a *App) landingWithNoSession(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if _, err := r.Cookie(auth.AccessCookie); err == nil || !httpx.OpensPage(r) {
@@ -323,11 +325,15 @@ func (a *App) landingWithNoSession(next http.Handler) http.Handler {
 	})
 }
 
-// referringHost is "direct" when the browser names no site, or one of Dandori's own.
+// referringHost is "direct" when the browser names no site, or another of Dandori's own,
+// and empty from a page of this one, which makes no new visit.
 func referringHost(r *http.Request) string {
 	from, err := url.Parse(r.Referer())
-	if err != nil || from.Host == "" || from.Host == r.Host || strings.HasSuffix(from.Host, "."+r.Host) {
+	if err != nil || from.Host == "" || strings.HasSuffix(from.Host, "."+r.Host) {
 		return "direct"
+	}
+	if from.Host == r.Host {
+		return ""
 	}
 	return from.Hostname()
 }

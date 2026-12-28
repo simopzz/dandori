@@ -84,7 +84,7 @@
 }
 
 /* The grotesque never swaps in after the first paint: rewrapped text moved the page (a
-   layout shift). Layout preloads its latin file, so it is there for it. */
+   layout shift). Document preloads its latin file, so it is there for it. */
 @font-face {
   font-family: "Hanken Grotesk";
   font-weight: 100 900;
@@ -2885,7 +2885,6 @@ body:has(.guide details[open] [data-for="next-cycle"]:not([hidden])) [data-guide
   .walk-bar .walk-time { font-size: var(--text-xl); }
 }
 
-/* The title is the strip: the cooking in ink up to dinner's blue. */
 .landing-opening { display: grid; gap: var(--space-5); padding: 0 var(--edge) var(--space-7); }
 
 .landing-opening h1 { display: grid; grid-template-columns: 1fr 1fr; margin: 0 calc(-1 * var(--edge)); font-size: clamp(min(2rem, 8.2vw), 7.2vw, 5.75rem); overflow-wrap: normal; }
@@ -2894,7 +2893,7 @@ body:has(.guide details[open] [data-for="next-cycle"]:not([hidden])) [data-guide
 
 .landing-words { display: grid; gap: var(--space-4); align-content: start; max-width: 40rem; text-wrap: pretty; }
 
-.landing-say { font-size: var(--text-lg); line-height: 1.45; }
+.landing-text { font-size: var(--text-lg); line-height: 1.45; }
 
 .landing-note { font-size: var(--text-sm); color: var(--color-text-soft); }
 
@@ -2904,9 +2903,9 @@ body:has(.guide details[open] [data-for="next-cycle"]:not([hidden])) [data-guide
 
 .landing-shot > img { display: block; width: 100%; height: auto; border: var(--rule) solid var(--color-rule); background: var(--color-surface); }
 
-.walk { --walk-bar: 4.5rem; }
+.walk { --walk-bar-height: 4.5rem; }
 
-.walk-bar { position: sticky; z-index: 2; top: 0; display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); height: var(--walk-bar); padding: 0 var(--edge); background: var(--color-bg); border-top: var(--rule) solid var(--color-rule); }
+.walk-bar { position: sticky; z-index: 2; top: 0; display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); height: var(--walk-bar-height); padding: 0 var(--edge); background: var(--color-bg); border-top: var(--rule) solid var(--color-rule); }
 
 .walk-bar > p { line-height: 1.1; }
 
@@ -2918,7 +2917,7 @@ body:has(.guide details[open] [data-for="next-cycle"]:not([hidden])) [data-guide
 
 /* The now line, under the bar: over a block's colour, but behind the words and pictures
    that pass it. */
-.walk-now { position: sticky; z-index: 0; top: var(--walk-bar); height: 4px; margin-bottom: -4px; background: var(--color-next); }
+.walk-now { position: sticky; z-index: 0; top: var(--walk-bar-height); height: 4px; margin-bottom: -4px; background: var(--color-next); }
 
 .walk-band > *, .walk-leg > * { position: relative; z-index: 1; }
 
@@ -2936,9 +2935,9 @@ body:has(.guide details[open] [data-for="next-cycle"]:not([hidden])) [data-guide
 .walk-leg time { display: block; font-weight: 400; }
 
 /* Capitals level with the top of the picture beside them. */
-.landing-opening .landing-say, .walk-leg time { text-box: trim-start cap alphabetic; }
+.landing-opening .landing-text, .walk-leg time { text-box: trim-start cap alphabetic; }
 
-/* The Plan Proposal's own ink runs out into the page. */
+/* Ink, as the app shows a Plan Proposal. */
 .walk-leg-ink { background: var(--color-fill); color: var(--color-on-fill); }
 
 .landing-roles { display: grid; grid-template-columns: 1fr; gap: 0; }

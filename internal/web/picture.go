@@ -22,8 +22,8 @@ func PictureOf(path string) Picture {
 		panic(path + " is no WebP with a VP8X header")
 	}
 	// Each is 24 bits, less one, after the header's flags.
-	size := func(at int) string {
-		return fmt.Sprint(binary.LittleEndian.Uint32(append(webp[at:at+3:at+3], 0)) + 1)
+	size := func(offset int) string {
+		return fmt.Sprint(binary.LittleEndian.Uint32(append(webp[offset:offset+3:offset+3], 0)) + 1)
 	}
 	return Picture{Path: "/static/" + path, Width: size(24), Height: size(27)}
 }

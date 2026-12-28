@@ -1,4 +1,4 @@
-// Package landing is production's front page for anyone without a session: one Wednesday,
+// Package landing is the landing page, for anyone without a session: one Wednesday,
 // walked through hour by hour.
 package landing
 
@@ -11,7 +11,6 @@ import (
 	"github.com/simopzz/dandori/internal/web"
 )
 
-// moment is one the page walks through, told by the clock in its bar.
 type moment struct {
 	day web.Message
 	at  domain.TimeOfDay

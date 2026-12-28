@@ -29,7 +29,7 @@ func (t Tab) signedOut() bool { return t == SignedOut || t == OnPrivacy }
 // form's buttons disabled while its request is in flight; ADR 0009 says why a rejection
 // keeps its address and why settling is off. A request slower than 300 ms shows the busy
 // bar along the top. With a Faro url, the page loads Faro first (static/faro.js), and its
-// shell carries the signed-in User's id for it.
+// busy bar carries the signed-in User's id for it.
 templ Document(title string) {
 	<!DOCTYPE html>
 	<html lang={ string(LanguageOf(ctx)) } translate="no">
@@ -136,11 +136,10 @@ templ demoPreview() {
 	<meta name="twitter:card" content="summary_large_image"/>
 }
 
-// Wordmark is 段取り over "dandori", linking Today, or with no session the landing page: in
-// the top bar on a phone and at the head of the rail on desktop, each hidden where the
-// other shows. Each letter of the word is an element of its own, which CSS spreads to the
-// kanji's width, so a screen reader gets the whole word instead, and a browser's
-// translation leaves the letters alone.
+// Wordmark is 段取り over "dandori", linking Today, or with no session the landing page.
+// Each letter of the word is an element of its own, which CSS spreads to the kanji's
+// width, so a screen reader gets the whole word instead, and a browser's translation
+// leaves the letters alone.
 templ Wordmark(attrs templ.Attributes) {
 	<a class="wordmark" href="/" { attrs... }>
 		<span lang="ja">段取り</span>

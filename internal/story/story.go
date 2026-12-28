@@ -64,7 +64,8 @@ var (
 		"The Italian User's story, then the same."}
 )
 
-// NoSession is anyone who hasn't signed in: no one of the Cast, for a State alone.
+// NoSession stands for anyone not signed in, so that States can list their pages. It
+// isn't in the Cast.
 var NoSession = CastMember{Email: "no session", Language: domain.English}
 
 // Cast is in the order they act at each moment of the story.

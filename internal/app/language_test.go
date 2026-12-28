@@ -74,8 +74,8 @@ func TestEachUserHasTheirOwnLanguage(t *testing.T) {
 	s.Sees("Mon, Nov 2")
 }
 
-// Pages before signing in are in English, with a switch to Italian that the following
-// pages remember, up to the Language choice.
+// Pages before signing in have a switch to Italian that the following pages remember, up
+// to the Language choice.
 func TestPagesBeforeSignInSwitchToItalian(t *testing.T) {
 	s := apptest.NewScenario(t)
 	s.Invite("ada@example.com")

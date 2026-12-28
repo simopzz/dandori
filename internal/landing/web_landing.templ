@@ -12,8 +12,6 @@ const owner = "Simone Pedrazzi"
 
 var pageURL = &url.URL{Path: "/"}
 
-// Page's own links to the app aren't boosted: a boosted swap keeps the page's head, so
-// the page it opens would load no Faro.
 templ Page() {
 	@web.Document(web.T(ctx, msgTitle)) {
 		<div class="landing">
@@ -34,6 +32,8 @@ templ Page() {
 	}
 }
 
+// boostOff is for links into the app: a boosted swap keeps this page's head, so the page
+// it opens would load no Faro.
 var boostOff = templ.Attributes{"hx-boost": "false"}
 
 templ tryTheDemo() {
@@ -49,7 +49,7 @@ templ opening() {
 			<span class={ "slot-" + string(domain.Dinner) }>{ web.T(ctx, msgDinnerAt) }</span>
 		</h1>
 		<div class="landing-words">
-			<p class="landing-say">{ web.T(ctx, msgWhatItDoes) }</p>
+			<p class="landing-text">{ web.T(ctx, msgWhatItDoes) }</p>
 			<div class="landing-demo">
 				@tryTheDemo()
 				<p>{ web.T(ctx, msgNoSignUp) }</p>
@@ -89,13 +89,8 @@ templ walk() {
 		@idea(invitation, msgInvitedOut, msgInvitedOutText, "change", altChange, "walk-leg-ink")
 		@band(snack, string(domain.Snack), web.SlotKindNames[domain.Snack])
 		@band(cooking, "prep", msgCooking)
-		@leg(cooking, "") {
-			<div class="landing-words">
-				<h3><time>{ cooking.time(ctx) }</time> { web.T(ctx, msgStartCooking) }</h3>
-				<p class="landing-say">{ web.T(ctx, msgStartCookingText) }</p>
-				<p class="landing-note">{ web.T(ctx, msgSeenAtLunch) }</p>
-			</div>
-			@shot("day", web.T(ctx, altDay), "lazy")
+		@idea(cooking, msgStartCooking, msgStartCookingText, "day", altDay, "") {
+			<p class="landing-note">{ web.T(ctx, msgSeenAtLunch) }</p>
 		}
 		@band(dinner, string(domain.Dinner), web.SlotKindNames[domain.Dinner])
 		@leg(nextMorning, "") {
@@ -114,9 +109,9 @@ templ walk() {
 }
 
 // band is a block of a Slot's colour, or a Prep Session's ink, as the app's strip has it.
-// The headings after it say its hour, so a screen reader skips it.
-templ band(m moment, slot string, name web.Message) {
-	<div class={ "walk-band", "slot-" + slot } aria-hidden="true" { m.attrs(ctx)... }>
+// A screen reader skips it: the headings name the hours at which Dandori does something.
+templ band(m moment, colour string, name web.Message) {
+	<div class={ "walk-band", "slot-" + colour } aria-hidden="true" { m.attrs(ctx)... }>
 		<p>{ web.Capitalised(web.T(ctx, name)) }</p>
 	</div>
 }
@@ -131,7 +126,8 @@ templ idea(m moment, heading, text web.Message, shotName string, alt web.Message
 	@leg(m, class) {
 		<div class="landing-words">
 			<h3><time>{ m.time(ctx) }</time> { web.T(ctx, heading) }</h3>
-			<p class="landing-say">{ web.T(ctx, text) }</p>
+			<p class="landing-text">{ web.T(ctx, text) }</p>
+			{ children... }
 		</div>
 		@shot(shotName, web.T(ctx, alt), "lazy")
 	}
@@ -148,8 +144,8 @@ templ end() {
 	<footer class="landing-end">
 		<h2><span lang="ja">段取り</span> { web.T(ctx, msgNameMeans) }</h2>
 		<div class="landing-words">
-			<p class="landing-say">{ web.T(ctx, msgWhoBuiltIt) }</p>
-			<p class="landing-say">{ web.T(ctx, msgByInvitation) } <a href={ web.ContactURL }>{ strings.TrimPrefix(web.ContactURL, "https://") }</a>.</p>
+			<p class="landing-text">{ web.T(ctx, msgWhoBuiltIt) }</p>
+			<p class="landing-text">{ web.T(ctx, msgByInvitation) } <a href={ web.ContactURL }>{ strings.TrimPrefix(web.ContactURL, "https://") }</a>.</p>
 			<div class="landing-links">
 				<a href={ web.HowItsBuiltURL }>{ web.T(ctx, msgHowBuilt) }</a>
 				<a href={ web.RepoURL }>{ web.T(ctx, msgTheCode) }</a>

@@ -144,7 +144,6 @@ func TestTheLandingPagesSpanHoldsTheReferringHostAlone(t *testing.T) {
 		{"another site", "https://www.linkedin.com/in/ada?trk=secret", "www.linkedin.com"},
 		{"none", "", "direct"},
 		{"no address", "://", "direct"},
-		{"Dandori itself", h.URL + "/sign-in", "direct"},
 		{"the demo", strings.Replace(h.URL, "://", "://demo.", 1) + "/profile", "direct"},
 	} {
 		spans.Reset()
@@ -176,6 +175,7 @@ func TestOnlyAVisitToTheLandingPageHoldsAReferringHost(t *testing.T) {
 	}
 	holdsNone("the sign-in page", "/sign-in", from)
 	holdsNone("Today refreshed without a session", "/", refresh)
+	holdsNone("a Language switch on the page itself", "/", http.Header{"Referer": {h.URL + "/"}})
 	h.Invite("ada@example.com")
 	h.SignUp(t, "ada@example.com")
 	holdsNone("a signed-in User's Today", "/", from)

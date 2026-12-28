@@ -2,7 +2,7 @@
 // web vitals and sessions, each with the page's lang, whether the browser translated it,
 // and the signed-in User's id; a "page translated" event when it does; and an
 // "htmx request" event for each htmx request, carrying the server span's trace id from
-// X-Trace-Id. Nothing else: no console, no form contents, no query strings. The Layout
+// X-Trace-Id. Nothing else: no console, no form contents, no query strings. Document
 // loads it only when DANDORI_FARO_URL is set (ADR 0020, docs/agents/grafana.md).
 (() => {
 	const { url, version } = document.currentScript.dataset;
@@ -32,7 +32,7 @@
 			new SessionInstrumentation(),
 		],
 		// Read as each signal is sent, so after a boosted swap they are the new page's: its
-		// lang, as app.js sets it, and its User, from the shell's data-user.
+		// lang, as app.js sets it, and its User, from the busy bar's data-user.
 		metas: [
 			() => ({
 				page: {

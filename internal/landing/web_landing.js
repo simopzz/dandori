@@ -8,12 +8,12 @@ customElements.define(
 			const { signal } = this.stop;
 			const tell = () => {
 				const line = this.getBoundingClientRect().bottom;
-				const hours = [...document.querySelectorAll("[data-walk-time]")];
+				const parts = [...document.querySelectorAll("[data-walk-time]")];
 				// A part starts on a fraction of a pixel.
-				const reached = hours.filter(
-					(h) => h.getBoundingClientRect().top <= line + 1,
+				const reached = parts.filter(
+					(part) => part.getBoundingClientRect().top <= line + 1,
 				);
-				const { walkTime, walkDay } = (reached.at(-1) ?? hours[0]).dataset;
+				const { walkTime, walkDay } = (reached.at(-1) ?? parts[0]).dataset;
 				this.querySelector(".walk-time").textContent = walkTime;
 				this.querySelector(".walk-day").textContent = walkDay;
 			};

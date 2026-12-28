@@ -217,7 +217,7 @@ answered or failed. Neither needs anything from a page.
 - **The busy bar**: a 4px bar across the whole top of the screen, over the
   rail on desktop, where ink blocks march steadily to the right
   while any htmx request is in flight, boosted navigation included. It is
-  `Layout`'s, shown by CSS while an element holds htmx's `htmx-request`.
+  `Document`'s, shown by CSS while an element holds htmx's `htmx-request`.
 - **The pressed button**: on top of being disabled (`hx-disable` on `<body>`),
   the button that sent the request, a form's submitter, is marked
   `aria-busy="true"`: a primary `Button`'s stripes run along, a
@@ -312,9 +312,10 @@ ones, not the glossary's, and its Messages are the only ones the glossary's guar
 - `landing-opening`'s `h1` is a strip of its own: when to start cooking on ink, up to dinner
   on dinner's blue. Under it, what Dandori does, "Try the demo" and a still of Today.
 - `walk` is a `walk-band` for each Slot, and for the cooking before dinner, in its colour,
-  its name filling it from the page's edge, and under it a `walk-leg`: the hour and the
-  idea as an `h3`, with a picture. From 900px the picture stands beside the words, its top
-  level with the hour's capitals. The bands are `aria-hidden`: the headings say the hours.
+  its name filling it from the page's edge. A `walk-leg` under one says what Dandori does
+  then: the hour and the idea as an `h3`, with a picture. Snack has none. From 900px the
+  picture stands beside the words, its top level with the hour's capitals. The bands are
+  `aria-hidden`: the headings name the hours at which Dandori does something.
 - `walk-bar` (`d-walk-clock`) stays at the top of the walk with the hour of the part under
   it and "Try the demo". Its lower edge is the now line (`walk-now`), over a band's colour
   but behind the words and pictures that pass it. Without script it keeps the first hour.
@@ -326,7 +327,7 @@ phone's under 640px. It loads no Faro, and a boosted swap keeps the head of the 
 leaves: so its links into the app aren't boosted, and htmx asking for it is told to load it
 afresh.
 
-Its own pieces: `landing-words` is a column of words, 40rem wide at most, of `landing-say`
+Its own pieces: `landing-words` is a column of words, 40rem wide at most, of `landing-text`
 at 1.25rem and `landing-note` small in soft ink; `landing-demo` is "Try the demo" at 4rem
 tall over what it asks of a visitor; `landing-shot` boxes a picture in 2px ink;
 `landing-links` is a line of links at least 44px each; `landing-roles` lists who does what
@@ -459,7 +460,7 @@ elements themselves.
 | `SheetRowLink(class, id, href, src)` | A `SideSheetLink` that is a whole row's line, laid out by `class`: a row that opens the sheet of what it lists (the Kitchen's `line stock-line`). A link to a sheet already open beneath the one it is in closes its own, going back to that sheet. |
 | `SheetRowLinkWith(class, id, href, src, attrs)` | A `SheetRowLink` with more attributes, such as the demo guide's mark. |
 | `Version()` | The commit the app was built from, short: the foot of the Profile and of the landing page. |
-| `LanguageSwitch(u)` | The pages before a User has chosen their Language (sign-in, the Language choice) and the privacy page: a link to each Language, named in itself, staying at `u`. The choice is remembered in this browser; until one is made, the pages speak the browser's own. |
+| `LanguageSwitch(u)` | The pages before a User has chosen their Language (the landing page, sign-in, the Language choice) and the privacy page: a link to each Language, named in itself, staying at `u`. The choice is remembered in this browser; until one is made, the pages speak the browser's own. |
 | `LiveMark()` | Four cells an orange fill steps along once a second, before an orange `live-line` saying what is at work now: a Run going, the demo starting. |
 | `StartAgain(id)` | In the demo only, a `DestructiveButton`, since it discards what the Visitor changed, that puts the Visitor's Demo Kitchen back as it was and leads to Today: in the Profile, beside a Run's failure and in the demo's guide. Outside the demo it renders nothing. |
 | `LeaveDemo(id)` | A `TextButton` that frees the Visitor's Demo Kitchen and leads to the landing page, where "Sign out" stands outside the demo, and in the demo's guide. |
