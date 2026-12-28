@@ -63,49 +63,56 @@ templ opening() {
 // shot's `loading` is the img's attribute: "lazy" for one below the first screen.
 templ shot(name, alt, loading string) {
 	{{ desktop, phone := picture(ctx, name, "desktop"), picture(ctx, name, "phone") }}
-	<picture class="landing-shot">
+	<picture class="landing-shot" style={ "--shape: " + desktop.Width + " / " + desktop.Height }>
 		<source media="(width < 640px)" srcset={ phone.Path } width={ phone.Width } height={ phone.Height }/>
 		<img src={ desktop.Path } width={ desktop.Width } height={ desktop.Height } alt={ alt } loading={ loading }/>
 	</picture>
 }
 
+// walk runs down the page until web_landing.js turns it sideways.
 templ walk() {
-	<section class="walk" aria-labelledby="walk-title">
-		<d-walk-clock class="walk-bar">
-			<p aria-hidden="true">
-				<span class="walk-time">{ morning.time(ctx) }</span>
-				<span class="walk-day">{ web.T(ctx, morning.day) }</span>
-			</p>
-			@tryTheDemo()
-		</d-walk-clock>
-		<div class="walk-now" aria-hidden="true"></div>
-		@leg(morning, "") {
-			<h2 id="walk-title">{ web.T(ctx, msgAWednesday) }</h2>
-		}
-		@band(breakfast, string(domain.Breakfast), web.SlotKindNames[domain.Breakfast])
-		@idea(breakfast, msgNothingToLog, msgNothingToLogText, "assumed", altAssumed, "")
-		@band(lunch, string(domain.Lunch), web.SlotKindNames[domain.Lunch])
-		@idea(lunch, msgCookOnce, msgCookOnceText, "plan", altPlan, "")
-		@idea(invitation, msgInvitedOut, msgInvitedOutText, "change", altChange, "walk-leg-ink")
-		@band(snack, string(domain.Snack), web.SlotKindNames[domain.Snack])
-		@band(cooking, "prep", msgCooking)
-		@idea(cooking, msgStartCooking, msgStartCookingText, "day", altDay, "") {
-			<p class="landing-note">{ web.T(ctx, msgSeenAtLunch) }</p>
-		}
-		@band(dinner, string(domain.Dinner), web.SlotKindNames[domain.Dinner])
-		@leg(nextMorning, "") {
-			<div class="landing-words">
-				<h3><time>{ web.T(ctx, nextMorning.day) }, { nextMorning.time(ctx) }</time> { web.T(ctx, msgYouDecide) }</h3>
-				<dl class="landing-roles">
-					@role(msgClaudeDrafts, msgClaudeDraftsText)
-					@role(msgDandoriChecks, msgDandoriChecksText)
-					@role(msgYouApprove, msgYouApproveText)
-				</dl>
-				<p class="landing-note">{ web.T(ctx, msgScriptInTheDemo) }</p>
+	<d-walk class="walk">
+		<section class="walk-view" aria-labelledby="walk-title">
+			<div class="walk-bar">
+				<p aria-hidden="true">
+					<span class="walk-time">{ morning.time(ctx) }</span>
+					<span class="walk-day">{ web.T(ctx, morning.day) }</span>
+				</p>
+				@tryTheDemo()
 			</div>
-			@shot("run", web.T(ctx, altRun), "lazy")
-		}
-	</section>
+			<div class="walk-lane">
+				<div class="walk-track">
+					<div class="walk-now" aria-hidden="true"></div>
+					@leg(morning, "") {
+						<h2 id="walk-title">{ web.T(ctx, msgAWednesday) }</h2>
+					}
+					@band(breakfast, string(domain.Breakfast), web.SlotKindNames[domain.Breakfast])
+					@idea(breakfast, msgNothingToLog, msgNothingToLogText, "assumed", altAssumed, "")
+					@band(lunch, string(domain.Lunch), web.SlotKindNames[domain.Lunch])
+					@idea(lunch, msgCookOnce, msgCookOnceText, "plan", altPlan, "")
+					@idea(invitation, msgInvitedOut, msgInvitedOutText, "change", altChange, "walk-leg-ink")
+					@band(snack, string(domain.Snack), web.SlotKindNames[domain.Snack])
+					@band(cooking, "prep", msgCooking)
+					@idea(cooking, msgStartCooking, msgStartCookingText, "day", altDay, "") {
+						<p class="landing-note">{ web.T(ctx, msgSeenAtLunch) }</p>
+					}
+					@band(dinner, string(domain.Dinner), web.SlotKindNames[domain.Dinner])
+					@leg(nextMorning, "walk-leg-roles") {
+						<div class="landing-words">
+							<h3><time>{ web.T(ctx, nextMorning.day) }, { nextMorning.time(ctx) }</time> { web.T(ctx, msgYouDecide) }</h3>
+							<dl class="landing-roles">
+								@role(msgClaudeDrafts, msgClaudeDraftsText)
+								@role(msgDandoriChecks, msgDandoriChecksText)
+								@role(msgYouApprove, msgYouApproveText)
+							</dl>
+							<p class="landing-note">{ web.T(ctx, msgScriptInTheDemo) }</p>
+						</div>
+						@shot("run", web.T(ctx, altRun), "lazy")
+					}
+				</div>
+			</div>
+		</section>
+	</d-walk>
 }
 
 // band is a block of a Slot's colour, or a Prep Session's ink, as the app's strip has it.

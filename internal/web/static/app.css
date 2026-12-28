@@ -118,15 +118,20 @@ html {
   accent-color: var(--color-fill);
 }
 
-/* The construction grid: one cell's hairlines across the whole ground, behind every page. */
-body {
-  margin: 0;
-  min-height: 100dvh;
+/* The construction grid: one cell's hairlines across the whole ground, behind every page.
+   The landing page's sideways day takes its own along. */
+body,
+.walk[data-sideways] .walk-track {
   background-color: var(--color-bg);
   background-image:
     linear-gradient(var(--color-grid) 1px, transparent 1px),
     linear-gradient(90deg, var(--color-grid) 1px, transparent 1px);
   background-size: var(--grid) var(--grid);
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
   color: var(--color-text);
   font: 400 var(--text-base)/1.5 var(--font-body);
   font-variant-numeric: tabular-nums;
@@ -2903,7 +2908,7 @@ body:has(.guide details[open] [data-for="next-cycle"]:not([hidden])) [data-guide
 
 .landing-shot > img { display: block; width: 100%; height: auto; border: var(--rule) solid var(--color-rule); background: var(--color-surface); }
 
-.walk { --walk-bar-height: 4.5rem; }
+.walk { --walk-bar-height: 4.5rem; display: block; }
 
 .walk-bar { position: sticky; z-index: 2; top: 0; display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); height: var(--walk-bar-height); padding: 0 var(--edge); background: var(--color-bg); border-top: var(--rule) solid var(--color-rule); }
 
@@ -2971,6 +2976,50 @@ body:has(.guide details[open] [data-for="next-cycle"]:not([hidden])) [data-guide
 
   .walk-leg > h2 { grid-column: 1 / -1; }
 }
+
+/* Sideways, as d-walk sets it: the walk is as tall as the day is long, and its view stays on
+   the screen while the lane scrolls. The now line stands at the page's edge. */
+.walk[data-sideways] { --walk-pad: var(--space-6); --walk-room: calc(100dvh - var(--walk-bar-height) - 2 * var(--walk-pad)); }
+
+.walk[data-sideways] .walk-view { position: sticky; top: 0; height: 100dvh; }
+
+.walk[data-sideways] .walk-bar { position: relative; border-bottom: var(--rule) solid var(--color-rule); }
+
+/* The line starts beside the clock. */
+.walk[data-sideways] .walk-bar::before { content: ""; position: absolute; left: var(--edge); top: 0; bottom: calc(-1 * var(--rule)); width: 4px; background: var(--color-next); }
+
+.walk[data-sideways] .walk-bar > p { margin-left: calc(4px + var(--space-4)); }
+
+/* A scroll box and not a translated one, whose stacking context would lift the line over
+   the words or put it under the blocks. */
+.walk[data-sideways] .walk-lane { height: calc(100dvh - var(--walk-bar-height)); overflow: hidden; }
+
+.walk[data-sideways] .walk-track { display: flex; width: max-content; height: 100%; }
+
+.walk[data-sideways] .walk-now { top: auto; left: var(--edge); flex: none; width: 4px; height: auto; margin: 0 -4px 0 0; }
+
+.walk[data-sideways] .walk-band { display: grid; place-items: end center; width: 20vw; padding: var(--walk-pad) 0; }
+
+/* The name stands up the block. */
+.walk[data-sideways] .walk-band > p { margin: 0; writing-mode: vertical-rl; rotate: 180deg; font-size: min(15dvh, 13vw); }
+
+.walk[data-sideways] .walk-leg { grid-template-columns: none; grid-auto-flow: column; align-content: center; align-items: center; column-gap: var(--grid); padding: var(--walk-pad) calc(1.5 * var(--grid)); }
+
+.walk[data-sideways] .walk-now + .walk-leg { padding-left: calc(var(--edge) + 4px + var(--space-4)); }
+
+.walk[data-sideways] :is(.walk-leg h2, .walk-leg h3) { font-size: min(6dvh, 3.5rem); }
+
+.walk[data-sideways] .landing-words { width: 28rem; }
+
+/* A picture as wide as fits beside its words, or as tall as the lane has room for. */
+.walk[data-sideways] .landing-shot > img { width: min(55vw, 56rem, var(--walk-room) * (var(--shape))); }
+
+/* The last part fills the screen, so its hour reaches the line. */
+.walk[data-sideways] .walk-leg-roles { min-width: 100vw; justify-content: start; }
+
+.walk[data-sideways] .walk-leg-roles > .landing-words { width: 52rem; max-width: none; }
+
+.walk[data-sideways] .landing-roles { grid-template-columns: repeat(3, 1fr); column-gap: var(--grid); }
 
 /* ── Error pages ──────────────────────────────────────────────────────── */
 

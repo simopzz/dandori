@@ -86,7 +86,12 @@ func tour(base, out string) (Tour, error) {
 		fmt.Printf("%3d/%d %s %s\n", e.N, len(story.States), s.User.Email, s.Path)
 		ctx, ok := contexts[s.User.Email]
 		if !ok && refused[s.User.Email] == nil {
-			ctx, err = devserver.SignIn(browser, base, s.User.Email, playwright.BrowserNewContextOptions{Viewport: &desktop})
+			ctx, err = devserver.SignIn(browser, base, s.User.Email, playwright.BrowserNewContextOptions{
+				Viewport: &desktop,
+				// The landing page's day runs down the page: sideways, it fits no
+				// whole-page shot.
+				ReducedMotion: playwright.ReducedMotionReduce,
+			})
 			if err != nil {
 				refused[s.User.Email] = err
 			} else {
