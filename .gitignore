@@ -33,6 +33,7 @@ bin/
 # What the impeccable installer writes: reinstall it rather than track it.
 # /.impeccable/
 /.claude/agents/impeccable-*
+/.codex/agents/impeccable_*
 /.codex/hooks.json
 /.github/agents/impeccable-*
 /.github/hooks/impeccable.json
