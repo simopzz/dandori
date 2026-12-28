@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640">
+  <rect width="1280" height="640" fill="#ffffff"/>
+  <rect width="640" height="448" fill="#111111"/>
+  <rect x="640" width="640" height="448" fill="#3a4bff"/>
+  <g font-family="Hanken Grotesk" font-weight="800" font-size="132" letter-spacing="-4" fill="#ffffff">
+    <text x="60" y="136">Start</text>
+    <text x="60" y="270">cooking</text>
+    <text x="60" y="404">at 6:55.</text>
+    <text x="700" y="136">Dinner's</text>
+    <text x="700" y="270">at 7:30.</text>
+  </g>
+  <text x="62" y="590" font-family="Zen Kaku Gothic New" font-weight="700" font-size="120" fill="#111111">段取り</text>
+  <text x="700" y="590" font-family="Hanken Grotesk" font-weight="800" font-size="120" letter-spacing="-3.6" fill="#111111">Dandori</text>
+</svg>

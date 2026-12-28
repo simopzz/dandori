@@ -3,6 +3,7 @@ package app_test
 import (
 	"errors"
 	"fmt"
+	"image/png"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -218,5 +219,17 @@ func TestEveryDemoPageIsUnindexedAndPreviewsTheSameCard(t *testing.T) {
 		if got := h.Get(t, path); got.Header.Get("X-Robots-Tag") != "noindex" {
 			t.Errorf("%s sends no noindex", path)
 		}
+	}
+}
+
+func TestThePreviewCardsPictureIsServed(t *testing.T) {
+	h := apptest.Start(t)
+	picture := h.Get(t, "/static/social-preview.png")
+	size, err := png.DecodeConfig(strings.NewReader(picture.Body))
+	if err != nil {
+		t.Fatalf("the card's picture, answered %d: %v", picture.StatusCode, err)
+	}
+	if size.Width != 1280 || size.Height != 640 || len(picture.Body) >= 1_000_000 {
+		t.Errorf("the card's picture is %d×%d in %d bytes, want 1280×640 under 1 MB", size.Width, size.Height, len(picture.Body))
 	}
 }
