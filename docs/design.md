@@ -305,7 +305,7 @@ question, the last a link to simopzz.dev, the pages' one way to get in touch.
 ## The landing page
 
 `/` with no session (`internal/landing`) is the app's day strip at the size of the page, one
-Wednesday walked through down it, on `Document` without the shell. Its words are everyday
+Wednesday walked through, on `Document` without the shell. Its words are everyday
 ones, not the glossary's, and its Messages are the only ones the glossary's guardrail skips.
 
 - `landing-top` holds the wordmark, the `LanguageSwitch`, GitHub and Sign in.
@@ -316,9 +316,17 @@ ones, not the glossary's, and its Messages are the only ones the glossary's guar
   then: the hour and the idea as an `h3`, with a picture. Snack has none. From 900px the
   picture stands beside the words, its top level with the hour's capitals. The bands are
   `aria-hidden`: the headings name the hours at which Dandori does something.
-- `walk-bar` (`d-walk-clock`) stays at the top of the walk with the hour of the part under
-  it and "Try the demo". Its lower edge is the now line (`walk-now`), over a band's colour
-  but behind the words and pictures that pass it. Without script it keeps the first hour.
+- `walk-bar` stays at the top of the walk with the hour of the part at the now line and "Try
+  the demo". The now line (`walk-now`) is the bar's lower edge, over a band's colour but
+  behind the words and pictures that pass it. Without script the clock keeps the first hour.
+- `d-walk` turns the walk sideways (`data-sideways`) from 900px wide and 640px tall, unless
+  the main pointer is a finger or motion is reduced; elsewhere, and without script, it runs
+  down the page. `walk-view` then stays on the screen while the page scrolls, a pixel down
+  moving `walk-lane` a pixel sideways, and a sideways swipe moves it too while there is
+  more of the day that way. The now line stands at the page's edge, beside the clock. A
+  band's name stands up it, and a leg's words and picture are side by side, no taller than
+  the lane, the hour right under the clock's once the leg is at the line. The day ends on
+  the AI's roles, whole and right of the line. A window resized on the way keeps its place in the day. `--shape` is the picture's width over its height.
 - `landing-end` is an ink block: the name's meaning, who built it, invitations, the links,
   the demo, then the privacy page and the version.
 
@@ -331,7 +339,7 @@ Its own pieces: `landing-words` is a column of words, 40rem wide at most, of `la
 at 1.25rem and `landing-note` small in soft ink; `landing-demo` is "Try the demo" at 4rem
 tall over what it asks of a visitor; `landing-shot` boxes a picture in 2px ink;
 `landing-links` is a line of links at least 44px each; `landing-roles` lists who does what
-in planning, each on a 2px rule; `landing-foot` is the small last line.
+in planning, each on a 2px rule, in three columns under the words and picture from 900px; `landing-foot` is the small last line.
 
 ## The demo's guide
 

@@ -118,15 +118,20 @@ html {
   accent-color: var(--color-fill);
 }
 
-/* The construction grid: one cell's hairlines across the whole ground, behind every page. */
-body {
-  margin: 0;
-  min-height: 100dvh;
+/* The construction grid: one cell's hairlines across the whole ground, behind every page.
+   The landing page's sideways day takes its own along. */
+body,
+.walk[data-sideways] .walk-track {
   background-color: var(--color-bg);
   background-image:
     linear-gradient(var(--color-grid) 1px, transparent 1px),
     linear-gradient(90deg, var(--color-grid) 1px, transparent 1px);
   background-size: var(--grid) var(--grid);
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
   color: var(--color-text);
   font: 400 var(--text-base)/1.5 var(--font-body);
   font-variant-numeric: tabular-nums;
@@ -2903,7 +2908,7 @@ body:has(.guide details[open] [data-for="next-cycle"]:not([hidden])) [data-guide
 
 .landing-shot > img { display: block; width: 100%; height: auto; border: var(--rule) solid var(--color-rule); background: var(--color-surface); }
 
-.walk { --walk-bar-height: 4.5rem; }
+.walk { --walk-bar-height: 4.5rem; --walk-line: 4px; display: block; }
 
 .walk-bar { position: sticky; z-index: 2; top: 0; display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); height: var(--walk-bar-height); padding: 0 var(--edge); background: var(--color-bg); border-top: var(--rule) solid var(--color-rule); }
 
@@ -2917,7 +2922,7 @@ body:has(.guide details[open] [data-for="next-cycle"]:not([hidden])) [data-guide
 
 /* The now line, under the bar: over a block's colour, but behind the words and pictures
    that pass it. */
-.walk-now { position: sticky; z-index: 0; top: var(--walk-bar-height); height: 4px; margin-bottom: -4px; background: var(--color-next); }
+.walk-now { position: sticky; z-index: 0; top: var(--walk-bar-height); height: var(--walk-line); margin-bottom: calc(-1 * var(--walk-line)); background: var(--color-next); }
 
 .walk-band > *, .walk-leg > * { position: relative; z-index: 1; }
 
@@ -2969,8 +2974,57 @@ body:has(.guide details[open] [data-for="next-cycle"]:not([hidden])) [data-guide
 
   .walk-leg { grid-template-columns: 2fr 3fr; column-gap: var(--grid); align-items: start; }
 
-  .walk-leg > h2 { grid-column: 1 / -1; }
+  .walk-leg > h2, .walk-leg > .landing-roles { grid-column: 1 / -1; }
+
+  .landing-roles { grid-template-columns: repeat(3, 1fr); column-gap: var(--grid); }
 }
+
+/* Sideways, as d-walk sets it: the walk is as tall as the day is long, and its view stays on
+   the screen while the lane scrolls. The now line stands at the page's edge. */
+.walk[data-sideways] { --walk-pad: var(--space-6); --walk-words: 28rem; --walk-inset: calc(var(--walk-line) + var(--space-4)); --walk-room: calc(100dvh - var(--walk-bar-height) - 2 * var(--walk-pad)); }
+
+.walk[data-sideways] .walk-view { position: sticky; top: 0; height: 100dvh; }
+
+.walk[data-sideways] .walk-bar { position: relative; border-bottom: var(--rule) solid var(--color-rule); }
+
+.walk[data-sideways] .walk-bar::before { content: ""; position: absolute; left: var(--edge); top: 0; bottom: calc(-1 * var(--rule)); width: var(--walk-line); background: var(--color-next); }
+
+.walk[data-sideways] .walk-bar > p { margin-left: var(--walk-inset); }
+
+/* A scroll box and not a translated one, whose stacking context would lift the line over
+   the words or put it under the blocks. */
+.walk[data-sideways] .walk-lane { height: calc(100dvh - var(--walk-bar-height)); overflow: hidden; }
+
+.walk[data-sideways] .walk-track { display: flex; width: max-content; height: 100%; }
+
+.walk[data-sideways] .walk-now { top: auto; left: var(--edge); flex: none; width: var(--walk-line); height: auto; margin: 0 calc(-1 * var(--walk-line)) 0 0; }
+
+.walk[data-sideways] .walk-band { display: grid; place-items: end center; width: 20vw; padding: var(--walk-pad) 0; }
+
+.walk[data-sideways] .walk-band > p { margin: 0; writing-mode: vertical-rl; rotate: 180deg; font-size: min(15dvh, 13vw); }
+
+/* A part at the line has its hour right under the clock's. */
+.walk[data-sideways] .walk-leg { grid-template-columns: none; grid-auto-flow: column; align-content: center; align-items: center; column-gap: var(--grid); padding: var(--walk-pad) var(--grid) var(--walk-pad) var(--walk-inset); }
+
+.walk[data-sideways] .walk-now + .walk-leg { padding-left: calc(var(--edge) + var(--walk-inset)); }
+
+.walk[data-sideways] .walk-leg > h2 { max-width: 14ch; font-size: min(12dvh, 6rem); }
+
+.walk[data-sideways] .walk-leg h3 { font-size: min(6dvh, 3.5rem); }
+
+.walk[data-sideways] .landing-words { width: var(--walk-words); }
+
+/* A picture as wide as the screen has room for once its words are at the line, and no
+   taller than the lane. In a narrow window it runs past the screen, to stay readable. */
+.walk[data-sideways] .landing-shot > img { width: min(max(30rem, 100vw - var(--edge) - var(--walk-inset) - var(--walk-words) - 2 * var(--grid)), 56rem, var(--walk-room) * (var(--shape))); }
+
+/* The last part fills the screen, so its hour reaches the line, and the day ends on the
+   roles, whole and right of it. */
+.walk[data-sideways] .walk-leg-roles { --walk-words: 34rem; min-width: 100vw; justify-content: start; }
+
+.walk[data-sideways] .walk-leg > .landing-roles { grid-column: auto; width: min(60rem, 100vw - var(--edge) - var(--walk-inset) - var(--grid)); }
+
+.walk[data-sideways] .landing-roles dd { font-size: var(--text-lg); line-height: 1.45; }
 
 /* ── Error pages ──────────────────────────────────────────────────────── */
 
