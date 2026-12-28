@@ -99,14 +99,14 @@ templ walk() {
 					@leg(nextMorning, "walk-leg-roles") {
 						<div class="landing-words">
 							<h3><time>{ web.T(ctx, nextMorning.day) }, { nextMorning.time(ctx) }</time> { web.T(ctx, msgYouDecide) }</h3>
-							<dl class="landing-roles">
-								@role(msgClaudeDrafts, msgClaudeDraftsText)
-								@role(msgDandoriChecks, msgDandoriChecksText)
-								@role(msgYouApprove, msgYouApproveText)
-							</dl>
 							<p class="landing-note">{ web.T(ctx, msgScriptInTheDemo) }</p>
 						</div>
 						@shot("run", web.T(ctx, altRun), "lazy")
+						<dl class="landing-roles">
+							@role(msgClaudeDrafts, msgClaudeDraftsText)
+							@role(msgDandoriChecks, msgDandoriChecksText)
+							@role(msgYouApprove, msgYouApproveText)
+						</dl>
 					}
 				</div>
 			</div>

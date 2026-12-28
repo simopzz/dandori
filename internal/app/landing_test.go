@@ -345,7 +345,7 @@ func TestBrowserEveryScreenOfTheSidewaysDayShowsSomething(t *testing.T) {
 					if (told.at(-1) !== time) told.push(time);
 					const demo = document.querySelector(".walk-bar a").getBoundingClientRect();
 					if (demo.top < 0 || demo.right > innerWidth) problems.push(at + ": Try the demo is out of view");
-					const seen = [...walk.querySelectorAll("h2, h3, .walk-band > p, img")].some((e) => {
+					const seen = [...walk.querySelectorAll("h2, h3, .walk-band > p, img, dt")].some((e) => {
 						const box = e.getBoundingClientRect();
 						return Math.min(box.right, innerWidth) - Math.max(box.left, 0) >= Math.min(box.width, 100);
 					});
@@ -452,6 +452,22 @@ func TestBrowserTheLandingPagesDayRunsDownThePage(t *testing.T) {
 			t.Errorf("Thursday can't be scrolled to: %v", err)
 		}
 	})
+}
+
+func TestBrowserAPartAtTheLineHasItsHourUnderTheClockAndTheDayEndsOnTheWholeRoles(t *testing.T) {
+	h := apptest.Start(t)
+	b := h.Browser(t)
+	for _, size := range [][2]int{{900, 640}, {1280, 800}, {1920, 1080}} {
+		openSized(t, b, "/", size[0], size[1])
+		at := fmt.Sprintf(" at %v", size)
+		evaluate(t, b, toTheWalk+`; scrollBy(0, `+salmonHeading+`.closest(".walk-leg").getBoundingClientRect().left - document.querySelector(".walk-now").getBoundingClientRect().left)`)
+		waitsFor(t, b, "the hour under the clock"+at, `Math.abs(`+salmonHeading+`.getBoundingClientRect().left - document.querySelector(".walk-time").getBoundingClientRect().left) <= 1`)
+		evaluate(t, b, `scrollTo(0, document.querySelector(".walk").getBoundingClientRect().bottom + scrollY - innerHeight)`)
+		waitsFor(t, b, "the roles, whole"+at, `(() => {
+			const roles = document.querySelector(".landing-roles").getBoundingClientRect();
+			return roles.left > document.querySelector(".walk-now").getBoundingClientRect().right && roles.right <= innerWidth;
+		})()`)
+	}
 }
 
 func TestBrowserAResizedWindowKeepsItsPlaceInTheDay(t *testing.T) {

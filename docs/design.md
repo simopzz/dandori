@@ -325,7 +325,8 @@ ones, not the glossary's, and its Messages are the only ones the glossary's guar
   moving `walk-lane` a pixel sideways, and a sideways swipe moves it too while there is
   more of the day that way. The now line stands at the page's edge, beside the clock. A
   band's name stands up it, and a leg's words and picture are side by side, no taller than
-  the lane. A window resized on the way keeps its place in the day. `--shape` is the picture's width over its height.
+  the lane, the hour right under the clock's once the leg is at the line. The day ends on
+  the AI's roles, whole and right of the line. A window resized on the way keeps its place in the day. `--shape` is the picture's width over its height.
 - `landing-end` is an ink block: the name's meaning, who built it, invitations, the links,
   the demo, then the privacy page and the version.
 
@@ -334,11 +335,11 @@ phone's under 640px. It loads no Faro, and a boosted swap keeps the head of the 
 leaves: so its links into the app aren't boosted, and htmx asking for it is told to load it
 afresh.
 
-Its own pieces: `landing-words` is a column of words, 40rem wide at most (52rem over the sideways AI roles), of `landing-text`
+Its own pieces: `landing-words` is a column of words, 40rem wide at most, of `landing-text`
 at 1.25rem and `landing-note` small in soft ink; `landing-demo` is "Try the demo" at 4rem
 tall over what it asks of a visitor; `landing-shot` boxes a picture in 2px ink;
 `landing-links` is a line of links at least 44px each; `landing-roles` lists who does what
-in planning, each on a 2px rule; `landing-foot` is the small last line.
+in planning, each on a 2px rule, in three columns under the words and picture from 900px; `landing-foot` is the small last line.
 
 ## The demo's guide
 
