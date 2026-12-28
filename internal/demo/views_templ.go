@@ -587,7 +587,7 @@ func fullPage(today time.Time, asked, other domain.Language) templ.Component {
 						}
 						return nil
 					})
-					templ_7745c5c3_Err = web.TextLink(templ.Attributes{"href": landingURL}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var31), templ_7745c5c3_Buffer)
+					templ_7745c5c3_Err = web.TextLink(templ.Attributes{"href": web.LandingURL}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var31), templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -637,7 +637,7 @@ func fullPage(today time.Time, asked, other domain.Language) templ.Component {
 						}
 						return nil
 					})
-					templ_7745c5c3_Err = web.ButtonLink(templ.Attributes{"href": landingURL}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var34), templ_7745c5c3_Buffer)
+					templ_7745c5c3_Err = web.ButtonLink(templ.Attributes{"href": web.LandingURL}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var34), templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -763,7 +763,7 @@ func addressAtLimitPage(today time.Time) templ.Component {
 					}
 					return nil
 				})
-				templ_7745c5c3_Err = web.ButtonLink(templ.Attributes{"href": landingURL}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var41), templ_7745c5c3_Buffer)
+				templ_7745c5c3_Err = web.ButtonLink(templ.Attributes{"href": web.LandingURL}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var41), templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

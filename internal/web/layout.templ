@@ -29,8 +29,9 @@ func (t Tab) signedOut() bool { return t == SignedOut || t == OnPrivacy }
 // form's buttons disabled while its request is in flight; ADR 0009 says why a rejection
 // keeps its address and why settling is off. A request slower than 300 ms shows the busy
 // bar along the top. With a Faro url, the page loads Faro first (static/faro.js), and its
-// busy bar carries the signed-in User's id for it.
-templ Document(title string) {
+// busy bar carries the signed-in User's id for it. `preview` is what the head tells
+// whoever previews or indexes the page; the demo's pages all have the demo's instead.
+templ Document(title string, preview templ.Component) {
 	<!DOCTYPE html>
 	<html lang={ string(LanguageOf(ctx)) } translate="no">
 		<head>
@@ -41,6 +42,8 @@ templ Document(title string) {
 			<title>{ title }</title>
 			if InDemo(ctx) {
 				@demoPreview()
+			} else {
+				@preview
 			}
 			<link rel="manifest" href="/manifest.webmanifest"/>
 			<link rel="icon" href="/static/favicon-16.png" sizes="16x16" type="image/png"/>
@@ -84,7 +87,7 @@ templ Document(title string) {
 }
 
 templ Layout(title string, current Tab) {
-	@Document(title) {
+	@Document(title, templ.NopComponent) {
 		<header class="topbar">
 			@Wordmark(nil)
 		</header>
@@ -126,13 +129,19 @@ templ Layout(title string, current Tab) {
 // demoPreview is the card a shared link to any page of the demo shows, always in English:
 // without a kitchen, a deep link would otherwise preview as the kitchen-cleared page.
 templ demoPreview() {
-	<meta property="og:title" content="Try Dandori"/>
 	{{ description := "A private kitchen to try, with no sign-up." }}
 	if RulesAnswer(ctx) {
 		{{ description += " " + ScriptStandsIn.En }}
 	}
+	@PreviewCard("Try Dandori", description)
+}
+
+// PreviewCard is the card a link to the page shows where it is shared. X reads the og:
+// tags too, for all but the card's size.
+templ PreviewCard(title, description string) {
+	<meta property="og:title" content={ title }/>
 	<meta property="og:description" content={ description }/>
-	<meta property="og:image" content="https://dandori.simopzz.com/static/social-preview.png"/>
+	<meta property="og:image" content={ LandingURL + "static/social-preview.png" }/>
 	<meta name="twitter:card" content="summary_large_image"/>
 }
 

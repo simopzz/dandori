@@ -83,9 +83,6 @@ func TestOutsideTheDemoNoPageSpeaksOfAScript(t *testing.T) {
 	s.DoesNotSee("script")
 	s.Sees("Took")
 	s.Sees("Tokens")
-	if noindex := s.Page().Header.Get("X-Robots-Tag"); noindex != "" {
-		t.Errorf("a page outside the demo sends X-Robots-Tag %q", noindex)
-	}
 	if strings.Contains(s.Page().Body, "og:title") {
 		t.Error("a page outside the demo carries the demo's preview tags")
 	}

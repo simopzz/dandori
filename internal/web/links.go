@@ -3,6 +3,8 @@ package web
 import "context"
 
 const (
+	// LandingURL is the landing page's one address, in either Language.
+	LandingURL     = "https://dandori.simopzz.com/"
 	RepoURL        = "https://github.com/simopzz/dandori"
 	HowItsBuiltURL = RepoURL + "#how-its-built"
 	ContactURL     = "https://simopzz.dev"
