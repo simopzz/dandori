@@ -312,9 +312,9 @@ ones, not the glossary's, and its Messages are the only ones the glossary's guar
 - `landing-opening`'s `h1` is a strip of its own: when to start cooking on ink, up to dinner
   on dinner's blue. Under it, what Dandori does, "Try the demo" and a still of Today.
 - `walk` is a `walk-band` for each Slot, and for the cooking before dinner, in its colour,
-  its name filling it, and under it a `walk-leg`: the hour and the idea as an `h3`, with a
-  picture. From 900px the picture stands beside the words. The bands are `aria-hidden`: the
-  headings say the hours.
+  its name filling it from the page's edge, and under it a `walk-leg`: the hour and the
+  idea as an `h3`, with a picture. From 900px the picture stands beside the words, its top
+  level with the hour's capitals. The bands are `aria-hidden`: the headings say the hours.
 - `walk-bar` (`d-walk-clock`) stays at the top of the walk with the hour of the part under
   it and "Try the demo". Its lower edge is the now line (`walk-now`), over a band's colour
   but behind the words and pictures that pass it. Without script it keeps the first hour.

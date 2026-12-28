@@ -2870,14 +2870,25 @@ body:has(.guide details[open] [data-for="next-cycle"]:not([hidden])) [data-guide
 
 .landing-links > a, .landing-foot > a { display: inline-flex; align-items: center; min-width: var(--tap); min-height: var(--tap); }
 
+/* A short last link still ends on the page's edge. */
+.landing-top .landing-links > a:last-child { justify-content: flex-end; }
+
 @media (width < 640px) {
   .landing-top .landing-links { flex-wrap: nowrap; column-gap: var(--space-2); }
+}
+
+@media (width < 360px) {
+  .landing-top .lang-switch > span { display: none; }
+
+  .walk-bar > .btn { padding-inline: var(--space-3); }
+
+  .walk-bar .walk-time { font-size: var(--text-xl); }
 }
 
 /* The title is the strip: the cooking in ink up to dinner's blue. */
 .landing-opening { display: grid; gap: var(--space-5); padding: 0 var(--edge) var(--space-7); }
 
-.landing-opening h1 { display: grid; grid-template-columns: 1fr 1fr; margin: 0 calc(-1 * var(--edge)); font-size: clamp(2rem, 7.2vw, 5.75rem); overflow-wrap: normal; }
+.landing-opening h1 { display: grid; grid-template-columns: 1fr 1fr; margin: 0 calc(-1 * var(--edge)); font-size: clamp(min(2rem, 8.2vw), 7.2vw, 5.75rem); overflow-wrap: normal; }
 
 .landing-opening h1 > span { padding: var(--space-4) var(--space-4) var(--space-6); background: var(--slot-colour); color: var(--color-on-fill); }
 
@@ -2887,7 +2898,7 @@ body:has(.guide details[open] [data-for="next-cycle"]:not([hidden])) [data-guide
 
 .landing-note { font-size: var(--text-sm); color: var(--color-text-soft); }
 
-.landing-demo { display: grid; justify-items: start; gap: var(--space-2); font-size: var(--text-sm); }
+.landing-demo { margin-top: var(--space-2); display: grid; justify-items: start; gap: var(--space-2); font-size: var(--text-sm); }
 
 .landing-demo > .btn, .landing-end > .btn { min-height: 4rem; padding-inline: var(--space-6); font-size: var(--text-lg); font-weight: 700; }
 
@@ -2898,6 +2909,8 @@ body:has(.guide details[open] [data-for="next-cycle"]:not([hidden])) [data-guide
 .walk-bar { position: sticky; z-index: 2; top: 0; display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); height: var(--walk-bar); padding: 0 var(--edge); background: var(--color-bg); border-top: var(--rule) solid var(--color-rule); }
 
 .walk-bar > p { line-height: 1.1; }
+
+.walk-bar > .btn { flex: none; }
 
 .walk-time { display: block; font-size: var(--text-2xl); font-weight: 800; color: var(--color-next); white-space: nowrap; }
 
@@ -2913,13 +2926,17 @@ body:has(.guide details[open] [data-for="next-cycle"]:not([hidden])) [data-guide
 
 .walk-band:is(.slot-breakfast, .slot-lunch) { color: var(--color-text); }
 
-.walk-band > p { font-size: clamp(4rem, 18vw, 11rem); font-weight: 800; line-height: 1; white-space: nowrap; }
+/* Pulled left by the space a letter this big keeps before it, onto the page's edge. */
+.walk-band > p { margin-left: -0.05em; font-size: clamp(4rem, 18vw, 11rem); font-weight: 800; line-height: 1; white-space: nowrap; }
 
 .walk-leg { display: grid; gap: var(--space-5); padding: var(--space-6) var(--edge) var(--space-7); }
 
 .walk-leg h2, .walk-leg h3 { font-size: clamp(2rem, 4.4vw, 3.5rem); font-weight: 800; line-height: 1.05; text-wrap: balance; }
 
 .walk-leg time { display: block; font-weight: 400; }
+
+/* Capitals level with the top of the picture beside them. */
+.landing-opening .landing-say, .walk-leg time { text-box: trim-start cap alphabetic; }
 
 /* The Plan Proposal's own ink runs out into the page. */
 .walk-leg-ink { background: var(--color-fill); color: var(--color-on-fill); }
@@ -2948,6 +2965,8 @@ body:has(.guide details[open] [data-for="next-cycle"]:not([hidden])) [data-guide
   .landing-opening h1 { grid-column: 1 / -1; }
 
   .landing-opening h1 > span:first-child { padding-left: var(--edge); }
+
+  .landing-opening h1 > span:last-child { padding-right: var(--edge); }
 
   .walk-leg { grid-template-columns: 2fr 3fr; column-gap: var(--grid); align-items: start; }
 
