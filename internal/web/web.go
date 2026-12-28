@@ -47,6 +47,10 @@ import (
 // nearly filling the square and centred by its ink, as a tab masks nothing and at 16px
 // its strokes need every pixel.
 //
+// static/social-preview.png, the picture a shared link shows, is drawn the same way from
+// social-preview.svg, with no -w or -h: the landing page's opening over the name. It
+// needs hanken-grotesk-latin.woff2 made a .ttf too.
+//
 //go:embed static
 var static embed.FS
 
