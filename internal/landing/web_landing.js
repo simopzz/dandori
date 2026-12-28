@@ -19,17 +19,33 @@ customElements.define(
 				const now = this.querySelector(".walk-now");
 				const parts = [...this.querySelectorAll("[data-walk-time]")];
 				let left = 0;
+				// The part at the now line, and how far through it: undefined off the walk.
+				let place;
 
+				const along = (element) => {
+					const { left, top, width, height } = element.getBoundingClientRect();
+					return sideways.matches
+						? { start: left, size: width }
+						: { start: top, size: height };
+				};
 				const tell = () => {
-					const edge = sideways.matches ? "left" : "top";
-					const line = now.getBoundingClientRect()[edge];
+					const line = along(now).start;
 					// A part starts on a fraction of a pixel.
-					const reached = parts.filter(
-						(part) => part.getBoundingClientRect()[edge] <= line + 1,
-					);
-					const { walkTime, walkDay } = (reached.at(-1) ?? parts[0]).dataset;
+					const reached = parts.filter((part) => along(part).start <= line + 1);
+					const part = reached.at(-1) ?? parts[0];
+					const { walkTime, walkDay } = part.dataset;
 					this.querySelector(".walk-time").textContent = walkTime;
 					this.querySelector(".walk-day").textContent = walkDay;
+					const { top, bottom } = this.getBoundingClientRect();
+					const { start, size } = along(part);
+					place =
+						top <= 0 && bottom > 0
+							? { part, through: (line - start) / size }
+							: undefined;
+				};
+				const slide = () => {
+					lane.scrollLeft = -this.getBoundingClientRect().top;
+					left = lane.scrollLeft;
 				};
 				const follow = () => {
 					if (sideways.matches) {
@@ -37,8 +53,7 @@ customElements.define(
 						if (Math.abs(lane.scrollLeft - left) > 1) {
 							scrollBy(0, this.getBoundingClientRect().top + lane.scrollLeft);
 						}
-						lane.scrollLeft = -this.getBoundingClientRect().top;
-						left = lane.scrollLeft;
+						slide();
 					}
 					tell();
 				};
@@ -46,8 +61,13 @@ customElements.define(
 					turn();
 					const far = lane.scrollWidth - lane.clientWidth;
 					this.style.height = sideways.matches ? `calc(100dvh + ${far}px)` : "";
-					left = lane.scrollLeft;
-					follow();
+					if (sideways.matches) slide();
+					if (place) {
+						const { start, size } = along(place.part);
+						scrollBy(0, start + place.through * size - along(now).start);
+					}
+					if (sideways.matches) slide();
+					tell();
 				};
 
 				measure();

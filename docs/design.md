@@ -318,14 +318,14 @@ ones, not the glossary's, and its Messages are the only ones the glossary's guar
   `aria-hidden`: the headings name the hours at which Dandori does something.
 - `walk-bar` stays at the top of the walk with the hour of the part at the now line and "Try
   the demo". The now line (`walk-now`) is the bar's lower edge, over a band's colour but
-  behind the words and pictures that pass it. Without script it keeps the first hour.
+  behind the words and pictures that pass it. Without script the clock keeps the first hour.
 - `d-walk` turns the walk sideways (`data-sideways`) from 900px wide and 640px tall, unless
   the main pointer is a finger or motion is reduced; elsewhere, and without script, it runs
   down the page. `walk-view` then stays on the screen while the page scrolls, a pixel down
   moving `walk-lane` a pixel sideways, and a sideways swipe moves it too while there is
   more of the day that way. The now line stands at the page's edge, beside the clock. A
   band's name stands up it, and a leg's words and picture are side by side, no taller than
-  the lane: `--shape` is the picture's width over its height.
+  the lane. A window resized on the way keeps its place in the day. `--shape` is the picture's width over its height.
 - `landing-end` is an ink block: the name's meaning, who built it, invitations, the links,
   the demo, then the privacy page and the version.
 
@@ -334,7 +334,7 @@ phone's under 640px. It loads no Faro, and a boosted swap keeps the head of the 
 leaves: so its links into the app aren't boosted, and htmx asking for it is told to load it
 afresh.
 
-Its own pieces: `landing-words` is a column of words, 40rem wide at most, of `landing-text`
+Its own pieces: `landing-words` is a column of words, 40rem wide at most (52rem over the sideways AI roles), of `landing-text`
 at 1.25rem and `landing-note` small in soft ink; `landing-demo` is "Try the demo" at 4rem
 tall over what it asks of a visitor; `landing-shot` boxes a picture in 2px ink;
 `landing-links` is a line of links at least 44px each; `landing-roles` lists who does what

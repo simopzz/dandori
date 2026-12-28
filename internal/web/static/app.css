@@ -2908,7 +2908,7 @@ body:has(.guide details[open] [data-for="next-cycle"]:not([hidden])) [data-guide
 
 .landing-shot > img { display: block; width: 100%; height: auto; border: var(--rule) solid var(--color-rule); background: var(--color-surface); }
 
-.walk { --walk-bar-height: 4.5rem; display: block; }
+.walk { --walk-bar-height: 4.5rem; --walk-line: 4px; display: block; }
 
 .walk-bar { position: sticky; z-index: 2; top: 0; display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); height: var(--walk-bar-height); padding: 0 var(--edge); background: var(--color-bg); border-top: var(--rule) solid var(--color-rule); }
 
@@ -2922,7 +2922,7 @@ body:has(.guide details[open] [data-for="next-cycle"]:not([hidden])) [data-guide
 
 /* The now line, under the bar: over a block's colour, but behind the words and pictures
    that pass it. */
-.walk-now { position: sticky; z-index: 0; top: var(--walk-bar-height); height: 4px; margin-bottom: -4px; background: var(--color-next); }
+.walk-now { position: sticky; z-index: 0; top: var(--walk-bar-height); height: var(--walk-line); margin-bottom: calc(-1 * var(--walk-line)); background: var(--color-next); }
 
 .walk-band > *, .walk-leg > * { position: relative; z-index: 1; }
 
@@ -2985,10 +2985,9 @@ body:has(.guide details[open] [data-for="next-cycle"]:not([hidden])) [data-guide
 
 .walk[data-sideways] .walk-bar { position: relative; border-bottom: var(--rule) solid var(--color-rule); }
 
-/* The line starts beside the clock. */
-.walk[data-sideways] .walk-bar::before { content: ""; position: absolute; left: var(--edge); top: 0; bottom: calc(-1 * var(--rule)); width: 4px; background: var(--color-next); }
+.walk[data-sideways] .walk-bar::before { content: ""; position: absolute; left: var(--edge); top: 0; bottom: calc(-1 * var(--rule)); width: var(--walk-line); background: var(--color-next); }
 
-.walk[data-sideways] .walk-bar > p { margin-left: calc(4px + var(--space-4)); }
+.walk[data-sideways] .walk-bar > p { margin-left: calc(var(--walk-line) + var(--space-4)); }
 
 /* A scroll box and not a translated one, whose stacking context would lift the line over
    the words or put it under the blocks. */
@@ -2996,16 +2995,15 @@ body:has(.guide details[open] [data-for="next-cycle"]:not([hidden])) [data-guide
 
 .walk[data-sideways] .walk-track { display: flex; width: max-content; height: 100%; }
 
-.walk[data-sideways] .walk-now { top: auto; left: var(--edge); flex: none; width: 4px; height: auto; margin: 0 -4px 0 0; }
+.walk[data-sideways] .walk-now { top: auto; left: var(--edge); flex: none; width: var(--walk-line); height: auto; margin: 0 calc(-1 * var(--walk-line)) 0 0; }
 
 .walk[data-sideways] .walk-band { display: grid; place-items: end center; width: 20vw; padding: var(--walk-pad) 0; }
 
-/* The name stands up the block. */
 .walk[data-sideways] .walk-band > p { margin: 0; writing-mode: vertical-rl; rotate: 180deg; font-size: min(15dvh, 13vw); }
 
 .walk[data-sideways] .walk-leg { grid-template-columns: none; grid-auto-flow: column; align-content: center; align-items: center; column-gap: var(--grid); padding: var(--walk-pad) calc(1.5 * var(--grid)); }
 
-.walk[data-sideways] .walk-now + .walk-leg { padding-left: calc(var(--edge) + 4px + var(--space-4)); }
+.walk[data-sideways] .walk-now + .walk-leg { padding-left: calc(var(--edge) + var(--walk-line) + var(--space-4)); }
 
 .walk[data-sideways] :is(.walk-leg h2, .walk-leg h3) { font-size: min(6dvh, 3.5rem); }
 

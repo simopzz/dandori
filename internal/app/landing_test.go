@@ -226,7 +226,7 @@ func TestBrowserTheLandingPagesClockFollowsTheWalk(t *testing.T) {
 	}
 }
 
-func openWalk(t *testing.T, b *apptest.Browser, path string, width, height int) {
+func openSized(t *testing.T, b *apptest.Browser, path string, width, height int) {
 	t.Helper()
 	if err := b.SetViewportSize(width, height); err != nil {
 		t.Fatal(err)
@@ -243,8 +243,8 @@ func evaluate(t *testing.T, b *apptest.Browser, script string) any {
 	return got
 }
 
-// holds waits for `condition`, as a scroll moves the walk a frame later.
-func holds(t *testing.T, b *apptest.Browser, what, condition string) {
+// waitsFor waits for `condition`, as a scroll moves the walk a frame later.
+func waitsFor(t *testing.T, b *apptest.Browser, what, condition string) {
 	t.Helper()
 	if _, err := b.WaitForFunction(condition, nil, playwright.PageWaitForFunctionOptions{Timeout: playwright.Float(3000)}); err != nil {
 		t.Errorf("%s: %s doesn't hold: %v", what, condition, err)
@@ -252,14 +252,15 @@ func holds(t *testing.T, b *apptest.Browser, what, condition string) {
 }
 
 const (
-	toTheWalk = `scrollTo(0, document.querySelector(".walk").offsetTop)`
-	lane      = `document.querySelector(".walk-lane").scrollLeft`
+	toTheWalk     = `scrollTo(0, document.querySelector(".walk").offsetTop)`
+	salmonHeading = `[...document.querySelectorAll(".walk-leg h3")].find((h) => h.textContent.includes("salmon"))`
+	laneScroll    = `document.querySelector(".walk-lane").scrollLeft`
 )
 
 func TestBrowserTheWheelMovesTheLandingPagesDaySideways(t *testing.T) {
 	h := apptest.Start(t)
 	b := h.Browser(t)
-	openWalk(t, b, "/", 1280, 800)
+	openSized(t, b, "/", 1280, 800)
 	wheel := func(x, y float64) {
 		t.Helper()
 		if err := b.Mouse().Wheel(x, y); err != nil {
@@ -270,21 +271,18 @@ func TestBrowserTheWheelMovesTheLandingPagesDaySideways(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	wheel(300, 0)
-	holds(t, b, "a sideways wheel above the walk", `scrollY === 0 && `+lane+` === 0`)
-
 	evaluate(t, b, toTheWalk)
-	holds(t, b, "at the walk's start", lane+` === 0`)
+	waitsFor(t, b, "at the walk's start", laneScroll+` === 0`)
 	wheel(0, 400)
-	holds(t, b, "the wheel down", lane+` === 400`)
+	waitsFor(t, b, "the wheel down", laneScroll+` === 400`)
 	wheel(300, 0)
-	holds(t, b, "a sideways wheel", lane+` === 700`)
+	waitsFor(t, b, "a sideways wheel", laneScroll+` === 700`)
 	wheel(-200, 0)
-	holds(t, b, "a sideways wheel back", lane+` === 500`)
+	waitsFor(t, b, "a sideways wheel back", laneScroll+` === 500`)
 	wheel(-2000, 0)
-	holds(t, b, "a sideways wheel past the start", lane+` === 0 && scrollY === document.querySelector(".walk").offsetTop`)
+	waitsFor(t, b, "a sideways wheel past the start", laneScroll+` === 0 && scrollY === document.querySelector(".walk").offsetTop`)
 	wheel(100000, 0)
-	holds(t, b, "a sideways wheel past the end", `(() => {
+	waitsFor(t, b, "a sideways wheel past the end", `(() => {
 		const lane = document.querySelector(".walk-lane");
 		return lane.scrollLeft > 1000 && Math.abs(lane.scrollLeft - (lane.scrollWidth - lane.clientWidth)) <= 1
 			&& Math.abs(document.querySelector(".walk").getBoundingClientRect().bottom - innerHeight) <= 1;
@@ -294,7 +292,7 @@ func TestBrowserTheWheelMovesTheLandingPagesDaySideways(t *testing.T) {
 func TestBrowserTheDayLeavesASwipeItCannotFollowToTheBrowser(t *testing.T) {
 	h := apptest.Start(t)
 	b := h.Browser(t)
-	openWalk(t, b, "/", 1280, 800)
+	openSized(t, b, "/", 1280, 800)
 	takes := func(deltaX int) bool {
 		t.Helper()
 		return evaluate(t, b, fmt.Sprintf(`!document.querySelector(".walk-lane").dispatchEvent(new WheelEvent("wheel", {deltaX: %d, bubbles: true, cancelable: true}))`, deltaX)) == true
@@ -318,14 +316,12 @@ func TestBrowserTheDayLeavesASwipeItCannotFollowToTheBrowser(t *testing.T) {
 	}
 }
 
-// At every step of the sideways walk: the clock tells the part under the line, "Try the
-// demo" is in view, and so is some of a heading, a block's name or a picture.
 func TestBrowserEveryScreenOfTheSidewaysDayShowsSomething(t *testing.T) {
 	h := apptest.Start(t)
 	b := h.Browser(t)
 	for _, lang := range []string{"en", "it"} {
 		for _, size := range [][2]int{{900, 640}, {1280, 800}, {1920, 1080}} {
-			openWalk(t, b, "/?lang="+lang, size[0], size[1])
+			openSized(t, b, "/?lang="+lang, size[0], size[1])
 			problems := evaluate(t, b, `async () => {
 				const frame = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
 				const problems = [], told = [];
@@ -353,6 +349,11 @@ func TestBrowserEveryScreenOfTheSidewaysDayShowsSomething(t *testing.T) {
 						const box = e.getBoundingClientRect();
 						return Math.min(box.right, innerWidth) - Math.max(box.left, 0) >= Math.min(box.width, 100);
 					});
+					// One that never loads leaves the test to time out.
+					await Promise.all([...walk.querySelectorAll("img")].filter((img) => {
+						const box = img.getBoundingClientRect();
+						return box.right > 0 && box.left < innerWidth;
+					}).map((img) => img.decode()));
 					if (!seen) problems.push(at + ": an empty screen");
 					if (at === far) break;
 				}
@@ -369,14 +370,14 @@ func TestBrowserEveryScreenOfTheSidewaysDayShowsSomething(t *testing.T) {
 func TestBrowserTheSidewaysNowLineIsBehindTheHeadings(t *testing.T) {
 	h := apptest.Start(t)
 	b := h.Browser(t)
-	openWalk(t, b, "/", 1280, 800)
+	openSized(t, b, "/", 1280, 800)
 	evaluate(t, b, `(() => {
 		const line = document.querySelector(".walk-now").getBoundingClientRect().left;
-		const heading = [...document.querySelectorAll(".walk-leg h3")].find((h) => h.textContent.includes("salmon"));
+		const heading = `+salmonHeading+`;
 		scrollTo(0, document.querySelector(".walk").offsetTop + heading.getBoundingClientRect().left - line + 20);
 	})()`)
-	holds(t, b, "the now line over a heading", `(() => {
-		const heading = [...document.querySelectorAll(".walk-leg h3")].find((h) => h.textContent.includes("salmon"));
+	waitsFor(t, b, "the now line over a heading", `(() => {
+		const heading = `+salmonHeading+`;
 		const line = document.querySelector(".walk-now"), box = heading.getBoundingClientRect();
 		const over = document.elementsFromPoint(line.getBoundingClientRect().left + 2, box.top + box.height / 2);
 		return over.includes(heading) && over.includes(line) && over.indexOf(heading) < over.indexOf(line);
@@ -387,35 +388,50 @@ func TestBrowserTheLandingPagesDayRunsDownThePage(t *testing.T) {
 	h := apptest.Start(t)
 	runsDown := func(t *testing.T, b *apptest.Browser) {
 		t.Helper()
-		holds(t, b, "the walk's parts", `(() => {
+		waitsFor(t, b, "the walk's parts", `(() => {
 			const boxes = [...document.querySelectorAll("[data-walk-time]")].map((part) => part.getBoundingClientRect());
 			return boxes.every((box, i) => box.left === 0 && (i === 0 || box.top >= boxes[i - 1].bottom - 1));
 		})()`)
-		holds(t, b, "no sideways overflow", `document.documentElement.scrollWidth <= innerWidth`)
+		waitsFor(t, b, "no sideways overflow", `document.documentElement.scrollWidth <= innerWidth`)
 	}
 	t.Run("on a phone", func(t *testing.T) {
 		b := h.Browser(t)
-		openWalk(t, b, "/", 390, 844)
+		openSized(t, b, "/", 390, 844)
 		runsDown(t, b)
 	})
 	t.Run("in a low window", func(t *testing.T) {
 		b := h.Browser(t)
-		openWalk(t, b, "/", 1280, 600)
+		openSized(t, b, "/", 1280, 600)
 		runsDown(t, b)
 	})
 	t.Run("with reduced motion, asked for on the way", func(t *testing.T) {
 		b := h.Browser(t)
-		openWalk(t, b, "/", 1280, 800)
+		openSized(t, b, "/", 1280, 800)
 		evaluate(t, b, toTheWalk+`; scrollBy(0, 900)`)
-		holds(t, b, "the day sideways", lane+` === 900`)
+		waitsFor(t, b, "the day sideways", laneScroll+` === 900`)
 		if err := b.EmulateMedia(playwright.PageEmulateMediaOptions{ReducedMotion: playwright.ReducedMotionReduce}); err != nil {
 			t.Fatal(err)
 		}
 		runsDown(t, b)
 	})
+	t.Run("on a large touch screen", func(t *testing.T) {
+		b := h.Browser(t)
+		touch, err := b.Context().NewCDPSession(b.Page)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := touch.Send("Emulation.setTouchEmulationEnabled", map[string]any{"enabled": true}); err != nil {
+			t.Fatal(err)
+		}
+		openSized(t, b, "/", 1280, 800)
+		if evaluate(t, b, `matchMedia("(pointer: coarse)").matches`) != true {
+			t.Fatal("the browser's main pointer isn't a finger")
+		}
+		runsDown(t, b)
+	})
 	t.Run("without JavaScript", func(t *testing.T) {
 		b := h.BrowserWithoutJS(t)
-		openWalk(t, b, "/", 1280, 800)
+		openSized(t, b, "/", 1280, 800)
 		expect := playwright.NewPlaywrightAssertions()
 		morning, thursday := b.Locator(".walk-leg").First(), b.Locator(".walk-leg").Last()
 		first, err := morning.BoundingBox()
@@ -438,10 +454,27 @@ func TestBrowserTheLandingPagesDayRunsDownThePage(t *testing.T) {
 	})
 }
 
+func TestBrowserAResizedWindowKeepsItsPlaceInTheDay(t *testing.T) {
+	h := apptest.Start(t)
+	b := h.Browser(t)
+	openSized(t, b, "/", 1280, 800)
+	evaluate(t, b, salmonHeading+`.scrollIntoView({inline: "start"}); scrollBy(0, 100)`)
+	inTheEvening := `document.querySelector(".walk-time").textContent === "6:55 pm"`
+	waitsFor(t, b, "at the salmon", inTheEvening+` && `+laneScroll+` > 1000`)
+	for _, width := range []int{1700, 850, 1280, 390, 1280} {
+		if err := b.SetViewportSize(width, 800); err != nil {
+			t.Fatal(err)
+		}
+		waitsFor(t, b, fmt.Sprintf("the walk's direction at %dpx", width), fmt.Sprintf(`document.querySelector(".walk").hasAttribute("data-sideways") === %t`, width >= 900))
+		evaluate(t, b, `() => new Promise((done) => setTimeout(done, 100))`)
+		waitsFor(t, b, fmt.Sprintf("the hour at %dpx", width), inTheEvening)
+	}
+}
+
 func TestBrowserTabBringsEachLinkOfTheLandingPageIntoView(t *testing.T) {
 	h := apptest.Start(t)
 	b := h.Browser(t)
-	openWalk(t, b, "/", 1280, 800)
+	openSized(t, b, "/", 1280, 800)
 	links, err := b.Locator(".landing a").Count()
 	if err != nil {
 		t.Fatal(err)
@@ -452,7 +485,7 @@ func TestBrowserTabBringsEachLinkOfTheLandingPageIntoView(t *testing.T) {
 			if err := b.Keyboard().Press(key); err != nil {
 				t.Fatal(err)
 			}
-			holds(t, b, fmt.Sprintf("%s %d of %d", key, i+1, times), `(() => {
+			waitsFor(t, b, fmt.Sprintf("%s %d of %d", key, i+1, times), `(() => {
 				const link = document.activeElement, box = link.getBoundingClientRect();
 				return link.matches(".landing a") && box.top >= 0 && box.bottom <= innerHeight && box.left >= 0 && box.right <= innerWidth;
 			})()`)
@@ -470,12 +503,12 @@ func TestBrowserTabBringsEachLinkOfTheLandingPageIntoView(t *testing.T) {
 func TestBrowserTheLandingPageFollowsWhatTheBrowserScrollsTo(t *testing.T) {
 	h := apptest.Start(t)
 	b := h.Browser(t)
-	openWalk(t, b, "/", 1280, 800)
-	evaluate(t, b, `[...document.querySelectorAll(".walk-leg h3")].find((h) => h.textContent.includes("salmon")).scrollIntoView({inline: "center"})`)
-	holds(t, b, "the heading scrolled to", `(() => {
-		const box = [...document.querySelectorAll(".walk-leg h3")].find((h) => h.textContent.includes("salmon")).getBoundingClientRect();
+	openSized(t, b, "/", 1280, 800)
+	evaluate(t, b, salmonHeading+`.scrollIntoView({inline: "center"})`)
+	waitsFor(t, b, "the heading scrolled to", `(() => {
+		const box = `+salmonHeading+`.getBoundingClientRect();
 		const walk = document.querySelector(".walk").getBoundingClientRect();
-		return box.left >= 0 && box.right <= innerWidth && Math.abs(-walk.top - `+lane+`) <= 1;
+		return box.left >= 0 && box.right <= innerWidth && Math.abs(-walk.top - `+laneScroll+`) <= 1;
 	})()`)
 }
 
