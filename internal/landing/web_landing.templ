@@ -13,7 +13,7 @@ const owner = "Simone Pedrazzi"
 var pageURL = &url.URL{Path: "/"}
 
 templ Page() {
-	@web.Document(web.T(ctx, msgTitle), preview()) {
+	@web.Document(web.T(ctx, msgTitle), headTags()) {
 		<div class="landing">
 			<header class="landing-top">
 				@web.Wordmark(boostOff)
@@ -32,7 +32,7 @@ templ Page() {
 	}
 }
 
-templ preview() {
+templ headTags() {
 	<link rel="canonical" href={ web.LandingURL }/>
 	<meta name="description" content={ web.T(ctx, msgWhatItDoes) }/>
 	<meta property="og:url" content={ web.LandingURL }/>

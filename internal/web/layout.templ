@@ -29,9 +29,9 @@ func (t Tab) signedOut() bool { return t == SignedOut || t == OnPrivacy }
 // form's buttons disabled while its request is in flight; ADR 0009 says why a rejection
 // keeps its address and why settling is off. A request slower than 300 ms shows the busy
 // bar along the top. With a Faro url, the page loads Faro first (static/faro.js), and its
-// busy bar carries the signed-in User's id for it. `preview` is what the head tells
-// whoever previews or indexes the page; the demo's pages all have the demo's instead.
-templ Document(title string, preview templ.Component) {
+// busy bar carries the signed-in User's id for it. The demo's pages leave out `headTags`,
+// for the demo's own.
+templ Document(title string, headTags templ.Component) {
 	<!DOCTYPE html>
 	<html lang={ string(LanguageOf(ctx)) } translate="no">
 		<head>
@@ -43,7 +43,7 @@ templ Document(title string, preview templ.Component) {
 			if InDemo(ctx) {
 				@demoPreview()
 			} else {
-				@preview
+				@headTags
 			}
 			<link rel="manifest" href="/manifest.webmanifest"/>
 			<link rel="icon" href="/static/favicon-16.png" sizes="16x16" type="image/png"/>

@@ -37,9 +37,9 @@ func (t Tab) signedOut() bool { return t == SignedOut || t == OnPrivacy }
 // form's buttons disabled while its request is in flight; ADR 0009 says why a rejection
 // keeps its address and why settling is off. A request slower than 300 ms shows the busy
 // bar along the top. With a Faro url, the page loads Faro first (static/faro.js), and its
-// busy bar carries the signed-in User's id for it. `preview` is what the head tells
-// whoever previews or indexes the page; the demo's pages all have the demo's instead.
-func Document(title string, preview templ.Component) templ.Component {
+// busy bar carries the signed-in User's id for it. The demo's pages leave out `headTags`,
+// for the demo's own.
+func Document(title string, headTags templ.Component) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -109,7 +109,7 @@ func Document(title string, preview templ.Component) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		} else {
-			templ_7745c5c3_Err = preview.Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = headTags.Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

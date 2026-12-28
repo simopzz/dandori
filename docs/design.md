@@ -390,7 +390,7 @@ elements themselves.
 
 | Component | Use it for |
 | --- | --- |
-| `Document(title, preview)` | The html every full page is in, its head included, with no shell: for `Layout`, and the landing page. `preview` is the head's tags for search engines and shared links; only the landing page has any, and in the demo every page has the demo's. |
+| `Document(title, headTags)` | The html every full page is in, its head included, with no shell: for `Layout`, and the landing page. `headTags` are its tags for search engines and shared links; only the landing page has any, and in the demo every page has the demo's. |
 | `PreviewCard(title, description)` | The `og:` and `twitter:` tags of a page's preview where its link is shared, with the social preview picture: the landing page's and the demo's. |
 | `Layout(title, tab)` | Every full page of the app. Renders the head and the shell, whose tabs a page before signing in and choosing a Language (`SignedOut`) leaves out. |
 | `PageHeader(ja, title, today)` | The top of every page; `today` is the app's clock's time, which the dateline shows as the date. Children, if any, are a `<p class="lede">` under the title. |

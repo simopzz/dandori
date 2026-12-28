@@ -285,8 +285,7 @@ func (a *App) Handler() http.Handler {
 }
 
 // unindexed keeps search engines off every response but the static files, which
-// previewers of a shared link fetch its picture from. The landing page takes the header
-// off its own.
+// previewers of a shared link fetch its picture from.
 func unindexed(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !strings.HasPrefix(r.URL.Path, "/static/") {
@@ -333,6 +332,7 @@ func (a *App) landingWithNoSession(next http.Handler) http.Handler {
 			w.Header().Set("HX-Redirect", "/")
 			return
 		}
+		// The one page search engines may index.
 		w.Header().Del("X-Robots-Tag")
 		httpx.Render(w, r.WithContext(web.WithoutFaro(r.Context())), a.log, http.StatusOK, landing.Page())
 	})
