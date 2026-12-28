@@ -1,5 +1,6 @@
-// Package web is the app shell: the Layout every page renders in, the shell's own pages,
-// and the static assets. Each feature keeps its own pages.
+// Package web is the app shell: the Document every page is, the Layout the app's pages
+// render in, the shell's own pages, and the static assets. Each feature keeps its
+// own pages.
 package web
 
 import (
@@ -107,9 +108,9 @@ func serveBytes(contentType string, body []byte) http.HandlerFunc {
 
 type faroKey struct{}
 
-// Faro serves `next` with the Faro collector's `url`, which the Layout sends the
-// browser's telemetry to (static/faro.js). Without one, as in `mise run dev` and the
-// tests, the pages load no Faro at all.
+// Faro serves `next` with the Faro collector's `url`, which Document sends the browser's
+// telemetry to (static/faro.js). Without one, as in `mise run dev` and the tests, the
+// pages load no Faro at all.
 func Faro(url string, next http.Handler) http.Handler {
 	if url == "" {
 		return next

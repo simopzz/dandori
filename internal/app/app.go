@@ -28,6 +28,7 @@ import (
 	"github.com/simopzz/dandori/internal/httpx"
 	"github.com/simopzz/dandori/internal/ingredients"
 	"github.com/simopzz/dandori/internal/kitchen"
+	"github.com/simopzz/dandori/internal/landing"
 	"github.com/simopzz/dandori/internal/ledger"
 	"github.com/simopzz/dandori/internal/planning"
 	"github.com/simopzz/dandori/internal/profile"
@@ -133,12 +134,12 @@ func (a *App) Schedule(ctx context.Context) {
 
 // Handler returns the app's HTTP routes. Every page speaks the signed-in User's Language,
 // and asks them for it before anything else; pages before signing in speak the one they
-// were switched to. A page shows the floating Notice the plain post before its redirect
-// left. Every signed-in page first brings the User's kitchen up to now, Deliveries
-// arrived included (ADR-0021). Every request but the health check and the assets is a
-// span with no parent: one a traceparent header names, sent from the internet, is
-// ignored. The span says who asked, in what Language, and why a request was refused,
-// never with their email or address (docs/agents/grafana.md).
+// were switched to, or the browser's. A page shows the floating Notice the plain post
+// before its redirect left. Every signed-in page first brings the User's kitchen up to
+// now, Deliveries arrived included (ADR-0021). Every request but the health check and the
+// assets is a span with no parent: one a traceparent header names, sent from the
+// internet, is ignored. The span says who asked, in what Language, and why a request was
+// refused, never with their email or address (docs/agents/grafana.md).
 func (a *App) Handler() http.Handler {
 	signIn := auth.Handlers{Service: a.auth, Clock: a.clock, Log: a.log}
 	prof := profile.Handlers{Service: a.profile, Clock: a.clock, Log: a.log, Email: a.auth.Email}
@@ -172,7 +173,7 @@ func (a *App) Handler() http.Handler {
 	mux.Handle("GET /language", choosing(prof.ShowLanguageChoice))
 	mux.Handle("POST /language", choosing(prof.ChooseLanguage))
 	mux.HandleFunc("GET /privacy", a.privacy)
-	mux.Handle("GET /{$}", withReferringHost(signedIn(day.Show)))
+	mux.Handle("GET /{$}", withReferringHost(a.landingWithNoSession(signedIn(day.Show))))
 	mux.Handle("GET /today/put-away", signedIn(day.ShowDeliveryPutAway))
 	mux.Handle("GET /plan", signedIn(plan.Show))
 	mux.Handle("POST /plan", signedIn(plan.Open))
@@ -294,21 +295,45 @@ func unaddressed(next http.Handler) http.Handler {
 }
 
 // withReferringHost puts the referring site's host on the span of a visit to the landing
-// page: a request with no session, and not from htmx, as Today's refresh is.
+// page: a request with no session, not from htmx, as Today's refresh is, and not from a
+// page of this site, as a Language switch is.
 func withReferringHost(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if _, err := r.Cookie(auth.AccessCookie); err != nil && !httpx.IsHTMX(r) {
-			trace.SpanFromContext(r.Context()).SetAttributes(telemetry.ReferringHost.String(referringHost(r)))
+			if from := referringHost(r); from != "" {
+				trace.SpanFromContext(r.Context()).SetAttributes(telemetry.ReferringHost.String(from))
+			}
 		}
 		next.ServeHTTP(w, r)
 	})
 }
 
-// referringHost is "direct" when the browser names no site, or one of Dandori's own.
+// landingWithNoSession leaves an expired session, its cookie still there, and Today's
+// refreshes to `next`, which sends them to sign-in. An htmx visit is told to load the
+// page whole: a swap would keep the Faro of the page before.
+func (a *App) landingWithNoSession(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if _, err := r.Cookie(auth.AccessCookie); err == nil || !httpx.OpensPage(r) {
+			next.ServeHTTP(w, r)
+			return
+		}
+		if httpx.IsHTMX(r) {
+			w.Header().Set("HX-Redirect", "/")
+			return
+		}
+		httpx.Render(w, r.WithContext(web.WithoutFaro(r.Context())), a.log, http.StatusOK, landing.Page())
+	})
+}
+
+// referringHost is "direct" when the browser names no site, or another of Dandori's own,
+// and empty from a page of this one, which makes no new visit.
 func referringHost(r *http.Request) string {
 	from, err := url.Parse(r.Referer())
-	if err != nil || from.Host == "" || from.Host == r.Host || strings.HasSuffix(from.Host, "."+r.Host) {
+	if err != nil || from.Host == "" || strings.HasSuffix(from.Host, "."+r.Host) {
 		return "direct"
+	}
+	if from.Host == r.Host {
+		return ""
 	}
 	return from.Hostname()
 }

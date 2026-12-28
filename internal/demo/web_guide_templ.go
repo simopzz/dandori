@@ -435,7 +435,7 @@ func guideStrip(g guide, folded bool) templ.Component {
 							}
 							return nil
 						})
-						templ_7745c5c3_Err = web.TextLink(templ.Attributes{"href": howItsBuiltURL, "target": "_blank", "rel": "noopener"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var26), templ_7745c5c3_Buffer)
+						templ_7745c5c3_Err = web.TextLink(templ.Attributes{"href": web.HowItsBuiltURL, "target": "_blank", "rel": "noopener"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var26), templ_7745c5c3_Buffer)
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}

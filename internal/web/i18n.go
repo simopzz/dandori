@@ -12,6 +12,7 @@ import (
 
 	"github.com/a-h/templ"
 	"go.opentelemetry.io/otel/trace"
+	"golang.org/x/text/language"
 
 	"github.com/simopzz/dandori/internal/domain"
 	"github.com/simopzz/dandori/internal/httpx"
@@ -48,7 +49,7 @@ func WithLanguage(ctx context.Context, l domain.Language) context.Context {
 }
 
 // LanguageOf is the Language `ctx`'s pages speak: the User's, once chosen, before that
-// the one the pages were switched to, and English unless they were.
+// the one the pages were switched to or the browser's, and English outside a request.
 func LanguageOf(ctx context.Context) domain.Language {
 	if l, ok := ctx.Value(languageKey{}).(domain.Language); ok {
 		return l
@@ -178,9 +179,21 @@ const languageCookie = "dandori_language"
 
 const languageParam = "lang"
 
-// Languages serves `next` in the Language the pages were switched to. A request with
-// ?lang= switches them: it is remembered, and the page opens again without it. A
-// signed-in User's own Language, once chosen, replaces it further in.
+// browserLanguage is the Language that best fits the browser's Accept-Language, English
+// when none does.
+func browserLanguage(r *http.Request) domain.Language {
+	_, i := language.MatchStrings(languageMatcher, r.Header.Get("Accept-Language"))
+	return domain.Languages[i]
+}
+
+// languageMatcher's tags keep domain.Languages' order, which browserLanguage indexes by.
+// It falls back to the first.
+var languageMatcher = language.NewMatcher([]language.Tag{language.English, language.Italian})
+
+// Languages serves `next` in the Language the pages were switched to, or the browser's
+// until they are. A request with ?lang= switches them: it is remembered, and the page
+// opens again without it. A signed-in User's own Language, once chosen, replaces it
+// further in.
 func Languages(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()
@@ -195,7 +208,7 @@ func Languages(next http.Handler) http.Handler {
 			http.Redirect(w, r, "/"+strings.TrimLeft(u.RequestURI(), "/"), http.StatusSeeOther)
 			return
 		}
-		l := domain.English
+		l := browserLanguage(r)
 		if c, err := r.Cookie(languageCookie); err == nil {
 			if switched, ok := domain.ParseLanguage(c.Value); ok {
 				l = switched

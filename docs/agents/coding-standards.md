@@ -30,7 +30,8 @@ Rules code review checks against. Each says what it protects.
   terms, never a word it lists under _Avoid_;
   `internal/web/glossary_test.go` enforces it in CI. A word used in its
   ordinary sense, not as the avoided synonym, goes in that test's
-  `ordinarySense` list with the reason, and the same holds for Go names
+  `ordinarySense` list with the reason, the landing page's Messages are in
+  everyday words and not checked, and the same holds for Go names
   and test names, with `nameSense` as their list. *Protects: the user
   reads the same words the model and the code use.*
 - **No per-feature restyling of base elements.** No selectors like
@@ -86,7 +87,7 @@ Rules code review checks against. Each says what it protects.
   form's buttons while its request is in flight; a form that opts out of
   the boost keeps the same. *Protects: no duplicate writes.*
 - **A slow request shows the shared busy state**, not an `hx-indicator` of
-  its own: `Layout`'s busy bar and the pressed button, after 300 ms
+  its own: `Document`'s busy bar and the pressed button, after 300 ms
   ([Busy](../design.md#busy)). Work that calls the model runs as a Run and
   shows its Trace instead. *Protects: the user knows something is
   happening, the same way on every page.*
@@ -103,7 +104,7 @@ Rules code review checks against. Each says what it protects.
   (`planning/web_plan_grid.js`): `internal/scripts.go` embeds every
   `web_*.js`. What features share is in `internal/web/static/app.js`:
   `whenParsed`, the sheets, a select that disables a field, the busy button,
-  the page's `lang` and the Notices. `Layout` loads every file on every
+  the page's `lang` and the Notices. `Document` loads every file on every
   page, blocking, `app.js` first after htmx (ADR 0002);
   `internal/app/static_test.go` fails CI on a feature's file no page loads.
   The files share one global scope, so a file's own names go in a block. A

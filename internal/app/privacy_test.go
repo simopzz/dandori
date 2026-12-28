@@ -22,7 +22,7 @@ func answersPrivacy(t *testing.T, where string, page apptest.Response, wanted ..
 			t.Errorf("%s: the privacy page doesn't say %q", where, want)
 		}
 	}
-	if !strings.Contains(page.Body, `href="https://github.com/simopzz"`) {
+	if !strings.Contains(page.Body, `href="https://simopzz.dev"`) {
 		t.Errorf("%s: the privacy page has no contact link", where)
 	}
 }

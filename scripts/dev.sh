@@ -37,7 +37,8 @@ if [ -n "${DANDORI_DEV_NOW:-}" ] || [ -n "${DANDORI_DEV_SEED:-}" ]; then
     fi
     # The fake Auth gives an email without an id a new User each start: pin it to its own.
     pinned=()
-    for user in ${DANDORI_DEV_USERS//,/ }; do
+    users="${DANDORI_DEV_USERS:-}"
+    for user in ${users//,/ }; do
       case "$user" in
         *:*) pinned+=("$user") ;;
         *)
@@ -49,7 +50,7 @@ if [ -n "${DANDORI_DEV_NOW:-}" ] || [ -n "${DANDORI_DEV_SEED:-}" ]; then
     export DANDORI_DEV_USERS="$(IFS=,; echo "${pinned[*]}")"
     export DANDORI_DATABASE_URL="$travel_url"
     latest=$(psql "$travel_url" -qAtc "SELECT max(up_to) FROM kitchen")
-    echo "resuming $travel as $DANDORI_DEV_USERS; its kitchens are up to $latest: a DANDORI_DEV_NOW before that leaves them ahead"
+    echo "resuming $travel as ${DANDORI_DEV_USERS:-its own Users}; its kitchens are up to $latest: a DANDORI_DEV_NOW before that leaves them ahead"
     if [ -n "${DANDORI_DEV_SEED:-}" ] && [ -z "${DANDORI_DEV_NOW:-}" ]; then
       # The story's clock resumes where its kitchens are up to.
       DANDORI_DEV_NOW=$(psql "$travel_url" -qAtc "SELECT to_char(max(up_to) AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') FROM kitchen")

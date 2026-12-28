@@ -10,6 +10,8 @@ import (
 	"strings"
 
 	"github.com/mxschmitt/playwright-go"
+
+	"github.com/simopzz/dandori/internal/story"
 )
 
 // ClockFormat is how the dev panel, and so Clock, writes the server's time.
@@ -49,11 +51,11 @@ func Clock(browser playwright.Browser, base string) (string, error) {
 }
 
 // SignIn doesn't follow the dev switch's redirect, so it leaves Today unopened: a visit
-// moves its "Since you last looked".
+// moves its "Since you last looked". story.NoSession's email signs no one in.
 func SignIn(browser playwright.Browser, base, email string, options playwright.BrowserNewContextOptions) (playwright.BrowserContext, error) {
 	ctx, err := browser.NewContext(options)
-	if err != nil {
-		return nil, err
+	if err != nil || email == story.NoSession.Email {
+		return ctx, err
 	}
 	resp, err := ctx.Request().Post(base+"/_test/as", playwright.APIRequestContextPostOptions{
 		Form:         map[string]any{"email": email},

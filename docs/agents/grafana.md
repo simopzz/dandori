@@ -44,8 +44,8 @@ Dandori's own attributes are under `dandori.`; in TraceQL, `span.dandori.user.id
 | `dandori.signed_in` | `true` when the route checked the session and found a User; `false` otherwise, including on routes that never check (`/sign-in`, `/auth/confirm`, `POST /sign-out`). |
 | `dandori.language` | The Language the page spoke: `en` or `it`. The User's own once signed in and chosen, before that the one the pages were switched to, else `en`. |
 | `http.request.header.accept-language` | The browser's `Accept-Language`, as sent. |
-| `dandori.htmx`, `dandori.htmx.boosted` | Whether htmx sent the request (`HX-Request`), and from a boosted link or form (`HX-Boosted`). |
-| `dandori.referring_host` | On a visit to the landing page, a `GET /` with no session and not from htmx: the host of the site whose link led there, never the full URL, or `direct` for none or one of Dandori's own. |
+| `dandori.htmx`, `dandori.htmx.boosted` | Whether htmx sent the request (`HX-Request`, or `HX-History-Restore-Request` on Back or Forward), and from a boosted link or form (`HX-Boosted`). |
+| `dandori.referring_host` | On a visit to the landing page, a `GET /` with no session and not from htmx: the host of the site whose link led there, never the full URL, or `direct` for none or another of Dandori's own. A link or a Language switch on the site itself isn't a visit, and leaves it out. |
 | `dandori.refusal` | On a 422 (or a 401 or 403, which nothing answers yet), why, in English: a short reason such as `sign-in link expired or used` or `Language stays: a parse Run is going`, followed by the fields a form refused, as in `Ingredient refused: name, unit`. Never what the User typed. |
 
 ### Run and model call span attributes

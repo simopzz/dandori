@@ -136,6 +136,8 @@ const (
 // "-X github.com/simopzz/dandori/internal/telemetry.Version=<sha>".
 var Version = "dev"
 
+func ShortVersion() string { return Version[:min(len(Version), 7)] }
+
 // The environment's OTEL_SERVICE_NAME and OTEL_RESOURCE_ATTRIBUTES, last, win.
 func Resource(ctx context.Context) (*resource.Resource, error) {
 	return resource.New(ctx, resource.WithTelemetrySDK(),

@@ -190,6 +190,7 @@ templ profileSections(email string, forms profileForms) {
 		@web.Icon("activity")
 		<span>{ web.T(ctx, msgOpenRuns) }</span>
 	</a>
+	@web.Version()
 }
 
 // sectionForm's htmx swaps its SectionBody unless `s` reloads the page. The button shows

@@ -444,9 +444,18 @@ A bar before what fills the Slot, with the Slot's name for a screen reader. A Sl
 - **Appliances:** a line per kind on a hairline under 700 column heads on a 1px ink line (Appliance, Model): the Check, then its Model field only while it is ticked. Unticked, the field is hidden but still posts. On a phone the heads go and the field sits under its Check.
 - **Contents:** from 1200px a column six cells wide to the right, sticky, a rows head ("On this page") over the sections as 600 links on hairlines. Narrower it is hidden.
 - **Runs link:** on a phone only, a line at the page's foot between a 2px rule and a hairline, the activity icon before "See your Runs".
+- **Version:** the page's last line, 0.875rem in soft ink.
 
 ### Before signing in
 - **Rail:** from 900px the empty rail holds the Language switch in place of the tabs, each Language a tab and the current one reversed in ink. On a phone the switch stays at the page's top right.
+- **Sign-in:** the ink button, then Try the demo as a text link beside it, under it on a phone.
+
+### Landing page
+- **Opening:** the h1 in two halves, "Start cooking at 6:55." white on ink and "Dinner's at 7:30." white on dinner's blue, `clamp(min(2rem, 8.2vw), 7.2vw, 5.75rem)`, each inside the page's edge. Under it the lede at 1.25rem, Try the demo as a 4rem tall ink button, and a still of Today in a 2px ink box, beside the words from 900px.
+- **Bands:** full-width blocks of a Slot's colour, or a Prep Session's ink, each filled by its name at 800 `clamp(4rem, 18vw, 11rem)`: ink on Breakfast and Lunch, white on the rest, pulled left 0.05em so its first letter stands on the page's edge.
+- **Legs:** between bands, on the grid ground, the hour at 400 over the idea at 800, both `clamp(2rem, 4.4vw, 3.5rem)`, words at 1.25rem, and the picture, its top level with the hour's capitals. The Plan Proposal's leg is ink. The AI's roles are three lines on 2px ink rules, each name 800 1.5rem.
+- **Clock's bar:** 4.5rem tall, white under a 2px ink rule, sticky: the page's now, its hour in Signal Orange 800 2.25rem over the day at 700 0.875rem, Try the demo at the end. A 4px orange line along its foot passes behind words and pictures.
+- **End:** an ink block, 段取り at 700 `clamp(5.5rem, 22vw, 17rem)` over the name's meaning, a white button, then a small line with Privacy and the version.
 
 ### Error pages
 - **Kinds:** a page request answered with a plain-text error gets a page in the shell, keeping its status: 404 不在 "Nothing here" stamped NOT FOUND (plain); any other 4xx 不可 "Refused" stamped SENT BACK; a 5xx 故障 "Something went wrong" stamped FAILED (VOID). A request swapping part of a page keeps the bare text.

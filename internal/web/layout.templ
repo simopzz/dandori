@@ -25,12 +25,12 @@ const (
 
 func (t Tab) signedOut() bool { return t == SignedOut || t == OnPrivacy }
 
-// Layout boosts every link and form, a form's buttons disabled while its request is in
-// flight; ADR 0009 says why a rejection keeps its address and why settling is off. A
-// request slower than 300 ms shows the busy bar along the top. With a Faro url, the page
-// loads Faro first (static/faro.js), and its shell carries the signed-in User's id
-// for it.
-templ Layout(title string, current Tab) {
+// Document is a page's html, without the app's shell. It boosts every link and form, a
+// form's buttons disabled while its request is in flight; ADR 0009 says why a rejection
+// keeps its address and why settling is off. A request slower than 300 ms shows the busy
+// bar along the top. With a Faro url, the page loads Faro first (static/faro.js), and its
+// busy bar carries the signed-in User's id for it.
+templ Document(title string) {
 	<!DOCTYPE html>
 	<html lang={ string(LanguageOf(ctx)) } translate="no">
 		<head>
@@ -77,44 +77,50 @@ templ Layout(title string, current Tab) {
 					data-user={ id }
 				}
 			></div>
-			<header class="topbar">
-				@wordmark()
-			</header>
-			<nav class="shell" aria-label={ T(ctx, msgMainNav) }>
-				@wordmark()
-				if !current.signedOut() {
-					<div class="tabs">
-						@tabLink(TodayTab, current, "calendar-day", T(ctx, msgToday), false)
-						@tabLink(CycleTab, current, "calendar", T(ctx, msgCycle), false)
-						@tabLink(RecipesTab, current, "book-open", T(ctx, msgRecipes), false)
-						@tabLink(KitchenTab, current, "package", T(ctx, msgKitchen), false)
-						@tabLink(ProfileTab, current, "user", T(ctx, msgProfile), false)
-						@tabLink(RunsTab, current, "activity", T(ctx, msgRuns), true)
-					</div>
-				}
-			</nav>
-			<main class={ "page", templ.KV("page-signed-out", current.signedOut()) }>
-				{ children... }
-				if InDemo(ctx) {
-					<footer class="page-foot">
-						if current == OnPrivacy {
-							@TextLink(templ.Attributes{"href": "/"}) {
-								{ T(ctx, msgBackToDemo) }
-							}
-						} else {
-							@TextLink(templ.Attributes{"href": "/privacy"}) {
-								{ T(ctx, msgPrivacy) }
-							}
-						}
-					</footer>
-				}
-			</main>
-			if g, ok := guideOf(ctx); ok {
-				@g.Strip
-			}
+			{ children... }
 			@notices(noticeOf(ctx))
 		</body>
 	</html>
+}
+
+templ Layout(title string, current Tab) {
+	@Document(title) {
+		<header class="topbar">
+			@Wordmark(nil)
+		</header>
+		<nav class="shell" aria-label={ T(ctx, msgMainNav) }>
+			@Wordmark(nil)
+			if !current.signedOut() {
+				<div class="tabs">
+					@tabLink(TodayTab, current, "calendar-day", T(ctx, msgToday), false)
+					@tabLink(CycleTab, current, "calendar", T(ctx, msgCycle), false)
+					@tabLink(RecipesTab, current, "book-open", T(ctx, msgRecipes), false)
+					@tabLink(KitchenTab, current, "package", T(ctx, msgKitchen), false)
+					@tabLink(ProfileTab, current, "user", T(ctx, msgProfile), false)
+					@tabLink(RunsTab, current, "activity", T(ctx, msgRuns), true)
+				</div>
+			}
+		</nav>
+		<main class={ "page", templ.KV("page-signed-out", current.signedOut()) }>
+			{ children... }
+			if InDemo(ctx) {
+				<footer class="page-foot">
+					if current == OnPrivacy {
+						@TextLink(templ.Attributes{"href": "/"}) {
+							{ T(ctx, msgBackToDemo) }
+						}
+					} else {
+						@TextLink(templ.Attributes{"href": "/privacy"}) {
+							{ T(ctx, Privacy) }
+						}
+					}
+				</footer>
+			}
+		</main>
+		if g, ok := guideOf(ctx); ok {
+			@g.Strip
+		}
+	}
 }
 
 // demoPreview is the card a shared link to any page of the demo shows, always in English:
@@ -130,12 +136,12 @@ templ demoPreview() {
 	<meta name="twitter:card" content="summary_large_image"/>
 }
 
-// wordmark is 段取り over "dandori", linking Today: in the top bar on a phone and at the
-// head of the rail on desktop, each hidden where the other shows. Each letter of the word
-// is an element of its own, which CSS spreads to the kanji's width, so a screen reader
-// gets the whole word instead, and a browser's translation leaves the letters alone.
-templ wordmark() {
-	<a class="wordmark" href="/">
+// Wordmark is 段取り over "dandori", linking Today, or with no session the landing page.
+// Each letter of the word is an element of its own, which CSS spreads to the kanji's
+// width, so a screen reader gets the whole word instead, and a browser's translation
+// leaves the letters alone.
+templ Wordmark(attrs templ.Attributes) {
+	<a class="wordmark" href="/" { attrs... }>
 		<span lang="ja">段取り</span>
 		<span class="wordmark-latin" aria-hidden="true" translate="no">
 			for _, letter := range "dandori" {

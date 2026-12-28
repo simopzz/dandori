@@ -171,6 +171,13 @@ Each page and sheet the screenshot tour visits, as its User sees it at "now". A 
 | `/ingredients` | No Ingredients. |
 | `/recipes` | An empty Recipe Library. |
 
+### `no session`
+
+| Page | Shows |
+|---|---|
+| `/` | The landing page: one Wednesday, hour by hour, with the pictures `mise run shots` takes. |
+| `/sign-in` | Signing in, or trying the demo. |
+
 ### `invited@example.com`
 
 | Page | Shows |
