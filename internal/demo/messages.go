@@ -59,6 +59,10 @@ var (
 		En: "You were away over 10 minutes and another kitchen was asked for from your network, so it was put back as it was.",
 		It: "Non la usavi da più di 10 minuti e dalla tua rete è stata chiesta un'altra cucina, quindi è stata rimessa com'era.",
 	}
+	msgStartAgainFailed = web.Message{
+		En: "Starting again didn't finish: it was put back as it was, but you weren't let back in.",
+		It: "Il nuovo inizio non è andato a buon fine: è stata rimessa com'era, ma non siamo riusciti a farti rientrare.",
+	}
 	msgFreshKitchen = web.Message{En: "Get a fresh kitchen", It: "Prendi una cucina nuova"}
 )
 

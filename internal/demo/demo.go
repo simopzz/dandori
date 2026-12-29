@@ -110,6 +110,8 @@ const (
 	takenOver
 	// takenByOwnAddress is a kitchen another browser at its address asked for.
 	takenByOwnAddress
+	// startAgainFailed is a kitchen put back whose Visitor couldn't be signed in to it.
+	startAgainFailed
 )
 
 func (w goneReason) message() web.Message {
@@ -120,6 +122,8 @@ func (w goneReason) message() web.Message {
 		return msgTakenOver
 	case takenByOwnAddress:
 		return msgTakenByOwnAddress
+	case startAgainFailed:
+		return msgStartAgainFailed
 	default:
 		return msgRestarted
 	}
@@ -642,8 +646,10 @@ func (s server) restoreRows(ctx context.Context, userID string) error {
 
 // startAgain puts the browser's kitchen back and signs it in to it afresh.
 func (s server) startAgain(w http.ResponseWriter, r *http.Request) {
-	if ln, ok := s.putBackLent(w, r); ok {
-		s.signInto(w, r, ln)
+	if ln, ok := s.putBackLent(w, r); ok && !s.signInto(w, r, ln) {
+		s.mu.Lock()
+		s.goneReasons[ln.token] = startAgainFailed
+		s.mu.Unlock()
 	}
 }
 

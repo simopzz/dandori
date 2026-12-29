@@ -722,3 +722,17 @@ func TestABrowserIsToldWhyItsKitchenWentThoughItFailedToGoBack(t *testing.T) {
 		t.Errorf("the browser whose kitchen failed to go back got %d:\n%s", got.StatusCode, apptest.Text(got.Body))
 	}
 }
+
+func TestAStartAgainThatCantSignInSaysSo(t *testing.T) {
+	s := apptest.NewScenario(t, apptest.WithDemo(1))
+	tryTheDemo(t, s.Harness, nil, "en")
+	s.Auth.RateLimit(true)
+	if got := s.PostForm(t, "/demo/start-again", nil); got.StatusCode != http.StatusInternalServerError {
+		t.Fatalf("Start again answered %d with Auth failing, want 500", got.StatusCode)
+	}
+	s.Auth.RateLimit(false)
+	page := s.Get(t, "/")
+	if shown := apptest.Text(page.Body); page.StatusCode != http.StatusGone || !strings.Contains(shown, "Starting again didn't finish") {
+		t.Errorf("the next page answered %d: %s", page.StatusCode, shown)
+	}
+}
