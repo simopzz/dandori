@@ -206,12 +206,8 @@ func closeTo(l domain.Language, name string, known []domain.Ingredient) string {
 	return closest
 }
 
-func (s *Service) List(ctx context.Context) (ings []domain.Ingredient, err error) {
-	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		ings, err = LoadIngredients(ctx, tx)
-		return err
-	})
-	return ings, err
+func (s *Service) List(ctx context.Context) ([]domain.Ingredient, error) {
+	return db.ValueAsUser(ctx, s.pool, func(tx pgx.Tx) ([]domain.Ingredient, error) { return LoadIngredients(ctx, tx) })
 }
 
 func (s *Service) Find(ctx context.Context, id int64) (ing domain.Ingredient, ok bool, err error) {

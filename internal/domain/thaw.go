@@ -66,15 +66,7 @@ func (p Plan) Thaws(stock map[StockKey]Quantity) []Thaw {
 
 func (p Plan) bySlot() []PrepSession {
 	sessions := slices.Clone(p.PrepSessions)
-	slices.SortStableFunc(sessions, func(a, b PrepSession) int {
-		switch {
-		case a.Slot.Before(b.Slot):
-			return -1
-		case b.Slot.Before(a.Slot):
-			return 1
-		}
-		return 0
-	})
+	slices.SortStableFunc(sessions, func(a, b PrepSession) int { return a.Slot.Compare(b.Slot) })
 	return sessions
 }
 

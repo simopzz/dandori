@@ -17,12 +17,7 @@ func (p Plan) Changes(current Plan, from Slot, portions []Portion) (slots []Slot
 			slots = append(slots, f.slot)
 		}
 	}
-	slices.SortFunc(slots, func(a, b Slot) int {
-		if a.Before(b) {
-			return -1
-		}
-		return 1
-	})
+	slices.SortFunc(slots, Slot.Compare)
 	for i, ps := range p.PrepSessions {
 		if !slices.ContainsFunc(current.PrepSessions, func(o PrepSession) bool { return alike(ps, o) }) {
 			changedPrepSessions = append(changedPrepSessions, i)

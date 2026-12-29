@@ -59,6 +59,22 @@ var Unknown = Amount{}
 
 func Known(v float64) Amount { return Amount{Value: v, Known: true} }
 
+// AmountOf is Unknown for nil, as the database's null.
+func AmountOf(v *float64) Amount {
+	if v == nil {
+		return Unknown
+	}
+	return Known(*v)
+}
+
+// OrNil is what AmountOf reads back.
+func (a Amount) OrNil() *float64 {
+	if !a.Known {
+		return nil
+	}
+	return &a.Value
+}
+
 // Problem is why a value is refused, "" when it isn't.
 type Problem string
 

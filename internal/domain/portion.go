@@ -171,32 +171,27 @@ func (g PortionLot) alike(other PortionLot) bool {
 	return g.Location == other.Location && Portion{Name: g.Name, Nutrition: g.Nutrition}.alike(Portion{Name: other.Name, Nutrition: other.Nutrition})
 }
 
+// joinLot adds `lot`'s Portions to the one of `lots` alike, or `lot` itself if none is.
+func joinLot(lots []PortionLot, lot PortionLot) []PortionLot {
+	i := slices.IndexFunc(lots, lot.alike)
+	if i < 0 {
+		return append(lots, lot)
+	}
+	lots[i].IDs = append(lots[i].IDs, lot.IDs...)
+	return lots
+}
+
 // portionName is the key two alike Portions' names share.
 func portionName(name string) string { return strings.ToLower(strings.TrimSpace(name)) }
 
 // PortionLots groups `portions`, oldest first, by Storage Location and then by name. One
 // `where` leaves out isn't held, so is in no Lot.
 func PortionLots(portions []Portion, where map[int64]StorageLocation) []PortionLot {
-	type alike struct {
-		name      string
-		nutrition Nutrition
-		location  StorageLocation
-	}
 	var lots []PortionLot
-	found := map[alike]int{}
 	for _, p := range portions {
-		location, held := where[p.ID]
-		if !held {
-			continue
+		if location, held := where[p.ID]; held {
+			lots = joinLot(lots, PortionLot{Name: p.Name, Nutrition: p.Nutrition, Location: location, IDs: []int64{p.ID}})
 		}
-		key := alike{portionName(p.Name), p.Nutrition, location}
-		i, seen := found[key]
-		if !seen {
-			i = len(lots)
-			found[key] = i
-			lots = append(lots, PortionLot{Name: p.Name, Nutrition: p.Nutrition, Location: location})
-		}
-		lots[i].IDs = append(lots[i].IDs, p.ID)
 	}
 	slices.SortStableFunc(lots, func(a, b PortionLot) int {
 		return cmp.Or(

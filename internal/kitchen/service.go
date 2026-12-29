@@ -118,12 +118,7 @@ func (t MovementNames) NameOf(m domain.Movement) string {
 
 // Contents leaves out the Slot each Portion fills: Searched has them.
 func (s *Service) Contents(ctx context.Context, now time.Time) (Contents, error) {
-	var c Contents
-	err := db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
-		c, err = loadContents(ctx, tx, now)
-		return err
-	})
-	return c, err
+	return db.ValueAsUser(ctx, s.pool, func(tx pgx.Tx) (Contents, error) { return loadContents(ctx, tx, now) })
 }
 
 func loadContents(ctx context.Context, tx pgx.Tx, now time.Time) (Contents, error) {
@@ -132,7 +127,7 @@ func loadContents(ctx context.Context, tx pgx.Tx, now time.Time) (Contents, erro
 	if err != nil {
 		return c, err
 	}
-	movements, err := ledger.LoadMovements(ctx, tx, now.Location())
+	l, err := ledger.LoadLedger(ctx, tx, now.Location())
 	if err != nil {
 		return c, err
 	}
@@ -140,7 +135,6 @@ func loadContents(ctx context.Context, tx pgx.Tx, now time.Time) (Contents, erro
 	if err != nil {
 		return c, err
 	}
-	l := domain.NewLedger(movements)
 	c.Portions = domain.PortionLots(portions, l.PortionLocationsAt(now))
 	items := l.StockItemsAt(now)
 	for _, location := range domain.StorageLocations {
@@ -325,16 +319,15 @@ func loadLot(ctx context.Context, q db.Querier, l domain.KitchenLedger, now time
 }
 
 // PortionLot is nil if the User has no such Portion.
-func (s *Service) PortionLot(ctx context.Context, now time.Time, key domain.LotKey) (lot *domain.PortionLot, err error) {
-	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		movements, err := ledger.LoadMovements(ctx, tx, now.Location())
+func (s *Service) PortionLot(ctx context.Context, now time.Time, key domain.LotKey) (*domain.PortionLot, error) {
+	return db.ValueAsUser(ctx, s.pool, func(tx pgx.Tx) (*domain.PortionLot, error) {
+		l, err := ledger.LoadLedger(ctx, tx, now.Location())
 		if err != nil {
-			return err
+			return nil, err
 		}
-		lot, _, err = loadLot(ctx, tx, domain.NewLedger(movements), now, key)
-		return err
+		lot, _, err := loadLot(ctx, tx, l, now, key)
+		return lot, err
 	})
-	return lot, err
 }
 
 // LotMovements' Movements are newest first. Its Key names the Lot even once it
@@ -348,11 +341,10 @@ type LotMovements struct {
 // LotMovements is nil if the User has no such Portion.
 func (s *Service) LotMovements(ctx context.Context, now time.Time, key domain.LotKey) (item *LotMovements, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		movements, err := ledger.LoadMovements(ctx, tx, now.Location())
+		l, err := ledger.LoadLedger(ctx, tx, now.Location())
 		if err != nil {
 			return err
 		}
-		l := domain.NewLedger(movements)
 		lot, portions, err := loadLot(ctx, tx, l, now, key)
 		if err != nil || lot == nil {
 			return err

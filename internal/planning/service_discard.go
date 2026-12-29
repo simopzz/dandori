@@ -44,12 +44,8 @@ func (d Discard) RefusalToRemove(now time.Time) error {
 }
 
 // Discard finds a removed discard too.
-func (s *Service) Discard(ctx context.Context, id int64) (d Discard, err error) {
-	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		d, err = loadDiscardView(ctx, tx, id, s.clock.Now().Location())
-		return err
-	})
-	return d, err
+func (s *Service) Discard(ctx context.Context, id int64) (Discard, error) {
+	return db.ValueAsUser(ctx, s.pool, func(tx pgx.Tx) (Discard, error) { return loadDiscardView(ctx, tx, id, s.clock.Now().Location()) })
 }
 
 func loadDiscardView(ctx context.Context, q db.Querier, id int64, zone *time.Location) (Discard, error) {
@@ -125,7 +121,7 @@ func (s *Service) RemoveDiscard(ctx context.Context, id int64) (d Discard, ended
 		if err := d.RefusalToRemove(k.now); err != nil {
 			return err
 		}
-		if _, err := removeDiscard(ctx, k.tx, id, k.now); err != nil {
+		if err := removeOffSlot(ctx, k.tx, id, domain.Discarded, k.now); err != nil {
 			return err
 		}
 		err = k.write(ctx, func(w kitchen.LedgerWrite) ([]domain.Movement, error) {

@@ -26,19 +26,6 @@ func (h Handlers) pathSlot(w http.ResponseWriter, r *http.Request) (s domain.Slo
 	return s, true
 }
 
-func pathID(w http.ResponseWriter, r *http.Request) (id int64, ok bool) {
-	return idOr404(w, r, r.PathValue("id"))
-}
-
-func idOr404(w http.ResponseWriter, r *http.Request, v string) (id int64, ok bool) {
-	id, err := strconv.ParseInt(v, 10, 64)
-	if err != nil || id <= 0 {
-		http.NotFound(w, r)
-		return 0, false
-	}
-	return id, true
-}
-
 // originOf is fromPlan unless the URL says Today.
 func originOf(r *http.Request) deviationOrigin {
 	if r.URL.Query().Get("from") != "today" {
@@ -240,7 +227,12 @@ func undoneDeviationID(w http.ResponseWriter, r *http.Request) (id int64, ok boo
 	if v == "" {
 		return 0, true
 	}
-	return idOr404(w, r, v)
+	id, err := strconv.ParseInt(v, 10, 64)
+	if err != nil || id <= 0 {
+		http.NotFound(w, r)
+		return 0, false
+	}
+	return id, true
 }
 
 // htmx closes the sheet and the page refreshes what it shows of the Plan; its page leads
@@ -252,9 +244,7 @@ func (h Handlers) deviationSaved(w http.ResponseWriter, r *http.Request, slot do
 		Trigger: DeviationSaved + ", " + web.CloseSheet,
 		Notice:  web.Capitalised(web.Tf(ctx, said, web.T(ctx, web.SlotKindNames[slot.Kind]), web.ShortDate(ctx, slot.On))),
 	}
-	if m, ok := endedPlanningMessages[ended]; ok {
-		a.Notice += " " + web.T(ctx, m)
-	}
+	a.Notice += endedText(r, ended)
 	f := deviationForm{Slot: slot, From: originOf(r)}
 	var err error
 	if f.DeviationStatus, err = h.Service.DeviationStatusAt(ctx, slot, h.Clock.Now()); err != nil {
@@ -302,7 +292,7 @@ func (h Handlers) deviationRefused(w http.ResponseWriter, r *http.Request, slot 
 
 // ShowDeviationOf finds a removed Deviation too, as a Movement it caused links it.
 func (h Handlers) ShowDeviationOf(w http.ResponseWriter, r *http.Request) {
-	id, ok := pathID(w, r)
+	id, ok := httpx.PathID(w, r)
 	if !ok {
 		return
 	}

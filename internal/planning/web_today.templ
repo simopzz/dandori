@@ -127,7 +127,7 @@ func heroWhen(ctx context.Context, now time.Time, n heroItem) string {
 		return web.Tf(ctx, msgNowSlot, kind)
 	case n.prep != nil:
 		return web.Tf(ctx, msgNextPrepIn, waitText(ctx, n.at.Sub(now)))
-	case !sameDay(n.at, now):
+	case !domain.SameDay(n.at, now):
 		return web.Tf(ctx, msgNextTomorrow, kind)
 	}
 	return web.Tf(ctx, msgNextIn, kind, waitText(ctx, n.at.Sub(now)))
@@ -269,11 +269,10 @@ func changesAwait(ctx context.Context, r Reminder) string {
 }
 
 func ReminderURL(r Reminder) templ.SafeURL {
-	url := fmt.Sprintf("/plan/cycles/%d", r.CycleID)
 	if r.PlanningStatus == ProposalWaiting {
-		url += "#" + proposalSectionID
+		return cycleURL(r.CycleID) + "#" + proposalSectionID
 	}
-	return templ.SafeURL(url)
+	return cycleURL(r.CycleID)
 }
 
 // strip shows what the board under it lists, so it is hidden from a screen reader.
@@ -281,7 +280,7 @@ templ strip(now time.Time, d TodayDay) {
 	<div class="strip" aria-hidden="true">
 		<div class="strip-lane">
 			for _, f := range slices.Concat(d.PassedSlots, d.FilledSlots) {
-				if sameDay(f.Slot.On, now) {
+				if domain.SameDay(f.Slot.On, now) {
 					for _, ps := range recipePrepSessions(f.PrepSessions) {
 						{{ start, _ := ps.Start(d.SlotTimes) }}
 						@stripBlock(now, "slot-prep", start, f.Slot.At(d.SlotTimes))
@@ -314,9 +313,7 @@ templ stripBlock(now time.Time, class string, from, to time.Time) {
 // hoursInto is how many hours `at` is into the day of `now` by the wall clock, as the
 // strip's hours are on a day the clocks change; negative for a day before, past 24 after.
 func hoursInto(now, at time.Time) float64 {
-	y, m, d := now.Date()
-	ay, am, ad := at.Date()
-	days := time.Date(ay, am, ad, 0, 0, 0, 0, time.UTC).Sub(time.Date(y, m, d, 0, 0, 0, 0, time.UTC)).Hours()
+	days := domain.DateOf(at).Sub(domain.DateOf(now)).Hours()
 	h, minute, _ := at.Clock()
 	return days + float64(h) + float64(minute)/60
 }
@@ -328,7 +325,7 @@ templ board(now time.Time, d TodayDay, from deviationOrigin) {
 			@slotRow(now, f, d.SlotTimes, true, from)
 		}
 		for _, f := range d.FilledSlots {
-			if sameDay(f.Slot.On, now) {
+			if domain.SameDay(f.Slot.On, now) {
 				@slotRow(now, f, d.SlotTimes, false, from)
 			}
 		}
@@ -341,13 +338,7 @@ templ board(now time.Time, d TodayDay, from deviationOrigin) {
 }
 
 func thawText(ctx context.Context, t domain.Thaw) string {
-	what := ""
-	if p, ok := t.Portion(); ok {
-		what = p.Name
-	} else if ing, quantity, ok := t.Ingredient(); ok {
-		what = ing.Name + " " + web.Quantity(ctx, quantity, ing.Unit)
-	}
-	return web.Tf(ctx, msgThawFor, what, web.T(ctx, web.SlotKindNames[t.Slot().Kind]))
+	return web.Tf(ctx, msgThawFor, thawWhat(ctx, t), web.T(ctx, web.SlotKindNames[t.Slot().Kind]))
 }
 
 type boardRow struct {

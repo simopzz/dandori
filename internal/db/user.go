@@ -44,6 +44,15 @@ func AsUser(ctx context.Context, pool *pgxpool.Pool, fn func(tx pgx.Tx) error) e
 	})
 }
 
+// ValueAsUser is what `fn` returns, run as AsUser runs it.
+func ValueAsUser[T any](ctx context.Context, pool *pgxpool.Pool, fn func(tx pgx.Tx) (T, error)) (value T, err error) {
+	err = AsUser(ctx, pool, func(tx pgx.Tx) error {
+		value, err = fn(tx)
+		return err
+	})
+	return value, err
+}
+
 // UserIDs runs as the app's own role, outside AsUser, so it sees every User.
 func UserIDs(ctx context.Context, pool *pgxpool.Pool) ([]string, error) {
 	rows, err := pool.Query(ctx, `SELECT id::text FROM "user" ORDER BY created_at`)

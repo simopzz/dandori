@@ -115,11 +115,5 @@ func (s *Service) SignOut(ctx context.Context, tokens Tokens) error {
 }
 
 func (s *Service) Email(ctx context.Context) (string, error) {
-	var email string
-	err := db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		var err error
-		email, err = loadEmail(ctx, tx)
-		return err
-	})
-	return email, err
+	return db.ValueAsUser(ctx, s.pool, func(tx pgx.Tx) (string, error) { return loadEmail(ctx, tx) })
 }

@@ -10,24 +10,7 @@ import (
 // those kept in one, then those not prepared yet that a Prep Session kept before `first`
 // leaves without one, by PlannedID. `p` is left as it was.
 func (p Plan) KeptAndFreed(first, last Slot, unslottedLots []PortionLot) (kept Plan, freeLots []PortionLot) {
-	in := func(s Slot) bool { return !s.Before(first) && !last.Before(s) }
-	for _, ps := range p.PrepSessions {
-		if in(ps.Slot) {
-			continue
-		}
-		ps.Portions = slices.Clone(ps.Portions)
-		for i, pp := range ps.Portions {
-			if pp.Slot != nil && in(*pp.Slot) {
-				ps.Portions[i].Slot = nil
-			}
-		}
-		kept.PrepSessions = append(kept.PrepSessions, ps)
-	}
-	for _, k := range p.UnslottedPortions {
-		if !in(k.Slot) {
-			kept.UnslottedPortions = append(kept.UnslottedPortions, k)
-		}
-	}
+	kept = p.emptied(func(s Slot) bool { return !s.Before(first) && !last.Before(s) })
 	// One prepared goes by PlannedID too, so that `p` eats it at its new Slot, but by its
 	// own id once Freed: the Slot it was Freed from keeps it, should the Deviation
 	// be removed.
@@ -95,15 +78,11 @@ func (p Plan) place(up UnslottedPortion) bool {
 func (ps PrepSession) UnslottedLots() []PortionLot {
 	var byLocation []PortionLot
 	for _, pp := range ps.Portions {
-		if pp.Slot != nil {
-			continue
+		if pp.Slot == nil {
+			byLocation = joinLot(byLocation, PortionLot{
+				Name: ps.Name(), Nutrition: ps.NutritionPerPortion().Nutrition, Location: pp.Location, IDs: []int64{PlannedID(pp.ID)},
+			})
 		}
-		i := slices.IndexFunc(byLocation, func(l PortionLot) bool { return l.Location == pp.Location })
-		if i < 0 {
-			lot := PortionLot{Name: ps.Name(), Nutrition: ps.NutritionPerPortion().Nutrition, Location: pp.Location}
-			byLocation, i = append(byLocation, lot), len(byLocation)
-		}
-		byLocation[i].IDs = append(byLocation[i].IDs, PlannedID(pp.ID))
 	}
 	return byLocation
 }

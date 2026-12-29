@@ -155,12 +155,8 @@ func (s *Service) Drop(ctx context.Context, cycleID int64, now time.Time) error 
 }
 
 // FindOpen is ErrNoCycle unless `id` is upcoming or current at `now`.
-func (s *Service) FindOpen(ctx context.Context, id int64, now time.Time) (c domain.Cycle, err error) {
-	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
-		c, err = findOpen(ctx, tx, id, now)
-		return err
-	})
-	return c, err
+func (s *Service) FindOpen(ctx context.Context, id int64, now time.Time) (domain.Cycle, error) {
+	return db.ValueAsUser(ctx, s.pool, func(tx pgx.Tx) (domain.Cycle, error) { return findOpen(ctx, tx, id, now) })
 }
 
 func findOpen(ctx context.Context, tx pgx.Tx, id int64, now time.Time) (domain.Cycle, error) {
@@ -174,12 +170,8 @@ func findOpen(ctx context.Context, tx pgx.Tx, id int64, now time.Time) (domain.C
 }
 
 // FindUpcoming is ErrNoCycle unless `id` is upcoming at `now`.
-func (s *Service) FindUpcoming(ctx context.Context, id int64, now time.Time) (c domain.Cycle, err error) {
-	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		c, err = findUpcoming(ctx, tx, id, now)
-		return err
-	})
-	return c, err
+func (s *Service) FindUpcoming(ctx context.Context, id int64, now time.Time) (domain.Cycle, error) {
+	return db.ValueAsUser(ctx, s.pool, func(tx pgx.Tx) (domain.Cycle, error) { return findUpcoming(ctx, tx, id, now) })
 }
 
 func findUpcoming(ctx context.Context, tx pgx.Tx, id int64, now time.Time) (domain.Cycle, error) {

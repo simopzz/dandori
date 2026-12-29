@@ -28,3 +28,12 @@ type Tool struct {
 	InputSchema json.RawMessage
 	Run         func(ctx context.Context, input json.RawMessage) (string, error)
 }
+
+// EnumOf is `kinds` as an InputSchema's enum.
+func EnumOf[K ~string](kinds []K) []byte {
+	b, err := json.Marshal(kinds)
+	if err != nil {
+		panic(err) // a slice of strings always marshals
+	}
+	return b
+}

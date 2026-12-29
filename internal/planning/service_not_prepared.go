@@ -70,21 +70,18 @@ type SlotDeviation struct {
 	Typed map[string]string
 }
 
-func (s *Service) PrepSessionStatus(ctx context.Context, prepSessionID int64) (sh PrepSessionStatus, err error) {
-	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		sh, err = loadPrepSessionStatus(ctx, tx, prepSessionID, s.clock.Now())
-		return err
+func (s *Service) PrepSessionStatus(ctx context.Context, prepSessionID int64) (PrepSessionStatus, error) {
+	return db.ValueAsUser(ctx, s.pool, func(tx pgx.Tx) (PrepSessionStatus, error) {
+		return loadPrepSessionStatus(ctx, tx, prepSessionID, s.clock.Now())
 	})
-	return sh, err
 }
 
 func loadPrepSessionStatus(ctx context.Context, q db.Querier, prepSessionID int64, now time.Time) (PrepSessionStatus, error) {
 	sh := PrepSessionStatus{PrepSessionID: prepSessionID}
-	movements, err := ledger.LoadMovements(ctx, q, now.Location())
+	l, err := ledger.LoadLedger(ctx, q, now.Location())
 	if err != nil {
 		return sh, err
 	}
-	l := domain.NewLedger(movements)
 	on, ids, ok := l.PreparedBy(prepSessionID)
 	if !ok {
 		return sh, ErrNotPreparedYet
@@ -199,7 +196,7 @@ func (s *Service) RemoveNotPrepared(ctx context.Context, prepSessionID, onlyID i
 		if err := sh.RefusalToRemove(); err != nil {
 			return err
 		}
-		if err := removeNotPrepared(ctx, k.tx, sh.Deviation.ID, k.now); err != nil {
+		if err := removeOffSlot(ctx, k.tx, sh.Deviation.ID, domain.NotPrepared, k.now); err != nil {
 			return err
 		}
 		err = k.write(ctx, func(w kitchen.LedgerWrite) ([]domain.Movement, error) {
@@ -213,11 +210,11 @@ func (s *Service) RemoveNotPrepared(ctx context.Context, prepSessionID, onlyID i
 }
 
 func (k *kitchenChange) notPreparedChanged(ctx context.Context, sh PrepSessionStatus, deviationID int64, removed bool) error {
-	movements, err := ledger.LoadMovements(ctx, k.tx, k.now.Location())
+	l, err := ledger.LoadLedger(ctx, k.tx, k.now.Location())
 	if err != nil {
 		return err
 	}
-	before, held := k.before.kitchen.Ledger.PortionLocationsAt(k.now), domain.NewLedger(movements).PortionLocationsAt(k.now)
+	before, held := k.before.kitchen.Ledger.PortionLocationsAt(k.now), l.PortionLocationsAt(k.now)
 	change := domain.DeviationChange{Removed: removed, PortionIDs: changedPortionIDs(before, held)}
 	why := reportedChange{Kind: domain.NotPrepared, Slot: sh.Slot, Removed: removed, PortionName: sh.Name}
 	return k.noSlotDeviationChanged(ctx, deviationID, change, why)

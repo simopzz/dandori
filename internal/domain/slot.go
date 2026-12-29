@@ -1,6 +1,7 @@
 package domain
 
 import (
+	"cmp"
 	"slices"
 	"time"
 )
@@ -53,9 +54,15 @@ func (c SlotTimesChange) On(day time.Time) SlotTimes {
 
 // DateOf is the date of `t` in its zone, as midnight UTC: dates from different zones
 // compare as dates.
-func DateOf(t time.Time) time.Time {
+func DateOf(t time.Time) time.Time { return MidnightIn(t, time.UTC) }
+
+// SameDay reads `a` and `b` each as a date in its own zone.
+func SameDay(a, b time.Time) bool { return DateOf(a).Equal(DateOf(b)) }
+
+// MidnightIn starts, in `zone`, the date `t` has in its own zone.
+func MidnightIn(t time.Time, zone *time.Location) time.Time {
 	y, m, d := t.Date()
-	return time.Date(y, m, d, 0, 0, 0, 0, time.UTC)
+	return time.Date(y, m, d, 0, 0, 0, 0, zone)
 }
 
 var DefaultSlotTimes = SlotTimes{Breakfast: 8 * 60, Lunch: 13 * 60, Snack: 17 * 60, Dinner: 20 * 60}
@@ -113,8 +120,7 @@ type DaySlots struct {
 // minute, even past midnight, and the latest such as First. Once dinner's hour is past,
 // First is tomorrow's breakfast.
 func DaySlotsAt(now time.Time, times SlotTimesByDay) DaySlots {
-	y, m, d := now.Date()
-	today := time.Date(y, m, d, 0, 0, 0, 0, now.Location())
+	today := MidnightIn(now, now.Location())
 	var slots []Slot
 	for _, day := range []time.Time{today.AddDate(0, 0, -1), today, today.AddDate(0, 0, 1)} {
 		for _, k := range SlotKinds {
@@ -148,8 +154,7 @@ func DaySlotsAt(now time.Time, times SlotTimesByDay) DaySlots {
 // SlotPassesBetween takes `from` as excluded and `to` as included, the days those of
 // `to`'s zone, the clock's.
 func SlotPassesBetween(times SlotTimesByDay, from, to time.Time) bool {
-	y, m, d := from.In(to.Location()).Date()
-	for day := time.Date(y, m, d, 0, 0, 0, 0, to.Location()); !day.After(to); day = day.AddDate(0, 0, 1) {
+	for day := MidnightIn(from.In(to.Location()), to.Location()); !day.After(to); day = day.AddDate(0, 0, 1) {
 		for _, k := range SlotKinds {
 			if t := (Slot{On: day, Kind: k}).At(times); t.After(from) && !t.After(to) {
 				return true
@@ -159,12 +164,11 @@ func SlotPassesBetween(times SlotTimesByDay, from, to time.Time) bool {
 	return false
 }
 
-func (s Slot) Before(o Slot) bool {
-	if !s.On.Equal(o.On) {
-		return s.On.Before(o.On)
-	}
-	return slices.Index(SlotKinds, s.Kind) < slices.Index(SlotKinds, o.Kind)
+func (s Slot) Compare(o Slot) int {
+	return cmp.Or(s.On.Compare(o.On), cmp.Compare(slices.Index(SlotKinds, s.Kind), slices.Index(SlotKinds, o.Kind)))
 }
+
+func (s Slot) Before(o Slot) bool { return s.Compare(o) < 0 }
 
 func (s Slot) next() Slot {
 	if i := slices.Index(SlotKinds, s.Kind); i+1 < len(SlotKinds) {

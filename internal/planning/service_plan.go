@@ -27,12 +27,8 @@ type cycleKitchen struct {
 	deviations           []domain.Deviation
 }
 
-func (s *Service) kitchenAt(ctx context.Context, c domain.Cycle, first domain.Slot, now time.Time) (k cycleKitchen, err error) {
-	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
-		k, err = kitchenIn(ctx, tx, c, first, now)
-		return err
-	})
-	return k, err
+func (s *Service) kitchenAt(ctx context.Context, c domain.Cycle, first domain.Slot, now time.Time) (cycleKitchen, error) {
+	return db.ValueAsUser(ctx, s.pool, func(tx pgx.Tx) (cycleKitchen, error) { return kitchenIn(ctx, tx, c, first, now) })
 }
 
 func kitchenIn(ctx context.Context, q db.Querier, c domain.Cycle, first domain.Slot, now time.Time) (k cycleKitchen, err error) {

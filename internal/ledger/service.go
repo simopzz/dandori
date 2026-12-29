@@ -30,10 +30,7 @@ func New(pool *pgxpool.Pool) *Service {
 // Movements goes through it or WriteIngredient, so none is checked against a Ledger
 // another has since changed.
 func Write(ctx context.Context, q db.Querier, units map[int64]domain.Unit, zone *time.Location, write func(domain.KitchenLedger) ([]domain.Movement, error)) error {
-	return writeWith(ctx, q, units, func() (domain.KitchenLedger, error) {
-		movements, err := LoadMovements(ctx, q, zone)
-		return domain.NewLedger(movements), err
-	}, write)
+	return writeWith(ctx, q, units, func() (domain.KitchenLedger, error) { return LoadLedger(ctx, q, zone) }, write)
 }
 
 // Hold holds the kitchen as Write does, for a write that reads before its first Write.

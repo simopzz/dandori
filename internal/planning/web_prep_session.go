@@ -17,7 +17,7 @@ func (h Handlers) ShowPrepSessionSheet(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h Handlers) showPrepSession(w http.ResponseWriter, r *http.Request, sheet bool) {
-	id, ok := pathID(w, r)
+	id, ok := httpx.PathID(w, r)
 	if !ok {
 		return
 	}

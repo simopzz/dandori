@@ -70,6 +70,11 @@ func LoadMovements(ctx context.Context, q db.Querier, zone *time.Location) ([]do
 	return loadMovements(ctx, q, zone, `TRUE`)
 }
 
+func LoadLedger(ctx context.Context, q db.Querier, zone *time.Location) (domain.KitchenLedger, error) {
+	movements, err := LoadMovements(ctx, q, zone)
+	return domain.NewLedger(movements), err
+}
+
 // LoadIngredientLedger has the time of the latest Movement of any Ingredient, and each
 // Slot's day in `zone`. Its max has no WHERE on purpose, as LoadMovements.
 func LoadIngredientLedger(ctx context.Context, q db.Querier, id int64, zone *time.Location) (domain.KitchenLedger, error) {
@@ -111,7 +116,7 @@ func loadMovements(ctx context.Context, q db.Querier, zone *time.Location, where
 		m.Change, m.Cause = domain.QuantityOf(change), domain.Cause(cause)
 		m.Believed, m.Stated = domain.QuantityOf(believed), domain.QuantityOf(stated)
 		if on != nil {
-			m.Slot = domain.Slot{On: time.Date(on.Year(), on.Month(), on.Day(), 0, 0, 0, 0, zone), Kind: domain.SlotKind(kind)}
+			m.Slot = domain.Slot{On: domain.MidnightIn(*on, zone), Kind: domain.SlotKind(kind)}
 		}
 		return m, err
 	})
@@ -157,7 +162,7 @@ func savePortions(ctx context.Context, q db.Querier, p domain.AddedPortions) ([]
 		INSERT INTO portion (name, kcal, protein, carbs, fat, fibre, sugar)
 		SELECT $1, $2, $3, $4, $5, $6, $7 FROM generate_series(1, $8::int)
 		RETURNING id`,
-		p.Name, n.Kcal.Value, n.Protein.Value, n.Carbs.Value, n.Fat.Value, amountOrNull(n.Fibre), amountOrNull(n.Sugar), p.HowMany)
+		p.Name, n.Kcal.Value, n.Protein.Value, n.Carbs.Value, n.Fat.Value, n.Fibre.OrNil(), n.Sugar.OrNil(), p.HowMany)
 	if err != nil {
 		return nil, err
 	}
@@ -173,7 +178,7 @@ func savePreparedPortions(ctx context.Context, q db.Querier, prepared []domain.P
 		err := q.QueryRow(ctx, `
 			INSERT INTO portion (name, kcal, protein, carbs, fat, fibre, sugar, planned_portion_id)
 			VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
-			p.Name, n.Kcal.Value, n.Protein.Value, n.Carbs.Value, n.Fat.Value, amountOrNull(n.Fibre), amountOrNull(n.Sugar), domain.PlannedID(p.ID)).Scan(&id)
+			p.Name, n.Kcal.Value, n.Protein.Value, n.Carbs.Value, n.Fat.Value, n.Fibre.OrNil(), n.Sugar.OrNil(), domain.PlannedID(p.ID)).Scan(&id)
 		if err != nil {
 			return nil, err
 		}
@@ -198,20 +203,6 @@ func LoadPortionIDByPlannedID(ctx context.Context, q db.Querier) (map[int64]int6
 	return made, err
 }
 
-func amountOrNull(a domain.Amount) *float64 {
-	if !a.Known {
-		return nil
-	}
-	return &a.Value
-}
-
-func amount(v *float64) domain.Amount {
-	if v == nil {
-		return domain.Unknown
-	}
-	return domain.Known(*v)
-}
-
 // LoadPortions are oldest first. It has no WHERE on purpose, as LoadMovements.
 func LoadPortions(ctx context.Context, q db.Querier) ([]domain.Portion, error) {
 	rows, err := q.Query(ctx, `SELECT id, name, kcal, protein, carbs, fat, fibre, sugar FROM portion ORDER BY id`)
@@ -228,7 +219,7 @@ func LoadPortions(ctx context.Context, q db.Querier) ([]domain.Portion, error) {
 		err := row.Scan(&p.ID, &p.Name, &kcal, &protein, &carbs, &fat, &fibre, &sugar)
 		p.Nutrition = domain.Nutrition{
 			Kcal: domain.Known(kcal), Protein: domain.Known(protein), Carbs: domain.Known(carbs), Fat: domain.Known(fat),
-			Fibre: amount(fibre), Sugar: amount(sugar),
+			Fibre: domain.AmountOf(fibre), Sugar: domain.AmountOf(sugar),
 		}
 		return p, err
 	})
@@ -251,31 +242,7 @@ func ReadHasMovements(ctx context.Context, q db.Querier, ingredientID int64) (bo
 // LoadAssumedMovements are those with a Slot that happened after `since` and up to `now`,
 // in the order they happened.
 func LoadAssumedMovements(ctx context.Context, q db.Querier, since, now time.Time) ([]domain.Movement, error) {
-	return loadAssumedMovements(ctx, q, now.Location(), `assumed AND slot_on IS NOT NULL AND happened_at > $1 AND happened_at <= $2`, since, now)
-}
-
-func loadAssumedMovements(ctx context.Context, q db.Querier, loc *time.Location, where string, args ...any) ([]domain.Movement, error) {
-	rows, err := q.Query(ctx, `
-		SELECT happened_at, coalesce(ingredient_id, 0), storage_location, coalesce(moved_to, ''), change, cause_kind,
-			coalesce(cause_ref, 0), slot_on, slot_kind,
-			ARRAY(SELECT portion_id FROM movement_portion WHERE movement_id = movement.id ORDER BY portion_id)
-		FROM movement WHERE `+where+` ORDER BY happened_at, id`, args...)
-	if err != nil {
-		return nil, err
-	}
-	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (domain.Movement, error) {
-		var (
-			m                         domain.Movement
-			location, to, cause, kind string
-			change                    float64
-			on                        time.Time
-		)
-		err := row.Scan(&m.At, &m.StockKey.IngredientID, &location, &to, &change, &cause, &m.PrepSessionID, &on, &kind, &m.PortionIDs)
-		m.StockKey.Location, m.To = domain.StorageLocation(location), domain.StorageLocation(to)
-		m.Change, m.Cause = domain.QuantityOf(change), domain.Cause(cause)
-		m.Slot = domain.Slot{On: time.Date(on.Year(), on.Month(), on.Day(), 0, 0, 0, 0, loc), Kind: domain.SlotKind(kind)}
-		return m, err
-	})
+	return loadMovements(ctx, q, now.Location(), `assumed AND slot_on IS NOT NULL AND happened_at > $1 AND happened_at <= $2`, since, now)
 }
 
 // LoadDiscardedPortionIDs is by discard, each one's in order of id.

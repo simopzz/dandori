@@ -29,6 +29,11 @@ func loadOpenCycles(ctx context.Context, q db.Querier, now time.Time) (current, 
 	if err != nil {
 		return nil, nil, err
 	}
+	current, upcoming = openOf(cycles, now)
+	return current, upcoming, nil
+}
+
+func openOf(cycles []domain.Cycle, now time.Time) (current, upcoming *domain.Cycle) {
 	for i, status := range domain.CycleStatuses(cycles, now) {
 		switch status {
 		case domain.Current:
@@ -37,7 +42,7 @@ func loadOpenCycles(ctx context.Context, q db.Querier, now time.Time) (current, 
 			upcoming = &cycles[i]
 		}
 	}
-	return current, upcoming, nil
+	return current, upcoming
 }
 
 // loadCycles' Cycles are in the order of their Deliveries, each lasting Until the next
@@ -57,7 +62,7 @@ func loadCycles(ctx context.Context, q db.Querier, zone *time.Location) ([]domai
 		var ordered, needsProposalSince *time.Time
 		var away bool
 		err := row.Scan(&c.ID, &c.Delivery.On, &c.Delivery.From, &c.Delivery.To, &c.Ends, &ordered, &away, &needsProposalSince, &c.AwaitingChanges)
-		c.Delivery.On, c.Ends, c.Delivery.State = inZone(c.Delivery.On, zone), inZone(c.Ends, zone), domain.Tentative
+		c.Delivery.On, c.Ends, c.Delivery.State = domain.MidnightIn(c.Delivery.On, zone), domain.MidnightIn(c.Ends, zone), domain.Tentative
 		if ordered != nil {
 			c.Delivery.OrderedAt, c.Delivery.State = *ordered, domain.Ordered
 		}
@@ -329,9 +334,9 @@ func scanProposal(row pgx.Row, zone *time.Location) (p domain.PlanProposal, err 
 	if decided != nil {
 		p.DecidedAt = *decided
 	}
-	p.FirstSlot.On, p.LastSlot.On = inZone(p.FirstSlot.On, zone), inZone(p.LastSlot.On, zone)
+	p.FirstSlot.On, p.LastSlot.On = domain.MidnightIn(p.FirstSlot.On, zone), domain.MidnightIn(p.LastSlot.On, zone)
 	for i := range p.Verdict.Days {
-		p.Verdict.Days[i].On = inZone(p.Verdict.Days[i].On, zone)
+		p.Verdict.Days[i].On = domain.MidnightIn(p.Verdict.Days[i].On, zone)
 	}
 	return p, nil
 }
@@ -416,7 +421,7 @@ func loadApprovedProposals(ctx context.Context, q db.Querier, from time.Time, r 
 }
 
 func loadPlan(ctx context.Context, q db.Querier, proposalID int64, r resolver, zone *time.Location, recipeDrafts ...recipes.ProposalRecipeDraft) (plan domain.Plan, err error) {
-	in := func(t time.Time) time.Time { return inZone(t, zone) }
+	in := func(t time.Time) time.Time { return domain.MidnightIn(t, zone) }
 	rows, err := q.Query(ctx, `
 		SELECT s.id, s.prepared_on, s.prepared_kind, coalesce(s.recipe_id, 0), coalesce(s.draft_id, 0), coalesce(s.size, 0)::float8,
 			coalesce(s.ingredient_id, 0), coalesce(s.quantity, 0)::float8, p.id, p.location, p.eat_on, coalesce(p.eat_kind, '')
@@ -522,7 +527,7 @@ func cycleOfPending(ctx context.Context, q db.Querier, proposalID int64, zone *t
 	if errors.Is(err, pgx.ErrNoRows) {
 		return 0, first, last, ErrNoProposal
 	}
-	first.On, last.On = inZone(first.On, zone), inZone(last.On, zone)
+	first.On, last.On = domain.MidnightIn(first.On, zone), domain.MidnightIn(last.On, zone)
 	return cycleID, first, last, err
 }
 
@@ -539,12 +544,8 @@ func prepareAccepted(ctx context.Context, q db.Querier, draftID, recipeID int64)
 }
 
 // pendingProposalID is ErrNoProposal when the User has none pending.
-func pendingProposalID(ctx context.Context, q db.Querier) (proposalID int64, err error) {
-	err = q.QueryRow(ctx, `SELECT id FROM plan_proposal WHERE status = $1`, domain.Pending).Scan(&proposalID)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return 0, ErrNoProposal
-	}
-	return proposalID, err
+func pendingProposalID(ctx context.Context, q db.Querier) (int64, error) {
+	return scanID(q.QueryRow(ctx, `SELECT id FROM plan_proposal WHERE status = $1`, domain.Pending), ErrNoProposal)
 }
 
 // storedRecipeDraft's `doc` is the Recipe as draft_recipe took it.
@@ -587,10 +588,6 @@ func scanRecipeDraft(row pgx.CollectableRow) (d storedRecipeDraft, err error) {
 	return d, row.Scan(&d.id, &d.doc)
 }
 
-func inZone(d time.Time, zone *time.Location) time.Time {
-	return time.Date(d.Year(), d.Month(), d.Day(), 0, 0, 0, 0, zone)
-}
-
 // saveNote's `proposalID`, if any, is the Plan Proposal the note rejects.
 func saveNote(ctx context.Context, q db.Querier, cycleID int64, note string, at time.Time, proposalID *int64) error {
 	_, err := q.Exec(ctx, `INSERT INTO planning_note (cycle_id, note, given_at, plan_proposal_id) VALUES ($1, $2, $3, $4)`,
@@ -617,37 +614,34 @@ func loadLastRun(ctx context.Context, q db.Querier, cycleID int64, zone *time.Lo
 	if errors.Is(err, pgx.ErrNoRows) {
 		return lastRun{}, nil
 	}
-	last.first.On = inZone(last.first.On, zone)
+	last.first.On = domain.MidnightIn(last.first.On, zone)
 	return last, err
 }
 
-// cycleOfRun is ErrNoCycle when `runID` plans none.
-func cycleOfRun(ctx context.Context, q db.Querier, runID int64) (cycleID int64, err error) {
-	err = q.QueryRow(ctx, `SELECT cycle_id FROM cycle_run WHERE run_id = $1`, runID).Scan(&cycleID)
+// scanID is `missing` when `row` is none.
+func scanID(row pgx.Row, missing error) (id int64, err error) {
+	err = row.Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return 0, ErrNoCycle
+		return 0, missing
 	}
-	return cycleID, err
+	return id, err
+}
+
+// cycleOfRun is ErrNoCycle when `runID` plans none.
+func cycleOfRun(ctx context.Context, q db.Querier, runID int64) (int64, error) {
+	return scanID(q.QueryRow(ctx, `SELECT cycle_id FROM cycle_run WHERE run_id = $1`, runID), ErrNoCycle)
 }
 
 // cycleOfProposal is ErrNoProposal when the User has no such Plan Proposal.
-func cycleOfProposal(ctx context.Context, q db.Querier, id int64) (cycleID int64, err error) {
-	err = q.QueryRow(ctx, `SELECT cr.cycle_id FROM plan_proposal pp JOIN cycle_run cr ON cr.run_id = pp.run_id WHERE pp.id = $1`, id).Scan(&cycleID)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return 0, ErrNoProposal
-	}
-	return cycleID, err
+func cycleOfProposal(ctx context.Context, q db.Querier, id int64) (int64, error) {
+	return scanID(q.QueryRow(ctx, `SELECT cr.cycle_id FROM plan_proposal pp JOIN cycle_run cr ON cr.run_id = pp.run_id WHERE pp.id = $1`, id), ErrNoProposal)
 }
 
 // cycleOfPrepSession is ErrNoPrepSession when the User has no such Prep Session.
-func cycleOfPrepSession(ctx context.Context, q db.Querier, id int64) (cycleID int64, err error) {
-	err = q.QueryRow(ctx, `
+func cycleOfPrepSession(ctx context.Context, q db.Querier, id int64) (int64, error) {
+	return scanID(q.QueryRow(ctx, `
 		SELECT cr.cycle_id FROM prep_session s JOIN plan_proposal pp ON pp.id = s.plan_proposal_id
-		JOIN cycle_run cr ON cr.run_id = pp.run_id WHERE s.id = $1`, id).Scan(&cycleID)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return 0, ErrNoPrepSession
-	}
-	return cycleID, err
+		JOIN cycle_run cr ON cr.run_id = pp.run_id WHERE s.id = $1`, id), ErrNoPrepSession)
 }
 
 // decide is ErrNoProposal unless `proposalID` is pending.
