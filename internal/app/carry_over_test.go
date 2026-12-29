@@ -298,8 +298,6 @@ func TestACurrentReplanTakingWhatCarriesOverLeavesTheUpcomingPlanOutOfDate(t *te
 	}
 }
 
-// A replan of the current Cycle that changes nothing that carries over leaves the
-// upcoming Plan as it is.
 func TestACurrentReplanLeavingWhatCarriesOverMarksNothing(t *testing.T) {
 	s := replansSunday(t, false)
 	s.DoesNotSee("Out of date")

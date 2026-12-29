@@ -9,7 +9,6 @@ import (
 	"github.com/simopzz/dandori/internal/web"
 )
 
-// Dates and times are written as the page's Language writes them.
 func TestDatesAndTimesFollowTheLanguage(t *testing.T) {
 	// Tuesday 3 November 2026, 13:00:05.
 	at := time.Date(2026, time.November, 3, 13, 0, 5, 0, time.UTC)

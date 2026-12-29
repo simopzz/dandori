@@ -74,7 +74,6 @@ func TestRecipeNutritionPerPortionIsAFloorWhenAValueIsUnknown(t *testing.T) {
 	}
 }
 
-// Fibre and sugar are each their own floor.
 func TestRecipeNutritionPerPortionFloorsFibreAndSugarApart(t *testing.T) {
 	got := domain.Recipe{PortionsAsWritten: 1, Ingredients: []domain.RecipeIngredient{
 		{Ingredient: egg, Quantity: grams(2)}, {Ingredient: rice, Quantity: grams(100)},
@@ -165,7 +164,6 @@ func TestParseMinutes(t *testing.T) {
 	}
 }
 
-// Two names that differ only by case and surrounding space are one Recipe's name.
 func TestNormaliseRecipeNameIgnoresCaseAndSurroundingSpace(t *testing.T) {
 	if a, b := domain.NormaliseRecipeName("  Lasagne al Forno "), domain.NormaliseRecipeName("lasagne al forno"); a != b {
 		t.Errorf("normalised to %q and %q", a, b)

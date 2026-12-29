@@ -192,8 +192,7 @@ finish() {
 }
 
 # ──────────────────────────────────────────────────────────────────────────
-# STAGES: author this section. One stage() per step the human takes.
-# Replace the example below. Set TOTAL_STAGES to match the stages you write.
+# STAGES: one stage() per step the human takes, TOTAL_STAGES of them.
 # Keep every stage inside run_wizard and the last line as is: bash then parses
 # the whole file before the first prompt, so an edit mid-run can't break it.
 
@@ -353,7 +352,7 @@ step "Project Settings → API Keys: copy the Publishable key (sb_publishable_�
 ask SUPABASE_PUBLISHABLE_KEY "Paste the publishable key:"
 write_env SUPABASE_PUBLISHABLE_KEY "$SUPABASE_PUBLISHABLE_KEY"
 step "Connect (top bar) → Session pooler → copy the URI (it has [YOUR-PASSWORD] in it)."
-note "Not the direct connection: it is IPv6 only, which GitHub's runners can't reach."
+note "Not the direct connection: it is IPv6 only, which many networks can't reach."
 ask_needed DB_URI "Paste the URI:"
 write_env DB_URI "$DB_URI" # its password still to fill in, so a re-run takes a new one
 DANDORI_DATABASE_URL="${DB_URI/\[YOUR-PASSWORD\]/$DB_PASSWORD}"
@@ -453,7 +452,7 @@ ask_secret ANTHROPIC_API_KEY "Paste the key (sk-ant-…):"
 set_answered_secrets ANTHROPIC_API_KEY
 
 finish
-say "Next: invite yourself from Supabase (Authentication → Users → Invite user) once #112 lands."
+say "Next: invite yourself from Supabase (Authentication → Users → Invite user)."
 }
 
 run_wizard "$@"; exit

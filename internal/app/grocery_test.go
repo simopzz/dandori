@@ -96,8 +96,6 @@ func TestAnApprovedReplanChangesTheGroceryList(t *testing.T) {
 	s.DoesNotSee("rice")
 }
 
-// The Grocery List of a Cycle without a Plan says to plan it first, linking back to the
-// Cycle, which links no list.
 func TestTheGroceryListOfACycleWithoutAPlan(t *testing.T) {
 	s := plannerOf(t, "ada@example.com")
 	s.OpensCycle(friday)
@@ -126,9 +124,6 @@ func TestOnlyTheUsersOpenCyclesHaveAGroceryList(t *testing.T) {
 	s.Sees("No Cycle is upcoming.")
 }
 
-// Through a browser: the Cycle page links the Grocery List, whose lines tick off as the
-// User fills the cart, a whole line being its checkbox's target, a ticked line's name
-// struck through as done; each line's quantity sits in the same column.
 func TestBrowserTicksOffTheGroceryList(t *testing.T) {
 	s := sundayAfterFriday(t, 1.5)
 	b := s.Browser(t)

@@ -25,7 +25,6 @@ func TestCommentNames(t *testing.T) {
 	}
 }
 
-// The check itself: what it finds, and what it leaves alone.
 func TestBareNames(t *testing.T) {
 	// Each source follows "package p", so its first line is 2.
 	cases := []struct {

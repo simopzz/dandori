@@ -10,8 +10,6 @@ import (
 	"github.com/simopzz/dandori/internal/apptest"
 )
 
-// A group's heading is its title alone, on a page and in a side sheet: the Recipe
-// Library, a Recipe and the Ingredients.
 func TestAGroupsHeadingIsItsTitle(t *testing.T) {
 	s := kitchenWith(t, rice)
 	s.WritesRecipe(riceBowl())
@@ -31,8 +29,6 @@ func TestAGroupsHeadingIsItsTitle(t *testing.T) {
 	}
 }
 
-// On a phone the top bar is slim on every page, so its first content, after the page's
-// header, sits within 300px of the top; the page's dateline sits in the top bar.
 func TestBrowserTheTopBarIsSlim(t *testing.T) {
 	h := apptest.Start(t)
 	h.Invite("ada@example.com")
@@ -53,9 +49,8 @@ func TestBrowserTheTopBarIsSlim(t *testing.T) {
 	}
 }
 
-// On desktop the page's dateline is in the rail's head, under the wordmark, on one line,
-// before signing in and after, in English and Italian: nothing is above a page's title,
-// and its first Section's rule lands on a line of the grid.
+// Nothing is above a page's title, so its first Section's rule lands on a line of
+// the grid.
 func TestBrowserTheDatelineIsInTheRail(t *testing.T) {
 	t.Parallel()
 	for _, tt := range []struct{ language, recipes string }{

@@ -1,11 +1,6 @@
 # Dandori on the VPS (ADR-0017): the app behind Caddy, which gets and
 # renews the TLS certificate. CI copies this file and the Caddyfile to
-# /srv/dandori and writes the .env next to them with DANDORI_IMAGE,
-# DANDORI_DOMAIN, DANDORI_DATABASE_URL, the Supabase project's URL and
-# publishable key, Grafana Cloud's OTLP endpoint and token, the Claude API
-# key, the model (empty for the app's default), the Faro collector's URL
-# (empty for no browser telemetry) and Grafana Cloud Profiles' URL, user and
-# token (empty for no profiles) on every deploy.
+# /srv/dandori and writes the .env next to them on every deploy.
 services:
   app:
     image: ${DANDORI_IMAGE:?}

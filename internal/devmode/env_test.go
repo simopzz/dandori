@@ -10,9 +10,6 @@ import (
 	"github.com/simopzz/dandori/internal/story"
 )
 
-// The environment picks the dev mode: none, a manual clock at DANDORI_DEV_NOW, or the
-// story, played from its start or resumed where it was kept; the story is refused beside
-// a time of its own, and a resumed one needs to know where.
 func TestTheEnvironmentPicksTheDevMode(t *testing.T) {
 	loc := time.UTC
 	for _, c := range []struct {

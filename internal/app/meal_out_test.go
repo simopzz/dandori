@@ -29,8 +29,6 @@ func TestANewUserHasTheDefaultMealOutEstimate(t *testing.T) {
 	}
 }
 
-// A saved Meal Out estimate is shown back, and fibre and sugar left blank stay unknown,
-// never 0.
 func TestTheMealOutEstimateIsSavedWithFibreAndSugarGivenOrUnknown(t *testing.T) {
 	s := profileOf(t, "ada@example.com")
 	given := apptest.MealOutEstimateFormValues{Kcal: "850", Protein: "40", Carbs: "0", Fat: "30", Fibre: "0", Sugar: "9"}
@@ -50,8 +48,6 @@ func TestTheMealOutEstimateIsSavedWithFibreAndSugarGivenOrUnknown(t *testing.T) 
 	}
 }
 
-// A required value missing or negative, or a value not whole, is refused on its field,
-// saving nothing, with what was typed kept.
 func TestARefusedMealOutValueIsRefusedOnItsField(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
@@ -87,8 +83,6 @@ func TestARefusedMealOutValueIsRefusedOnItsField(t *testing.T) {
 	}
 }
 
-// Posted by htmx, the Meal Out section answers with itself: saved with a Notice, or
-// refused as typed.
 func TestTheMealOutSectionAnswersHTMXWithItself(t *testing.T) {
 	s := profileOf(t, "ada@example.com")
 	form := apptest.Form(t, s.Page().Body, "profile-meal-out")
@@ -123,7 +117,6 @@ func TestTheMealOutSectionAnswersHTMXWithItself(t *testing.T) {
 	}
 }
 
-// Each User sees only their own Meal Out estimate.
 func TestEachUserHasTheirOwnMealOutEstimate(t *testing.T) {
 	s := profileOf(t, "ada@example.com")
 	own := apptest.MealOutEstimateFormValues{Kcal: "800", Protein: "30", Carbs: "80", Fat: "35"}

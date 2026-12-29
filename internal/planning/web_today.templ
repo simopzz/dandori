@@ -13,10 +13,8 @@ import (
 	"github.com/simopzz/dandori/internal/web"
 )
 
-// A Deviation logged or removed refreshes what Today shows of the Plan.
 const todayPlanID = "today-plan"
 
-// remindersID is the id of the reminders, which the same refreshes.
 const remindersID = "today-reminders"
 
 // TodayPlan loads again with the Reminders once a Deviation is logged or removed, morphed
@@ -512,7 +510,6 @@ func portionSourceText(ctx context.Context, f FilledSlot) string {
 	return web.Tf(ctx, msgFromEarlier, web.ShortDate(ctx, f.PortionPrepSession.Slot.On), web.T(ctx, web.InLocations[f.StorageLocation]))
 }
 
-// A Deviation logged or removed refreshes what Dandori assumed.
 const assumedListID = "today-assumed"
 
 // AssumedList loads again once a Deviation is logged or removed, as TodayPlan does, but

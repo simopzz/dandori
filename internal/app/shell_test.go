@@ -167,7 +167,6 @@ func TestBrowserPhoneTabsFitAndTheProfileLinksRuns(t *testing.T) {
 	b.IsAt(t, "/runs")
 }
 
-// On desktop Runs sits at the rail's foot, apart from the tabs above it.
 func TestBrowserDesktopRailHasRunsAtItsFoot(t *testing.T) {
 	b := signedUpBrowser(t)
 	if err := b.SetViewportSize(1280, 800); err != nil {

@@ -76,9 +76,6 @@ func TestUndoFromTheNoticeOfASwap(t *testing.T) {
 	s.DoesNotSee("Fridge yogurt")
 }
 
-// Undo removes only the Deviation its Notice confirmed: once that one is changed, or
-// removed, Undo changes nothing and answers with the Slot's sheet saying so, showing how
-// the Slot stands.
 func TestUndoFromANoticeChangesNothingOnceItsDeviationHasChanged(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesWeekend(t, s)
@@ -104,8 +101,6 @@ func TestUndoFromANoticeChangesNothingOnceItsDeviationHasChanged(t *testing.T) {
 	s.Sees("Dinner cooked")
 }
 
-// The Notice htmx adds once a Deviation is logged offers Undo too, which is a plain form,
-// and the Notice of a refusal or a removal offers none.
 func TestHTMXNoticeOfADeviationOffersUndo(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesWeekend(t, s)

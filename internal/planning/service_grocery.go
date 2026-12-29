@@ -50,8 +50,8 @@ func findOrderable(ctx context.Context, tx pgx.Tx, id int64, now time.Time) (dom
 }
 
 // MarkOrdered fixes the Grocery List as it stands. It is ErrNoCycle unless `cycleID` is
-// upcoming, and ErrArrived, ErrProposalPending, ErrBeingPlanned or ErrNoPlan as each
-// says. Once marked, it changes nothing.
+// upcoming or current, and ErrArrived, ErrProposalPending, ErrBeingPlanned or ErrNoPlan
+// as each says. Once marked, it changes nothing.
 func (s *Service) MarkOrdered(ctx context.Context, cycleID int64, now time.Time) error {
 	var c domain.Cycle
 	err := db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
@@ -91,8 +91,8 @@ func (s *Service) MarkOrdered(ctx context.Context, cycleID int64, now time.Time)
 }
 
 // UndoOrdered has the Grocery List follow the Plan again, and lets the Cycle be dropped.
-// It is ErrNoCycle unless `cycleID` is upcoming, and ErrArrived once its Delivery
-// has arrived.
+// It is ErrNoCycle unless `cycleID` is upcoming or current, and ErrArrived once its
+// Delivery has arrived.
 func (s *Service) UndoOrdered(ctx context.Context, cycleID int64, now time.Time) error {
 	return db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
 		// BringUpToNow's lock: a Delivery being put away keeps the list it is put

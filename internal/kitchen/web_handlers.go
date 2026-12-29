@@ -64,7 +64,6 @@ func (h Handlers) ShowContents(w http.ResponseWriter, r *http.Request) {
 	httpx.Render(w, r, h.Log, http.StatusOK, contentsList(now, contents, q))
 }
 
-// ShowMovements is for a browser without htmx.
 func (h Handlers) ShowMovements(w http.ResponseWriter, r *http.Request) {
 	if item := h.stockItemMovements(w, r); item != nil {
 		httpx.Render(w, r, h.Log, http.StatusOK, movementsPage(h.Clock.Now(), *item))
@@ -97,7 +96,6 @@ func (h Handlers) stockItemMovements(w http.ResponseWriter, r *http.Request) *St
 	return item
 }
 
-// ShowCount is for a browser without htmx.
 func (h Handlers) ShowCount(w http.ResponseWriter, r *http.Request) {
 	now := h.Clock.Now()
 	f, err := h.startCount(r.Context(), now, r.URL.Query())
@@ -171,7 +169,6 @@ func (h Handlers) Count(w http.ResponseWriter, r *http.Request) {
 	a.Write(w, r, h.Log)
 }
 
-// ShowPortions is for a browser without htmx.
 func (h Handlers) ShowPortions(w http.ResponseWriter, r *http.Request) {
 	httpx.Render(w, r, h.Log, http.StatusOK, portionsPage(h.Clock.Now(), PortionsForm{}))
 }
@@ -228,7 +225,6 @@ func (h Handlers) lotMovements(w http.ResponseWriter, r *http.Request) *LotMovem
 	return item
 }
 
-// ShowLotMovements is for a browser without htmx.
 func (h Handlers) ShowLotMovements(w http.ResponseWriter, r *http.Request) {
 	if item := h.lotMovements(w, r); item != nil {
 		httpx.Render(w, r, h.Log, http.StatusOK, lotMovementsPage(h.Clock.Now(), *item))
@@ -260,7 +256,6 @@ func (h Handlers) startLotForm(w http.ResponseWriter, r *http.Request) *PortionL
 	return &PortionLotForm{PortionID: key.PortionID, Lot: *lot}
 }
 
-// ShowPortionCount is for a browser without htmx.
 func (h Handlers) ShowPortionCount(w http.ResponseWriter, r *http.Request) {
 	if f := h.startLotForm(w, r); f != nil {
 		httpx.Render(w, r, h.Log, http.StatusOK, portionCountPage(h.Clock.Now(), *f))
@@ -309,7 +304,6 @@ func (h Handlers) startLotMove(w http.ResponseWriter, r *http.Request) *PortionL
 	return f
 }
 
-// ShowPortionMove is for a browser without htmx.
 func (h Handlers) ShowPortionMove(w http.ResponseWriter, r *http.Request) {
 	if f := h.startLotMove(w, r); f != nil {
 		httpx.Render(w, r, h.Log, http.StatusOK, portionMovePage(h.Clock.Now(), *f))
@@ -348,7 +342,6 @@ func (h Handlers) AnswerPortionMove(w http.ResponseWriter, r *http.Request, key 
 	}.Write(w, r, h.Log)
 }
 
-// ShowMove is for a browser without htmx.
 func (h Handlers) ShowMove(w http.ResponseWriter, r *http.Request) {
 	if f := h.startMove(w, r); f != nil {
 		httpx.Render(w, r, h.Log, http.StatusOK, movePage(h.Clock.Now(), *f))

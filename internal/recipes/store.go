@@ -150,7 +150,6 @@ func loadRecipes(ctx context.Context, q db.Querier, onlyID *int64) ([]domain.Rec
 	return recipes, err
 }
 
-// storeRecipeDraft replaces any earlier one.
 func storeRecipeDraft(ctx context.Context, q db.Querier, runID int64, doc []byte) error {
 	_, err := q.Exec(ctx, `
 		INSERT INTO recipe_draft (run_id, document) VALUES ($1, $2)
@@ -205,7 +204,6 @@ func CountParseRunsGoing(ctx context.Context, q db.Querier) (int, error) {
 	return n, err
 }
 
-// loadPastedRecipeDrafts are those whose Runs have succeeded, newest first.
 func loadPastedRecipeDrafts(ctx context.Context, q db.Querier) ([]PastedRecipeDraft, error) {
 	rows, err := q.Query(ctx, `
 		SELECT d.id, d.document->>'name', r.started_at FROM recipe_draft d JOIN run r ON r.id = d.run_id

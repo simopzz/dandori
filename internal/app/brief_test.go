@@ -14,7 +14,6 @@ func briefOnForm(t *testing.T, page string) string {
 	return apptest.Form(t, page, "profile-brief").Get("brief")
 }
 
-// A new User's Planning Brief is empty, its example in their Language just a placeholder.
 func TestANewUsersPlanningBriefIsEmptyWithItsPlaceholder(t *testing.T) {
 	s := profileOf(t, "ada@example.com")
 	s.Sees("Planning Brief")
@@ -31,7 +30,6 @@ func TestANewUsersPlanningBriefIsEmptyWithItsPlaceholder(t *testing.T) {
 	}
 }
 
-// The Planning Brief is saved and shown back, and a blank one is saved empty.
 func TestThePlanningBriefIsSavedShownBackAndSavedEmpty(t *testing.T) {
 	s := profileOf(t, "ada@example.com")
 	s.SavesPlanningBrief("Low-care Recipes.\r\nFish twice a week.")
@@ -58,7 +56,6 @@ func TestAPlanningBriefLeavesTheLanguageFree(t *testing.T) {
 	s.SeesNotice("Profilo salvato.")
 }
 
-// Posted by htmx, the Planning Brief's section answers with itself, with a Notice.
 func TestTheBriefSectionAnswersHTMXWithItself(t *testing.T) {
 	s := profileOf(t, "ada@example.com")
 	form := apptest.Form(t, s.Page().Body, "profile-brief")

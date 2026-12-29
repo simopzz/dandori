@@ -31,7 +31,6 @@ func TestANotFoundPageSignedOutLeadsToSignIn(t *testing.T) {
 	}
 }
 
-// Signed in, the same page keeps the tabs, none of them current, and leads to Today.
 func TestANotFoundPageSignedInKeepsTheTabs(t *testing.T) {
 	h := apptest.Start(t)
 	h.Invite("ada@example.com")
@@ -77,7 +76,6 @@ func TestANotFoundPageKeepsTheTabsOnAnExpiredSession(t *testing.T) {
 	}
 }
 
-// A 404 speaks the signed-in User's Language, not the one this browser was switched to.
 func TestANotFoundPageSpeaksTheUsersLanguage(t *testing.T) {
 	t.Parallel()
 	for _, path := range []string{"/recipes/99999", "/nowhere"} {

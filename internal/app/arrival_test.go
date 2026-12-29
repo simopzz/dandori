@@ -186,9 +186,6 @@ func TestACycleWhoseDeliveryArrivesWithNoPlanBecomesCurrentAndCanBePlanned(t *te
 	firstPromptHolds(t, s, "Plan every Slot from snack on Fri 6 Nov on.", "Today is Friday 6 November 2026.")
 }
 
-// Through a browser: with a current and an upcoming Cycle, the Cycle page opens on the
-// current one, its pending Plan Proposal first, the upcoming Cycle linked under its
-// title, and that link opens it, which links back.
 func TestBrowserShowsTheCyclePageWithACurrentAndAnUpcomingCycle(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	plansFriday(s, "Rice bowls for Friday.")

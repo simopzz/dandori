@@ -60,8 +60,6 @@ func TestAddingIngredients(t *testing.T) {
 	}
 }
 
-// Each nutritional value's label gives its unit, and fibre's and sugar's say they may be
-// left blank.
 func TestAnIngredientsLabelsGiveUnitsAndSayWhatIsOptional(t *testing.T) {
 	s := apptest.NewScenario(t)
 	s.Invite("ada@example.com")
@@ -269,7 +267,6 @@ func TestTheIngredientsSheetAddsInPlace(t *testing.T) {
 	}
 }
 
-// One User never sees another's Ingredients, and may add the same food.
 func TestEachUserHasTheirOwnIngredients(t *testing.T) {
 	s := apptest.NewScenario(t)
 	s.Invite("ada@example.com")
@@ -871,7 +868,6 @@ func TestDeletingAnIngredientAsksFirst(t *testing.T) {
 	}
 }
 
-// A User can neither edit nor delete another's Ingredient.
 func TestAnotherUsersIngredientCantBeEditedOrDeleted(t *testing.T) {
 	s := kitchenWith(t, rice)
 	page, sheet := apptest.IngredientLinks(t, s.Page().Body, "rice")

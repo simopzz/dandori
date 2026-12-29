@@ -26,8 +26,6 @@ func served(t *testing.T, app http.HandlerFunc) *httptest.ResponseRecorder {
 	return rec
 }
 
-// A full page carries the panel just before its body closes, with the clock's time and
-// the invited Users; its status stays the app's.
 func TestTheDevPanelJoinsEveryFullPage(t *testing.T) {
 	rec := served(t, func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -75,7 +73,6 @@ func TestTheDevPanelLeavesFragmentsAndStreamsAlone(t *testing.T) {
 	}
 }
 
-// The panel switches only to a User the fake Auth invited.
 func TestTheDevPanelSwitchesOnlyToAnInvitedUser(t *testing.T) {
 	fake, err := story.NewFakeAuth(clock.NewManual(time.Date(2026, 11, 25, 12, 30, 0, 0, time.UTC)))
 	if err != nil {

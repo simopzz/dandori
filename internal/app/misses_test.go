@@ -13,13 +13,6 @@ import (
 // protein, at least 4 g fibre and at least 8 g sugar, against 2024–2376 kcal, at least
 // 130 g protein and 30 g fibre, at most 50 g sugar.
 
-// A Plan submitted is stored with its soft misses. The Plan Proposal shows its grid: each
-// Slot's Portion, one eaten back to back marked so and a Prep Session's Slot marked prep,
-// then each Target's row, its head the unit, bounds and average, then the day's value,
-// each miss marked under or over and a floor written "4+"; its soft misses the grid
-// doesn't show under it, a Portion left unused linking the Kitchen searched for it; and
-// the day open in its panel, with its Slots, the Prep Sessions it holds and its values
-// against the Targets.
 func TestAPlanProposalShowsItsSoftMissesAndItsDays(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	plansFriday(s, "Friday.")
@@ -47,8 +40,6 @@ const fridayFit = "Calories, kcal 2024–2376 Average 1586 under calories 1586 u
 	"Fibre, g ≥ at least 30 Average at least 4 + fibre at least 4 + " +
 	"Sugar, g ≤ at most 50 Average at least 8 + sugar at least 8 +"
 
-// Changing the Targets once a Plan Proposal is made leaves what it shows unchanged: it
-// keeps the Targets it aimed at.
 func TestChangingTheTargetsLeavesAPlanProposalUnchanged(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	plansFriday(s, "Friday.")

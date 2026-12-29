@@ -122,7 +122,6 @@ func TestRecipeRowClearsUseFromFrozenWhenStorageChanges(t *testing.T) {
 	}
 }
 
-// A new Ingredient's fields are refused on theirs.
 func TestANewIngredientsMissingValuesAreRefusedOnTheirFields(t *testing.T) {
 	s := kitchenWith(t, rice)
 	r := riceBowl()
@@ -138,7 +137,6 @@ func TestANewIngredientsMissingValuesAreRefusedOnTheirFields(t *testing.T) {
 	s.DoesNotSee("tofu")
 }
 
-// A failing Recipe creates neither it nor its new Ingredient.
 func TestARecipeThatFailsCreatesNoIngredient(t *testing.T) {
 	s := kitchenWith(t, rice)
 	s.WritesRecipe(riceBowl())
@@ -284,7 +282,6 @@ func TestAnIngredientInARecipeRefusesDeletionAndAChangeOfUnit(t *testing.T) {
 	s.IsAt("/ingredients")
 }
 
-// Two Users never see each other's Recipes, even by address.
 func TestTwoUsersNeverSeeEachOthersRecipes(t *testing.T) {
 	s := kitchenWith(t, rice)
 	s.WritesRecipe(riceBowl())
@@ -477,7 +474,6 @@ func TestBrowserAddsAnIngredientRowAndConfirmsANewOne(t *testing.T) {
 	b.Shot(t, "recipe-form")
 }
 
-// In a browser, each add gives one more row, numbered after the last, with focus in it.
 func TestBrowserEachAddGivesANumberedRowAndFocusesIt(t *testing.T) {
 	h := apptest.Start(t)
 	h.Invite("ada@example.com")
@@ -616,7 +612,6 @@ func TestBrowserARejectedRecipeOpensOnItsErrorSummary(t *testing.T) {
 	}
 }
 
-// In a browser, a Recipe with no Ingredient is summed up by a link to the first row.
 func TestBrowserARecipeWithNoIngredientLinksToTheFirstRow(t *testing.T) {
 	h := apptest.Start(t)
 	h.Invite("ada@example.com")
@@ -699,7 +694,6 @@ func TestAnEditIsRefusedAsWritingARecipeIs(t *testing.T) {
 	}
 }
 
-// A new Ingredient added during an edit is confirmed in the form, then created with it.
 func TestANewIngredientAddedDuringAnEditIsConfirmedInTheForm(t *testing.T) {
 	s := kitchenWith(t, rice)
 	s.WritesRecipe(riceBowl())
@@ -779,7 +773,6 @@ func TestDeletingARecipeRemovesItAndFreesItsIngredients(t *testing.T) {
 	s.SeesNotice("Deleted rice.")
 }
 
-// An Ingredient an edit takes off the Recipe is free again.
 func TestAnIngredientTakenOffARecipeIsFreed(t *testing.T) {
 	s := kitchenWith(t, rice)
 	r := riceBowl()
@@ -816,7 +809,6 @@ func TestARecipeIsDeletedFromItsSheet(t *testing.T) {
 	}
 }
 
-// Another User's Recipe can be neither edited nor deleted, even by address.
 func TestAnotherUsersRecipeCanNeitherBeEditedNorDeleted(t *testing.T) {
 	s := kitchenWith(t, rice)
 	s.WritesRecipe(riceBowl())
@@ -884,10 +876,6 @@ func TestTheRecipeLibrarysSearchFindsARecipeThroughATypo(t *testing.T) {
 	}
 }
 
-// The Library filtered by an Ingredient lists exactly the Recipes listing it, under a
-// chip naming it, whose clear link returns the whole Library; its search searches within
-// the filter. An Ingredient no Recipe lists says so, and an unknown one leaves the
-// Library unfiltered.
 func TestTheRecipeLibraryFiltersByIngredient(t *testing.T) {
 	s := kitchenWith(t, rice, egg, salt)
 	friedRice := riceBowl()
@@ -1061,7 +1049,6 @@ func TestTheRecipeLibraryComesBeforeThePasteForm(t *testing.T) {
 	apptest.Form(t, s.Page().Body, "paste-form")
 }
 
-// On a phone, the first Recipe in the Recipe Library shows without scrolling.
 func TestBrowserTheFirstRecipeShowsOnAPhoneWithoutScrolling(t *testing.T) {
 	s := kitchenWith(t, rice)
 	s.WritesRecipe(riceBowl())

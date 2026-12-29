@@ -79,7 +79,6 @@ func TestAddedPortionsShowUnknownFibreAndSugarAsUnknown(t *testing.T) {
 	s.DoesNotSee("fibre 0")
 }
 
-// How many is a whole number from 1 to 99.
 func TestAddingPortionsTakesAWholeNumberOfAtLeastOne(t *testing.T) {
 	for _, c := range []struct{ typed, refused string }{
 		{"", "Say how many."},
@@ -150,7 +149,6 @@ func TestAnAddedPortionFixesTheLanguage(t *testing.T) {
 	s.Sees(msgLanguageStays)
 }
 
-// Portions are told in the User's Language.
 func TestAddingPortionsSpeaksItalian(t *testing.T) {
 	s := apptest.NewScenario(t)
 	s.Invite("ada@example.com")
@@ -164,7 +162,6 @@ func TestAddingPortionsSpeaksItalian(t *testing.T) {
 	s.Sees("lasagne · Congelatore × 3 per Porzione: 620 kcal")
 }
 
-// Two Users never see each other's Portions.
 func TestUsersSeeOnlyTheirOwnPortions(t *testing.T) {
 	s := kitchenWith(t)
 	s.AddsPortions(lasagne)
@@ -586,8 +583,6 @@ func TestBrowserOpensAPortionLotsMovementsInPlace(t *testing.T) {
 	b.IsAt(t, href)
 }
 
-// A Portion Lot never holds more than 99: an add that would take it past that is refused
-// on its field, and nothing is added.
 func TestAddingPortionsRefusesMoreThanAPortionLotHolds(t *testing.T) {
 	s := kitchenWith(t)
 	p := lasagne
@@ -602,7 +597,6 @@ func TestAddingPortionsRefusesMoreThanAPortionLotHolds(t *testing.T) {
 	s.Sees("lasagne × 99")
 }
 
-// A move that would take the Portion Lot it joins past 99 is refused on its field.
 func TestMovingPortionsRefusesMoreThanAPortionLotHolds(t *testing.T) {
 	s := kitchenWith(t)
 	p := lasagne

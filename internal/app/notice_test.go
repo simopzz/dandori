@@ -11,8 +11,6 @@ import (
 	"github.com/simopzz/dandori/internal/apptest"
 )
 
-// With no script, a plain post still lands on a page whose floating Notice shows: the
-// Profile saved, and a Count from its own page.
 func TestBrowserANoticeShowsWithoutJS(t *testing.T) {
 	h := apptest.Start(t)
 	h.Invite("ada@example.com")
@@ -122,8 +120,6 @@ func TestBrowserANoticeOnAPhoneWithTheKeyboardUp(t *testing.T) {
 	}
 }
 
-// A floating Notice keeps its time as the sheet it shows over closes, from a tap outside
-// it: it doesn't start again.
 func TestBrowserANoticeKeepsItsTimeAsTheSheetCloses(t *testing.T) {
 	b := signedUpBrowser(t)
 	b.Open(t, "/kitchen")

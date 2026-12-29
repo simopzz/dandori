@@ -72,7 +72,6 @@ func TestThePlanWithDeviationsLaidOverIt(t *testing.T) {
 	}
 }
 
-// A Portion a Deviation freed is not one made for after the Cycle.
 func TestAFreedPortionIsNotMadeForAfterTheCycle(t *testing.T) {
 	lunch := slot(6, domain.Lunch)
 	plan := domain.Plan{PrepSessions: []domain.PrepSession{session(1, lunch, plainRice, 100, freed(11), planned(12, domain.Fridge, nil))}}
@@ -148,12 +147,9 @@ func TestADeviationFreezesNothingForThePrepSessionItEmpties(t *testing.T) {
 	}
 }
 
-// The Plan relies on a Deviation that empties a Slot it fills or cooks at, or that frees
-// or takes a Portion another Slot still to come needs; and on a removal that leaves its
-// Slot empty, or gives it back a Portion another Slot needs since. Here rice is set out
-// at Friday's lunch for that lunch and Saturday's, prepared as Portion 9; Friday's dinner
-// eats the lasagne 7, and so does Saturday's dinner, planned since; Friday's snack sets
-// out rice for Saturday's only, and Saturday's breakfast is empty.
+// Rice is set out at Friday's lunch for that lunch and Saturday's, prepared as Portion 9.
+// Friday's dinner eats the lasagne 7, and so does Saturday's dinner, planned since;
+// Friday's snack sets out rice for Saturday's only, and Saturday's breakfast is empty.
 func TestThePlanReliesOnADeviation(t *testing.T) {
 	lunch, snack, dinner := slot(6, domain.Lunch), slot(6, domain.Snack), slot(6, domain.Dinner)
 	nextBreakfast, nextLunch, nextSnack, nextDinner := slot(7, domain.Breakfast), slot(7, domain.Lunch), slot(7, domain.Snack), slot(7, domain.Dinner)
@@ -195,11 +191,8 @@ func TestThePlanReliesOnADeviation(t *testing.T) {
 	}
 }
 
-// Logged after the fact, a Deviation puts the Portion assumed eaten at its Slot back
-// where it was eaten from, at the time it was, and its removal takes it away again. A
-// Count of its Portion Lot made since stands: the kitchen holds what was counted, with
-// the Deviation and without it. Here two bowls are in the fridge, 1 is eaten at Friday's
-// dinner, recorded a minute late, and 3 is another food.
+// Two bowls are in the fridge, 1 is eaten at Friday's dinner, recorded a minute late, and
+// 3 is another food.
 func TestADeviationAfterTheFactPutsThePortionBack(t *testing.T) {
 	dinner, when := slot(6, domain.Dinner), at(6, "20:01")
 	fridge := domain.StockKey{Location: domain.Fridge}
@@ -353,12 +346,9 @@ func TestAReplanIsOfferedAPreparedPortionOnce(t *testing.T) {
 	}
 }
 
-// A swap for a Portion eats one of the Portion Lot picked, as a Count down takes it: one
-// without a Slot first, then the one with the latest Slot. Logged in place of a Meal Out
-// that put the bowl back, the kitchen it finds holds the bowl again only through that
-// Meal Out. Removing it holds the Portion again, and leaves the bowl eaten as it was.
-// Here bowl 1 is eaten at Friday's dinner, and chili 2 and 3 are in the fridge, 3 for
-// Sunday's lunch.
+// Bowl 1 is eaten at Friday's dinner, and chili 2 and 3 are in the fridge, 3 for Sunday's
+// lunch. In place of a Meal Out that put the bowl back, the kitchen holds the bowl again
+// only through that Meal Out.
 func TestASwapForAPortionEatsASpareOneFirst(t *testing.T) {
 	dinner, when := slot(6, domain.Dinner), at(6, "20:00")
 	portions := []domain.Portion{{ID: 1, Name: "Bowl"}, {ID: 2, Name: "Chili"}, {ID: 3, Name: "chili"}, {ID: 4, Name: "Chili"}}
@@ -504,8 +494,6 @@ func TestASwapCountsWhatItAte(t *testing.T) {
 	}
 }
 
-// The Stock Items a swap ate are each a known Ingredient with a quantity above nothing in
-// its Unit, listed once; blank lines are skipped, and a swap of nothing is refused.
 func TestParseSwapItems(t *testing.T) {
 	known := []domain.Ingredient{plainRice, onion}
 	tests := []struct {
@@ -537,10 +525,7 @@ func TestParseSwapItems(t *testing.T) {
 	}
 }
 
-// A discard takes from its Portion Lot those without a Slot first, then the one with the
-// latest Slot, as a Count down does, never more than the Lot holds; its removal gives
-// them back, but where a Count of the Lot since stands. Here four bowls are in the
-// fridge: 2 fills Saturday's lunch, 3 Friday's, and 1 and 4 none.
+// Four bowls are in the fridge: 2 fills Saturday's lunch, 3 Friday's, and 1 and 4 none.
 func TestADiscardTakesPortionsWithoutASlotFirst(t *testing.T) {
 	now := at(6, "18:00")
 	portions := []domain.Portion{{ID: 1, Name: "Bowl"}, {ID: 2, Name: "Bowl"}, {ID: 3, Name: "Bowl"}, {ID: 4, Name: "Bowl"}}
@@ -631,8 +616,6 @@ func TestADeviationFreesTheSlotOfAPortionPlannedBeforeItWasPrepared(t *testing.T
 	}
 }
 
-// The Plan relies on a discard that takes a Portion a Slot still to come needs, not on
-// one of spare Portions, and never on removing one: that gives the Plan back what it had.
 func TestThePlanReliesOnADiscard(t *testing.T) {
 	dinner, past := slot(6, domain.Dinner), slot(5, domain.Dinner)
 	plan := domain.Plan{UnslottedPortions: []domain.UnslottedPortion{{PortionID: 7, Slot: dinner}, {PortionID: 8, Slot: past}}}

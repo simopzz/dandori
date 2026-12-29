@@ -141,8 +141,6 @@ func TestCacheBreakpointsAndAByteStableSystemPrompt(t *testing.T) {
 	sends(t, parse)
 }
 
-// A stable block gets the second explicit breakpoint, at its end, on every turn; what
-// follows it in the first turn gets none.
 func TestASecondBreakpointEndsTheStableBlock(t *testing.T) {
 	for i, s := range sends(t, plan) {
 		messages, _ := s.body["messages"].([]any)
@@ -219,8 +217,6 @@ func TestEveryCallStreamsUnderOneCeiling(t *testing.T) {
 	}
 }
 
-// Every call asks for a summary of the model's thinking, and passes on each piece of it
-// as it streams, then each piece of what the model goes on to write.
 func TestThinkingIsSummarizedAndPassedOnAsItStreams(t *testing.T) {
 	llm, got := api(t, 200, `{"id":"msg_1","type":"message","role":"assistant","model":"m","stop_reason":"tool_use",
 		"content":[{"type":"thinking","thinking":"**Reading**\n\nFour portions.","signature":"sig"},
@@ -360,8 +356,6 @@ func TestUsageIncludesTheCache(t *testing.T) {
 	}
 }
 
-// The span of the call, which the caller makes, says the provider, its token ceiling and
-// the model that answered: after a fallback, not the one asked.
 func TestTheCallsSpanSaysWhoAnswered(t *testing.T) {
 	llm, _ := api(t, 200, toolCall)
 	got := spanOf(t, func(ctx context.Context) {

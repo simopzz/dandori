@@ -366,11 +366,8 @@ func (a *actor) writesRecipes(recipes []storyRecipe, ingredients []storyIngredie
 	}
 }
 
-// readiesKitchen gives the kitchen ReadyKitchen gives.
 func (a *actor) readiesKitchen() { a.do(func() error { return readyKitchen(a.browser) }) }
 
-// ingredientID reads the id from the link of the Ingredient's row on the
-// Ingredients page.
 func (a *actor) ingredientID(en string) (string, error) {
 	name := ingredientNamed(regularIngredients, en).name.in(a.language)
 	href, err := a.browser.link("/ingredients", name)

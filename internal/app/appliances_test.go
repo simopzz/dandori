@@ -22,7 +22,6 @@ func appliancesOnForm(t *testing.T, page string) map[string]string {
 	return owned
 }
 
-// A new User owns a hob and an oven, and nothing else, until they say otherwise.
 func TestANewUserOwnsAHobAndAnOven(t *testing.T) {
 	s := profileOf(t, "ada@example.com")
 	s.Sees("Appliances")
@@ -31,7 +30,6 @@ func TestANewUserOwnsAHobAndAnOven(t *testing.T) {
 	}
 }
 
-// The kinds of appliance show in the User's Language, in the list's order.
 func TestTheKindsOfApplianceShowInTheUsersLanguage(t *testing.T) {
 	s := profileOf(t, "ada@example.com")
 	s.ChangesLanguage("Italiano")
@@ -43,8 +41,6 @@ func TestTheKindsOfApplianceShowInTheUsersLanguage(t *testing.T) {
 	}
 }
 
-// Kinds ticked and unticked are saved with their notes and shown back, and a note on a
-// kind left unticked is dropped.
 func TestAppliancesAreSavedWithTheirNotesAndAnUntickedKindsNoteDropped(t *testing.T) {
 	s := profileOf(t, "ada@example.com")
 	s.SavesAppliances([]string{"hob", "pressure_cooker", "air_fryer"}, map[string]string{
@@ -80,7 +76,6 @@ func TestAnAppliancesNoteLeavesTheLanguageFree(t *testing.T) {
 	s.SeesNotice("Profilo salvato.")
 }
 
-// Posted by htmx, the appliances' section answers with itself, as saved, with a Notice.
 func TestTheAppliancesSectionAnswersHTMXWithItself(t *testing.T) {
 	s := profileOf(t, "ada@example.com")
 	form := apptest.Form(t, s.Page().Body, "profile-appliances")

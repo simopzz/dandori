@@ -22,7 +22,6 @@ func TestAPageIsTheSameWhateverItsIDsAndDays(t *testing.T) {
 	}
 }
 
-// The index groups the twins' entries of a page together, in the order pages first come.
 func TestTheIndexGroupsEntriesByPage(t *testing.T) {
 	entries := []Entry{
 		{N: 1, State: story.State{User: story.Regular, Path: "/plan/cycles/7"}},
@@ -35,7 +34,6 @@ func TestTheIndexGroupsEntriesByPage(t *testing.T) {
 	}
 }
 
-// A screenshot's file name is its path, readable: Today's is "today".
 func TestAScreenshotIsNamedForItsPath(t *testing.T) {
 	for path, want := range map[string]string{
 		"/": "today",

@@ -340,7 +340,6 @@ func TestRecipeDraftsToCheckAreListedFirstOnTheRecipeLibrary(t *testing.T) {
 	s.Sees("Lasagne")
 }
 
-// A Recipe Draft fixes the User's Language, as a Recipe does.
 func TestARecipeDraftFixesTheLanguage(t *testing.T) {
 	s := kitchenWith(t)
 	sub := submittedLasagne()

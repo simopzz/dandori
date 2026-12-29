@@ -491,8 +491,6 @@ func (pr *planningRun) brief(l domain.Language, stable, prompt string) agent.Bri
 	}
 }
 
-// check reads a draft Plan, stores it for submit_plan under the next id, and says which
-// hard rules it breaks.
 func (pr *planningRun) check(_ context.Context, input json.RawMessage) (string, error) {
 	if pr.checked >= pr.checks {
 		return "", fmt.Errorf("the check_plan budget of %d calls is spent: submit the best draft you have with submit_plan", pr.checks)
@@ -562,8 +560,6 @@ func (pr *planningRun) describeVerdict(v domain.PlanVerdict) string {
 	return strings.TrimSpace(b.String())
 }
 
-// submit chooses the draft Plan named as the Plan Proposal if it keeps every hard rule,
-// and fails the Run after attempts that break one.
 func (pr *planningRun) submit(_ context.Context, input json.RawMessage) (string, error) {
 	if pr.chosen != nil {
 		return "", fmt.Errorf("a Plan Proposal is already stored: end your turn with a short summary of it, in %s", languageNames[pr.profile.Language])
@@ -590,8 +586,6 @@ func (pr *planningRun) submit(_ context.Context, input json.RawMessage) (string,
 	return "", fmt.Errorf("draft %d breaks these hard rules (submit %d of %d):\n%s", in.DraftID, len(pr.broken), attempts, listViolations(vs))
 }
 
-// draftRecipe replaces a Recipe Draft of the same name, and says what to fix in one it
-// can't read.
 func (pr *planningRun) draftRecipe(l domain.Language, input json.RawMessage) (string, error) {
 	d, err := recipes.ReadProposalRecipeDraft(l, pr.ingredients, pr.library, input)
 	if err != nil {

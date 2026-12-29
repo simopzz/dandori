@@ -8,8 +8,6 @@ import (
 	"github.com/simopzz/dandori/internal/domain"
 )
 
-// breast is chicken breast, fresh, usually kept in the fridge; peas are usually kept in
-// the freezer.
 var (
 	breast = domain.Ingredient{ID: 1, Name: "chicken breast", Unit: domain.Grams, UsualLocation: domain.Fridge}
 	peas   = domain.Ingredient{ID: 2, Name: "frozen peas", Unit: domain.Grams, UsualLocation: domain.Freezer, UseFromFrozen: true}
@@ -21,7 +19,6 @@ func setsOut(day int, ing domain.Ingredient, quantity float64) domain.PrepSessio
 	return domain.PrepSession{Slot: slot(day, domain.Dinner), Ingredient: &ing, Quantity: grams(quantity), Portions: make([]domain.PlannedPortion, 1)}
 }
 
-// stock is what the kitchen holds of chicken breast and peas, by Storage Location.
 func stock(breastFridge, breastFreezer, peasFreezer float64) map[domain.StockKey]domain.Quantity {
 	return map[domain.StockKey]domain.Quantity{
 		{IngredientID: breast.ID, Location: domain.Fridge}:  grams(breastFridge),
@@ -31,8 +28,8 @@ func stock(breastFridge, breastFreezer, peasFreezer float64) map[domain.StockKey
 }
 
 // A Prep Session uses up stock outside the freezer, and frozen stock of an Ingredient
-// usually kept there; what it still needs is thawed from the freezer the evening before,
-// as far as the freezer holds it. Prep Sessions use up stock in the order of their Slots.
+// used from frozen; what it still needs is thawed from the freezer the evening before, as
+// far as the freezer holds it. Prep Sessions use up stock in the order of their Slots.
 func TestPrepSessionsUseUpStockAndThawTheRest(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -82,7 +79,7 @@ func TestFreezerIngredientsCanNeedThawing(t *testing.T) {
 
 // Frozen food needs an evening before its Slot still to come, at midnight of the Slot's
 // day at the latest: a frozen Portion in the kitchen, freezer stock of an Ingredient not
-// usually kept there, and a Portion the Plan freezes, eaten on a later day only.
+// used from frozen, and a Portion the Plan freezes, eaten on a later day only.
 func TestFrozenFoodNeedsAnEveningLeftToThaw(t *testing.T) {
 	frozen := map[int64]bool{9: true}
 	kept := func(portion int64, s domain.Slot) domain.Plan {

@@ -69,10 +69,6 @@ func TestADaysNutritionIsTheSumOfItsPortions(t *testing.T) {
 	}
 }
 
-// A value misses its Target as shown, rounded to whole: calories outside the tolerance
-// either side, protein and fibre under their floors, sugar over its ceiling. One known
-// only to be at least so much misses only when that is already too much; an unknown one
-// never does.
 func TestAValueAgainstItsTarget(t *testing.T) {
 	tests := []struct {
 		name   string
@@ -155,8 +151,6 @@ func sameMiss(a, b domain.Miss) bool {
 		slices.EqualFunc(a.Days, b.Days, time.Time.Equal)
 }
 
-// The soft rules of a Plan's structure: Portions of one Prep Session eaten within two
-// days of each other, and Portions carried into the Cycle left without a Slot.
 func TestTheSoftRulesOfAPlansStructure(t *testing.T) {
 	tests := []struct {
 		name string
@@ -253,8 +247,7 @@ func TestLotsForAfterCycleAreItsPortionLots(t *testing.T) {
 	}
 }
 
-// Portions carried in and left unused are a miss for each Portion Lot the kitchen holds:
-// alike-named Lots with different values are two.
+// Alike-named Lots with different values are two.
 func TestUnusedPortionsAreAMissForEachPortionLot(t *testing.T) {
 	held := []domain.PortionLot{
 		{Name: "lasagne", Location: domain.Freezer, IDs: []int64{1, 2}},
@@ -270,7 +263,6 @@ func TestUnusedPortionsAreAMissForEachPortionLot(t *testing.T) {
 	}
 }
 
-// lotLines name each one's Portions and where they are held.
 func lotLines(lots []domain.PortionLot) []string {
 	var lines []string
 	for _, l := range lots {

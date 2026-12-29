@@ -147,7 +147,6 @@ func TestTodayRemindsOfOrderingTheNextDelivery(t *testing.T) {
 	s.DoesNotSee("Order the next Delivery")
 }
 
-// Another User can neither mark ada's Delivery ordered nor undo it.
 func TestOnlyItsUserMarksTheDeliveryOrdered(t *testing.T) {
 	s := sundayAfterFriday(t, 1.5)
 	s.Invite("bob@example.com")
@@ -170,8 +169,6 @@ func TestOnlyItsUserMarksTheDeliveryOrdered(t *testing.T) {
 	s.Sees("Ordered")
 }
 
-// Through a browser: marking the Delivery ordered from the Grocery List confirms it, and
-// the list then says ordered, offering to undo it.
 func TestBrowserMarksTheDeliveryOrdered(t *testing.T) {
 	s := sundayAfterFriday(t, 1.5)
 	b := s.Browser(t)
@@ -188,11 +185,8 @@ func TestBrowserMarksTheDeliveryOrdered(t *testing.T) {
 	b.ShotPage(t, "grocery-list-ordered")
 }
 
-// Once the Delivery is ordered, a replan makes do with what was ordered and what carries
-// over: Sunday at 1.25× needs no more rice than the 425 g Friday leaves, so only yogurt
-// is ordered, which the planner is told as stock arriving. check_plan reports a draft at
-// 1.5× needing 450 g of rice, which wasn't ordered, and one at 1.25× becomes a
-// Plan Proposal.
+// Friday leaves 425 g of rice: Sunday at 1.25× needs no more, and at 1.5× needs 450 g,
+// which wasn't ordered.
 func TestAReplanAfterOrderingMakesDoWithWhatWasOrdered(t *testing.T) {
 	s := sundayAfterFriday(t, 1.25)
 	s.Follows("Grocery List")

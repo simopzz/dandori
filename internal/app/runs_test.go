@@ -78,7 +78,6 @@ func TestARunKeepsWhatTheModelThoughtFoldedUnderHowLongItTook(t *testing.T) {
 	s.Sees("Thought for 2:28 Reading the recipe Four portions of lasagne. The model Here is the Recipe: Lasagne")
 }
 
-// A Run that fails while the model thinks still keeps what it thought, each attempt's.
 func TestARunThatFailsWhileTheModelThinksKeepsWhatItThought(t *testing.T) {
 	s := kitchenWith(t, rice)
 	s.Model.Script(
@@ -204,8 +203,6 @@ func TestTheRunsPageInItalian(t *testing.T) {
 	s.Sees("Mar 3 Nov · 10:30 Lasagne per 4 Lettura di una Ricetta In corso")
 }
 
-// The Runs page names a Run by the first line of what it was given that isn't blank, cut
-// with an ellipsis when it is long.
 func TestTheRunsPageNamesARunByItsFirstLineCutWhenLong(t *testing.T) {
 	s := kitchenWith(t)
 	s.Model.Script(fakellm.Reply("Not a recipe."), fakellm.Reply("Not a recipe."))
@@ -486,11 +483,8 @@ func TestBrowserLeavingARunsPageStopsItsLiveClock(t *testing.T) {
 	}
 }
 
-// A planning Run's page tells its exchanges with the model in plain words, each answer
-// stamped: a Recipe drafted, a draft Plan breaking hard rules, one checked, then stored,
-// which its Technical details count. Its facts say it made a Plan Proposal, waiting, and
-// its Recipe Draft, linked while it waits; once the Plan Proposal is approved, both say
-// so, the Recipe Draft named alone.
+// The model drafts a Recipe, then a Plan breaking hard rules, then one that keeps them,
+// which is stored.
 func TestAPlanningRunsPageTellsItsConversationAndWhatItMade(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	s.Model.Script(

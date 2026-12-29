@@ -9,7 +9,6 @@ import (
 	"github.com/simopzz/dandori/internal/domain"
 )
 
-// day is a day of November 2026 at midnight in Rome.
 func day(d int) time.Time { return time.Date(2026, time.November, d, 0, 0, 0, 0, rome) }
 
 // cycle is a Cycle whose Delivery comes on November's `deliveryDay`, `from` and `to` the
@@ -20,8 +19,6 @@ func cycle(deliveryDay int, from, to string, ends int) domain.Cycle {
 	return domain.Cycle{Delivery: domain.Delivery{On: day(deliveryDay), From: f, To: t}, Ends: day(ends)}
 }
 
-// Opening a Cycle reads its Delivery's date and window and its end date as typed, ten
-// days after the Delivery's date when left blank, refusing each field on its own.
 func TestOpeningACycle(t *testing.T) {
 	now := at(2, "11:00")
 	typed := func(change func(map[string]string)) map[string]string {
@@ -92,8 +89,6 @@ func TestOpeningACycle(t *testing.T) {
 	}
 }
 
-// A Cycle is upcoming until its Delivery's window ends, current until the next one's
-// ends, then closed; the last one opened stays current past its end date.
 func TestACyclesStatus(t *testing.T) {
 	cycles := []domain.Cycle{cycle(2, "18:00", "20:00", 10), cycle(9, "10:00", "12:00", 19)}
 	tests := []struct {
@@ -143,9 +138,6 @@ func TestADeliveryArrivesByTheClockAndIsPutAwayByTheSplitsDecidedBefore(t *testi
 	}
 }
 
-// A Cycle's Slots run from the first Slot after its Delivery window's end to the last of
-// its end date, every kind every day, or to the last before the next Cycle's Delivery
-// arrives, when it comes first: the later Slots of that day are the next Cycle's.
 func TestACyclesSlots(t *testing.T) {
 	early := cycle(2, "18:00", "20:00", 4)
 	early.Until = cycle(3, "14:00", "16:00", 9).Delivery.Arrives()

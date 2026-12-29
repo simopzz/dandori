@@ -43,7 +43,6 @@ type HeldStockItem struct {
 }
 
 // Contents' Stock Items and Portion Lots are by Storage Location, then by name.
-// NextSlotByPortionID is set only when the Kitchen page asked for it.
 type Contents struct {
 	StockItems          []HeldStockItem
 	Portions            []domain.PortionLot

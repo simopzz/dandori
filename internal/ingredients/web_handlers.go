@@ -62,16 +62,12 @@ func (h Handlers) Show(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// ShowNew's query name starts the add form, and counting says it is to count what
-// is added.
 func (h Handlers) ShowNew(w http.ResponseWriter, r *http.Request) {
 	query := r.URL.Query()
 	f := AddForm{Name: query.Get("name"), Counting: query.Get("counting") != ""}
 	httpx.Render(w, r, h.Log, http.StatusOK, addPage(h.Clock.Now(), f))
 }
 
-// ShowSheet's query name starts the add form, and counting says it is to count what
-// is added.
 func (h Handlers) ShowSheet(w http.ResponseWriter, r *http.Request) {
 	query := r.URL.Query()
 	picked := query.Get("picked")

@@ -22,12 +22,8 @@ func opensFridaysBowlNotPrepared(s *apptest.Scenario) {
 	s.Follows("Not prepared…")
 }
 
-// The Rice bowl Friday's dinner prepared wasn't, after all. Logged so from what Dandori
-// assumed, its form asks what happened at Friday's dinner, which ate one of its bowls,
-// and refuses it unsaid. Said, it gives the rice back to the pantry and takes the bowls
-// away, Sunday's lunch, which counted on one, left empty, and leads back to Today, where
-// it was opened. Removed, the bowls are back, but for the dinner's, which its Meal Out,
-// staying, keeps uneaten, and it leads back to that day in the Cycle.
+// Friday's dinner ate one of the bowls and Sunday's lunch counted on another. Removed,
+// the dinner's bowl stays uneaten, as its Meal Out stays.
 func TestAPrepSessionNotPrepared(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesWeekend(t, s)
@@ -73,7 +69,6 @@ func TestAPrepSessionNotPrepared(t *testing.T) {
 	s.Sees("Rice bowl 1× · 350 kcal · 7 g protein Lunch")
 }
 
-// Undo on the Notice that confirmed not prepared prepares the Rice bowl again.
 func TestNotPreparedUndoneFromItsNotice(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesWeekend(t, s)

@@ -34,7 +34,6 @@ const (
 	RunEnded TraceEventKind = "ended"
 )
 
-// TraceEvent is one Trace Event of a Run: its kind and data.
 type TraceEvent struct {
 	Kind          TraceEventKind `json:"-"`
 	Model         string         `json:"model,omitempty"`

@@ -45,7 +45,6 @@ const (
 	deliveryOrdered   = "\nIts Delivery is ordered, so it brings only these"
 )
 
-// planningPrompt is what a planning Run's first turn tells.
 type planningPrompt struct {
 	language domain.Language
 	today    time.Time

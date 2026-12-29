@@ -15,8 +15,6 @@ func dietaryRestrictionsOnForm(t *testing.T, page string) (exclusions, allergies
 	return f.Get("exclusions"), f.Get("allergies")
 }
 
-// Dietary Restrictions are saved and shown back normalised, one per line, and can each
-// be cleared.
 func TestDietaryRestrictionsAreSavedNormalisedAndCleared(t *testing.T) {
 	s := profileOf(t, "ada@example.com")
 	s.Sees("Exclusions and allergies")
@@ -66,8 +64,6 @@ func TestTheLanguageStaysOnceAnExclusionOrAnAllergyIsWritten(t *testing.T) {
 	}
 }
 
-// Posted by htmx, the Dietary Restrictions section answers with itself, normalised, with
-// a Notice.
 func TestTheDietaryRestrictionsSectionAnswersHTMXWithItself(t *testing.T) {
 	s := profileOf(t, "ada@example.com")
 	form := apptest.Form(t, s.Page().Body, "profile-foods")

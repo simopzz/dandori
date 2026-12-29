@@ -26,9 +26,6 @@ func approvesWeekend(t *testing.T, s *apptest.Scenario) {
 // cyclePath is the page of the User's first Cycle, `day` open in its day panel.
 func cyclePath(day string) string { return "/plan/cycles/1?day=" + day }
 
-// A Meal Out logged ahead on the Slot that cooks empties it and the later Slot its Prep
-// Session filled, on the Cycle page and on Today, and counts in its day's values; once
-// the Slot's time passes the kitchen holds nothing prepared, used up or eaten for it.
 func TestAMealOutLoggedAheadEmptiesItsSlotAndThoseItsPrepSessionFilled(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesWeekend(t, s)
@@ -61,7 +58,6 @@ func TestAMealOutLoggedAheadEmptiesItsSlotAndThoseItsPrepSessionFilled(t *testin
 	s.DoesNotSee("Rice bowl")
 }
 
-// A skipped Slot reads so, and counts as nothing toward its day.
 func TestASkippedSlotReadsSkipped(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesWeekend(t, s)
@@ -78,9 +74,6 @@ func TestASkippedSlotReadsSkipped(t *testing.T) {
 	s.SeesInSection("Fridge", "Rice bowl") // cooked on Friday, and never eaten
 }
 
-// The Meal Out form opens with the Profile's estimate, refuses a bad value on its field
-// with what was typed kept, and keeps the values it is given, fibre and sugar unknown
-// when blank, whatever the Profile's estimate becomes.
 func TestAMealOutKeepsTheValuesItWasLoggedWith(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesWeekend(t, s)
@@ -111,8 +104,6 @@ func TestAMealOutKeepsTheValuesItWasLoggedWith(t *testing.T) {
 	}
 }
 
-// Opened from its row, a Deviation can be changed to the other kind, and removed, which
-// gives the Slot back to the Plan, Prep Session and later Slot included.
 func TestADeviationIsChangedAndRemovedFromItsRow(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesWeekend(t, s)
@@ -136,8 +127,6 @@ func TestADeviationIsChangedAndRemovedFromItsRow(t *testing.T) {
 	s.Sees("Rice bowl 1× · 350 kcal · 7 g protein Lunch from Fri, Nov 6, in the fridge")
 }
 
-// Each form posted by htmx answers with a Notice, closing the sheet and telling the page
-// to refresh what the Deviation changes; a refused one swaps the sheet's body.
 func TestHTMXLogsChangesAndRemovesADeviation(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesWeekend(t, s)
@@ -178,9 +167,8 @@ func TestHTMXLogsChangesAndRemovesADeviation(t *testing.T) {
 	s.Sees("Dinner cooked")
 }
 
-// Logging ahead is refused outside an open Cycle. A Deviation logged ahead stands once
-// its Slot has passed: it can be changed, which corrects nothing, but not removed, even
-// once changed.
+// Once its Slot has passed, a change corrects nothing, and still doesn't let it
+// be removed.
 func TestADeviationLoggedAheadStandsOnceItsSlotHasPassed(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesWeekend(t, s)
@@ -225,9 +213,7 @@ func TestADeviationLoggedAheadStandsOnceItsSlotHasPassed(t *testing.T) {
 	}
 }
 
-// A Cycle not planned yet shows its Slots, nothing planned, each opening to log a
-// Deviation, which its Plan Proposal, once planned, reads over what it proposes, and
-// which still empties the Slot once approved. It outlives the Cycle it was logged in.
+// The Plan Proposal made later shows the Deviation, and approved, leaves its Slot empty.
 func TestADeviationLoggedBeforeTheCycleIsPlanned(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	s.OpensCycle(weekend)
@@ -256,8 +242,6 @@ func TestADeviationLoggedBeforeTheCycleIsPlanned(t *testing.T) {
 	s.DoesNotSee("Dinner cooked")
 }
 
-// In a browser, logging a Meal Out from the Cycle page's day panel and from Today closes
-// the sheet and shows it in place, and removing it gives the Slot back.
 func TestBrowserLogsADeviationFromTheCyclePageAndToday(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesWeekend(t, s)
@@ -319,9 +303,7 @@ func TestBrowserLogsADeviationFromTheCyclePageAndToday(t *testing.T) {
 	b.Shot(t, "deviation-today")
 }
 
-// On a phone the Slot's sheet opens over its day's: logging closes it alone, and the
-// day's shows the Deviation. Each Deviation saved refreshes the day once, however
-// many before.
+// Each Deviation saved refreshes the day once, however many before.
 func TestBrowserLogsADeviationOverTheDaysSheetOnAPhone(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesWeekend(t, s)
@@ -370,8 +352,6 @@ func TestBrowserLogsADeviationOverTheDaysSheetOnAPhone(t *testing.T) {
 	}
 }
 
-// Opened as a page of its own, not as a sheet, a Slot's form leads back to where its
-// change shows, the Cycle with that day open or Today, with the Notice and its Undo.
 func TestBrowserADeviationsPageLeadsBackToWhereItShows(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesWeekend(t, s)
@@ -436,8 +416,6 @@ func TestBrowserADeviationsPageLeadsBackToWhereItShows(t *testing.T) {
 	b.SeesNotice(t, "Dinner on Fri, Nov 6 skipped.")
 }
 
-// So do the other pages that are sheets elsewhere: not prepared, a Count, a move, a
-// discard and an Ingredient added to count.
 func TestBrowserAPageThatIsASheetElsewhereLeadsBack(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesWeekend(t, s)
@@ -497,9 +475,6 @@ func TestBrowserAPageThatIsASheetElsewhereLeadsBack(t *testing.T) {
 	}
 }
 
-// On a phone the Notice of a change logged from the day's sheet sits at that sheet's
-// foot, clear of its title and Close, in both Languages, and its Close and Undo can be
-// pressed. A keyboard over the sheet's foot lifts it.
 func TestBrowserANoticeSitsAtTheFootOfASheetOnAPhone(t *testing.T) {
 	t.Parallel()
 	for _, l := range []struct{ language, code, skip, undo, closeNotice, closeSheet string }{

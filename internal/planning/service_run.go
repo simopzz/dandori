@@ -16,10 +16,6 @@ import (
 	"github.com/simopzz/dandori/internal/runs"
 )
 
-// The planning Run: checkTurn, saveProposal, decide and endPendingProposal (in the store)
-// and cancelGoingRun are the only ways a Plan Proposal's status changes or a planning Run
-// is cancelled.
-
 // ErrBusy is planning while a planning Run is going or a Plan Proposal pending for any of
 // the User's Cycles.
 var ErrBusy = errors.New("another planning Run is going or a Plan Proposal is pending")

@@ -52,7 +52,7 @@ description = "Start the disposable Postgres + pgvector test server afresh, repl
 run = "scripts/testdb.sh"
 
 [tasks.browsers]
-description = "Install the Chromium the browser tests drive (CI adds --with-deps for its system libraries)"
+description = "Install the Chromium the browser tests drive"
 run = "go run github.com/mxschmitt/playwright-go/cmd/playwright install chromium"
 
 [tasks.check]

@@ -9,8 +9,6 @@ import (
 	"github.com/simopzz/dandori/internal/apptest"
 )
 
-// The Kitchen page tells a new kitchen how to start, and opens the Ingredients from the
-// page's header.
 func TestANewKitchenPageSaysHowToStart(t *testing.T) {
 	s := apptest.NewScenario(t)
 	s.Invite("ada@example.com")

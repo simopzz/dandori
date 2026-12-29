@@ -133,14 +133,6 @@ func (a *App) Schedule(ctx context.Context) {
 	})
 }
 
-// Handler returns the app's HTTP routes. Every page speaks the signed-in User's Language,
-// and asks them for it before anything else; pages before signing in speak the one they
-// were switched to, or the browser's. A page shows the floating Notice the plain post
-// before its redirect left. Every signed-in page first brings the User's kitchen up to
-// now, Deliveries arrived included (ADR-0021). Every request but the health check and the
-// assets is a span with no parent: one a traceparent header names, sent from the
-// internet, is ignored. The span says who asked, in what Language, and why a request was
-// refused, never with their email or address (docs/agents/grafana.md).
 func (a *App) Handler() http.Handler {
 	signIn := auth.Handlers{Service: a.auth, Clock: a.clock, Log: a.log}
 	prof := profile.Handlers{Service: a.profile, Clock: a.clock, Log: a.log, Email: a.auth.Email}
@@ -305,6 +297,7 @@ func through(h http.Handler, layers ...middleware) http.Handler {
 	return h
 }
 
+// inSpan ignores a traceparent header, which anyone on the internet can send (ADR-0020).
 func inSpan(spans trace.TracerProvider) middleware {
 	return otelhttp.NewMiddleware("request",
 		otelhttp.WithTracerProvider(spans),
@@ -410,10 +403,9 @@ func spanDescribed(next http.Handler) http.Handler {
 	})
 }
 
-// recovered answers a handler's panic as a server error: one logged line with the stack,
-// the span marked, a 500 quoting the trace id. Otherwise the panic goes to the std `log`
-// package and Grafana holds no trace of it. shortcut: a panic after the response began
-// writing garbles it; no handler streams yet.
+// recovered answers a handler's panic as a server error Grafana has a trace of, which the
+// std `log` package leaves it without. shortcut: a panic after the response began
+// writing, as in a Run's stream, garbles it.
 func recovered(log *slog.Logger) middleware {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

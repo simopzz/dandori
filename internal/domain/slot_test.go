@@ -80,7 +80,6 @@ func TestTodayIsTheSlotNowOrNext(t *testing.T) {
 	}
 }
 
-// A Slot's time of day is on the wall clock, on a day the clocks go back as on any other.
 func TestASlotIsAtItsTimeOfDayOnTheWallClock(t *testing.T) {
 	// Sunday 25 October 2026: Rome's clocks go back at 03:00.
 	got := domain.DaySlotsAt(time.Date(2026, time.October, 25, 8, 30, 0, 0, rome), domain.DefaultSlotTimes)

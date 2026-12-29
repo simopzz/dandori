@@ -296,7 +296,6 @@ type PortionLotFormValues struct {
 	Name, HowMany, Location, Kcal, Protein, Carbs, Fat, Fibre, Sugar, Note string
 }
 
-// AddsPortions posts as a browser without htmx.
 func (s *Scenario) AddsPortions(p PortionLotFormValues) {
 	s.t.Helper()
 	s.Open("/kitchen/portions")
@@ -482,7 +481,6 @@ func (s *Scenario) OpensKitchenRowWith(text string) {
 	s.t.Fatalf("no row of the Kitchen page opens a page with a link showing %q", text)
 }
 
-// CountsPortions posts as a browser without htmx.
 func (s *Scenario) CountsPortions(link, stated, note string) {
 	s.t.Helper()
 	s.OpensKitchenRowWith(link)
@@ -494,7 +492,6 @@ func (s *Scenario) CountsPortions(link, stated, note string) {
 	s.record(fmt.Sprintf("%s: %s: %d %s", link, stated, s.page.StatusCode, s.page.Path))
 }
 
-// Discards posts as a browser without htmx.
 func (s *Scenario) Discards(link, quantity, note string) {
 	s.t.Helper()
 	s.OpensKitchenRowWith(link)
@@ -556,7 +553,6 @@ func (r RecipeFormValues) Fill(f FormData) {
 	}
 }
 
-// WritesRecipe posts as a browser without htmx.
 func (s *Scenario) WritesRecipe(r RecipeFormValues) {
 	s.t.Helper()
 	s.Open("/recipes/new")
@@ -712,7 +708,6 @@ func (c CycleFormValues) Fill(f FormData) {
 	}
 }
 
-// OpensCycle posts as a browser without htmx.
 func (s *Scenario) OpensCycle(c CycleFormValues) {
 	s.t.Helper()
 	s.Open("/plan/open")
@@ -752,7 +747,6 @@ func (s *Scenario) PlansCycle() {
 }
 
 // RejectsPlanProposal rejects the Plan Proposal on the page open; `note` is none when "".
-// It posts as a browser without htmx.
 func (s *Scenario) RejectsPlanProposal(note string) {
 	s.t.Helper()
 	form := Form(s.t, s.page.Body, "reject")

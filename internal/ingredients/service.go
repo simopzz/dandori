@@ -223,8 +223,7 @@ func (s *Service) Find(ctx context.Context, id int64) (ing domain.Ingredient, ok
 }
 
 // Search finds by spelling, the most alike first, so a typo still finds the Ingredient:
-// every one, by name, for a blank `query`. Every feature that finds an Ingredient as the
-// User types searches here.
+// every one, by name, for a blank `query`.
 func (s *Service) Search(ctx context.Context, query string) ([]domain.Ingredient, error) {
 	ings, err := s.List(ctx)
 	if err != nil {
