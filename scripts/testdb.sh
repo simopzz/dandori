@@ -8,8 +8,9 @@
 #
 # Its data is thrown away, so it never waits for the disk: the data directory is on
 # tmpfs and fsync is off. With fsync on, the seam-1 tests running in parallel spend most
-# of their time on commits. pg_isready over TCP, as devdb's: while the image
-# initialises, its temporary server listens only on the socket. The tmpfs is the
+# of their time on commits. Every worktree's suite shares it, and several at once need
+# more than Postgres's default of 100 connections. pg_isready over TCP, as devdb's: while
+# the image initialises, its temporary server listens only on the socket. The tmpfs is the
 # image's PGDATA up to pg17: from pg18 it moves to /var/lib/postgresql/<major>/docker.
 set -euo pipefail
 
@@ -17,7 +18,8 @@ start() {
   sudo docker rm -f dandori-testdb >/dev/null 2>&1 || true
   sudo docker run -d --rm --name dandori-testdb -e POSTGRES_PASSWORD=postgres \
     -p 127.0.0.1:5433:5432 --tmpfs /var/lib/postgresql/data pgvector/pgvector:pg17 \
-    -c fsync=off -c synchronous_commit=off -c full_page_writes=off >/dev/null
+    -c fsync=off -c synchronous_commit=off -c full_page_writes=off \
+    -c max_connections=500 >/dev/null
 }
 
 # Until start has created the container, docker exec fails as pg_isready would. Once
