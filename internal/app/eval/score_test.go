@@ -1,7 +1,9 @@
 package eval_test
 
 import (
+	"encoding/json"
 	"math"
+	"strings"
 	"testing"
 
 	"github.com/simopzz/dandori/internal/domain"
@@ -42,8 +44,18 @@ type evalPortion struct {
 // grains, NaN with no grams or no grains.
 type plateScores struct {
 	PerSevenDays    map[string]float64 `json:"per_7_days"`
-	VegetableShare  float64            `json:"vegetable_share"`
-	WholeGrainShare float64            `json:"whole_grain_share"`
+	VegetableShare  measure            `json:"vegetable_share"`
+	WholeGrainShare measure            `json:"whole_grain_share"`
+}
+
+// measure is null as JSON when NaN, which JSON has no number for.
+type measure float64
+
+func (m measure) MarshalJSON() ([]byte, error) {
+	if math.IsNaN(float64(m)) {
+		return []byte("null"), nil
+	}
+	return json.Marshal(float64(m))
 }
 
 // scorePlate takes `eaten` over `days` days, each Ingredient in the group `group` gives
@@ -76,11 +88,11 @@ func scorePlate(eaten []evalPortion, days int, group map[string]string) plateSco
 	return s
 }
 
-func share(part, whole float64) float64 {
+func share(part, whole float64) measure {
 	if whole == 0 {
-		return math.NaN()
+		return measure(math.NaN())
 	}
-	return part / whole
+	return measure(part / whole)
 }
 
 func TestScorePlateCountsEachPortionEatenOfAGroup(t *testing.T) {
@@ -96,7 +108,7 @@ func TestScorePlateCountsEachPortionEatenOfAGroup(t *testing.T) {
 			t.Errorf("%s per 7 days = %g, want %g", g, got.PerSevenDays[g], n)
 		}
 	}
-	if want := 240.0 / 740; math.Abs(got.VegetableShare-want) > 1e-9 {
+	if want := 240.0 / 740; math.Abs(float64(got.VegetableShare)-want) > 1e-9 {
 		t.Errorf("vegetable share = %g, want %g", got.VegetableShare, want)
 	}
 	if got.WholeGrainShare != 0.25 {
@@ -112,7 +124,10 @@ func TestScorePlateIsPerSevenDaysAndNaNWithoutGrains(t *testing.T) {
 	if got.PerSevenDays["fish"] != 1.4 {
 		t.Errorf("fish per 7 days = %g, want 1.4", got.PerSevenDays["fish"])
 	}
-	if !math.IsNaN(got.WholeGrainShare) {
+	if !math.IsNaN(float64(got.WholeGrainShare)) {
 		t.Errorf("whole-grain share = %g, want NaN with no grains", got.WholeGrainShare)
+	}
+	if doc, err := json.Marshal(got); err != nil || !strings.Contains(string(doc), `"whole_grain_share":null`) {
+		t.Errorf("as JSON = %s, %v, want a null whole-grain share", doc, err)
 	}
 }

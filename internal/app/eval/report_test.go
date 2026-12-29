@@ -74,8 +74,8 @@ func (r evalReport) markdown() string {
 				if !ok && strings.HasPrefix(n, missMeasure) {
 					v, ok = 0, true
 				}
-				if ok && !math.IsNaN(v) {
-					values = append(values, v)
+				if ok && !math.IsNaN(float64(v)) {
+					values = append(values, float64(v))
 				}
 			}
 			fmt.Fprintf(&b, "| %s | %s |\n", n, rangeAndMean(values))
