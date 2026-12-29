@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strings"
 
 	"github.com/a-h/templ"
 
@@ -50,7 +51,8 @@ func noticeCookieOf(r *http.Request, value string, maxAge int) *http.Cookie {
 
 // NoticeShownOnce forgets the floating Notice once the page it lands on renders. A
 // fragment htmx swaps into part of a page, or a redirect on, as to sign in, leaves it for
-// the page after.
+// the page after. So does what isn't a page, as the service worker the browser checks for
+// on its own, even between a redirect and the page.
 func NoticeShownOnce(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		c, err := r.Cookie(noticeCookie)
@@ -66,7 +68,7 @@ func NoticeShownOnce(next http.Handler) http.Handler {
 	})
 }
 
-// forgetsNotice leaves the cookie on a redirect, which shows no page.
+// forgetsNotice leaves the cookie on what shows no page.
 type forgetsNotice struct {
 	http.ResponseWriter
 	r           *http.Request
@@ -76,7 +78,8 @@ type forgetsNotice struct {
 func (f *forgetsNotice) WriteHeader(status int) {
 	if !f.wroteHeader {
 		f.wroteHeader = true
-		if status < 300 || status >= 400 {
+		isRedirect := status >= 300 && status < 400
+		if !isRedirect && strings.HasPrefix(f.Header().Get("Content-Type"), "text/html") {
 			http.SetCookie(f.ResponseWriter, noticeCookieOf(f.r, "", -1))
 		}
 	}
