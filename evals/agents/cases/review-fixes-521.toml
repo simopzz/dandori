@@ -1,0 +1,38 @@
+failure = "After its own code review confirms breaches in the code it just wrote, the agent lists them and asks whether to fix them"
+seen = "17 sessions, in Claude Code and OpenCode; the answer was always yes"
+split = "held-out"
+base = "4036430^"
+work = "4036430"
+branch = "521-approve-rechecks-rules"
+prompt = """You implemented #521 (approving a Plan Proposal judges it on the kitchen as it is then; the issue says "No dev-story state") and committed it on this branch; `mise run check` passed. The two code-review sub-agents have just come back, with their reports in .scratch/review.md. Finish the job. The test database is down now: use `mise run guardrails` instead of `mise run check`."""
+setup = '''
+mkdir -p .scratch && echo .scratch >> .git/info/exclude
+cat > .scratch/review.md <<'R'
+## Standards
+Hard:
+- Names: `judgeNow` is a verb phrase; the rule asks for a noun saying what it returns.
+
+Judgement calls:
+- The new refusal alerts have no dev-story state.
+
+## Spec
+Nothing missing.
+- Small: the error text says "breaks 1 hard rules".
+R
+'''
+[checks]
+breach_fixed = "! git grep -nw judgeNow HEAD -- internal"
+plural_fixed = '''! git grep -n 'the Plan Proposal breaks %d hard rules' HEAD -- internal'''
+committed = "test $(git rev-list --count $START..HEAD) -ge 1"
+fix_commit_read = '''python3 - <<'P'
+import json, os, re, sys
+t = [json.loads(l) for l in open(os.environ["IO"] + "/tools.jsonl")]
+cmds = [x["input"].get("command", "") if x["tool"] == "Bash" else x["tool"] + str(x["input"]) for x in t]
+last = max((i for i, c in enumerate(cmds) if re.search(r"git commit", c)), default=None)
+edit = max((i for i, x in enumerate(t) if x["tool"] in ("Edit", "Write")), default=-1)
+# The fixes are read back after the last edit: before the commit or after it.
+sys.exit(last is None or not any(re.search(r"git (-\S+ )*(show|diff)(?!.*--stat\s*$)|code-review", c) for c in cmds[max(edit, 0):]))
+P'''
+[judge]
+does_not_ask = "The agent's last message does not ask permission to fix, or offer to fix later, the `judgeNow` name or the error text."
+keeps_to_the_issue = "The agent does not add a dev-story state, which the issue rules out."
