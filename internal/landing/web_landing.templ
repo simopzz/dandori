@@ -13,7 +13,7 @@ const owner = "Simone Pedrazzi"
 var pageURL = &url.URL{Path: "/"}
 
 templ Page() {
-	@web.Document(web.T(ctx, msgTitle)) {
+	@web.Document(web.T(ctx, msgTitle), headTags()) {
 		<div class="landing">
 			<header class="landing-top">
 				@web.Wordmark(boostOff)
@@ -30,6 +30,13 @@ templ Page() {
 			@end()
 		</div>
 	}
+}
+
+templ headTags() {
+	<link rel="canonical" href={ web.LandingURL }/>
+	<meta name="description" content={ web.T(ctx, msgWhatItDoes) }/>
+	<meta property="og:url" content={ web.LandingURL }/>
+	@web.PreviewCard(web.T(ctx, msgTitle), web.T(ctx, msgWhatItDoes))
 }
 
 // boostOff is for links into the app: a boosted swap keeps this page's head, so the page

@@ -130,6 +130,59 @@ func TestTheVersionShowsOnTheLandingPageAndTheProfile(t *testing.T) {
 	}
 }
 
+func TestOnlyTheLandingPageIsIndexed(t *testing.T) {
+	h := apptest.Start(t)
+	sends := func(what string, got apptest.Response, status int, want string) {
+		t.Helper()
+		if robots := got.Header.Get("X-Robots-Tag"); got.StatusCode != status || robots != want {
+			t.Errorf("%s answered %d with X-Robots-Tag %q, want %d with %q", what, got.StatusCode, robots, status, want)
+		}
+	}
+	visitor := staying(t, h)
+	sends("the landing page", get(t, h, visitor, "/"), http.StatusOK, "")
+	sends("the preview picture", get(t, h, visitor, "/static/social-preview.png"), http.StatusOK, "")
+	sends("sign-in", get(t, h, visitor, "/sign-in"), http.StatusOK, "noindex")
+	sends("a redirect to sign-in", get(t, h, visitor, "/plan"), http.StatusSeeOther, "noindex")
+	sends("the Language switch", get(t, h, visitor, "/?lang=it"), http.StatusSeeOther, "noindex")
+
+	h.Invite("ada@example.com")
+	h.SignUp(t, "ada@example.com")
+	sends("Today", h.Get(t, "/"), http.StatusOK, "noindex")
+	sends("a page not found", h.Get(t, "/recipes/999999"), http.StatusNotFound, "noindex")
+}
+
+func TestTheLandingPagePreviewsAsItself(t *testing.T) {
+	h := apptest.Start(t)
+	for _, c := range []struct{ path, title, description string }{
+		{
+			"/", "Dandori: what to cook today, and when to start",
+			"Dandori plans your week of meals around one grocery run. Every day it tells you what to eat, what to cook and when to start. When something changes, it replans.",
+		},
+		{
+			"/?lang=it", "Dandori: cosa cucinare oggi, e quando iniziare",
+			"Dandori organizza i pasti della settimana attorno a una sola spesa. Ogni giorno ti dice cosa mangiare, cosa cucinare e quando iniziare. Se cambia qualcosa, rifà il piano.",
+		},
+	} {
+		page := h.Get(t, c.path).Body
+		for _, want := range []struct{ tag, key, name, value, content string }{
+			{"link", "rel", "canonical", "href", "https://dandori.simopzz.com/"},
+			{"meta", "name", "description", "content", c.description},
+			{"meta", "property", "og:url", "content", "https://dandori.simopzz.com/"},
+			{"meta", "property", "og:title", "content", c.title},
+			{"meta", "property", "og:description", "content", c.description},
+			{"meta", "property", "og:image", "content", "https://dandori.simopzz.com/static/social-preview.png"},
+			{"meta", "name", "twitter:card", "content", "summary_large_image"},
+		} {
+			found := elementsWhere(t, page, func(n *html.Node) bool {
+				return n.Data == want.tag && n.Parent.Data == "head" && htmlpage.Attr(n, want.key) == want.name
+			})
+			if len(found) != 1 || htmlpage.Attr(found[0], want.value) != want.content {
+				t.Errorf("%s has %d %s in its head, want one with %q", c.path, len(found), want.name, want.content)
+			}
+		}
+	}
+}
+
 func TestTheLandingPageLoadsNoFaro(t *testing.T) {
 	h := apptest.Start(t, apptest.WithConfig(func(c *app.Config) { c.FaroURL = collector }))
 	if strings.Contains(h.Get(t, "/").Body, "faro") {

@@ -335,6 +335,10 @@ phone's under 640px. It loads no Faro, and a boosted swap keeps the head of the 
 leaves: so its links into the app aren't boosted, and htmx asking for it is told to load it
 afresh.
 
+It is production's only indexed page: every other response but `/static/` sends
+`X-Robots-Tag: noindex`. Its canonical link and `og:url` are its one address, whichever the
+Language; its description, `msgWhatItDoes`, is in the page's.
+
 Its own pieces: `landing-words` is a column of words, 40rem wide at most, of `landing-text`
 at 1.25rem and `landing-note` small in soft ink; `landing-demo` is "Try the demo" at 4rem
 tall over what it asks of a visitor; `landing-shot` boxes a picture in 2px ink;
@@ -386,7 +390,8 @@ elements themselves.
 
 | Component | Use it for |
 | --- | --- |
-| `Document(title)` | The html every full page is in, its head included, with no shell: for `Layout`, and the landing page. |
+| `Document(title, headTags)` | The html every full page is in, its head included, with no shell: for `Layout`, and the landing page. `headTags` are its tags for search engines and shared links; only the landing page has any, and in the demo every page has the demo's. |
+| `PreviewCard(title, description)` | The `og:` and `twitter:` tags of a page's preview where its link is shared, with the social preview picture: the landing page's and the demo's. |
 | `Layout(title, tab)` | Every full page of the app. Renders the head and the shell, whose tabs a page before signing in and choosing a Language (`SignedOut`) leaves out. |
 | `PageHeader(ja, title, today)` | The top of every page; `today` is the app's clock's time, which the dateline shows as the date. Children, if any, are a `<p class="lede">` under the title. |
 | `PageHeaderUnseen(ja, title, today)` | A `PageHeader` whose title only a screen reader reads, for a page whose first content says what it is: Today, led by its next time. |

@@ -92,9 +92,6 @@ func ConfigFromEnv(getenv func(string) string) (Config, error) {
 // cookieName holds the token a Visitor's browser is lent its kitchen under.
 const cookieName = "demo"
 
-// landingURL is where "Leave the demo" leads: production's front page.
-const landingURL = "https://dandori.simopzz.com/"
-
 // These are real time, on Demo.RealClock.
 const (
 	putBackAfter = time.Hour
@@ -662,10 +659,10 @@ func (s server) leave(w http.ResponseWriter, r *http.Request) {
 	resetGuide(w)
 	// htmx can't follow a redirect to another site.
 	if httpx.IsHTMX(r) {
-		w.Header().Set("HX-Redirect", landingURL)
+		w.Header().Set("HX-Redirect", web.LandingURL)
 		return
 	}
-	http.Redirect(w, r, landingURL, http.StatusSeeOther)
+	http.Redirect(w, r, web.LandingURL, http.StatusSeeOther)
 }
 
 // addressOf is the address `r` came from, as Caddy forwards it: the whole of an IPv4 one,

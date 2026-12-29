@@ -99,14 +99,14 @@ templ fullPage(today time.Time, asked, other domain.Language) {
 					@web.Button(templ.Attributes{"type": "submit", "lang": string(other)}) {
 						{ web.T(web.WithLanguage(ctx, other), msgTryIn) }
 					}
-					@web.TextLink(templ.Attributes{"href": landingURL}) {
+					@web.TextLink(templ.Attributes{"href": web.LandingURL}) {
 						{ web.T(ctx, msgLandingPage) }
 					}
 				}
 			</form>
 		} else {
 			@web.Actions() {
-				@web.ButtonLink(templ.Attributes{"href": landingURL}) {
+				@web.ButtonLink(templ.Attributes{"href": web.LandingURL}) {
 					{ web.T(ctx, msgLandingPage) }
 				}
 			}
@@ -122,7 +122,7 @@ templ addressAtLimitPage(today time.Time) {
 			<p class="lede">{ web.T(ctx, msgAddressAtLimitText) }</p>
 		}
 		@web.Actions() {
-			@web.ButtonLink(templ.Attributes{"href": landingURL}) {
+			@web.ButtonLink(templ.Attributes{"href": web.LandingURL}) {
 				{ web.T(ctx, msgLandingPage) }
 			}
 		}

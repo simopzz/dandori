@@ -278,10 +278,21 @@ func (a *App) Handler() http.Handler {
 	mux.Handle("GET /ingredients/{id}/delete", signedIn(ings.ShowDelete))
 	mux.Handle("GET /ingredients/{id}/delete/sheet", signedIn(ings.ShowDeleteSheet))
 	mux.Handle("POST /ingredients/{id}/delete", signedIn(ings.Delete))
-	return unaddressed(otelhttp.NewHandler(described(web.Faro(a.faroURL, web.Languages(web.Notices(errorPages(a.clock, a.log, whoAsks, named(recovered(a.log, mux))))))), "request",
+	return unindexed(unaddressed(otelhttp.NewHandler(described(web.Faro(a.faroURL, web.Languages(web.Notices(errorPages(a.clock, a.log, whoAsks, named(recovered(a.log, mux))))))), "request",
 		otelhttp.WithTracerProvider(a.spans),
 		otelhttp.WithPropagators(propagation.NewCompositeTextMapPropagator()),
-		otelhttp.WithFilter(traced)))
+		otelhttp.WithFilter(traced))))
+}
+
+// unindexed keeps search engines off every response but the static files, which
+// previewers of a shared link fetch its picture from.
+func unindexed(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !strings.HasPrefix(r.URL.Path, "/static/") {
+			w.Header().Set("X-Robots-Tag", "noindex")
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 // unaddressed takes the client's address off the request, as otelhttp would record it.
@@ -321,6 +332,8 @@ func (a *App) landingWithNoSession(next http.Handler) http.Handler {
 			w.Header().Set("HX-Redirect", "/")
 			return
 		}
+		// The one page search engines may index.
+		w.Header().Del("X-Robots-Tag")
 		httpx.Render(w, r.WithContext(web.WithoutFaro(r.Context())), a.log, http.StatusOK, landing.Page())
 	})
 }
