@@ -67,7 +67,10 @@ func addIn(ctx context.Context, q db.Querier, l domain.Language, rec domain.Reci
 		}
 		return 0, &NameTakenError{RecipeID: taken, RecipeName: existing}
 	}
-	return id, saveIngredients(ctx, q, l, id, rec)
+	if err := saveIngredients(ctx, q, l, id, rec); err != nil {
+		return 0, err
+	}
+	return id, nil
 }
 
 // Edit expects `rec` to have no Problems, and adds its new Ingredients, all or nothing.

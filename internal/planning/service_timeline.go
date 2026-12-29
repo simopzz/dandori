@@ -13,11 +13,9 @@ import (
 	"github.com/simopzz/dandori/internal/profile"
 )
 
-// timeline is the one snapshot of a User's planning at `now` every page reads, its
-// readers keeping what falls in the time they look at. It holds every Cycle, and the
-// Plans of those not closed before the earlier of how far the kitchen has been brought
-// and a day before `now`, or whose Delivery isn't put away yet. A User without a Cycle
-// has only `cycles`: they may have no Profile.
+// timeline is every Cycle of a User's, and the Plans still read at the earlier of a day
+// ago and how far the kitchen has been brought. Without a Cycle it has only the resolver,
+// as a swap can still be removed: they may have no Profile.
 type timeline struct {
 	cycles            []domain.Cycle
 	current, upcoming *domain.Cycle
@@ -72,10 +70,10 @@ func (s *Service) timeline(ctx context.Context, now time.Time) (t timeline, err 
 }
 
 func loadTimeline(ctx context.Context, q db.Querier, now time.Time) (t timeline, err error) {
-	if t.cycles, err = loadCycles(ctx, q, now.Location()); err != nil || len(t.cycles) == 0 {
+	if t.resolver, err = loadResolver(ctx, q); err != nil {
 		return t, err
 	}
-	if t.resolver, err = loadResolver(ctx, q); err != nil {
+	if t.cycles, err = loadCycles(ctx, q, now.Location()); err != nil || len(t.cycles) == 0 {
 		return t, err
 	}
 	if t.kitchen.Times, err = profile.LoadSlotTimesChange(ctx, q); err != nil {
