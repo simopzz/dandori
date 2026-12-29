@@ -45,6 +45,7 @@ func TestChangingTheTargetsLeavesAPlanProposalUnchanged(t *testing.T) {
 	plansFriday(s, "Friday.")
 	s.Open("/profile")
 	s.SavesTargets(apptest.TargetsFormValues{Kcal: "1500", Protein: "60", Fibre: "3", Sugar: "100", Tolerance: "10"})
+	s.SeesNotice("Profile saved.")
 
 	s.Open("/plan")
 	s.Sees(fridayFit)

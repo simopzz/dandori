@@ -132,7 +132,7 @@ func TestBrowserSendsADoubleClickedWriteOnce(t *testing.T) {
 		t.Fatalf("double-click Save: %v", err)
 	}
 	held.Release()
-	b.IsAt(t, "/profile")
+	b.SeesNotice(t, "Profile saved.")
 	if n := held.Count(); n != 1 {
 		t.Errorf("a double-clicked Save sent %d requests, want 1", n)
 	}

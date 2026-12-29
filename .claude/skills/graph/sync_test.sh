@@ -174,7 +174,7 @@ unreachable_origin_is_an_error() {
   clone h
   git remote set-url origin "$T/nowhere.git"
   mkdir .ua && meta 9999999 .ua/meta.json
-  [ "$(code "$SYNC" setup)" != 0 ]
+  [ "$(code "$SYNC" setup)" = 7 ]
   [ ! -e .ua/.git ]
   none '.ua.bak-*'
 }

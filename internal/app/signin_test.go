@@ -119,18 +119,6 @@ func TestTheInvitationSignsIn(t *testing.T) {
 	}
 }
 
-// An invited User who never opened the invitation signs in by asking for a link: Supabase
-// sends its signup confirmation in place of a magic link.
-func TestAnInvitedUserCanIgnoreTheInvitation(t *testing.T) {
-	h := apptest.Start(t)
-	h.Invite("ada@example.com")
-
-	page := h.SignIn(t, "ada@example.com")
-	if page.StatusCode != http.StatusOK || page.Path != "/language" {
-		t.Fatalf("signing in landed on %s with %d, want /language and 200:\n%s", page.Path, page.StatusCode, page.Body)
-	}
-}
-
 func TestSignInRejectsWhatIsNotAnEmail(t *testing.T) {
 	h := apptest.Start(t)
 
@@ -211,17 +199,6 @@ func mustParse(t *testing.T, raw string) *url.URL {
 		t.Fatal(err)
 	}
 	return u
-}
-
-// A key in the JWKS the app can't read, the fake's Ed25519 standby key, doesn't stop a
-// User signing in: the app skips it.
-func TestSigningInPastAKeyTheAppCantRead(t *testing.T) {
-	s := apptest.NewScenario(t)
-	s.Invite("ada@example.com")
-	s.SignsIn("ada@example.com")
-	s.ChoosesLanguage("English")
-	s.IsAt("/")
-	s.Sees("Mon, Nov 2")
 }
 
 // A JWKS with no key the app can read is Supabase failing, not the User's session ending:

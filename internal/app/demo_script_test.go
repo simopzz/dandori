@@ -146,12 +146,12 @@ func deviationPath(slot string) string {
 	return fmt.Sprintf("/plan/slots/%s/%s/deviation", on, kind)
 }
 
-func repairsAroundEverySlot(t *testing.T, form string) {
+func TestTheDemoScriptRepairsAroundAMealOutOnAnySlotToCome(t *testing.T) {
 	inDemoKitchens(t, func(t *testing.T, s *apptest.Scenario, k lentKitchen) {
 		for _, slot := range slotsToCome() {
 			t.Run(slot, func(t *testing.T) {
 				s.Open(deviationPath(slot))
-				s.Submits(form)
+				s.Submits("log-meal-out")
 				// What was prepared at the Slot is gone, whatever Slot it filled.
 				planned, _ := planOf(t, s.Harness, k.userID, "approved")
 				var emptied []string
@@ -167,14 +167,6 @@ func repairsAroundEverySlot(t *testing.T, form string) {
 			})
 		}
 	})
-}
-
-func TestTheDemoScriptRepairsAroundAMealOutOnAnySlotToCome(t *testing.T) {
-	repairsAroundEverySlot(t, "log-meal-out")
-}
-
-func TestTheDemoScriptRepairsAroundASkippedSlotToCome(t *testing.T) {
-	repairsAroundEverySlot(t, "log-skipped")
 }
 
 // Wednesday's lunch made Friday's too.

@@ -67,7 +67,7 @@ func TestASkippedSlotReadsSkipped(t *testing.T) {
 	s.SeesNotice("Lunch on Sun, Nov 8 skipped.")
 	s.Sees("Skipped Lunch")
 	s.Sees("Calories, kcal 2024–2376 270")
-	s.DoesNotSee("Rice bowl: 2 made for after the Cycle") // the Portion freed isn't one made for later
+	s.DoesNotSee("Rice bowl: 1 made for after the Cycle, in the fridge") // the Portion freed isn't one made for later
 
 	s.At("Sun 14:00")
 	s.Open("/kitchen")

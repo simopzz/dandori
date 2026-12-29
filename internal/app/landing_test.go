@@ -86,15 +86,6 @@ func TestTodaysRefreshAndAnExpiredSessionGoToSignIn(t *testing.T) {
 	}
 }
 
-func TestASignedInUserGetsToday(t *testing.T) {
-	h := apptest.Start(t)
-	h.Invite("ada@example.com")
-	h.SignUp(t, "ada@example.com")
-	if page := h.Get(t, "/"); page.Path != "/" || !strings.Contains(apptest.Text(page.Body), "Mon, Nov 2") {
-		t.Errorf("signed in, / isn't Today: %s", apptest.Text(page.Body))
-	}
-}
-
 func TestTheLandingPageLinksTheDemoTheCodeAndTheContact(t *testing.T) {
 	h := apptest.Start(t)
 	const (

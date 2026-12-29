@@ -332,8 +332,8 @@ func TestBrowserShowsAnApprovedTenDayPlanFromToday(t *testing.T) {
 	if fmt.Sprint(heads) != fmt.Sprint(want) {
 		t.Errorf("the grid's heads are %v, want %v", heads, want)
 	}
-	rules, err := b.Evaluate(`() => [...document.querySelectorAll("#plan-grid tbody .grid-today")].every(td => {
-		const style = getComputedStyle(td);
+	rules, err := b.Evaluate(`() => [...document.querySelectorAll("#plan-grid tbody tr")].every(tr => {
+		const style = getComputedStyle(tr.cells[document.querySelector("#plan-grid thead .grid-today").cellIndex]);
 		return style.borderLeftWidth === "2px" && style.borderRightWidth === "2px";
 	})`)
 	if err != nil || rules != true {

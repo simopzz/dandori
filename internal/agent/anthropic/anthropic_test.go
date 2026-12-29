@@ -458,7 +458,7 @@ func TestFailuresAreClassifiedAndNotRetriedByTheSDK(t *testing.T) {
 	}
 }
 
-func TestARequestHasATimeLimit(t *testing.T) {
+func TestATimedOutRequestIsWorthRetrying(t *testing.T) {
 	var calls atomic.Int32
 	release := make(chan struct{})
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

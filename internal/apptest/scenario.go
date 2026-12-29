@@ -197,7 +197,7 @@ func (s *Scenario) DoesNotSee(unwanted string) {
 // Storage Location's name in a sheet).
 func (s *Scenario) DoesNotSeeSection(title string) {
 	s.t.Helper()
-	if strings.Contains(s.page.Body, `<h2 class="section-heading">`+title+`</h2>`) {
+	if SectionText(s.t, s.page.Body, title) != "" {
 		s.record(fmt.Sprintf("sees Section %q", title))
 		s.t.Errorf("%s shows a Section %q", s.page.Path, title)
 		return

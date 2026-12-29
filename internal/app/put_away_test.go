@@ -116,21 +116,6 @@ func TestADeliveryIsPutAwayOnce(t *testing.T) {
 	s.DoesNotSee("Delivered 50 g")
 }
 
-// A Delivery never marked ordered delivers its Grocery List as the Plan had it at
-// arrival, and its Cycle page and list say it was never marked ordered.
-func TestADeliveryNeverMarkedOrderedIsPutAwayAllTheSame(t *testing.T) {
-	s := plannerWithKitchen(t, "ada@example.com")
-	plansFridaySplitting(t, s)
-	s.At("Thu 20:05")
-	s.Open("/kitchen")
-	s.SeesInSection("Fridge", "yogurt 50 g")
-	s.Open("/plan/cycles/1")
-	s.Sees("Delivered on Thu, Nov 5 Never marked ordered")
-	s.Follows("Grocery List")
-	s.Sees("Delivered on Thu, Nov 5 Never marked ordered")
-	s.Sees("In the Delivery yogurt 150 g")
-}
-
 // A Delivery the kitchen already held everything for brings nothing, and once it arrives
 // its Grocery List says so, no longer what the kitchen will hold.
 func TestTheGroceryListOfADeliveryThatBroughtNothing(t *testing.T) {

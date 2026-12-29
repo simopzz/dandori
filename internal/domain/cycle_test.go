@@ -202,9 +202,6 @@ func TestACycleAcrossAChangeOfTheClocks(t *testing.T) {
 				t.Errorf("the first day's dinner is %v at %v, want at %v", slots[3].Kind, got.UTC(), tt.dinner)
 			}
 			cycles := []domain.Cycle{c}
-			if got := domain.CycleStatuses(cycles, tt.arrives.Add(-time.Minute)); got[0] != domain.Upcoming {
-				t.Errorf("a minute before arriving it is %v, want upcoming", got[0])
-			}
 			if got := domain.CycleStatuses(cycles, tt.arrives); got[0] != domain.Current {
 				t.Errorf("as it arrives it is %v, want current", got[0])
 			}

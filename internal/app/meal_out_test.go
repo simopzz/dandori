@@ -20,15 +20,6 @@ func mealOutOnForm(t *testing.T, page string) apptest.MealOutEstimateFormValues 
 	}
 }
 
-// A new User's Profile shows the default Meal Out estimate.
-func TestANewUserHasTheDefaultMealOutEstimate(t *testing.T) {
-	s := profileOf(t, "ada@example.com")
-	s.Sees("Meal Out estimate")
-	if got := mealOutOnForm(t, s.Page().Body); got != defaultMealOut {
-		t.Errorf("a new User's Meal Out estimate is %+v, want %+v", got, defaultMealOut)
-	}
-}
-
 func TestTheMealOutEstimateIsSavedWithFibreAndSugarGivenOrUnknown(t *testing.T) {
 	s := profileOf(t, "ada@example.com")
 	given := apptest.MealOutEstimateFormValues{Kcal: "850", Protein: "40", Carbs: "0", Fat: "30", Fibre: "0", Sugar: "9"}
@@ -127,6 +118,7 @@ func TestEachUserHasTheirOwnMealOutEstimate(t *testing.T) {
 	s.SignsIn("bea@example.com")
 	s.ChoosesLanguage("English")
 	s.Open("/profile")
+	s.Sees("Meal Out estimate")
 	if got := mealOutOnForm(t, s.Page().Body); got != defaultMealOut {
 		t.Errorf("another User's Meal Out estimate is %+v, want the default %+v", got, defaultMealOut)
 	}

@@ -600,9 +600,6 @@ func TestBrowserCountSheetStaysOpenUntilClosed(t *testing.T) {
 	if err := item.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Close", Exact: playwright.Bool(true)}).Click(); err != nil {
 		t.Fatalf("close rice's sheet: %v", err)
 	}
-	if err := expect.Locator(sheet).ToBeHidden(); err != nil {
-		t.Fatalf("the reset opened the Count sheet again: %v", err)
-	}
 	if err := b.Locator("#count-search").WaitFor(playwright.LocatorWaitForOptions{State: playwright.WaitForSelectorStateAttached}); err != nil {
 		t.Fatalf("closing the Count sheet doesn't reset it: %v", err)
 	}

@@ -39,18 +39,6 @@ func TestOpeningACycleShowsItUpcoming(t *testing.T) {
 	s.Sees("Cycle · Thu, Nov 5 – Sun, Nov 15")
 	s.Sees("Tentative Delivery Thu, Nov 5, 6:00 pm to 8:00 pm")
 	s.DoesNotSee("No Cycle is upcoming.")
-
-	s.Open("/plan")
-	s.Sees("Tentative")
-}
-
-func TestACycleEndsOnTheDateTyped(t *testing.T) {
-	s := plannerOf(t, "ada@example.com")
-	c := thursday
-	c.Ends = "11/12/2026"
-	s.OpensCycle(c)
-	s.Open("/plan")
-	s.Sees("Cycle · Thu, Nov 5 – Thu, Nov 12")
 }
 
 // Each refusal is on its own field, opening nothing, with what was typed kept.

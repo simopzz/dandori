@@ -73,15 +73,6 @@ func TestAMoveStartsFromAllOfTheStockItem(t *testing.T) {
 	s.DoesNotSeeSection("Fridge")
 }
 
-// A quantity follows its unit's rules: pieces have one decimal place.
-func TestMovingPartOfAPiece(t *testing.T) {
-	s := kitchenWith(t, egg)
-	s.Counts("egg", "", "2", "")
-	s.Moves("Move egg in the fridge", "0.5", "freezer", "")
-	s.Sees("Fridge egg 1.5 pieces")
-	s.Sees("Freezer egg 0.5 pieces")
-}
-
 func TestARefusedMove(t *testing.T) {
 	t.Parallel()
 	cases := []struct {

@@ -469,6 +469,9 @@ func TestASwapForStockItemsNeverTakesBelowNothing(t *testing.T) {
 				}
 			}
 			undone := swapped.Undo(nil, 7)
+			if len(undone) != len(got) {
+				t.Fatalf("removing writes %d Movements, want %d", len(undone), len(got))
+			}
 			for i, m := range undone {
 				if m.Cause != domain.Undone || m.Change != -got[i].Change || m.StockKey != got[i].StockKey || !m.At.Equal(when) {
 					t.Errorf("removing writes %+v for %+v", m, got[i])

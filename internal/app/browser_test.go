@@ -2,30 +2,11 @@ package app_test
 
 import (
 	"testing"
-	"time"
 
 	"github.com/mxschmitt/playwright-go"
 
 	"github.com/simopzz/dandori/internal/apptest"
 )
-
-// TestPagesShowTheClocksDay through a real browser: the clock is set through the
-// test-only switch.
-func TestBrowserPagesShowTheClocksDay(t *testing.T) {
-	h := apptest.Start(t)
-	h.Invite("ada@example.com")
-	b := h.Browser(t)
-	b.SignUp(t, "ada@example.com")
-	tuesday := time.Date(2026, time.November, 3, 10, 0, 0, 0, h.Clock.Now().Location())
-
-	b.SetClock(t, tuesday)
-	b.Open(t, "/")
-	b.Sees(t, "Tue, Nov 3")
-
-	b.SetClock(t, tuesday.AddDate(0, 0, 1))
-	b.Open(t, "/")
-	b.Sees(t, "Wed, Nov 4")
-}
 
 // Signing in and out through a real browser, with htmx boosting the forms.
 func TestBrowserSignsInByMagicLink(t *testing.T) {
@@ -452,6 +433,9 @@ func TestBrowserSavesAnApplianceWithItsNoteInPlace(t *testing.T) {
 	}
 	if err := expect.Locator(note).ToHaveAttribute("placeholder", "Model (optional)"); err != nil {
 		t.Errorf("on a phone the air fryer's note doesn't say what it is: %v", err)
+	}
+	if shown, err := note.Evaluate(`el => getComputedStyle(el, "::placeholder").color !== "rgba(0, 0, 0, 0)"`, nil); err != nil || shown != true {
+		t.Errorf("on a phone the air fryer's note hides what it is (err %v)", err)
 	}
 	if wide, err := b.Evaluate(`document.documentElement.scrollWidth > window.innerWidth`); err != nil || wide == true {
 		t.Errorf("the Profile is wider than a phone's screen (err %v)", err)

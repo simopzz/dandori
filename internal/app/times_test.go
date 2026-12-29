@@ -31,7 +31,7 @@ func TestANewUserHasTheDefaultTimesOfDay(t *testing.T) {
 }
 
 // Saved times of day, typed in either form, are shown back as the Language writes them.
-func TestTimesOfDayAreSavedAndTodayFollowsThem(t *testing.T) {
+func TestTimesOfDayAreSaved(t *testing.T) {
 	s := profileOf(t, "ada@example.com")
 	s.SavesSlotTimes(apptest.SlotTimesFormValues{Breakfast: "07:30", Lunch: "12.30", Snack: "4pm", Dinner: "1930"})
 	s.IsAt("/profile")

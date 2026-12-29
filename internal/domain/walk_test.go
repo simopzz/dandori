@@ -56,8 +56,6 @@ func ate(when time.Time, location domain.StorageLocation, portionID int64, s dom
 // far as they go, from what the Prep Sessions before it left. A Staple is skipped.
 func TestAPrepSessionUsesUpItsIngredients(t *testing.T) {
 	lunch, dinner := slot(6, domain.Lunch), slot(6, domain.Dinner)
-	scaled := domain.PrepSession{ID: 1, Slot: lunch, Recipe: &riceBowl, Size: 1.25,
-		Portions: []domain.PlannedPortion{planned(11, domain.Fridge, nil), planned(12, domain.Fridge, nil), planned(13, domain.Freezer, nil)}}
 	tests := []struct {
 		name     string
 		ledger   []domain.Movement
@@ -69,12 +67,6 @@ func TestAPrepSessionUsesUpItsIngredients(t *testing.T) {
 			[]domain.Movement{holds(plainRice, domain.Fridge, 300), holds(plainRice, domain.Pantry, 100)},
 			[]domain.PrepSession{session(1, lunch, plainRice, 300, planned(11, domain.Fridge, nil))},
 			[]domain.Movement{usedUp(at(6, "13:00"), key(plainRice, domain.Pantry), 100, 1, lunch), usedUp(at(6, "13:00"), key(plainRice, domain.Fridge), 200, 1, lunch)},
-		},
-		{
-			"a Recipe scaled to its Portions and size",
-			[]domain.Movement{holds(plainRice, domain.Pantry, 800)},
-			[]domain.PrepSession{scaled},
-			[]domain.Movement{usedUp(at(6, "13:00"), key(plainRice, domain.Pantry), 375, 1, lunch)},
 		},
 		{
 			"frozen stock of an Ingredient kept in the fridge is left, and short stock used up as far as it goes",

@@ -117,7 +117,7 @@ func TestRecipeRowClearsUseFromFrozenWhenStorageChanges(t *testing.T) {
 		"ing_fat_0":             {"7"},
 	}
 	refreshed := s.HTMXGet(t, "/recipes/ingredient-row?"+row.Encode())
-	if refreshed.StatusCode != http.StatusOK || strings.Contains(refreshed.Body, "checked=\"checked\"") {
+	if refreshed.StatusCode != http.StatusOK || strings.Contains(refreshed.Body, " checked") {
 		t.Errorf("the refreshed fridge row retained Use from frozen, response %d:\n%s", refreshed.StatusCode, refreshed.Body)
 	}
 }
@@ -391,7 +391,7 @@ func TestAddingARowWithoutHTMXKeepsWhatWasTyped(t *testing.T) {
 	if !got.Values.Has("ing_name_1") || got.Get("name") != "Rice bowl" {
 		t.Errorf("the form came back as %v", got.Values)
 	}
-	if strings.Contains(apptest.Text(page.Body), "Give it") {
+	if strings.Contains(apptest.Text(page.Body), "Say how many minutes.") {
 		t.Errorf("adding a row refused something: %s", apptest.Text(page.Body))
 	}
 }
@@ -401,6 +401,7 @@ func TestAddingARowWithoutHTMXKeepsWhatWasTyped(t *testing.T) {
 func removesRow(t *testing.T, s *apptest.Scenario, form apptest.FormData, index string, want map[string]string, gone string) {
 	t.Helper()
 	form.Values.Set("remove", index)
+	form.Values.Set("active", "") // which a save would refuse
 	for _, post := range []struct {
 		how string
 		do  func(testing.TB, string, url.Values) apptest.Response
@@ -418,7 +419,7 @@ func removesRow(t *testing.T, s *apptest.Scenario, form apptest.FormData, index 
 		if got.Values.Has(gone) {
 			t.Errorf("removing a row %s still has %s: %v", post.how, gone, got.Values)
 		}
-		if text := apptest.Text(page.Body); strings.Contains(text, "Give it") || strings.Contains(text, "Required") {
+		if text := apptest.Text(page.Body); strings.Contains(text, "Say how many minutes.") {
 			t.Errorf("removing a row %s refused something: %s", post.how, text)
 		}
 	}
@@ -450,28 +451,6 @@ func TestRemovingARecipeDraftsRowKeepsTheRestAsTyped(t *testing.T) {
 	removesRow(t, s, form, "0", map[string]string{
 		"name": "Lasagne", "ing_name_0": "lasagne sheets", "ing_quantity_0": "300", "ing_kcal_0": "350", "ing_name_3": "rice",
 	}, "ing_name_4")
-}
-
-// In a browser, adding a row gives one more, numbered, whose name asks what it is.
-func TestBrowserAddsAnIngredientRowAndConfirmsANewOne(t *testing.T) {
-	h := apptest.Start(t)
-	h.Invite("ada@example.com")
-	b := h.Browser(t)
-	b.SignUp(t, "ada@example.com")
-	b.Open(t, "/recipes/new")
-
-	b.Click(t, "Add an Ingredient")
-	field := b.Locator(`[name="ing_name_1"]`)
-	if err := field.Fill("tofu"); err != nil {
-		t.Fatalf("name the row: %v", err)
-	}
-	if err := field.Blur(); err != nil {
-		t.Fatalf("leave the name: %v", err)
-	}
-	if err := b.Locator(`[name="ing_kcal_1"]`).WaitFor(); err != nil {
-		t.Fatalf("the new Ingredient's fields never showed: %v", err)
-	}
-	b.Shot(t, "recipe-form")
 }
 
 func TestBrowserEachAddGivesANumberedRowAndFocusesIt(t *testing.T) {

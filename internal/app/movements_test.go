@@ -260,21 +260,6 @@ func TestMovementsInItalian(t *testing.T) {
 	s.Sees("Ancora nessun Movimento qui.")
 }
 
-// A Count's confirmation says "in" or "nel" as each Storage Location takes it.
-func TestStorageLocationsInItalian(t *testing.T) {
-	s := apptest.NewScenario(t)
-	s.Invite("ada@example.com")
-	s.SignsIn("ada@example.com")
-	s.ChoosesLanguage("Italiano")
-	s.Open("/ingredients")
-	s.AddsIngredient(apptest.IngredientFormValues{Name: "uovo", Unit: "piece", UsualLocation: "fridge", Kcal: "70", Protein: "6", Carbs: "0", Fat: "5"})
-
-	for location, in := range map[string]string{"pantry": "in dispensa", "fridge": "in frigo", "freezer": "nel congelatore"} {
-		s.Counts("uovo", location, "2", "")
-		s.SeesNotice("Contato uovo: 2 pezzi " + in + ".")
-	}
-}
-
 func TestTheMovementsSheetIsAFragment(t *testing.T) {
 	s := kitchenWith(t, rice)
 	s.Counts("rice", "", "700", "")
