@@ -8,6 +8,10 @@ Before writing code, list the domain decisions the issue leaves open (behaviour 
 
 Before every commit, run `mise run check`: everything CI runs. The pre-commit hook, which `mise install` turns on, runs its fast part, `mise run guardrails`. Commit before running `code-review`, which reads `HEAD`. Review the commit that fixes its findings too, against the Names and Comments sections of `docs/agents/coding-standards.md`.
 
+## Worktrees
+
+Make a worktree with `scripts/worktree.sh add <branch>`, never a bare `git worktree add`: it goes beside the main checkout, as `../dandori-<branch>`, with the gitignored `.env`, settings and skills linked to the main checkout's, so an edit to one there is an edit to all. Remove it with `scripts/worktree.sh remove <path>`. Claude Code's own worktrees go through the same script, but it never removes a subagent's: remove that one when its work is done. A dev server in a second worktree needs its own `DANDORI_DEV_ADDR`, and `mise run testdb` replaces the test server they all share.
+
 ## Agent skills
 
 ### Issue tracker
