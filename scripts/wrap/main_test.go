@@ -7,12 +7,12 @@ import (
 )
 
 // Go comments fill each line to width, and none leaves a lone word on its last line
-// (docs/agents/coding-standards.md); mise run wrap rewraps them. Generated files and
+// (docs/agents/coding-standards.md); mise run format rewraps them. Generated files and
 // directives are not comments anyone wrapped.
 func TestCommentsWrap(t *testing.T) {
 	err := walk("../..", func(path, src string) error {
 		for _, problem := range problems(src) {
-			t.Errorf("%s:%s (mise run wrap rewraps it)", path, problem)
+			t.Errorf("%s:%s (mise run format rewraps it)", path, problem)
 		}
 		return nil
 	})

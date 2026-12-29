@@ -1,5 +1,10 @@
-#!/bin/sh
+#!/usr/bin/env bash
 # The fast checks, before every commit: mise run check runs everything CI runs.
 # The pr-images branch holds only the PRs' images, with no code to check.
 [ -f mise.toml ] || exit 0
+# Formats first. A file staged whole is staged again, so the commit holds what was checked;
+# one staged in part keeps its index as it is.
+mapfile -t whole < <(comm -23 <(git diff --cached --name-only --diff-filter=d | sort) <(git diff --name-only | sort))
+mise run format || exit 1
+[ ${#whole[@]} -eq 0 ] || git add -- "${whole[@]}"
 exec mise run guardrails

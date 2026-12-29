@@ -8,6 +8,8 @@ Before writing code, list the domain decisions the issue leaves open (behaviour 
 
 Before every commit, run `mise run check`: everything CI runs. The pre-commit hook, which `mise install` turns on, runs its fast part, `mise run guardrails`. Commit before running `code-review`, which reads `HEAD`. Review the commit that fixes its findings too, against the Names and Comments sections of `docs/agents/coding-standards.md`.
 
+To open a PR, first `git fetch` and rebase the branch on `origin/main`: it has usually moved since the branch was cut. Run `mise run check` again if the rebase brought anything in, then push.
+
 ## Worktrees
 
 Make a worktree with `scripts/worktree.sh add <branch>`, never a bare `git worktree add`: it goes beside the main checkout, as `../dandori-<branch>`, with the gitignored `.env`, settings and skills linked to the main checkout's, so an edit to one there is an edit to all. Remove it with `scripts/worktree.sh remove <path>`. Claude Code's own worktrees go through the same script, but it never removes a subagent's: remove that one when its work is done. A dev server in a second worktree needs its own `DANDORI_DEV_ADDR`, and `mise run testdb` replaces the test server they all share.
@@ -26,6 +28,12 @@ Default five-label vocabulary (`needs-triage`, `needs-info`, `ready-for-agent`, 
 
 Single-context: one `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agents/domain.md`.
 
+A session that ends in an issue, not a branch, leaves the working tree as it found it: the `GLOSSARY.md` and ADR wording it settles goes word for word in the issue's body, for the branch that implements it to apply. This holds over a skill that says to write it to the file at once.
+
+### Questions and reports
+
+The user reads a question or a report without the code open. Say what happens in the app now and what would change, with an example from a User's week. Leave out type, field, function and file names, or say in the same sentence what the one you need is.
+
 ### Code layout
 
 Code is grouped by feature, each with handlers, a `Service` and a store, in an order `internal/web/order_test.go` holds. See `docs/adr/0006-package-by-feature-with-a-service-per-feature.md` before adding or moving code.
@@ -33,6 +41,10 @@ Code is grouped by feature, each with handlers, a `Service` and a store, in an o
 ### Tests
 
 Tests sit at the two seams issues name, Seam-1 (the app over HTTP) and Seam-2 (the domain core). See `docs/agents/testing.md` before writing one.
+
+### Names
+
+`mise run names [base]` lists every name the diff adds, and each function it changes, without comments. Before committing Go or templ, and in every standards review, run it and give each line a verdict, `keep` or a new name, read as a caller will: it says what the thing is, or what the function acts on (`loadDiscardedLots`, where `loadDiscarded` leaves out the Lots), and so does each parameter and result. An author renames; a reviewer reports each name that needs its comment to be understood, however many there are. See Names in `docs/agents/coding-standards.md`.
 
 ### Comments
 

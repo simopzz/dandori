@@ -19,8 +19,13 @@ _.file = ".env"
 # create one database per test on it. Start it with `mise run testdb`.
 DANDORI_TEST_DATABASE_URL = "postgres://postgres:postgres@127.0.0.1:5433/postgres?sslmode=disable"
 
+[tasks.format]
+description = "Format our Go, templ and scripts: gofmt, comment wrapping, parameter names in backticks, Biome. check and guardrails run it first; in CI it does nothing, so they fail on what it would fix"
+run = '[ -n "${CI:-}" ] || { go run ./scripts/wrap && biome check --write --log-level=error; }'
+
 [tasks.generate]
 description = "Generate Go code from templ templates"
+wait_for = ["format"]
 run = "templ generate"
 
 [tasks.build]
@@ -52,7 +57,7 @@ run = "go run github.com/mxschmitt/playwright-go/cmd/playwright install chromium
 
 [tasks.check]
 description = "Run every check CI runs: gofmt, golangci-lint, actionlint, Biome on our scripts and the full test suite"
-depends = ["generate"]
+depends = ["format", "generate"]
 run = [
   'unformatted=$(gofmt -l .); if [ -n "$unformatted" ]; then echo "gofmt needed:"; echo "$unformatted"; exit 1; fi',
   "golangci-lint run ./...",
@@ -63,14 +68,14 @@ run = [
 
 [tasks.guardrails]
 description = "Run the checks that need no database, in seconds: gofmt, templ output up to date, golangci-lint, actionlint, Biome on our scripts and the guardrail tests"
-depends = ["generate"]
+depends = ["format", "generate"]
 run = [
   'unformatted=$(gofmt -l .); if [ -n "$unformatted" ]; then echo "gofmt needed:"; echo "$unformatted"; exit 1; fi',
   'git diff --quiet -- "*_templ.go" || { echo "templ output changed: add the *_templ.go files"; git diff --stat -- "*_templ.go"; exit 1; }',
   "golangci-lint run ./...",
   "actionlint",
   "biome ci --error-on-warnings",
-  "go test -count=1 ./internal/web ./internal/clock ./internal/kitchen ./internal/story ./internal/devmode ./internal/demo ./cmd/dandori ./scripts/wrap",
+  "go test -count=1 ./internal/web ./internal/clock ./internal/kitchen ./internal/story ./internal/devmode ./internal/demo ./cmd/dandori ./scripts/wrap ./scripts/names",
 ]
 
 [tasks.devdb]
@@ -91,10 +96,6 @@ description = "Run the app locally against the dev server and the real Supabase 
 # generate's output would land on sudo's password prompt. The script sets the env.
 run = [{ task = "devdb" }, { task = "generate" }, "scripts/dev.sh"]
 
-[tasks.wrap]
-description = "Rewrap the Go comments TestCommentsWrap fails, naming those that aren't plain prose"
-run = "go run ./scripts/wrap"
-
 [tasks.seed-doc]
 description = "Write docs/agents/seed.md from the dev seed's states table, which TestTheSeedDocIsUpToDate checks"
 run = "go run ./scripts/seeddoc"
@@ -110,6 +111,10 @@ run = "go run ./scripts/tour"
 [tasks.shots]
 description = "Retake every picture the landing page and the README show, from a freshly seeded server of its own, failing when a screen no longer shows what the page says of it (docs/agents/seed.md); -- -trial <folder> to try it on uncommitted changes"
 run = [{ task = "devdb" }, { task = "generate" }, "go run ./scripts/shots"]
+
+[tasks.names]
+description = "List every name the diff from a base (default origin/main) adds, and each function it changes, without comments, to judge each name by itself: mise run names [base]"
+run = "go run ./scripts/names"
 
 [tasks.pr-image]
 description = "Publish images for a PR on the pr-images branch and print their <img> tags: mise run pr-image <pr> <image>..."
