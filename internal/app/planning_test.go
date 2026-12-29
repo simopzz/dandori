@@ -140,19 +140,14 @@ func TestPlanningACycleEndsInAPendingPlanProposal(t *testing.T) {
 	s.Sees("rice 375 g Eaten later After the Cycle In the freezer")
 }
 
-// firstPrompt includes the stable block.
-func firstPrompt(t *testing.T, s *apptest.Scenario) string {
+// firstPromptHolds reads the stable block too.
+func firstPromptHolds(t *testing.T, s *apptest.Scenario, want ...string) {
 	t.Helper()
 	reqs := s.Model.RequestsOnceScripted()
 	if len(reqs) == 0 {
 		t.Fatal("the model was asked nothing")
 	}
-	return firstTurn(reqs[0])
-}
-
-func firstPromptHolds(t *testing.T, s *apptest.Scenario, want ...string) {
-	t.Helper()
-	got := firstPrompt(t, s)
+	got := firstTurn(reqs[0])
 	for _, w := range want {
 		if !strings.Contains(got, w) {
 			t.Errorf("the planner isn't told %q:\n%s", w, got)
@@ -169,9 +164,6 @@ func plansFriday(s *apptest.Scenario, summary string) {
 	s.Sees("Status Succeeded")
 }
 
-// fridayWithFreezerSplit is fridayPlan with 400 g of chicken breast split to the freezer.
-var fridayWithFreezerSplit = withFreezerSplit(fridayPlan, "chicken breast", 400)
-
 func withFreezerSplit(plan apptest.Plan, name string, quantity float64) apptest.Plan {
 	plan.FreezerSplits = append(slices.Clone(plan.FreezerSplits), apptest.FreezerSplit{Ingredient: name, Quantity: quantity})
 	return plan
@@ -181,7 +173,7 @@ func withFreezerSplit(plan apptest.Plan, name string, quantity float64) apptest.
 // which it adds, split 400 g to the freezer.
 func plansFridayWithFreezerSplit(s *apptest.Scenario) {
 	s.AddsIngredient(chicken)
-	s.DraftsPlan(fridayWithFreezerSplit, "Rice bowls, and chicken frozen for later.")
+	s.DraftsPlan(withFreezerSplit(fridayPlan, "chicken breast", 400), "Rice bowls, and chicken frozen for later.")
 	s.OpensCycle(friday)
 	s.PlansCycle()
 }
@@ -283,14 +275,8 @@ func TestThePlannerIsToldTheLowCareBriefAndTheLanguage(t *testing.T) {
 // Once an Italian User's Plan Proposal is stored, the planner is asked for its summary in
 // Italian, where it is asked for it.
 func TestAnItalianUsersPlannerIsAskedForItsSummaryInItalian(t *testing.T) {
-	s := apptest.NewScenario(t)
-	s.Invite("ada@example.com")
-	s.SignsIn("ada@example.com")
-	s.ChoosesLanguage("Italiano")
-	s.Open("/profile")
-	s.SavesTargets(targets)
-	s.Open("/profile")
-	s.SavesAppliances([]string{"hob", "oven", "microwave"}, nil)
+	s := plannerOf(t, "ada@example.com")
+	s.ChangesLanguage("Italiano")
 	stockKitchen(s)
 	s.Model.Script(
 		fakellm.Then(func(req agent.Request) fakellm.Step { return fakellm.CallTool("check_plan", fridayPlan.Draft(t, req)) }),
@@ -451,11 +437,7 @@ func TestASecondPlanningRunIsRefusedWhileOneIsGoingOrAPlanProposalIsPending(t *t
 		t.Errorf("planning again after a cancelled Run = %d, want 404: it goes through the Kitchen Check", got.StatusCode)
 	}
 
-	s.Model.Script(
-		fakellm.Then(func(req agent.Request) fakellm.Step { return fakellm.CallTool("check_plan", fridayPlan.Draft(t, req)) }),
-		fakellm.CallTool("submit_plan", map[string]any{"draft_id": 1}),
-		fakellm.Reply("Friday."),
-	)
+	s.DraftsPlan(fridayPlan, "Friday.")
 	s.Follows("Plan the Cycle")
 	s.PlansCycle()
 	s.Open("/plan")
@@ -501,45 +483,20 @@ func TestUsersSeeOnlyTheirOwnPlanProposals(t *testing.T) {
 // planning Run on its live Trace, which offers the Cycle page and its pending Plan
 // Proposal once the Run ends; approving it shows the Plan, each day opening to its Slots.
 func TestBrowserPlansACycleThroughTheKitchenCheck(t *testing.T) {
-	h := apptest.Start(t)
-	h.Invite("ada@example.com")
-	b := h.Browser(t)
-	b.SignUp(t, "ada@example.com")
+	s := plannerOf(t, "ada@example.com")
+	s.AddsIngredient(yogurt)
+	b := s.Browser(t)
+	b.SignIn(t, "ada@example.com")
 	fill := func(selector, value string) {
 		t.Helper()
 		if err := b.Locator(selector).Fill(value); err != nil {
 			t.Fatalf("fill %s: %v", selector, err)
 		}
 	}
-	choose := func(selector, value string) {
-		t.Helper()
-		if _, err := b.Locator(selector).SelectOption(playwright.SelectOptionValues{Values: &[]string{value}}); err != nil {
-			t.Fatalf("choose %s: %v", selector, err)
-		}
-	}
-	b.Open(t, "/profile")
-	for field, v := range map[string]string{"kcal": "2200", "protein": "130", "fibre": "30", "sugar": "50"} {
-		fill("#profile-targets [name="+field+"]", v)
-	}
-	if err := b.Locator("#profile-targets button[type=submit]").Click(); err != nil {
-		t.Fatalf("save the Targets: %v", err)
-	}
-	b.SeesNotice(t, "Profile saved.")
-	b.Open(t, "/ingredients/new")
-	fill("#ingredient-add [name=name]", "yogurt")
-	choose("#ingredient-add [name=unit]", "g")
-	choose("#ingredient-add [name=usual]", "fridge")
-	for field, v := range map[string]string{"kcal": "60", "protein": "10", "carbs": "4", "fat": "0"} {
-		fill("#ingredient-add [name="+field+"]", v)
-	}
-	if err := b.Locator("#ingredient-add button[type=submit]").Click(); err != nil {
-		t.Fatalf("add yogurt: %v", err)
-	}
-	b.SeesNotice(t, "Added yogurt.")
 
 	eaten := func(kind string) apptest.PlannedPortion { return portion("fridge", "2026-11-06 "+kind) }
 	release := make(chan struct{})
-	h.Model.Script(
+	s.Model.Script(
 		fakellm.Then(func(req agent.Request) fakellm.Step {
 			return fakellm.CallTool("check_plan", apptest.Plan{PrepSessions: []apptest.PrepSession{{
 				At: "2026-11-06 breakfast", Ingredient: "yogurt", Quantity: 150,
@@ -573,9 +530,7 @@ func TestBrowserPlansACycleThroughTheKitchenCheck(t *testing.T) {
 	b.Sees(t, "Fri, Nov 6")
 	b.ShotPage(t, "plan-proposal")
 
-	if err := b.SetViewportSize(1440, 900); err != nil { // the day panel stands beside the grid
-		t.Fatalf("resize to 1440: %v", err)
-	}
+	b.Resize(t, 1440, 900) // the day panel stands beside the grid
 	b.Click(t, "Approve")
 	b.SeesNotice(t, "Plan approved.")
 	if err := playwright.NewPlaywrightAssertions().Locator(b.GetByText("90 kcal").First()).ToBeVisible(); err != nil {

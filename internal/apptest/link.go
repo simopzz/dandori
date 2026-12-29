@@ -9,14 +9,19 @@ import (
 	"github.com/simopzz/dandori/internal/htmlpage"
 )
 
-// ElementText is where a link to #id lands, read as Text reads it.
-func ElementText(t testing.TB, page, id string) string {
+func parsePage(t testing.TB, page string) *html.Node {
 	t.Helper()
 	doc, err := html.Parse(strings.NewReader(page))
 	if err != nil {
 		t.Fatalf("parse page: %v", err)
 	}
-	for n := range doc.Descendants() {
+	return doc
+}
+
+// ElementText is where a link to #id lands, read as Text reads it.
+func ElementText(t testing.TB, page, id string) string {
+	t.Helper()
+	for n := range parsePage(t, page).Descendants() {
 		if n.Type == html.ElementNode && htmlpage.Attr(n, "id") == id {
 			var b strings.Builder
 			if err := html.Render(&b, n); err != nil {
@@ -45,11 +50,7 @@ func Link(t testing.TB, page, text string) string {
 // SectionText is nothing if `page` has no such Section.
 func SectionText(t testing.TB, page, title string) string {
 	t.Helper()
-	doc, err := html.Parse(strings.NewReader(page))
-	if err != nil {
-		t.Fatalf("parse page: %v", err)
-	}
-	for n := range doc.Descendants() {
+	for n := range parsePage(t, page).Descendants() {
 		if n.Type == html.ElementNode && n.Data == "h2" && htmlpage.Attr(n, "class") == "section-heading" && strings.TrimSpace(htmlpage.ShownText(n)) == title {
 			var b strings.Builder
 			if err := html.Render(&b, n.Parent); err != nil {
@@ -65,12 +66,8 @@ func SectionText(t testing.TB, page, title string) string {
 // as pages.
 func RowLinks(t testing.TB, page string) []string {
 	t.Helper()
-	doc, err := html.Parse(strings.NewReader(page))
-	if err != nil {
-		t.Fatalf("parse page: %v", err)
-	}
 	var hrefs []string
-	for n := range doc.Descendants() {
+	for n := range parsePage(t, page).Descendants() {
 		if n.Type == html.ElementNode && n.Data == "a" && strings.Contains(" "+htmlpage.Attr(n, "class")+" ", " row-link ") {
 			hrefs = append(hrefs, htmlpage.Attr(n, "href"))
 		}
@@ -80,26 +77,17 @@ func RowLinks(t testing.TB, page string) []string {
 
 func HasLink(t testing.TB, page, text string) bool {
 	t.Helper()
-	doc, err := html.ParseWithOptions(strings.NewReader(page), html.ParseOptionEnableScripting(false))
+	_, found, err := htmlpage.FindLink(page, text)
 	if err != nil {
 		t.Fatalf("parse page: %v", err)
 	}
-	for n := range doc.Descendants() {
-		if n.Type == html.ElementNode && n.Data == "a" && strings.Contains(htmlpage.ShownText(n), text) {
-			return true
-		}
-	}
-	return false
+	return found
 }
 
 // SheetSource is a SideSheetLink's src.
 func SheetSource(t testing.TB, page, text string) string {
 	t.Helper()
-	doc, err := html.Parse(strings.NewReader(page))
-	if err != nil {
-		t.Fatalf("parse page: %v", err)
-	}
-	for n := range doc.Descendants() {
+	for n := range parsePage(t, page).Descendants() {
 		if n.Type == html.ElementNode && n.Data == "a" && htmlpage.HasAttr(n, "hx-get") && strings.Contains(htmlpage.ShownText(n), text) {
 			return htmlpage.Attr(n, "hx-get")
 		}
@@ -112,11 +100,7 @@ func SheetSource(t testing.TB, page, text string) string {
 // a page switches between. A tab, marked "page", isn't one.
 func CurrentLink(t testing.TB, page string) string {
 	t.Helper()
-	doc, err := html.Parse(strings.NewReader(page))
-	if err != nil {
-		t.Fatalf("parse page: %v", err)
-	}
-	for n := range doc.Descendants() {
+	for n := range parsePage(t, page).Descendants() {
 		if n.Type == html.ElementNode && n.Data == "a" && htmlpage.Attr(n, "aria-current") == "true" {
 			return htmlpage.ShownText(n)
 		}

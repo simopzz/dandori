@@ -134,9 +134,7 @@ func TestADeviationOnAClosedCyclesSlot(t *testing.T) {
 			s.Open("/plan")
 			s.SubmitsWith("ask-for-changes", map[string]string{"note": "Use the Rice bowls."})
 			s.Settle()
-			s.Open("/plan")
-			s.Submits("approve")
-			s.SeesNotice("Plan approved.")
+			s.ApprovesPlanProposal()
 
 			if tt.counted {
 				s.CountsPortions("Count Rice bowl in the fridge", "2", "")

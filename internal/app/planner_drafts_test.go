@@ -105,9 +105,7 @@ func TestApprovingAPlanProposalAcceptsItsRecipeDraft(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	plansMisoSalmon(t, s)
 
-	s.Open("/plan")
-	s.Submits("approve")
-	s.SeesNotice("Plan approved.")
+	s.ApprovesPlanProposal()
 	s.Sees("Miso salmon 1× · 593 kcal · 37 g protein Dinner cooked")
 	s.DoesNotSee("new Recipe")
 
@@ -284,9 +282,7 @@ func TestApprovingAcceptsRecipeDraftsSharingANewIngredient(t *testing.T) {
 	s.PlansCycle()
 	s.Sees("Status Succeeded")
 
-	s.Open("/plan")
-	s.Submits("approve")
-	s.SeesNotice("Plan approved.")
+	s.ApprovesPlanProposal()
 	s.Open("/recipes")
 	s.Sees("Miso salmon")
 	s.Sees("Miso soup")

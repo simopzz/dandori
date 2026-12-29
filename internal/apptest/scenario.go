@@ -147,8 +147,7 @@ func (s *Scenario) ChoosesLanguage(name string) {
 func (s *Scenario) ChangesLanguage(name string) {
 	s.t.Helper()
 	form := Choose(s.t, s.page.Body, "profile-language", name)
-	s.page = s.PostForm(s.t, form.Action, form.Values)
-	s.record(fmt.Sprintf("changes the Language to %s: %d %s", name, s.page.StatusCode, s.page.Path))
+	s.posts(form, "changes the Language to %s", name)
 }
 
 // SwitchesTo signs out from the Profile and signs the invited `email` in, as another User
@@ -169,8 +168,7 @@ func (s *Scenario) Follows(text string) {
 func (s *Scenario) SignsOut() {
 	s.t.Helper()
 	form := Form(s.t, s.page.Body, "sign-out")
-	s.page = s.PostForm(s.t, form.Action, form.Values)
-	s.record(fmt.Sprintf("signs out: %d %s", s.page.StatusCode, s.page.Path))
+	s.posts(form, "signs out")
 }
 
 func (s *Scenario) Sees(want string) {
@@ -247,6 +245,19 @@ func (s *Scenario) SeesNoNotice() {
 	s.record("sees no Notice")
 }
 
+// posts keeps the page `form` lands on. `step` and `args` are how the timeline says it.
+func (s *Scenario) posts(form FormData, step string, args ...any) {
+	s.t.Helper()
+	s.page = s.PostForm(s.t, form.Action, form.Values)
+	s.record(fmt.Sprintf(step, args...) + fmt.Sprintf(": %d %s", s.page.StatusCode, s.page.Path))
+}
+
+func setFields(f FormData, fields map[string]string) {
+	for field, v := range fields {
+		f.Values.Set(field, v)
+	}
+}
+
 const stamp = "Mon 2 Jan 15:04"
 
 func (s *Scenario) record(step string) {
@@ -261,13 +272,11 @@ type IngredientFormValues struct {
 }
 
 func (ing IngredientFormValues) Fill(f FormData) {
-	for field, v := range map[string]string{
+	setFields(f, map[string]string{
 		"name": ing.Name, "unit": ing.Unit, "usual": ing.UsualLocation,
 		"kcal": ing.Kcal, "protein": ing.Protein, "carbs": ing.Carbs, "fat": ing.Fat,
 		"fibre": ing.Fibre, "sugar": ing.Sugar,
-	} {
-		f.Values.Set(field, v)
-	}
+	})
 	f.Values.Del("staple")
 	if ing.Staple {
 		f.Values.Set("staple", "on")
@@ -287,8 +296,7 @@ func (s *Scenario) AddsIngredient(ing IngredientFormValues) {
 	}
 	form := Form(s.t, s.page.Body, "ingredient-add")
 	ing.Fill(form)
-	s.page = s.PostForm(s.t, form.Action, form.Values)
-	s.record(fmt.Sprintf("adds the Ingredient %q: %d %s", ing.Name, s.page.StatusCode, s.page.Path))
+	s.posts(form, "adds the Ingredient %q", ing.Name)
 }
 
 // PortionLotFormValues left blank stay blank.
@@ -300,14 +308,11 @@ func (s *Scenario) AddsPortions(p PortionLotFormValues) {
 	s.t.Helper()
 	s.Open("/kitchen/portions")
 	form := Form(s.t, s.page.Body, "portions-form")
-	for field, v := range map[string]string{
+	setFields(form, map[string]string{
 		"name": p.Name, "how_many": p.HowMany, "location": p.Location, "kcal": p.Kcal, "protein": p.Protein,
 		"carbs": p.Carbs, "fat": p.Fat, "fibre": p.Fibre, "sugar": p.Sugar, "note": p.Note,
-	} {
-		form.Values.Set(field, v)
-	}
-	s.page = s.PostForm(s.t, form.Action, form.Values)
-	s.record(fmt.Sprintf("adds %s of the Portions %q: %d %s", p.HowMany, p.Name, s.page.StatusCode, s.page.Path))
+	})
+	s.posts(form, "adds %s of the Portions %q", p.HowMany, p.Name)
 }
 
 // EditsIngredient uses the page open or the Ingredient's page, opened from the
@@ -318,8 +323,7 @@ func (s *Scenario) EditsIngredient(name string, ing IngredientFormValues) {
 	s.opensIngredientUnlessOpen(name)
 	form := IngredientEditForm(s.t, s.page.Body, name)
 	ing.Fill(form)
-	s.page = s.PostForm(s.t, form.Action, form.Values)
-	s.record(fmt.Sprintf("edits the Ingredient %q to %q: %d %s", name, ing.Name, s.page.StatusCode, s.page.Path))
+	s.posts(form, "edits the Ingredient %q to %q", name, ing.Name)
 }
 
 // DeletesIngredient follows Delete to the step that asks first and confirms there, as a
@@ -329,15 +333,14 @@ func (s *Scenario) DeletesIngredient(name string) {
 	s.opensIngredientUnlessOpen(name)
 	href, _ := IngredientDeleteLink(s.t, s.page.Body, name)
 	form := Form(s.t, s.Get(s.t, href).Body, "remove-step")
-	s.page = s.PostForm(s.t, form.Action, form.Values)
-	s.record(fmt.Sprintf("deletes the Ingredient %q: %d %s", name, s.page.StatusCode, s.page.Path))
+	s.posts(form, "deletes the Ingredient %q", name)
 }
 
 // OpensIngredient follows its line in the list on the page open, as a browser
 // without htmx.
 func (s *Scenario) OpensIngredient(name string) {
 	s.t.Helper()
-	href := IngredientLink(s.t, s.page.Body, name)
+	href, _ := IngredientLinks(s.t, s.page.Body, name)
 	s.page = s.Get(s.t, href)
 	s.record(fmt.Sprintf("opens the Ingredient %q: %d %s", name, s.page.StatusCode, s.page.Path))
 }
@@ -355,8 +358,7 @@ func (s *Scenario) opensIngredientUnlessOpen(name string) {
 func (s *Scenario) Submits(id string) {
 	s.t.Helper()
 	form := Form(s.t, s.page.Body, id)
-	s.page = s.PostForm(s.t, form.Action, form.Values)
-	s.record(fmt.Sprintf("submits %s: %d %s", id, s.page.StatusCode, s.page.Path))
+	s.posts(form, "submits %s", id)
 }
 
 // UndoesFromNotice submits the first floating Notice's form, Undo, as a browser
@@ -364,8 +366,7 @@ func (s *Scenario) Submits(id string) {
 func (s *Scenario) UndoesFromNotice() {
 	s.t.Helper()
 	form := NoticeForm(s.t, s.page.Body)
-	s.page = s.PostForm(s.t, form.Action, form.Values)
-	s.record(fmt.Sprintf("presses %s on a Notice: %d %s", form.Button, s.page.StatusCode, s.page.Path))
+	s.posts(form, "presses %s on a Notice", form.Button)
 }
 
 // SubmitsWith posts as a browser without htmx.
@@ -375,8 +376,7 @@ func (s *Scenario) SubmitsWith(id string, set map[string]string) {
 	for name, v := range set {
 		form.Values.Set(name, v)
 	}
-	s.page = s.PostForm(s.t, form.Action, form.Values)
-	s.record(fmt.Sprintf("submits %s with %v: %d %s", id, set, s.page.StatusCode, s.page.Path))
+	s.posts(form, "submits %s with %v", id, set)
 }
 
 // SearchesIngredients uses the page's search form, as a browser without htmx.
@@ -418,8 +418,7 @@ func (s *Scenario) Moves(link, quantity, to, note string) {
 	}
 	form.Values.Set("to", to)
 	form.Values.Set("note", note)
-	s.page = s.PostForm(s.t, form.Action, form.Values)
-	s.record(fmt.Sprintf("%s: %s to %q: %d %s", link, quantity, to, s.page.StatusCode, s.page.Path))
+	s.posts(form, "%s: %s to %q", link, quantity, to)
 }
 
 // CountsAgainASecondAhead stands in for a Count that took hold of the kitchen first with
@@ -448,8 +447,7 @@ func (s *Scenario) Counts(name, location, stated, note string) {
 	}
 	form.Values.Set("stated", stated)
 	form.Values.Set("note", note)
-	s.page = s.PostForm(s.t, form.Action, form.Values)
-	s.record(fmt.Sprintf("counts %s of %s in %q: %d %s", stated, name, location, s.page.StatusCode, s.page.Path))
+	s.posts(form, "counts %s of %s in %q", stated, name, location)
 }
 
 // LinkQuery opens the Kitchen row whose page has the link showing `text`, such as "Count
@@ -488,8 +486,7 @@ func (s *Scenario) CountsPortions(link, stated, note string) {
 	form := Form(s.t, s.page.Body, "count-form")
 	form.Values.Set("stated", stated)
 	form.Values.Set("note", note)
-	s.page = s.PostForm(s.t, form.Action, form.Values)
-	s.record(fmt.Sprintf("%s: %s: %d %s", link, stated, s.page.StatusCode, s.page.Path))
+	s.posts(form, "%s: %s", link, stated)
 }
 
 func (s *Scenario) Discards(link, quantity, note string) {
@@ -499,8 +496,7 @@ func (s *Scenario) Discards(link, quantity, note string) {
 	form := Form(s.t, s.page.Body, "discard-form")
 	form.Values.Set("quantity", quantity)
 	form.Values.Set("note", note)
-	s.page = s.PostForm(s.t, form.Action, form.Values)
-	s.record(fmt.Sprintf("%s: %s: %d %s", link, quantity, s.page.StatusCode, s.page.Path))
+	s.posts(form, "%s: %s", link, quantity)
 }
 
 // RecipeIngredientFormValues hold the rest of a new Ingredient
@@ -519,11 +515,9 @@ type RecipeFormValues struct {
 }
 
 func (r RecipeFormValues) Fill(f FormData) {
-	for field, v := range map[string]string{
+	setFields(f, map[string]string{
 		"name": r.Name, "portions": r.PortionsAsWritten, "active": r.ActiveMinutes, "total": r.TotalMinutes,
-	} {
-		f.Values.Set(field, v)
-	}
+	})
 	f.Values["slots"], f.Values["appliances"], f.Values["steps"] = r.Slots, r.Appliances, r.Steps
 	for field := range f.Values {
 		if strings.HasPrefix(field, "ing_") {
@@ -564,8 +558,7 @@ func (s *Scenario) PostsRecipeForm(r RecipeFormValues) {
 	s.t.Helper()
 	form := Form(s.t, s.page.Body, "recipe-form")
 	r.Fill(form)
-	s.page = s.PostForm(s.t, form.Action, form.Values)
-	s.record(fmt.Sprintf("writes the Recipe %q: %d %s", r.Name, s.page.StatusCode, s.page.Path))
+	s.posts(form, "writes the Recipe %q", r.Name)
 }
 
 // PastesRecipe reloads the Run's page once the Run has ended.
@@ -582,22 +575,20 @@ func (s *Scenario) StartsPastingRecipe(text string) {
 	s.Open("/recipes/paste")
 	form := Form(s.t, s.page.Body, "paste-form")
 	form.Values.Set("text", text)
-	s.page = s.PostForm(s.t, form.Action, form.Values)
-	s.record(fmt.Sprintf("pastes a recipe: %d %s", s.page.StatusCode, s.page.Path))
+	s.posts(form, "pastes a recipe")
 }
 
-// Restarts keeps the database, as after a crash.
+// Restarts keeps the database, as a deploy or a crash does: Users stay signed in.
 func (s *Scenario) Restarts() {
 	s.t.Helper()
-	s.Restart(s.t)
+	s.restart(s.t)
 	s.record("restarts Dandori")
 }
 
 // CancelsRun's `form` is the cancel form the Run's page showed.
 func (s *Scenario) CancelsRun(form FormData) {
 	s.t.Helper()
-	s.page = s.PostForm(s.t, form.Action, form.Values)
-	s.record(fmt.Sprintf("cancels the Run: %d %s", s.page.StatusCode, s.page.Path))
+	s.posts(form, "cancels the Run")
 }
 
 type TargetsFormValues struct {
@@ -605,12 +596,10 @@ type TargetsFormValues struct {
 }
 
 func (targets TargetsFormValues) Fill(f FormData) {
-	for field, v := range map[string]string{
+	setFields(f, map[string]string{
 		"kcal": targets.Kcal, "protein": targets.Protein, "fibre": targets.Fibre,
 		"sugar": targets.Sugar, "tolerance": targets.Tolerance,
-	} {
-		f.Values.Set(field, v)
-	}
+	})
 }
 
 // SavesTargets uses the Profile open, posted as a browser without htmx.
@@ -618,8 +607,7 @@ func (s *Scenario) SavesTargets(targets TargetsFormValues) {
 	s.t.Helper()
 	form := Form(s.t, s.page.Body, "profile-targets")
 	targets.Fill(form)
-	s.page = s.PostForm(s.t, form.Action, form.Values)
-	s.record(fmt.Sprintf("saves Targets %+v: %d %s", targets, s.page.StatusCode, s.page.Path))
+	s.posts(form, "saves Targets %+v", targets)
 }
 
 type SlotTimesFormValues struct {
@@ -627,11 +615,9 @@ type SlotTimesFormValues struct {
 }
 
 func (times SlotTimesFormValues) Fill(f FormData) {
-	for field, v := range map[string]string{
+	setFields(f, map[string]string{
 		"breakfast": times.Breakfast, "lunch": times.Lunch, "snack": times.Snack, "dinner": times.Dinner,
-	} {
-		f.Values.Set(field, v)
-	}
+	})
 }
 
 // SavesSlotTimes uses the Profile open, posted as a browser without htmx.
@@ -639,8 +625,7 @@ func (s *Scenario) SavesSlotTimes(times SlotTimesFormValues) {
 	s.t.Helper()
 	form := Form(s.t, s.page.Body, "profile-times")
 	times.Fill(form)
-	s.page = s.PostForm(s.t, form.Action, form.Values)
-	s.record(fmt.Sprintf("saves Slot times %+v: %d %s", times, s.page.StatusCode, s.page.Path))
+	s.posts(form, "saves Slot times %+v", times)
 }
 
 type MealOutEstimateFormValues struct {
@@ -648,12 +633,10 @@ type MealOutEstimateFormValues struct {
 }
 
 func (estimate MealOutEstimateFormValues) Fill(f FormData) {
-	for field, v := range map[string]string{
+	setFields(f, map[string]string{
 		"kcal": estimate.Kcal, "protein": estimate.Protein, "carbs": estimate.Carbs,
 		"fat": estimate.Fat, "fibre": estimate.Fibre, "sugar": estimate.Sugar,
-	} {
-		f.Values.Set(field, v)
-	}
+	})
 }
 
 // SavesMealOutEstimate uses the Profile open, posted as a browser without htmx.
@@ -661,8 +644,7 @@ func (s *Scenario) SavesMealOutEstimate(estimate MealOutEstimateFormValues) {
 	s.t.Helper()
 	form := Form(s.t, s.page.Body, "profile-meal-out")
 	estimate.Fill(form)
-	s.page = s.PostForm(s.t, form.Action, form.Values)
-	s.record(fmt.Sprintf("saves the Meal Out estimate %+v: %d %s", estimate, s.page.StatusCode, s.page.Path))
+	s.posts(form, "saves the Meal Out estimate %+v", estimate)
 }
 
 // SavesDietaryRestrictions uses the Profile open, posted as a browser without htmx.
@@ -671,8 +653,7 @@ func (s *Scenario) SavesDietaryRestrictions(exclusions, allergies string) {
 	form := Form(s.t, s.page.Body, "profile-foods")
 	form.Values.Set("exclusions", exclusions)
 	form.Values.Set("allergies", allergies)
-	s.page = s.PostForm(s.t, form.Action, form.Values)
-	s.record(fmt.Sprintf("saves exclusions %q and allergies %q: %d %s", exclusions, allergies, s.page.StatusCode, s.page.Path))
+	s.posts(form, "saves exclusions %q and allergies %q", exclusions, allergies)
 }
 
 // SavesAppliances ticks `ticked` and unticks the rest, typing `notes` beside them, both
@@ -684,8 +665,7 @@ func (s *Scenario) SavesAppliances(ticked []string, notes map[string]string) {
 	for code, note := range notes {
 		form.Values.Set("note-"+code, note)
 	}
-	s.page = s.PostForm(s.t, form.Action, form.Values)
-	s.record(fmt.Sprintf("saves appliances %q with notes %q: %d %s", ticked, notes, s.page.StatusCode, s.page.Path))
+	s.posts(form, "saves appliances %q with notes %q", ticked, notes)
 }
 
 // SavesPlanningBrief uses the Profile open, posted as a browser without htmx.
@@ -693,8 +673,7 @@ func (s *Scenario) SavesPlanningBrief(brief string) {
 	s.t.Helper()
 	form := Form(s.t, s.page.Body, "profile-brief")
 	form.Values.Set("brief", brief)
-	s.page = s.PostForm(s.t, form.Action, form.Values)
-	s.record(fmt.Sprintf("saves the Planning Brief %q: %d %s", brief, s.page.StatusCode, s.page.Path))
+	s.posts(form, "saves the Planning Brief %q", brief)
 }
 
 // CycleFormValues are typed in English.
@@ -703,9 +682,7 @@ type CycleFormValues struct {
 }
 
 func (c CycleFormValues) Fill(f FormData) {
-	for field, v := range map[string]string{"delivery": c.DeliveryOn, "from": c.DeliveryFrom, "to": c.DeliveryTo, "ends": c.Ends} {
-		f.Values.Set(field, v)
-	}
+	setFields(f, map[string]string{"delivery": c.DeliveryOn, "from": c.DeliveryFrom, "to": c.DeliveryTo, "ends": c.Ends})
 }
 
 func (s *Scenario) OpensCycle(c CycleFormValues) {
@@ -713,8 +690,7 @@ func (s *Scenario) OpensCycle(c CycleFormValues) {
 	s.Open("/plan/open")
 	form := Form(s.t, s.page.Body, "open-cycle")
 	c.Fill(form)
-	s.page = s.PostForm(s.t, form.Action, form.Values)
-	s.record(fmt.Sprintf("opens a Cycle %+v: %d %s", c, s.page.StatusCode, s.page.Path))
+	s.posts(form, "opens a Cycle %+v", c)
 }
 
 // OpensUpcomingCycle follows the link to it with a current Cycle too.
@@ -733,8 +709,7 @@ func (s *Scenario) DropsCycle() {
 	s.OpensUpcomingCycle()
 	s.page = s.Get(s.t, Link(s.t, s.page.Body, "Drop the Cycle"))
 	form := Form(s.t, s.page.Body, "remove-step")
-	s.page = s.PostForm(s.t, form.Action, form.Values)
-	s.record(fmt.Sprintf("drops the Cycle: %d %s", s.page.StatusCode, s.page.Path))
+	s.posts(form, "drops the Cycle")
 }
 
 // PlansCycle confirms the Kitchen Check on the page open as a browser without htmx, and
@@ -751,8 +726,7 @@ func (s *Scenario) RejectsPlanProposal(note string) {
 	s.t.Helper()
 	form := Form(s.t, s.page.Body, "reject")
 	form.Values.Set("note", note)
-	s.page = s.PostForm(s.t, form.Action, form.Values)
-	s.record(fmt.Sprintf("rejects the Plan Proposal with the note %q: %d %s", note, s.page.StatusCode, s.page.Path))
+	s.posts(form, "rejects the Plan Proposal with the note %q", note)
 }
 
 // AsksForChanges asks on the page open, landing on the planning Run's page, or the Cycle
@@ -761,8 +735,7 @@ func (s *Scenario) AsksForChanges(note string) {
 	s.t.Helper()
 	form := Form(s.t, s.page.Body, "ask-for-changes")
 	form.Values.Set("note", note)
-	s.page = s.PostForm(s.t, form.Action, form.Values)
-	s.record(fmt.Sprintf("asks for changes with the note %q: %d %s", note, s.page.StatusCode, s.page.Path))
+	s.posts(form, "asks for changes with the note %q", note)
 }
 
 // StartsPlanning confirms the Kitchen Check on the page open, landing on the planning
@@ -771,8 +744,7 @@ func (s *Scenario) AsksForChanges(note string) {
 func (s *Scenario) StartsPlanning() {
 	s.t.Helper()
 	form := Form(s.t, s.page.Body, "plan-cycle")
-	s.page = s.PostForm(s.t, form.Action, form.Values)
-	s.record(fmt.Sprintf("plans the Cycle: %d %s", s.page.StatusCode, s.page.Path))
+	s.posts(form, "plans the Cycle")
 }
 
 // DraftsPlan scripts the next planning Run to check `plan`, its names turned into the ids

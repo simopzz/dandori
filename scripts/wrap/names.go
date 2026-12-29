@@ -67,7 +67,10 @@ func bareNames(src string) ([]string, error) {
 			}
 		}
 		for _, l := range lists {
-			for _, field := range fieldsOf(l) {
+			if l == nil {
+				continue
+			}
+			for _, field := range l.List {
 				for _, name := range field.Names {
 					if !checked(name.Name) {
 						continue
@@ -86,14 +89,6 @@ func bareNames(src string) ([]string, error) {
 	})
 	slices.Sort(found)
 	return slices.Compact(found), nil
-}
-
-// fieldsOf is `l`'s fields, none when `l` is nil.
-func fieldsOf(l *ast.FieldList) []*ast.Field {
-	if l == nil {
-		return nil
-	}
-	return l.List
 }
 
 // isBare reports whether `comment`, unless a directive, writes `name` as a word outside

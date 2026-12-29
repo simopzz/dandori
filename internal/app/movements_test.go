@@ -238,12 +238,7 @@ func TestAMovementOfAnotherYearShowsItsYear(t *testing.T) {
 
 // The Movements speak the User's Language, whatever the Language of their note.
 func TestMovementsInItalian(t *testing.T) {
-	s := apptest.NewScenario(t)
-	s.Invite("ada@example.com")
-	s.SignsIn("ada@example.com")
-	s.ChoosesLanguage("Italiano")
-	s.Open("/ingredients")
-	s.AddsIngredient(apptest.IngredientFormValues{Name: "uovo", Unit: "piece", UsualLocation: "fridge", Kcal: "70", Protein: "6", Carbs: "0", Fat: "5"})
+	s := kitchenIn(t, "Italiano", uovo)
 	s.At("Mon 14:05")
 	s.Counts("uovo", "", "1", "dal vicino")
 
@@ -277,28 +272,8 @@ func TestTheMovementsSheetIsAFragment(t *testing.T) {
 func TestBrowserOpensAStockItemsMovementsInPlace(t *testing.T) {
 	b := signedUpBrowser(t)
 	b.Open(t, "/kitchen")
-	addsRiceInTheBrowser(t, b)
+	countsRiceInTheBrowser(t, b)
 	expect := playwright.NewPlaywrightAssertions()
-
-	if err := b.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Count"}).First().Click(); err != nil {
-		t.Fatalf("open the Count sheet: %v", err)
-	}
-	count := b.GetByRole("dialog", playwright.PageGetByRoleOptions{Name: "Count"})
-	if err := count.GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "rice"}).Click(); err != nil {
-		t.Fatalf("choose rice: %v", err)
-	}
-	if err := count.GetByLabel("How much is there").Fill("700"); err != nil {
-		t.Fatalf("state the quantity: %v", err)
-	}
-	if err := count.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Count"}).Click(); err != nil {
-		t.Fatalf("save the Count: %v", err)
-	}
-	if err := expect.Locator(b.Locator("#stock")).ToContainText("rice"); err != nil {
-		t.Fatalf("rice isn't listed: %v", err)
-	}
-	if err := count.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Close", Exact: playwright.Bool(true)}).Click(); err != nil {
-		t.Fatalf("close the Count sheet: %v", err)
-	}
 
 	if err := b.Locator("#stock").GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "rice"}).Click(); err != nil {
 		t.Fatalf("open rice: %v", err)
@@ -321,9 +296,7 @@ func TestBrowserOpensAStockItemsMovementsInPlace(t *testing.T) {
 
 	// A Count form's link opens the Storage Location chosen in the form at that moment,
 	// over the Count sheet, which stays open beneath.
-	if err := b.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Count"}).First().Click(); err != nil {
-		t.Fatalf("open the Count sheet again: %v", err)
-	}
+	count := opensTheCountSheet(t, b)
 	if err := count.GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "rice"}).Click(); err != nil {
 		t.Fatalf("choose rice again: %v", err)
 	}
@@ -390,17 +363,10 @@ func box(t *testing.T, what string, l playwright.Locator) *playwright.Rect {
 // On a phone, in Italian, the Count form keeps Choose another beside the Ingredient's
 // name, and Movements across from the Count button, without overflowing the sheet.
 func TestBrowserCountFormHoldsItsLayoutOnAPhoneInItalian(t *testing.T) {
-	s := apptest.NewScenario(t)
-	s.Invite("ada@example.com")
-	s.SignsIn("ada@example.com")
-	s.ChoosesLanguage("Italiano")
-	s.Open("/ingredients")
-	s.AddsIngredient(apptest.IngredientFormValues{Name: "riso", Unit: "g", UsualLocation: "pantry", Kcal: "350", Protein: "7", Carbs: "78", Fat: "0.6"})
+	s := kitchenIn(t, "Italiano", riso)
 
 	b := s.Browser(t)
-	if err := b.SetViewportSize(360, 740); err != nil {
-		t.Fatalf("size the page as a phone: %v", err)
-	}
+	b.Resize(t, 360, 740)
 	b.SignIn(t, "ada@example.com")
 	b.IsAt(t, "/")
 	b.Open(t, "/kitchen")
@@ -469,26 +435,9 @@ func TestAStockItemsSheetSaysWhatItHoldsNow(t *testing.T) {
 func TestBrowserTheMovementsPageOpensItsSheets(t *testing.T) {
 	b := signedUpBrowser(t)
 	b.Open(t, "/kitchen")
-	addsRiceInTheBrowser(t, b)
+	countsRiceInTheBrowser(t, b)
 	expect := playwright.NewPlaywrightAssertions()
-	if err := b.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Count"}).First().Click(); err != nil {
-		t.Fatalf("open the Count sheet: %v", err)
-	}
-	count := b.GetByRole("dialog", playwright.PageGetByRoleOptions{Name: "Count"})
-	if err := count.GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "rice"}).Click(); err != nil {
-		t.Fatalf("choose rice: %v", err)
-	}
-	if err := count.GetByLabel("How much is there").Fill("700"); err != nil {
-		t.Fatalf("state the quantity: %v", err)
-	}
-	if err := count.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Count"}).Click(); err != nil {
-		t.Fatalf("save the Count: %v", err)
-	}
-	rice := b.Locator("#stock").GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "rice"})
-	if err := expect.Locator(rice).ToBeVisible(); err != nil {
-		t.Fatalf("rice isn't listed: %v", err)
-	}
-	page, err := rice.GetAttribute("href")
+	page, err := b.Locator("#stock").GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "rice"}).GetAttribute("href")
 	if err != nil {
 		t.Fatalf("rice's link: %v", err)
 	}

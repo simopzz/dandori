@@ -28,11 +28,7 @@ func Form(t testing.TB, page, id string) FormData {
 // noticeForm is nil when no floating Notice offers a form.
 func noticeForm(t testing.TB, page string) *html.Node {
 	t.Helper()
-	doc, err := html.Parse(strings.NewReader(page))
-	if err != nil {
-		t.Fatalf("parse page: %v", err)
-	}
-	for n := range doc.Descendants() {
+	for n := range parsePage(t, page).Descendants() {
 		if n.Type != html.ElementNode || n.Data != "form" {
 			continue
 		}
@@ -63,11 +59,7 @@ func HasNoticeAction(t testing.TB, page string) bool {
 func Choose(t testing.TB, page, id, label string) FormData {
 	t.Helper()
 	f := Form(t, page, id)
-	doc, err := html.Parse(strings.NewReader(page))
-	if err != nil {
-		t.Fatalf("parse page: %v", err)
-	}
-	for n := range doc.Descendants() {
+	for n := range parsePage(t, page).Descendants() {
 		if n.Type != html.ElementNode || n.Data != "label" || htmlpage.ShownText(n) != label {
 			continue
 		}
@@ -93,12 +85,8 @@ func IngredientEditForm(t testing.TB, page, name string) FormData {
 // step as the body of the sheet htmx opens.
 func IngredientDeleteLink(t testing.TB, page, name string) (href, src string) {
 	t.Helper()
-	doc, err := html.Parse(strings.NewReader(page))
-	if err != nil {
-		t.Fatalf("parse page: %v", err)
-	}
 	step := "/ingredients/" + editedIngredientID(t, page, name) + "/delete"
-	for n := range doc.Descendants() {
+	for n := range parsePage(t, page).Descendants() {
 		if n.Type == html.ElementNode && n.Data == "a" && strings.HasPrefix(htmlpage.Attr(n, "href"), step) {
 			return htmlpage.Attr(n, "href"), htmlpage.Attr(n, "hx-get")
 		}
@@ -126,12 +114,8 @@ func HasIngredientEditForm(t testing.TB, page, name string) bool {
 // edit forms hold.
 func findIngredientEditForm(t testing.TB, page, name string) (string, []string) {
 	t.Helper()
-	doc, err := html.Parse(strings.NewReader(page))
-	if err != nil {
-		t.Fatalf("parse page: %v", err)
-	}
 	var names []string
-	for n := range doc.Descendants() {
+	for n := range parsePage(t, page).Descendants() {
 		id, ok := strings.CutPrefix(htmlpage.Attr(n, "id"), "ingredient-edit-")
 		if n.Type != html.ElementNode || n.Data != "form" || !ok {
 			continue
@@ -145,22 +129,11 @@ func findIngredientEditForm(t testing.TB, page, name string) (string, []string) 
 	return "", names
 }
 
-// IngredientLink leads to the Ingredient's page, which holds its edit form.
-func IngredientLink(t testing.TB, page, name string) string {
-	t.Helper()
-	href, _ := IngredientLinks(t, page, name)
-	return href
-}
-
 // IngredientLinks' `src` is the sheet's body, which htmx loads.
 func IngredientLinks(t testing.TB, page, name string) (href, src string) {
 	t.Helper()
-	doc, err := html.Parse(strings.NewReader(page))
-	if err != nil {
-		t.Fatalf("parse page: %v", err)
-	}
 	var names []string
-	for n := range doc.Descendants() {
+	for n := range parsePage(t, page).Descendants() {
 		if n.Type != html.ElementNode || n.Data != "a" || !strings.Contains(" "+htmlpage.Attr(n, "class")+" ", " ingredient-line ") {
 			continue
 		}

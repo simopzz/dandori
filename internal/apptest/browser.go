@@ -354,6 +354,13 @@ func (b *Browser) ChooseLanguage(t testing.TB, name, submit string) {
 	}
 }
 
+func (b *Browser) Resize(t testing.TB, width, height int) {
+	t.Helper()
+	if err := b.SetViewportSize(width, height); err != nil {
+		t.Fatalf("size the page %dx%d: %v", width, height, err)
+	}
+}
+
 // Click matches the name exactly.
 func (b *Browser) Click(t testing.TB, name string) {
 	t.Helper()

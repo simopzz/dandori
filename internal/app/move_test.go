@@ -222,12 +222,7 @@ func TestMoveOfNoStockItem(t *testing.T) {
 // A move's cause speaks the User's Language, each Storage Location with its
 // own preposition.
 func TestMovesInItalian(t *testing.T) {
-	s := apptest.NewScenario(t)
-	s.Invite("ada@example.com")
-	s.SignsIn("ada@example.com")
-	s.ChoosesLanguage("Italiano")
-	s.Open("/ingredients")
-	s.AddsIngredient(apptest.IngredientFormValues{Name: "uovo", Unit: "piece", UsualLocation: "fridge", Kcal: "70", Protein: "6", Carbs: "0", Fat: "5"})
+	s := kitchenIn(t, "Italiano", uovo)
 	s.Counts("uovo", "", "6", "")
 
 	s.Moves("Sposta uovo in frigo", "2", "freezer", "")
@@ -300,19 +295,8 @@ func TestBrowserMovesStockInPlace(t *testing.T) {
 	addsRiceInTheBrowser(t, b)
 	expect := playwright.NewPlaywrightAssertions()
 
-	count := b.GetByRole("dialog", playwright.PageGetByRoleOptions{Name: "Count"})
-	if err := b.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Count"}).First().Click(); err != nil {
-		t.Fatalf("open the Count sheet: %v", err)
-	}
-	if err := count.GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "rice"}).Click(); err != nil {
-		t.Fatalf("choose rice: %v", err)
-	}
-	if err := count.GetByLabel("How much is there").Fill("800"); err != nil {
-		t.Fatalf("state the quantity: %v", err)
-	}
-	if err := count.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Count"}).Click(); err != nil {
-		t.Fatalf("save the Count: %v", err)
-	}
+	count := opensTheCountSheet(t, b)
+	countsRiceInTheSheet(t, count, "800")
 	if err := expect.Locator(b.Locator("#stock")).ToContainText("800 g"); err != nil {
 		t.Fatalf("rice isn't listed: %v", err)
 	}

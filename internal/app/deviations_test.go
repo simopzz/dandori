@@ -308,9 +308,7 @@ func TestBrowserLogsADeviationOverTheDaysSheetOnAPhone(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesWeekend(t, s)
 	b := s.Browser(t)
-	if err := b.SetViewportSize(390, 844); err != nil {
-		t.Fatal(err)
-	}
+	b.Resize(t, 390, 844)
 	b.SignIn(t, "ada@example.com")
 	expect := playwright.NewPlaywrightAssertions()
 	b.Open(t, cyclePath("2026-11-06"))
@@ -356,9 +354,7 @@ func TestBrowserADeviationsPageLeadsBackToWhereItShows(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesWeekend(t, s)
 	b := s.Browser(t)
-	if err := b.SetViewportSize(390, 844); err != nil {
-		t.Fatal(err)
-	}
+	b.Resize(t, 390, 844)
 	b.SignIn(t, "ada@example.com")
 	expect := playwright.NewPlaywrightAssertions()
 	press := func(in playwright.Locator, name string) {
@@ -487,20 +483,10 @@ func TestBrowserANoticeSitsAtTheFootOfASheetOnAPhone(t *testing.T) {
 			// The Profile keeps the Language once the User has written Food Terms in it.
 			s.Exec(t, "UPDATE profile SET language = $1", l.code)
 			b := s.Browser(t)
-			if err := b.SetViewportSize(390, 844); err != nil {
-				t.Fatal(err)
-			}
+			b.Resize(t, 390, 844)
 			b.SignIn(t, "ada@example.com")
 			expect := playwright.NewPlaywrightAssertions()
 			day, sheet, notice := b.Locator("#plan-day"), b.Locator("#slot-deviation"), b.Notices()
-			box := func(what string, l playwright.Locator) playwright.Rect {
-				t.Helper()
-				r, err := l.BoundingBox()
-				if err != nil || r == nil {
-					t.Fatalf("find %s: %v", what, err)
-				}
-				return *r
-			}
 			press := func(in playwright.Locator, name string) {
 				t.Helper()
 				if err := in.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: name, Exact: playwright.Bool(true)}).First().Click(); err != nil {
@@ -530,7 +516,7 @@ func TestBrowserANoticeSitsAtTheFootOfASheetOnAPhone(t *testing.T) {
 				t.Fatal(err)
 			}
 			b.Shot(t, "notice-at-the-foot-"+strings.ToLower(l.language))
-			head, at := box("the day's head", day.Locator(".sheet-head")), box("the Notice", notice)
+			head, at := box(t, "the day's head", day.Locator(".sheet-head")), box(t, "the Notice", notice)
 			if head.Y < 0 || at.Y < head.Y+head.Height {
 				t.Errorf("the Notice at %+v covers the day's title and Close at %+v", at, head)
 			}
@@ -542,7 +528,7 @@ func TestBrowserANoticeSitsAtTheFootOfASheetOnAPhone(t *testing.T) {
 			if _, err := b.Evaluate(`(covered) => { Object.defineProperty(visualViewport, "height", { value: innerHeight - covered, configurable: true }); visualViewport.dispatchEvent(new Event("resize")) }`, keyboard); err != nil {
 				t.Fatal(err)
 			}
-			if lifted := box("the Notice over a keyboard", notice); lifted.Y+lifted.Height > 844-keyboard {
+			if lifted := box(t, "the Notice over a keyboard", notice); lifted.Y+lifted.Height > 844-keyboard {
 				t.Errorf("the Notice at %+v is under the keyboard", lifted)
 			}
 			if _, err := b.Evaluate(`() => { delete visualViewport.height; visualViewport.dispatchEvent(new Event("resize")) }`); err != nil {

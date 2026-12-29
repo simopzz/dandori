@@ -231,9 +231,7 @@ func runEndsAsAdaReads(t *testing.T, width int) {
 	h := apptest.Start(t)
 	h.Invite("ada@example.com")
 	b := h.Browser(t)
-	if err := b.SetViewportSize(width, 500); err != nil {
-		t.Fatalf("size the page: %v", err)
-	}
+	b.Resize(t, width, 500)
 	b.SignUp(t, "ada@example.com")
 	submit, reply := make(chan struct{}), make(chan struct{})
 	r := submittedLasagne()
@@ -520,9 +518,7 @@ func TestAPlanningRunsPageTellsItsConversationAndWhatItMade(t *testing.T) {
 		t.Errorf("the Run's Plan Proposal links to %q, want its Cycle", got)
 	}
 
-	s.Open("/plan")
-	s.Submits("approve")
-	s.SeesNotice("Plan approved.")
+	s.ApprovesPlanProposal()
 	s.Open(run)
 	s.Sees("It made a Plan Proposal Approved and a Recipe Draft: Miso salmon")
 	if strings.Contains(s.Page().Body, `href="/plan/drafts/`) {

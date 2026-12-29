@@ -70,7 +70,7 @@ func TestEveryDemoPageLinksThePrivacyPage(t *testing.T) {
 	}
 
 	// The entry is in English: only the button pressed says Italian.
-	links("Today", tryTheDemo(t, h, nil, "it").Body)
+	links("Today", tryTheDemo(t, h, h.Client, "it").Body)
 	links("the Recipe Library", h.Get(t, "/recipes").Body)
 	answersPrivacy(t, "in an Italian kitchen", h.Get(t, "/privacy"), "Dove, e per quanto")
 }

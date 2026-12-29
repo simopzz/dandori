@@ -22,11 +22,7 @@ var egg = apptest.IngredientFormValues{
 // usual Storage Location. Fibre and sugar left blank show as unknown, never 0, which is a
 // value like any other; Staples are marked.
 func TestAddingIngredients(t *testing.T) {
-	s := apptest.NewScenario(t)
-	s.Invite("ada@example.com")
-	s.SignsIn("ada@example.com")
-	s.ChoosesLanguage("English")
-	s.Open("/ingredients")
+	s := kitchenWith(t)
 	s.Sees("No Ingredients yet.")
 
 	s.AddsIngredient(egg)
@@ -61,10 +57,7 @@ func TestAddingIngredients(t *testing.T) {
 }
 
 func TestAnIngredientsLabelsGiveUnitsAndSayWhatIsOptional(t *testing.T) {
-	s := apptest.NewScenario(t)
-	s.Invite("ada@example.com")
-	s.SignsIn("ada@example.com")
-	s.ChoosesLanguage("English")
+	s := kitchenWith(t)
 	s.Open("/ingredients/new")
 
 	s.Sees("Calories (kcal) Protein (g) Carbs (g) Fat (g) Fibre (g, optional) Sugar (g, optional)")
@@ -73,11 +66,7 @@ func TestAnIngredientsLabelsGiveUnitsAndSayWhatIsOptional(t *testing.T) {
 // Calories, protein, carbs and fat are required, and a value is a number not below 0, to
 // one decimal place; a refused add keeps what was typed, with why on each field.
 func TestAnIngredientNeedsItsFourNutritionalValues(t *testing.T) {
-	s := apptest.NewScenario(t)
-	s.Invite("ada@example.com")
-	s.SignsIn("ada@example.com")
-	s.ChoosesLanguage("English")
-	s.Open("/ingredients")
+	s := kitchenWith(t)
 
 	s.AddsIngredient(apptest.IngredientFormValues{Name: "egg", Kcal: "70", Protein: "-1", Carbs: "0.45", Fibre: "lots"})
 	s.IsRefused()
@@ -101,11 +90,7 @@ func TestAnIngredientNeedsItsFourNutritionalValues(t *testing.T) {
 
 // Use from frozen is stored only for freezer Ingredients, independently of location.
 func TestUseFromFrozenIsSeparateFromUsualStorageLocation(t *testing.T) {
-	s := apptest.NewScenario(t)
-	s.Invite("ada@example.com")
-	s.SignsIn("ada@example.com")
-	s.ChoosesLanguage("English")
-	s.Open("/ingredients")
+	s := kitchenWith(t)
 
 	peas := apptest.IngredientFormValues{Name: "frozen peas", Unit: "g", UsualLocation: "freezer", UseFromFrozen: true, Kcal: "80", Protein: "5", Carbs: "14", Fat: "1"}
 	s.AddsIngredient(peas)
@@ -143,12 +128,7 @@ func TestUseFromFrozenIsSeparateFromUsualStorageLocation(t *testing.T) {
 // grade word, is refused on the name, naming the one the User has. A plural, which no
 // rule tells from another food, is added.
 func TestAnIngredientOfAFoodTheUserHasIsRefused(t *testing.T) {
-	s := apptest.NewScenario(t)
-	s.Invite("ada@example.com")
-	s.SignsIn("ada@example.com")
-	s.ChoosesLanguage("English")
-	s.Open("/ingredients")
-	s.AddsIngredient(egg)
+	s := kitchenWith(t, egg)
 
 	large := egg
 	large.Name = "Large Egg"
@@ -168,11 +148,7 @@ func TestAnIngredientOfAFoodTheUserHasIsRefused(t *testing.T) {
 // Italian names are normalised as Italian, and values shown with a decimal comma. Fish is
 // not peach, though only a letter tells them apart.
 func TestIngredientsInItalian(t *testing.T) {
-	s := apptest.NewScenario(t)
-	s.Invite("ada@example.com")
-	s.SignsIn("ada@example.com")
-	s.ChoosesLanguage("Italiano")
-	s.Open("/ingredients")
+	s := kitchenIn(t, "Italiano")
 	s.AddsIngredient(apptest.IngredientFormValues{
 		Name: "uovo", Unit: "piece", UsualLocation: "fridge", Kcal: "70", Protein: "6,3", Carbs: "0.4", Fat: "4.8",
 	})
@@ -227,10 +203,7 @@ func TestTheIngredientsComeBeforeTheAddForm(t *testing.T) {
 // Posted from the side sheet by htmx, the add form answers with the sheet's body alone:
 // the add confirmed and the form cleared, or refused with what was typed.
 func TestTheIngredientsSheetAddsInPlace(t *testing.T) {
-	s := apptest.NewScenario(t)
-	s.Invite("ada@example.com")
-	s.SignsIn("ada@example.com")
-	s.ChoosesLanguage("English")
+	s := kitchenWith(t)
 	sheet := s.Get(t, "/ingredients/sheet")
 	if sheet.StatusCode != http.StatusOK || strings.Contains(sheet.Body, "<html") {
 		t.Fatalf("the sheet's body answered %d, want 200 and a fragment:\n%s", sheet.StatusCode, sheet.Body)
@@ -268,13 +241,8 @@ func TestTheIngredientsSheetAddsInPlace(t *testing.T) {
 }
 
 func TestEachUserHasTheirOwnIngredients(t *testing.T) {
-	s := apptest.NewScenario(t)
-	s.Invite("ada@example.com")
-	s.SignsIn("ada@example.com")
-	s.ChoosesLanguage("English")
+	s := kitchenWith(t, egg)
 	s.Invite("bea@example.com")
-	s.Open("/ingredients")
-	s.AddsIngredient(egg)
 
 	s.SwitchesTo("bea@example.com")
 	s.ChoosesLanguage("English")
@@ -288,12 +256,7 @@ func TestEachUserHasTheirOwnIngredients(t *testing.T) {
 // User picks it, adding nothing and finding it in the list, or confirms the name they
 // typed and adds it. A confirmation is of the name shown: changed, it is matched again.
 func TestANearMissSuggestsTheIngredientItMeant(t *testing.T) {
-	s := apptest.NewScenario(t)
-	s.Invite("ada@example.com")
-	s.SignsIn("ada@example.com")
-	s.ChoosesLanguage("English")
-	s.Open("/ingredients")
-	s.AddsIngredient(egg)
+	s := kitchenWith(t, egg)
 
 	eggs := egg
 	eggs.Name = "eggs"
@@ -327,10 +290,7 @@ func TestANearMissSuggestsTheIngredientItMeant(t *testing.T) {
 // sheet's body alone when htmx posts them. Picking a name the User has no Ingredient of
 // confirms nothing.
 func TestTheIngredientsSheetSuggestsInPlace(t *testing.T) {
-	s := apptest.NewScenario(t)
-	s.Invite("ada@example.com")
-	s.SignsIn("ada@example.com")
-	s.ChoosesLanguage("English")
+	s := kitchenWith(t)
 	sheet := s.Get(t, "/ingredients/sheet")
 	form := apptest.Form(t, sheet.Body, "ingredient-add")
 	egg.Fill(form)
@@ -374,12 +334,7 @@ func TestTheIngredientsSheetSuggestsInPlace(t *testing.T) {
 // meant, carrying the name's confirmation, or nothing for another food, a blank name, or
 // a name the User has, which adding refuses.
 func TestANameIsSuggestedForOnLeavingIt(t *testing.T) {
-	s := apptest.NewScenario(t)
-	s.Invite("ada@example.com")
-	s.SignsIn("ada@example.com")
-	s.ChoosesLanguage("English")
-	s.Open("/ingredients")
-	s.AddsIngredient(egg)
+	s := kitchenWith(t, egg)
 
 	near := s.HTMXGet(t, "/ingredients/suggestion?name=eggs")
 	if near.StatusCode != http.StatusOK || strings.Contains(near.Body, "<html") {
@@ -405,11 +360,7 @@ func TestANameIsSuggestedForOnLeavingIt(t *testing.T) {
 // A search ranks the Ingredients by spelling, the most alike first, so a typo still finds
 // the Ingredient; one that finds nothing says so, and a blank one lists them all.
 func TestSearchingIngredientsBySpelling(t *testing.T) {
-	s := apptest.NewScenario(t)
-	s.Invite("ada@example.com")
-	s.SignsIn("ada@example.com")
-	s.ChoosesLanguage("Italiano")
-	s.Open("/ingredients")
+	s := kitchenIn(t, "Italiano")
 	for _, name := range []string{"polenta", "petto di pollo", "uovo"} {
 		s.AddsIngredient(apptest.IngredientFormValues{Name: name, Unit: "g", UsualLocation: "fridge", Kcal: "100", Protein: "1", Carbs: "1", Fat: "1"})
 	}
@@ -613,9 +564,7 @@ func TestDeletingAnIngredientAPendingPlanProposalSetsOutIsRefused(t *testing.T) 
 func TestDeletingAnIngredientAnApprovedPlansFreezerSplitUsesIsRefused(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	plansFridayWithFreezerSplit(s)
-	s.Open("/plan")
-	s.Submits("approve")
-	s.SeesNotice("Plan approved.")
+	s.ApprovesPlanProposal()
 
 	s.Open("/ingredients")
 	s.DeletesIngredient("chicken breast")
@@ -636,10 +585,7 @@ func withUnit(ing apptest.IngredientFormValues, unit string) apptest.IngredientF
 func TestTheUnitOfAnIngredientAPlanSetsOutIsFixed(t *testing.T) {
 	opt, spans := withSpans(t)
 	s := plannerWithKitchen(t, "ada@example.com", opt)
-	plansFriday(s, "Rice bowls for Friday.")
-	s.Open("/plan")
-	s.Submits("approve")
-	s.SeesNotice("Plan approved.")
+	approvesFriday(t, s)
 
 	s.Open("/ingredients")
 	s.OpensIngredient("yogurt")
@@ -685,15 +631,9 @@ func TestTheUnitOfAnIngredientOnlyAFixedGroceryListBuysIsFixed(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	s.AddsIngredient(oil)
 	s.WritesRecipe(oiledRice())
-	plansFriday(s, "Rice bowls for Friday.")
-	s.Open("/plan")
-	s.Submits("approve")
+	approvesFriday(t, s)
 	s.At("Thu 20:00")
-	s.DraftsPlan(sundayPlan(1.5), "Oiled rice for Sunday.")
-	s.OpensCycle(sunday)
-	s.PlansCycle()
-	s.Follows("Plan Proposal")
-	s.Submits("approve")
+	s.ApprovesPlan(sunday, sundayPlan(1.5))
 	s.Follows("Grocery List")
 	s.Submits("mark-ordered")
 	s.SeesNotice("Delivery marked ordered.")
@@ -902,12 +842,7 @@ func TestAnotherUsersIngredientCantBeEditedOrDeleted(t *testing.T) {
 func TestBrowserEditsAndDeletesInTheSideSheet(t *testing.T) {
 	b := signedUpBrowser(t)
 	b.Open(t, "/kitchen")
-	if err := b.Locator("main").GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "Ingredients"}).First().Click(); err != nil {
-		t.Fatalf("open the Ingredients: %v", err)
-	}
-	sheet := b.GetByRole("dialog", playwright.PageGetByRoleOptions{Name: "Ingredients"})
-	fillsIngredient(t, sheet, "rice")
-	b.SeesNotice(t, "Added rice.")
+	sheet := addsRiceInTheIngredientsSheet(t, b)
 
 	expect := playwright.NewPlaywrightAssertions()
 	opens := func(name string) playwright.Locator {
@@ -1017,12 +952,7 @@ func TestBrowserEditsAndDeletesInTheSideSheet(t *testing.T) {
 func TestBrowserEditsAndDeletesOnAnIngredientsPage(t *testing.T) {
 	b := signedUpBrowser(t)
 	b.Open(t, "/kitchen")
-	if err := b.Locator("main").GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "Ingredients"}).First().Click(); err != nil {
-		t.Fatalf("open the Ingredients: %v", err)
-	}
-	sheet := b.GetByRole("dialog", playwright.PageGetByRoleOptions{Name: "Ingredients"})
-	fillsIngredient(t, sheet, "rice")
-	b.SeesNotice(t, "Added rice.")
+	sheet := addsRiceInTheIngredientsSheet(t, b)
 	href, err := sheet.Locator("a.ingredient-line").Filter(playwright.LocatorFilterOptions{HasText: "rice"}).GetAttribute("href")
 	if err != nil {
 		t.Fatalf("read rice's line: %v", err)
@@ -1094,12 +1024,8 @@ func TestBrowserFieldInfoHoverDismissAndCheckboxAlignment(t *testing.T) {
 	if err := mark.Hover(); err != nil {
 		t.Fatalf("hover the information mark: %v", err)
 	}
-	visible, err := tip.IsVisible()
-	if err != nil {
-		t.Fatalf("read tooltip visibility on hover: %v", err)
-	}
-	if !visible {
-		t.Error("the tooltip doesn't appear on hover")
+	if err := expect.Locator(tip).ToBeVisible(); err != nil {
+		t.Errorf("the tooltip doesn't appear on hover: %v", err)
 	}
 	clearOfPointer, err := b.Evaluate(`() => {
 		const mark = document.querySelector('#ingredient-add .field:not(.field-info-check) .field-info');
@@ -1117,18 +1043,12 @@ func TestBrowserFieldInfoHoverDismissAndCheckboxAlignment(t *testing.T) {
 	if err := b.GetByRole("heading", playwright.PageGetByRoleOptions{Name: "Add an Ingredient"}).Click(); err != nil {
 		t.Fatalf("click outside the tooltip: %v", err)
 	}
-	visible, err = tip.IsVisible()
-	if err != nil {
-		t.Fatalf("read tooltip visibility after an outside click: %v", err)
-	}
-	if visible {
-		t.Error("the tooltip stays open after clicking outside")
+	if err := expect.Locator(tip).ToBeHidden(); err != nil {
+		t.Errorf("the tooltip stays open after clicking outside: %v", err)
 	}
 
 	for _, width := range []int{1280, 390, 360, 320} {
-		if err := b.SetViewportSize(width, 844); err != nil {
-			t.Fatalf("size the page to %dpx: %v", width, err)
-		}
+		b.Resize(t, width, 844)
 		aligned, err := b.Evaluate(`() => {
 			const checkbox = document.querySelector('#ingredient-add .field-info-check input[type="checkbox"]');
 			const controls = [...document.querySelectorAll('#ingredient-add select')];
@@ -1187,20 +1107,14 @@ func TestBrowserFieldInfoHoverDismissAndCheckboxAlignment(t *testing.T) {
 		}
 	}
 
-	if err := b.SetViewportSize(390, 844); err != nil {
-		t.Fatalf("size the page as a phone: %v", err)
-	}
+	b.Resize(t, 390, 844)
 	checkMark := b.Locator("#ingredient-add .field-info-check .field-info")
 	checkTip := checkMark.Locator(".field-tooltip")
 	if err := checkMark.Locator(".field-info-trigger").Click(); err != nil {
 		t.Fatalf("tap the information mark: %v", err)
 	}
-	visible, err = checkTip.IsVisible()
-	if err != nil {
-		t.Fatalf("read tooltip visibility after a tap: %v", err)
-	}
-	if !visible {
-		t.Error("tapping the information mark doesn't open the tooltip")
+	if err := expect.Locator(checkTip).ToBeVisible(); err != nil {
+		t.Errorf("tapping the information mark doesn't open the tooltip: %v", err)
 	}
 	withinViewport, err := b.Evaluate(`() => {
 		const field = document.querySelector('#ingredient-add .field-info-check');
@@ -1229,12 +1143,8 @@ func TestBrowserFieldInfoHoverDismissAndCheckboxAlignment(t *testing.T) {
 	if err := b.GetByRole("heading", playwright.PageGetByRoleOptions{Name: "Add an Ingredient"}).Click(); err != nil {
 		t.Fatalf("tap outside the tooltip: %v", err)
 	}
-	visible, err = checkTip.IsVisible()
-	if err != nil {
-		t.Fatalf("read tooltip visibility after an outside tap: %v", err)
-	}
-	if visible {
-		t.Error("tapping outside doesn't dismiss the tooltip")
+	if err := expect.Locator(checkTip).ToBeHidden(); err != nil {
+		t.Errorf("tapping outside doesn't dismiss the tooltip: %v", err)
 	}
 
 	b.Open(t, "/recipes/new")
@@ -1250,9 +1160,7 @@ func TestBrowserFieldInfoHoverDismissAndCheckboxAlignment(t *testing.T) {
 		t.Fatalf("wait for the new Ingredient's fields: %v", err)
 	}
 	for _, width := range []int{1280, 390, 360, 320} {
-		if err := b.SetViewportSize(width, 844); err != nil {
-			t.Fatalf("size the Recipe form to %dpx: %v", width, err)
-		}
+		b.Resize(t, width, 844)
 		labelFits, err := b.Evaluate(`() => {
 			const label = document.querySelector('.ingredient-row .field-info-check > .field-label');
 			const style = getComputedStyle(label);
@@ -1362,12 +1270,7 @@ func freezerOnly(t *testing.T, usual, frozen playwright.Locator) {
 func TestBrowserAnEditOutOfTheSearchFocusesIt(t *testing.T) {
 	b := signedUpBrowser(t)
 	b.Open(t, "/kitchen")
-	if err := b.Locator("main").GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "Ingredients"}).First().Click(); err != nil {
-		t.Fatalf("open the Ingredients: %v", err)
-	}
-	sheet := b.GetByRole("dialog", playwright.PageGetByRoleOptions{Name: "Ingredients"})
-	fillsIngredient(t, sheet, "rice")
-	b.SeesNotice(t, "Added rice.")
+	sheet := addsRiceInTheIngredientsSheet(t, b)
 
 	expect := playwright.NewPlaywrightAssertions()
 	search := sheet.GetByRole("searchbox")

@@ -120,9 +120,7 @@ func TestTheShellHasTabsOnceTheLanguageIsChosen(t *testing.T) {
 // On a phone the bottom tabs fit the screen, Runs not among them: the Profile links it.
 func TestBrowserPhoneTabsFitAndTheProfileLinksRuns(t *testing.T) {
 	b := signedUpBrowser(t)
-	if err := b.SetViewportSize(360, 740); err != nil {
-		t.Fatalf("size the page as a phone: %v", err)
-	}
+	b.Resize(t, 360, 740)
 	b.Open(t, "/")
 	shell := b.Locator("nav.shell")
 	fits, err := shell.Evaluate(`nav => [...nav.querySelectorAll(".tab")].filter((a) => a.checkVisibility()).every((a) => a.scrollWidth <= a.clientWidth && a.getBoundingClientRect().right <= window.innerWidth) && nav.scrollWidth <= nav.clientWidth`, nil)
@@ -146,22 +144,12 @@ func TestBrowserPhoneTabsFitAndTheProfileLinksRuns(t *testing.T) {
 
 func TestBrowserDesktopRailHasRunsAtItsFoot(t *testing.T) {
 	b := signedUpBrowser(t)
-	if err := b.SetViewportSize(1280, 800); err != nil {
-		t.Fatalf("size the page as a desktop: %v", err)
-	}
+	b.Resize(t, 1280, 800)
 	b.Open(t, "/")
 	shell := b.Locator("nav.shell")
-	box := func(l playwright.Locator) *playwright.Rect {
-		t.Helper()
-		r, err := l.BoundingBox()
-		if err != nil || r == nil {
-			t.Fatalf("measure %v: %v", l, err)
-		}
-		return r
-	}
-	rail := box(shell)
-	profile := box(shell.GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "Profile"}))
-	runs := box(shell.GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "Runs"}))
+	rail := box(t, "the rail", shell)
+	profile := box(t, "Profile", shell.GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "Profile"}))
+	runs := box(t, "Runs", shell.GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "Runs"}))
 	above := runs.Y - (profile.Y + profile.Height)
 	below := rail.Y + rail.Height - (runs.Y + runs.Height)
 	if below >= above {

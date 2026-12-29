@@ -41,6 +41,13 @@ func TestPlanningTheUpcomingCycleIsToldWhatCarriesOver(t *testing.T) {
 	}
 }
 
+// afterFridayPlan is a Plan of afterFriday whose Saturday dinner eats the Rice bowl
+// fridayPlan prepares at Friday's lunch and freezes.
+var afterFridayPlan = apptest.Plan{
+	PrepSessions: yogurtSetOut([]string{"2026-11-07", "2026-11-08"}, "2026-11-07 dinner"),
+	Portions:     []apptest.PortionInSlot{{Portion: "Rice bowl, freezer", At: "2026-11-07 dinner"}},
+}
+
 // An upcoming Cycle's Plan Proposal putting a Planned Portion in a Slot is approved once
 // it is prepared: planned on Thursday, Saturday's dinner eats the Rice bowl Friday's
 // lunch freezes, approved after that lunch.
@@ -48,18 +55,13 @@ func TestAPlanProposalEatingAPlannedPortionIsApprovedOnceItIsPrepared(t *testing
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesFriday(t, s)
 	s.At("Thu 20:00")
-	s.DraftsPlan(apptest.Plan{
-		PrepSessions: yogurtSetOut([]string{"2026-11-07", "2026-11-08"}, "2026-11-07 dinner"),
-		Portions:     []apptest.PortionInSlot{{Portion: "Rice bowl, freezer", At: "2026-11-07 dinner"}},
-	}, "A Plan.")
+	s.DraftsPlan(afterFridayPlan, "A Plan.")
 	s.OpensCycle(afterFriday)
 	s.PlansCycle()
 	s.Sees("Status Succeeded")
 
 	s.At("Fri 13:05")
-	s.OpensUpcomingCycle()
-	s.Submits("approve")
-	s.SeesNotice("Plan approved.")
+	s.ApprovesPlanProposal()
 	s.Sees("Rice bowl 438 kcal · 9 g protein Dinner already in the kitchen")
 }
 
@@ -68,10 +70,7 @@ func TestARejectedPlanProposalEatingAPlannedPortionIsToldOnceItIsPrepared(t *tes
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesFriday(t, s)
 	s.At("Thu 20:00")
-	s.DraftsPlan(apptest.Plan{
-		PrepSessions: yogurtSetOut([]string{"2026-11-07", "2026-11-08"}, "2026-11-07 dinner"),
-		Portions:     []apptest.PortionInSlot{{Portion: "Rice bowl, freezer", At: "2026-11-07 dinner"}},
-	}, "A Plan.")
+	s.DraftsPlan(afterFridayPlan, "A Plan.")
 	s.OpensCycle(afterFriday)
 	s.PlansCycle()
 
@@ -93,10 +92,7 @@ func TestTheUpcomingPlanPutsAPlannedPortionInASlot(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesFriday(t, s)
 	s.At("Thu 20:00")
-	s.ApprovesPlan(afterFriday, apptest.Plan{
-		PrepSessions: yogurtSetOut([]string{"2026-11-07", "2026-11-08"}, "2026-11-07 dinner"),
-		Portions:     []apptest.PortionInSlot{{Portion: "Rice bowl, freezer", At: "2026-11-07 dinner"}},
-	})
+	s.ApprovesPlan(afterFriday, afterFridayPlan)
 	s.OpensUpcomingCycle()
 	s.Sees("Rice bowl 438 kcal · 9 g protein Dinner already in the kitchen")
 

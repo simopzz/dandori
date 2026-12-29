@@ -91,9 +91,7 @@ func TestBrowserTheCyclePageHoldsStillAsItsNoteSheetsOpen(t *testing.T) {
 	holdsStill := func(button, title string) {
 		t.Helper()
 		for _, width := range []int{390, 1280} {
-			if err := b.SetViewportSize(width, 900); err != nil {
-				t.Fatalf("resize to %d: %v", width, err)
-			}
+			b.Resize(t, width, 900)
 			b.Open(t, "/plan")
 			boxes := func() string {
 				t.Helper()
@@ -203,9 +201,7 @@ func TestBrowserOffersThePlannersNoteOnlyWhenItIsCutShort(t *testing.T) {
 				width int
 				cut   bool
 			}{{1280, false}, {390, tt.cutOnPhone}, {1280, false}} { // resized, the page open
-				if err := b.SetViewportSize(at.width, 900); err != nil {
-					t.Fatalf("resize to %d: %v", at.width, err)
-				}
+				b.Resize(t, at.width, 900)
 				if err := expect.Locator(read).ToBeVisible(playwright.LocatorAssertionsToBeVisibleOptions{Visible: playwright.Bool(at.cut)}); err != nil {
 					t.Errorf("at %dpx the note is offered whole, want %t: %v", at.width, at.cut, err)
 				}
@@ -213,9 +209,7 @@ func TestBrowserOffersThePlannersNoteOnlyWhenItIsCutShort(t *testing.T) {
 			if !tt.cutOnPhone {
 				return
 			}
-			if err := b.SetViewportSize(390, 900); err != nil {
-				t.Fatal(err)
-			}
+			b.Resize(t, 390, 900)
 			if err := read.Click(); err != nil {
 				t.Fatalf("read the note: %v", err)
 			}
@@ -237,15 +231,11 @@ func TestBrowserTheGridsFirstColumnKeepsItsRuleBesideEveryAverage(t *testing.T) 
 	ruled := func(what string) {
 		t.Helper()
 		for _, width := range []int{390, 1280} {
-			if err := b.SetViewportSize(width, 900); err != nil {
-				t.Fatalf("resize to %d: %v", width, err)
-			}
+			b.Resize(t, width, 900)
 			b.Open(t, "/plan")
 			for _, scroll := range []int{0, 60, 2000} {
 				heads, err := b.Evaluate(`async left => {
 					await document.fonts.ready;
-					document.documentElement.style.scrollBehavior = "auto";
-					document.getElementById("dev-panel")?.remove();
 					const box = document.querySelector(".plan-grid-box");
 					box.style.scrollSnapType = "none";
 					box.scrollTo({ left, behavior: "instant" });

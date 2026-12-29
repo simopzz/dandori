@@ -114,8 +114,6 @@ type judgement map[string]struct {
 	Reason string `json:"reason"`
 }
 
-func (j judgement) score(name string) int { return j[name].Score }
-
 // judge asks OpenAI's `model` to score `r`'s Plan on rubric, never telling it what
 // planned it.
 func judge(model string, r *evalRun) (*judgement, string) {

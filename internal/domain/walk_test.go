@@ -31,8 +31,6 @@ func planned(id int64, location domain.StorageLocation, eat *domain.Slot) domain
 	return domain.PlannedPortion{ID: id, Location: location, Slot: eat}
 }
 
-func ptr[T any](v T) *T { return &v }
-
 func usedUp(when time.Time, k domain.StockKey, quantity float64, ps int64, s domain.Slot) domain.Movement {
 	return domain.Movement{At: when, StockKey: k, Change: -grams(quantity), Cause: domain.UsedUp, PrepSessionID: ps, Slot: s}
 }
@@ -153,7 +151,7 @@ func TestAWalkCrossesTheDayTimesOfDayChange(t *testing.T) {
 func TestAPrepSessionPreparesItsPortions(t *testing.T) {
 	lunch := slot(6, domain.Lunch)
 	plan := domain.Plan{PrepSessions: []domain.PrepSession{{ID: 2, Slot: lunch, Recipe: &riceBowl, Size: 1.25, Portions: []domain.PlannedPortion{
-		planned(21, domain.Fridge, &lunch), planned(22, domain.Fridge, ptr(slot(8, domain.Lunch))), planned(23, domain.Freezer, nil),
+		planned(21, domain.Fridge, &lunch), planned(22, domain.Fridge, in(slot(8, domain.Lunch))), planned(23, domain.Freezer, nil),
 	}}}}
 	got, made := domain.NewLedger([]domain.Movement{holds(plainRice, domain.Pantry, 800)}).
 		MovementsUpTo(plan, nil, nil, domain.DefaultSlotTimes, at(6, "12:00"), at(6, "13:00"))
@@ -280,7 +278,7 @@ func TestTheWalkRecordsWhatThePlanAssumed(t *testing.T) {
 func TestTheSlotsAPlanPutsAPortionIn(t *testing.T) {
 	plan := domain.Plan{
 		PrepSessions: []domain.PrepSession{{ID: 5, Slot: slot(6, domain.Dinner), Ingredient: &plainRice, Quantity: grams(100), Portions: []domain.PlannedPortion{
-			planned(51, domain.Fridge, ptr(slot(6, domain.Dinner))), planned(52, domain.Freezer, nil),
+			planned(51, domain.Fridge, in(slot(6, domain.Dinner))), planned(52, domain.Freezer, nil),
 		}}},
 		UnslottedPortions: []domain.UnslottedPortion{
 			{PortionID: 7, Slot: slot(7, domain.Lunch)},
@@ -317,7 +315,7 @@ func TestTheSlotsAPlanPutsAPortionIn(t *testing.T) {
 func TestThePortionFillingASlot(t *testing.T) {
 	plan := domain.Plan{
 		PrepSessions: []domain.PrepSession{{ID: 5, Slot: slot(6, domain.Dinner), Ingredient: &plainRice, Quantity: grams(100), Portions: []domain.PlannedPortion{
-			planned(51, domain.Fridge, ptr(slot(6, domain.Dinner))), planned(52, domain.Fridge, ptr(slot(8, domain.Lunch))), planned(53, domain.Freezer, nil),
+			planned(51, domain.Fridge, in(slot(6, domain.Dinner))), planned(52, domain.Fridge, in(slot(8, domain.Lunch))), planned(53, domain.Freezer, nil),
 		}}},
 		UnslottedPortions: []domain.UnslottedPortion{
 			{PortionID: 7, Slot: slot(7, domain.Lunch)},
@@ -353,7 +351,7 @@ func TestThePortionFillingASlot(t *testing.T) {
 func TestTheSlotEachPortionFills(t *testing.T) {
 	plan := domain.Plan{
 		PrepSessions: []domain.PrepSession{{ID: 5, Slot: slot(6, domain.Dinner), Ingredient: &plainRice, Quantity: grams(100), Portions: []domain.PlannedPortion{
-			planned(51, domain.Fridge, ptr(slot(6, domain.Dinner))), planned(52, domain.Fridge, ptr(slot(8, domain.Lunch))), planned(53, domain.Freezer, nil),
+			planned(51, domain.Fridge, in(slot(6, domain.Dinner))), planned(52, domain.Fridge, in(slot(8, domain.Lunch))), planned(53, domain.Freezer, nil),
 		}}},
 		UnslottedPortions: []domain.UnslottedPortion{
 			{PortionID: 7, Slot: slot(8, domain.Dinner)},

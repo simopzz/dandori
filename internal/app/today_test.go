@@ -45,6 +45,16 @@ func TestTodayThroughADay(t *testing.T) {
 	}
 }
 
+func TestTodayPassesOverASkippedSlotToTheNextOneFilled(t *testing.T) {
+	s := plannerWithKitchen(t, "ada@example.com")
+	approvesFriday(t, s)
+	skips(s, "/plan/slots/2026-11-06/lunch/deviation")
+
+	s.At("Fri 09:01")
+	s.Open("/")
+	s.Sees("Next · snack · in 7 h 59 min @ 5:00 pm lasagne")
+}
+
 func TestTodayFollowsTheProfilesTimesOfDay(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	s.Open("/profile")
@@ -66,10 +76,7 @@ func TestTodayFollowsTheProfilesTimesOfDay(t *testing.T) {
 }
 
 func TestTodaySpeaksTheUsersLanguage(t *testing.T) {
-	s := apptest.NewScenario(t)
-	s.Invite("ada@example.com")
-	s.SignsIn("ada@example.com")
-	s.ChoosesLanguage("Italiano")
+	s := kitchenIn(t, "Italiano")
 
 	s.At("Mon 13:30")
 	s.Open("/")
@@ -238,10 +245,7 @@ func TestTodaysRemindersComeBeforeThePutAwayAndWhatWasAssumed(t *testing.T) {
 // Until Dandori plans, a new User's Today says there is no Plan yet, leads to the next
 // step, and links each thing planning needs, named for what the User does there.
 func TestANewUsersTodaySaysWhatPlanningNeedsAndLinksIt(t *testing.T) {
-	s := apptest.NewScenario(t)
-	s.Invite("ada@example.com")
-	s.SignsIn("ada@example.com")
-	s.ChoosesLanguage("English")
+	s := kitchenWith(t)
 
 	s.Open("/")
 	s.Sees("No Plan yet Planning needs your Targets. Set your Targets Count your kitchen Add Recipes")

@@ -66,21 +66,13 @@ func TestPagesAvoidWhatTheGlossaryAvoids(t *testing.T) {
 		}
 		check(m.pos, m.en)
 	}
-	err = filepath.WalkDir("..", func(path string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() || filepath.Ext(path) != ".templ" {
-			return err
+	for path, src := range ownFrontendSources(t) {
+		if filepath.Ext(path) != ".templ" {
+			continue
 		}
-		src, err := os.ReadFile(path)
-		if err != nil {
-			return err
-		}
-		for _, line := range visibleText(string(src)) {
+		for _, line := range visibleText(src) {
 			check(fmt.Sprintf("%s line %d", path, line.line), line.text)
 		}
-		return nil
-	})
-	if err != nil {
-		t.Fatal(err)
 	}
 }
 
@@ -93,15 +85,8 @@ func TestNamesAvoidWhatTheGlossaryAvoids(t *testing.T) {
 		t.Fatal(err)
 	}
 	terms, avoided := glossaryWords(string(glossary))
-	fset := token.NewFileSet()
-	err = filepath.WalkDir("..", func(path string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() || filepath.Ext(path) != ".go" || strings.HasSuffix(path, "_templ.go") {
-			return err
-		}
-		file, err := parser.ParseFile(fset, path, nil, parser.SkipObjectResolution)
-		if err != nil {
-			return err
-		}
+	fset, files := goSources(t)
+	for _, file := range files {
 		for _, name := range declaredNames(file) {
 			if _, ok := nameSense[name.Name]; ok {
 				continue
@@ -116,10 +101,6 @@ func TestNamesAvoidWhatTheGlossaryAvoids(t *testing.T) {
 				}
 			}
 		}
-		return nil
-	})
-	if err != nil {
-		t.Fatal(err)
 	}
 }
 
@@ -135,15 +116,8 @@ func TestIDsSayWhose(t *testing.T) {
 	for _, m := range glossaryTerm.FindAllStringSubmatch(string(glossary), -1) {
 		terms = append(terms, m[1])
 	}
-	fset := token.NewFileSet()
-	err = filepath.WalkDir("..", func(path string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() || filepath.Ext(path) != ".go" || strings.HasSuffix(path, "_templ.go") {
-			return err
-		}
-		file, err := parser.ParseFile(fset, path, nil, parser.SkipObjectResolution)
-		if err != nil {
-			return err
-		}
+	fset, files := goSources(t)
+	for _, file := range files {
 		for _, field := range declaredFields(file) {
 			if typ, ok := field.Type.(*ast.Ident); !ok || !integers[typ.Name] {
 				continue
@@ -157,11 +131,26 @@ func TestIDsSayWhose(t *testing.T) {
 				}
 			}
 		}
-		return nil
+	}
+}
+
+// goSources are our Go files, generated ones left out, parsed, with where each stands.
+func goSources(t *testing.T) (*token.FileSet, []*ast.File) {
+	t.Helper()
+	fset := token.NewFileSet()
+	var files []*ast.File
+	err := filepath.WalkDir("..", func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || filepath.Ext(path) != ".go" || strings.HasSuffix(path, "_templ.go") {
+			return err
+		}
+		file, err := parser.ParseFile(fset, path, nil, parser.SkipObjectResolution)
+		files = append(files, file)
+		return err
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
+	return fset, files
 }
 
 var integers = map[string]bool{

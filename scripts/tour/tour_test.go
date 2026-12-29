@@ -13,20 +13,17 @@ import (
 
 	"github.com/simopzz/dandori/internal/apptest"
 	"github.com/simopzz/dandori/internal/story"
+	"github.com/simopzz/dandori/scripts/devserver"
 )
 
 // What a closed fold or sheet hides isn't shown, until the entry opens the sheet; a
 // button that opens none is the entry's problem.
 func TestBrowserAnEntryShowsWhatASheetHoldsOnlyByOpeningIt(t *testing.T) {
-	pw, err := playwright.Run(&playwright.RunOptions{Verbose: false})
+	browser, stop, err := devserver.Browser()
 	if err != nil {
 		apptest.NotInstalled(t, err)
 	}
-	defer func() { _ = pw.Stop() }()
-	browser, err := pw.Chromium.Launch()
-	if err != nil {
-		apptest.NotInstalled(t, err)
-	}
+	defer stop()
 	ctx, err := browser.NewContext()
 	if err != nil {
 		t.Fatal(err)

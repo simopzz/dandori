@@ -3,7 +3,6 @@ package app_test
 import (
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 	"testing"
@@ -39,7 +38,7 @@ func TestTheDemoCountsEachMilestoneOncePerLoan(t *testing.T) {
 	counts("the story played")
 	s.Open("/")
 	counts("opening the entry")
-	tryTheDemo(t, s.Harness, nil, "en")
+	tryTheDemo(t, s.Harness, s.Client, "en")
 	counts("a kitchen lent", "kitchen_lent")
 
 	logsFridaysMealOut(s)
@@ -62,7 +61,7 @@ func TestTheDemoCountsEachMilestoneOncePerLoan(t *testing.T) {
 	s.Client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	s.PostForm(t, "/demo/leave", nil)
 	s.Client.CheckRedirect = nil
-	tryTheDemo(t, s.Harness, nil, "en")
+	tryTheDemo(t, s.Harness, s.Client, "en")
 	logsFridaysMealOut(s)
 	counts("the kitchen lent again", "kitchen_lent", "meal_out_logged")
 }
@@ -70,7 +69,7 @@ func TestTheDemoCountsEachMilestoneOncePerLoan(t *testing.T) {
 func TestAMealOutInPlaceOfAPrepSessionNotPreparedCounts(t *testing.T) {
 	opt, spans := withSpans(t)
 	s := apptest.NewScenario(t, apptest.WithDemo(2), opt)
-	tryTheDemo(t, s.Harness, nil, "en")
+	tryTheDemo(t, s.Harness, s.Client, "en")
 	var id int64
 	s.Scan(t, &id, `SELECT max(id) FROM prep_session WHERE user_id = $1 AND prepared_on = '2026-11-24' AND prepared_kind = 'dinner'`, englishKitchen.userID)
 	s.Open(fmt.Sprintf("/plan/prep-sessions/%d/not-prepared", id))
@@ -84,10 +83,10 @@ func TestAMealOutInPlaceOfAPrepSessionNotPreparedCounts(t *testing.T) {
 func TestRejectingAPlanProposalCountsAsDeciding(t *testing.T) {
 	opt, spans := withSpans(t)
 	s := apptest.NewScenario(t, apptest.WithDemo(2), opt)
-	tryTheDemo(t, s.Harness, nil, "en")
+	tryTheDemo(t, s.Harness, s.Client, "en")
 	s.Open(cyclePathOf(t, s, englishKitchen, upcomingDelivery))
 	spans.Reset()
-	s.PostForm(t, strings.Replace(apptest.Form(t, s.Page().Body, "approve").Action, "/approve", "/reject", 1), url.Values{"note": {"More fish"}})
+	s.RejectsPlanProposal("More fish")
 	s.Settle()
 
 	got := milestonesCounted(t, spans)
@@ -102,7 +101,7 @@ func TestTheDemosSpansAndLogsDontSayWhichKitchen(t *testing.T) {
 	s := apptest.NewScenario(t, apptest.WithDemo(2), opt)
 	spans.Reset()
 	logged := len(s.Logged())
-	tryTheDemo(t, s.Harness, nil, "en")
+	tryTheDemo(t, s.Harness, s.Client, "en")
 	logsFridaysMealOut(s)
 	s.Open("/plan")
 	s.Submits("plan-around-it")

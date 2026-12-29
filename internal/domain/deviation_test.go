@@ -207,14 +207,6 @@ func TestADeviationAfterTheFactPutsThePortionBack(t *testing.T) {
 		{At: at(6, "10:00"), StockKey: fridge, PortionIDs: []int64{1, 2, 3}, Change: grams(3), Cause: domain.Added},
 		ate(when, domain.Fridge, 1, dinner),
 	}
-	// insert is `l` with `ms`, dated `when`, after those at it.
-	insert := func(l, ms []domain.Movement) []domain.Movement {
-		i := slices.IndexFunc(l, func(m domain.Movement) bool { return m.At.After(when) })
-		if i < 0 {
-			i = len(l)
-		}
-		return slices.Insert(slices.Clone(l), i, ms...)
-	}
 	tests := []struct {
 		name string
 		// before is what was recorded since the Slot by when the Deviation is logged, and
@@ -240,31 +232,31 @@ func TestADeviationAfterTheFactPutsThePortionBack(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			l := slices.Concat(past, tt.before)
-			logged := domain.NewLedger(l).PutBackEaten(portions, dinner, 5)
+			l := domain.NewLedger(slices.Concat(past, tt.before))
+			logged := l.PutBackEaten(portions, dinner, 5)
 			if want := []domain.Movement{tt.logs}; !reflect.DeepEqual(logged, want) {
 				t.Fatalf("logging writes %+v, want %+v", logged, want)
 			}
-			l = insert(l, logged)
-			if got := domain.NewLedger(l).PortionLocationsAt(at(8, "09:00")); !reflect.DeepEqual(got, tt.held) {
+			l = l.WithPast(logged)
+			if got := l.PortionLocationsAt(at(8, "09:00")); !reflect.DeepEqual(got, tt.held) {
 				t.Errorf("once logged the kitchen holds %v, want %v", got, tt.held)
 			}
-			if eaten := domain.NewLedger(l).EatenPortionIDs(dinner); eaten[1] {
+			if eaten := l.EatenPortionIDs(dinner); eaten[1] {
 				t.Error("once logged the Portion is still eaten")
 			}
-			if again := domain.NewLedger(l).PutBackEaten(portions, dinner, 6); len(again) != 0 {
+			if again := l.PutBackEaten(portions, dinner, 6); len(again) != 0 {
 				t.Errorf("logged again, another is put back: %+v", again)
 			}
-			l = append(l, tt.after...)
-			undone := domain.NewLedger(l).Undo(portions, 5)
+			l = l.WithPast(tt.after)
+			undone := l.Undo(portions, 5)
 			if want := []domain.Movement{tt.removes}; !reflect.DeepEqual(undone, want) {
 				t.Fatalf("removing writes %+v, want %+v", undone, want)
 			}
-			l = insert(l, undone)
-			if got := domain.NewLedger(l).PortionLocationsAt(at(8, "09:00")); !reflect.DeepEqual(got, tt.heldOnceRemoved) {
+			l = l.WithPast(undone)
+			if got := l.PortionLocationsAt(at(8, "09:00")); !reflect.DeepEqual(got, tt.heldOnceRemoved) {
 				t.Errorf("once removed the kitchen holds %v, want %v", got, tt.heldOnceRemoved)
 			}
-			if eaten := domain.NewLedger(l).EatenPortionIDs(dinner); !eaten[1] {
+			if eaten := l.EatenPortionIDs(dinner); !eaten[1] {
 				t.Error("once removed the Portion isn't eaten")
 			}
 		})
@@ -429,9 +421,6 @@ func TestASwapForStockItemsNeverTakesBelowNothing(t *testing.T) {
 	dinner, when := slot(6, domain.Dinner), at(6, "20:00")
 	bread := domain.Ingredient{ID: 1, Name: "bread", Unit: domain.Grams, UsualLocation: domain.Pantry}
 	cheese := domain.Ingredient{ID: 2, Name: "cheese", Unit: domain.Grams, UsualLocation: domain.Fridge}
-	key := func(i domain.Ingredient, l domain.StorageLocation) domain.StockKey {
-		return domain.StockKey{IngredientID: i.ID, Location: l}
-	}
 	stock := func(when time.Time, k domain.StockKey, change float64, cause domain.Cause) domain.Movement {
 		return domain.Movement{At: when, StockKey: k, Change: grams(change), Cause: cause}
 	}

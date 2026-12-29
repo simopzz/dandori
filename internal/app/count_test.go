@@ -20,6 +20,11 @@ var (
 	salt = apptest.IngredientFormValues{Name: "salt", Unit: "g", UsualLocation: "pantry", Kcal: "0", Protein: "0", Carbs: "0", Fat: "0", Staple: true}
 )
 
+var (
+	uovo = apptest.IngredientFormValues{Name: "uovo", Unit: "piece", UsualLocation: "fridge", Kcal: "70", Protein: "6", Carbs: "0", Fat: "5"}
+	riso = apptest.IngredientFormValues{Name: "riso", Unit: "g", UsualLocation: "pantry", Kcal: "350", Protein: "7", Carbs: "78", Fat: "0.6"}
+)
+
 // kitchenWith signs a new User in, in English.
 func kitchenWith(t *testing.T, ings ...apptest.IngredientFormValues) *apptest.Scenario {
 	t.Helper()
@@ -178,16 +183,9 @@ func TestARefusedCount(t *testing.T) {
 
 func TestACountNeedsAStorageLocation(t *testing.T) {
 	s := kitchenWith(t, rice)
-	s.Open("/kitchen/count")
-	s.Follows("rice")
-	form := apptest.Form(t, s.Page().Body, "count-form")
-	form.Values.Set("location", "cellar")
-	form.Values.Set("stated", "700")
-
-	refused := s.PostForm(t, form.Action, form.Values)
-	if refused.StatusCode != http.StatusUnprocessableEntity || !strings.Contains(apptest.Text(refused.Body), "Choose where it is kept.") {
-		t.Errorf("counting in a cellar answered %d: %s", refused.StatusCode, apptest.Text(refused.Body))
-	}
+	s.Counts("rice", "cellar", "700", "")
+	s.IsRefused()
+	s.Sees("Choose where it is kept.")
 }
 
 // Staples are never counted: the search doesn't offer them, the Count form doesn't open
@@ -415,13 +413,7 @@ func TestTheCountSheetWorksInPlace(t *testing.T) {
 
 // Quantities are shown as the User's Language writes them.
 func TestCountingInItalian(t *testing.T) {
-	s := apptest.NewScenario(t)
-	s.Invite("ada@example.com")
-	s.SignsIn("ada@example.com")
-	s.ChoosesLanguage("Italiano")
-	s.Open("/ingredients")
-	s.AddsIngredient(apptest.IngredientFormValues{Name: "uovo", Unit: "piece", UsualLocation: "fridge", Kcal: "70", Protein: "6", Carbs: "0", Fat: "5"})
-	s.AddsIngredient(apptest.IngredientFormValues{Name: "cipolla", Unit: "piece", UsualLocation: "pantry", Kcal: "40", Protein: "1", Carbs: "9", Fat: "0"})
+	s := kitchenIn(t, "Italiano", uovo, apptest.IngredientFormValues{Name: "cipolla", Unit: "piece", UsualLocation: "pantry", Kcal: "40", Protein: "1", Carbs: "9", Fat: "0"})
 
 	s.Counts("uovo", "", "1", "")
 	s.SeesNotice("Contato uovo: 1 pezzo in frigo.")
@@ -474,15 +466,18 @@ func TestDeletingAUserDeletesTheirKitchen(t *testing.T) {
 
 func addsRiceInTheBrowser(t *testing.T, b *apptest.Browser) {
 	t.Helper()
-	if err := b.Locator("main").GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "Ingredients"}).First().Click(); err != nil {
-		t.Fatalf("open the Ingredients: %v", err)
-	}
-	sheet := b.GetByRole("dialog", playwright.PageGetByRoleOptions{Name: "Ingredients"})
-	fillsIngredient(t, sheet, "rice")
-	b.SeesNotice(t, "Added rice.")
+	sheet := addsRiceInTheIngredientsSheet(t, b)
 	if err := sheet.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Close", Exact: playwright.Bool(true)}).Click(); err != nil {
 		t.Fatalf("close the Ingredients: %v", err)
 	}
+}
+
+func addsRiceInTheIngredientsSheet(t *testing.T, b *apptest.Browser) playwright.Locator {
+	t.Helper()
+	sheet := opensTheIngredientsSheet(t, b)
+	fillsIngredient(t, sheet, "rice")
+	b.SeesNotice(t, "Added rice.")
+	return sheet
 }
 
 // opensAddForm does nothing if the form is open.
@@ -500,28 +495,37 @@ func opensAddForm(t *testing.T, sheet playwright.Locator) {
 	}
 }
 
-// fillsIngredient adds a food in grams kept in the pantry.
-func fillsIngredient(t *testing.T, sheet playwright.Locator, name string) {
+// typesIngredient fills the add form, opening it first, and doesn't press Add.
+func typesIngredient(t *testing.T, sheet playwright.Locator, texts, choices map[string]string) {
 	t.Helper()
 	opensAddForm(t, sheet)
 	add := sheet.Locator("#ingredient-add")
-	field := func(label string) playwright.Locator {
-		return add.GetByLabel(label, playwright.LocatorGetByLabelOptions{Exact: playwright.Bool(true)})
-	}
-	if err := field("Name").Fill(name); err != nil {
-		t.Fatalf("fill the name: %v", err)
-	}
-	if _, err := add.GetByLabel("Unit").SelectOption(playwright.SelectOptionValues{Labels: &[]string{"g"}}); err != nil {
-		t.Fatalf("choose the unit: %v", err)
-	}
-	if _, err := add.GetByLabel("Usually kept in").SelectOption(playwright.SelectOptionValues{Labels: &[]string{"Pantry"}}); err != nil {
-		t.Fatalf("choose where it is kept: %v", err)
-	}
-	for _, label := range []string{"Calories (kcal)", "Protein (g)", "Carbs (g)", "Fat (g)"} {
-		if err := field(label).Fill("1"); err != nil {
+	for label, text := range texts {
+		if err := add.GetByLabel(label, playwright.LocatorGetByLabelOptions{Exact: playwright.Bool(true)}).Fill(text); err != nil {
 			t.Fatalf("fill %s: %v", label, err)
 		}
 	}
+	for label, choice := range choices {
+		if _, err := add.GetByLabel(label).SelectOption(playwright.SelectOptionValues{Labels: &[]string{choice}}); err != nil {
+			t.Fatalf("choose %s: %v", label, err)
+		}
+	}
+}
+
+// typesEgg types an egg's details in the add form, named `name`, and doesn't press Add.
+func typesEgg(t *testing.T, sheet playwright.Locator, name string) {
+	t.Helper()
+	typesIngredient(t, sheet,
+		map[string]string{"Name": name, "Calories (kcal)": "70", "Protein (g)": "6.3", "Carbs (g)": "0.4", "Fat (g)": "4.8"},
+		map[string]string{"Unit": "piece", "Usually kept in": "Fridge"})
+}
+
+// fillsIngredient adds a food in grams kept in the pantry.
+func fillsIngredient(t *testing.T, sheet playwright.Locator, name string) {
+	t.Helper()
+	typesIngredient(t, sheet,
+		map[string]string{"Name": name, "Calories (kcal)": "1", "Protein (g)": "1", "Carbs (g)": "1", "Fat (g)": "1"},
+		map[string]string{"Unit": "g", "Usually kept in": "Pantry"})
 	if err := sheet.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Add"}).Click(); err != nil {
 		t.Fatalf("add the Ingredient: %v", err)
 	}
@@ -536,10 +540,7 @@ func TestBrowserCountSheetStaysOpenUntilClosed(t *testing.T) {
 	addsRiceInTheBrowser(t, b)
 	expect := playwright.NewPlaywrightAssertions()
 
-	if err := b.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Count"}).First().Click(); err != nil {
-		t.Fatalf("open the Count sheet: %v", err)
-	}
-	sheet := b.GetByRole("dialog", playwright.PageGetByRoleOptions{Name: "Count"})
+	sheet := opensTheCountSheet(t, b)
 	if err := expect.Locator(sheet).ToBeVisible(); err != nil {
 		t.Fatalf("the Count sheet doesn't open: %v", err)
 	}
@@ -606,9 +607,7 @@ func TestBrowserCountSheetStaysOpenUntilClosed(t *testing.T) {
 	if err := expect.Locator(sheet).ToBeHidden(); err != nil {
 		t.Errorf("the reset opened the Count sheet again: %v", err)
 	}
-	if err := b.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Count"}).First().Click(); err != nil {
-		t.Fatalf("open the Count sheet again: %v", err)
-	}
+	opensTheCountSheet(t, b)
 	if err := expect.Locator(search).ToBeVisible(); err != nil {
 		t.Errorf("the + doesn't open the Count sheet on its search: %v", err)
 	}
@@ -627,10 +626,7 @@ func TestBrowserAddsAnIngredientFromTheCountSheet(t *testing.T) {
 	b := signedUpBrowser(t)
 	b.Open(t, "/kitchen")
 	expect := playwright.NewPlaywrightAssertions()
-	if err := b.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Count"}).First().Click(); err != nil {
-		t.Fatalf("open the Count sheet: %v", err)
-	}
-	count := b.GetByRole("dialog", playwright.PageGetByRoleOptions{Name: "Count"})
+	count := opensTheCountSheet(t, b)
 	if err := count.GetByRole("searchbox").Fill("salmon"); err != nil {
 		t.Fatalf("search: %v", err)
 	}
@@ -672,10 +668,7 @@ func TestBrowserAStapleAddedFromTheCountSheetIsNotOffered(t *testing.T) {
 	b := signedUpBrowser(t)
 	b.Open(t, "/kitchen")
 	expect := playwright.NewPlaywrightAssertions()
-	if err := b.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Count"}).First().Click(); err != nil {
-		t.Fatalf("open the Count sheet: %v", err)
-	}
-	count := b.GetByRole("dialog", playwright.PageGetByRoleOptions{Name: "Count"})
+	count := opensTheCountSheet(t, b)
 	if err := count.GetByRole("searchbox").Fill("salt"); err != nil {
 		t.Fatalf("search: %v", err)
 	}
@@ -709,27 +702,12 @@ func TestBrowserANoticeOverTheCountSheet(t *testing.T) {
 	// failure to tell why it moved.
 	top := func() (float64, string) {
 		t.Helper()
-		box, err := sheet.Locator(".sheet-body > :first-child").BoundingBox()
-		if err != nil || box == nil {
-			t.Fatalf("find the top of the Count sheet's body: %v", err)
-		}
+		first := box(t, "the top of the Count sheet's body", sheet.Locator(".sheet-body > :first-child"))
 		was, err := sheet.Evaluate(`(s) => s.getBoundingClientRect().height + "px high, scrolled " + s.scrollTop + ": " + s.innerText.replace(/\s+/g, " ")`, nil)
 		if err != nil {
 			t.Fatalf("read the Count sheet: %v", err)
 		}
-		return box.Y, fmt.Sprint(was)
-	}
-	counts := func(stated string) {
-		t.Helper()
-		if err := sheet.GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "rice"}).Click(); err != nil {
-			t.Fatalf("choose rice: %v", err)
-		}
-		if err := sheet.GetByLabel("How much is there").Fill(stated); err != nil {
-			t.Fatalf("state the quantity: %v", err)
-		}
-		if err := sheet.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Count"}).Click(); err != nil {
-			t.Fatalf("save the Count: %v", err)
-		}
+		return first.Y, fmt.Sprint(was)
 	}
 	// noticeTime tells the name too, which reduced motion changes.
 	noticeTime := func(notice playwright.Locator, what string) string {
@@ -755,9 +733,7 @@ func TestBrowserANoticeOverTheCountSheet(t *testing.T) {
 	if err := expect.Locator(b.Notices()).ToHaveCount(0); err != nil {
 		t.Fatalf("adding rice's Notice stays once its time has run out: %v", err)
 	}
-	if err := b.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Count"}).First().Click(); err != nil {
-		t.Fatalf("open the Count sheet: %v", err)
-	}
+	opensTheCountSheet(t, b)
 	if err := expect.Locator(sheet.GetByRole("searchbox")).ToBeFocused(); err != nil {
 		t.Fatalf("the Count sheet doesn't open on its search: %v", err)
 	}
@@ -766,7 +742,7 @@ func TestBrowserANoticeOverTheCountSheet(t *testing.T) {
 		t.Fatalf("the Count sheet doesn't list rice: %v", err)
 	}
 	before, sheetBefore := top()
-	counts("700")
+	countsRiceInTheSheet(t, sheet, "700")
 	b.SeesNotice(t, "Counted rice: 700 g in the pantry.")
 	if err := expect.Locator(sheet).ToBeVisible(); err != nil {
 		t.Errorf("the Count sheet closed after a Count: %v", err)
@@ -782,7 +758,7 @@ func TestBrowserANoticeOverTheCountSheet(t *testing.T) {
 	}
 	b.Shot(t, "notice-over-count")
 
-	counts("650")
+	countsRiceInTheSheet(t, sheet, "650")
 	if err := expect.Locator(b.Notices().Locator(".notice-text")).ToHaveText([]any{"Counted rice: 650 g in the pantry.", "Counted rice: 700 g in the pantry."}); err != nil {
 		t.Errorf("the Notices aren't newest first: %v", err)
 	}
@@ -825,7 +801,7 @@ func TestBrowserANoticeOverTheCountSheet(t *testing.T) {
 	if err := b.EmulateMedia(playwright.PageEmulateMediaOptions{ReducedMotion: playwright.ReducedMotionReduce}); err != nil {
 		t.Fatalf("reduce motion: %v", err)
 	}
-	counts("600")
+	countsRiceInTheSheet(t, sheet, "600")
 	still := b.Notices().First()
 	if got := noticeTime(still, "name"); got != "notice-wait" {
 		t.Errorf("without motion the Notice's time is %s, want notice-wait", got)
@@ -888,10 +864,7 @@ func TestBrowserFocusIsInkAndARefusalRed(t *testing.T) {
 	expect := playwright.NewPlaywrightAssertions()
 	const ink, void = "rgb(17, 17, 17)", "rgb(204, 0, 51)"
 
-	if err := b.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Count"}).First().Click(); err != nil {
-		t.Fatalf("open the Count sheet: %v", err)
-	}
-	sheet := b.GetByRole("dialog", playwright.PageGetByRoleOptions{Name: "Count"})
+	sheet := opensTheCountSheet(t, b)
 	search := sheet.GetByRole("searchbox")
 	if err := expect.Locator(search).ToBeFocused(); err != nil {
 		t.Fatalf("the Count sheet doesn't open on its search: %v", err)
@@ -935,10 +908,7 @@ func TestBrowserGoingBackToACountKeepsWhatWasTyped(t *testing.T) {
 	addsRiceInTheBrowser(t, b)
 	expect := playwright.NewPlaywrightAssertions()
 
-	if err := b.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Count"}).First().Click(); err != nil {
-		t.Fatalf("open the Count sheet: %v", err)
-	}
-	sheet := b.GetByRole("dialog", playwright.PageGetByRoleOptions{Name: "Count"})
+	sheet := opensTheCountSheet(t, b)
 	if err := sheet.GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "rice"}).Click(); err != nil {
 		t.Fatalf("choose rice: %v", err)
 	}

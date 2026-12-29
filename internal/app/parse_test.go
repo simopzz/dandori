@@ -321,10 +321,7 @@ func italianLasagne() map[string]any {
 // The parse Run's system prompt names the User's Language, so a recipe pasted in English
 // by a User speaking Italian becomes a Recipe Draft in Italian.
 func TestARecipeInAnotherLanguageBecomesARecipeDraftInTheUsersLanguage(t *testing.T) {
-	s := apptest.NewScenario(t)
-	s.Invite("bea@example.com")
-	s.SignsIn("bea@example.com")
-	s.ChoosesLanguage("Italiano")
+	s := kitchenIn(t, "Italiano")
 	s.Model.Script(
 		fakellm.Then(func(req agent.Request) fakellm.Step {
 			if !strings.Contains(req.System, "Write the Recipe name, Ingredient names and steps in Italian.") {
@@ -480,9 +477,8 @@ func TestSeveralParseRunsGoAtOnceEachMakingItsOwnRecipeDraft(t *testing.T) {
 
 	var runs []string
 	for _, text := range []string{pastedLasagne, "Moussaka for 4\n" + pastedLasagne} {
-		form := apptest.Form(t, s.Get(t, "/recipes/paste").Body, "paste-form")
-		form.Values.Set("text", text)
-		runs = append(runs, s.PostForm(t, form.Action, form.Values).Path)
+		s.StartsPastingRecipe(text)
+		runs = append(runs, s.Page().Path)
 	}
 	<-arrived
 	<-arrived
@@ -529,9 +525,7 @@ func TestARecipeDraftShowsOnlyOnceItsRunHasEnded(t *testing.T) {
 	s := kitchenWith(t, rice)
 	release := make(chan struct{})
 	s.Model.Script(fakellm.CallTool("submit_recipe", submittedLasagne()), fakellm.Reply("Done.").After(release))
-	form := apptest.Form(t, s.Get(t, "/recipes/paste").Body, "paste-form")
-	form.Values.Set("text", pastedLasagne)
-	s.PostForm(t, form.Action, form.Values)
+	s.StartsPastingRecipe(pastedLasagne)
 	var id int64
 	for id == 0 { // the draft is saved before the model's last turn, which waits on release
 		s.Scan(t, &id, `SELECT coalesce(max(id), 0) FROM recipe_draft`)

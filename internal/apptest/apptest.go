@@ -340,13 +340,6 @@ func (h *Harness) PlayDemo(t testing.TB) {
 	h.playDemo(t)
 }
 
-// Restart keeps the database and the address, as a deploy or a crash and restart does:
-// Users stay signed in.
-func (h *Harness) Restart(t testing.TB) {
-	t.Helper()
-	h.restart(t)
-}
-
 func (h *Harness) Settle() { h.app.Settle() }
 
 func (h *Harness) Logged() string { return h.log.String() }
@@ -453,16 +446,7 @@ type Response struct {
 
 func (h *Harness) Get(t testing.TB, path string) Response {
 	t.Helper()
-	res, err := h.Client.Get(h.URL + path)
-	if err != nil {
-		t.Fatalf("GET %s: %v", path, err)
-	}
-	defer res.Body.Close()
-	body, err := io.ReadAll(res.Body)
-	if err != nil {
-		t.Fatalf("GET %s: read body: %v", path, err)
-	}
-	return Response{StatusCode: res.StatusCode, Header: res.Header, Body: string(body), Method: res.Request.Method, Path: res.Request.URL.Path}
+	return h.GetWithHeader(t, path, http.Header{}) // not nil: the cookie jar writes to it
 }
 
 func (h *Harness) GetWithHeader(t testing.TB, path string, header http.Header) Response {
@@ -477,22 +461,12 @@ func (h *Harness) GetWithHeader(t testing.TB, path string, header http.Header) R
 
 func (h *Harness) HTMXGet(t testing.TB, path string) Response {
 	t.Helper()
-	req, err := http.NewRequest(http.MethodGet, h.URL+path, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	req.Header.Set("HX-Request", "true")
-	return h.do(t, req)
+	return h.GetWithHeader(t, path, http.Header{"Hx-Request": {"true"}})
 }
 
 func (h *Harness) GetIfNoneMatch(t testing.TB, path, etag string) Response {
 	t.Helper()
-	req, err := http.NewRequest(http.MethodGet, h.URL+path, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	req.Header.Set("If-None-Match", etag)
-	return h.do(t, req)
+	return h.GetWithHeader(t, path, http.Header{"If-None-Match": {etag}})
 }
 
 // PostForm follows any redirect.

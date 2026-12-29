@@ -74,9 +74,7 @@ func TestApprovalIsRefusedOnceTheFirstSlotHasPassed(t *testing.T) {
 	s.Sees("Plan Proposal")
 	s.Sees("Rice bowls for Friday.")
 	s.Submits("approve")
-	if s.Page().StatusCode != http.StatusUnprocessableEntity {
-		t.Errorf("approving a Plan Proposal starting in the past = %d, want %d", s.Page().StatusCode, http.StatusUnprocessableEntity)
-	}
+	s.IsRefused()
 	s.Sees("This Plan Proposal starts at a Slot that has passed, so it can't be approved. Reject it with a Planning Note to have it planned again, or reject it and plan the Cycle again.")
 	s.Sees("Plan Proposal")
 	s.Sees("Rice bowls for Friday.")
@@ -96,9 +94,7 @@ func TestApprovalIsRefusedOnceTheDeliveryHasArrivedWithoutAPlan(t *testing.T) {
 	s.At("Thu 21:00")
 	s.Open("/plan")
 	s.Submits("approve")
-	if s.Page().StatusCode != http.StatusUnprocessableEntity {
-		t.Errorf("approving a Plan Proposal needing more than the kitchen holds = %d, want %d", s.Page().StatusCode, http.StatusUnprocessableEntity)
-	}
+	s.IsRefused()
 	s.Sees("This Plan Proposal needs more food than the kitchen holds, so it can't be approved. Reject it with a Planning Note to have it planned again, or reject it and plan the Cycle again.")
 	s.DoesNotSee("This Plan Proposal starts at a Slot that has passed")
 	s.DoesNotSee("an evening that has passed")
@@ -120,9 +116,7 @@ func TestApprovalIsRefusedOnceTheEveningToThawHasPassed(t *testing.T) {
 	s.At("Fri 07:00")
 	s.Open("/plan")
 	s.Submits("approve")
-	if s.Page().StatusCode != http.StatusUnprocessableEntity {
-		t.Errorf("approving a Plan Proposal with no evening left to thaw = %d, want %d", s.Page().StatusCode, http.StatusUnprocessableEntity)
-	}
+	s.IsRefused()
 	s.Sees("This Plan Proposal needs frozen food thawed on an evening that has passed, so it can't be approved. Reject it with a Planning Note to have it planned again, or reject it and plan the Cycle again.")
 	s.DoesNotSee("more food than the kitchen holds")
 	s.Sees("Lasagne for Friday.")
@@ -144,9 +138,7 @@ func TestASlotMovedLaterLetsItsPlanProposalBeApproved(t *testing.T) {
 	s.Open("/profile")
 	s.SavesSlotTimes(apptest.SlotTimesFormValues{Breakfast: "9:00", Lunch: "13:00", Snack: "17:00", Dinner: "20:00"})
 	s.At("Fri 08:30")
-	s.Open("/plan")
-	s.Submits("approve")
-	s.SeesNotice("Plan approved.")
+	s.ApprovesPlanProposal()
 	s.Sees("yogurt 90 kcal · 15 g protein Breakfast in the fridge")
 }
 
@@ -295,9 +287,7 @@ func TestARefusedRejectionKeepsItsPlanningNote(t *testing.T) {
 	s.At("Fri 23:00")
 	s.Open("/plan")
 	s.RejectsPlanProposal("No lasagne.")
-	if s.Page().StatusCode != http.StatusUnprocessableEntity {
-		t.Errorf("rejecting with nothing left to plan = %d, want %d", s.Page().StatusCode, http.StatusUnprocessableEntity)
-	}
+	s.IsRefused()
 	if got := apptest.Form(t, s.Page().Body, "reject").Values.Get("note"); got != "No lasagne." {
 		t.Errorf("the refused rejection's note = %q, want it as typed", got)
 	}
@@ -337,9 +327,7 @@ func TestPlanAgainWithAPlanningNoteSendsItToThePlanner(t *testing.T) {
 	s.Sees("Plan again Add a note… Check the kitchen first")
 
 	s.DraftsPlan(fridayPlan, "Friday, no lasagne.")
-	form := apptest.Form(t, s.Page().Body, "plan-again-note")
-	form.Values.Set("note", "No lasagne.")
-	s.PostForm(t, form.Action, form.Values)
+	s.SubmitsWith("plan-again-note", map[string]string{"note": "No lasagne."})
 	s.Settle()
 	lastPromptHolds(t, s, []string{"<note>\nNo lasagne.\n</note>"})
 

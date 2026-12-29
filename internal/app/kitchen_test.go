@@ -10,10 +10,7 @@ import (
 )
 
 func TestANewKitchenPageSaysHowToStart(t *testing.T) {
-	s := apptest.NewScenario(t)
-	s.Invite("ada@example.com")
-	s.SignsIn("ada@example.com")
-	s.ChoosesLanguage("English")
+	s := kitchenWith(t)
 
 	s.Open("/kitchen")
 	s.Sees("Kitchen")
@@ -87,10 +84,7 @@ func TestABeatFailingForOneUserStillBringsTheOthersUpToNow(t *testing.T) {
 // page opened then, which runs it first, writes nothing to the kitchen and shows the beat
 // as it was.
 func TestBringingTheKitchenUpToNowTwiceForTheSameMomentChangesNothing(t *testing.T) {
-	s := apptest.NewScenario(t)
-	s.Invite("ada@example.com")
-	s.SignsIn("ada@example.com")
-	s.ChoosesLanguage("English")
+	s := kitchenWith(t)
 	s.At("Mon 14:05")
 
 	// Any change to the kitchen from here on fails the page that makes it.

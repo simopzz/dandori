@@ -54,9 +54,7 @@ func TestANoticeWaitsForAPage(t *testing.T) {
 // ground needs.
 func TestBrowserANoticeOnAPhoneWithTheKeyboardUp(t *testing.T) {
 	b := signedUpBrowser(t)
-	if err := b.SetViewportSize(390, 844); err != nil {
-		t.Fatalf("size a phone: %v", err)
-	}
+	b.Resize(t, 390, 844)
 	b.Open(t, "/kitchen")
 	addsRiceInTheBrowser(t, b)
 	expect := playwright.NewPlaywrightAssertions()
@@ -68,10 +66,7 @@ func TestBrowserANoticeOnAPhoneWithTheKeyboardUp(t *testing.T) {
 		t.Fatalf("adding rice's Notice stays once its time has run out: %v", err)
 	}
 
-	sheet := b.GetByRole("dialog", playwright.PageGetByRoleOptions{Name: "Count"})
-	if err := b.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Count"}).First().Click(); err != nil {
-		t.Fatalf("open the Count sheet: %v", err)
-	}
+	sheet := opensTheCountSheet(t, b)
 	if err := sheet.GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "rice"}).Click(); err != nil {
 		t.Fatalf("choose rice: %v", err)
 	}
@@ -80,9 +75,7 @@ func TestBrowserANoticeOnAPhoneWithTheKeyboardUp(t *testing.T) {
 		t.Fatalf("the quantity isn't focused: %v", err)
 	}
 	// The keyboard takes the bottom of the screen.
-	if err := b.SetViewportSize(390, 480); err != nil {
-		t.Fatalf("raise the keyboard: %v", err)
-	}
+	b.Resize(t, 390, 480)
 	if err := stated.Fill("700"); err != nil {
 		t.Fatalf("state the quantity: %v", err)
 	}
@@ -93,22 +86,16 @@ func TestBrowserANoticeOnAPhoneWithTheKeyboardUp(t *testing.T) {
 	b.Shot(t, "notice-phone-keyboard")
 
 	notice := b.Notices().First()
-	box, err := notice.BoundingBox()
-	if err != nil || box == nil {
-		t.Fatalf("find the Notice: %v", err)
-	}
-	if box.Y < 0 || box.X < 0 || box.Y+box.Height > 480 || box.X+box.Width > 390 {
-		t.Errorf("the Notice at %+v isn't whole on the screen above the keyboard", *box)
+	at := box(t, "the Notice", notice)
+	if at.Y < 0 || at.X < 0 || at.Y+at.Height > 480 || at.X+at.Width > 390 {
+		t.Errorf("the Notice at %+v isn't whole on the screen above the keyboard", *at)
 	}
 	onTop, err := notice.Evaluate(`(n) => { const r = n.getBoundingClientRect(); return n.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)) }`, nil)
 	if err != nil || onTop != true {
 		t.Errorf("the Notice isn't over the Count sheet: %v %v", onTop, err)
 	}
 	closes := notice.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Close notice"})
-	target, err := closes.BoundingBox()
-	if err != nil || target == nil {
-		t.Fatalf("find the Notice's Close: %v", err)
-	}
+	target := box(t, "the Notice's Close", closes)
 	if target.Width < 44 || target.Height < 44 {
 		t.Errorf("the Notice's Close is %v×%v, want at least 44×44", target.Width, target.Height)
 	}
@@ -125,19 +112,8 @@ func TestBrowserANoticeKeepsItsTimeAsTheSheetCloses(t *testing.T) {
 	b.Open(t, "/kitchen")
 	addsRiceInTheBrowser(t, b)
 	expect := playwright.NewPlaywrightAssertions()
-	sheet := b.GetByRole("dialog", playwright.PageGetByRoleOptions{Name: "Count"})
-	if err := b.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Count"}).First().Click(); err != nil {
-		t.Fatalf("open the Count sheet: %v", err)
-	}
-	if err := sheet.GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "rice"}).Click(); err != nil {
-		t.Fatalf("choose rice: %v", err)
-	}
-	if err := sheet.GetByLabel("How much is there").Fill("700"); err != nil {
-		t.Fatalf("state the quantity: %v", err)
-	}
-	if err := sheet.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Count"}).Click(); err != nil {
-		t.Fatalf("save the Count: %v", err)
-	}
+	sheet := opensTheCountSheet(t, b)
+	countsRiceInTheSheet(t, sheet, "700")
 	b.SeesNotice(t, "Counted rice: 700 g in the pantry.")
 	notice := b.Notices().Filter(playwright.LocatorFilterOptions{HasText: "Counted rice"})
 	// Three seconds of its time have gone.
@@ -178,19 +154,8 @@ func TestBrowserANoticeKeepsItsTimeAsItMovesIntoASheet(t *testing.T) {
 		t.Fatalf("move the Notice's time on: %v", err)
 	}
 
-	sheet := b.GetByRole("dialog", playwright.PageGetByRoleOptions{Name: "Count"})
-	if err := b.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Count"}).First().Click(); err != nil {
-		t.Fatalf("open the Count sheet: %v", err)
-	}
-	if err := sheet.GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "rice"}).Click(); err != nil {
-		t.Fatalf("choose rice: %v", err)
-	}
-	if err := sheet.GetByLabel("How much is there").Fill("700"); err != nil {
-		t.Fatalf("state the quantity: %v", err)
-	}
-	if err := sheet.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Count"}).Click(); err != nil {
-		t.Fatalf("save the Count: %v", err)
-	}
+	sheet := opensTheCountSheet(t, b)
+	countsRiceInTheSheet(t, sheet, "700")
 	b.SeesNotice(t, "Counted rice: 700 g in the pantry.")
 	if err := expect.Locator(sheet.Locator("#notices").GetByText("Added rice.")).ToBeVisible(); err != nil {
 		t.Fatalf("adding rice's Notice didn't move into the Count sheet: %v", err)
