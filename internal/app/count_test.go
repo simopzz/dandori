@@ -594,7 +594,8 @@ func TestBrowserCountSheetStaysOpenUntilClosed(t *testing.T) {
 		t.Errorf("a Stock Item's Count doesn't focus the quantity: %v", err)
 	}
 
-	// Closing the sheet resets it: the + opens it empty, on the search, and stays open.
+	// Closing the sheet resets it: the add button opens it empty, on the search, and
+	// stays open.
 	if err := sheet.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Close", Exact: playwright.Bool(true)}).Click(); err != nil {
 		t.Fatalf("close the Stock Item's Count: %v", err)
 	}
@@ -609,7 +610,7 @@ func TestBrowserCountSheetStaysOpenUntilClosed(t *testing.T) {
 	}
 	opensTheCountSheet(t, b)
 	if err := expect.Locator(search).ToBeVisible(); err != nil {
-		t.Errorf("the + doesn't open the Count sheet on its search: %v", err)
+		t.Errorf("the add button doesn't open the Count sheet on its search: %v", err)
 	}
 	if err := expect.Locator(stated).ToBeHidden(); err != nil {
 		t.Errorf("the Count sheet still shows the Stock Item's form: %v", err)

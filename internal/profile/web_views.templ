@@ -9,7 +9,7 @@ import (
 	"github.com/simopzz/dandori/internal/web"
 )
 
-// LanguageForm's Stays is whether the Language can no longer change.
+// LanguageForm's Stays is whether the Language can't change now.
 type LanguageForm struct {
 	Language domain.Language
 	Stays    bool
@@ -196,8 +196,12 @@ templ languageForm(f LanguageForm) {
 		<div id={ languageSection.anchor() }>
 			@web.Section(web.T(ctx, languageSection.legend)) {
 				<p>{ web.T(ctx, web.LanguageNames[f.Language]) }</p>
-				@web.Hint() {
-					{ web.T(ctx, msgLanguageStays) }
+				if f.Err != (web.Message{}) {
+					@web.FieldError(web.T(ctx, f.Err))
+				} else {
+					@web.Hint() {
+						{ web.T(ctx, msgLanguageStays) }
+					}
 				}
 			}
 		</div>

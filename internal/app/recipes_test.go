@@ -494,7 +494,7 @@ func TestBrowserTheFloatingPlusOpensTheRecipeForm(t *testing.T) {
 	expect := playwright.NewPlaywrightAssertions()
 
 	if err := expect.Locator(b.Locator(`a.fab:has-text("Paste a recipe")`)).ToBeVisible(); err != nil {
-		t.Errorf("the + doesn't start on Paste: %v", err)
+		t.Errorf("the add button doesn't start on Paste: %v", err)
 	}
 	if err := b.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Choose what to add"}).Click(); err != nil {
 		t.Fatalf("open what to add: %v", err)
@@ -503,7 +503,7 @@ func TestBrowserTheFloatingPlusOpensTheRecipeForm(t *testing.T) {
 		t.Fatalf("choose Write: %v", err)
 	}
 	if err := b.Locator(`a.fab:has-text("Write a Recipe")`).Click(); err != nil {
-		t.Fatalf("press the +: %v", err)
+		t.Fatalf("press the add button: %v", err)
 	}
 	b.IsAt(t, "/recipes/new")
 }

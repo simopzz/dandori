@@ -53,7 +53,7 @@ var (
 	Stress = CastMember{"stress@example.com", "00000000-0000-4000-8000-000000000007", domain.English,
 		"Everything at its longest: 8 rejections, 2 Replaced Plan Proposals, a day of Deviations, 60 Ingredients, 15 Runs."}
 	Recounted = CastMember{"recounted@example.com", "00000000-0000-4000-8000-000000000008", domain.English,
-		"Their current Cycle half-way; counting down a Portion its Plan still needs replaced the next Cycle's Plan Proposal, and planning it again failed."}
+		"Their current Cycle half-way; counting down a Portion its Plan still needs replaced the upcoming Cycle's Plan Proposal, and planning it again failed."}
 	Noted = CastMember{"notes@example.com", "00000000-0000-4000-8000-000000000009", domain.English,
 		"Two Cycles, each Plan approved after 8 rejections with a Planning Note; a Meal Out logged ahead on the current one."}
 	Replanned = CastMember{"modificato@example.com", "00000000-0000-4000-8000-000000000010", domain.Italian,

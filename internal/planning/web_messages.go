@@ -46,7 +46,7 @@ var (
 	msgConfirmAndPlan = web.Message{En: "Confirm the kitchen and plan", It: "Conferma la cucina e pianifica"}
 	msgBusy           = web.Message{
 		En: "Another planning Run is going, or a Plan Proposal is waiting for you. Plan once it is decided.",
-		It: "C'è già un Run di pianificazione in corso, o una Proposta di Piano che ti aspetta. Pianifica quando sarà decisa.",
+		It: "C'è già una Run di pianificazione in corso, o una Proposta di Piano che ti aspetta. Pianifica quando sarà decisa.",
 	}
 	msgSeeCycle     = web.Message{En: "See the Cycle", It: "Vedi il Ciclo"}
 	msgPlanProposal = web.Message{En: "Plan Proposal", It: "Proposta di Piano"}
@@ -474,7 +474,7 @@ var swapProblems = map[domain.Problem]web.Message{
 
 var endedPlanningMessages = map[EndedPlanning]web.Message{
 	EndedProposal: {En: "The Plan Proposal waiting for you was replaced.", It: "La Proposta di Piano che ti aspettava è stata sostituita."},
-	EndedRun:      {En: "The planning Run going was cancelled.", It: "Il Run di pianificazione in corso è stato annullato."},
+	EndedRun:      {En: "The planning Run going was cancelled.", It: "La Run di pianificazione in corso è stata annullata."},
 }
 
 var deviationNames = map[domain.DeviationKind]web.Message{

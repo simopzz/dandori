@@ -158,6 +158,9 @@ func (s *Scenario) TheLanguageStays() {
 	s.record(fmt.Sprintf("posts a change of Language: %d %s", s.page.StatusCode, s.page.Path))
 	s.IsRefused()
 	s.Sees(stays)
+	if !strings.Contains(s.page.Body, `class="field-error"`) {
+		s.t.Error("the refused change of Language doesn't read as an error")
+	}
 }
 
 // ChangesLanguage needs the Profile open.

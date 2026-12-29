@@ -174,7 +174,7 @@ func TestTodaySaysNothingOfAPlannedNextCycle(t *testing.T) {
 	s.OpensUpcomingCycle()
 	s.Submits("approve")
 	s.Open("/")
-	s.DoesNotSee("next Cycle")
+	s.DoesNotSee("upcoming Cycle")
 }
 
 // A Cycle whose Delivery arrived without a Plan is current, and Today says to plan it,

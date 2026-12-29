@@ -546,7 +546,7 @@ func pastesInTheSheet(t *testing.T, b *apptest.Browser, text string) {
 	t.Helper()
 	b.Open(t, "/recipes")
 	if err := b.Locator(`a.fab:has-text("Paste a recipe")`).Click(); err != nil {
-		t.Fatalf("press the +: %v", err)
+		t.Fatalf("press the add button: %v", err)
 	}
 	field := b.GetByRole("dialog", playwright.PageGetByRoleOptions{Name: "Paste a recipe"}).GetByLabel("Text")
 	if err := playwright.NewPlaywrightAssertions().Locator(field).ToBeFocused(); err != nil {

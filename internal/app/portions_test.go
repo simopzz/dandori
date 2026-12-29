@@ -203,9 +203,9 @@ func TestAddingPortionsAnswersHTMXWithAFragment(t *testing.T) {
 	}
 }
 
-// The chevron only chooses what the + adds, and the + opens that sheet. A refused add
-// comes back in it with focus on the refused field; one accepted closes it, shows the Lot
-// and leaves the choice, which a new page forgets.
+// The chevron only chooses what the button adds, and the button opens that sheet. A
+// refused add comes back in it with focus on the refused field; one accepted closes it,
+// shows the Lot and leaves the choice, which a new page forgets.
 func TestBrowserAddsPortionsInTheSheet(t *testing.T) {
 	b := signedUpBrowser(t)
 	b.Open(t, "/kitchen")
@@ -223,11 +223,11 @@ func TestBrowserAddsPortionsInTheSheet(t *testing.T) {
 	}
 	count := b.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Count", Exact: playwright.Bool(true)})
 	if err := expect.Locator(count).ToBeHidden(); err != nil {
-		t.Errorf("the + still counts: %v", err)
+		t.Errorf("the add button still counts: %v", err)
 	}
 	plus := b.GetByRole("link", playwright.PageGetByRoleOptions{Name: "Add Portions"})
 	if err := expect.Locator(plus).ToBeFocused(); err != nil {
-		t.Errorf("choosing doesn't leave focus on the +: %v", err)
+		t.Errorf("choosing doesn't leave focus on the add button: %v", err)
 	}
 	sheet := b.GetByRole("dialog", playwright.PageGetByRoleOptions{Name: "Add Portions"})
 	if err := expect.Locator(sheet).ToBeHidden(); err != nil {
@@ -291,7 +291,7 @@ func TestBrowserAddsPortionsInTheSheet(t *testing.T) {
 	b.IsAt(t, "/kitchen")
 	b.Shot(t, "portions-listed")
 	if err := expect.Locator(plus).ToBeVisible(); err != nil {
-		t.Errorf("adding forgets what the + adds: %v", err)
+		t.Errorf("adding forgets what the add button adds: %v", err)
 	}
 
 	b.Open(t, "/kitchen")

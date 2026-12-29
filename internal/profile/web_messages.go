@@ -93,7 +93,7 @@ var (
 	msgBrief     = web.Message{En: "Planning Brief", It: "Indicazioni per la pianificazione"}
 	msgBriefHint = web.Message{
 		En: "Your lasting wishes for every Plan: variety, effort, what you enjoy. They apply from the next planning Run.",
-		It: "I tuoi desideri durevoli per ogni Piano: varietà, impegno, cosa ti piace. Valgono dal prossimo Run di pianificazione.",
+		It: "I tuoi desideri durevoli per ogni Piano: varietà, impegno, cosa ti piace. Valgono dalla prossima Run di pianificazione.",
 	}
 	msgScriptReadsNoBrief = web.Message{
 		En: "The demo's script doesn't read these wishes. In the real app, the AI model does.",
