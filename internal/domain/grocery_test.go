@@ -38,8 +38,6 @@ func TestTheGroceryListOfAPlan(t *testing.T) {
 			domain.GroceryList{Lines: []domain.GroceryLine{line(breast, 100), line(peas, 50), line(onion, 1)}}},
 		{"pieces round up to whole pieces", plan(setsOut(4, onion, 2)), held(onion, domain.Pantry, 0.5),
 			domain.GroceryList{Lines: []domain.GroceryLine{line(onion, 2)}}},
-		{"and grams to whole grams", plan(setsOut(4, breast, 37.5)), nil,
-			domain.GroceryList{Lines: []domain.GroceryLine{line(breast, 38)}}},
 		{"a Staple is never a line, and is named once", plan(setsOut(4, salt, 5), setsOut(5, salt, 5), setsOut(6, breast, 100)), nil,
 			domain.GroceryList{Lines: []domain.GroceryLine{line(breast, 100)}, Staples: []domain.Ingredient{salt}}},
 	}

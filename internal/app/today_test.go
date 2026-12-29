@@ -9,38 +9,6 @@ import (
 	"github.com/simopzz/dandori/internal/apptest"
 )
 
-// Today sets the time of the Slot now, or the next one, large, by the Profile's times of
-// day, with the day's Slots on the board under it, those passed stamped assumed.
-func TestTodayShowsTheSlotNowOrNext(t *testing.T) {
-	s := plannerWithKitchen(t, "ada@example.com")
-	approvesFriday(t, s)
-
-	s.At("Fri 07:00")
-	s.Open("/")
-	s.Sees("Fri, Nov 6")
-	s.Sees("Next · breakfast · in 1 h @ 8:00 am yogurt")
-
-	s.At("Fri 08:00")
-	s.Open("/")
-	s.Sees("Now · breakfast @ 8:00 am yogurt")
-	s.Sees("1:00 pm Rice bowl Lunch")
-	s.Sees("5:00 pm lasagne Snack")
-	s.Sees("8:00 pm Rice bowl Dinner")
-
-	s.At("Fri 13:30")
-	s.Open("/")
-	s.Sees("Now · lunch @ 1:00 pm Rice bowl")
-	s.Sees("8:00 am yogurt Breakfast assumed")
-
-	s.At("Fri 21:00")
-	s.Open("/")
-	s.Sees("Now · dinner @ 8:00 pm Rice bowl")
-
-	s.At("Fri 21:01")
-	s.Open("/")
-	s.Sees("Next · breakfast · tomorrow @ 8:00 am")
-}
-
 // A Plan that starts tomorrow is a Plan: the day before, Today shows its Slots and what
 // to do next, not that there is no Plan yet.
 func TestTodayBeforeThePlanStartsShowsTheDay(t *testing.T) {

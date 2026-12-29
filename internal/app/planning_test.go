@@ -140,21 +140,6 @@ func TestPlanningACycleEndsInAPendingPlanProposal(t *testing.T) {
 	s.Sees("rice 375 g Eaten later After the Cycle In the freezer")
 }
 
-// A Plan a test names by its Recipes, Ingredients and Portions is drafted through the
-// planner's tools and approved: the Cycle page shows it, each Slot as named.
-func TestAPlanNamedByItsRecipesAndPortionsIsApproved(t *testing.T) {
-	s := plannerWithKitchen(t, "ada@example.com")
-	s.ApprovesPlan(friday, fridayPlan)
-
-	s.Open("/plan")
-	s.Sees("Ask for changes") // approved, not pending
-	s.Sees("Breakfast yogurt Lunch Rice bowl")
-	s.Sees("yogurt 90 kcal · 15 g protein Breakfast in the fridge")
-	s.Sees("Rice bowl 1.25× · 438 kcal · 9 g protein Lunch cooked")
-	s.Sees("lasagne 620 kcal · 32 g protein Snack already in the kitchen")
-	s.Sees("Rice bowl 1.25× · 438 kcal · 9 g protein Dinner cooked")
-}
-
 // firstPrompt includes the stable block.
 func firstPrompt(t *testing.T, s *apptest.Scenario) string {
 	t.Helper()

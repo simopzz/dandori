@@ -50,21 +50,20 @@ func TestTheDevPanelJoinsEveryFullPage(t *testing.T) {
 
 // A fragment, which has no body to close, and anything not HTML pass untouched.
 func TestTheDevPanelLeavesFragmentsAndStreamsAlone(t *testing.T) {
-	for name, app := range map[string]http.HandlerFunc{
-		"fragment": func(w http.ResponseWriter, _ *http.Request) {
-			w.Header().Set("Content-Type", "text/html")
-			_, _ = w.Write([]byte("<li>a row</li>"))
-		},
-		"stream": func(w http.ResponseWriter, _ *http.Request) {
-			w.Header().Set("Content-Type", "text/event-stream")
-			_, _ = w.Write([]byte("data: </body>\n\n"))
-			w.(http.Flusher).Flush()
-		},
+	for name, tc := range map[string]struct{ contentType, body string }{
+		"fragment": {"text/html", "<li>a row</li>"},
+		"stream":   {"text/event-stream", "data: </body>\n\n"},
 	} {
 		t.Run(name, func(t *testing.T) {
-			rec := served(t, app)
-			if strings.Contains(rec.Body.String(), "dev-panel") {
-				t.Fatalf("the %s carries the panel:\n%s", name, rec.Body.String())
+			rec := served(t, func(w http.ResponseWriter, _ *http.Request) {
+				w.Header().Set("Content-Type", tc.contentType)
+				_, _ = w.Write([]byte(tc.body))
+				if name == "stream" {
+					w.(http.Flusher).Flush()
+				}
+			})
+			if got := rec.Body.String(); got != tc.body {
+				t.Fatalf("the %s came back as %q, want %q", name, got, tc.body)
 			}
 			if name == "stream" && !rec.Flushed {
 				t.Fatal("the stream's flush didn't pass through")

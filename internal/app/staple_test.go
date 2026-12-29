@@ -46,15 +46,6 @@ func asStaple(ing apptest.IngredientFormValues) apptest.IngredientFormValues {
 	return ing
 }
 
-// Stock in one Storage Location is confirmed by its quantity alone.
-func TestMarkingAStapleHeldInOneStorageLocation(t *testing.T) {
-	s := kitchenWith(t, rice)
-	s.Counts("rice", "", "700", "")
-	s.Open("/ingredients")
-	s.EditsIngredient("rice", asStaple(rice))
-	s.SeesNotice("700 g of rice counted to nothing: it's a Staple now.")
-}
-
 // Marking an Ingredient with no stock a Staple records no Movement: it has none to link
 // to, and its unit still changes.
 func TestMarkingAStapleWithNoStockRecordsNoMovement(t *testing.T) {

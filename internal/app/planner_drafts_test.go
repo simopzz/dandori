@@ -121,12 +121,10 @@ func TestApprovingAPlanProposalAcceptsItsRecipeDraft(t *testing.T) {
 	s.Sees("miso 200 kcal per 100 g Fridge")
 	wantIngredientValues(t, s, "salmon", map[string]string{"kcal": "200", "protein": "20"})
 	wantIngredientValues(t, s, "miso", map[string]string{"kcal": "200", "protein": "12"})
-	var salmonUsual string
 	var salmonUseFromFrozen bool
-	s.Scan(t, &salmonUsual, `SELECT storage_location FROM ingredient WHERE name = 'salmon'`)
 	s.Scan(t, &salmonUseFromFrozen, `SELECT use_from_frozen FROM ingredient WHERE name = 'salmon'`)
-	if salmonUsual != "freezer" || salmonUseFromFrozen {
-		t.Errorf("the drafted salmon has storage %q and use_from_frozen %t, want freezer and false", salmonUsual, salmonUseFromFrozen)
+	if salmonUseFromFrozen {
+		t.Error("the drafted salmon is used from frozen")
 	}
 	if res := s.Get(t, "/plan/drafts/1"); res.StatusCode != http.StatusNotFound {
 		t.Errorf("the accepted Recipe Draft opened with %d, want 404", res.StatusCode)

@@ -22,9 +22,10 @@ func TestTheDemoMountsNoDevRoutes(t *testing.T) {
 	app := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { asked = r.URL.Path })
 	h := New(Config{Kitchens: 2, KitchensPerAddress: 2}, c, c, auth, nil).Handler(App{Handler: app}, slog.New(slog.DiscardHandler))
 	for _, path := range []string{"/_test/clock", "/_test/as", "/_test/seed", "/_test/supabase/auth/v1/otp"} {
-		h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodPost, path, nil))
-		if asked != "" {
-			t.Errorf("POST %s reached the app at %q", path, asked)
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, path, nil))
+		if asked != "" || rec.Code != http.StatusNotFound {
+			t.Errorf("POST %s answered %d and reached the app at %q, want 404 and not reached", path, rec.Code, asked)
 		}
 	}
 }

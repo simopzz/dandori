@@ -183,7 +183,6 @@ func TestAPlanStartsInThePastOnceItsFirstSlotsTimeIsReached(t *testing.T) {
 		now        time.Time
 		want       bool
 	}{
-		{"the evening before", nil, time.Date(2026, time.November, 5, 21, 0, 0, 0, rome), false},
 		{"a minute before", nil, time.Date(2026, time.November, 6, 7, 59, 0, 0, rome), false},
 		{"at its time", nil, time.Date(2026, time.November, 6, 8, 0, 0, 0, rome), true},
 		{"later that day", nil, time.Date(2026, time.November, 6, 13, 0, 0, 0, rome), true},

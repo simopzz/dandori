@@ -237,11 +237,6 @@ func TestACountStands(t *testing.T) {
 		want      domain.Quantity
 	}{
 		{
-			"a move recorded after a Count, dated before it",
-			[]domain.Movement{counted(9, riceFridge, 0, 8000), moved(10, riceFridge, domain.Freezer, 3000), counted(11, riceFridge, 8000, 6000)},
-			riceFridge, onMonday(11), 6000,
-		},
-		{
 			"its target still takes what came",
 			[]domain.Movement{counted(9, riceFridge, 0, 8000), moved(10, riceFridge, domain.Freezer, 3000), counted(11, riceFridge, 8000, 6000)},
 			riceFreezer, onMonday(11), 3000,

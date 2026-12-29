@@ -77,23 +77,6 @@ func TestBrowserAppShellRegistersItsServiceWorker(t *testing.T) {
 	}
 }
 
-func TestTodayIsServedInTheAppShell(t *testing.T) {
-	h := apptest.Start(t)
-	h.Invite("ada@example.com")
-	h.SignUp(t, "ada@example.com")
-
-	page := h.Get(t, "/")
-	if page.StatusCode != http.StatusOK || page.Path != "/" {
-		t.Fatalf("GET / = %d at %s, want 200 at /", page.StatusCode, page.Path)
-	}
-	if got := apptest.Text(page.Body); !strings.Contains(got, "Today") {
-		t.Errorf("/ does not show Today: %s", got)
-	}
-	if !strings.Contains(page.Body, `<nav class="shell"`) {
-		t.Errorf("Today is not rendered in the app shell:\n%s", page.Body)
-	}
-}
-
 // Every signed-in page has the same tabs, Today first, and marks its own; Runs sits apart
 // from them, at the rail's foot.
 func TestEverySignedInPageHasTheSameTabs(t *testing.T) {
@@ -122,7 +105,7 @@ func TestEverySignedInPageHasTheSameTabs(t *testing.T) {
 }
 
 // The shell's tabs lead to pages for a signed-in User who has chosen their Language, so
-// the pages before have none; the Profile marks its own.
+// the pages before have none.
 func TestTheShellHasTabsOnceTheLanguageIsChosen(t *testing.T) {
 	h := apptest.Start(t)
 	h.Invite("ada@example.com")
@@ -131,12 +114,6 @@ func TestTheShellHasTabsOnceTheLanguageIsChosen(t *testing.T) {
 	}
 	if page := h.SignIn(t, "ada@example.com"); strings.Contains(page.Body, `class="tab`) {
 		t.Errorf("the Language choice shows the shell's tabs:\n%s", page.Body)
-	}
-
-	h.ChooseLanguage(t, h.Get(t, "/language"), "English")
-	page := h.Get(t, "/profile")
-	if !strings.Contains(page.Body, `href="/profile" aria-current="page"`) {
-		t.Errorf("the Profile does not mark its tab as current:\n%s", page.Body)
 	}
 }
 

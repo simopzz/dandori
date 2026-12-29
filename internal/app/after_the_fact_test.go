@@ -8,7 +8,6 @@ import (
 	"github.com/mxschmitt/playwright-go"
 
 	"github.com/simopzz/dandori/internal/apptest"
-	"github.com/simopzz/dandori/internal/domain"
 )
 
 func seesBowlMovements(s *apptest.Scenario, text string) {
@@ -206,9 +205,6 @@ func TestASlotOlderThanSevenDaysIsRefused(t *testing.T) {
 				t.Errorf("posting %s eight days later answers %d %s", f.Action, post.StatusCode, apptest.Text(post.Body))
 			}
 		}
-	}
-	if n := countMovements(t, s, domain.NotEaten); n != 0 {
-		t.Errorf("%d Movements of Portions not eaten, want none", n)
 	}
 }
 

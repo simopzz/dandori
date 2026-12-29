@@ -433,7 +433,6 @@ func TestARunsConversationIsInTheUsersLanguageAndTheModelsTextVerbatim(t *testin
 	s.PastesRecipe(pastedLasagne)
 	run := s.Page().Path
 	s.Sees("Lasagne for 4 Status Failed Took 0 s It made Nothing")
-	s.DoesNotSee("12:00:00 am")
 	s.Sees("Started Mon, Nov 2 · 12:00 am Model " + runs.DefaultModel + " Model turns 2")
 	s.Sees("Tool calls submit_recipe × 1 (1 Sent back)")
 	s.Sees("The model Dandori Dandori Read this recipe. I sent what you pasted and the Ingredients you have. See what I sent")

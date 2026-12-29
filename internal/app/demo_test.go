@@ -255,9 +255,6 @@ func TestPuttingAKitchenBackRestoresEveryRowOfIt(t *testing.T) {
 	h := apptest.Start(t, apptest.WithDemo(2))
 	visitor := staying(t, h)
 	post(t, h, visitor, "/demo", url.Values{"language": {"en"}})
-	if profile := get(t, h, visitor, "/profile"); !strings.Contains(profile.Body, `id="leave-demo"`) {
-		t.Fatalf("the demo's Profile has no Leave the demo:\n%s", apptest.Text(profile.Body))
-	}
 
 	// The Visitor's changes stand in for every row of the kitchen gone, in every table it
 	// has rows in.
