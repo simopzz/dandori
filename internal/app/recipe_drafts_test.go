@@ -401,9 +401,7 @@ func TestBrowserARecipeDraftIsShortOnAPhone(t *testing.T) {
 	h := apptest.Start(t)
 	h.Invite("ada@example.com")
 	b := h.Browser(t)
-	if err := b.SetViewportSize(390, 844); err != nil {
-		t.Fatalf("size the page as a phone: %v", err)
-	}
+	b.Resize(t, 390, 844)
 	b.SignUp(t, "ada@example.com")
 	r := submittedLasagne()
 	r["ingredients"] = r["ingredients"].([]map[string]any)[:4] // Ada has no rice

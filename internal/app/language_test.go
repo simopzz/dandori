@@ -142,14 +142,7 @@ func TestTheLanguageIsChosenOnce(t *testing.T) {
 }
 
 func TestTheLanguageStaysOnceTheUserHasAnIngredient(t *testing.T) {
-	s := apptest.NewScenario(t)
-	s.Invite("ada@example.com")
-	s.SignsIn("ada@example.com")
-	s.ChoosesLanguage("English")
-	s.Open("/ingredients")
-	s.AddsIngredient(apptest.IngredientFormValues{
-		Name: "egg", Unit: "piece", UsualLocation: "fridge", Kcal: "70", Protein: "6.3", Carbs: "0.4", Fat: "4.8",
-	})
+	s := kitchenWith(t, egg)
 
 	s.Open("/profile")
 	s.ChangesLanguage("Italiano")

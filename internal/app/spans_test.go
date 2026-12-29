@@ -109,9 +109,7 @@ func TestARequestIsASpanWithItsQueriesUnderIt(t *testing.T) {
 
 	h.Get(t, "/profile")
 
-	request := onlySpan(t, spans.GetSpans(), "server", func(s tracetest.SpanStub) bool {
-		return s.SpanKind == trace.SpanKindServer
-	})
+	request := requestSpan(t, spans)
 	if request.Name != "GET /profile" {
 		t.Errorf("request span is named %q, want %q", request.Name, "GET /profile")
 	}
@@ -123,7 +121,7 @@ func TestARequestIsASpanWithItsQueriesUnderIt(t *testing.T) {
 // As Caddy forwards it, and as the connection has it.
 func TestNoRequestSpanHoldsTheClientsAddress(t *testing.T) {
 	h, spans := startWithSpans(t)
-	responseHeader(t, h, "/sign-in", http.Header{"X-Forwarded-For": {"203.0.113.9"}, "User-Agent": {"a browser"}})
+	h.GetWithHeader(t, "/sign-in", http.Header{"X-Forwarded-For": {"203.0.113.9"}, "User-Agent": {"a browser"}})
 
 	request := requestSpan(t, spans)
 	for _, a := range request.Attributes {
@@ -143,7 +141,7 @@ func TestTheLandingPagesSpanHoldsTheReferringHostAlone(t *testing.T) {
 		{"the demo", strings.Replace(h.URL, "://", "://demo.", 1) + "/profile", "direct"},
 	} {
 		spans.Reset()
-		responseHeader(t, h, "/", http.Header{"Referer": {c.referrer}})
+		h.GetWithHeader(t, "/", http.Header{"Referer": {c.referrer}})
 		landing := onlySpan(t, spans.GetSpans(), "GET /{$}", func(s tracetest.SpanStub) bool { return s.Name == "GET /{$}" })
 		hasAttrs(t, "from "+c.name+", the landing page's span", landing, map[attribute.Key]attribute.Value{"dandori.referring_host": attribute.StringValue(c.want)})
 		for _, a := range landing.Attributes {
@@ -162,7 +160,7 @@ func TestOnlyAVisitToTheLandingPageHoldsAReferringHost(t *testing.T) {
 	holdsNone := func(what, path string, header http.Header) {
 		t.Helper()
 		spans.Reset()
-		responseHeader(t, h, path, header)
+		h.GetWithHeader(t, path, header)
 		for _, s := range spans.GetSpans() {
 			if v, ok := attr(s, "dandori.referring_host"); ok {
 				t.Errorf("%s: %s holds the referring host %q", what, s.Name, v.AsString())
@@ -205,9 +203,9 @@ func TestARequestSpanSaysWhoAndInWhatLanguage(t *testing.T) {
 	h.Scan(t, &userID, "SELECT user_id::text FROM profile")
 	spans.Reset()
 
-	answered := responseHeader(t, h, "/profile", http.Header{
+	answered := h.GetWithHeader(t, "/profile", http.Header{
 		"Accept-Language": {"it-IT,it;q=0.9,en;q=0.8"}, "Hx-Request": {"true"}, "Hx-Boosted": {"true"},
-	})
+	}).Header
 
 	request := requestSpan(t, spans)
 	want := map[attribute.Key]attribute.Value{
@@ -305,10 +303,7 @@ func TestARefusalSaysWhyAndIsNoError(t *testing.T) {
 // Ingredient is only asked to be confirmed says so, with no field refused.
 func TestARefusedRecipeSaysWhy(t *testing.T) {
 	opt, spans := withSpans(t)
-	s := apptest.NewScenario(t, opt)
-	s.Invite("ada@example.com")
-	s.SignsIn("ada@example.com")
-	s.ChoosesLanguage("English")
+	s := profileOf(t, "ada@example.com", opt)
 	s.Open("/ingredients")
 	s.AddsIngredient(rice)
 	noQuantity := riceBowl()
@@ -403,9 +398,7 @@ func TestRenewingASessionIsASpanUnderTheRequest(t *testing.T) {
 
 	h.Get(t, "/profile")
 
-	request := onlySpan(t, spans.GetSpans(), "server", func(s tracetest.SpanStub) bool {
-		return s.SpanKind == trace.SpanKindServer
-	})
+	request := requestSpan(t, spans)
 	renew := onlySpan(t, spans.GetSpans(), "supabase renew session", func(s tracetest.SpanStub) bool {
 		return s.Name == "supabase renew session"
 	})
@@ -533,21 +526,6 @@ func spanNames(spans tracetest.SpanStubs) string {
 	return strings.Join(n, ", ")
 }
 
-func responseHeader(t *testing.T, h *apptest.Harness, path string, header http.Header) http.Header {
-	t.Helper()
-	req, err := http.NewRequest(http.MethodGet, h.URL+path, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	req.Header = header
-	res, err := h.Client.Do(req)
-	if err != nil {
-		t.Fatalf("GET %s: %v", path, err)
-	}
-	res.Body.Close()
-	return res.Header
-}
-
 func requestSpan(t *testing.T, spans *recordedSpans) tracetest.SpanStub {
 	t.Helper()
 	return onlySpan(t, spans.GetSpans(), "server", func(s tracetest.SpanStub) bool {
@@ -569,10 +547,7 @@ func attr(s tracetest.SpanStub, key attribute.Key) (attribute.Value, bool) {
 func parseWithSpans(t *testing.T, steps ...fakellm.Step) (*apptest.Scenario, *recordedSpans) {
 	t.Helper()
 	opt, spans := withSpans(t)
-	s := apptest.NewScenario(t, opt)
-	s.Invite("ada@example.com")
-	s.SignsIn("ada@example.com")
-	s.ChoosesLanguage("English")
+	s := profileOf(t, "ada@example.com", opt)
 	s.Open("/ingredients")
 	s.AddsIngredient(rice)
 	s.Model.Script(steps...)

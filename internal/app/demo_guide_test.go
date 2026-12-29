@@ -72,7 +72,7 @@ var englishKitchen = lentKitchen{"en", firstEnglishKitchenUserID}
 func inEnglishDemoKitchen(t *testing.T) *apptest.Scenario {
 	t.Helper()
 	s := apptest.NewScenario(t, apptest.WithDemo(2))
-	tryTheDemo(t, s.Harness, nil, "en")
+	tryTheDemo(t, s.Harness, s.Client, "en")
 	s.Open("/")
 	return s
 }
@@ -226,7 +226,7 @@ func TestTheGuideShowsInALentKitchenInItsLanguage(t *testing.T) {
 	if strings.Contains(h.Get(t, "/").Body, "demo-guide") {
 		t.Error("the demo's entry has the guide")
 	}
-	if today := tryTheDemo(t, h, nil, "it"); !strings.Contains(apptest.ElementText(t, today.Body, "demo-guide"), "Questa cucina è tua per un po'.") {
+	if today := tryTheDemo(t, h, h.Client, "it"); !strings.Contains(apptest.ElementText(t, today.Body, "demo-guide"), "Questa cucina è tua per un po'.") {
 		t.Error("an Italian kitchen's guide isn't in Italian")
 	}
 }
@@ -244,9 +244,7 @@ func TestOnlyTheDemoHasAGuide(t *testing.T) {
 func demoBrowser(t *testing.T, width, height int) *apptest.Browser {
 	t.Helper()
 	b := apptest.Start(t, apptest.WithDemo(2)).Browser(t)
-	if err := b.SetViewportSize(width, height); err != nil {
-		t.Fatal(err)
-	}
+	b.Resize(t, width, height)
 	b.Open(t, "/")
 	b.Click(t, "Try it in English")
 	guideSays(t, b, "This kitchen is yours for a while.")
@@ -341,11 +339,8 @@ func settles(t *testing.T, b *apptest.Browser) {
 
 func bottomAndTop(t *testing.T, l playwright.Locator) (bottom, top float64) {
 	t.Helper()
-	box, err := l.BoundingBox()
-	if err != nil || box == nil {
-		t.Fatalf("measure: %v", err)
-	}
-	return box.Y + box.Height, box.Y
+	measured := box(t, "what is measured", l)
+	return measured.Y + measured.Height, measured.Y
 }
 
 func TestBrowserTheGuideLeadsThroughTheSheets(t *testing.T) {
@@ -581,9 +576,7 @@ func TestBrowserTheGuideCutsNothingOff(t *testing.T) {
 	b.Click(t, "Approva")
 	guideSays(t, b, "Questo è Dandori")
 	for _, size := range [][2]int{{320, 568}, {390, 844}, {640, 900}, {844, 390}, {900, 700}, {1280, 900}} {
-		if err := b.SetViewportSize(size[0], size[1]); err != nil {
-			t.Fatal(err)
-		}
+		b.Resize(t, size[0], size[1])
 		cut, err := b.Locator("#demo-guide").Evaluate(`(guide) => {
 			const cut = [guide, ...guide.querySelectorAll(".guide-steps li")]
 				.filter((el) => el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight)

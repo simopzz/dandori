@@ -131,7 +131,7 @@ func TestTheDemoReadsItsOwnExampleIntoARecipeDraft(t *testing.T) {
 
 func TestADemoKitchenReadsOnePasteAtATime(t *testing.T) {
 	s := apptest.NewScenario(t, apptest.WithDemo(2))
-	tryTheDemo(t, s.Harness, nil, "en")
+	tryTheDemo(t, s.Harness, s.Client, "en")
 	s.Demo.Model.QueueModel(firstEnglishKitchenUserID, unansweringLLM{stopped: make(chan struct{})}, 1)
 	s.StartsPastingRecipe("")
 	going := apptest.Form(t, s.Page().Body, "cancel-run")
@@ -156,7 +156,7 @@ func TestADemoKitchenReadsOnePasteAtATime(t *testing.T) {
 
 func TestADemoPasteThatFailedOffersNoTryAgain(t *testing.T) {
 	s := apptest.NewScenario(t, apptest.WithDemo(2))
-	tryTheDemo(t, s.Harness, nil, "en")
+	tryTheDemo(t, s.Harness, s.Client, "en")
 	s.Demo.Model.Queue(firstEnglishKitchenUserID, fakellm.Fail(errors.New("the model is unreachable")))
 	s.PastesRecipe("")
 	s.Sees("Failed")
@@ -201,7 +201,7 @@ func TestEveryDemoPageIsUnindexedAndPreviewsTheSameCard(t *testing.T) {
 	h.PlayDemo(t)
 	check("the entry", h.Get(t, "/"))
 	check("Today in Italian", tryTheDemo(t, h, another(t, h), "it"))
-	tryTheDemo(t, h, nil, "en")
+	tryTheDemo(t, h, h.Client, "en")
 	check("the Profile", h.Get(t, "/profile"))
 	check("a page not found", h.Get(t, "/recipes/999999"))
 	site, err := url.Parse(h.URL)

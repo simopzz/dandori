@@ -133,14 +133,14 @@ func TestRecipeValidation(t *testing.T) {
 			r := valid()
 			tt.change(&r)
 			got, rows := r.Problems(domain.English)
-			if !maps.Equal(got, tt.want) && len(got)+len(tt.want) > 0 {
+			if !maps.Equal(got, tt.want) {
 				t.Errorf("Problems() = %v, want %v", got, tt.want)
 			}
 			if len(rows) != len(r.Ingredients) {
 				t.Fatalf("%d rows of problems for %d Ingredients", len(rows), len(r.Ingredients))
 			}
 			for i, row := range rows {
-				if !maps.Equal(row, tt.rows[i]) && len(row)+len(tt.rows[i]) > 0 {
+				if !maps.Equal(row, tt.rows[i]) {
 					t.Errorf("row %d = %v, want %v", i, row, tt.rows[i])
 				}
 			}

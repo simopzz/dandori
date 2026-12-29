@@ -3,6 +3,7 @@ package app_test
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -93,7 +94,7 @@ func inDemoKitchens(t *testing.T, test func(t *testing.T, s *apptest.Scenario, k
 	for _, k := range []lentKitchen{{"en", firstEnglishKitchenUserID}, {"it", firstItalianKitchenUserID}} {
 		t.Run(k.language, func(t *testing.T) {
 			s := h.NewScenario(t)
-			tryTheDemo(t, h, nil, k.language)
+			tryTheDemo(t, h, h.Client, k.language)
 			test(t, s, k)
 		})
 	}
@@ -137,8 +138,7 @@ func repairs(t *testing.T, s *apptest.Scenario, k lentKitchen, empty []string, t
 			t.Errorf("the repair changes %s from %s to %s", slot, names[slot], name)
 		}
 	}
-	s.Submits("approve")
-	s.SeesNotice(k.in("Plan approved.", "Piano approvato."))
+	approvesProposal(s, k)
 }
 
 func deviationPath(slot string) string {
@@ -226,8 +226,7 @@ func TestTheDemoScriptLeavesOutWhatTheProfileExcludes(t *testing.T) {
 // a Meal Out the script planned around.
 func aroundFridaysDinner(t *testing.T, s *apptest.Scenario, k lentKitchen) map[string]string {
 	t.Helper()
-	s.Open(deviationPath("2026-11-27 dinner"))
-	s.Submits("log-meal-out")
+	logsFridaysMealOut(s)
 	scriptPlansAround(s)
 	s.Open("/plan")
 	s.Sees(k.summary())
@@ -241,29 +240,18 @@ func aroundFridaysDinner(t *testing.T, s *apptest.Scenario, k lentKitchen) map[s
 func TestTheDemoScriptCooksOnlyWithTheAppliancesOwned(t *testing.T) {
 	inDemoKitchens(t, func(t *testing.T, s *apptest.Scenario, k lentKitchen) {
 		salmon := k.in("Salmon with potatoes and peas", "Salmone con patate e piselli")
-		roasts := func(names map[string]string) bool {
-			for _, name := range names {
-				if name == salmon {
-					return true
-				}
-			}
-			return false
-		}
 		s.Open("/profile")
 		s.SavesAppliances([]string{"hob", "oven"}, map[string]string{"hob": "gas (4 rings)", "oven": "fan (60 cm), new"})
-		if names := aroundFridaysDinner(t, s, k); !roasts(names) {
+		if names := aroundFridaysDinner(t, s, k); !slices.Contains(slices.Collect(maps.Values(names)), salmon) {
 			t.Errorf("the repair drops the salmon, though the oven is owned: %v", names)
 		}
 		s.PostForm(t, "/demo/start-again", nil)
 		s.Open("/profile")
 		s.SavesAppliances([]string{"hob"}, nil)
-		planned := map[string]string{}
 		aroundFridaysDinner(t, s, k)
 		made, _ := planOf(t, s.Harness, k.userID, "pending")
-		for _, p := range made { // salmon already in the freezer needs no oven
-			planned[p.Prepared] = p.Name
-		}
-		if roasts(planned) {
+		// Salmon already in the freezer needs no oven.
+		if slices.ContainsFunc(made, func(p storedPortion) bool { return p.Name == salmon }) {
 			t.Errorf("the repair cooks the salmon without an oven: %v", made)
 		}
 	})
@@ -276,8 +264,7 @@ func TestTheDemoScriptFailsSayingItFoundNoPlan(t *testing.T) {
 		failed := k.in("The demo's script couldn't find a Plan that keeps every hard rule.", "Lo script della demo non ha trovato un Piano che rispetti tutte le regole rigide.")
 		s.Open("/profile")
 		s.SavesDietaryRestrictions(excluded, "")
-		s.Open(deviationPath("2026-11-27 dinner"))
-		s.Submits("log-meal-out")
+		logsFridaysMealOut(s)
 		scriptPlansAround(s)
 		s.Open(s.Page().Path)
 		s.Sees(failed)
@@ -322,8 +309,7 @@ func TestTheDemoTellsTheLandingPagesWednesday(t *testing.T) {
 
 func TestTheDemoScriptSaysWhatItDoes(t *testing.T) {
 	inDemoKitchens(t, func(t *testing.T, s *apptest.Scenario, k lentKitchen) {
-		s.Open(deviationPath("2026-11-27 dinner"))
-		s.Submits("log-meal-out")
+		logsFridaysMealOut(s)
 		scriptPlansAround(s)
 		s.Open(s.Page().Path)
 		s.Sees(k.in("Left empty: Thursday's lunch, Saturday's dinner.", "Restano vuoti: pranzo di giovedì, cena di sabato."))

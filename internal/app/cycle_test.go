@@ -195,10 +195,8 @@ func TestTwoUsersNeverSeeEachOthersCycles(t *testing.T) {
 	s.OpensCycle(thursday)
 	s.Open("/plan")
 	drop := apptest.Link(t, s.Page().Body, "Drop the Cycle")
-	s.Open("/profile")
-	s.SignsOut()
 	s.Invite("bob@example.com")
-	s.SignsIn("bob@example.com")
+	s.SwitchesTo("bob@example.com")
 	s.ChoosesLanguage("English")
 	s.Open("/plan")
 	s.Sees("No Cycle is upcoming.")
@@ -236,7 +234,9 @@ func TestACycleAcrossAChangeOfTheClocks(t *testing.T) {
 // in place, on to its Kitchen Check; the Cycle page shows it, and Drop asks in its sheet,
 // over the Cycle page, before dropping it.
 func TestBrowserOpensAndDropsACycle(t *testing.T) {
-	b := signedUpBrowser(t)
+	s := plannerOf(t, "ada@example.com")
+	b := s.Browser(t)
+	b.SignIn(t, "ada@example.com")
 	expect := playwright.NewPlaywrightAssertions()
 	fill := func(selector, value string) {
 		t.Helper()
@@ -250,14 +250,6 @@ func TestBrowserOpensAndDropsACycle(t *testing.T) {
 			t.Fatalf("follow %s: %v", name, err)
 		}
 	}
-	b.Open(t, "/profile")
-	for field, v := range map[string]string{"kcal": "2200", "protein": "130", "fibre": "30", "sugar": "50"} {
-		fill("#profile-targets [name="+field+"]", v)
-	}
-	if err := b.Locator("#profile-targets button[type=submit]").Click(); err != nil {
-		t.Fatalf("save the Targets: %v", err)
-	}
-	b.SeesNotice(t, "Profile saved.")
 
 	b.Open(t, "/plan")
 	follow("Open a Cycle")

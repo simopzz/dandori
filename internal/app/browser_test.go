@@ -69,24 +69,16 @@ func TestBrowserTodayRendersOnAPhone(t *testing.T) {
 	approvesFriday(t, s)
 	s.At("Fri 12:40")
 	b := s.Browser(t)
-	if err := b.SetViewportSize(390, 844); err != nil {
-		t.Fatalf("size the page as a phone: %v", err)
-	}
+	b.Resize(t, 390, 844)
 	b.SignIn(t, "ada@example.com")
 	b.Open(t, "/")
 	b.SeesInTurn(t, "NOW · PREPARING FOR 1:00 PM", "1:00 pm", "Rice bowl", "Open the steps", "Breakfast")
 
-	tabs, err := b.Locator(".shell").BoundingBox()
-	if err != nil {
-		t.Fatalf("measure the tab bar: %v", err)
-	}
+	tabs := box(t, "the tab bar", b.Locator(".shell"))
 	for _, sel := range []string{".hero .btn", ".strip", ".board-line >> nth=0"} {
-		box, err := b.Locator(sel).BoundingBox()
-		if err != nil {
-			t.Fatalf("measure %s: %v", sel, err)
-		}
-		if box.Y+box.Height > tabs.Y {
-			t.Errorf("%s ends at %.0fpx, under the tab bar at %.0fpx", sel, box.Y+box.Height, tabs.Y)
+		part := box(t, sel, b.Locator(sel))
+		if part.Y+part.Height > tabs.Y {
+			t.Errorf("%s ends at %.0fpx, under the tab bar at %.0fpx", sel, part.Y+part.Height, tabs.Y)
 		}
 	}
 	wide, err := b.Evaluate(`document.documentElement.scrollWidth > window.innerWidth`)
@@ -105,10 +97,7 @@ func TestBrowserTodayRendersOnAPhone(t *testing.T) {
 func TestBrowserAddsAnIngredientInTheSideSheet(t *testing.T) {
 	b := signedUpBrowser(t)
 	b.Open(t, "/kitchen")
-	if err := b.Locator("main").GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "Ingredients"}).Click(); err != nil {
-		t.Fatalf("open the Ingredients: %v", err)
-	}
-	sheet := b.GetByRole("dialog", playwright.PageGetByRoleOptions{Name: "Ingredients"})
+	sheet := opensTheIngredientsSheet(t, b)
 	add := sheet.Locator("#ingredient-add")
 	expect := playwright.NewPlaywrightAssertions()
 	if err := expect.Locator(sheet).ToBeVisible(); err != nil {
@@ -122,28 +111,9 @@ func TestBrowserAddsAnIngredientInTheSideSheet(t *testing.T) {
 	}
 	b.IsAt(t, "/kitchen")
 
-	fill := func(label, value string) {
-		t.Helper()
-		if err := add.GetByLabel(label, playwright.LocatorGetByLabelOptions{Exact: playwright.Bool(true)}).Fill(value); err != nil {
-			t.Fatalf("fill %s: %v", label, err)
-		}
-	}
-	choose := func(label, option string) {
-		t.Helper()
-		if _, err := add.GetByLabel(label).SelectOption(playwright.SelectOptionValues{Labels: &[]string{option}}); err != nil {
-			t.Fatalf("choose %s: %v", label, err)
-		}
-	}
 	addEgg := func() {
 		t.Helper()
-		opensAddForm(t, sheet)
-		fill("Name", "egg")
-		choose("Unit", "piece")
-		choose("Usually kept in", "Fridge")
-		fill("Calories (kcal)", "70")
-		fill("Protein (g)", "6.3")
-		fill("Carbs (g)", "0.4")
-		fill("Fat (g)", "4.8")
+		typesEgg(t, sheet, "egg")
 		if err := sheet.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Add"}).Click(); err != nil {
 			t.Fatalf("add egg: %v", err)
 		}
@@ -184,10 +154,7 @@ func TestBrowserAddsAnIngredientInTheSideSheet(t *testing.T) {
 func TestBrowserSuggestsAndSearchesInTheSideSheet(t *testing.T) {
 	b := signedUpBrowser(t)
 	b.Open(t, "/kitchen")
-	if err := b.Locator("main").GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "Ingredients"}).Click(); err != nil {
-		t.Fatalf("open the Ingredients: %v", err)
-	}
-	sheet := b.GetByRole("dialog", playwright.PageGetByRoleOptions{Name: "Ingredients"})
+	sheet := opensTheIngredientsSheet(t, b)
 	add := sheet.Locator("#ingredient-add")
 	expect := playwright.NewPlaywrightAssertions()
 	name := add.GetByLabel("Name", playwright.LocatorGetByLabelOptions{Exact: playwright.Bool(true)})
@@ -210,17 +177,7 @@ func TestBrowserSuggestsAndSearchesInTheSideSheet(t *testing.T) {
 	}
 	fills := func(value string) {
 		t.Helper()
-		opensAddForm(t, sheet)
-		for label, value := range map[string]string{"Calories (kcal)": "70", "Protein (g)": "6.3", "Carbs (g)": "0.4", "Fat (g)": "4.8"} {
-			if err := add.GetByLabel(label, playwright.LocatorGetByLabelOptions{Exact: playwright.Bool(true)}).Fill(value); err != nil {
-				t.Fatalf("fill %s: %v", label, err)
-			}
-		}
-		for label, option := range map[string]string{"Unit": "piece", "Usually kept in": "Fridge"} {
-			if _, err := add.GetByLabel(label).SelectOption(playwright.SelectOptionValues{Labels: &[]string{option}}); err != nil {
-				t.Fatalf("choose %s: %v", label, err)
-			}
-		}
+		typesEgg(t, sheet, value)
 		leavesName(value)
 	}
 	pressesAdd := func(options ...playwright.LocatorClickOptions) {
@@ -239,14 +196,8 @@ func TestBrowserSuggestsAndSearchesInTheSideSheet(t *testing.T) {
 	fills("egg")
 	pressesAdd()
 	b.SeesNotice(t, "Added egg.")
-	title, err := sheet.Locator(".ingredient-line .line-name").BoundingBox()
-	if err != nil {
-		t.Fatalf("find the line's name: %v", err)
-	}
-	where, err := sheet.Locator(".ingredient-line .line-details").BoundingBox()
-	if err != nil {
-		t.Fatalf("find where the line says it is kept: %v", err)
-	}
+	title := box(t, "the line's name", sheet.Locator(".ingredient-line .line-name"))
+	where := box(t, "where the line says it is kept", sheet.Locator(".ingredient-line .line-details"))
 	if where.X <= title.X+title.Width || where.Y >= title.Y+title.Height {
 		t.Errorf("where egg is kept is at (%v, %v), want after its name, on its line, at (%v, %v)", where.X, where.Y, title.X, title.Y)
 	}
@@ -425,9 +376,7 @@ func TestBrowserSavesAnApplianceWithItsNoteInPlace(t *testing.T) {
 	b.Shot(t, "appliances")
 
 	// On a phone the column heads are hidden: each note's placeholder says what it is.
-	if err := b.SetViewportSize(390, 844); err != nil {
-		t.Fatalf("size the page as a phone: %v", err)
-	}
+	b.Resize(t, 390, 844)
 	if err := expect.Locator(section.Locator(".appliance-grid-head").First()).ToBeHidden(); err != nil {
 		t.Errorf("on a phone the column heads show: %v", err)
 	}

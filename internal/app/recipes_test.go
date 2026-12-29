@@ -235,10 +235,7 @@ func TestARecipeFixesTheLanguage(t *testing.T) {
 // A Recipe's kinds of appliance are shown in the User's Language, on its page and on its
 // edit form, ticked.
 func TestARecipesKindsOfApplianceAreShownInTheUsersLanguage(t *testing.T) {
-	s := apptest.NewScenario(t)
-	s.Invite("bea@example.com")
-	s.SignsIn("bea@example.com")
-	s.ChoosesLanguage("Italiano")
+	s := kitchenIn(t, "Italiano")
 	r := riceBowl()
 	r.Name, r.Ingredients, r.Appliances = "Tofu al forno", []apptest.RecipeIngredientFormValues{tofu()}, []string{"air_fryer", "oven"}
 
@@ -327,10 +324,7 @@ func TestARowsNameShowsTheKnownUnitOrTheNewIngredientsFields(t *testing.T) {
 // the User moved to keeps the focus, the quantity is given in the unit chosen, and the
 // row says what the values are per.
 func TestBrowserARowFollowsItsNewIngredientsUnit(t *testing.T) {
-	h := apptest.Start(t)
-	h.Invite("ada@example.com")
-	b := h.Browser(t)
-	b.SignUp(t, "ada@example.com")
+	b := signedUpBrowser(t)
 	b.Open(t, "/recipes/new")
 
 	if err := b.Locator(`[name="ing_name_0"]`).Fill("tofu"); err != nil {
@@ -454,10 +448,7 @@ func TestRemovingARecipeDraftsRowKeepsTheRestAsTyped(t *testing.T) {
 }
 
 func TestBrowserEachAddGivesANumberedRowAndFocusesIt(t *testing.T) {
-	h := apptest.Start(t)
-	h.Invite("ada@example.com")
-	b := h.Browser(t)
-	b.SignUp(t, "ada@example.com")
+	b := signedUpBrowser(t)
 	b.Open(t, "/recipes/new")
 
 	focused := func(selector string) {
@@ -500,10 +491,7 @@ func TestBrowserRemovesARow(t *testing.T) {
 // In a browser, the Library's floating + pastes a recipe first, and, Write chosen, opens
 // the Recipe form.
 func TestBrowserTheFloatingPlusOpensTheRecipeForm(t *testing.T) {
-	h := apptest.Start(t)
-	h.Invite("ada@example.com")
-	b := h.Browser(t)
-	b.SignUp(t, "ada@example.com")
+	b := signedUpBrowser(t)
 	b.Open(t, "/recipes")
 	expect := playwright.NewPlaywrightAssertions()
 
@@ -563,10 +551,7 @@ func TestTheRecipeFormSaysWhatIsOptional(t *testing.T) {
 // In a browser, a rejected Recipe form opens on its error summary, whose first link takes
 // focus to its field, the first refused.
 func TestBrowserARejectedRecipeOpensOnItsErrorSummary(t *testing.T) {
-	h := apptest.Start(t)
-	h.Invite("ada@example.com")
-	b := h.Browser(t)
-	b.SignUp(t, "ada@example.com")
+	b := signedUpBrowser(t)
 	b.Open(t, "/recipes/new")
 
 	for field, v := range map[string]string{"name": "Bowl", "portions": "2", "active": "30", "total": "10"} {
@@ -592,10 +577,7 @@ func TestBrowserARejectedRecipeOpensOnItsErrorSummary(t *testing.T) {
 }
 
 func TestBrowserARecipeWithNoIngredientLinksToTheFirstRow(t *testing.T) {
-	h := apptest.Start(t)
-	h.Invite("ada@example.com")
-	b := h.Browser(t)
-	b.SignUp(t, "ada@example.com")
+	b := signedUpBrowser(t)
 	b.Open(t, "/recipes/new")
 
 	for field, v := range map[string]string{"name": "Bowl", "portions": "2", "active": "5", "total": "10"} {
@@ -1032,9 +1014,7 @@ func TestBrowserTheFirstRecipeShowsOnAPhoneWithoutScrolling(t *testing.T) {
 	s := kitchenWith(t, rice)
 	s.WritesRecipe(riceBowl())
 	b := s.Browser(t)
-	if err := b.SetViewportSize(360, 640); err != nil {
-		t.Fatalf("size a phone: %v", err)
-	}
+	b.Resize(t, 360, 640)
 	b.SignIn(t, "ada@example.com")
 	b.IsAt(t, "/")
 	b.Open(t, "/recipes")
@@ -1055,9 +1035,7 @@ func TestBrowserTheRecipeLibraryAndFormLeaveThePhoneLayoutTogether(t *testing.T)
 	for path, heads := range map[string]string{"/recipes": ".recipe-lines-head", "/recipes/new": ".ingredient-heads"} {
 		b.Open(t, path)
 		for width, shown := range map[int]bool{639: false, 640: true} {
-			if err := b.SetViewportSize(width, 844); err != nil {
-				t.Fatalf("size the page to %dpx: %v", width, err)
-			}
+			b.Resize(t, width, 844)
 			visible, err := b.Locator(heads).IsVisible()
 			if err != nil || visible != shown {
 				t.Errorf("at %dpx %s shows its column heads: %t, want %t (%v)", width, path, visible, shown, err)

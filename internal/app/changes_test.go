@@ -171,16 +171,13 @@ func TestBrowserKeepsAPlansMarksInsideTheirCells(t *testing.T) {
 			smaller.PrepSessions[i].Size = 0.75
 		}
 	}
-	for _, tt := range []struct {
-		language, changed string
-		typed             apptest.CycleFormValues
-	}{
-		{"English", "from the Plan", tenDays},
-		{"Italiano", "rispetto al Piano", apptest.CycleFormValues{DeliveryOn: "05/11/2026", DeliveryFrom: "10:00", DeliveryTo: "12:00", Ends: "14/11/2026"}},
+	for _, tt := range []struct{ language, changed string }{
+		{"English", "from the Plan"},
+		{"Italiano", "rispetto al Piano"},
 	} {
 		t.Run(tt.language, func(t *testing.T) {
 			s := tenDayKitchen(t, "ada@example.com", tt.language)
-			plansTenDays(t, s, tt.typed)
+			plansTenDays(t, s, tenDaysTyped[tt.language])
 			s.Open("/plan")
 			s.Submits("approve")
 			s.DraftsPlan(smaller, "Smaller.")
@@ -190,9 +187,7 @@ func TestBrowserKeepsAPlansMarksInsideTheirCells(t *testing.T) {
 			b := s.Browser(t)
 			b.SignIn(t, "ada@example.com")
 			for _, width := range []int{390, 1280} {
-				if err := b.SetViewportSize(width, 900); err != nil {
-					t.Fatalf("resize to %d: %v", width, err)
-				}
+				b.Resize(t, width, 900)
 				b.Open(t, "/plan")
 				got, err := b.Evaluate(`async changed => {
 					await document.fonts.ready;

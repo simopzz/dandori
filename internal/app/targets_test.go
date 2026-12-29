@@ -164,10 +164,7 @@ func TestEachUserHasTheirOwnTargets(t *testing.T) {
 // Saving the Targets through a real browser swaps the section in place: a refused field
 // gets the focus, and saved ones are confirmed in a floating Notice.
 func TestBrowserSavesTheTargetsInPlace(t *testing.T) {
-	h := apptest.Start(t)
-	h.Invite("ada@example.com")
-	b := h.Browser(t)
-	b.SignUp(t, "ada@example.com")
+	b := signedUpBrowser(t)
 	b.Open(t, "/profile")
 	b.Sees(t, "Planning needs your Targets.")
 	if _, err := b.Evaluate("window.stayed = true"); err != nil {
@@ -216,9 +213,7 @@ func TestBrowserSavesTheTargetsInPlace(t *testing.T) {
 	b.Shot(t, "targets")
 
 	// On a phone the longer labels wrap, and the row's fields still line up.
-	if err := b.SetViewportSize(390, 844); err != nil {
-		t.Fatalf("narrow the page: %v", err)
-	}
+	b.Resize(t, 390, 844)
 	tops, err := b.Evaluate(`[...document.querySelectorAll("#profile-targets input:is([name=protein], [name=fibre], [name=sugar])")].map(i => i.getBoundingClientRect().top)`)
 	if err != nil {
 		t.Fatalf("measure the fields: %v", err)

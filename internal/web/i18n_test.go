@@ -2,9 +2,7 @@ package web
 
 import (
 	"go/ast"
-	"go/parser"
 	"go/token"
-	"io/fs"
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -72,15 +70,8 @@ type foundMessage struct {
 func messages(t *testing.T) []foundMessage {
 	t.Helper()
 	var found []foundMessage
-	fset := token.NewFileSet()
-	err := filepath.WalkDir("..", func(path string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() || filepath.Ext(path) != ".go" || strings.HasSuffix(path, "_templ.go") {
-			return err
-		}
-		file, err := parser.ParseFile(fset, path, nil, 0)
-		if err != nil {
-			return err
-		}
+	fset, files := goSources(t)
+	for _, file := range files {
 		inWeb := file.Name.Name == "web"
 		message := func(typ ast.Expr) bool { return isMessage(typ, inWeb) }
 		ast.Inspect(file, func(n ast.Node) bool {
@@ -113,10 +104,6 @@ func messages(t *testing.T) []foundMessage {
 			}
 			return true
 		})
-		return nil
-	})
-	if err != nil {
-		t.Fatal(err)
 	}
 	return found
 }

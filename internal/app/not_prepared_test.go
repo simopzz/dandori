@@ -186,14 +186,7 @@ func TestADiscardRemovedBringsBackNoPortionNotPrepared(t *testing.T) {
 // Rice bowls replace it as one change: it names them, not what Friday's dinner
 // was instead.
 func TestNotPreparedReplacesThePendingPlanProposalByItsName(t *testing.T) {
-	s := plannerWithKitchen(t, "ada@example.com")
-	s.Counts("yogurt", "", "5000", "")
-	approvesWeekend(t, s)
-	s.At("Sat 19:00")
-	s.DraftsPlan(afterWeekendPlan, "A Plan.")
-	s.OpensCycle(afterWeekend)
-	s.PlansCycle()
-
+	s := approvesWeekendWithAPendingProposal(t)
 	s.Open(strings.TrimSuffix(fridaysBowlSheet, "/sheet"))
 	s.SubmitsWith("log-not-prepared", map[string]string{fridaysBowlKind: "skipped"})
 	s.SeesNotice("Rice bowl on Fri, Nov 6 not prepared. The Plan Proposal waiting for you was replaced.")

@@ -33,9 +33,7 @@ func TestBrowserTheTopBarIsSlim(t *testing.T) {
 	h := apptest.Start(t)
 	h.Invite("ada@example.com")
 	b := h.Browser(t)
-	if err := b.SetViewportSize(390, 844); err != nil {
-		t.Fatalf("size the page as a phone: %v", err)
-	}
+	b.Resize(t, 390, 844)
 	b.SignUp(t, "ada@example.com")
 
 	for _, path := range []string{"/", "/recipes", "/kitchen", "/ingredients", "/profile", "/runs"} {
@@ -61,9 +59,7 @@ func TestBrowserTheDatelineIsInTheRail(t *testing.T) {
 			h := apptest.Start(t)
 			h.Invite("ada@example.com")
 			b := h.Browser(t)
-			if err := b.SetViewportSize(1280, 900); err != nil {
-				t.Fatalf("size the page as a desktop: %v", err)
-			}
+			b.Resize(t, 1280, 900)
 			// One of the widest dates.
 			b.SetClock(t, time.Date(2027, time.May, 19, 10, 0, 0, 0, h.Clock.Now().Location()))
 
@@ -117,9 +113,7 @@ func TestBrowserTheWidestNextTimeFits(t *testing.T) {
 		t.Fatalf("set the widest time: %v", err)
 	}
 	for _, width := range []int{320, 390, 900, 1280} {
-		if err := b.SetViewportSize(width, 844); err != nil {
-			t.Fatalf("size the page: %v", err)
-		}
+		b.Resize(t, width, 844)
 		if got := measure(t, b, `{ const time = document.querySelector(".hero-time"), text = document.createRange(); text.selectNodeContents(time); return text.getBoundingClientRect().right - time.getBoundingClientRect().right }`); got > 0 {
 			t.Errorf("at %dpx the next time runs %vpx past its column", width, got)
 		}

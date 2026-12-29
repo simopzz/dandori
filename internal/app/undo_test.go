@@ -144,14 +144,7 @@ func TestBrowserUndoesAMealOutFromItsNotice(t *testing.T) {
 	notice := b.Notices().First()
 	undo := notice.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Undo"})
 	closeButton := notice.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Close"})
-	undoBox, err := undo.BoundingBox()
-	if err != nil || undoBox == nil {
-		t.Fatalf("find Undo: %v", err)
-	}
-	closeBox, err := closeButton.BoundingBox()
-	if err != nil || closeBox == nil {
-		t.Fatalf("find Close: %v", err)
-	}
+	undoBox, closeBox := box(t, "Undo", undo), box(t, "Close", closeButton)
 	if undoBox.Height < 44 || undoBox.X+undoBox.Width+8 > closeBox.X {
 		t.Errorf("Undo at %+v isn't a full target kept apart from Close at %+v", *undoBox, *closeBox)
 	}

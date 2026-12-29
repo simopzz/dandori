@@ -2,7 +2,6 @@ package app_test
 
 import (
 	"context"
-	"io"
 	"log/slog"
 	"net/http"
 	"testing"
@@ -28,11 +27,10 @@ func TestStartupMigratesTheDatabaseBeforeServing(t *testing.T) {
 // The app does not start on a database it can't reach: Docker Compose restarts it, and a
 // deploy that never comes up healthy fails.
 func TestStartupFailsWhenTheDatabaseIsUnreachable(t *testing.T) {
-	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	a, err := app.New(context.Background(), app.Config{
 		DatabaseURL: "postgres://postgres:postgres@127.0.0.1:1/postgres?sslmode=disable",
 		Clock:       clock.Real(time.UTC),
-	}, log)
+	}, slog.New(slog.DiscardHandler))
 	if err == nil {
 		a.Close()
 		t.Fatal("app.New started on an unreachable database")

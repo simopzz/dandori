@@ -17,9 +17,6 @@ func TestTheGroceryListOfAPlan(t *testing.T) {
 	held := func(ing domain.Ingredient, loc domain.StorageLocation, v float64) map[domain.StockKey]domain.Quantity {
 		return map[domain.StockKey]domain.Quantity{{IngredientID: ing.ID, Location: loc}: domain.QuantityOf(v)}
 	}
-	line := func(ing domain.Ingredient, v float64) domain.GroceryLine {
-		return domain.GroceryLine{Ingredient: ing, Quantity: domain.QuantityOf(v)}
-	}
 	tests := []struct {
 		name  string
 		plan  domain.Plan
@@ -51,9 +48,6 @@ func TestTheGroceryListOfAPlan(t *testing.T) {
 }
 
 func TestPuttingADeliveryAway(t *testing.T) {
-	line := func(ing domain.Ingredient, v float64) domain.GroceryLine {
-		return domain.GroceryLine{Ingredient: ing, Quantity: domain.QuantityOf(v)}
-	}
 	split := func(ing domain.Ingredient, v float64) domain.FreezerSplit {
 		return domain.FreezerSplit{Ingredient: ing, Quantity: domain.QuantityOf(v)}
 	}

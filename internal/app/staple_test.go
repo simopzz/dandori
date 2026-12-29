@@ -121,13 +121,7 @@ func TestTheIngredientsSheetMarksAStapleInPlace(t *testing.T) {
 }
 
 func TestMarkingAStapleInItalian(t *testing.T) {
-	s := apptest.NewScenario(t)
-	s.Invite("ada@example.com")
-	s.SignsIn("ada@example.com")
-	s.ChoosesLanguage("Italiano")
-	s.Open("/ingredients")
-	riso := apptest.IngredientFormValues{Name: "riso", Unit: "g", UsualLocation: "pantry", Kcal: "350", Protein: "7", Carbs: "78", Fat: "0.6"}
-	s.AddsIngredient(riso)
+	s := kitchenIn(t, "Italiano", riso)
 	s.Counts("riso", "", "700", "")
 	s.Moves("Sposta riso in dispensa", "200", "fridge", "")
 	s.Open("/ingredients")
@@ -146,19 +140,8 @@ func TestBrowserMarksAStapleInTheSideSheet(t *testing.T) {
 	addsRiceInTheBrowser(t, b)
 	expect := playwright.NewPlaywrightAssertions()
 
-	if err := b.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Count"}).First().Click(); err != nil {
-		t.Fatalf("open the Count sheet: %v", err)
-	}
-	count := b.GetByRole("dialog", playwright.PageGetByRoleOptions{Name: "Count"})
-	if err := count.GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "rice"}).Click(); err != nil {
-		t.Fatalf("choose rice: %v", err)
-	}
-	if err := count.GetByLabel("How much is there").Fill("700"); err != nil {
-		t.Fatalf("state the quantity: %v", err)
-	}
-	if err := count.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Count"}).Click(); err != nil {
-		t.Fatalf("save the Count: %v", err)
-	}
+	count := opensTheCountSheet(t, b)
+	countsRiceInTheSheet(t, count, "700")
 	if err := expect.Locator(b.Locator("#stock")).ToContainText("rice"); err != nil {
 		t.Fatalf("rice isn't listed: %v", err)
 	}
@@ -166,10 +149,7 @@ func TestBrowserMarksAStapleInTheSideSheet(t *testing.T) {
 		t.Fatalf("close the Count sheet: %v", err)
 	}
 
-	if err := b.Locator("main").GetByRole("link", playwright.LocatorGetByRoleOptions{Name: "Ingredients"}).First().Click(); err != nil {
-		t.Fatalf("open the Ingredients: %v", err)
-	}
-	sheet := b.GetByRole("dialog", playwright.PageGetByRoleOptions{Name: "Ingredients"})
+	sheet := opensTheIngredientsSheet(t, b)
 	line := sheet.Locator("a.ingredient-line").Filter(playwright.LocatorFilterOptions{HasText: "rice"})
 	edit := b.GetByRole("dialog", playwright.PageGetByRoleOptions{Name: "rice · Pantry"})
 	if err := line.Click(); err != nil {

@@ -222,12 +222,7 @@ func TestBrowserTheLandingPageNeverOverflowsSideways(t *testing.T) {
 	b := h.Browser(t)
 	for _, lang := range []string{"en", "it"} {
 		for _, width := range []int{320, 390, 768, 1280} {
-			if err := b.SetViewportSize(width, 844); err != nil {
-				t.Fatal(err)
-			}
-			if _, err := b.Goto(h.URL + "/?lang=" + lang); err != nil {
-				t.Fatal(err)
-			}
+			openSized(t, b, "/?lang="+lang, width, 844)
 			if over, err := b.Evaluate(`document.documentElement.scrollWidth - innerWidth`); err != nil || over != 0 {
 				t.Errorf("%s at %dpx: the page overflows sideways by %v: %v", lang, width, over, err)
 			}
@@ -238,10 +233,7 @@ func TestBrowserTheLandingPageNeverOverflowsSideways(t *testing.T) {
 func TestBrowserTheLandingPagesClockFollowsTheWalk(t *testing.T) {
 	h := apptest.Start(t)
 	b := h.Browser(t)
-	if err := b.SetViewportSize(390, 844); err != nil {
-		t.Fatal(err)
-	}
-	b.Open(t, "/")
+	openSized(t, b, "/", 390, 844)
 	expect := playwright.NewPlaywrightAssertions()
 	tells := func(want string) {
 		t.Helper()
@@ -272,9 +264,7 @@ func TestBrowserTheLandingPagesClockFollowsTheWalk(t *testing.T) {
 
 func openSized(t *testing.T, b *apptest.Browser, path string, width, height int) {
 	t.Helper()
-	if err := b.SetViewportSize(width, height); err != nil {
-		t.Fatal(err)
-	}
+	b.Resize(t, width, height)
 	b.Open(t, path)
 }
 
@@ -478,16 +468,9 @@ func TestBrowserTheLandingPagesDayRunsDownThePage(t *testing.T) {
 		openSized(t, b, "/", 1280, 800)
 		expect := playwright.NewPlaywrightAssertions()
 		morning, thursday := b.Locator(".walk-leg").First(), b.Locator(".walk-leg").Last()
-		first, err := morning.BoundingBox()
-		if err != nil {
-			t.Fatal(err)
-		}
-		last, err := thursday.BoundingBox()
-		if err != nil {
-			t.Fatal(err)
-		}
+		first, last := box(t, "the morning", morning), box(t, "Thursday", thursday)
 		if last.X != first.X || last.Y <= first.Y+first.Height {
-			t.Errorf("Thursday is at %v, the morning at %v: want it further down the page", last, first)
+			t.Errorf("Thursday is at %v, the morning at %v: want it further down the page", *last, *first)
 		}
 		if err := thursday.ScrollIntoViewIfNeeded(); err != nil {
 			t.Fatal(err)
@@ -522,9 +505,7 @@ func TestBrowserAResizedWindowKeepsItsPlaceInTheDay(t *testing.T) {
 	inTheEvening := `document.querySelector(".walk-time").textContent === "6:55 pm"`
 	waitsFor(t, b, "at the salmon", inTheEvening+` && `+laneScroll+` > 1000`)
 	for _, width := range []int{1700, 850, 1280, 390, 1280} {
-		if err := b.SetViewportSize(width, 800); err != nil {
-			t.Fatal(err)
-		}
+		b.Resize(t, width, 800)
 		waitsFor(t, b, fmt.Sprintf("the walk's direction at %dpx", width), fmt.Sprintf(`document.querySelector(".walk").hasAttribute("data-sideways") === %t`, width >= 900))
 		evaluate(t, b, `() => new Promise((done) => setTimeout(done, 100))`)
 		waitsFor(t, b, fmt.Sprintf("the hour at %dpx", width), inTheEvening)

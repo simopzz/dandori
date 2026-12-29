@@ -171,10 +171,7 @@ func TestARecipeDraftAsksForAnIngredientDeletedSince(t *testing.T) {
 }
 
 func TestBrowserPicksASuggestionInPlace(t *testing.T) {
-	h := apptest.Start(t)
-	h.Invite("ada@example.com")
-	b := h.Browser(t)
-	b.SignUp(t, "ada@example.com")
+	b := signedUpBrowser(t)
 	browserHasLasagnaSheets(t, b)
 
 	b.Open(t, "/recipes/new")
@@ -223,10 +220,7 @@ func browserHasLasagnaSheets(t *testing.T, b *apptest.Browser) {
 // In a browser, Enter in the Recipe form saves it, even with a suggestion and the add
 // buttons above the save button.
 func TestBrowserEnterSavesTheRecipe(t *testing.T) {
-	h := apptest.Start(t)
-	h.Invite("ada@example.com")
-	b := h.Browser(t)
-	b.SignUp(t, "ada@example.com")
+	b := signedUpBrowser(t)
 	browserHasLasagnaSheets(t, b)
 
 	b.Open(t, "/recipes/new")

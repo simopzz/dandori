@@ -48,16 +48,9 @@ func sundayAfterFriday(t *testing.T, size float64) *apptest.Scenario {
 	s := plannerWithKitchen(t, "ada@example.com")
 	s.AddsIngredient(stapleOil)
 	s.WritesRecipe(oiledRice())
-	plansFriday(s, "Rice bowls for Friday.")
-	s.Open("/plan")
-	s.Submits("approve")
+	approvesFriday(t, s)
 	s.At("Thu 20:00")
-	s.DraftsPlan(sundayPlan(size), "Oiled rice for Sunday.")
-	s.OpensCycle(sunday)
-	s.PlansCycle()
-	s.Follows("Plan Proposal")
-	s.Submits("approve")
-	s.SeesNotice("Plan approved.")
+	s.ApprovesPlan(sunday, sundayPlan(size))
 	return s
 }
 

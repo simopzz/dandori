@@ -115,13 +115,7 @@ var weekendPlan = apptest.Plan{PrepSessions: append([]apptest.PrepSession{
 // then, and the third stays in the freezer.
 func TestADinnersSecondPortionIsEatenTwoDaysLater(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
-	s.DraftsPlan(weekendPlan, "Rice bowls over the weekend.")
-	s.OpensCycle(weekend)
-	s.PlansCycle()
-	s.Sees("Status Succeeded")
-	s.Open("/plan")
-	s.Submits("approve")
-	s.SeesNotice("Plan approved.")
+	approvesWeekend(t, s)
 
 	s.At("Sun 12:00")
 	s.Open("/kitchen")

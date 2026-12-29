@@ -2,6 +2,7 @@ package clock_test
 
 import (
 	"context"
+	"slices"
 	"testing"
 	"time"
 
@@ -28,13 +29,8 @@ func TestManualBeatsWhenSetPastAMultiple(t *testing.T) {
 			for _, at := range tc.setTo {
 				c.Set(at)
 			}
-			if len(beats) != len(tc.want) {
+			if !slices.EqualFunc(beats, tc.want, time.Time.Equal) {
 				t.Fatalf("beats = %v, want %v", beats, tc.want)
-			}
-			for i := range beats {
-				if !beats[i].Equal(tc.want[i]) {
-					t.Fatalf("beats = %v, want %v", beats, tc.want)
-				}
 			}
 		})
 	}

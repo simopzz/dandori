@@ -15,9 +15,7 @@ func TestBrowserTypeFloorFitsAPhone(t *testing.T) {
 			h := apptest.Start(t)
 			h.Invite("ada@example.com")
 			b := h.Browser(t)
-			if err := b.SetViewportSize(390, 844); err != nil {
-				t.Fatalf("size the page as a phone: %v", err)
-			}
+			b.Resize(t, 390, 844)
 			b.SignUp(t, "ada@example.com")
 			b.Open(t, "/profile")
 			b.ChooseLanguage(t, lang, "Save Language")

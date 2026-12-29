@@ -147,10 +147,7 @@ func TestAnAddedPortionFixesTheLanguage(t *testing.T) {
 }
 
 func TestAddingPortionsSpeaksItalian(t *testing.T) {
-	s := apptest.NewScenario(t)
-	s.Invite("ada@example.com")
-	s.SignsIn("ada@example.com")
-	s.ChoosesLanguage("Italiano")
+	s := kitchenIn(t, "Italiano")
 
 	s.AddsPortions(lasagne)
 	s.SeesNotice("Aggiunto: lasagne × 3 nel congelatore.")
@@ -452,10 +449,7 @@ func TestAPortionLotsMovementsBeginWithWhatItHoldsNow(t *testing.T) {
 }
 
 func TestAPortionLotsMovementsInItalian(t *testing.T) {
-	s := apptest.NewScenario(t)
-	s.Invite("ada@example.com")
-	s.SignsIn("ada@example.com")
-	s.ChoosesLanguage("Italiano")
+	s := kitchenIn(t, "Italiano")
 	s.At("Mon 14:05")
 	s.AddsPortions(lasagne)
 	s.CountsPortions("Conta lasagne nel congelatore", "2", "mangiata una")
@@ -532,21 +526,11 @@ func TestPortionFormsAnswerHTMXWithFragments(t *testing.T) {
 // A Lot's Movements open in the side sheet, leaving the User on the Kitchen page, which a
 // plain URL stands in for without htmx; that page opens its Move's sheet over it.
 func TestBrowserOpensAPortionLotsMovementsInPlace(t *testing.T) {
-	b := signedUpBrowser(t)
-	b.Open(t, "/kitchen/portions")
+	s := kitchenWith(t)
+	s.AddsPortions(lasagne)
+	b := s.Browser(t)
+	b.SignIn(t, "ada@example.com")
 	expect := playwright.NewPlaywrightAssertions()
-	for label, value := range map[string]string{"Name": "lasagne", "How many": "3", "Calories": "620", "Protein": "32", "Carbs": "58", "Fat": "28"} {
-		if err := b.GetByLabel(label).Fill(value); err != nil {
-			t.Fatalf("fill %s: %v", label, err)
-		}
-	}
-	if err := b.GetByRole("radio", playwright.PageGetByRoleOptions{Name: "freezer"}).Click(); err != nil {
-		t.Fatalf("choose the freezer: %v", err)
-	}
-	if err := b.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Add", Exact: playwright.Bool(true)}).Click(); err != nil {
-		t.Fatalf("add: %v", err)
-	}
-	b.SeesNotice(t, "Added lasagne × 3 to the freezer.")
 	b.Open(t, "/kitchen")
 	b.Sees(t, "lasagne")
 	b.Shot(t, "portion-lot-row")

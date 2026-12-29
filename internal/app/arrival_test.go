@@ -2,7 +2,6 @@ package app_test
 
 import (
 	"fmt"
-	"strings"
 	"testing"
 
 	"github.com/mxschmitt/playwright-go"
@@ -161,12 +160,7 @@ func TestTheDeliveryDaysEarlierSlotsStayWithTheClosingCycle(t *testing.T) {
 	s.Sees("Freezer lasagne × 2")
 	s.Model.Script(fakellm.Hang())
 	s.StartsPlanning()
-	got := lastPrompt(t, s)
-	for _, want := range []string{"Its Slots run from lunch on Fri 6 Nov to dinner on Sat 7 Nov.", "Portion 3: lasagne, freezer", "800 g rice (Ingredient 1), pantry"} {
-		if !strings.Contains(got, want) {
-			t.Errorf("the planner of the Cycle arrived isn't told %q:\n%s", want, got)
-		}
-	}
+	lastPromptHolds(t, s, []string{"Its Slots run from lunch on Fri 6 Nov to dinner on Sat 7 Nov.", "Portion 3: lasagne, freezer", "800 g rice (Ingredient 1), pantry"})
 }
 
 // A Cycle whose Delivery arrives with no Plan becomes current anyway, and is planned as
@@ -231,9 +225,7 @@ func TestBrowserTheCycleLinkWrapsWhereItsStampDoesNotFit(t *testing.T) {
 			t.Fatalf("set the font size to %s: %v", fontSize, err)
 		}
 		for _, width := range []int{390, 640} {
-			if err := b.SetViewportSize(width, 844); err != nil {
-				t.Fatalf("size the page to %dpx: %v", width, err)
-			}
+			b.Resize(t, width, 844)
 			if over, err := b.Evaluate(`document.documentElement.scrollWidth - innerWidth`); err != nil || fmt.Sprint(over) != "0" {
 				t.Errorf("at %dpx with a %s font the page is %vpx wider than the window, want 0 (%v)", width, fontSize, over, err)
 			}

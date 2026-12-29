@@ -61,7 +61,7 @@ type evalRun struct {
 	// Failure is the failed Run's reason and text, as its Trace tells them.
 	Failure   string             `json:"failure,omitempty"`
 	Summary   string             `json:"summary"`
-	Misses    []evalMiss         `json:"misses"`
+	Misses    []domain.Miss      `json:"misses"`
 	Drafts    int                `json:"recipe_drafts"`
 	Usage     []agent.Usage      `json:"usage"`
 	Sessions  []evalSession      `json:"prep_sessions"`
@@ -70,11 +70,6 @@ type evalRun struct {
 	JudgeErr  string             `json:"judge_error,omitempty"`
 	Scores    *plateScores       `json:"scores,omitempty"`
 	Measures  map[string]measure `json:"measures,omitempty"`
-}
-
-type evalMiss struct {
-	Rule   string `json:"Rule"`
-	Target string `json:"Target"`
 }
 
 // evalSession is a Prep Session, with what one of its Portions holds and when each
@@ -336,7 +331,7 @@ func (r *evalRun) measures(model string) map[string]measure {
 	}
 	m["active minutes a day"] = measure(active / evalCycleDays)
 	for _, miss := range r.Misses {
-		m[missMeasure+strings.TrimSpace(miss.Rule+" "+miss.Target)]++
+		m[missMeasure+strings.TrimSpace(string(miss.Rule)+" "+string(miss.Target))]++
 	}
 	for _, target := range []struct {
 		name   string
@@ -362,7 +357,7 @@ func (r *evalRun) measures(model string) map[string]measure {
 	}
 	if j := r.Judgement; j != nil {
 		for _, c := range rubric {
-			m["judge: "+c.name] = measure(j.score(c.name))
+			m["judge: "+c.name] = measure((*j)[c.name].Score)
 		}
 	}
 	return m

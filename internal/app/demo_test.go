@@ -58,13 +58,8 @@ func (f forwardedFor) RoundTrip(r *http.Request) (*http.Response, error) {
 	return f.next.RoundTrip(r)
 }
 
-// tryTheDemo posts the entry's form in `language` from `browser`, the harness's own
-// when nil.
 func tryTheDemo(t *testing.T, h *apptest.Harness, browser *http.Client, language string) apptest.Response {
 	t.Helper()
-	if browser == nil {
-		browser = h.Client
-	}
 	return post(t, h, browser, "/demo", url.Values{"language": {language}})
 }
 
@@ -111,7 +106,7 @@ func TestTheDemoLendsAKitchenOnlyFromItsButton(t *testing.T) {
 		t.Errorf("a browser lent no kitchen opened /plan and got %s, want the demo's entry", got.Path)
 	}
 
-	today := tryTheDemo(t, h, nil, "en")
+	today := tryTheDemo(t, h, h.Client, "en")
 	if today.StatusCode != http.StatusOK || today.Path != "/" {
 		t.Fatalf("Try the demo landed on %s with %d", today.Path, today.StatusCode)
 	}
@@ -127,13 +122,13 @@ func TestTheDemoLendsAKitchenOnlyFromItsButton(t *testing.T) {
 
 func TestTheSameBrowserComesBackToItsOwnDemoKitchen(t *testing.T) {
 	h := apptest.Start(t, apptest.WithDemo(4))
-	tryTheDemo(t, h, nil, "en")
+	tryTheDemo(t, h, h.Client, "en")
 
 	if back := h.Get(t, "/"); strings.Contains(back.Body, `id="try-demo"`) {
 		t.Error("the browser lent a kitchen came back to the demo's entry, not its kitchen")
 	}
 	// The same browser presses the button again, in the other Language.
-	if again := tryTheDemo(t, h, nil, "it"); !strings.Contains(apptest.Text(again.Body), "A Plan Proposal for the next Cycle is waiting") {
+	if again := tryTheDemo(t, h, h.Client, "it"); !strings.Contains(apptest.Text(again.Body), "A Plan Proposal for the next Cycle is waiting") {
 		t.Errorf("pressing Try the demo again left the browser's own English kitchen:\n%s", apptest.Text(again.Body))
 	}
 	if second := tryTheDemo(t, h, another(t, h), "en"); second.StatusCode != http.StatusOK {
@@ -158,7 +153,7 @@ func TestTheDemoSaysItIsStartingUntilItsKitchensArePlayed(t *testing.T) {
 			}
 		}
 	}
-	if got := tryTheDemo(t, h, nil, "en"); got.StatusCode != http.StatusServiceUnavailable {
+	if got := tryTheDemo(t, h, h.Client, "en"); got.StatusCode != http.StatusServiceUnavailable {
 		t.Errorf("Try the demo while starting answered %d, want the starting page", got.StatusCode)
 	}
 
@@ -181,7 +176,7 @@ func TestTheDemoSaysItIsStartingUntilItsKitchensArePlayed(t *testing.T) {
 
 func TestTheDemoAnswersNoDevRouteAndNoSignInPage(t *testing.T) {
 	h := apptest.Start(t, apptest.WithDemo(2))
-	tryTheDemo(t, h, nil, "en")
+	tryTheDemo(t, h, h.Client, "en")
 
 	for _, path := range []string{"/sign-in", "/sign-in/sent", "/auth/confirm", "/_test/mail?email=kitchen-01@demo.invalid"} {
 		if got := h.Get(t, path); got.StatusCode != http.StatusNotFound {
@@ -305,7 +300,7 @@ func (m unansweringLLM) Send(ctx context.Context, _ agent.Request) (agent.Respon
 
 func TestStartAgainStopsTheKitchensRunAndEndsItsSignIn(t *testing.T) {
 	s := apptest.NewScenario(t, apptest.WithDemo(2))
-	tryTheDemo(t, s.Harness, nil, "en")
+	tryTheDemo(t, s.Harness, s.Client, "en")
 	model := unansweringLLM{stopped: make(chan struct{})}
 	s.Demo.Model.QueueModel(firstEnglishKitchenUserID, model, 1)
 	s.StartsPastingRecipe("Pasta e ceci\n\n200 g ceci, 100 g pasta")
@@ -359,7 +354,7 @@ func TestLeaveTheDemoFreesTheKitchenAtOnce(t *testing.T) {
 
 func TestADemoRunThatFailsOffersToStartAgain(t *testing.T) {
 	s := apptest.NewScenario(t, apptest.WithDemo(2))
-	tryTheDemo(t, s.Harness, nil, "en")
+	tryTheDemo(t, s.Harness, s.Client, "en")
 	s.Demo.Model.Queue(firstEnglishKitchenUserID, fakellm.Fail(errors.New("the model is unreachable")))
 	s.PastesRecipe("Pasta e ceci\n\n200 g ceci, 100 g pasta")
 	s.Sees("Failed")
@@ -722,7 +717,7 @@ func TestABrowserIsToldWhyItsKitchenWentThoughItFailedToGoBack(t *testing.T) {
 
 func TestAStartAgainThatCantSignInSaysSo(t *testing.T) {
 	s := apptest.NewScenario(t, apptest.WithDemo(1))
-	tryTheDemo(t, s.Harness, nil, "en")
+	tryTheDemo(t, s.Harness, s.Client, "en")
 	s.Auth.RateLimit(true)
 	if got := s.PostForm(t, "/demo/start-again", nil); got.StatusCode != http.StatusInternalServerError {
 		t.Fatalf("Start again answered %d with Auth failing, want 500", got.StatusCode)

@@ -52,6 +52,12 @@ var twoDays = apptest.CycleFormValues{DeliveryOn: "11/02/2026", DeliveryFrom: "6
 // and that ends on Saturday 14: ten days, the first planned from lunch on.
 var tenDays = apptest.CycleFormValues{DeliveryOn: "11/05/2026", DeliveryFrom: "10am", DeliveryTo: "12pm", Ends: "11/14/2026"}
 
+// tenDaysTyped is tenDays as each Language types it.
+var tenDaysTyped = map[string]apptest.CycleFormValues{
+	"English":  tenDays,
+	"Italiano": {DeliveryOn: "05/11/2026", DeliveryFrom: "10:00", DeliveryTo: "12:00", Ends: "14/11/2026"},
+}
+
 // tenDayKitchen signs up `email`, speaking `language`, with their Targets set, the
 // Ingredients and Recipes ten days are planned from, and lasagne in the freezer.
 func tenDayKitchen(t *testing.T, email, language string) *apptest.Scenario {
@@ -157,9 +163,7 @@ func TestBrowserShowsATenDayPlanProposalVerdictFirst(t *testing.T) {
 
 	b := s.Browser(t)
 	b.SignIn(t, "ada@example.com")
-	if err := b.SetViewportSize(1440, 900); err != nil { // the day panel stands beside the grid
-		t.Fatalf("resize to 1440: %v", err)
-	}
+	b.Resize(t, 1440, 900)      // the day panel stands beside the grid
 	b.Open(t, "/plan/cycles/2") // the upcoming Cycle; the two days' is current
 	b.SeesInTurn(t,
 		"Cycle · Thu, Nov 5 – Sat, Nov 14",
@@ -197,9 +201,7 @@ func TestBrowserOpensADayOfATenDayPlanProposal(t *testing.T) {
 
 	b := s.Browser(t)
 	b.SignIn(t, "ada@example.com")
-	if err := b.SetViewportSize(1440, 900); err != nil {
-		t.Fatalf("resize to 1440: %v", err)
-	}
+	b.Resize(t, 1440, 900)
 	b.Open(t, "/plan")
 	b.SeesInTurn(t, "Thursday, November 5, from lunch", "Slots", "lasagne")
 	if err := b.Locator("#plan-grid thead a", playwright.PageLocatorOptions{HasText: "Friday, November 6"}).Click(); err != nil {
@@ -239,28 +241,20 @@ func TestBrowserOpensADayOfATenDayPlanProposal(t *testing.T) {
 // Approve is in the first view, and the day panel stays in view as the page scrolls.
 func TestBrowserATenDayPlanProposalFitsAPhoneAndKeepsApproveInView(t *testing.T) {
 	t.Parallel()
-	typed := map[string]apptest.CycleFormValues{
-		"English":  tenDays,
-		"Italiano": {DeliveryOn: "05/11/2026", DeliveryFrom: "10:00", DeliveryTo: "12:00", Ends: "14/11/2026"},
-	}
 	for _, language := range []string{"English", "Italiano"} {
 		t.Run(language, func(t *testing.T) {
 			s := tenDayKitchen(t, "ada@example.com", language)
-			plansTenDays(t, s, typed[language])
+			plansTenDays(t, s, tenDaysTyped[language])
 			s.Settle()
 
 			b := s.Browser(t)
 			b.SignIn(t, "ada@example.com")
 			b.Open(t, "/plan")
 			for _, width := range []int{390, 1440} {
-				if err := b.SetViewportSize(width, 900); err != nil {
-					t.Fatalf("resize to %d: %v", width, err)
-				}
+				b.Resize(t, width, 900)
 				b.ShotPage(t, fmt.Sprintf("ten-days-%s-%d", language, width))
 			}
-			if err := b.SetViewportSize(390, 900); err != nil {
-				t.Fatalf("resize to 390: %v", err)
-			}
+			b.Resize(t, 390, 900)
 			fits, err := b.Evaluate(`() => {
 				document.querySelectorAll("main details").forEach(d => d.open = true);
 				return document.documentElement.scrollWidth === innerWidth;
@@ -269,9 +263,7 @@ func TestBrowserATenDayPlanProposalFitsAPhoneAndKeepsApproveInView(t *testing.T)
 				t.Errorf("at 390px the Plan Proposal scrolls sideways (%v)", err)
 			}
 
-			if err := b.SetViewportSize(1440, 900); err != nil {
-				t.Fatalf("resize to 1440: %v", err)
-			}
+			b.Resize(t, 1440, 900)
 			inView, err := b.Evaluate(`() => {
 				document.querySelectorAll("main details").forEach(d => d.open = false);
 				const approve = document.querySelector("#approve button").getBoundingClientRect();
@@ -303,9 +295,7 @@ func TestBrowserShowsAnApprovedTenDayPlanFromToday(t *testing.T) {
 
 	b := s.Browser(t)
 	b.SignIn(t, "ada@example.com")
-	if err := b.SetViewportSize(1440, 900); err != nil { // the day panel stands beside the grid
-		t.Fatalf("resize to 1440: %v", err)
-	}
+	b.Resize(t, 1440, 900) // the day panel stands beside the grid
 	b.Open(t, "/plan")
 	b.SeesInTurn(t,
 		"Cycle · Thu, Nov 5 – Sat, Nov 14",
@@ -349,21 +339,15 @@ func TestBrowserShowsAnApprovedTenDayPlanFromToday(t *testing.T) {
 // ten-day Plan doesn't scroll sideways.
 func TestBrowserAnApprovedTenDayPlanFitsAPhone(t *testing.T) {
 	t.Parallel()
-	typed := map[string]apptest.CycleFormValues{
-		"English":  tenDays,
-		"Italiano": {DeliveryOn: "05/11/2026", DeliveryFrom: "10:00", DeliveryTo: "12:00", Ends: "14/11/2026"},
-	}
 	for _, language := range []string{"English", "Italiano"} {
 		t.Run(language, func(t *testing.T) {
 			s := tenDayKitchen(t, "ada@example.com", language)
-			approvesTenDays(t, s, typed[language])
+			approvesTenDays(t, s, tenDaysTyped[language])
 
 			b := s.Browser(t)
 			b.SignIn(t, "ada@example.com")
 			b.Open(t, "/plan")
-			if err := b.SetViewportSize(390, 900); err != nil {
-				t.Fatalf("resize to 390: %v", err)
-			}
+			b.Resize(t, 390, 900)
 			b.ShotPage(t, "approved-plan-"+language)
 			fits, err := b.Evaluate(`() => {
 				document.querySelectorAll("main details").forEach(d => d.open = true);
@@ -383,17 +367,15 @@ func TestBrowserCountsTheDaysOutOfViewInAPlansGrid(t *testing.T) {
 	t.Parallel()
 	for _, tt := range []struct {
 		language string
-		typed    apptest.CycleFormValues
 		// What the bar says as it opens, then after each press.
 		desktop, phone, end string
 	}{
-		{"English", tenDays, "3 more days", "2 earlier days 5 more days", "3 earlier days"},
-		{"Italiano", apptest.CycleFormValues{DeliveryOn: "05/11/2026", DeliveryFrom: "10:00", DeliveryTo: "12:00", Ends: "14/11/2026"},
-			"altri 3 giorni", "2 giorni precedenti altri 5 giorni", "3 giorni precedenti"},
+		{"English", "3 more days", "2 earlier days 5 more days", "3 earlier days"},
+		{"Italiano", "altri 3 giorni", "2 giorni precedenti altri 5 giorni", "3 giorni precedenti"},
 	} {
 		t.Run(tt.language, func(t *testing.T) {
 			s := tenDayKitchen(t, "ada@example.com", tt.language)
-			plansTenDays(t, s, tt.typed)
+			plansTenDays(t, s, tenDaysTyped[tt.language])
 			s.Settle()
 
 			b := s.Browser(t)
@@ -413,9 +395,7 @@ func TestBrowserCountsTheDaysOutOfViewInAPlansGrid(t *testing.T) {
 			}
 			resize := func(width int) {
 				t.Helper()
-				if err := b.SetViewportSize(width, 900); err != nil {
-					t.Fatalf("resize to %d: %v", width, err)
-				}
+				b.Resize(t, width, 900)
 			}
 
 			resize(1440)
@@ -452,9 +432,7 @@ func TestBrowserOpensAPlansGridAtTheChosenDay(t *testing.T) {
 
 	b := s.Browser(t)
 	b.SignIn(t, "ada@example.com")
-	if err := b.SetViewportSize(1280, 900); err != nil {
-		t.Fatalf("resize to 1280: %v", err)
-	}
+	b.Resize(t, 1280, 900)
 	b.Open(t, "/plan")
 	link, err := b.Locator("#plan-grid thead .grid-day a").Nth(2).GetAttribute("href")
 	if err != nil {
@@ -563,9 +541,7 @@ func TestBrowserFitsWholeDaysInAPlansGrid(t *testing.T) {
 	b.SignIn(t, "ada@example.com")
 	fits := func(width int) {
 		t.Helper()
-		if err := b.SetViewportSize(width, 900); err != nil {
-			t.Fatalf("resize to %d: %v", width, err)
-		}
+		b.Resize(t, width, 900)
 		if _, err := b.WaitForFunction(`() => {
 			const box = document.querySelector(".plan-grid-box");
 			const room = box.clientWidth - box.querySelector(".grid-corner").offsetWidth;
@@ -575,9 +551,7 @@ func TestBrowserFitsWholeDaysInAPlansGrid(t *testing.T) {
 			t.Errorf("at %dpx the grid's box doesn't hold a whole number of days: %v", width, err)
 		}
 	}
-	if err := b.SetViewportSize(1280, 900); err != nil {
-		t.Fatalf("resize to 1280: %v", err)
-	}
+	b.Resize(t, 1280, 900)
 	b.Open(t, "/plan")
 	fits(1280)
 	fits(1100)
