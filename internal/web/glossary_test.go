@@ -19,6 +19,7 @@ import (
 var ordinarySense = map[string]string{
 	"log":   `"the server log", not a Trace`,
 	"step":  `a Recipe's steps, which the glossary names so, not a Trace Event`,
+	"stock": `what is held of an Ingredient, not the Kitchen Contents`,
 	"order": `the verb, as Today says "Order the next Delivery", not a Delivery`,
 }
 
@@ -259,6 +260,7 @@ func glossaryWords(glossary string) (terms []*regexp.Regexp, avoided map[string]
 	avoided = map[string]*regexp.Regexp{}
 	for _, m := range glossaryAvoid.FindAllStringSubmatch(glossary, -1) {
 		for w := range strings.SplitSeq(m[1], ",") {
+			w, _, _ = strings.Cut(w, "(") // what follows says what the word is kept for
 			w = strings.ToLower(strings.TrimSpace(w))
 			if _, ok := ordinarySense[w]; !ok {
 				avoided[w] = word(w)
