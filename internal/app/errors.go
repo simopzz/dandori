@@ -22,36 +22,38 @@ import (
 // signed-in learns who they are on the way in (asked and seen); for any other, `whoAsks`
 // finds out, as those routes do, keeping a session it renews. A failure quotes its
 // span's trace.
-func errorPages(clk clock.Clock, log *slog.Logger, whoAsks func(http.Handler) http.Handler, next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if httpx.IsPartial(r) {
-			next.ServeHTTP(w, r)
-			return
-		}
-		v := &visit{}
-		r = r.WithContext(context.WithValue(r.Context(), visitKey{}, v))
-		cw := &errorCatcher{ResponseWriter: w}
-		next.ServeHTTP(cw, r)
-		if cw.caught == 0 {
-			return
-		}
-		if !v.asked {
-			jar := cookieJar{header: http.Header{}}
-			whoAsks(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {})).ServeHTTP(jar, r)
-			for _, c := range jar.header.Values("Set-Cookie") {
-				w.Header().Add("Set-Cookie", c)
+func errorPages(clk clock.Clock, log *slog.Logger, whoAsks middleware) middleware {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if httpx.IsPartial(r) {
+				next.ServeHTTP(w, r)
+				return
 			}
-		}
-		if v.ctx != nil {
-			r = r.WithContext(v.ctx)
-		}
-		kind := web.ErrorKindOf(cw.caught)
-		var traceID string
-		if sc := trace.SpanContextFromContext(r.Context()); kind == web.Failed && sc.IsValid() {
-			traceID = sc.TraceID().String()
-		}
-		httpx.Render(w, r, log, cw.caught, web.ErrorPage(kind, cw.caught, v.ctx != nil, v.chosen, traceID, clk.Now()))
-	})
+			v := &visit{}
+			r = r.WithContext(context.WithValue(r.Context(), visitKey{}, v))
+			cw := &errorCatcher{ResponseWriter: w}
+			next.ServeHTTP(cw, r)
+			if cw.caught == 0 {
+				return
+			}
+			if !v.asked {
+				jar := cookieJar{header: http.Header{}}
+				whoAsks(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {})).ServeHTTP(jar, r)
+				for _, c := range jar.header.Values("Set-Cookie") {
+					w.Header().Add("Set-Cookie", c)
+				}
+			}
+			if v.ctx != nil {
+				r = r.WithContext(v.ctx)
+			}
+			kind := web.ErrorKindOf(cw.caught)
+			var traceID string
+			if sc := trace.SpanContextFromContext(r.Context()); kind == web.Failed && sc.IsValid() {
+				traceID = sc.TraceID().String()
+			}
+			httpx.Render(w, r, log, cw.caught, web.ErrorPage(kind, cw.caught, v.ctx != nil, v.chosen, traceID, clk.Now()))
+		})
+	}
 }
 
 type visit struct {
@@ -76,13 +78,15 @@ func asked(next http.Handler) http.Handler {
 	})
 }
 
-func seen(chosen bool, next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if v, ok := r.Context().Value(visitKey{}).(*visit); ok {
-			v.ctx, v.chosen = r.Context(), chosen
-		}
-		next.ServeHTTP(w, r)
-	})
+func seen(chosen bool) middleware {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if v, ok := r.Context().Value(visitKey{}).(*visit); ok {
+				v.ctx, v.chosen = r.Context(), chosen
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
 }
 
 type cookieJar struct{ header http.Header }

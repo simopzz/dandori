@@ -115,13 +115,15 @@ type faroKey struct{}
 // Faro serves `next` with the Faro collector's `url`, which Document sends the browser's
 // telemetry to (static/faro.js). Without one, as in `mise run dev` and the tests, the
 // pages load no Faro at all.
-func Faro(url string, next http.Handler) http.Handler {
-	if url == "" {
-		return next
+func Faro(url string) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		if url == "" {
+			return next
+		}
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), faroKey{}, url)))
+		})
 	}
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), faroKey{}, url)))
-	})
 }
 
 // WithoutFaro keeps Faro off a page anyone can open, which promises it loads none.

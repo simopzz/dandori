@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/url"
 	"runtime/debug"
+	"slices"
 	"strings"
 	"time"
 
@@ -154,12 +155,14 @@ func (a *App) Handler() http.Handler {
 		Log:    a.log,
 	}
 	day := today.Handlers{Service: a.today, Clock: a.clock, Log: a.log}
-	choosing := func(h http.HandlerFunc) http.Handler { return asked(signIn.SignedIn(seen(false, plan.UpToNow(h)))) }
+	choosing := func(h http.HandlerFunc) http.Handler {
+		return through(h, asked, signIn.SignedIn, seen(false), plan.UpToNow)
+	}
 	signedIn := func(h http.HandlerFunc) http.Handler {
-		return asked(signIn.SignedIn(seen(false, plan.UpToNow(prof.LanguageChosen(seen(true, h))))))
+		return through(h, asked, signIn.SignedIn, seen(false), plan.UpToNow, prof.LanguageChosen, seen(true))
 	}
 	whoAsks := func(h http.Handler) http.Handler {
-		return signIn.SignedIn(seen(false, prof.LanguageChosen(seen(true, h))))
+		return through(h, signIn.SignedIn, seen(false), prof.LanguageChosen, seen(true))
 	}
 	mux := http.NewServeMux()
 	web.Assets(mux)
@@ -278,10 +281,35 @@ func (a *App) Handler() http.Handler {
 	mux.Handle("GET /ingredients/{id}/delete", signedIn(ings.ShowDelete))
 	mux.Handle("GET /ingredients/{id}/delete/sheet", signedIn(ings.ShowDeleteSheet))
 	mux.Handle("POST /ingredients/{id}/delete", signedIn(ings.Delete))
-	return unindexed(unaddressed(otelhttp.NewHandler(described(web.Faro(a.faroURL, web.Languages(web.Notices(errorPages(a.clock, a.log, whoAsks, named(recovered(a.log, mux))))))), "request",
-		otelhttp.WithTracerProvider(a.spans),
+	return through(mux,
+		unindexed,
+		unaddressed,
+		spanned(a.spans),
+		described,
+		web.Faro(a.faroURL),
+		web.Languages,
+		web.Notices,
+		errorPages(a.clock, a.log, whoAsks),
+		named,
+		recovered(a.log),
+	)
+}
+
+type middleware = func(http.Handler) http.Handler
+
+// through serves `h` behind `layers`, in the order a request meets them.
+func through(h http.Handler, layers ...middleware) http.Handler {
+	for _, layer := range slices.Backward(layers) {
+		h = layer(h)
+	}
+	return h
+}
+
+func spanned(spans trace.TracerProvider) middleware {
+	return otelhttp.NewMiddleware("request",
+		otelhttp.WithTracerProvider(spans),
 		otelhttp.WithPropagators(propagation.NewCompositeTextMapPropagator()),
-		otelhttp.WithFilter(traced))))
+		otelhttp.WithFilter(traced))
 }
 
 // unindexed keeps search engines off every response but the static files, which
@@ -385,16 +413,18 @@ func described(next http.Handler) http.Handler {
 // the span marked, a 500 quoting the trace id. Otherwise the panic goes to the std `log`
 // package and Grafana holds no trace of it. shortcut: a panic after the response began
 // writing garbles it; no handler streams yet.
-func recovered(log *slog.Logger, next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		defer func() {
-			if v := recover(); v != nil {
-				trace.SpanFromContext(r.Context()).SetStatus(codes.Error, "panic")
-				httpx.ServerError(w, r, log, "a handler panicked", fmt.Errorf("%v\n%s", v, debug.Stack()))
-			}
-		}()
-		next.ServeHTTP(w, r)
-	})
+func recovered(log *slog.Logger) middleware {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			defer func() {
+				if v := recover(); v != nil {
+					trace.SpanFromContext(r.Context()).SetStatus(codes.Error, "panic")
+					httpx.ServerError(w, r, log, "a handler panicked", fmt.Errorf("%v\n%s", v, debug.Stack()))
+				}
+			}()
+			next.ServeHTTP(w, r)
+		})
+	}
 }
 
 // named names the request's span after the route `mux` matched. otelhttp would, but it

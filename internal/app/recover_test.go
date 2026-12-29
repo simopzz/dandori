@@ -30,7 +30,7 @@ func TestAPanickingHandlerIsAServerError(t *testing.T) {
 	mux.HandleFunc("GET /boom", func(w http.ResponseWriter, _ *http.Request) {
 		panic("unknown Target zucchini")
 	})
-	handler := otelhttp.NewHandler(named(recovered(slog.New(slog.NewTextHandler(logged, nil)), mux)),
+	handler := otelhttp.NewHandler(through(mux, named, recovered(slog.New(slog.NewTextHandler(logged, nil)))),
 		"request", otelhttp.WithTracerProvider(tp))
 
 	res := httptest.NewRecorder()
@@ -73,7 +73,7 @@ func TestAFailedPageQuotesItsTrace(t *testing.T) {
 	// No one is signed in: finding out who asks answers nothing.
 	signedOut := func(http.Handler) http.Handler { return http.NotFoundHandler() }
 	clk := clock.NewManual(time.Date(2026, 11, 2, 9, 0, 0, 0, time.UTC))
-	handler := otelhttp.NewHandler(web.Languages(errorPages(clk, log, signedOut, recovered(log, mux))),
+	handler := otelhttp.NewHandler(through(mux, web.Languages, errorPages(clk, log, signedOut), recovered(log)),
 		"request", otelhttp.WithTracerProvider(tp))
 
 	res := httptest.NewRecorder()
