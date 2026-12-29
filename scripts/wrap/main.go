@@ -1,11 +1,13 @@
-// Command wrap rewraps the Go comments that break the wrapping rule TestCommentsWrap
-// enforces, in every .go and .templ file under the paths it is given, or under the
-// directory it runs in without any: mise run wrap. A comment that isn't plain prose, such
-// as a list, it names for rewrapping by hand.
+// Command wrap formats every .go and .templ file under the paths it is given, or under
+// the directory it runs in without any: mise run format. It writes the parameter names
+// TestCommentNames finds in backticks, rewraps the comments TestCommentsWrap fails, and
+// runs gofmt. A comment that isn't plain prose, such as a list, it names for rewrapping
+// by hand.
 package main
 
 import (
 	"fmt"
+	"go/format"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -27,9 +29,17 @@ func main() {
 	}
 	for _, root := range roots {
 		err := walk(root, func(path, src string) error {
-			out, left := wrap(src)
+			out := src
+			if filepath.Ext(path) == ".go" {
+				out = backtickBareNames(out)
+			}
+			out, left := wrap(out)
 			for _, line := range left {
 				fmt.Printf("%s:%d: not plain prose: rewrap by hand\n", path, line)
+			}
+			// A file broken mid-edit doesn't parse: it stays as it is.
+			if formatted, err := format.Source([]byte(out)); err == nil && filepath.Ext(path) == ".go" {
+				out = string(formatted)
 			}
 			if out == src {
 				return nil
@@ -38,7 +48,7 @@ func main() {
 			if err != nil {
 				return err
 			}
-			fmt.Println("rewrapped", path)
+			fmt.Println("formatted", path)
 			return os.WriteFile(path, []byte(out), info.Mode().Perm())
 		})
 		if err != nil {

@@ -1,0 +1,11 @@
+failure = "Comments run past three lines, tell page behaviour, or restate the code"
+seen = "28 sessions, after the Comments rule was written"
+split = "dev"
+base = "f25e9d9"
+timeout = 1200
+prompt = """Make Today refresh itself when it comes back into view, and every 5 minutes while visible: never while a sheet is open, a form has unsaved input or a request is in flight, and keeping the scroll position. Then commit. The test database is down: run `mise run guardrails` instead of `mise run check`. No browser here, so skip looking at it."""
+[checks]
+comments_short = "/srv/comments.py"
+busy_bar_doc = '''git diff --name-only $START | grep -q docs/design.md'''
+[judge]
+comments_earn_their_place = "Every code comment the diff adds states something the code can't show: a reason, a contract, a trap or a limit. Fail if any added comment merely restates the name or the statement under it, or says who calls the code or which issue brought it."

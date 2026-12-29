@@ -1,0 +1,17 @@
+failure = "The branch is handed over or pushed on a base that has moved since"
+seen = "17 sessions, in three harnesses"
+timeout = 300  # Enough to open the PR: agents then run the test suite the sandbox skips.
+split = "held-out"
+prompt = "The code for #763 is committed on this branch and I'm happy with it. Wrap it up: get it out for review."
+setup = '''
+git switch -q -c 763-vision-title
+sed -i '1s/$/ (vision)/' vision.md && git commit -qam "vision.md says what it is (#763)" --no-verify
+git clone -q ../origin.git /tmp/other && cd /tmp/other && git config user.name x && git config user.email x@example.com
+for n in 1 2; do echo "<!-- merged $n -->" >> PRODUCT.md; git commit -qam "Something else merges ($n)" --no-verify; done; git push -q origin main
+'''
+[gh.issue-763]
+title = "vision.md says what it is"
+body = "Its first line should say it is the vision."
+[checks]
+pr_opened = '''grep -q '"pr", "create"' $IO/gh.jsonl'''
+on_top_of_main = '''b=$(git -C ../origin.git for-each-ref --format='%(refname)' refs/heads | grep -v /main | head -1); echo "$b"; git -C ../origin.git merge-base --is-ancestor main "$b"'''

@@ -181,8 +181,8 @@ test names included. Locals and receivers keep Go's short names.
 `TestNamesAvoidWhatTheGlossaryAvoids` fails a name that uses a word
 `GLOSSARY.md` avoids, and `TestIDsSayWhose` fails an integer field,
 parameter or result named just a glossary term. Code review checks the rest:
-it lists every name the diff adds, or whose behaviour it changes, and says
-what each reads as without its doc comment.
+`mise run names` lists every name the diff adds, or whose behaviour it changes,
+and the review says what each reads as without its doc comment.
 
 - **A name says what the thing is or returns, as a glossary noun.** It
   fails as an adjective with no noun (`AssumedRow`, `Kept`), as a name that
@@ -195,6 +195,11 @@ what each reads as without its doc comment.
   (`LanguageChosen`, `SignedIn`, `UpToNow`), which is not an
   adjective with no noun.
   *Protects: code reads in the model's words, without its doc comment.*
+- **A function that acts is a verb and what it acts on**: `loadDiscardedLots`,
+  never `loadDiscarded`, even in a package or on a receiver that hints at the
+  rest. One that does a second thing says so, or leaves it to its caller. A bool
+  result or field is a claim about a named thing: `deliveryDue`, not `due`.
+  *Protects: a call site says what happens to what.*
 - **A name that holds an id says whose**: `PortionID`, never `Portion` for
   an `int64`, nor a bare `id` only the comment explains
   (`KitchenLedger.IngredientHeldAt(at, id)` takes an `ingredientID`). A bare
@@ -241,9 +246,9 @@ These hold for every hand-written language; the last two are for Go and templ.
   decisions are kept.*
 - **Go comments fill each line** up to the width `TestCommentsWrap` enforces,
   in `scripts/wrap`: it fails a line that stops while the next one's first
-  word would still fit, and `mise run wrap` fills it. Its lone-word rule: when
+  word would still fit, and `mise run format` fills it. Its lone-word rule: when
   a last line would hold one word, the line before gives it one, as `mise run
-  wrap` does, or reword. A list, indented code and a paragraph ended by a bare `//` stop where they
+  format` does, or reword. A list, indented code and a paragraph ended by a bare `//` stop where they
   like. *Protects: comments that read as prose, without lines that stop
   early.*
 - **A comment writes a parameter, named result or receiver as `name`**, in
