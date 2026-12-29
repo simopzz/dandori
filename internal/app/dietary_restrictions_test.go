@@ -48,6 +48,7 @@ func TestDietaryRestrictionsAreSavedNormalisedAndCleared(t *testing.T) {
 
 // Dietary Restrictions are Food Terms: once one is written, the Language stays.
 func TestTheLanguageStaysOnceAnExclusionOrAnAllergyIsWritten(t *testing.T) {
+	t.Parallel()
 	cases := []struct{ name, exclusions, allergies string }{
 		{"an exclusion", "liver", ""},
 		{"an allergy", "", "peanuts"},

@@ -173,6 +173,7 @@ var recipeRefusals = []struct {
 
 // Each validation is refused on its field, with the reason, keeping what was typed.
 func TestARecipesProblemsAreRefusedOnTheirFields(t *testing.T) {
+	t.Parallel()
 	for _, c := range recipeRefusals {
 		t.Run(c.name, func(t *testing.T) {
 			s := kitchenWith(t, rice)
@@ -569,6 +570,7 @@ func TestBrowserAnEmptyRecipeShowsTheAppsErrorsInTheUsersLanguage(t *testing.T) 
 
 // The Recipe form says its Steps and Appliances may be left blank, in each Language.
 func TestTheRecipeFormSaysWhatIsOptional(t *testing.T) {
+	t.Parallel()
 	for language, want := range map[string][]string{
 		"English":  {"Steps (optional)", "Appliances (optional)"},
 		"Italiano": {"Passaggi (facoltativi)", "Elettrodomestici (facoltativi)"},
@@ -674,6 +676,7 @@ func TestEditingARecipeChangesItsPageAndTheLibrary(t *testing.T) {
 // An edit is refused for the same reasons as writing a Recipe, on the edit form, and
 // leaves the Recipe as it was.
 func TestAnEditIsRefusedAsWritingARecipeIs(t *testing.T) {
+	t.Parallel()
 	for _, c := range recipeRefusals {
 		t.Run(c.name, func(t *testing.T) {
 			s := kitchenWith(t, rice)

@@ -725,6 +725,7 @@ func TestTheUnitOfAnIngredientOnlyAFixedGroceryListBuysIsFixed(t *testing.T) {
 // its Cycle rejected: friday's, left pending past its Delivery, which brought nothing, so
 // yogurt has no Movement.
 func TestTheUnitOfAnIngredientARejectedPlanProposalUsesIsFixed(t *testing.T) {
+	t.Parallel()
 	t.Run("rejected by the User", func(t *testing.T) {
 		s := plannerWithKitchen(t, "ada@example.com")
 		plansFriday(s, "Rice bowls for Friday.")

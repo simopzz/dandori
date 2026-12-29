@@ -150,6 +150,7 @@ func TestAStockItemCountedLastYearShowsTheYear(t *testing.T) {
 // A Count below 0 or finer than its unit is refused on the field, keeping what was typed
 // and leaving the kitchen as it was.
 func TestARefusedCount(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name, ingredient, stated, why string
 	}{

@@ -50,6 +50,7 @@ func TestTimesOfDayAreSavedAndTodayFollowsThem(t *testing.T) {
 // A time of day not after the one before it is refused on its field, saving nothing, with
 // what was typed kept.
 func TestATimeOfDayNotAfterTheOneBeforeIsRefusedOnItsField(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name   string
 		change func(*apptest.SlotTimesFormValues)
@@ -174,6 +175,7 @@ func TestDinnerMovedLaterAfterTheThawStaysPassed(t *testing.T) {
 // Once the User has a Cycle, the times form says new times apply from tomorrow, in
 // their Language.
 func TestTheTimesFormSaysNewTimesApplyFromTomorrow(t *testing.T) {
+	t.Parallel()
 	for language, note := range map[string]string{
 		"English":  "New times apply from tomorrow",
 		"Italiano": "I nuovi orari valgono da domani",

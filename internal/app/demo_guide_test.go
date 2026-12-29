@@ -349,6 +349,7 @@ func bottomAndTop(t *testing.T, l playwright.Locator) (bottom, top float64) {
 }
 
 func TestBrowserTheGuideLeadsThroughTheSheets(t *testing.T) {
+	t.Parallel()
 	for _, width := range []int{390, 1280, 1600} {
 		t.Run(fmt.Sprint(width), func(t *testing.T) {
 			b := demoBrowser(t, width, 844)
@@ -446,6 +447,7 @@ func guideReaches(t *testing.T, b *apptest.Browser, step, says string) {
 }
 
 func TestBrowserTheGuideFollowsAVisitorWhoStrays(t *testing.T) {
+	t.Parallel()
 	logs := func(t *testing.T, b *apptest.Browser, slot, press string) {
 		t.Helper()
 		b.Open(t, deviationPath(slot))

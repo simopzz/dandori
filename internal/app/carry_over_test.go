@@ -114,6 +114,7 @@ func TestTheUpcomingPlanPutsAPlannedPortionInASlot(t *testing.T) {
 // so planning the Cycle after that before its Delivery, or late, when the Cycle that ate
 // it has closed too. It is told nothing more than three days before its first Slot's day.
 func TestThePlannerIsToldByNameAPortionCarriedOverFromAnEarlierCycle(t *testing.T) {
+	t.Parallel()
 	const bowl = "- dinner on Sun 15 Nov: Rice bowl"
 	for _, tt := range []struct {
 		name, at, firstDay, dayBefore string
