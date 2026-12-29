@@ -75,38 +75,108 @@ func tour(base, out string) (Tour, error) {
 		return t, fmt.Errorf("the server's clock is at %s, not the story's now, %s: start it afresh with DANDORI_DEV_SEED=story mise run dev", t.Clock, want)
 	}
 
-	// Each User's browser, or why they couldn't be signed in: a failed sign-in or visit
+	options := playwright.BrowserNewContextOptions{
+		Viewport: &desktop,
+		// The landing page's day runs down the page: sideways, it fits no
+		// whole-page shot.
+		ReducedMotion: playwright.ReducedMotionReduce,
+	}
+	// Each User's cookies, or why they couldn't be signed in: a failed sign-in or visit
 	// is its entries' problem, and the tour goes on to the next.
-	contexts := map[string]playwright.BrowserContext{}
+	signedIn := map[string]*playwright.StorageState{}
 	refused := map[string]error{}
 	for i, s := range story.States {
 		e := Entry{N: i + 1, State: s}
 		name := fmt.Sprintf("%03d-%s-%s", e.N, strings.Split(s.User.Email, "@")[0], slug(s.Path))
 		e.Desktop, e.Phone = name+"-desktop.png", name+"-phone.png"
-		fmt.Printf("%3d/%d %s %s\n", e.N, len(story.States), s.User.Email, s.Path)
-		ctx, ok := contexts[s.User.Email]
-		if !ok && refused[s.User.Email] == nil {
-			ctx, err = devserver.SignIn(browser, base, s.User.Email, playwright.BrowserNewContextOptions{
-				Viewport: &desktop,
-				// The landing page's day runs down the page: sideways, it fits no
-				// whole-page shot.
-				ReducedMotion: playwright.ReducedMotionReduce,
-			})
-			if err != nil {
-				refused[s.User.Email] = err
-			} else {
-				defer func() { _ = ctx.Close() }()
-				contexts[s.User.Email] = ctx
-			}
-		}
-		if err := refused[s.User.Email]; err != nil {
-			e.Problems = []string{err.Error()}
-		} else {
-			e.Problems = visit(ctx, base, s, filepath.Join(out, e.Desktop), filepath.Join(out, e.Phone))
-		}
 		t.Entries = append(t.Entries, e)
+		if signedIn[s.User.Email] == nil && refused[s.User.Email] == nil {
+			signedIn[s.User.Email], refused[s.User.Email] = signIn(browser, base, s.User.Email, options)
+		}
 	}
+
+	waiting := make(chan []*Entry, len(t.Entries))
+	for _, turn := range turns(t.Entries) {
+		waiting <- turn
+	}
+	close(waiting)
+	// Each its own Chromium: one fails to draw many tall pages at once.
+	browsers := make([]playwright.Browser, atOnce)
+	for i := range browsers {
+		if browsers[i], err = browser.BrowserType().Launch(); err != nil {
+			return t, err
+		}
+		defer func() { _ = browsers[i].Close() }()
+	}
+	var wg sync.WaitGroup
+	for _, own := range browsers {
+		wg.Go(func() {
+			for turn := range waiting {
+				for _, e := range turn {
+					s := e.State
+					fmt.Printf("%3d/%d %s %s\n", e.N, len(t.Entries), s.User.Email, s.Path)
+					if err := refused[s.User.Email]; err != nil {
+						e.Problems = []string{err.Error()}
+						continue
+					}
+					as := options
+					as.StorageState = signedIn[s.User.Email].ToOptionalStorageState()
+					ctx, err := own.NewContext(as)
+					if err != nil {
+						e.Problems = []string{err.Error()}
+						continue
+					}
+					e.Problems = visit(ctx, base, s, filepath.Join(out, e.Desktop), filepath.Join(out, e.Phone))
+					_ = ctx.Close()
+				}
+			}
+		})
+	}
+	wg.Wait()
 	return t, nil
+}
+
+func signIn(browser playwright.Browser, base, email string, options playwright.BrowserNewContextOptions) (*playwright.StorageState, error) {
+	ctx, err := devserver.SignIn(browser, base, email, options)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = ctx.Close() }()
+	return ctx.StorageState()
+}
+
+// atOnce is how many entries are visited at a time.
+const atOnce = 8
+
+// turns are the entries to visit one after another, each turn beside the others. Opening
+// Today moves its "Since you last looked", so a User's entries that open it share a turn,
+// in the table's order. No other visit changes what another shows.
+func turns(entries []Entry) [][]*Entry {
+	var all [][]*Entry
+	today := map[string]int{}
+	for i := range entries {
+		e := &entries[i]
+		if opened(e.State) != "/" {
+			all = append(all, []*Entry{e})
+			continue
+		}
+		at, ok := today[e.State.User.Email]
+		if !ok {
+			at = len(all)
+			today[e.State.User.Email] = at
+			all = append(all, nil)
+		}
+		all[at] = append(all[at], e)
+	}
+	return all
+}
+
+// opened is the page the tour loads for `s`: a sheet is opened from its first Opener.
+func opened(s story.State) string {
+	if s.IsSheet() {
+		return s.Openers[0]
+	}
+	return s.Path
 }
 
 // patience is in milliseconds.
@@ -133,10 +203,7 @@ func visit(ctx playwright.BrowserContext, base string, s story.State, desktopFil
 	}
 	scriptFailed := func(err error) { problem("a script failed: " + err.Error()) }
 
-	target := s.Path
-	if s.IsSheet() {
-		target = s.Openers[0]
-	}
+	target := opened(s)
 	page, err := ctx.NewPage()
 	if err != nil {
 		return failed(err)
@@ -188,9 +255,11 @@ func visit(ctx playwright.BrowserContext, base string, s story.State, desktopFil
 	}
 	document := base + target
 	status := resp.Status()
-	if err := phonePage.Route(func(u string) bool { return u == document }, func(r playwright.Route) {
+	// By URL and left on: a func would hold every request to ask it, and a route that
+	// ends while the page loads can leave one held for ever.
+	if err := phonePage.Route(regexp.MustCompile("^"+regexp.QuoteMeta(document)+"$"), func(r playwright.Route) {
 		_ = r.Fulfill(playwright.RouteFulfillOptions{Status: &status, Headers: headers, Body: body})
-	}, 1); err != nil {
+	}); err != nil {
 		return failed(err)
 	}
 	if _, err := phonePage.Goto(document); err != nil {

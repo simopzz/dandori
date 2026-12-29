@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"reflect"
 	"testing"
 
 	"github.com/mxschmitt/playwright-go"
@@ -64,5 +65,27 @@ func TestBrowserAnEntryShowsWhatASheetHoldsOnlyByOpeningIt(t *testing.T) {
 				t.Errorf("button %q, sees %q: no screenshot: %v", c.button, c.sees, err)
 			}
 		}
+	}
+}
+
+func TestTodayIsOpenedInTheTablesOrder(t *testing.T) {
+	regular, other := story.CastMember{Email: "a@x"}, story.CastMember{Email: "b@x"}
+	entries := []Entry{
+		{N: 1, State: story.State{User: regular, Path: "/"}},
+		{N: 2, State: story.State{User: regular, Path: "/plan"}},
+		{N: 3, State: story.State{User: other, Path: "/"}},
+		{N: 4, State: story.State{User: regular, Path: "/x/sheet", Openers: []string{"/"}}},
+		{N: 5, State: story.State{User: regular, Path: "/y/sheet", Openers: []string{"/plan"}}},
+	}
+	var got [][]int
+	for _, turn := range turns(entries) {
+		var ns []int
+		for _, e := range turn {
+			ns = append(ns, e.N)
+		}
+		got = append(got, ns)
+	}
+	if want := [][]int{{1, 4}, {2}, {3}, {5}}; !reflect.DeepEqual(got, want) {
+		t.Errorf("turns = %v, want %v", got, want)
 	}
 }
