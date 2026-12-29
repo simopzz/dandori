@@ -156,13 +156,13 @@ func (a *App) Handler() http.Handler {
 	}
 	day := today.Handlers{Service: a.today, Clock: a.clock, Log: a.log}
 	choosing := func(h http.HandlerFunc) http.Handler {
-		return through(h, asked, signIn.SignedIn, seen(false), plan.UpToNow)
+		return through(h, forSignedIn, signIn.SignedIn, userNoted, plan.UpToNow)
 	}
 	signedIn := func(h http.HandlerFunc) http.Handler {
-		return through(h, asked, signIn.SignedIn, seen(false), plan.UpToNow, prof.LanguageChosen, seen(true))
+		return through(h, forSignedIn, signIn.SignedIn, userNoted, plan.UpToNow, prof.LanguageChosen, languageNoted)
 	}
 	whoAsks := func(h http.Handler) http.Handler {
-		return through(h, signIn.SignedIn, seen(false), prof.LanguageChosen, seen(true))
+		return through(h, signIn.SignedIn, userNoted, prof.LanguageChosen, languageNoted)
 	}
 	mux := http.NewServeMux()
 	web.Assets(mux)
@@ -283,14 +283,14 @@ func (a *App) Handler() http.Handler {
 	mux.Handle("POST /ingredients/{id}/delete", signedIn(ings.Delete))
 	return through(mux,
 		unindexed,
-		unaddressed,
-		spanned(a.spans),
-		described,
+		withoutClientAddress,
+		inSpan(a.spans),
+		spanDescribed,
 		web.Faro(a.faroURL),
-		web.Languages,
-		web.Notices,
+		web.InBrowserLanguage,
+		web.NoticeShownOnce,
 		errorPages(a.clock, a.log, whoAsks),
-		named,
+		spanNamed,
 		recovered(a.log),
 	)
 }
@@ -305,7 +305,7 @@ func through(h http.Handler, layers ...middleware) http.Handler {
 	return h
 }
 
-func spanned(spans trace.TracerProvider) middleware {
+func inSpan(spans trace.TracerProvider) middleware {
 	return otelhttp.NewMiddleware("request",
 		otelhttp.WithTracerProvider(spans),
 		otelhttp.WithPropagators(propagation.NewCompositeTextMapPropagator()),
@@ -323,8 +323,9 @@ func unindexed(next http.Handler) http.Handler {
 	})
 }
 
-// unaddressed takes the client's address off the request, as otelhttp would record it.
-func unaddressed(next http.Handler) http.Handler {
+// withoutClientAddress takes the client's address off the request, as otelhttp would
+// record it.
+func withoutClientAddress(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		r = r.Clone(r.Context())
 		r.RemoteAddr = ""
@@ -389,9 +390,9 @@ func traced(r *http.Request) bool {
 	return true
 }
 
-// described answers with the span's trace id in X-Trace-Id, for a report to quote. Until
-// auth.SignedIn finds the User, the span says no one is signed in.
-func described(next http.Handler) http.Handler {
+// spanDescribed answers with the span's trace id in X-Trace-Id, for a report to quote.
+// Until auth.SignedIn finds the User, the span says no one is signed in.
+func spanDescribed(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		span := trace.SpanFromContext(r.Context())
 		if sc := span.SpanContext(); sc.IsValid() {
@@ -427,9 +428,9 @@ func recovered(log *slog.Logger) middleware {
 	}
 }
 
-// named names the request's span after the route `mux` matched. otelhttp would, but it
-// sees only the request web.Languages copies before `mux` routes it.
-func named(mux http.Handler) http.Handler {
+// spanNamed names the request's span after the route `mux` matched. otelhttp would, but
+// it sees only the request web.InBrowserLanguage copies before `mux` routes it.
+func spanNamed(mux http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		mux.ServeHTTP(w, r)
 		if r.Pattern != "" {

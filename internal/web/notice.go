@@ -48,10 +48,10 @@ func noticeCookieOf(r *http.Request, value string, maxAge int) *http.Cookie {
 	}
 }
 
-// Notices forgets the floating Notice once the page it lands on renders. A fragment htmx
-// swaps into part of a page, or a redirect on, as to sign in, leaves it for the
-// page after.
-func Notices(next http.Handler) http.Handler {
+// NoticeShownOnce forgets the floating Notice once the page it lands on renders. A
+// fragment htmx swaps into part of a page, or a redirect on, as to sign in, leaves it for
+// the page after.
+func NoticeShownOnce(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		c, err := r.Cookie(noticeCookie)
 		if err != nil || r.Method != http.MethodGet || r.Header.Get("HX-Request-Type") == "partial" {
