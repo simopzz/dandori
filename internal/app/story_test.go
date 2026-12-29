@@ -21,8 +21,6 @@ func TestTheDevStoryPlaysAndEveryPageOfItsStatesAnswers(t *testing.T) {
 	h := apptest.Start(t, apptest.WithClockAt(story.Start(loc)), apptest.WithConfig(func(c *app.Config) { c.Runs.LLM = router }))
 	story.InviteCast(h.Auth.FakeAuth)
 	stage := story.Stage{App: h.Handler(), Clock: h.Clock, Auth: h.Auth.FakeAuth, Model: router, Settle: h.Settle}
-	wall := clock.Real(loc) // how long the story takes to play, not the app's time
-	began := wall.Now()
 	if err := story.Play(t.Context(), stage); err != nil {
 		t.Fatal(err)
 	}
@@ -32,5 +30,4 @@ func TestTheDevStoryPlaysAndEveryPageOfItsStatesAnswers(t *testing.T) {
 	if err := story.CheckStates(t.Context(), stage); err != nil {
 		t.Error(err)
 	}
-	t.Logf("played and checked in %s", wall.Now().Sub(began))
 }

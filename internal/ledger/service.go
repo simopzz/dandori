@@ -86,21 +86,16 @@ func SavePortions(ctx context.Context, q db.Querier, p domain.AddedPortions) ([]
 }
 
 // SaveBroughtUpTo records the kitchen as brought up to `now`, and the scheduler's `beat`
-// (ADR-0021), and is how far it had been: `now` when it never was, or was further, so
-// nothing before is recorded. It holds the kitchen until `q`'s transaction ends.
-func SaveBroughtUpTo(ctx context.Context, q db.Querier, now time.Time, beat bool) (from time.Time, err error) {
-	from, err = LoadBroughtUpTo(ctx, q, now)
-	if err != nil {
-		return from, err
-	}
+// (ADR-0021). It holds the kitchen until `q`'s transaction ends.
+func SaveBroughtUpTo(ctx context.Context, q db.Querier, now time.Time, beat bool) error {
 	if err := saveBroughtUpTo(ctx, q, now); err != nil {
-		return from, err
+		return err
 	}
 	// lock needs the `kitchen` row saveBroughtUpTo makes.
 	if err := lock(ctx, q); err != nil || !beat {
-		return from, err
+		return err
 	}
-	return from, saveBeat(ctx, q, now)
+	return saveBeat(ctx, q, now)
 }
 
 // SavePreparedPortions saves `prepared`, named by PlannedID, inside Write, and puts their

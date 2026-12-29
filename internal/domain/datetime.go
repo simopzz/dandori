@@ -18,26 +18,21 @@ type TimeOfDay int
 
 func (t TimeOfDay) String() string { return fmt.Sprintf("%02d:%02d", t/60, t%60) }
 
-// FormatTime writes "13:00" in Italian, "1:00 pm" in English; with `seconds`, "13:00:05"
-// and "1:00:05 pm".
-func FormatTime(l Language, t time.Time, seconds bool) string {
-	h, m, s := t.Clock()
-	sec := ""
-	if seconds {
-		sec = fmt.Sprintf(":%02d", s)
-	}
+// FormatTime writes "13:00" in Italian, "1:00 pm" in English.
+func FormatTime(l Language, t time.Time) string {
+	h, m, _ := t.Clock()
 	if l == Italian {
-		return fmt.Sprintf("%02d:%02d%s", h, m, sec)
+		return fmt.Sprintf("%02d:%02d", h, m)
 	}
 	suffix := "am"
 	if h >= 12 {
 		suffix = "pm"
 	}
-	return fmt.Sprintf("%d:%02d%s %s", (h+11)%12+1, m, sec, suffix)
+	return fmt.Sprintf("%d:%02d %s", (h+11)%12+1, m, suffix)
 }
 
 func (t TimeOfDay) In(l Language) string {
-	return FormatTime(l, time.Date(2000, 1, 1, int(t)/60, int(t)%60, 0, 0, time.UTC), false)
+	return FormatTime(l, time.Date(2000, 1, 1, int(t)/60, int(t)%60, 0, 0, time.UTC))
 }
 
 var typedTime = regexp.MustCompile(`^(\d{1,2})(?:[:.]?(\d{2}))?(?:([ap])\.?m\.?)?$`)

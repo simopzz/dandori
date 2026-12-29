@@ -68,7 +68,7 @@
   --fab-size: 3.5rem;
   --measure: 50rem;                 /* twenty desktop cells */
   --icon: 1.25rem;
-  --icon-small: 0.75rem;            /* a fold's chevron */
+  --icon-small: 0.75rem;            /* a TextButtonFold's chevron */
   --slot-key: 0.375rem;             /* the Slot key's width, and its column's */
   --sheet-width: min(44rem, 60vw);
 }
@@ -172,27 +172,7 @@ dt { color: var(--color-text-soft); font-size: var(--text-sm); }
 
 dd { margin: 0; }
 
-table { width: 100%; border-collapse: collapse; }
-
-th {
-  text-align: left;
-  font-weight: 700;
-  font-size: var(--text-sm);
-  border-bottom: var(--rule) solid var(--color-rule);
-  padding: var(--space-2) var(--space-3) var(--space-2) 0;
-}
-
-td { border-bottom: 1px solid var(--color-hairline); padding: var(--space-3) var(--space-3) var(--space-3) 0; }
-
-/* The last column needs no gap before the edge; on a phone the others narrow theirs, so
-   a table fits the column without its dates breaking. */
-th:last-child,
-td:last-child { padding-right: 0; }
-
-@media (width < 640px) {
-  th:not(:last-child),
-  td:not(:last-child) { padding-right: var(--space-2); }
-}
+th { text-align: left; }
 
 td a { display: inline-flex; align-items: center; min-width: var(--tap); min-height: var(--tap); }
 
@@ -241,8 +221,6 @@ input[type="checkbox"] { width: 1.25rem; height: 1.25rem; min-height: 0; margin:
 }
 
 button { font: inherit; color: inherit; }
-
-form { margin: 0; }
 
 fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 
@@ -312,9 +290,6 @@ a.btn-text > .icon { margin-top: calc(-1 * var(--space-1)); }
   white-space: nowrap;
   vertical-align: 0.1em;
 }
-
-/* Words for a screen reader alone keep their case: capitals may be spelled out. */
-.stamp .sr-only { text-transform: none; }
 
 .stamp-assumed,
 .stamp-tentative { border-style: dashed; border-color: var(--color-text-soft); color: var(--color-text-soft); }
@@ -665,8 +640,7 @@ legend.section-heading + * { clear: both; }
 .section-heading + * { margin-top: var(--space-2); }
 
 .section-heading + .rows,
-.section-heading + .recipe-ingredients,
-.section-heading + table { margin-top: 0; }
+.section-heading + .recipe-ingredients { margin-top: 0; }
 
 .hint { color: var(--color-text-soft); font-size: var(--text-sm); }
 
@@ -693,28 +667,6 @@ legend.section-heading + * { clear: both; }
 .disclosure > summary svg { transition: transform 0.15s; }
 
 .disclosure[open] > summary svg { transform: rotate(180deg); }
-
-/* fold: a line that opens in place, its chevron pointing right while closed */
-
-.fold { --fold-chevron: var(--icon-small); }
-
-.fold > summary > .icon,
-.fold-line > .icon { width: var(--fold-chevron); height: var(--fold-chevron); }
-
-.fold > summary,
-.fold-line {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.fold > summary { cursor: pointer; min-height: var(--tap); }
-
-.fold > summary svg { transform: rotate(-90deg); transition: transform 0.15s; }
-
-.fold[open] > summary svg { transform: none; }
-
-.fold-body { margin: var(--space-2) 0 0 calc(var(--fold-chevron) + var(--space-2)); }
 
 /* rows: the board's lines, hairline-separated over the grid, opening in place to edit */
 
@@ -781,8 +733,6 @@ a.row-title:has(~ .row-meta) { padding-block: calc((var(--tap) - 1.5rem) / 2); m
 .row-meta > .btn-text { margin-block: -0.75rem; }
 
 .row-edit { grid-row: 1; grid-column: 3; align-self: center; }
-
-.row summary .row-meta { grid-column: 1 / -1; }
 
 /* A Slot's line folding open: its colour in a column of its own, the rest in line after it. */
 .row summary:has(> .slot-key) { grid-template-columns: auto 1fr auto auto; }
@@ -879,30 +829,6 @@ a.row-title:has(~ .row-meta) { padding-block: calc((var(--tap) - 1.5rem) / 2); m
   .line-details { grid-column: calc(var(--line-name) + 2); grid-row: 1; }
 }
 
-/* Group: an h3 a Section's content folds under, over a 1px ink rule: weaker than a
-   Section's, stronger than a row's hairline */
-.group { border-bottom: 1px solid var(--color-rule); }
-
-.group > summary {
-  cursor: pointer;
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  row-gap: var(--space-1);
-  padding: var(--space-3) 0;
-  min-height: var(--tap);
-}
-
-.group > summary > h3 { margin: 0; }
-
-.group > summary > svg { grid-column: 2; grid-row: 1; transition: transform 0.15s; }
-
-.group[open] > summary > svg { transform: rotate(180deg); }
-
-.group-meta { grid-column: 1 / -1; display: grid; row-gap: var(--space-1); font-size: var(--text-sm); color: var(--color-text-soft); }
-
-.group-body { padding: 0 0 var(--space-5); }
-
 /* A kind of line led by its icon: what it says under it lines up with its title. The
    icon rides the row's baseline, so it sits on the title's first line whether that is
    text or a link centred in its tap target, wrapped or not. */
@@ -913,11 +839,6 @@ a.row-title:has(~ .row-meta) { padding-block: calc((var(--tap) - 1.5rem) / 2); m
 .row-static > .seal { align-self: baseline; margin-inline: calc((var(--icon) - 0.75rem) / 2); translate: 0 calc(0.375rem - 0.5ex); }
 
 .row-static > .seal ~ .stamp { margin-left: auto; }
-
-.row-static > .slot-key ~ .row-meta { padding-left: calc(var(--slot-key) + var(--space-4)); }
-
-/* Why a change to a row that can't open was refused, under it. */
-.row-static > .alert { flex-basis: 100%; margin: var(--space-2) 0 0; }
 
 .row-action { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); flex-basis: 100%; }
 
@@ -1059,7 +980,6 @@ legend.field-label { margin-bottom: var(--space-1); }
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  font: inherit;
   font-weight: 600;
   text-decoration: none;
   background: var(--color-fill);
@@ -1087,7 +1007,6 @@ legend.field-label { margin-bottom: var(--space-1); }
 /* Its padding widens the target, and its margin takes the padding back, so its text
    lines up with the column. */
 .btn-text {
-  font: inherit;
   font-weight: 600;
   background: none;
   border: 0;
@@ -1190,8 +1109,6 @@ body:has(.htmx-request:not([data-quiet])) .busy-bar::before { animation: busy-ma
 
 /* Without motion the bar is still and whole, and still waits its 300 ms. */
 @media (prefers-reduced-motion: reduce) {
-  .busy-bar::before { transform: none; }
-
   body:has(.htmx-request:not([data-quiet])) .busy-bar { transition: visibility 0s 300ms !important; }
 }
 
@@ -1232,11 +1149,6 @@ body:has(.htmx-request:not([data-quiet])) .busy-bar::before { animation: busy-ma
 .seg input:focus-visible + span { outline: var(--focus-ring); outline-offset: 2px; }
 
 .seg:has([aria-invalid="true"]) { border-color: var(--color-void); }
-
-/* On the chosen segment's ink a Stamp keeps its square, drawn white; VOID stays red. */
-.seg [aria-current] .stamp { background: transparent; border-color: var(--color-on-fill); color: var(--color-on-fill); }
-
-.seg [aria-current] .stamp-void { background: var(--color-void); border-color: var(--color-void); }
 
 /* alert: something went wrong, boxed in the VOID red */
 
@@ -1721,8 +1633,6 @@ html:has(dialog:modal) { overflow: hidden; }
 
 .assumed-facts dt { font-weight: 600; }
 
-.assumed-facts dd { margin: 0; }
-
 .assumed-facts + .actions { flex-direction: column; align-items: flex-start; gap: 0; margin-top: var(--space-2); }
 
 .assumed-facts + .actions > .btn-text { margin-inline: calc(-1 * var(--space-2)); }
@@ -1838,7 +1748,6 @@ html:has(dialog:modal) { overflow: hidden; }
 
 .plan-grid tbody:last-child tr:last-child > * { border-bottom: 0; }
 
-.plan-grid col,
 .plan-grid .grid-corner,
 .plan-grid tbody th { width: var(--slot-column); }
 
@@ -1885,8 +1794,6 @@ html:has(dialog:modal) { overflow: hidden; }
 .plan-grid > tbody:last-child > tr:last-child > .grid-chosen { box-shadow: inset var(--rule) 0 var(--color-rule), inset calc(-1 * var(--rule)) 0 var(--color-rule), inset 0 calc(-1 * var(--rule)) var(--color-rule); }
 
 /* A kind of Slot's head: its colour as a bar over its name. */
-.grid-slot { font-weight: 700; }
-
 .grid-slot-key { display: block; height: var(--space-2); margin-bottom: var(--space-2); background: var(--slot-colour); }
 
 /* On a phone the Slot column narrows, so a day more is in view: its colour runs down the
@@ -1980,8 +1887,6 @@ d-show-repeats { display: contents; }
    value, yellow when more than 25% off; the average closes the row. */
 .grid-fit tr:first-child > * { border-top: var(--rule) solid var(--color-rule); }
 
-.grid-fit th { font-weight: 700; }
-
 .grid-bounds { display: block; font-weight: 400; color: var(--color-text-soft); }
 
 .grid-figure { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -1993,8 +1898,6 @@ d-show-repeats { display: contents; }
 /* A Target's average, in its head under the Target: the word, then the figure, yellow
    as a day's is when it misses, up to the rule the head draws at its right. */
 .grid-head-average { --to-rule: calc(var(--space-2) - var(--rule)); display: block; margin: var(--space-2) calc(-1 * var(--to-rule)) calc(-1 * var(--space-2)) calc(-1 * var(--space-2)); padding: var(--space-1) var(--to-rule) var(--space-2) var(--space-2); font-weight: 400; }
-
-.grid-head-average .grid-figure { white-space: nowrap; }
 
 /* The legend under the grid: each mark before its meaning. */
 .grid-legend { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); margin: var(--space-3) 0 var(--space-5); font-size: var(--text-sm); color: var(--color-text-soft); }
@@ -2014,8 +1917,6 @@ d-show-repeats { display: contents; }
 .day-panel .row-static:has(> .slot-key) > :not(.slot-key) { grid-column: 2; }
 
 .day-panel .row-static:has(> .slot-key) > .slot-key { grid-row: 1; align-self: center; }
-
-.day-panel .row-static > .slot-key ~ .row-meta { padding-left: 0; }
 
 /* A Slot's row that opens to log a Deviation: its pencil in a column at the end. */
 .day-panel .slot-link.row-static:has(> .slot-key) { grid-template-columns: auto minmax(0, 1fr) auto; }
@@ -2241,8 +2142,6 @@ body:has(.guide details[open] [data-for="next-cycle"]:not([hidden])) [data-guide
 
 .run-line-when { grid-row: 2; color: var(--color-text-soft); font-size: var(--text-sm); }
 
-.run-line-what { min-width: 0; }
-
 .run-line-title { display: block; font-weight: 700; overflow-wrap: anywhere; }
 
 .run-line-meta { display: flex; flex-wrap: wrap; gap: 0 var(--space-4); overflow: hidden; color: var(--color-text-soft); font-size: var(--text-sm); }
@@ -2307,8 +2206,6 @@ body:has(.guide details[open] [data-for="next-cycle"]:not([hidden])) [data-guide
 /* Under the facts: Technical details, opening onto a line of its own, and the Run's
    actions. */
 .run-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-5); margin: var(--space-2) 0 var(--space-5); }
-
-.run-actions form { margin: 0; }
 
 .run-technical { margin: 0; font-size: var(--text-sm); }
 
@@ -2387,8 +2284,6 @@ body:has(.guide details[open] [data-for="next-cycle"]:not([hidden])) [data-guide
 /* A line of the Run's own, across both sides on a hairline: a retry, a failure, its
    end. */
 .say-run { flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); padding-top: var(--space-2); border-top: 1px solid var(--color-hairline); font-size: var(--text-sm); color: var(--color-text-soft); }
-
-.say-run .say-details[open] { flex-basis: 100%; }
 
 /* What the model thought: a note on its side, not a message, quieter than what it says.
    Live, its latest paragraph rewrites itself in place; once the model goes on, the whole
@@ -2571,8 +2466,6 @@ body:has(.guide details[open] [data-for="next-cycle"]:not([hidden])) [data-guide
   .recipe-line-kcal { grid-column: 4; }
 
   .recipe-line-when { grid-column: 2; grid-row: 1; justify-self: end; }
-
-  .recipe-line > .stamp { grid-column: 3; }
 }
 
 /* A Recipe: its facts as one band ruled in ink, a cell each, the kinds of Slot it is
@@ -2619,8 +2512,6 @@ body:has(.guide details[open] [data-for="next-cycle"]:not([hidden])) [data-guide
   gap: var(--space-4) var(--space-3);
   margin: var(--space-3) 0 0;
 }
-
-.nutrition-figures > div { min-width: 0; }
 
 .nutrition-figures dt { font-size: var(--text-sm); font-weight: 700; color: var(--color-text); }
 
@@ -2700,11 +2591,6 @@ body:has(.guide details[open] [data-for="next-cycle"]:not([hidden])) [data-guide
   .ingredient-row > .btn-text { align-self: end; }
 }
 
-@media (width >= 640px) {
-  /* Remove lines up with the fields, not with their labels. */
-  .ingredient-row > .btn-text { min-height: var(--tap); }
-}
-
 /* Steps: each its number in a column of its own, at the weight of a board's time. */
 .step-lines, .draft-steps { list-style: none; margin: 0; padding: 0; counter-reset: step; }
 
@@ -2718,7 +2604,6 @@ body:has(.guide details[open] [data-for="next-cycle"]:not([hidden])) [data-guide
 .step-lines > li::before, .draft-steps > li::before {
   content: counter(step);
   font-weight: 800;
-  font-variant-numeric: tabular-nums;
   text-align: end;
 }
 

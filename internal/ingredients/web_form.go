@@ -30,7 +30,6 @@ type AddForm struct {
 
 // EditForm's DeleteErr is why the Ingredient wasn't deleted.
 type EditForm struct {
-	ID int64
 	AddForm
 	DeleteErr string
 	// RecipesListIt has the form link to the Recipes that list it.
@@ -38,7 +37,7 @@ type EditForm struct {
 }
 
 func editFormOf(ing domain.Ingredient) EditForm {
-	return EditForm{ID: ing.ID, AddForm: AddForm{
+	return EditForm{AddForm: AddForm{
 		Name: ing.Name, Unit: string(ing.Unit), UsualLocation: string(ing.UsualLocation), UseFromFrozen: ing.UseFromFrozen, Staple: ing.Staple, NutritionValues: nutritionValues(ing.Nutrition),
 	}}
 }

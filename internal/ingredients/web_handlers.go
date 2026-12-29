@@ -215,7 +215,7 @@ func (h Handlers) Edit(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx := r.Context()
 	ing, f := parseAddForm(r)
-	edit, q := EditForm{ID: id, AddForm: f}, r.PostFormValue("q")
+	edit, q := EditForm{AddForm: f}, r.PostFormValue("q")
 	refuse := func() {
 		h.showIngredient(w, r, id, edit, q, web.Answer{Status: http.StatusUnprocessableEntity})
 	}

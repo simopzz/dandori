@@ -147,7 +147,7 @@ func identity(s string) string { return s }
 // Time is the time of day of `at` in the Language of `ctx`: "13:00" in Italian, "1:00 pm"
 // in English.
 func Time(ctx context.Context, at time.Time) string {
-	return domain.FormatTime(LanguageOf(ctx), at, false)
+	return domain.FormatTime(LanguageOf(ctx), at)
 }
 
 func TimeOfDay(ctx context.Context, t domain.TimeOfDay) string { return t.In(LanguageOf(ctx)) }

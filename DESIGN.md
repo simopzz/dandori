@@ -260,7 +260,7 @@ Don't:
 - Don't use a Slot colour as decoration, or without the Slot's name.
 - Don't add rounded corners, drop shadows, blending gradients, a second grotesque, or an icon font.
 - Don't build cards: rows and sections on the grid replace them.
-- Don't nest a heading under a Group (the ladder is `h1`, `h2`, `h3`).
+- Don't nest a heading under an `h3` (the ladder is `h1`, `h2`, `h3`).
 - Don't carry state by hue alone.
 - Don't put an eyebrow or kicker over a title, a Section, a sheet or a row.
 Map: docs/design.md

@@ -146,27 +146,6 @@ templ Disclosure(summary string, open bool) {
 	</details>
 }
 
-// When not `hasBody`, Fold is the line alone, the chevron's room kept, so a list of Folds
-// stays aligned.
-templ Fold(summary templ.Component, hasBody bool) {
-	if hasBody {
-		<details class="fold">
-			<summary>
-				@Icon("chevron-down")
-				@summary
-			</summary>
-			<div class="fold-body">
-				{ children... }
-			</div>
-		</details>
-	} else {
-		<div class="fold fold-line">
-			<span class="icon"></span>
-			@summary
-		</div>
-	}
-}
-
 templ Rows() {
 	<ul class="rows">
 		{ children... }
@@ -240,25 +219,6 @@ templ SlotKey(kind domain.SlotKind) {
 	<span class={ "slot-key", "slot-" + string(kind) }>
 		<span class="sr-only">{ Capitalised(T(ctx, SlotKindNames[kind])) }</span>
 	</span>
-}
-
-// Group is closed unless `open` says it holds what the User is at. What a Group holds is
-// Rows, never a deeper heading.
-templ Group(title string, meta templ.Component, open bool) {
-	<details class="group" open?={ open }>
-		<summary>
-			<h3>{ title }</h3>
-			@Icon("chevron-down")
-			if meta != nil {
-				<span class="group-meta">
-					@meta
-				</span>
-			}
-		</summary>
-		<div class="group-body">
-			{ children... }
-		</div>
-	</details>
 }
 
 templ RowsHead(label string) {

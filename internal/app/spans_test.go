@@ -43,7 +43,6 @@ func withSpans(t *testing.T) (apptest.Option, *recordedSpans) {
 	}
 	// The exporter first, so a request span is recorded before it counts as ended.
 	tp := sdktrace.NewTracerProvider(sdktrace.WithSyncer(spans), sdktrace.WithSpanProcessor(spans), sdktrace.WithResource(res))
-	t.Cleanup(func() { _ = tp.Shutdown(t.Context()) })
 	return apptest.WithConfig(func(c *app.Config) { c.TracerProvider = tp }), spans
 }
 
@@ -284,8 +283,6 @@ func TestARefusalSaysWhyAndIsNoError(t *testing.T) {
 			t.Errorf("%s: span status %s, want unset", what, request.Status.Code)
 		}
 	}
-	spans.Reset()
-
 	page := h.Get(t, "/language")
 	spans.Reset()
 	form := apptest.Form(t, page.Body, "language")

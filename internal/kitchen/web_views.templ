@@ -319,7 +319,6 @@ templ itemFrame(title string, inSheet bool, src templ.SafeURL) {
 	if inSheet {
 		@web.SheetHead(movementsSheetID, title)
 		<div
-			class="item-sheet"
 			hx-get={ string(src) }
 			hx-trigger={ MovementSaved + "[this.closest('dialog')?.open] from:body" }
 			hx-target={ "#" + web.SheetBodyID(movementsSheetID) }

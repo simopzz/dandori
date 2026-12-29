@@ -174,7 +174,6 @@ func (s *Service) LogSwap(ctx context.Context, slot domain.Slot, lot *domain.Lot
 		}
 		portions, err := ledger.LoadPortions(ctx, tx)
 		if i := slices.IndexFunc(portions, func(p domain.Portion) bool { return p.ID == lot.PortionID }); i >= 0 {
-			e.SwapPortion = &portions[i]
 			e.Nutrition.Nutrition = wholeNutrition(portions[i].Nutrition)
 		} else {
 			problems["lot"] = domain.Required

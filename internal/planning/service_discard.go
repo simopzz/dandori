@@ -95,7 +95,7 @@ func (s *Service) LogDiscard(ctx context.Context, key domain.LotKey, typed, note
 				problems = map[string]domain.Problem{"quantity": problem}
 				return nil, nil
 			}
-			d.Deviation = domain.Deviation{Kind: domain.Discarded, LoggedAt: w.Now, DiscardedPortionIDs: m.PortionIDs}
+			d.Deviation = domain.Deviation{Kind: domain.Discarded, LoggedAt: w.Now}
 			var err error
 			if m.DeviationID, err = saveDeviation(ctx, w.Tx, d.Deviation, w.Now); err != nil {
 				return nil, err

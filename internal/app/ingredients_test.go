@@ -35,7 +35,6 @@ func TestAddingIngredients(t *testing.T) {
 	s.Sees("egg 70 kcal per piece Fridge")
 	s.DoesNotSee("No Ingredients yet.")
 	wantIngredientValues(t, s, "egg", map[string]string{"kcal": "70", "protein": "6.3", "carbs": "0.4", "fat": "4.8", "fibre": "", "sugar": ""})
-	s.Open("/ingredients")
 
 	s.AddsIngredient(apptest.IngredientFormValues{
 		Name: "Rolled oats", Unit: "g", UsualLocation: "pantry", Kcal: "372", Protein: "13.5", Carbs: "58.7", Fat: "7",
@@ -182,7 +181,6 @@ func TestIngredientsInItalian(t *testing.T) {
 	s.SeesNotice("Aggiunto: uovo.")
 	s.Sees("uovo 70 kcal per pezzo Frigo")
 	wantIngredientValues(t, s, "uovo", map[string]string{"kcal": "70", "protein": "6.3", "carbs": "0.4", "fat": "4.8", "fibre": "", "sugar": ""})
-	s.Open("/ingredients")
 
 	s.AddsIngredient(apptest.IngredientFormValues{
 		Name: "Uovo grande", Unit: "piece", UsualLocation: "fridge", Kcal: "70", Protein: "6", Carbs: "0", Fat: "5",

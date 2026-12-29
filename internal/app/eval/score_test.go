@@ -32,13 +32,6 @@ func (i evalIngredient) grams() float64 {
 	return i.Quantity
 }
 
-// evalPortion is a Portion of a Plan eaten at a lunch or a dinner, with what one
-// Portion holds.
-type evalPortion struct {
-	Name        string
-	Ingredients []evalIngredient
-}
-
 // plateScores are a Plan's lunches and dinners: how many count for each of mainGroups,
 // per 7 days, and the vegetable share of their grams and the whole-grain share of their
 // grains, NaN with no grams or no grains.
@@ -60,7 +53,7 @@ func (m measure) MarshalJSON() ([]byte, error) {
 
 // scorePlate takes `eaten` over `days` days, each Ingredient in the group `group` gives
 // it, "" for one untagged.
-func scorePlate(eaten []evalPortion, days int, group map[string]string) plateScores {
+func scorePlate(eaten [][]evalIngredient, days int, group map[string]string) plateScores {
 	s := plateScores{PerSevenDays: map[string]float64{}}
 	for _, g := range mainGroups {
 		s.PerSevenDays[g] = 0
@@ -68,7 +61,7 @@ func scorePlate(eaten []evalPortion, days int, group map[string]string) plateSco
 	var all, vegetable, whole, grain float64
 	for _, p := range eaten {
 		byGroup := map[string]float64{}
-		for _, i := range p.Ingredients {
+		for _, i := range p {
 			byGroup[group[i.Name]] += i.grams()
 			all += i.grams()
 		}
@@ -97,10 +90,10 @@ func share(part, whole float64) measure {
 
 func TestScorePlateCountsEachPortionEatenOfAGroup(t *testing.T) {
 	group := map[string]string{"chickpeas": "legume", "spinach": "vegetable", "pasta": "refined grain", "whole pasta": "whole grain", "anchovies": "fish", "egg": "egg"}
-	stew := evalPortion{"Chickpea stew", []evalIngredient{{"chickpeas", domain.Grams, 120}, {"spinach", domain.Grams, 80}}}
-	pasta := evalPortion{"Pasta", []evalIngredient{{"pasta", domain.Grams, 60}, {"whole pasta", domain.Grams, 20}, {"anchovies", domain.Grams, 10}, {"egg", domain.Pieces, 1}}}
+	stew := []evalIngredient{{"chickpeas", domain.Grams, 120}, {"spinach", domain.Grams, 80}}
+	pasta := []evalIngredient{{"pasta", domain.Grams, 60}, {"whole pasta", domain.Grams, 20}, {"anchovies", domain.Grams, 10}, {"egg", domain.Pieces, 1}}
 
-	got := scorePlate([]evalPortion{stew, stew, stew, pasta}, 7, group)
+	got := scorePlate([][]evalIngredient{stew, stew, stew, pasta}, 7, group)
 
 	want := map[string]float64{"legume": 3, "fish": 0, "red meat": 0, "processed meat": 0, "egg": 1}
 	for g, n := range want {
@@ -117,9 +110,9 @@ func TestScorePlateCountsEachPortionEatenOfAGroup(t *testing.T) {
 }
 
 func TestScorePlateIsPerSevenDaysAndNaNWithoutGrains(t *testing.T) {
-	fish := evalPortion{"Salmon", []evalIngredient{{"salmon", domain.Grams, 150}}}
+	fish := []evalIngredient{{"salmon", domain.Grams, 150}}
 
-	got := scorePlate([]evalPortion{fish, fish}, 10, map[string]string{"salmon": "fish"})
+	got := scorePlate([][]evalIngredient{fish, fish}, 10, map[string]string{"salmon": "fish"})
 
 	if got.PerSevenDays["fish"] != 1.4 {
 		t.Errorf("fish per 7 days = %g, want 1.4", got.PerSevenDays["fish"])

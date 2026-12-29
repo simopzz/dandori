@@ -309,13 +309,13 @@ LEFT JOIN plan_proposal pp ON pp.run_id = r.id
 WHERE r.kind = 'planning'
 ORDER BY r.id DESC LIMIT 1`
 
-// eaten are the Portions of lunches and dinners, once each time one is eaten.
-func (r *evalRun) eaten() []evalPortion {
-	var out []evalPortion
+// eaten are the Ingredients of a Portion for each lunch and dinner eaten.
+func (r *evalRun) eaten() [][]evalIngredient {
+	var out [][]evalIngredient
 	for _, s := range r.Sessions {
 		for _, e := range s.Eaten {
 			if e.Kind == domain.Lunch || e.Kind == domain.Dinner {
-				out = append(out, evalPortion{Name: s.Name, Ingredients: s.Ingredients})
+				out = append(out, s.Ingredients)
 			}
 		}
 	}
