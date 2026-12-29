@@ -14,6 +14,28 @@
           }
         ]
       }
+    ],
+    "WorktreeCreate": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "arg=$(jq -r .name) && \"$CLAUDE_PROJECT_DIR\"/scripts/worktree.sh add \"$arg\"",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "WorktreeRemove": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "arg=$(jq -r .worktree_path) && \"$CLAUDE_PROJECT_DIR\"/scripts/worktree.sh remove \"$arg\"",
+            "timeout": 60
+          }
+        ]
+      }
     ]
   }
 }
