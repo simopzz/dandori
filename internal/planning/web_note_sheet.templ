@@ -24,7 +24,7 @@ type noteAsk struct {
 }
 
 func planAroundItAsk(cycleID int64) noteAsk {
-	return noteAsk{nowFormID: "plan-around-it", formID: "plan-around-it-note", action: changesURL(cycleID), title: msgPlanAroundIt, hint: msgPlanAroundItHint, send: msgPlanAroundIt}
+	return noteAsk{nowFormID: "plan-around-it", formID: "plan-around-it-note", action: changesURL(cycleID), title: msgPlanAroundIt, hint: msgAskHint, send: msgPlanAroundIt}
 }
 
 func planAgainAsk(cycleID int64) noteAsk {

@@ -55,9 +55,7 @@ func TestTheLanguageStaysOnceAnExclusionOrAnAllergyIsWritten(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			s := profileOf(t, "ada@example.com")
 			s.SavesDietaryRestrictions(c.exclusions, c.allergies)
-			s.ChangesLanguage("Italiano")
-			s.IsRefused()
-			s.Sees(msgLanguageStays)
+			s.TheLanguageStays()
 			s.Open("/profile")
 			s.Sees("Exclusions and allergies")
 		})

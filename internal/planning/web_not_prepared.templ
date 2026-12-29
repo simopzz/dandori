@@ -78,10 +78,7 @@ templ notPreparedBody(f notPreparedForm, inSheet bool) {
 			}
 		}
 		if f.Deviation != nil {
-			<div>
-				<p class="item-held">{ web.T(ctx, msgNotPrepared) }</p>
-				<p class="item-facts">{ web.T(ctx, msgNotPreparedFacts) }</p>
-			</div>
+			<p class="item-facts">{ web.T(ctx, msgNotPreparedFacts) }</p>
 			@web.Hint() {
 				{ web.T(ctx, msgCookedInstead) + " " }
 				@web.TextLink(templ.Attributes{"href": "/kitchen/portions"}) {

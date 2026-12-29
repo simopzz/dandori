@@ -50,7 +50,7 @@ func kitchenIn(t *testing.T, language string, ings ...apptest.IngredientFormValu
 func TestCountingWhatTheKitchenHolds(t *testing.T) {
 	s := kitchenWith(t, rice, egg)
 	s.Open("/kitchen")
-	s.Sees("Nothing in your kitchen yet. Count what you have, or add an Ingredient to start.")
+	s.Sees("Nothing in your kitchen yet. Count your kitchen")
 
 	s.Counts("rice", "", "700", "")
 	s.IsAt("/kitchen/count")
@@ -512,7 +512,7 @@ func typesIngredient(t *testing.T, sheet playwright.Locator, texts, choices map[
 	}
 }
 
-// typesEgg types an egg's details in the add form, named `name`, and doesn't press Add.
+// typesEgg types an egg's details in the add form, named `name`, and doesn't add it.
 func typesEgg(t *testing.T, sheet playwright.Locator, name string) {
 	t.Helper()
 	typesIngredient(t, sheet,
@@ -526,7 +526,7 @@ func fillsIngredient(t *testing.T, sheet playwright.Locator, name string) {
 	typesIngredient(t, sheet,
 		map[string]string{"Name": name, "Calories (kcal)": "1", "Protein (g)": "1", "Carbs (g)": "1", "Fat (g)": "1"},
 		map[string]string{"Unit": "g", "Usually kept in": "Pantry"})
-	if err := sheet.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Add"}).Click(); err != nil {
+	if err := sheet.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Add an Ingredient"}).Click(); err != nil {
 		t.Fatalf("add the Ingredient: %v", err)
 	}
 }

@@ -144,11 +144,11 @@ func TestBrowserTheCyclePageHoldsStillAsItsNoteSheetsOpen(t *testing.T) {
 	s.RejectsPlanProposal("")
 	s.Open(fridaysDinner)
 	s.Submits("log-meal-out")
-	holdsStill("Add a note…", "Plan around it")
+	holdsStill("Add a note…", "Plan around the changes")
 
-	around := b.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Plan around it"})
+	around := b.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Plan around the changes"})
 	if err := expect.Locator(around).ToHaveCount(1); err != nil {
-		t.Errorf("Plan around it isn't on the page once: %v", err)
+		t.Errorf("Plan around the changes isn't on the page once: %v", err)
 	}
 	s.Model.Script(fakellm.Reply("The kitchen is empty."))
 	b.FollowsRun(t, func() {

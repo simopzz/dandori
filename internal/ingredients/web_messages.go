@@ -8,10 +8,8 @@ import (
 var (
 	msgIngredients       = web.Message{En: "Ingredients", It: "Ingredienti"}
 	msgAddIngredient     = web.Message{En: "Add an Ingredient", It: "Aggiungi un Ingrediente"}
-	msgYourIngredients   = web.Message{En: "Your Ingredients", It: "I tuoi Ingredienti"}
 	msgNoIngredients     = web.Message{En: "No Ingredients yet.", It: "Ancora nessun Ingrediente."}
 	msgAdded             = web.Message{En: "Added %s.", It: "Aggiunto: %s."}
-	msgAdd               = web.Message{En: "Add", It: "Aggiungi"}
 	msgName              = web.Message{En: "Name", It: "Nome"}
 	msgUnit              = web.Message{En: "Unit", It: "Unità"}
 	msgUsual             = web.Message{En: "Usually kept in", It: "Di solito in"}
@@ -52,7 +50,7 @@ var (
 	msgSearch           = web.Message{En: "Search", It: "Cerca"}
 	msgNoMatch          = web.Message{En: "No Ingredient is like %s.", It: "Nessun Ingrediente somiglia a %s."}
 	msgAddNamed         = web.Message{En: "Add %s as a new Ingredient", It: "Aggiungi %s come nuovo Ingrediente"}
-	msgSave             = web.Message{En: "Save", It: "Salva"}
+	msgSave             = web.Message{En: "Save Ingredient", It: "Salva l'Ingrediente"}
 	msgSaved            = web.Message{En: "Saved %s.", It: "Salvato: %s."}
 	msgDelete           = web.Message{En: "Delete", It: "Elimina"}
 	msgDeleted          = web.Message{En: "Deleted %s.", It: "Eliminato: %s."}

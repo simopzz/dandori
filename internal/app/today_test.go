@@ -90,19 +90,19 @@ func TestTodaySaysToOpenTheNextCycleFromThreeDaysBeforeItsEnd(t *testing.T) {
 	s.OpensCycle(thursday) // ending on Sunday 15 November
 	s.At("Thu 20:00")
 	s.Open("/")
-	s.DoesNotSee("Open the next Cycle")
+	s.DoesNotSee("Open a Cycle")
 	s.At("2026-11-11 23:59")
 	s.Open("/")
-	s.DoesNotSee("Open the next Cycle")
+	s.DoesNotSee("Open a Cycle")
 
 	s.At("2026-11-12 00:00")
 	s.Open("/")
-	s.Follows("Open the next Cycle")
+	s.Follows("Open a Cycle")
 	s.IsAt("/plan/open")
 	s.OpensCycle(apptest.CycleFormValues{DeliveryOn: "11/15/2026", DeliveryFrom: "6pm", DeliveryTo: "8pm"})
 	s.SeesNotice("Cycle opened.")
 	s.Open("/")
-	s.DoesNotSee("Open the next Cycle")
+	s.DoesNotSee("Open a Cycle")
 }
 
 // A Plan Proposal waiting for the current Cycle takes the page's button, but opening the
@@ -112,8 +112,8 @@ func TestTodayOffersTheNextCycleUnderAPlanProposalWaiting(t *testing.T) {
 	plansFriday(s, "Rice bowls for Friday.")
 	s.At("Thu 20:30") // delivered, so its Cycle is current
 	s.Open("/")
-	s.Sees("Your Plan Proposal is ready Review it Reminders Open the next Cycle")
-	s.Follows("Open the next Cycle")
+	s.Sees("Your Plan Proposal is ready Review the Plan Proposal Reminders Open a Cycle")
+	s.Follows("Open a Cycle")
 	s.IsAt("/plan/open")
 }
 
@@ -129,18 +129,18 @@ func TestTodaySaysHowPlanningTheNextCycleStands(t *testing.T) {
 		// it leads.
 		sees, link, at string
 	}{
-		{"waiting to be planned", func(t *testing.T, s *apptest.Scenario) { s.OpensCycle(friday) }, "The next Cycle is waiting to be planned Delivery Thu, Nov 5", "The next Cycle is waiting to be planned", "/plan/cycles/2"},
+		{"waiting to be planned", func(t *testing.T, s *apptest.Scenario) { s.OpensCycle(friday) }, "The upcoming Cycle is waiting to be planned Delivery Thu, Nov 5", "The upcoming Cycle is waiting to be planned", "/plan/cycles/2"},
 		{"being planned", func(t *testing.T, s *apptest.Scenario) {
 			s.Model.Script(fakellm.Hang())
 			s.OpensCycle(friday)
 			s.StartsPlanning()
-		}, "The next Cycle is being planned", "", "/plan/cycles/2"},
+		}, "The upcoming Cycle is being planned", "", "/plan/cycles/2"},
 		{"failed", func(t *testing.T, s *apptest.Scenario) {
 			s.Model.Script(fakellm.Reply("No Plan today."))
 			s.OpensCycle(friday)
 			s.PlansCycle()
-		}, "Planning the next Cycle Failed", "Planning the next Cycle", "/plan/cycles/2"},
-		{"a Plan Proposal waiting", func(t *testing.T, s *apptest.Scenario) { plansFriday(s, "Rice bowls for Friday.") }, "Your Plan Proposal is ready Review it", "Review it", "/plan/cycles/2#plan-proposal"},
+		}, "Planning the upcoming Cycle Failed", "Planning the upcoming Cycle", "/plan/cycles/2"},
+		{"a Plan Proposal waiting", func(t *testing.T, s *apptest.Scenario) { plansFriday(s, "Rice bowls for Friday.") }, "Your Plan Proposal is ready Review the Plan Proposal", "Review the Plan Proposal", "/plan/cycles/2#plan-proposal"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -150,7 +150,7 @@ func TestTodaySaysHowPlanningTheNextCycleStands(t *testing.T) {
 			c.plans(t, s)
 			s.Open("/")
 			s.Sees(c.sees)
-			s.DoesNotSee("Open the next Cycle")
+			s.DoesNotSee("Open a Cycle")
 			link := cmp.Or(c.link, c.sees)
 			if got := apptest.Link(t, s.Page().Body, link); got != c.at {
 				t.Errorf("%q leads to %q, want %q", link, got, c.at)
@@ -158,7 +158,7 @@ func TestTodaySaysHowPlanningTheNextCycleStands(t *testing.T) {
 			s.Follows(link)
 			s.Sees("Cycle · Thu, Nov 5 – Fri, Nov 6")
 			if _, anchor, ok := strings.Cut(c.at, "#"); ok {
-				if got := apptest.ElementText(t, s.Page().Body, anchor); !strings.HasPrefix(got, "Plan Proposal Waiting for you Rice bowls for Friday.") {
+				if got := apptest.ElementText(t, s.Page().Body, anchor); !strings.HasPrefix(got, "Plan Proposal Rice bowls for Friday.") {
 					t.Errorf("%q lands on %q, want the Plan Proposal's Section", link, got)
 				}
 			}
@@ -233,7 +233,7 @@ func TestTodaysRemindersComeBeforeThePutAwayAndWhatWasAssumed(t *testing.T) {
 	s.At("Fri 07:00")
 	s.Open("/")
 	rest := apptest.Text(s.Page().Body)
-	for _, next := range []string{"Today's Slots", "Reminders Open the next Cycle", "Put the Delivery away", "Since you last looked", "Kitchen up to date"} {
+	for _, next := range []string{"Today's Slots", "Reminders Open a Cycle", "Put the Delivery away", "Since you last looked", "Kitchen up to date"} {
 		_, after, ok := strings.Cut(rest, next)
 		if !ok {
 			t.Fatalf("Today doesn't show %q after what comes before it: %s", next, rest)

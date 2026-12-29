@@ -661,10 +661,6 @@ templ proposalBand(p PlanProposalView, ds []proposalDay, approveMark web.GuideMa
 	<section id={ proposalSectionID } class="proposal-band" aria-labelledby="proposal-title">
 		<h2 id="proposal-title">
 			{ web.T(ctx, msgPlanProposal) }
-			{ " " }
-			@web.Stamp(web.StampPlain) {
-				{ web.T(ctx, msgWaitingForYou) }
-			}
 		</h2>
 		<d-planner-note>
 			<div class="band-note">
@@ -701,17 +697,21 @@ templ proposalBand(p PlanProposalView, ds []proposalDay, approveMark web.GuideMa
 templ otherMisses(p PlanProposalView) {
 	{{ after := p.Plan.LotsForAfterCycle() }}
 	{{ unused := unusedMisses(p.Verdict.Misses) }}
-	if len(unused) > 0 || len(after) > 0 {
+	if len(unused) > 0 {
+		@web.RowsHead(web.T(ctx, msgUnusedHead))
 		@web.Rows() {
 			for _, m := range unused {
 				@web.Row() {
-					@web.Icon("package")
 					<a class="row-title hint" href={ templ.SafeURL("/kitchen?" + url.Values{"q": {m.Name}}.Encode()) }>{ web.Tf(ctx, msgUnused, m.Name, m.UnusedCount, m.Held, web.T(ctx, web.InLocations[m.Location])) }</a>
 				}
 			}
+		}
+	}
+	if len(after) > 0 {
+		@web.RowsHead(web.T(ctx, msgAfterHead))
+		@web.Rows() {
 			for _, m := range after {
 				@web.Row() {
-					@web.Icon("snowflake")
 					<span class="row-title hint">{ web.Tf(ctx, msgMadeForAfter, m.Name, m.Count(), web.T(ctx, web.InLocations[m.Location])) }</span>
 				}
 			}

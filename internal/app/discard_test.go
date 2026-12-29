@@ -70,7 +70,7 @@ func TestDiscardingAPortionTheUpcomingPlanPutsInASlotMarksIt(t *testing.T) {
 
 	s.Discards("Discard lasagne in the freezer", "3", "")
 	s.Open("/")
-	s.Sees("What carries over changed: plan the next Cycle again")
+	s.Sees("What carries over changed: plan the upcoming Cycle again")
 	s.DoesNotSee("awaits a Plan Proposal")
 	s.Open("/plan/cycles/2")
 	s.Sees("What carries over into this Cycle has changed since it was planned. Plan it again.")

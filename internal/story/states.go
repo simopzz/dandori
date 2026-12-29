@@ -145,9 +145,9 @@ var States = slices.Concat(
 		{Recounted, "/plan", "The current Cycle's Plan out of date: Plan again plans at once, Add a note… opens its sheet.", "Out of date", nil, ""},
 		{Recounted, "/plan", "The sheet planning again with a Planning Note, with no earlier one.", "Plan again", nil, "Add a note…"},
 		{Recounted, "/plan/cycles/25", "The next Cycle, with no Plan, its planning Run failed: Plan again, Add a note….", "Planning failed", nil, ""},
-		{Recounted, "/plan/cycles/25", "The sheet planning it again with a Planning Note.", "A note tells it what to change", nil, "Add a note…"},
+		{Recounted, "/plan/cycles/25", "The sheet planning it again with a Planning Note.", "A note tells Dandori what to change", nil, "Add a note…"},
 		{Recounted, "/runs/70", "That failed planning Run, its page offering Plan again as the Cycle's does.", "Plan again", nil, ""},
-		{Recounted, "/runs/70", "The same sheet, opened from the Run's page.", "A note tells it what to change", nil, "Add a note…"},
+		{Recounted, "/runs/70", "The same sheet, opened from the Run's page.", "A note tells Dandori what to change", nil, "Add a note…"},
 
 		{Noted, "/plan/cycles/19", "The current Cycle, a Meal Out logged ahead on Friday's breakfast: the reported change awaits a Plan Proposal.", "1 reported change awaits a Plan Proposal", nil, ""},
 		{Noted, "/plan/cycles/19", "8 earlier Planning Notes, one a single unbroken 300-character line, under the form planning around the Meal Out, in its sheet.", stressNotes[3], nil, "Add a note…"},

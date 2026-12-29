@@ -27,8 +27,9 @@ var (
 	msgInPlan       = web.Message{En: "%s is in a Plan or a Plan Proposal, so it can't be deleted.", It: "%s è in un Piano o in una Proposta di Piano, quindi non si può eliminare."}
 
 	msgPaste          = web.Message{En: "Paste a recipe", It: "Incolla una ricetta"}
+	msgPasteText      = web.Message{En: "Text", It: "Testo"}
 	msgPasteHint      = web.Message{En: "in any language", It: "in qualsiasi lingua"}
-	msgRead           = web.Message{En: "Read it", It: "Leggila"}
+	msgRead           = web.Message{En: "Read the recipe", It: "Leggi la ricetta"}
 	msgOnlyTheExample = web.Message{
 		En: "The demo reads only this example, so you can't edit it. In the real app you can paste any recipe.",
 		It: "La demo legge solo questo esempio, quindi non si può modificare. Nell'app vera puoi incollare qualsiasi ricetta.",

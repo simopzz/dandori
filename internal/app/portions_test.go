@@ -140,10 +140,7 @@ func TestAnAddedPortionFixesTheLanguage(t *testing.T) {
 	s := kitchenWith(t)
 	s.AddsPortions(lasagne)
 
-	s.Open("/profile")
-	s.ChangesLanguage("Italiano")
-	s.IsRefused()
-	s.Sees(msgLanguageStays)
+	s.TheLanguageStays()
 }
 
 func TestAddingPortionsSpeaksItalian(t *testing.T) {
@@ -263,7 +260,7 @@ func TestBrowserAddsPortionsInTheSheet(t *testing.T) {
 	fill("Protein", "32")
 	fill("Carbs", "58")
 	fill("Fat", "28")
-	add := sheet.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Add"})
+	add := sheet.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Add Portions"})
 	if err := add.Click(); err != nil {
 		t.Fatalf("add: %v", err)
 	}
@@ -647,7 +644,7 @@ func TestOnlyASheetOrTheCountSearchFocusesAFieldAsItOpens(t *testing.T) {
 func TestBrowserTheAddPortionsPageRefusedOpensOnItsErrorSummary(t *testing.T) {
 	b := signedUpBrowser(t)
 	b.Open(t, "/kitchen/portions")
-	b.Click(t, "Add")
+	b.Click(t, "Add Portions")
 	if err := playwright.NewPlaywrightAssertions().Locator(b.Locator(".error-summary")).ToBeFocused(); err != nil {
 		t.Fatalf("the error summary isn't focused: %v", err)
 	}

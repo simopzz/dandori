@@ -169,7 +169,8 @@ components:
     backgroundColor: "{colors.fill}"
     textColor: "{colors.on-fill}"
     rounded: "{rounded.none}"
-    size: "3.5rem"
+    height: "3.5rem"
+    padding: "0 1rem"
   sheet:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
@@ -241,6 +242,7 @@ Name: Dandori
 World: crouwel-grid-specimen
 Colors: primary: ink #111111; secondary: next #ff4f1f; tertiary: void #cc0033; neutral: ground #ffffff; slot: slot-breakfast #ff6fb5; primary: fill #111111; primary: fill-hover #3b3b3b (+14 more in the sidecar)
 Fonts: Hanken Grotesk (display, headline, headline-desktop, title, subtitle, body, label, dateline, stamp); ui-monospace (mono)
+Type sizes: display 7.5rem, headline 2.25rem, headline-desktop 3rem, title 1.5rem, subtitle 1.125rem, body 1rem, label 0.875rem, dateline 0.75rem, stamp 0.75rem, mono 0.875rem
 Spacing: space-1 0.25rem, space-2 0.5rem, space-3 0.75rem, space-4 1rem, space-5 1.5rem, space-6 2.5rem, space-7 4rem, grid-phone 1.5rem, grid-desktop 2.5rem, tap 2.75rem, rule 2px, measure 50rem (+1 more in the frontmatter)
 Radius: none 0
 North Star: "The Grid Specimen"
@@ -251,8 +253,7 @@ Rules:
 - The Warm Signal Rule. Warm hues are signals: red for VOID, orange for next/now, yellow for a miss.
 - The Highlighter Miss Rule. A soft miss on a Target is a highlighter-yellow cell, never red: on the Plan, a day's value more than 25% off, or the average off at all, the whole cell filled, so a missed day stands out across the row.
 - The Floor Rule. Nothing a User reads to act on is set under 0.875rem.
-- The Tracking Rule. Letter-spacing opens only the small capitals (+0.08em) and tightens only the titles (the display -0.04em, `h1` -0.03em, `h2` and a Section's heading -0.015em).
-- The Flat Ground Rule. Rules, reversal and the veil carry all depth.
+- (+2 more)
 Don't:
 - Don't use orange for a button, a link, a selection or a heading.
 - Don't make a destructive action or a soft miss red, or hatch a miss: fill its cell yellow.
@@ -263,6 +264,7 @@ Don't:
 - Don't nest a heading under an `h3` (the ladder is `h1`, `h2`, `h3`).
 - Don't carry state by hue alone.
 - Don't put an eyebrow or kicker over a title, a Section, a sheet or a row.
+Components (29): Buttons, Stamps, Rows and Sections, Fields, Navigation, Sheets, Alerts, Notices, Slot Key, Today, Plan, Kitchen, Recipes and Ingredients, Runs, Profile, Before signing in, Landing page, Error pages, App icon, Primary Button, Text Button, Field, Navigation Rail, Section with Rows, Segmented Choice, Alert, Floating Notice, Plan Grid (+3 more in DESIGN.md)
 Map: docs/design.md
 Map: DESIGN.md
 Map: internal/web/static/app.css

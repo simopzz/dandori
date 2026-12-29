@@ -28,25 +28,19 @@ templ library(now time.Time, drafts []PastedRecipeDraft, recipes []domain.Recipe
 							<a class="row-link recipe-line" href={ templ.SafeURL(recipeDraftURL(d.ID)) }>
 								<span class="recipe-line-name">{ d.Name }</span>
 								<span class="recipe-line-when">{ " " + web.Tf(ctx, msgParsedOn, parsedDate(ctx, now, d.StartedAt.In(now.Location()))) }</span>
-								{ " " }
-								@web.Stamp(web.StampPlain) {
-									{ web.T(ctx, msgWaitingForYou) }
-								}
 							</a>
 						}
 					}
 				}
 			}
 		}
-		@web.Section(web.T(ctx, msgRecipes)) {
-			if search.Ingredient != nil {
-				@web.FilterChip(web.Tf(ctx, msgWith, search.Ingredient.Name), web.T(ctx, msgShowAll), "/recipes")
+		if len(drafts) > 0 {
+			@web.Section(web.T(ctx, msgRecipes)) {
+				@searchedRecipes(recipes, search)
 			}
-			if search.Query != "" || len(recipes) > 0 {
-				@searchForm(search)
-			}
-			<div id={ listID }>
-				@recipeList(recipes, search)
+		} else {
+			<div class="section">
+				@searchedRecipes(recipes, search)
 			</div>
 		}
 		@web.AddButton([]web.AddChoice{
@@ -57,6 +51,18 @@ templ library(now time.Time, drafts []PastedRecipeDraft, recipes []domain.Recipe
 			@web.SheetBody(pasteSheetID)
 		}
 	}
+}
+
+templ searchedRecipes(recipes []domain.Recipe, search LibrarySearch) {
+	if search.Ingredient != nil {
+		@web.FilterChip(web.Tf(ctx, msgWith, search.Ingredient.Name), web.T(ctx, msgShowAll), "/recipes")
+	}
+	if search.Query != "" || len(recipes) > 0 {
+		@searchForm(search)
+	}
+	<div id={ listID }>
+		@recipeList(recipes, search)
+	</div>
 }
 
 // pastePage is for a browser without htmx, and for a paste refused.
@@ -89,6 +95,16 @@ templ recipeList(recipes []domain.Recipe, search LibrarySearch) {
 				{ web.T(ctx, msgNoRecipes) }
 			} else {
 				{ web.Tf(ctx, msgNoMatch, search.Query) }
+			}
+		}
+		if search.Query == "" && search.Ingredient == nil {
+			@web.Actions() {
+				@web.SheetTextLink(pasteSheetID, "/recipes/paste", "/recipes/paste/sheet") {
+					{ web.T(ctx, msgPaste) }
+				}
+				@web.TextLink(templ.Attributes{"href": "/recipes/new"}) {
+					{ web.T(ctx, msgWrite) }
+				}
 			}
 		}
 	} else {
@@ -505,7 +521,7 @@ templ pasteForm(f PasteForm, inSheet bool) {
 		@web.ScriptHint() {
 			{ web.T(ctx, web.ScriptStandsIn) } { web.T(ctx, msgOnlyTheExample) }
 		}
-		@web.Field(web.T(ctx, msgPaste), hint, f.Err) {
+		@web.Field(web.T(ctx, msgPasteText), hint, f.Err) {
 			<textarea
 				name="text"
 				rows="6"

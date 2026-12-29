@@ -2,7 +2,6 @@ package app_test
 
 import (
 	"regexp"
-	"strings"
 	"testing"
 	"time"
 
@@ -18,14 +17,11 @@ func TestAGroupsHeadingIsItsTitle(t *testing.T) {
 	s.PastesRecipe(pastedLasagne)
 
 	heading := regexp.MustCompile(`<h2 class="section-heading">([^<]*)</h2>`)
-	for path, want := range map[string]string{"/recipes": "Recipe Drafts to check", recipe: "Per Portion", "/ingredients": "Your Ingredients"} {
+	for path, want := range map[string]string{"/recipes": "Recipe Drafts to check", recipe: "Per Portion"} {
 		s.Open(path)
 		if m := heading.FindStringSubmatch(s.Page().Body); m == nil || m[1] != want {
 			t.Errorf("%s's first group heading = %v, want %q alone", path, m, want)
 		}
-	}
-	if sheet := s.HTMXGet(t, "/ingredients/sheet"); !strings.Contains(sheet.Body, `<h2 class="section-heading">Your Ingredients</h2>`) {
-		t.Errorf("the Ingredients side sheet's heading isn't its title alone:\n%s", sheet.Body)
 	}
 }
 

@@ -158,7 +158,7 @@ func TestBrowserMarksAStapleInTheSideSheet(t *testing.T) {
 	if err := edit.GetByLabel("Staple").Check(); err != nil {
 		t.Fatalf("mark rice a Staple: %v", err)
 	}
-	if err := edit.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Save"}).Click(); err != nil {
+	if err := edit.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Save Ingredient"}).Click(); err != nil {
 		t.Fatalf("save rice: %v", err)
 	}
 	b.SeesNotice(t, "700 g of rice counted to nothing: it's a Staple now.")

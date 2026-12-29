@@ -134,7 +134,7 @@ func TestTodayRemindsOfOrderingTheNextDelivery(t *testing.T) {
 	s.AsksForChanges("Smaller Portions.")
 	s.Settle()
 	s.Open("/")
-	s.Sees("A Plan Proposal for the next Cycle is waiting")
+	s.Sees("A Plan Proposal for the upcoming Cycle is waiting")
 	s.DoesNotSee("Order the next Delivery")
 
 	s.Open("/plan/cycles/2")

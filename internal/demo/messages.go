@@ -102,14 +102,14 @@ var (
 	}
 	msgCycleChanged      = web.Message{En: "The Cycle has changed, its Plan hasn't.", It: "Il Ciclo è cambiato, il suo Piano no."}
 	msgOpenAndPlanAround = web.Message{
-		En: "Open the Cycle and press “Plan around it”: Dandori works out the days that are left.",
-		It: "Apri il Ciclo e premi “Pianifica di conseguenza”: Dandori sistema i giorni che restano.",
+		En: "Open the Cycle and press “Plan around the changes”: Dandori works out the days that are left.",
+		It: "Apri il Ciclo e premi “Pianifica con le modifiche”: Dandori sistema i giorni che restano.",
 	}
 	msgPressPlanAround = web.Message{
-		En: "Friday's dinner is a Meal Out now. Press “Plan around it”, and Dandori works out the days that are left.",
-		It: "La cena di venerdì ora è un Pasto Fuori. Premi “Pianifica di conseguenza”, e Dandori sistema i giorni che restano.",
+		En: "Friday's dinner is a Meal Out now. Press “Plan around the changes”, and Dandori works out the days that are left.",
+		It: "La cena di venerdì ora è un Pasto Fuori. Premi “Pianifica con le modifiche”, e Dandori sistema i giorni che restano.",
 	}
-	msgNextFirst     = web.Message{En: "The next Cycle is being planned.", It: "Si sta pianificando il prossimo Ciclo."}
+	msgNextFirst     = web.Message{En: "The upcoming Cycle is being planned.", It: "Si sta pianificando il prossimo Ciclo."}
 	msgNextFirstText = web.Message{
 		En: "Dandori plans one Cycle at a time: decide on its Plan Proposal first, then plan around Friday.",
 		It: "Dandori pianifica un Ciclo alla volta: decidi prima sulla sua Proposta di Piano, poi pensa a venerdì.",
@@ -136,7 +136,7 @@ var (
 	msgStoryEnd      = web.Message{En: "That's Dandori: life changes, the Plan follows.", It: "Questo è Dandori: la vita cambia, il Piano la segue."}
 	msgStillYours    = web.Message{En: "The kitchen is still yours.", It: "La cucina è ancora tua."}
 	msgNextUnplanned = web.Message{
-		En: "The next Cycle has no Plan yet: open it to ask for one, or look at the Recipes and the Grocery List.",
+		En: "The upcoming Cycle has no Plan yet: open it to ask for one, or look at the Recipes and the Grocery List.",
 		It: "Il prossimo Ciclo non ha ancora un Piano: aprilo per chiederlo, o guarda le Ricette e la Lista della spesa.",
 	}
 	msgSeeRecipesAndList = web.Message{En: "Look at the Recipes and the Grocery List.", It: "Guarda le Ricette e la Lista della spesa."}

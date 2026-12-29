@@ -12,8 +12,8 @@ var (
 		It: "Dandori la parla in ogni pagina, e ci scrive ogni Ingrediente e Ricetta.",
 	}
 	msgChooseHint = web.Message{
-		En: "You can change it on your Profile until you write your first food in it: an Ingredient, Recipe, Recipe Draft or Portion, or an exclusion or allergy.",
-		It: "Puoi cambiarla nel tuo Profilo finché non ci scrivi il tuo primo alimento: un Ingrediente, una Ricetta, una Bozza di Ricetta o una Porzione, oppure un'esclusione o un'allergia.",
+		En: "You can change it until you write your first food in it.",
+		It: "Puoi cambiarla finché non ci scrivi il tuo primo alimento.",
 	}
 	msgOpenRuns      = web.Message{En: "See your Runs", It: "Vedi le tue Run"}
 	msgOnThisPage    = web.Message{En: "On this page", It: "In questa pagina"}
@@ -21,17 +21,15 @@ var (
 	msgContinue      = web.Message{En: "Continue", It: "Continua"}
 	msgChooseOne     = web.Message{En: "Choose English or Italiano.", It: "Scegli English o Italiano."}
 	msgLanguageStays = web.Message{
-		En: "You have already written Ingredients, Recipes, Recipe Drafts, Portions, exclusions or allergies in this Language, so it stays.",
-		It: "Hai già scritto Ingredienti, Ricette, Bozze di Ricetta, Porzioni, esclusioni o allergie in questa lingua, quindi resta questa.",
+		En: "You have already written food in this Language, so it stays.",
+		It: "Hai già scritto alimenti in questa lingua, quindi resta questa.",
 	}
 	msgParsing = web.Message{
 		En: "A recipe is being read in this Language, so it stays until that ends.",
 		It: "Una ricetta è in lettura in questa lingua, quindi resta questa finché non finisce.",
 	}
-	msgProfile = web.Message{En: "Profile", It: "Profilo"}
-	msgSaved   = web.Message{En: "Profile saved.", It: "Profilo salvato."}
-	// Each section's Save names it: each is saved on its own.
-	msgSave                    = web.Message{En: "Save", It: "Salva"}
+	msgProfile                 = web.Message{En: "Profile", It: "Profilo"}
+	msgSaved                   = web.Message{En: "Profile saved.", It: "Profilo salvato."}
 	msgSaveLanguage            = web.Message{En: "Save Language", It: "Salva la Lingua"}
 	msgSaveTimes               = web.Message{En: "Save the times of day", It: "Salva gli orari"}
 	msgSaveTargets             = web.Message{En: "Save Targets", It: "Salva gli Obiettivi"}
@@ -82,8 +80,8 @@ var (
 	msgAllergies      = web.Message{En: "Allergies", It: "Allergie"}
 	msgAppliances     = web.Message{En: "Appliances", It: "Elettrodomestici"}
 	msgAppliancesHint = web.Message{
-		En: "Tick the ones you own, with each one's model if you like. A Plan only uses Recipes your appliances can cook.",
-		It: "Spunta quelli che hai, con il modello di ciascuno se vuoi. Un Piano usa solo Ricette che i tuoi elettrodomestici possono cucinare.",
+		En: "A Plan only uses Recipes your appliances can cook.",
+		It: "Un Piano usa solo Ricette che i tuoi elettrodomestici possono cucinare.",
 	}
 	msgAppliance = web.Message{En: "Appliance", It: "Elettrodomestico"}
 	msgModel     = web.Message{En: "Model", It: "Modello"}
@@ -94,8 +92,8 @@ var (
 	msgModelOf   = web.Message{En: "Model of the %s", It: "Modello: %s"}
 	msgBrief     = web.Message{En: "Planning Brief", It: "Indicazioni per la pianificazione"}
 	msgBriefHint = web.Message{
-		En: "Your lasting wishes for every Plan: variety, effort, what you enjoy. Every planning Run reads it and follows it as far as the rules of the Plan allow. Saving it starts no planning Run: it applies from the next one.",
-		It: "I tuoi desideri durevoli per ogni Piano: varietà, impegno, cosa ti piace. Ogni Run di pianificazione li legge e li segue per quanto le regole del Piano lo permettono. Salvarli non avvia alcun Run: valgono dal prossimo.",
+		En: "Your lasting wishes for every Plan: variety, effort, what you enjoy. They apply from the next planning Run.",
+		It: "I tuoi desideri durevoli per ogni Piano: varietà, impegno, cosa ti piace. Valgono dal prossimo Run di pianificazione.",
 	}
 	msgScriptReadsNoBrief = web.Message{
 		En: "The demo's script doesn't read these wishes. In the real app, the AI model does.",

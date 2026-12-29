@@ -114,7 +114,7 @@ func TestBrowserAddsAnIngredientInTheSideSheet(t *testing.T) {
 	addEgg := func() {
 		t.Helper()
 		typesEgg(t, sheet, "egg")
-		if err := sheet.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Add"}).Click(); err != nil {
+		if err := sheet.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Add an Ingredient"}).Click(); err != nil {
 			t.Fatalf("add egg: %v", err)
 		}
 	}
@@ -158,7 +158,7 @@ func TestBrowserSuggestsAndSearchesInTheSideSheet(t *testing.T) {
 	add := sheet.Locator("#ingredient-add")
 	expect := playwright.NewPlaywrightAssertions()
 	name := add.GetByLabel("Name", playwright.LocatorGetByLabelOptions{Exact: playwright.Bool(true)})
-	addButton := sheet.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Add"})
+	addButton := sheet.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Add an Ingredient"})
 	sees := func(want string) {
 		t.Helper()
 		if err := expect.Locator(sheet).ToContainText(want); err != nil {

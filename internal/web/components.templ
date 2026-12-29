@@ -575,9 +575,6 @@ templ Checks(legend, hint, name string, choices []Choice, ticked []string, err s
 					if c.Slot {
 						<span class={ "slot-key", "slot-" + c.Value } aria-hidden="true"></span>
 					}
-					if c.Icon != "" {
-						@Icon(c.Icon)
-					}
 					<span>{ c.Label }</span>
 				</label>
 			}
@@ -717,7 +714,6 @@ templ DestructiveBlockButton(attrs templ.Attributes) {
 type Choice struct {
 	Value string
 	Label string
-	Icon  string
 	// Slot, when the choice is a Slot's kind, leads it with the Slot's colour.
 	Slot bool
 }
@@ -848,24 +844,23 @@ type AddChoice struct {
 	Href, Src          templ.SafeURL
 }
 
-// AddButton is a page's primary add action: a square + that opens the sheet of the first
-// of `choices`. With more than one, the + shows the icon of what it adds, and a chevron
-// beside it chooses another: choosing changes what the + adds and opens nothing, and a
-// new page starts on the first again.
+// AddButton is a page's primary add action, named by its Title: it opens the sheet of the
+// first of `choices`. With more than one, a chevron beside it chooses another, which
+// opens nothing.
 templ AddButton(choices []AddChoice) {
 	<div class="fab-group">
 		for _, c := range choices {
 			if c.Sheet == "" {
-				<a class="fab fab-choice" href={ c.Href } aria-label={ c.Title }>
-					@addFace(c, len(choices) > 1)
+				<a class="fab fab-choice" href={ c.Href }>
+					@addFace(c)
 				</a>
 			} else if c.Src == "" {
-				<button class="fab fab-choice" type="button" commandfor={ c.Sheet } command="show-modal" aria-label={ c.Title }>
-					@addFace(c, len(choices) > 1)
+				<button class="fab fab-choice" type="button" commandfor={ c.Sheet } command="show-modal">
+					@addFace(c)
 				</button>
 			} else {
-				@sheetLink("fab fab-choice", c.Sheet, c.Href, c.Src, templ.Attributes{"aria-label": c.Title}) {
-					@addFace(c, len(choices) > 1)
+				@sheetLink("fab fab-choice", c.Sheet, c.Href, c.Src, nil) {
+					@addFace(c)
 				}
 			}
 		}
@@ -888,11 +883,9 @@ templ AddButton(choices []AddChoice) {
 	}
 }
 
-templ addFace(c AddChoice, severalChoices bool) {
-	@Icon("plus")
-	if severalChoices {
-		@Icon(c.Icon)
-	}
+templ addFace(c AddChoice) {
+	@Icon(c.Icon)
+	{ c.Title }
 }
 
 // AddSheet's `open` shows it open, for a rejected submission, with focus on the first

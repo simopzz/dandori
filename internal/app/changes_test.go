@@ -246,7 +246,7 @@ func TestAskingForChangesNeedsAPlanningNote(t *testing.T) {
 }
 
 // askHint is what Ask for changes' sheet says it does.
-const askHint = "Dandori plans the Cycle again from the next Slot, told your note. The Plan stays as it is until you approve the new Plan Proposal."
+const askHint = "Dandori plans the Cycle again from the next Slot. The Plan stays until you approve the new Plan Proposal."
 
 // Ask for changes is there only on a Cycle with a Plan while no Plan Proposal is pending
 // and no planning Run is going, for any Cycle.

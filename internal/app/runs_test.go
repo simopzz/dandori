@@ -579,8 +579,8 @@ func TestTheRunsPageSearchesByRecipeOrCycleAndByKind(t *testing.T) {
 	s.PastesRecipe("Two eggs, boiled.")
 
 	s.Open("/runs")
-	s.Sees("Lasagne Reading a Recipe Made a Recipe Draft Succeeded")
-	s.Sees("Planning the Cycle of Thu, Nov 5 – Fri, Nov 6 Planning a Cycle Made a Plan Proposal Succeeded")
+	s.Sees("Lasagne Reading a Recipe Made a Recipe Draft")
+	s.Sees("Planning the Cycle of Thu, Nov 5 – Fri, Nov 6 Planning a Cycle Made a Plan Proposal")
 
 	list := s.HTMXGet(t, "/runs/list?q=lasagne")
 	if shown := apptest.Text(list.Body); strings.Contains(list.Body, "<html") || !strings.Contains(shown, "Lasagne") ||

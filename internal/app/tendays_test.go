@@ -168,7 +168,7 @@ func TestBrowserShowsATenDayPlanProposalVerdictFirst(t *testing.T) {
 	b.SeesInTurn(t,
 		"Cycle · Thu, Nov 5 – Sat, Nov 14",
 		"TENTATIVE Delivery Thu, Nov 5, 10:00 am to 12:00 pm",
-		"Plan Proposal WAITING FOR YOU",
+		"Plan Proposal",
 		tenDaySummary,
 		"Approve Reject…",
 		"Thu 5 Delivery from lunch",
@@ -177,8 +177,8 @@ func TestBrowserShowsATenDayPlanProposalVerdictFirst(t *testing.T) {
 		"Calories, kcal 2024–2376 Average 1826 under calories 1559 not judged calories 1633 under",
 		"Protein, g ≥ at least 130 Average 99 under",
 		"Sugar, g ≤ at most 50 Average at least 52+ over",
-		"lasagne: 1 of 3 left unused, in the freezer",
-		"Pasta with chickpeas: 1 made for after the Cycle, in the freezer Chicken with rice: 1 made for after the Cycle, in the freezer",
+		"Portions left unused lasagne: 1 of 3, in the freezer",
+		"Portions made for after the Cycle Pasta with chickpeas: 1, in the freezer Chicken with rice: 1, in the freezer",
 		"Drop the Cycle",
 		"Thursday, November 5, from lunch Slots lasagne",
 	)
@@ -299,14 +299,14 @@ func TestBrowserShowsAnApprovedTenDayPlanFromToday(t *testing.T) {
 	b.Open(t, "/plan")
 	b.SeesInTurn(t,
 		"Cycle · Thu, Nov 5 – Sat, Nov 14",
-		"DELIVERED on Thu, Nov 5 NEVER MARKED ORDERED",
+		"Delivered on Thu, Nov 5 NEVER MARKED ORDERED",
 		"Grocery List Ask for changes…",
 		"Thu 5 Delivery",
 		"Sat 7 today",
 		"Calories, kcal 2024–2376 Average 1826 under calories 1559 not judged calories 1633 under",
 		"Protein, g ≥ at least 130 Average 99 under",
-		"lasagne: 1 of 3 left unused, in the freezer",
-		"Pasta with chickpeas: 1 made for after the Cycle, in the freezer Chicken with rice: 1 made for after the Cycle, in the freezer",
+		"Portions left unused lasagne: 1 of 3, in the freezer",
+		"Portions made for after the Cycle Pasta with chickpeas: 1, in the freezer Chicken with rice: 1, in the freezer",
 		"Saturday, November 7 Slots",
 	)
 	heads, err := b.Evaluate(`() => ({
@@ -478,7 +478,7 @@ func TestBrowserOpensAPlansGridAtTheChosenDay(t *testing.T) {
 }
 
 // Reported changes to the current Cycle wait while the upcoming Cycle's Plan Proposal is
-// pending, and the current Cycle's page says so, in place of Plan around it.
+// pending, and the current Cycle's page says so, in place of Plan around the changes.
 func TestReportedChangesSayTheyWaitOnTheUpcomingCyclesPlanProposal(t *testing.T) {
 	s := tenDayKitchen(t, "ada@example.com", "English")
 	approvesTwoDays(t, s, twoDays)
@@ -488,7 +488,7 @@ func TestReportedChangesSayTheyWaitOnTheUpcomingCyclesPlanProposal(t *testing.T)
 
 	s.Open("/plan/cycles/1")
 	s.Sees("Changes reported 1 reported change waits until you decide on the upcoming Cycle's Plan Proposal.")
-	s.DoesNotSee("Plan around it")
+	s.DoesNotSee("Plan around the changes")
 }
 
 // Through a browser: a Portion eaten back to back is a repeat icon among its cell's

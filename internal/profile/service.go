@@ -122,6 +122,16 @@ func (s *Service) SetAppliances(ctx context.Context, ticked []string, notes map[
 	return owned, db.AsUser(ctx, s.pool, func(tx pgx.Tx) error { return saveAppliances(ctx, tx, owned) })
 }
 
+// LanguageStays is whether SetLanguage would refuse another Language for good.
+func (s *Service) LanguageStays(ctx context.Context) (stays bool, err error) {
+	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
+		terms, err := loadFoodTerms(ctx, tx)
+		stays = !domain.LanguageCanChange(terms)
+		return err
+	})
+	return stays, err
+}
+
 // SetLanguage is ErrLanguageStays once the User has written a Food Term, and
 // ErrParseRunGoing while a parse Run is going.
 func (s *Service) SetLanguage(ctx context.Context, l domain.Language) error {

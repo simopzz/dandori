@@ -18,16 +18,16 @@ func TestAPlanProposalShowsItsSoftMissesAndItsDays(t *testing.T) {
 	plansFriday(s, "Friday.")
 
 	s.Open("/plan")
-	s.Sees("Plan Proposal Waiting for you Friday. Read the planner's note")
+	s.Sees("Plan Proposal Friday. Read the planner's note")
 	s.Sees("Breakfast yogurt Lunch Rice bowl cooking at this Slot eaten back to back Snack lasagne Dinner Rice bowl eaten back to back Calories")
 	s.Sees(fridayFit)
-	s.Sees("lasagne: 2 of 3 left unused, in the freezer Rice bowl: 1 made for after the Cycle, in the freezer")
+	s.Sees("Portions left unused lasagne: 2 of 3, in the freezer Portions made for after the Cycle Rice bowl: 1, in the freezer")
 	s.Sees("Friday, November 6 Slots yogurt 90 kcal · 15 g protein Breakfast in the fridge")
 	s.Sees("Prep Sessions Rice bowl 3 at 1.25× 25 min · 10 active Open the steps Against your Targets")
 	s.Sees("Against your Targets Calories, kcal 2024–2376 1586 under Protein, g ≥ at least 130 65 under " +
 		"Fibre, g ≥ at least 30 at least 4 + Sugar, g ≤ at most 50 at least 8 +")
 
-	s.Follows("lasagne: 2 of 3 left unused, in the freezer")
+	s.Follows("lasagne: 2 of 3, in the freezer")
 	s.IsAt("/kitchen")
 	s.Sees("Search your kitchen Freezer lasagne × 3 Count")
 }

@@ -96,7 +96,7 @@ func TestTheDemosStoryCanBeFollowedAndPutBack(t *testing.T) {
 
 	s.Open("/plan")
 	marks(t, s, "friday-out", "Meal Out")
-	marks(t, s, "plan-around", "Plan around it")
+	marks(t, s, "plan-around", "Plan around the changes")
 	marksNo(t, s, "friday")
 	s.Submits("plan-around-it")
 	run := s.Page().Path
@@ -140,7 +140,7 @@ func TestTheGuideMarksOnlyTheCurrentCyclesPlanning(t *testing.T) {
 	logsFridaysMealOut(s)
 	s.Open("/")
 	if got := len(markedElements(t, s, "plan-around")); got != 1 {
-		t.Errorf("Today marks %d Plan around it, want the current Cycle's alone", got)
+		t.Errorf("Today marks %d Plan around the changes, want the current Cycle's alone", got)
 	}
 	s.Open(next)
 	s.Demo.Model.QueueModel(firstEnglishKitchenUserID, unansweringLLM{stopped: make(chan struct{})}, 1)
@@ -413,7 +413,7 @@ func TestBrowserTheGuideLeadsThroughTheSheets(t *testing.T) {
 				shot("close-day")
 				press("close-day")
 			}
-			guideSays(t, b, `Press “Plan around it”`)
+			guideSays(t, b, `Press “Plan around the changes”`)
 			shot("plan-around")
 			b.FollowsRun(t, func() { press("plan-around") })
 			guideSays(t, b, "The new Plan is ready.")
@@ -452,7 +452,7 @@ func TestBrowserTheGuideFollowsAVisitorWhoStrays(t *testing.T) {
 	plansAround := func(t *testing.T, b *apptest.Browser) {
 		t.Helper()
 		b.Open(t, "/plan")
-		b.FollowsRun(t, func() { b.Click(t, "Plan around it") })
+		b.FollowsRun(t, func() { b.Click(t, "Plan around the changes") })
 	}
 	rejects := func(t *testing.T, b *apptest.Browser, note string) {
 		t.Helper()
@@ -476,11 +476,11 @@ func TestBrowserTheGuideFollowsAVisitorWhoStrays(t *testing.T) {
 			guideReaches(t, b, "out", "Press Friday's dinner in the grid.")
 			logs(t, b, fridayDinnerSlot, "Log a Meal Out")
 			b.Open(t, "/plan")
-			guideReaches(t, b, "ask", "Press “Plan around it”")
+			guideReaches(t, b, "ask", "Press “Plan around the changes”")
 			plansAround(t, b)
 			guideReaches(t, b, "decide", "The new Plan is ready.")
 			rejects(t, b, "")
-			guideReaches(t, b, "done", "The next Cycle has no Plan yet")
+			guideReaches(t, b, "done", "The upcoming Cycle has no Plan yet")
 			b.Open(t, "/recipes")
 			guideReaches(t, b, "done", "Look at the Recipes and the Grocery List.")
 		},
@@ -504,7 +504,7 @@ func TestBrowserTheGuideFollowsAVisitorWhoStrays(t *testing.T) {
 			logs(t, b, fridayDinnerSlot, "Log a Meal Out")
 			h.Demo.Model.QueueModel(firstEnglishKitchenUserID, unansweringLLM{stopped: make(chan struct{})}, 1)
 			b.Open(t, "/plan")
-			b.Click(t, "Plan around it")
+			b.Click(t, "Plan around the changes")
 			guideReaches(t, b, "watch", "A new Plan is being made.")
 			b.Open(t, "/plan")
 			guideReaches(t, b, "watch", "a script stands in for the AI model")
@@ -518,7 +518,7 @@ func TestBrowserTheGuideFollowsAVisitorWhoStrays(t *testing.T) {
 			b.Click(t, "Cancel")
 			b.Sees(t, "ancelled")
 			b.Open(t, "/plan")
-			guideReaches(t, b, "ask", "Press “Plan around it”")
+			guideReaches(t, b, "ask", "Press “Plan around the changes”")
 			plansAround(t, b)
 			guideReaches(t, b, "decide", "The new Plan is ready.")
 			h.Demo.Model.QueueModel(firstEnglishKitchenUserID, unansweringLLM{stopped: make(chan struct{})}, 1)
@@ -543,7 +543,7 @@ func TestBrowserTheGuideFollowsAVisitorWhoStrays(t *testing.T) {
 			})
 			guideReaches(t, b, "ask", "The Cycle has changed, its Plan hasn't.")
 			b.Open(t, "/plan")
-			guideReaches(t, b, "ask", "The next Cycle is being planned.")
+			guideReaches(t, b, "ask", "The upcoming Cycle is being planned.")
 			b.Shot(t, "guide-next-first")
 			if got := outlined(t, b, "next-first"); got != "solid guide-next" {
 				t.Errorf("the next Cycle's link has %q, want the outline", got)
@@ -571,7 +571,7 @@ func TestBrowserTheGuideCutsNothingOff(t *testing.T) {
 	b.Click(t, "Registra un Pasto Fuori")
 	guideSays(t, b, "La cena di venerdì ora è un Pasto Fuori.")
 	b.Open(t, "/plan")
-	b.FollowsRun(t, func() { b.Click(t, "Pianifica di conseguenza") })
+	b.FollowsRun(t, func() { b.Click(t, "Pianifica con le modifiche") })
 	b.Open(t, "/plan")
 	b.Click(t, "Approva")
 	guideSays(t, b, "Questo è Dandori")

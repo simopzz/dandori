@@ -79,7 +79,7 @@
 @media (min-width: 900px) {
   :root {
     --grid: 2.5rem;
-    --text-display: 14rem;
+    --text-display: 10rem;
   }
 }
 
@@ -1279,7 +1279,7 @@ body:has(.htmx-request:not([data-quiet])) .busy-bar::before { animation: busy-ma
   .sheet .notices { left: auto; width: calc(var(--sheet-width) - 2 * var(--grid)); }
 }
 
-/* add: a square ink button, and the sheet it opens */
+/* add: an ink button naming what it adds, and the sheet it opens */
 
 .fab-group {
   position: fixed;
@@ -1290,10 +1290,15 @@ body:has(.htmx-request:not([data-quiet])) .busy-bar::before { animation: busy-ma
 }
 
 .fab {
-  width: var(--fab-size);
   height: var(--fab-size);
-  display: grid;
-  place-items: center;
+  padding: 0 var(--space-4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
   background: var(--color-fill);
   color: var(--color-on-fill);
   border: 0;
@@ -1306,20 +1311,10 @@ body:has(.htmx-request:not([data-quiet])) .busy-bar::before { animation: busy-ma
   .fab:hover { background: var(--color-fill-hover); }
 }
 
-.fab .icon { width: 1.5rem; height: 1.5rem; }
+.fab-more { width: var(--tap); padding: 0; border-left: 1px solid var(--color-on-fill); }
 
-.fab-more { width: var(--tap); border-left: 1px solid var(--color-on-fill); }
-
-/* With a chevron, the + shows what it adds; the menu's choice hides the others.
+/* The menu's choice hides the others.
    shortcut: a rule for each of two choices, a third option needs its own line. */
-.fab-group:has(.fab-more) .fab-choice {
-  width: auto;
-  padding: 0 var(--space-3);
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-
 .fab-group:has(+ .fab-menu label:nth-child(1) input:checked) > .fab-choice:not(:nth-child(1)),
 .fab-group:has(+ .fab-menu label:nth-child(2) input:checked) > .fab-choice:not(:nth-child(2)) { display: none; }
 
@@ -1521,7 +1516,7 @@ html:has(dialog:modal) { overflow: hidden; }
 .hero-details { margin: var(--space-1) 0 0; color: var(--color-text-soft); }
 
 @media (min-width: 900px) {
-  .hero-title { margin-top: var(--space-6); font-size: var(--text-3xl); line-height: 1.05; }
+  .hero-title { font-size: var(--text-3xl); line-height: 1.05; }
 
   .hero-when { font-size: var(--text-lg); }
 }
@@ -1633,17 +1628,21 @@ html:has(dialog:modal) { overflow: hidden; }
 
 /* ── Cycle and Plan ───────────────────────────────────────────────────── */
 
-/* The Cycle's header, under its title: its Delivery's line and how its Plan stands,
-   close together, then its actions on a line of their own, the link to the other Cycle
-   at the far end. */
-.cycle-head { display: grid; gap: var(--space-2); }
+/* The Cycle's header, under its title: its Delivery's line and how its Plan stands, then
+   its actions, the link to the other Cycle at the far end; from 900px all on one line
+   while they fit. */
+.cycle-head { display: grid; gap: var(--space-1); }
+
+@media (min-width: 900px) {
+  .cycle-head { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-5); }
+
+  .cycle-head > .cycle-actions { flex: 1 1 auto; }
+}
 
 /* How its Delivery and its Plan stand, side by side while they fit. */
 .cycle-status { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-5); }
 
 .cycle-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); }
-
-.cycle-actions { margin-top: var(--space-3); }
 
 .cycle-actions > .actions { margin-top: 0; }
 
@@ -1671,7 +1670,7 @@ html:has(dialog:modal) { overflow: hidden; }
 /* The board: the Cycle's grid, its legend and what follows them, beside the day panel
    from 1440px, where the grid beside it still holds a week, the page widened to hold
    both. */
-.page-header:has(.cycle-actions) { padding-bottom: var(--space-5); }
+.page-header:has(.cycle-actions) { padding-bottom: var(--space-3); }
 
 @media (min-width: 1440px) {
   .page:has(.plan-board) { max-width: none; }
@@ -2389,8 +2388,6 @@ body:has(.guide details[open] [data-for="next-cycle"]:not([hidden])) [data-guide
 
 .recipe-line-when { grid-column: 1 / 3; }
 
-.recipe-line > .stamp { grid-column: 3; grid-row: 1; justify-self: end; }
-
 .slot-lanes {
   grid-column: 1;
   grid-row: 1 / span 2;
@@ -2432,7 +2429,7 @@ body:has(.guide details[open] [data-for="next-cycle"]:not([hidden])) [data-guide
 
   .recipe-line { grid-template-columns: auto minmax(0, 1fr) 5rem 9rem; align-items: center; }
 
-  .recipe-line:not(:has(> .slot-lanes)) { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .recipe-line:not(:has(> .slot-lanes)) { grid-template-columns: minmax(0, 1fr) auto; }
 
   .recipe-line:not(:has(> .slot-lanes)) > .recipe-line-name { grid-column: 1; }
 

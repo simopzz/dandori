@@ -144,6 +144,9 @@ func (h Handlers) refuseLanguage(w http.ResponseWriter, r *http.Request, why htt
 
 func (h Handlers) savedForms(ctx context.Context) (f profileForms, err error) {
 	f.Language = LanguageForm{Language: web.LanguageOf(ctx)}
+	if f.Language.Stays, err = h.Service.LanguageStays(ctx); err != nil {
+		return f, err
+	}
 	p, err := h.Service.Profile(ctx)
 	if err != nil {
 		return f, err

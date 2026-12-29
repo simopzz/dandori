@@ -105,11 +105,11 @@ templ hero(now time.Time, n heroItem, from deviationOrigin) {
 			}
 			if n.thaws == nil && n.slot.Opens() {
 				@deviationLink(n.slot.Slot, from) {
-					{ web.T(ctx, msgWentOtherwise) }
+					{ web.T(ctx, msgReportChange) }
 				}
 			} else {
 				@web.TextButton(templ.Attributes{"type": "button", "disabled": true, "aria-disabled": "true"}) {
-					{ web.T(ctx, msgWentOtherwise) }
+					{ web.T(ctx, msgReportChange) }
 				}
 			}
 		}
@@ -263,7 +263,7 @@ func deliveryOn(ctx context.Context, day time.Time) string {
 func changesAwait(ctx context.Context, r Reminder) string {
 	text := changesAwaitText(ctx, r.AwaitingChanges)
 	if r.Upcoming {
-		return web.Tf(ctx, msgForTheNextCycle, text)
+		return web.Tf(ctx, msgForUpcomingCycle, text)
 	}
 	return text
 }
@@ -537,7 +537,7 @@ templ assumedMovements(now time.Time, a AssumedMovements, r domain.AssumedMoveme
 	@kitchen.MovementRows(r.Movements, a.MovementNames)
 	if !r.AreThaws && !r.Slot.TooOldForDeviation(now) {
 		@deviationLink(r.Slot, from) {
-			{ web.T(ctx, msgWentOtherwise) }
+			{ web.T(ctx, msgReportChange) }
 		}
 		@notPreparedLinks(a, r, from)
 	}
