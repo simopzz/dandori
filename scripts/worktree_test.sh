@@ -33,6 +33,12 @@ wt=$(scripts/worktree.sh add 7-a 2>/dev/null)
 [ "$(cd "$wt" && scripts/worktree.sh add 7-a 2>/dev/null)" = "$wt" ]
 [ "$(cd "$wt" && scripts/worktree.sh add fix/b 2>/dev/null)" = "$T/app-fix-b" ]
 
+# Another branch of the same folder name is refused; one switched to in its folder is kept.
+! scripts/worktree.sh add fix-b 2>/dev/null || false
+git -C "$wt" switch -q -c 7-renamed
+[ "$(scripts/worktree.sh add 7-a 2>/dev/null)" = "$wt" ]
+git -C "$wt" switch -q 7-a && git branch -q -D 7-renamed
+
 # Uncommitted work is kept.
 echo x > "$wt/new"
 ! scripts/worktree.sh remove "$wt" 2>/dev/null || false
