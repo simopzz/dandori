@@ -180,6 +180,18 @@ func TestTheSoftRulesOfAPlansStructure(t *testing.T) {
 	}
 }
 
+// Chili kept at Tuesday's and Wednesday's lunch, and planned for Wednesday's dinner: that
+// dinner is a day after Tuesday's, though Wednesday's lunch comes between them.
+func TestBackToBackTellsEveryDayWhenTwoPortionsShareOne(t *testing.T) {
+	kept := chiliEaten(in(slot(3, domain.Lunch)), in(slot(4, domain.Lunch)), nil)
+	kept.Portions[2].ID = 9
+	plan := domain.Plan{UnslottedPortions: []domain.UnslottedPortion{{PortionID: domain.PlannedID(9), Slot: slot(4, domain.Dinner)}}}
+	want := []domain.Miss{{Rule: domain.RuleBackToBack, Name: "Chili", Days: []time.Time{day(3), day(4)}}}
+	if got := plan.SoftMisses(nil, domain.Plan{PrepSessions: []domain.PrepSession{kept}}); !slices.EqualFunc(got, want, sameMiss) {
+		t.Errorf("SoftMisses() = %+v,\nwant %+v", got, want)
+	}
+}
+
 // Of the Portions left without a Slot, only those carried into the Cycle are a miss, told
 // with how many of them the kitchen holds; those the Plan makes are made for after
 // the Cycle.

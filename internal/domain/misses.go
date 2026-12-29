@@ -331,15 +331,14 @@ type eating struct {
 func backToBack(name string, eats []eating) []Miss {
 	slices.SortFunc(eats, func(a, b eating) int { return a.On.Compare(b.On) })
 	var close []time.Time
-	for i := 1; i < len(eats); i++ {
-		a, b := eats[i-1], eats[i]
-		if !a.Placed && !b.Placed || math.Round(b.On.Sub(a.On).Hours()/24) >= 2 {
-			continue
+	for i, a := range eats {
+		isClose := false
+		for j, b := range eats {
+			days := math.Round(b.On.Sub(a.On).Hours() / 24)
+			isClose = isClose || i != j && (a.Placed || b.Placed) && math.Abs(days) < 2
 		}
-		for _, d := range []time.Time{a.On, b.On} {
-			if len(close) == 0 || !close[len(close)-1].Equal(d) {
-				close = append(close, d)
-			}
+		if isClose && (len(close) == 0 || !close[len(close)-1].Equal(a.On)) {
+			close = append(close, a.On)
 		}
 	}
 	if len(close) == 0 {
