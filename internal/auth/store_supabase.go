@@ -32,9 +32,13 @@ type supabase struct {
 	clock  clock.Clock
 	http   *http.Client
 
-	mu            sync.Mutex
-	keys          map[string]any // the JWKS's public keys by kid
-	keysFetchedAt time.Time      // when keys were last fetched
+	// fetching is held over a fetch of the JWKS, mu never, so that a key already known
+	// waits on no fetch. Writing keys takes both.
+	fetching     sync.Mutex
+	keysTriedAt  time.Time // when the JWKS was last fetched, or failed to be
+	keysFetchErr error     // how that failed
+	mu           sync.Mutex
+	keys         map[string]any // the JWKS's public keys by kid
 }
 
 // newSupabase makes each call a client span under the request that made it, named for the
@@ -197,23 +201,38 @@ func (s *supabase) check(ctx context.Context, accessToken string) (userID string
 // key fetches the JWKS again when `kid` is new, at most once every keyRefetch: Supabase
 // rotates its keys.
 func (s *supabase) key(ctx context.Context, kid string) (any, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if k, ok := s.keys[kid]; ok {
+	if k, ok := s.knownKey(kid); ok {
 		return k, nil
 	}
-	if s.keys != nil && s.clock.Now().Sub(s.keysFetchedAt) < keyRefetch {
-		return nil, fmt.Errorf("no signing key %q in the JWKS", kid)
+	s.fetching.Lock()
+	defer s.fetching.Unlock()
+	if k, ok := s.knownKey(kid); ok { // fetched while this waited
+		return k, nil
 	}
-	keys, err := s.fetchKeys(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("%w: %w", errNoKeys, err)
+	if s.keys == nil || s.clock.Now().Sub(s.keysTriedAt) >= keyRefetch {
+		// A browser gone mid-fetch would otherwise fail it for everyone until the next.
+		keys, err := s.fetchKeys(context.WithoutCancel(ctx))
+		s.keysTriedAt, s.keysFetchErr = s.clock.Now(), err
+		if err == nil {
+			s.mu.Lock()
+			s.keys = keys
+			s.mu.Unlock()
+		}
 	}
-	s.keys, s.keysFetchedAt = keys, s.clock.Now()
-	if k, ok := keys[kid]; ok {
+	if s.keysFetchErr != nil {
+		return nil, fmt.Errorf("%w: %w", errNoKeys, s.keysFetchErr)
+	}
+	if k, ok := s.knownKey(kid); ok {
 		return k, nil
 	}
 	return nil, fmt.Errorf("no signing key %q in the JWKS", kid)
+}
+
+func (s *supabase) knownKey(kid string) (key any, ok bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	key, ok = s.keys[kid]
+	return key, ok
 }
 
 func (s *supabase) fetchKeys(ctx context.Context) (map[string]any, error) {

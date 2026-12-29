@@ -389,7 +389,11 @@ func runCost(model string, usage []agent.Usage) measure {
 	}
 	var cost float64
 	for _, u := range usage {
-		cost += float64(u.Input)*p.input + float64(u.Output)*p.output + float64(u.CacheRead)*p.cacheRead + float64(u.CacheWrite)*p.input*1.25
+		request := float64(u.Input)*p.input + float64(u.Output)*p.output + float64(u.CacheRead)*p.cacheRead + float64(u.CacheWrite)*p.input*1.25
+		if model == "claude-haiku-5-5" && u.Input+u.CacheRead+u.CacheWrite > 100_000 {
+			request *= 5 // its price for a longer prompt
+		}
+		cost += request
 	}
 	return measure(cost / 1e6)
 }

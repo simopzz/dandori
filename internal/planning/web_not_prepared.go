@@ -96,7 +96,7 @@ func (h Handlers) LogNotPrepared(w http.ResponseWriter, r *http.Request) {
 			}
 			f.SlotDeviations[s] = sf
 		}
-		h.notPreparedRefused(w, r, f, err)
+		h.notPreparedRefused(w, r, f, "log a Prep Session not prepared", err)
 		return
 	}
 	for _, d := range posted {
@@ -119,7 +119,7 @@ func (h Handlers) RemoveNotPrepared(w http.ResponseWriter, r *http.Request) {
 	}
 	ended, err := h.Service.RemoveNotPrepared(r.Context(), f.PrepSessionID, onlyID)
 	if err != nil {
-		h.notPreparedRefused(w, r, f, err)
+		h.notPreparedRefused(w, r, f, "remove a Prep Session logged not prepared", err)
 		return
 	}
 	h.notPreparedSaved(w, r, f, msgNotPreparedRemoved, ended, false)
@@ -159,10 +159,10 @@ func (h Handlers) notPreparedSaved(w http.ResponseWriter, r *http.Request, f not
 	a.Write(w, r, h.Log)
 }
 
-func (h Handlers) notPreparedRefused(w http.ResponseWriter, r *http.Request, f notPreparedForm, err error) {
+func (h Handlers) notPreparedRefused(w http.ResponseWriter, r *http.Request, f notPreparedForm, what string, err error) {
 	refusal := refusedNotPrepared
 	if err != nil {
-		rf, ok := h.refusalOf(w, r, notPreparedRefusals, err, "log a Prep Session not prepared")
+		rf, ok := h.refusalOf(w, r, notPreparedRefusals, err, what)
 		if !ok {
 			return
 		}

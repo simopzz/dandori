@@ -14,7 +14,7 @@ usage() { echo "usage: scripts/worktree.sh add <branch> | remove <path>" >&2; ex
 common_dir() { git -C "$1" rev-parse --path-format=absolute --git-common-dir 2>/dev/null; }
 
 add() {
-  local branch=$1 wt="$main-${1//\//-}" f
+  local branch=$1 wt="$main-${1//\//-}" f current
   git check-ref-format --branch "$branch" >/dev/null
   if [ "$(common_dir "$wt")" != "$main/.git" ]; then
     if git show-ref -q --verify "refs/heads/$branch"; then
@@ -23,6 +23,12 @@ add() {
       git fetch -q origin main || echo "origin is unreachable: branching off the origin/main last fetched" >&2
       git worktree add --no-track -b "$branch" "$wt" origin/main >&2
     fi
+  fi
+  current=$(git -C "$wt" branch --show-current)
+  if [ "$current" != "$branch" ]; then
+    # Another name for the same folder is a clash; any other branch was switched to there.
+    [ "${current//\//-}" != "${branch//\//-}" ] || { echo "$wt is the worktree of $current" >&2; exit 1; }
+    echo "$wt is on ${current:-no branch}, not $branch" >&2
   fi
   while IFS= read -r -d '' f; do
     f=${f%/}

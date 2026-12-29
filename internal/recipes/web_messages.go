@@ -172,6 +172,7 @@ var (
 	msgAddedWord          = web.Message{En: "Added", It: "Aggiunta"}
 	msgDiscardedWord      = web.Message{En: "Discarded", It: "Scartata"}
 	msgAsksRecipe         = web.Message{En: "Here is the Recipe:", It: "Ecco la Ricetta:"}
+	msgRecipeFactsOfOne   = web.Message{En: "1 Portion, %d min active.", It: "1 Porzione, %d min di lavoro."}
 	msgRecipeFacts        = web.Message{En: "%d Portions, %d min active.", It: "%d Porzioni, %d min di lavoro."}
 	msgDraftedWord        = web.Message{En: "Drafted", It: "In bozza"}
 	msgSavedToCheck       = web.Message{En: "Saved as a Recipe Draft for you to check.", It: "Salvata come Bozza di Ricetta da controllare."}

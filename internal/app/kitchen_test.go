@@ -185,6 +185,10 @@ func TestBrowserTheKitchenSearchFiltersAsTheUserTypes(t *testing.T) {
 	if err := move.GetByLabel("How many to move").Fill("1"); err != nil {
 		t.Fatalf("say how many: %v", err)
 	}
+	// A click while the sheet still slides in can miss the place it aims at.
+	if _, err := move.Evaluate(`(sheet) => Promise.allSettled(sheet.getAnimations().map((a) => a.finished))`, nil); err != nil {
+		t.Fatalf("wait for the sheet to stop: %v", err)
+	}
 	if err := move.Locator("label").Filter(playwright.LocatorFilterOptions{HasText: "Fridge"}).Click(); err != nil {
 		t.Fatalf("choose the fridge: %v", err)
 	}

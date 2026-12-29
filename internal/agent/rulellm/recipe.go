@@ -74,7 +74,8 @@ func readRecipe(req agent.Request) (agent.Response, error) {
 	if name != "" {
 		p.Name = name
 	}
-	known := knownUnits(l, prompt)
+	ingredientList, _, _ := strings.Cut(prompt, "<recipe>\n") // a paste can list its own the same way
+	known := knownUnits(l, ingredientList)
 	for i, ing := range p.Ingredients {
 		if unit, ok := known[domain.NormaliseIngredientName(l, ing.Name)]; ok {
 			p.Ingredients[i].Unit, p.Ingredients[i].New = unit, nil

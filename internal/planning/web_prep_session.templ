@@ -43,7 +43,7 @@ func prepSessionTitle(ctx context.Context, v PrepSessionView) string {
 
 // prepSessionPage is for a browser without htmx.
 templ prepSessionPage(now time.Time, v PrepSessionView, from deviationOrigin) {
-	@web.Layout(v.Name(), web.CycleTab) {
+	@web.Layout(web.Tf(ctx, msgNamedPageTitle, v.Name()), web.CycleTab) {
 		@web.PageHeader("献立", prepSessionTitle(ctx, v), now) {
 			@backLink(from, from.planURL())
 		}

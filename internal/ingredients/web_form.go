@@ -66,6 +66,9 @@ func parseAddForm(r *http.Request) (domain.Ingredient, AddForm) {
 		Staple:        r.PostFormValue("staple") != "",
 		Counting:      r.PostFormValue("counting") != "",
 	}
+	if r.PostFormValue("confirm") == f.Name {
+		f.SuggestedName = r.PostFormValue("suggested") // still shown if another field is refused
+	}
 	f.NutritionValues = postedNutrition(r.PostFormValue)
 	nutrition, problems := domain.ParseNutrition(f.NutritionValues)
 	f.Errs = nutritionErrs(ctx, problems)

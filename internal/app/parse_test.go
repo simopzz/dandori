@@ -673,3 +673,10 @@ func TestTheRuleBasedModelWritesInTheUsersLanguage(t *testing.T) {
 	s.Follows("Controlla la Ricetta")
 	draftHolds(t, s, map[string]string{"name": "Ragù della nonna", "ing_name_0": "pasta secca", "ing_quantity_0": "160"})
 }
+
+func TestTheRuleBasedModelReadsAPasteThatListsIngredientsAsThePromptDoes(t *testing.T) {
+	s := ruleBasedKitchen(t, "English")
+	s.PastesRecipe("Pasta e aglio\n- garlic (2 cloves)\n- olive oil (15 ml)")
+	s.Follows("Check the Recipe")
+	draftHolds(t, s, map[string]string{"name": "Pasta e aglio", "ing_name_2": "olive oil", "ing_unit_2": "ml"})
+}

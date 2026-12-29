@@ -7,12 +7,13 @@ import (
 )
 
 var (
-	msgCycle      = web.Message{En: "Cycle", It: "Ciclo"}
-	msgCycleTitle = web.Message{En: "Cycle · Dandori", It: "Ciclo · Dandori"}
-	msgDelivery   = web.Message{En: "Delivery", It: "Consegna"}
-	msgWindow     = web.Message{En: "%s, %s to %s", It: "%s, dalle %s alle %s"}
-	msgEndDate    = web.Message{En: "End date", It: "Data di fine"}
-	msgNoCycle    = web.Message{
+	msgCycle          = web.Message{En: "Cycle", It: "Ciclo"}
+	msgNamedPageTitle = web.Message{En: "%s · Dandori", It: "%s · Dandori"}
+	msgCycleTitle     = web.Message{En: "Cycle · Dandori", It: "Ciclo · Dandori"}
+	msgDelivery       = web.Message{En: "Delivery", It: "Consegna"}
+	msgWindow         = web.Message{En: "%s, %s to %s", It: "%s, dalle %s alle %s"}
+	msgEndDate        = web.Message{En: "End date", It: "Data di fine"}
+	msgNoCycle        = web.Message{
 		En: "No Cycle is upcoming. Open one to plan the stretch your next Delivery has to last.",
 		It: "Nessun Ciclo in arrivo. Aprine uno per pianificare il periodo che la prossima Consegna deve coprire.",
 	}

@@ -124,7 +124,7 @@ func newIngredients(ctx context.Context, rec domain.Recipe) string {
 
 // draftPage is for a browser without htmx.
 templ draftPage(now time.Time, rec domain.Recipe, cycleID int64) {
-	@web.Layout(web.T(ctx, msgNewRecipe), web.CycleTab) {
+	@web.Layout(web.Tf(ctx, msgNamedPageTitle, web.T(ctx, msgNewRecipe)), web.CycleTab) {
 		@web.PageHeader("献立", web.T(ctx, msgNewRecipe), now) {
 			<p class="lede">
 				@web.TextLink(templ.Attributes{"href": string(cycleURL(cycleID))}) {

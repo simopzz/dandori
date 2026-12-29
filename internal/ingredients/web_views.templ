@@ -249,6 +249,7 @@ templ editForm(ing domain.Ingredient, f EditForm, q string, hasMovements, inShee
 				}
 				if f.SuggestedName != "" {
 					<input type="hidden" name="confirm" value={ f.Name }/>
+					<input type="hidden" name="suggested" value={ f.SuggestedName }/>
 					@web.FieldError(web.Tf(ctx, msgDidYouMean, f.SuggestedName))
 				}
 			</div>
@@ -486,6 +487,7 @@ const suggestionID = "ingredient-suggestion"
 templ suggestion(name, closest string) {
 	if closest != "" {
 		<input type="hidden" name="confirm" value={ name }/>
+		<input type="hidden" name="suggested" value={ closest }/>
 		@web.FieldError(web.Tf(ctx, msgDidYouMean, closest))
 		@web.TextLink(pickLink(closest)) {
 			{ web.Tf(ctx, msgPick, closest) }

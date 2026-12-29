@@ -180,6 +180,8 @@ jobs:
     concurrency:
       group: deploy
       cancel-in-progress: false
+      # By default a job joining cancels the one waiting, which can be the tip's.
+      queue: max
     permissions:
       contents: read
       packages: write

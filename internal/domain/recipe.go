@@ -64,11 +64,19 @@ func (r Recipe) Problems(l Language) (map[string]Problem, []map[string]Problem) 
 	}
 	if r.PortionsAsWritten < 1 {
 		problems["portions"] = NotWhole
+	} else if r.PortionsAsWritten > maxPortions {
+		problems["portions"] = TooLarge
 	}
-	if r.TotalMinutes <= 0 {
+	switch {
+	case r.TotalMinutes <= 0:
 		problems["total"] = NotAboveZero
-	} else if r.ActiveMinutes > r.TotalMinutes {
+	case r.TotalMinutes > maxMinutes:
+		problems["total"] = TooLarge
+	case r.ActiveMinutes > r.TotalMinutes:
 		problems["active"] = AboveTotal
+	}
+	if r.ActiveMinutes < 0 {
+		problems["active"] = NotWhole
 	}
 	if len(r.SlotKinds) == 0 {
 		problems["slots"] = Required

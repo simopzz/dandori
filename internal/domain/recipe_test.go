@@ -112,6 +112,9 @@ func TestRecipeValidation(t *testing.T) {
 		{name: "no Portion as written", change: func(r *domain.Recipe) { r.PortionsAsWritten = 0 }, want: problems{"portions": domain.NotWhole}},
 		{name: "total minutes of 0", change: func(r *domain.Recipe) { r.TotalMinutes, r.ActiveMinutes = 0, 0 }, want: problems{"total": domain.NotAboveZero}},
 		{name: "active minutes above total", change: func(r *domain.Recipe) { r.ActiveMinutes = 41 }, want: problems{"active": domain.AboveTotal}},
+		{name: "more Portions than the form takes", change: func(r *domain.Recipe) { r.PortionsAsWritten = 100 }, want: problems{"portions": domain.TooLarge}},
+		{name: "more minutes than the form takes", change: func(r *domain.Recipe) { r.TotalMinutes = 10081 }, want: problems{"total": domain.TooLarge}},
+		{name: "active minutes below 0", change: func(r *domain.Recipe) { r.ActiveMinutes = -5 }, want: problems{"active": domain.NotWhole}},
 		{name: "a quantity of 0", change: func(r *domain.Recipe) { r.Ingredients[1].Quantity = 0 }, rows: map[int]problems{1: {"quantity": domain.NotAboveZero}}},
 		{name: "an Ingredient twice", change: func(r *domain.Recipe) {
 			r.Ingredients = append(r.Ingredients, domain.RecipeIngredient{Ingredient: chicken, Quantity: grams(100)})

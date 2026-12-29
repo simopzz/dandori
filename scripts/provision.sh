@@ -230,11 +230,25 @@ resolves() {
   return 1
 }
 
+# ask_needed KEY "Prompt" is ask, again until there is an answer.
+ask_needed() {
+  ask "$1" "$2"
+  while [[ -z "${!1}" ]]; do warn "$1 is needed"; ask "$1" "$2"; done
+}
+
+# set_answered_secrets NAME... leaves alone the secret of one answered with nothing.
+set_answered_secrets() {
+  local name
+  for name in "$@"; do
+    if [[ -n "${!name}" ]]; then set_secret "$name" "${!name}"; else note "$name left as it is on GitHub"; fi
+  done
+}
+
 run_wizard() {
 
 cd "$(git rev-parse --show-toplevel)"
 ENV_FILE=.env.provision
-TOTAL_STAGES=8
+TOTAL_STAGES=9
 
 for tool in gh ssh-keygen ssh-keyscan dig curl jq base64; do
   command -v "$tool" >/dev/null 2>&1 || { warn "$tool is missing: install it and run again"; exit 1; }
@@ -313,9 +327,12 @@ open_url "https://dash.cloudflare.com"
 step "On simopzz.com, open DNS → Records. Set each record's proxy status to DNS only."
 step "Add: type A, name 'dandori', address $SERVER_IPV4."
 step "Add: type AAAA, name 'dandori', address $SERVER_IPV6."
-pause "Added both?"
-resolves "$DOMAIN" A "$SERVER_IPV4" || warn "A record not visible yet: check it on Cloudflare"
-resolves "$DOMAIN" AAAA "$SERVER_IPV6" || warn "AAAA record not visible yet: check it on Cloudflare"
+step "Add the same two for the demo, name 'demo.dandori'."
+pause "Added all four?"
+for name in "$DOMAIN" "demo.$DOMAIN"; do
+  resolves "$name" A "$SERVER_IPV4" || warn "$name's A record not visible yet: check it on Cloudflare"
+  resolves "$name" AAAA "$SERVER_IPV6" || warn "$name's AAAA record not visible yet: check it on Cloudflare"
+done
 set_var DANDORI_DOMAIN "$DOMAIN"
 pause "Continue to Supabase?"
 
@@ -329,14 +346,16 @@ step "Name: dandori. Database password: paste the clipboard (also saved in $ENV_
 step "Region: Central EU (Frankfurt). Security: Data API off (Dandori talks to Postgres directly), automatic RLS on."
 step "Create, and wait until it's ready. If you typed another password, put it in $ENV_FILE as DB_PASSWORD and re-run."
 step "The project ref is in its URL: supabase.com/dashboard/project/<ref>."
-ask SUPABASE_REF "Paste the project ref:"
+ask_needed SUPABASE_REF "Paste the project ref:"
+write_env SUPABASE_REF "$SUPABASE_REF"
 write_env SUPABASE_URL "https://$SUPABASE_REF.supabase.co"
 step "Project Settings → API Keys: copy the Publishable key (sb_publishable_…)."
 ask SUPABASE_PUBLISHABLE_KEY "Paste the publishable key:"
 write_env SUPABASE_PUBLISHABLE_KEY "$SUPABASE_PUBLISHABLE_KEY"
 step "Connect (top bar) → Session pooler → copy the URI (it has [YOUR-PASSWORD] in it)."
 note "Not the direct connection: it is IPv6 only, which GitHub's runners can't reach."
-ask DB_URI "Paste the URI:"
+ask_needed DB_URI "Paste the URI:"
+write_env DB_URI "$DB_URI" # its password still to fill in, so a re-run takes a new one
 DANDORI_DATABASE_URL="${DB_URI/\[YOUR-PASSWORD\]/$DB_PASSWORD}"
 write_env DANDORI_DATABASE_URL "$DANDORI_DATABASE_URL"
 set_secret DANDORI_DATABASE_URL "$DANDORI_DATABASE_URL"
@@ -418,9 +437,20 @@ ask DANDORI_PYROSCOPE_URL "Paste the Pyroscope URL:"
 ask DANDORI_PYROSCOPE_USER "Paste the Pyroscope User (a number):"
 ask_secret DANDORI_PYROSCOPE_TOKEN "Paste the profiles:write token (glc_…):"
 # Only GitHub gets them: the local .env would make `mise run dev` push profiles.
-set_secret DANDORI_PYROSCOPE_URL "$DANDORI_PYROSCOPE_URL"
-set_secret DANDORI_PYROSCOPE_USER "$DANDORI_PYROSCOPE_USER"
-set_secret DANDORI_PYROSCOPE_TOKEN "$DANDORI_PYROSCOPE_TOKEN"
+set_answered_secrets DANDORI_PYROSCOPE_URL DANDORI_PYROSCOPE_USER DANDORI_PYROSCOPE_TOKEN
+
+step "The demo's spans: OpenTelemetry → Configure → Generate now again, for a token of its own."
+ask_secret DEMO_OTEL_EXPORTER_OTLP_HEADERS "Paste its OTEL_EXPORTER_OTLP_HEADERS (Authorization=Basic …):"
+DEMO_OTEL_EXPORTER_OTLP_HEADERS="${DEMO_OTEL_EXPORTER_OTLP_HEADERS#\"}"; DEMO_OTEL_EXPORTER_OTLP_HEADERS="${DEMO_OTEL_EXPORTER_OTLP_HEADERS%\"}"
+set_answered_secrets DEMO_OTEL_EXPORTER_OTLP_HEADERS
+pause "Continue to the Claude API?"
+
+# ── 9 ──────────────────────────────────────────────────────────────────────
+stage "Claude API: the key Runs use"
+open_url "https://platform.claude.com/settings/keys"
+step "Create Key: name dandori."
+ask_secret ANTHROPIC_API_KEY "Paste the key (sk-ant-…):"
+set_answered_secrets ANTHROPIC_API_KEY
 
 finish
 say "Next: invite yourself from Supabase (Authentication → Users → Invite user) once #112 lands."

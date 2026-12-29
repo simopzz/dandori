@@ -1931,7 +1931,7 @@ d-show-repeats { display: contents; }
    soft ink, or a dash for nothing planned; under it a line of marks, each a small icon
    (where the Portion comes from, a Prep Session cooked for later or not prepared), with
    a day or a word after it. */
-.grid-cell { position: relative; height: 4.25rem; padding-inline: var(--space-1); }
+.grid-cell { position: relative; height: 4.25rem; }
 
 /* The link's name is the Portion's, its target the whole cell. */
 .grid-cell .grid-link { display: block; color: inherit; text-decoration: none; }
@@ -2767,10 +2767,6 @@ body:has(.guide details[open] [data-for="next-cycle"]:not([hidden])) [data-guide
 .grocery-line-tick:has(> input:checked) > :is(.line-name, .line-quantity) { color: var(--color-text-soft); font-weight: 400; }
 
 .grocery-line-tick:has(> input:checked) > .line-name { text-decoration: line-through; text-decoration-thickness: var(--underline); }
-
-@media (hover: hover) {
-  .grocery-line-tick:hover:has(> input:checked) > .line-name { text-decoration: line-through; }
-}
 
 /* Marking the Delivery ordered, or undoing it, stays by the hint that says what it does. */
 .grocery form > .actions { margin-top: 0; }

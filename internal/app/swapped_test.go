@@ -185,3 +185,18 @@ func (h *spanHook) OnStart(_ context.Context, s sdktrace.ReadWriteSpan) {
 func (*spanHook) OnEnd(sdktrace.ReadOnlySpan)      {}
 func (*spanHook) Shutdown(context.Context) error   { return nil }
 func (*spanHook) ForceFlush(context.Context) error { return nil }
+
+func TestASwapIsRemovedOnceItsCycleIsDropped(t *testing.T) {
+	s := plannerWithKitchen(t, "ada@example.com")
+	s.OpensCycle(weekend)
+	s.At("Tue 21:30")
+	const mondaysLunch = "/plan/slots/2026-11-02/lunch/deviation"
+	s.Open(mondaysLunch)
+	s.SubmitsWith("log-swap-stock", map[string]string{"ing_0": optionFor(t, s.Page().Body, "ing_0", "rice (g)"), "qty_0": "100"})
+	s.SeesNotice("Lunch on Mon, Nov 2 swapped.")
+	s.DropsCycle()
+
+	s.Open(mondaysLunch)
+	s.Submits("remove-deviation")
+	s.SeesNotice("Reported change removed from lunch on Mon, Nov 2.")
+}

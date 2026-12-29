@@ -1403,3 +1403,22 @@ func TestBrowserAnEditOutOfTheSearchFocusesIt(t *testing.T) {
 		t.Errorf("the focus isn't handed to the search: %v", err)
 	}
 }
+
+func TestASuggestionAlreadyShownIsntAskedAgainAfterAnotherRefusal(t *testing.T) {
+	s := kitchenWith(t, egg)
+	form := apptest.Form(t, s.Get(t, "/ingredients/new").Body, "ingredient-add")
+	near := egg
+	near.Name = "eggs"
+	near.Fill(form)
+	form = apptest.Form(t, s.PostForm(t, form.Action, form.Values).Body, "ingredient-add")
+	form.Values.Set("kcal", "")
+	refused := s.PostForm(t, form.Action, form.Values)
+	if shown := apptest.Text(refused.Body); !strings.Contains(shown, "Did you mean egg?") {
+		t.Errorf("refused for its calories, the form no longer suggests egg: %s", shown)
+	}
+	form = apptest.Form(t, refused.Body, "ingredient-add")
+	form.Values.Set("kcal", "70")
+	if added := s.PostForm(t, form.Action, form.Values); added.StatusCode != http.StatusOK {
+		t.Errorf("adding eggs past the suggestion answered %d: %s", added.StatusCode, apptest.Text(added.Body))
+	}
+}
