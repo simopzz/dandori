@@ -209,8 +209,6 @@ func TestAPasteOver20000CharactersIsRefusedOnItsField(t *testing.T) {
 	}
 }
 
-// A model failure worth retrying is retried, the retry shown in the Trace, and the Run
-// still succeeds.
 func TestAModelFailureWorthRetryingShowsInTheTraceAndTheRunSucceeds(t *testing.T) {
 	s := kitchenWith(t, rice)
 	s.Model.Script(
@@ -223,7 +221,6 @@ func TestAModelFailureWorthRetryingShowsInTheTraceAndTheRunSucceeds(t *testing.T
 	s.Sees("Succeeded Ended at 12:00 am")
 }
 
-// A model that keeps calling tools fails its Run once it reaches the turn limit.
 func TestARunPastTheTurnLimitFailsSayingSo(t *testing.T) {
 	s := kitchenWith(t, rice)
 	for range 50 {
@@ -377,9 +374,7 @@ func TestTheParseSystemPromptVariesOnlyByLanguage(t *testing.T) {
 }
 
 // submit_recipe's schema tells the model the rules its checks hold a Recipe to, so a
-// typical one is taken the first time rather than refused: the kinds of appliance, a
-// quantity whole but for a piece's, and nutritional values to one decimal place, none
-// negative or too large.
+// typical one is taken the first time rather than refused.
 func TestSubmitRecipesSchemaStatesTheRulesItChecks(t *testing.T) {
 	s := kitchenWith(t)
 	s.Model.Script(fakellm.Reply("Not a recipe."))
@@ -432,10 +427,6 @@ func TestSubmitRecipesSchemaStatesTheRulesItChecks(t *testing.T) {
 	}
 }
 
-// A Run's conversation is in plain words in the User's Language, whichever it is when
-// they look, timed to the minute: Dandori's opening, what the model asks of a tool and
-// Dandori's answer, each folding what was sent or said verbatim; what the model said is
-// as it said it. The model and its tool calls are in the Technical details.
 func TestARunsConversationIsInTheUsersLanguageAndTheModelsTextVerbatim(t *testing.T) {
 	s := kitchenWith(t)
 	s.Model.Script(fakellm.CallTool("submit_recipe", submittedLasagne()), fakellm.Reply("Parsed *the* lasagne."))
@@ -506,8 +497,6 @@ func TestSeveralParseRunsGoAtOnceEachMakingItsOwnRecipeDraft(t *testing.T) {
 	}
 }
 
-// A User sees neither another's Runs, their streams nor their Recipe Drafts, and can't
-// cancel their Runs.
 func TestTwoUsersNeverSeeEachOthersRunsOrRecipeDrafts(t *testing.T) {
 	s := kitchenWith(t, rice)
 	s.Invite("bob@example.com")
@@ -576,8 +565,6 @@ func pastesInTheSheet(t *testing.T, b *apptest.Browser, text string) {
 	b.Click(t, "Read it")
 }
 
-// A paste refused in the sheet stays in it, saying why with its field focused, over the
-// Recipe Library.
 func TestBrowserAPasteRefusedInTheSheetStaysInIt(t *testing.T) {
 	b := signedUpBrowser(t)
 	pastesInTheSheet(t, b, "   ")

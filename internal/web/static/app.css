@@ -776,9 +776,7 @@ a.row-title:has(~ .row-meta) { padding-block: calc((var(--tap) - 1.5rem) / 2); m
 
 .row-link.row-static:has(> .row-edit) > .row-edit { grid-column: 3; grid-row: 1 / span 2; }
 
-/* A board row split in two: the line opens one sheet, the pencil at its end another. The
-   pencil's tap target reaches back over the two gaps a board link keeps before its own
-   pencil, so the Stamps and the icons end on the same edges as theirs. */
+/* A board row split in two: the line opens one sheet, the pencil at its end another. */
 .row-split { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
 
 .row-split .board-link { grid-template-columns: minmax(0, 1fr); }
@@ -845,10 +843,8 @@ a.row-title:has(~ .row-meta) { padding-block: calc((var(--tap) - 1.5rem) / 2); m
 @media (width >= 640px) {
   .row-static .row-action { flex-basis: auto; margin-left: auto; }
 
-  /* With an action, the figure follows the name and the action ends their line; the
-     details are a second line under both, so the action keeps its place however long
-     they are. A row led by its icon has only a title before the action, so it stays
-     a line. */
+/* The action keeps its place however long the details are. A row led by its icon has only
+   a title before the action, so it stays a line. */
   .row-static:has(> .row-action):not(:has(> .icon)) { display: grid; grid-template-columns: auto 1fr auto; }
 
   .row-static:has(> .row-action) .row-title { grid-column: 1; grid-row: 1; }
@@ -1066,10 +1062,7 @@ a.btn-text,
   .main-column { grid-column: 1; grid-row: 1; }
 }
 
-/* busy: a request slower than 300 ms shows the bar across the top of the screen,
-   rail included, and its pressed button busy (aria-busy, set by app.js
-   after the same 300 ms): a primary button's stripes run along, a text button
-   turns soft with a dotted underline. A request no one waits on (data-quiet) shows nothing. */
+/* busy: app.js sets aria-busy after the same 300 ms the bar waits here. */
 
 .busy-bar {
   position: fixed;
@@ -1164,11 +1157,8 @@ body:has(.htmx-request:not([data-quiet])) .busy-bar::before { animation: busy-ma
 
 .alert > :last-child { margin-bottom: 0; }
 
-/* floating notices: what happened as asked, at the top of the screen on every width,
-   and at the foot of an open sheet, newest first. Shown without JS; app.js
-   raises them into the top layer, over an open sheet, and takes each away
-   at the end of its notice-time. Each is an ink block, its time a white line round its
-   inside edge that drains clockwise; hovering or focusing it stops the time. */
+/* floating notices: shown without JS; app.js raises them into the top layer, over an open
+   sheet, and takes each away at the end of its notice-time. */
 
 .notices {
   display: flex;
@@ -1602,8 +1592,7 @@ html:has(dialog:modal) { overflow: hidden; }
 
 .board-line .stamp { margin-left: auto; }
 
-/* A line that doesn't fold keeps the room of a FoldRow's chevron and its two gaps, so
-   every Stamp on the board ends on the same edge. */
+/* A thaw's line keeps the room of a split row's pencil, so both end on the same edge. */
 .row-static > .board-line { margin-inline-end: calc(2 * var(--space-4) + var(--icon)); }
 
 .board-passed :is(.board-time, .row-title) { font-weight: 400; color: var(--color-text-soft); }
@@ -1692,10 +1681,7 @@ html:has(dialog:modal) { overflow: hidden; }
   .plan-board { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, 22rem); column-gap: var(--grid); align-items: start; }
 }
 
-/* The grid: a column per day, a row per kind of Slot and per Target, ruled in ink in a
-   box of its own that scrolls sideways when the days don't fit, the Slot column sticky.
-   Today's column runs between heavier rules under its reversed head; the chosen day's
-   cells are outlined. */
+/* The grid: in a box of its own, which scrolls sideways when the days don't fit. */
 .plan-grid-box {
   display: block;
   --slot-column: 7.75rem; /* wide enough for a Target's average, "Average 2376 ▾", on one line */
@@ -1834,10 +1820,7 @@ html:has(dialog:modal) { overflow: hidden; }
 d-show-repeats { display: contents; }
 .grid-legend .grid-repeats { gap: var(--space-2); }
 
-/* A Slot: its Portion's name, at most three lines, or its Deviation's icon and name in
-   soft ink, or a dash for nothing planned; under it a line of marks, each a small icon
-   (where the Portion comes from, a Prep Session cooked for later or not prepared), with
-   a day or a word after it. */
+/* A Slot: what fills it, over a line of marks. */
 .grid-cell { position: relative; height: 4.25rem; }
 
 /* The link's name is the Portion's, its target the whole cell. */
@@ -2380,10 +2363,8 @@ body:has(.guide details[open] [data-for="next-cycle"]:not([hidden])) [data-guide
 
 /* ── Recipes ──────────────────────────────────────────────────────────── */
 
-/* The Recipe Library: board lines of fixed columns. A Recipe's kinds of Slot are keys,
-   each kind in its own lane, so the breakfasts line up down the list; then its name,
-   total minutes and calories per Portion in tabular columns under their heads. A Recipe
-   Draft to check is its name, when it was read and its Stamp. */
+/* The Recipe Library: each kind of Slot has a lane of its own, so the breakfasts line up
+   down the list. A Recipe Draft to check has no lanes. */
 .recipe-lines-head { display: none; }
 
 .recipe-line {
@@ -2630,11 +2611,7 @@ body:has(.guide details[open] [data-for="next-cycle"]:not([hidden])) [data-guide
 
 /* ── Grocery List ─────────────────────────────────────────────────────── */
 
-/* The Grocery List: fourteen cells wide from 900px, as a list to shop from is narrow, its
-   lines board lines of fixed columns: a checkbox while the Delivery is tentative, the
-   name at 600, then the quantity at 700, end-aligned, as wide as it is so the name has
-   the rest; a Staple has where it is usually kept in its place. A name that wraps keeps
-   both on its first line. A ticked line is done: soft ink at 400, its name struck through. */
+/* The Grocery List: narrow, as a list to shop from is. */
 @media (min-width: 900px) {
   .grocery { max-width: calc(14 * var(--grid)); }
 }
@@ -2658,10 +2635,7 @@ body:has(.guide details[open] [data-for="next-cycle"]:not([hidden])) [data-guide
 
 /* ── Profile ──────────────────────────────────────────────────────────── */
 
-/* The Profile's appliances: a line per kind on a hairline, its Check, then the note on
-   its model while it is ticked: beside it under the column heads, or under it on a
-   phone, where its placeholder names it instead. Unticked, the note is hidden, not
-   dropped: it still posts. */
+/* The Profile's appliances: unticked, a note is hidden, not dropped: it still posts. */
 .appliance-grid { display: grid; grid-template-columns: minmax(0, 1fr); border-top: 1px solid var(--color-rule); }
 
 .appliance-line { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; border-bottom: 1px solid var(--color-hairline); }

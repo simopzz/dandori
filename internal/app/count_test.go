@@ -102,8 +102,6 @@ func TestAStockItemHasItsOwnCount(t *testing.T) {
 	s.Sees("Freezer 300 g")
 }
 
-// A Count to nothing takes the Stock Item off the Kitchen page, and one that changes
-// nothing is still a Count, at its own time.
 func TestCountingToNothing(t *testing.T) {
 	s := kitchenWith(t, rice, egg)
 	s.Counts("rice", "", "700", "")
@@ -178,7 +176,6 @@ func TestARefusedCount(t *testing.T) {
 	}
 }
 
-// A Storage Location that isn't one is refused on the field.
 func TestACountNeedsAStorageLocation(t *testing.T) {
 	s := kitchenWith(t, rice)
 	s.Open("/kitchen/count")
@@ -359,7 +356,6 @@ func TestAnIngredientAddedToCountSwapsTheCountSheet(t *testing.T) {
 	}
 }
 
-// With no Ingredient to count, the Count form says how to start.
 func TestCountingWithNoIngredients(t *testing.T) {
 	s := kitchenWith(t)
 	s.Open("/kitchen/count")
@@ -436,7 +432,6 @@ func TestCountingInItalian(t *testing.T) {
 	s.Sees("Frigo uovo 1 pezzo")
 }
 
-// One User never sees another's Stock Items, nor counts their Ingredient.
 func TestEachUserHasTheirOwnStock(t *testing.T) {
 	s := kitchenWith(t, rice)
 	s.Invite("bea@example.com")

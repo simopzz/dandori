@@ -60,7 +60,6 @@ func TestAMistakeIsCorrectedByAnotherCount(t *testing.T) {
 	}
 }
 
-// A Stock Item is one Ingredient in one Storage Location: its Movements are its own.
 func TestEachStockItemHasItsOwnMovements(t *testing.T) {
 	s := kitchenWith(t, rice, egg)
 	s.Counts("rice", "", "700", "in the jar")
@@ -224,7 +223,6 @@ func TestMovementsOfNoStockItem(t *testing.T) {
 	}
 }
 
-// A Movement of another year says so; one of this year has no need to.
 func TestAMovementOfAnotherYearShowsItsYear(t *testing.T) {
 	s := kitchenWith(t, rice)
 	s.At("Mon 09:00")
@@ -277,7 +275,6 @@ func TestStorageLocationsInItalian(t *testing.T) {
 	}
 }
 
-// As htmx asks for them, the Movements are the sheet's body alone.
 func TestTheMovementsSheetIsAFragment(t *testing.T) {
 	s := kitchenWith(t, rice)
 	s.Counts("rice", "", "700", "")

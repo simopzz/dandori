@@ -8,8 +8,6 @@ import (
 	"github.com/simopzz/dandori/internal/clock"
 )
 
-// A Manual clock beats when it is set past a multiple of the interval, once for however
-// many it passes, at the latest of them; set short of the next one, it doesn't.
 func TestManualBeatsWhenSetPastAMultiple(t *testing.T) {
 	start := time.Date(2026, time.November, 2, 14, 0, 0, 0, time.UTC)
 	for _, tc := range []struct {
@@ -42,7 +40,6 @@ func TestManualBeatsWhenSetPastAMultiple(t *testing.T) {
 	}
 }
 
-// Once its context ends, a Manual clock's beat stops.
 func TestManualStopsBeatingWhenItsContextEnds(t *testing.T) {
 	start := time.Date(2026, time.November, 2, 14, 0, 0, 0, time.UTC)
 	c := clock.NewManual(start)

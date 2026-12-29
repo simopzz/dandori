@@ -33,7 +33,6 @@ func planned(id int64, location domain.StorageLocation, eat *domain.Slot) domain
 
 func ptr[T any](v T) *T { return &v }
 
-// usedUp is what the Prep Session `ps` at `s` used up of `k`, `quantity`, at `when`.
 func usedUp(when time.Time, k domain.StockKey, quantity float64, ps int64, s domain.Slot) domain.Movement {
 	return domain.Movement{At: when, StockKey: k, Change: -grams(quantity), Cause: domain.UsedUp, PrepSessionID: ps, Slot: s}
 }
@@ -48,15 +47,13 @@ func prepared(when time.Time, location domain.StorageLocation, ps int64, s domai
 	return domain.Movement{At: when, StockKey: domain.StockKey{Location: location}, PortionIDs: ids, Change: grams(float64(len(ids))), Cause: domain.Prepared, PrepSessionID: ps, Slot: s}
 }
 
-// ate is the Portion `portionID` filling `s` eaten from `location` at `when`.
 func ate(when time.Time, location domain.StorageLocation, portionID int64, s domain.Slot) domain.Movement {
 	return domain.Movement{At: when, StockKey: domain.StockKey{Location: location}, PortionIDs: []int64{portionID}, Change: -grams(1), Cause: domain.PortionEaten, Slot: s}
 }
 
 // A Prep Session uses up each Ingredient once: the Stock Items outside the freezer, the
-// pantry before the fridge, and frozen ones only for an Ingredient usually kept in the
-// freezer, as far as they go, from what the Prep Sessions before it left. A Staple
-// is skipped.
+// pantry before the fridge, and frozen ones only for an Ingredient used from frozen, as
+// far as they go, from what the Prep Sessions before it left. A Staple is skipped.
 func TestAPrepSessionUsesUpItsIngredients(t *testing.T) {
 	lunch, dinner := slot(6, domain.Lunch), slot(6, domain.Dinner)
 	scaled := domain.PrepSession{ID: 1, Slot: lunch, Recipe: &riceBowl, Size: 1.25,
@@ -86,7 +83,7 @@ func TestAPrepSessionUsesUpItsIngredients(t *testing.T) {
 			[]domain.Movement{usedUp(at(6, "13:00"), key(breast, domain.Fridge), 200, 1, lunch)},
 		},
 		{
-			"an Ingredient usually kept in the freezer from frozen",
+			"an Ingredient used from frozen",
 			[]domain.Movement{holds(peas, domain.Freezer, 500)},
 			[]domain.PrepSession{session(1, lunch, peas, 200, planned(11, domain.Fridge, nil))},
 			[]domain.Movement{usedUp(at(6, "13:00"), key(peas, domain.Freezer), 200, 1, lunch)},
@@ -416,8 +413,6 @@ func TestASlotPassesBetween(t *testing.T) {
 	}
 }
 
-// thawed is what the evening at `when` thawed of `k` into the fridge, `quantity`, for the
-// Prep Session `ps` at `s`.
 func thawed(when time.Time, k domain.StockKey, quantity float64, ps int64, s domain.Slot) domain.Movement {
 	return domain.Movement{At: when, StockKey: k, To: domain.Fridge, Change: grams(quantity), Cause: domain.Thawed, PrepSessionID: ps, Slot: s}
 }

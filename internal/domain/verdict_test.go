@@ -86,7 +86,6 @@ func (j judging) judge() domain.PlanVerdict {
 	return domain.Judge(j.plan, j.cycle, j.from, j.profile, j.current, j.deviations, kitchenLots, j.stock, j.earlier, j.now)
 }
 
-// held is what the kitchen holds of `rice` in the pantry and of `yogurt` in the fridge.
 func held(rice, yogurt float64) map[domain.StockKey]domain.Quantity {
 	return map[domain.StockKey]domain.Quantity{
 		{IngredientID: plainRice.ID, Location: domain.Pantry}:   grams(rice),

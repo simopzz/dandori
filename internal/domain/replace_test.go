@@ -7,12 +7,8 @@ import (
 	"github.com/simopzz/dandori/internal/domain"
 )
 
-// A Plan Proposal from a Slot to the Cycle's last replaces the Plan between them: the
-// Prep Sessions before the first Slot stay, their Portions eaten before it stay in their
-// Slots, and those eaten from it on or without a Slot are the Plan Proposal's to put in
-// Slots again, as are the Portions without a Slot the kitchen holds that the Plan didn't
-// put in a Slot before the first. Here the first Slot is Thursday's dinner, once
-// Thursday's lunch has passed, and the last Sunday's dinner.
+// The first Slot is Thursday's dinner, once Thursday's lunch has passed, and the last
+// Sunday's dinner.
 func TestWhatAPlanProposalReplacesAndKeeps(t *testing.T) {
 	first, last := slot(5, domain.Dinner), slot(8, domain.Dinner)
 	// cooks is a Prep Session of chili at s, its Portions eaten at each of at, nil kept

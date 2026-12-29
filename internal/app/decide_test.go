@@ -259,9 +259,6 @@ func TestAFailedPlanningRunOffersToPlanAgain(t *testing.T) {
 	s.DoesNotSee("Planning failed")
 }
 
-// Each decision answers htmx as it does a plain post: approving and rejecting land on the
-// Cycle page, rejecting with a note and planning again on the Run, and a refused approval
-// is the Cycle page with 422.
 func TestDecisionsPostedAsHTMX(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	plansFriday(s, "Rice bowls for Friday.")
@@ -350,9 +347,6 @@ func TestPlanAgainWithAPlanningNoteSendsItToThePlanner(t *testing.T) {
 	s.Sees("Earlier Planning Notes No lasagne.")
 }
 
-// A planning Run's page names its Cycle and links back to it; a failed one offers Plan
-// again, which a going one doesn't; and the Cycle page links to a going Run as being
-// planned, with a filled Plan the Cycle button before Drop.
 func TestPlanningTracesNameTheirCycle(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	s.OpensCycle(friday)
@@ -383,7 +377,6 @@ func TestPlanningTracesNameTheirCycle(t *testing.T) {
 	}
 }
 
-// No Cycle: Open a Cycle is a button.
 func TestOpeningACycleIsAButton(t *testing.T) {
 	s := plannerOf(t, "ada@example.com")
 	s.Open("/plan")
@@ -392,7 +385,6 @@ func TestOpeningACycleIsAButton(t *testing.T) {
 	}
 }
 
-// Through a browser, a planning Run's page marks the Cycle tab as current.
 func TestBrowserMarksTheCycleTabOnAPlanningRun(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	s.Model.Script(fakellm.Reply("The kitchen is empty."))
@@ -441,7 +433,6 @@ func TestBrowserPlanAgainPlansInOnePressOrWithANote(t *testing.T) {
 	lastPromptHolds(t, s, []string{"<note>\nNo lasagne.\n</note>"})
 }
 
-// planAgainHint is what Plan again's sheet says a Planning Note does.
 const planAgainHint = "Dandori plans again, with or without a note. A note tells it what to change."
 
 func before(body, a, b string) bool {

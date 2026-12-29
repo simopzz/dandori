@@ -19,12 +19,7 @@ func plansFridaySplitting(t *testing.T, s *apptest.Scenario) {
 	s.ApprovesPlan(friday, withFreezerSplit(withFreezerSplit(fridayPlan, "yogurt", 100), "chicken breast", 400))
 }
 
-// At the end of the Delivery's window its Grocery List becomes Stock Items: yogurt in the
-// fridge but for the 100 g its freezer split sends to the freezer, and no chicken, which
-// the list doesn't buy. Their Movements say delivered. The current Cycle's list stays as
-// it arrived, saying "Delivered on" its day, with neither the hint to fill the cart nor
-// checkboxes, offering neither marking ordered nor undoing it, which are refused,
-// saying why.
+// The chicken's freezer split brings nothing, as the Grocery List doesn't buy any.
 func TestTheDeliveryIsPutAwayWhenItArrives(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	plansFridaySplitting(t, s)
@@ -152,7 +147,6 @@ func TestTheGroceryListOfADeliveryThatBroughtNothing(t *testing.T) {
 	s.DoesNotSee("The kitchen will hold")
 }
 
-// A Cycle whose Delivery arrives without a Plan delivers nothing.
 func TestACycleWhoseDeliveryArrivesWithoutAPlanDeliversNothing(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	s.OpensCycle(friday)

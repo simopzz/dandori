@@ -109,7 +109,6 @@ func TestAMagicLinkSignsInOnce(t *testing.T) {
 	}
 }
 
-// The invitation's own link signs the User in for the first time.
 func TestTheInvitationSignsIn(t *testing.T) {
 	h := apptest.Start(t)
 	h.Invite("ada@example.com")
@@ -132,7 +131,6 @@ func TestAnInvitedUserCanIgnoreTheInvitation(t *testing.T) {
 	}
 }
 
-// An email that isn't one is rejected with what was typed.
 func TestSignInRejectsWhatIsNotAnEmail(t *testing.T) {
 	h := apptest.Start(t)
 

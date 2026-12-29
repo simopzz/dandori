@@ -129,7 +129,6 @@ func TestTheIngredientsSheetMarksAStapleInPlace(t *testing.T) {
 	}
 }
 
-// The Count to nothing a Staple makes, and the confirmation, speak Italian.
 func TestMarkingAStapleInItalian(t *testing.T) {
 	s := apptest.NewScenario(t)
 	s.Invite("ada@example.com")

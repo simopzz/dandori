@@ -92,7 +92,7 @@ Each page and sheet the screenshot tour visits, as its User sees it at "now". A 
 | `/recipe-drafts/1` | The pasted Recipe Draft, pending: its new Ingredients to confirm. |
 | `/recipes/paste` | Pasting a recipe. |
 | `/runs` | Every Run: planning Runs and parses, one failed. |
-| `/runs/1` | The planning Run of the first Cycle, three weeks ago: what the model thought, folded, before its first tool call. |
+| `/runs/1` | The planning Run of the first Cycle, four weeks ago: what the model thought, folded, before its first tool call. |
 | `/runs/17` | The planning Run whose Plan Proposal was rejected with a Planning Note. |
 | `/runs/9` | A parse that failed, the model unreachable. |
 | `/runs/36` | The parse of the pasted Recipe Draft, offered at the end of its conversation. |
@@ -133,7 +133,7 @@ Each page and sheet the screenshot tour visits, as its User sees it at "now". A 
 | `/recipe-drafts/2` | The pasted Recipe Draft, pending: its new Ingredients to confirm. |
 | `/recipes/paste` | Pasting a recipe. |
 | `/runs` | Every Run: planning Runs and parses, one failed. |
-| `/runs/2` | The planning Run of the first Cycle, three weeks ago: what the model thought, folded, before its first tool call. |
+| `/runs/2` | The planning Run of the first Cycle, four weeks ago: what the model thought, folded, before its first tool call. |
 | `/runs/19` | The planning Run whose Plan Proposal was rejected with a Planning Note. |
 | `/runs/10` | A parse that failed, the model unreachable. |
 | `/runs/37` | The parse of the pasted Recipe Draft, offered at the end of its conversation. |

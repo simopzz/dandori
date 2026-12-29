@@ -13,10 +13,7 @@ import (
 // Today was opened since.
 const todaySinceThursday = "/?since=1793836800"
 
-// Once a day's Slots pass, the board stamps each assumed, with what Dandori assumed there
-// in the sheet its pencil opens, and "Since you last looked" lists what the board doesn't
-// show: Thursday evening's thaw of the lasagne. Thursday's Delivery isn't there: the
-// put-away list shows it.
+// Thursday's Delivery isn't listed: the put-away list shows it.
 func TestTodayListsWhatWasAssumedByDay(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesFriday(t, s)
@@ -116,7 +113,6 @@ func TestTodayListsEveryDayAssumedWhileAway(t *testing.T) {
 	s.Sees("8:00 am yogurt Breakfast assumed")
 }
 
-// Each Movement listed links to its Stock Item or Portion Lot on the Kitchen page.
 func TestWhatTodayListsAsAssumedLinksToTheKitchen(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesFriday(t, s)

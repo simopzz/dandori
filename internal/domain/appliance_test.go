@@ -19,7 +19,6 @@ func TestTheApplianceKindsAreAFixedList(t *testing.T) {
 	}
 }
 
-// A kind of appliance is read from its code, and only a code on the list is one.
 func TestAnApplianceKindIsParsedFromItsCode(t *testing.T) {
 	for code, want := range map[string]domain.ApplianceKind{"oven": domain.Oven, "air_fryer": domain.AirFryer, "steamer": domain.Steamer} {
 		if got, ok := domain.ParseApplianceKind(code); !ok || got != want {
@@ -33,8 +32,6 @@ func TestAnApplianceKindIsParsedFromItsCode(t *testing.T) {
 	}
 }
 
-// The appliances owned are the kinds ticked, each with its note on one line: a note on a
-// kind left unticked is dropped, and a code that isn't a kind is ignored.
 func TestTheAppliancesOwnedAreTheKindsTicked(t *testing.T) {
 	tests := []struct {
 		name   string

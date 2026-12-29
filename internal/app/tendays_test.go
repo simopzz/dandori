@@ -120,12 +120,9 @@ var twoDayPlan = apptest.Plan{PrepSessions: []apptest.PrepSession{
 	prepSession("2026-11-04 dinner", "Lentil soup", 1.25, portion("fridge", "2026-11-04 dinner")),
 }}
 
-// tenDayPlan is a Plan of tenDays. Thursday 5 is planned from lunch on. Porridge every
-// breakfast; roasted chickpeas and an apple take turns at the snack; a dinner each day,
-// of the three batch Recipes in turn, eaten again at lunch two days later. Two
-// exceptions: Sunday's chicken is eaten again at Monday's lunch, back to back, and the
-// last two dinners' second Portions go in the freezer unused. Two Portions of lasagne
-// fill the first two lunches; the third is left unused.
+// tenDayPlan starts at Thursday's lunch. Sunday's chicken is eaten again the next day, to
+// be back to back, and the last two dinners' second Portions go in the freezer, for after
+// the Cycle.
 var tenDayPlan = func() apptest.Plan {
 	dinners := []string{"Chicken with rice", "Lentil soup", "Pasta with chickpeas"}
 	on := func(i int) string { return fmt.Sprintf("2026-11-%02d", 5+i) }
@@ -151,12 +148,7 @@ var tenDayPlan = func() apptest.Plan {
 	}}
 }()
 
-// Through a browser: a ten-day Plan Proposal after an approved Plan, its first day
-// planned only from lunch on, puts the decision first: the Cycle's dates and Delivery,
-// then the Plan Proposal's band, the planner's summary over Approve and Reject; then its
-// grid, each Slot's Portion, one eaten back to back marked so, and each Target's row of
-// the days' values and the average, those missing it yellow; the soft misses the grid
-// doesn't show under it; and its first day open in the day panel.
+// The first day is planned only from lunch on.
 func TestBrowserShowsATenDayPlanProposalVerdictFirst(t *testing.T) {
 	s := tenDayKitchen(t, "ada@example.com", "English")
 	approvesTwoDays(t, s, twoDays)
@@ -197,12 +189,7 @@ func TestBrowserShowsATenDayPlanProposalVerdictFirst(t *testing.T) {
 	}
 }
 
-// Through a browser: the day panel starts on the Plan Proposal's first day; choosing
-// Friday in the grid opens it there, outlining its column, without leaving the page: its
-// Slots, each with its Portion's calories and protein and where it comes from, then its
-// Prep Sessions of a Recipe, each opening its sheet: the Lentil soup's says where the
-// Portion it leaves for later goes. The apple, one Ingredient as it is, shows only as
-// its Slot.
+// The apple is one Ingredient as it is, so it has no Prep Session to list.
 func TestBrowserOpensADayOfATenDayPlanProposal(t *testing.T) {
 	s := tenDayKitchen(t, "ada@example.com", "English")
 	plansTenDays(t, s, tenDays)
@@ -309,10 +296,7 @@ func approvesTenDays(t *testing.T, s *apptest.Scenario, c apptest.CycleFormValue
 	s.At("Sat 10:00")
 }
 
-// Through a browser: an approved ten-day Plan seen on its third day leads with the
-// Cycle's dates and Delivery and its actions; its grid shows every day, today's head
-// reversed, the two days past soft, with the averages and soft misses it was approved
-// with; today is open in the day panel. Nothing reads as a Plan Proposal.
+// The third day, so two are past.
 func TestBrowserShowsAnApprovedTenDayPlanFromToday(t *testing.T) {
 	s := tenDayKitchen(t, "ada@example.com", "English")
 	approvesTenDays(t, s, tenDays)

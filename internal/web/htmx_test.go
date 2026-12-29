@@ -22,8 +22,6 @@ var htmx2Only = map[string]*regexp.Regexp{
 
 var htmxForm = regexp.MustCompile(`(?s)<form\b[^>]*\b(?:hx-(get|post|put|patch|delete)|web\.SheetSwap\()\b[^>]*>`)
 
-// The vendored htmx is version 4: markup and scripts use its names, not htmx 2's.
-// See docs/agents/coding-standards.md.
 func TestHTMXUsesVersion4Names(t *testing.T) {
 	for path, src := range ownFrontendSources(t) {
 		for i, line := range strings.Split(src, "\n") {

@@ -116,8 +116,6 @@ templ groceryLineText(line domain.GroceryLine) {
 	<span class="line-quantity">{ " " + web.Quantity(ctx, line.Quantity, line.Ingredient.Unit) }</span>
 }
 
-// While `c`'s Plan needs a new Plan Proposal, or reported changes await one, marking it
-// ordered warns that the list follows a Plan out of date.
 templ orderForm(c domain.Cycle) {
 	<div class="section">
 		if c.Delivery.State == domain.Ordered {

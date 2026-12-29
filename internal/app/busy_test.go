@@ -34,7 +34,6 @@ func TestBrowserShowsASlowWriteIsBusy(t *testing.T) {
 	}
 }
 
-// A slow boosted navigation shows the busy bar too, not only a form's post.
 func TestBrowserShowsASlowNavigationIsBusy(t *testing.T) {
 	b := signedUpBrowser(t)
 	b.Open(t, "/")
@@ -82,7 +81,6 @@ func TestBrowserShowsNothingForAQuickWrite(t *testing.T) {
 	}
 }
 
-// A slow write that fails takes the busy state down with it, and frees Save to try again.
 func TestBrowserShowsAFailedWriteIsNoLongerBusy(t *testing.T) {
 	b := signedUpBrowser(t)
 	b.Open(t, "/profile")
@@ -106,7 +104,6 @@ func TestBrowserShowsAFailedWriteIsNoLongerBusy(t *testing.T) {
 	}
 }
 
-// A button whose request is cancelled before it is sent isn't left busy.
 func TestBrowserLeavesACancelledWriteNotBusy(t *testing.T) {
 	b := signedUpBrowser(t)
 	b.Open(t, "/profile")
@@ -123,7 +120,6 @@ func TestBrowserLeavesACancelledWriteNotBusy(t *testing.T) {
 	}
 }
 
-// A double click on a write sends it once.
 func TestBrowserSendsADoubleClickedWriteOnce(t *testing.T) {
 	b := signedUpBrowser(t)
 	b.Open(t, "/profile")
@@ -151,7 +147,6 @@ func signedUpBrowser(t *testing.T) *apptest.Browser {
 	return b
 }
 
-// The busy bar, and a button marked busy.
 const (
 	busyBarSelector    = ".busy-bar"
 	busyButtonSelector = "[aria-busy=true]"

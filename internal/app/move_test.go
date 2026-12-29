@@ -12,9 +12,6 @@ import (
 	"github.com/simopzz/dandori/internal/apptest"
 )
 
-// Moving part of a Stock Item leaves the rest and adds to the other Storage Location's,
-// the Stock Item it makes there if none was. Moving all of it removes the source, whose
-// Movements stay.
 func TestMovingStockBetweenStorageLocations(t *testing.T) {
 	s := kitchenWith(t, rice)
 	s.At("Mon 09:00")
@@ -50,8 +47,6 @@ func TestMovingStockBetweenStorageLocations(t *testing.T) {
 		"Counted 0 g → 800 g Mon, Nov 2 · 9:00 am")
 }
 
-// The form starts from all of the Stock Item, in its unit, and leaves the target to the
-// User, offering the two other Storage Locations with what Dandori believes they hold.
 func TestAMoveStartsFromAllOfTheStockItem(t *testing.T) {
 	s := kitchenWith(t, egg)
 	s.Counts("egg", "", "1.5", "")
@@ -87,8 +82,6 @@ func TestMovingPartOfAPiece(t *testing.T) {
 	s.Sees("Freezer egg 0.5 pieces")
 }
 
-// A move is refused on the field, keeping what was typed and leaving the kitchen as
-// it was.
 func TestARefusedMove(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
@@ -121,8 +114,6 @@ func TestARefusedMove(t *testing.T) {
 	}
 }
 
-// When Dandori holds too little, the User counts first and the same move then
-// goes through.
 func TestCountingFirstLetsAMoveThrough(t *testing.T) {
 	s := kitchenWith(t, rice)
 	s.Counts("rice", "", "800", "")
@@ -135,7 +126,6 @@ func TestCountingFirstLetsAMoveThrough(t *testing.T) {
 	s.Sees("Freezer rice 1000 g")
 }
 
-// A move needs a target, which is another Storage Location.
 func TestAMoveNeedsAnotherStorageLocation(t *testing.T) {
 	t.Parallel()
 	for name, to := range map[string]string{"none": "", "not one": "cellar", "where it is": "pantry"} {
@@ -154,7 +144,6 @@ func TestAMoveNeedsAnotherStorageLocation(t *testing.T) {
 	}
 }
 
-// A move is checked against the Kitchen Ledger as it stands, not as the form showed it.
 func TestAMoveFromAnOldFormIsChecked(t *testing.T) {
 	s := kitchenWith(t, rice)
 	s.Counts("rice", "", "800", "")
@@ -192,7 +181,6 @@ func TestAMoveIsNotACount(t *testing.T) {
 	s.Sees("Freezer rice 300 g counted at 11:00 am")
 }
 
-// A Count of stock moved in starts from what the move left there.
 func TestACountStartsFromWhatAMoveLeft(t *testing.T) {
 	s := kitchenWith(t, rice)
 	s.Counts("rice", "", "800", "")
@@ -271,9 +259,6 @@ func TestMovesInItalian(t *testing.T) {
 	s.Sees("Spostato dal frigo 0 pezzi → 2 pezzi")
 }
 
-// As htmx posts it, the form answers with a fragment: the move confirmed in a floating
-// Notice alone, closing the sheet and telling the page to list its stock again, or the
-// form itself as typed with why it was refused, confirming nothing.
 func TestAMovePostedAsHTMX(t *testing.T) {
 	s := kitchenWith(t, rice)
 	s.Counts("rice", "", "800", "")
@@ -318,9 +303,6 @@ func TestAMovePostedAsHTMX(t *testing.T) {
 	s.Sees("Freezer rice 300 g")
 }
 
-// A move from a row happens in its sheet: once saved the sheet closes, the list shows
-// both Stock Items, and a floating Notice says what moved. A refused one keeps the sheet
-// open on the field, confirming nothing.
 func TestBrowserMovesStockInPlace(t *testing.T) {
 	b := signedUpBrowser(t)
 	b.Open(t, "/kitchen")

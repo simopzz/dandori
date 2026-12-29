@@ -99,7 +99,6 @@ func inDemoKitchens(t *testing.T, test func(t *testing.T, s *apptest.Scenario, k
 	}
 }
 
-// scriptPlansAround submits Plan around it for the current Cycle and waits for its Run.
 func scriptPlansAround(s *apptest.Scenario) {
 	s.Open("/plan")
 	s.Submits("plan-around-it")

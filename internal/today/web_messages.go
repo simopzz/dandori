@@ -30,7 +30,6 @@ var offers = map[OpenCycleOffer]struct {
 	TargetsFirst: {msgNeedsTargets, msgSetTargets, "/profile#targets", "user"},
 }
 
-// setUpLinks are each named for what the User does there.
 var setUpLinks = map[SetUpStep]struct {
 	href string
 	text web.Message

@@ -38,7 +38,6 @@ templ library(now time.Time, drafts []PastedRecipeDraft, recipes []domain.Recipe
 				}
 			}
 		}
-		// The Recipes follow the Recipe Drafts to check, if there are any.
 		@web.Section(web.T(ctx, msgRecipes)) {
 			if search.Ingredient != nil {
 				@web.FilterChip(web.Tf(ctx, msgWith, search.Ingredient.Name), web.T(ctx, msgShowAll), "/recipes")
@@ -148,7 +147,6 @@ func kindNames[K comparable](ctx context.Context, kinds []K, names map[K]web.Mes
 	return strings.Join(out, ", ")
 }
 
-// recipePage's header leaves room for a rating later.
 templ recipePage(now time.Time, rec domain.Recipe) {
 	@web.Layout(web.Tf(ctx, msgRecipeTitle, rec.Name), web.RecipesTab) {
 		@web.PageHeader("レシピ", rec.Name, now) {

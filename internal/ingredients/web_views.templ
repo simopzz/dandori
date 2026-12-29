@@ -158,8 +158,6 @@ const listID = "ingredient-list"
 // The list includes searchID when it is listed again.
 const searchID = "ingredient-search"
 
-// searchForm swaps the list alone when htmx sends it, so the field keeps its focus.
-// Without htmx it opens the page searched.
 templ searchForm(q string) {
 	@web.ListSearch(searchID, "/ingredients", "/ingredients/list", listID, web.T(ctx, msgSearch)) {
 		<input type="search" name="q" value={ q } placeholder={ web.T(ctx, msgSearch) } autocomplete="off"/>

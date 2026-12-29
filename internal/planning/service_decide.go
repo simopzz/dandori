@@ -16,9 +16,6 @@ import (
 	"github.com/simopzz/dandori/internal/recipes"
 )
 
-// Deciding on a Plan Proposal: the User approves or rejects it, through the ways
-// service_run.go names.
-
 var (
 	ErrNoProposal = errors.New("no such pending Plan Proposal")
 )

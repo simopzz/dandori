@@ -54,10 +54,8 @@ func TestTodayBeforeThePlanStartsShowsTheDay(t *testing.T) {
 	s.Sees("Order the next Delivery")
 }
 
-// Opened through a whole day, Today moves from each Slot to the next: each is now for an
-// hour after its time of day, its last minute included, and the next one is next until
-// then, unless a Prep Session for it starts first: then its start is next, and from it
-// until its Slot's time the Slot's time is set large, being prepared.
+// A Slot is now for an hour, its last minute included; the start of a Prep Session for it
+// comes first.
 func TestTodayThroughADay(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesFriday(t, s)
@@ -79,7 +77,6 @@ func TestTodayThroughADay(t *testing.T) {
 	}
 }
 
-// Today follows the Profile's times of day, not the defaults.
 func TestTodayFollowsTheProfilesTimesOfDay(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	s.Open("/profile")
@@ -100,7 +97,6 @@ func TestTodayFollowsTheProfilesTimesOfDay(t *testing.T) {
 	s.Sees("Next · breakfast · tomorrow @ 7:30 am")
 }
 
-// Today speaks the User's Language.
 func TestTodaySpeaksTheUsersLanguage(t *testing.T) {
 	s := apptest.NewScenario(t)
 	s.Invite("ada@example.com")
@@ -195,7 +191,6 @@ func TestTodaySaysHowPlanningTheNextCycleStands(t *testing.T) {
 	}
 }
 
-// Once the next Cycle has a Plan, with nothing pending, Today says nothing of it.
 func TestTodaySaysNothingOfAPlannedNextCycle(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	s.OpensCycle(twoDays)

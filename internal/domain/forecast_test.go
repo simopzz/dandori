@@ -9,7 +9,6 @@ import (
 	"github.com/simopzz/dandori/internal/domain"
 )
 
-// skyr is an Ingredient kept in the fridge, weighed to the tenth of a gram.
 var skyr = domain.Ingredient{ID: 4, Name: "skyr", Unit: domain.Grams, UsualLocation: domain.Fridge}
 
 // plannedCycle is the Cycle `id` whose Delivery comes on the day of November `on` from
@@ -162,11 +161,6 @@ func TestAnEveningThawHoldsOnlyAnOrderedDeliveryDueAfterIt(t *testing.T) {
 	}
 }
 
-// The forecast at a Slot is what the kitchen holds as it comes: the Prep Sessions before
-// it, from how far the kitchen was brought up to now, have used up their stock and
-// prepared their Portions, held as Portion Lots by PlannedID until eaten, and the
-// Portions without a Slot it puts in Slots before it are eaten. Nothing at the Slot
-// itself has happened.
 func TestTheKitchenForecastAtASlot(t *testing.T) {
 	at5 := slot(5, domain.Breakfast)
 	lasagne := func(ids ...int64) domain.PortionLot {

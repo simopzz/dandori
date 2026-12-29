@@ -166,8 +166,8 @@ instead. A new kind of line gets its own icon here before it lands on a page.
   element that flex spreads over the kanji's width, so it fits at any size without
   letter-spacing. The letters are `aria-hidden`: an `sr-only` "Dandori" names the link.
 - **One column** (`--measure`, 50rem, twenty desktop cells) on the grid, left-aligned one cell after
-  the rail on desktop; a page that needs the width widens: with `SideColumn` (a
-  decision beside a long list), or as the Plan's `plan-board` does, its grid beside
+  the rail on desktop; a page that needs the width widens: with `SideColumn` (the
+  Profile's list of contents), or as the Plan's `plan-board` does, its grid beside
   its day panel.
 - **The dateline** (`dateline`) is the page's Japanese name and today's short date, in
   capitals on one line (`台所 · WED, NOV 25`, `台所 · MER 25 NOV`). `PageHeader` holds it
@@ -394,7 +394,7 @@ elements themselves.
 | `PageHeader(ja, title, today)` | The top of every page; `today` is the app's clock's time, which the dateline shows as the date. Children, if any, are a `<p class="lede">` under the title. |
 | `PageHeaderUnseen(ja, title, today)` | A `PageHeader` whose title only a screen reader reads, for a page whose first content says what it is: Today, led by its next time. |
 | `PageHeaderBeside(ja, title, beside, today)` | A `PageHeader` whose title has `beside` after it, in the body face and smaller, what the page is of ("Cycle · Thu, Nov 5 – Sat, Nov 14"); where it doesn't fit it goes under the title, without its dot. |
-| `SideColumn(side)` | A page with a decision beside a long list (a Plan Proposal beside its days): the children are the main column, and `side` comes first on a phone; from 1200px `side` is a column of its own on the right, sticky, so its actions stay in view while the main column scrolls, and the page widens to hold both. |
+| `SideColumn(side)` | A page with a list of its contents (the Profile): the children are the main column, and `side` comes first on a phone; from 1200px `side` is a column of its own on the right, sticky, so it stays in view while the main column scrolls, and the page widens to hold both. |
 | `Section(title)` | A group of a page's content: its heading on a 2px ink rule, the content under it. |
 | `KeyedSection(title, key)` | A `Section` whose heading is led by a colour that keys all it holds: the Kitchen's Freezer, led by `FreezerKey()`, the freezer's Thaw Ice as a bar, decorative beside its name. |
 | `FieldGroup(legend, hint)` | A group of a form's fields, a `Section` as a fieldset. `hint` follows the legend in brackets, as a `Field`'s does: `optional` for a group that may be left empty (a Recipe's Steps). |
@@ -420,8 +420,8 @@ elements themselves.
 | `FoldRow(summary)` | A `Row` that opens in place to read (a Prep Session, opening to its Ingredients and Portions): its summary is a Row's `row-title`, `row-figure` and `row-meta`, with a chevron that turns. Unlike an `EditRow` it changes nothing, so it says no "Change" and isn't raised. |
 | `EditRowIn(group, open, summary)` | An `EditRow` one of a group, such as the Slots of a day: opening it closes the group's open one. |
 | `Field(label, hint, err)` | Any labelled control: the control is the children; `hint` follows the label in brackets (`optional`, a unit); `err` shows under it. A field that may be left blank says `optional`, and a value's unit (`g`, `kcal`, `minutes`) is always in the hint, never in the label or a paragraph; a paragraph says only what a group of values is per (`Per Portion.`). The label sits 4px (`--space-1`) above its own field. |
-| `FieldInfo(label, tooltip, hint, err)` | A `Field` with a small information mark; its wrapping tooltip appears on hover, and on a tap or Enter; keyboard focus alone doesn't open it. |
-| `FieldInfoCheck(label, tooltip, err)` | A checkbox with its information mark, label and control aligned on one line. |
+| `FieldInfo(label, tooltip, hint, err, controlID)` | A `Field` with a small information mark; its wrapping tooltip appears on hover, and on a tap or Enter; keyboard focus alone doesn't open it. |
+| `FieldInfoCheck(label, tooltip, err, controlID)` | A checkbox with its information mark, label and control aligned on one line. |
 | `SearchField(label)` | The search box over a list, the input the child: a square box with the magnifying glass inside, so it doesn't read as one of the rows. `label` is for a screen reader; the input's placeholder says it on screen. |
 | `ListSearch(id, action, listURL, listID, label)` | A `SearchField` in a form that swaps the list as the User types and opens `action` searched without htmx, the input the child. |
 | `TimeField(label, name, value, err)` | A `Field` for a time of day (a Slot time, a Delivery window), typed in either 24- or 12-hour form and shown in the Language's (`web.TimeOfDay`); never a native `type="time"`, which follows the browser's locale. |

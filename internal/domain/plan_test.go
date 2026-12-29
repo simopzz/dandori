@@ -16,7 +16,6 @@ var chili = domain.Recipe{ID: 7, Name: "Chili", PortionsAsWritten: 4, Ingredient
 	{Ingredient: domain.Ingredient{Name: "onion", Unit: domain.Pieces, Nutrition: nutrition(100, 10, 10, 2, domain.Known(3), domain.Known(4))}, Quantity: grams(2)},
 }}
 
-// yogurt is an Ingredient set out as it is.
 var yogurt = domain.Ingredient{ID: 3, Name: "yogurt", Unit: domain.Grams, Nutrition: nutrition(60, 10, 4, 0, domain.Known(0), domain.Known(4))}
 
 // eaten is a Portion kept in the fridge, eaten at `s`, or without a Slot when `s` is nil.
@@ -56,8 +55,6 @@ func TestAPrepSessionScalesItsIngredients(t *testing.T) {
 	}
 }
 
-// A Portion's nutritional values scale with its size, a floor staying a floor; one of an
-// Ingredient is that Ingredient's values at its quantity.
 func TestAPortionsNutritionScalesWithItsSize(t *testing.T) {
 	tests := []struct {
 		name          string
@@ -86,8 +83,6 @@ func TestAPortionsNutritionScalesWithItsSize(t *testing.T) {
 	}
 }
 
-// A draft Plan that can't be read is refused before any rule: a size outside 0.75–1.5, a
-// Prep Session yielding no Portion, a Portion without a Slot put in two.
 func TestADraftPlanThatCantBeRead(t *testing.T) {
 	session := func(size float64, portions int) domain.PrepSession {
 		return domain.PrepSession{Slot: slot(5, domain.Dinner), Recipe: &chili, Size: size, Portions: make([]domain.PlannedPortion, portions)}
@@ -113,8 +108,6 @@ func TestADraftPlanThatCantBeRead(t *testing.T) {
 	}
 }
 
-// The structural hard rules: a Slot filled twice or left empty, a Portion eaten before it
-// is prepared or that doesn't exist, food outside the Cycle.
 func TestTheStructuralHardRules(t *testing.T) {
 	// The Plan fills Thursday 5 November's dinner to Friday 6's lunch.
 	slots := []domain.Slot{slot(5, domain.Dinner), slot(6, domain.Breakfast), slot(6, domain.Lunch)}
@@ -161,8 +154,6 @@ func TestTheStructuralHardRules(t *testing.T) {
 	}
 }
 
-// Two Slots are the same Slot when they are the same kind on the same day, whatever zone
-// each day is in.
 func TestSlotsAreEqualByDayAndKind(t *testing.T) {
 	inUTC := domain.Slot{On: time.Date(2026, time.November, 6, 0, 0, 0, 0, time.UTC), Kind: domain.Lunch}
 	tests := []struct {
@@ -184,8 +175,6 @@ func TestSlotsAreEqualByDayAndKind(t *testing.T) {
 	}
 }
 
-// A Plan starts in the past once the time of day is reached of its first Slot without a
-// Deviation, and never when every one has one.
 func TestAPlanStartsInThePastOnceItsFirstSlotsTimeIsReached(t *testing.T) {
 	first := slot(6, domain.Breakfast) // at 8:00
 	tests := []struct {
@@ -239,8 +228,6 @@ func TestAPlanUntilTheNextDeliveryArrives(t *testing.T) {
 	}
 }
 
-// A Prep Session of a Recipe starts its Recipe's total minutes before its Slot, and is
-// being prepared from then until its Slot's time; one without a Recipe has no start.
 func TestAPrepSessionIsPreparedFromItsStartToItsSlot(t *testing.T) {
 	bowl := riceBowl
 	bowl.TotalMinutes = 25

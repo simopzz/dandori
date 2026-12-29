@@ -458,7 +458,7 @@ func (h Handlers) UndoOrdered(w http.ResponseWriter, r *http.Request) {
 	h.ordering(w, r, h.Service.UndoOrdered, msgTentativeAgain, "undo marking a Delivery ordered")
 }
 
-// ordering answers unknown for a Cycle the User has none upcoming of.
+// ordering answers unknown for a Cycle neither upcoming nor current.
 func (h Handlers) ordering(w http.ResponseWriter, r *http.Request, do func(context.Context, int64, time.Time) error, done web.Message, what string) {
 	id, ok := httpx.PathID(w, r)
 	if !ok {

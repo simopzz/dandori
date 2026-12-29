@@ -64,7 +64,6 @@ var LanguageNames = map[domain.Language]Message{
 	domain.Italian: {En: "Italiano", It: "Italiano"},
 }
 
-// LanguageChoices offers every Language by its own name.
 func LanguageChoices(ctx context.Context) []Choice {
 	var choices []Choice
 	for _, l := range domain.Languages {

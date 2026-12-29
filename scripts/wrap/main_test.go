@@ -28,7 +28,6 @@ var (
 	full = long[:87]
 )
 
-// The check itself: what it finds, and what it leaves alone.
 func TestCommentProblems(t *testing.T) {
 	cases := []struct {
 		name, src string

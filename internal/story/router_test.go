@@ -43,7 +43,6 @@ func TestTheRouterAnswersWithTheTurnsQueuedForTheUserFirst(t *testing.T) {
 	}
 }
 
-// Without a configured model, a request nothing was queued for fails.
 func TestTheRouterFailsWithoutAModel(t *testing.T) {
 	r := story.NewRouter(nil)
 	if _, err := r.Send(db.WithUser(context.Background(), "ada"), agent.Request{}); err == nil {

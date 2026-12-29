@@ -170,8 +170,6 @@ func TestARecipeDraftAsksForAnIngredientDeletedSince(t *testing.T) {
 	s.Sees("rice 100 g")
 }
 
-// In a browser, picking a suggestion swaps its row in place to the known Ingredient, its
-// quantity asked for again in the known unit.
 func TestBrowserPicksASuggestionInPlace(t *testing.T) {
 	h := apptest.Start(t)
 	h.Invite("ada@example.com")

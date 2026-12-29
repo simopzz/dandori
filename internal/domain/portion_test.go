@@ -302,7 +302,6 @@ func TestLotMovements(t *testing.T) {
 	check(domain.Pantry, 4, nil)
 }
 
-// A Portion Lot holds at most 99, so one move or add that takes it past that is refused.
 func TestAPortionLotHoldsAtMost99(t *testing.T) {
 	now := time.Date(2026, 11, 2, 10, 0, 0, 0, time.UTC)
 	full := domain.PortionLot{Location: domain.Fridge, IDs: make([]int64, 98)}

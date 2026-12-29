@@ -22,10 +22,8 @@ func countMovements(t *testing.T, s *apptest.Scenario, cause domain.Cause) int {
 	return n
 }
 
-// At a Slot's time, its Prep Session uses up its stock and prepares its Portions where
-// the Plan keeps them, and the Portion filling it is eaten: the Kitchen page shows it,
-// once opened, and each Stock Item's Movements say why. The Delivery the night before is
-// put away at its arrival, and breakfast uses what it brought.
+// The Delivery the night before is put away at its arrival, and breakfast uses what
+// it brought.
 func TestOpeningAPageBringsThePlanUpToNow(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	s.Open("/profile")
@@ -66,7 +64,6 @@ func TestTheBeatBringsThePlanUpToNow(t *testing.T) {
 	s.Sees("Prepared 0 → 1 Fri, Nov 6 · 1:00 pm")
 }
 
-// Running the step again for a moment it has reached changes nothing.
 func TestBringingThePlanUpToNowTwiceChangesNothing(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesFriday(t, s)

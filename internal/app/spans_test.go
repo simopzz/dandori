@@ -58,7 +58,6 @@ type recordedSpans struct {
 	ended chan struct{}
 }
 
-// GetSpans waits until no request span is still open.
 func (r *recordedSpans) GetSpans() tracetest.SpanStubs {
 	r.t.Helper()
 	r.mu.Lock()
@@ -102,8 +101,6 @@ func (r *recordedSpans) OnEnd(s sdktrace.ReadOnlySpan) {
 
 func (r *recordedSpans) ForceFlush(context.Context) error { return nil }
 
-// A request is a span named for its route, with a span for each database query it runs
-// under it.
 func TestARequestIsASpanWithItsQueriesUnderIt(t *testing.T) {
 	h, spans := startWithSpans(t)
 	h.Invite("ada@example.com")
@@ -337,8 +334,6 @@ func TestARefusedRecipeSaysWhy(t *testing.T) {
 	}
 }
 
-// A request that fails on the server is an error, and its page gives the trace id to
-// quote in a report.
 func TestAServerErrorIsAnErrorAndShowsItsTraceID(t *testing.T) {
 	h, spans := startWithSpans(t)
 	h.Invite("ada@example.com")
@@ -360,7 +355,6 @@ func TestAServerErrorIsAnErrorAndShowsItsTraceID(t *testing.T) {
 	}
 }
 
-// A line the app logs in a signed-in request says whose it was, by their id.
 func TestALogLineInARequestSaysWho(t *testing.T) {
 	h, _ := startWithSpans(t)
 	h.Invite("ada@example.com")
@@ -382,8 +376,6 @@ func TestALogLineInARequestSaysWho(t *testing.T) {
 	}
 }
 
-// A scheduler beat is a span, with the queries that bring each User's kitchen up to now
-// under it.
 func TestABeatIsASpanWithItsQueriesUnderIt(t *testing.T) {
 	h, spans := startWithSpans(t)
 	h.Invite("ada@example.com")
@@ -682,8 +674,6 @@ func TestEachCallToTheModelIsASpanUnderItsRun(t *testing.T) {
 	}
 }
 
-// A failed Run's span is an error, saying why; a cancelled one's is not, nor is the span
-// of the call it cut off.
 func TestAFailedRunIsAnErrorSpanAndACancelledOneIsNot(t *testing.T) {
 	s, spans := parseWithSpans(t, fakellm.Respond(agent.Response{StopReason: agent.StopRefusal, Refusal: "bio"}))
 	s.Settle()
@@ -710,7 +700,6 @@ func TestAFailedRunIsAnErrorSpanAndACancelledOneIsNot(t *testing.T) {
 	}
 }
 
-// A Run cut off by Dandori stopping is an error span, interrupted; its call is not.
 func TestARunInterruptedByAStopIsAnErrorSpanButNotItsCall(t *testing.T) {
 	asked := make(chan struct{})
 	s, spans := parseWithSpans(t, asksAgain(asked, fakellm.Hang()))

@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 )
 
-// Each kind of Run builds its own Brief.
 type Brief struct {
 	// System is byte-stable for a kind of Run, so it is cached.
 	System string

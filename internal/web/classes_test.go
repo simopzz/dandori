@@ -159,8 +159,6 @@ func usedClasses(t *testing.T) map[string]bool {
 	return used
 }
 
-// holdsClass reports whether the parameter or variable `name` is named as one that
-// holds classes.
 func holdsClass(name *ast.Ident) bool { return name.Name == "class" || name.Name == "cls" }
 
 // calledName is the package and name of the function `call` calls in `file`, or "".

@@ -10,11 +10,8 @@ import (
 	"github.com/simopzz/dandori/internal/apptest"
 )
 
-// msgLanguageStays is the Profile refusing a new Language once a Food Term is written.
 const msgLanguageStays = "You have already written Ingredients, Recipes, Recipe Drafts, Portions, exclusions or allergies in this Language, so it stays."
 
-// A User's first sign-in asks for their Language before anything else. Picking Italian
-// makes the pages Italian, and the next sign-in doesn't ask again.
 func TestTheFirstSignInAsksForTheLanguage(t *testing.T) {
 	s := apptest.NewScenario(t)
 	s.Invite("ada@example.com")
@@ -58,7 +55,6 @@ func TestTheLanguageCanBeChangedOnTheProfile(t *testing.T) {
 	s.SeesNotice("Profile saved.")
 }
 
-// Each User has their own Language.
 func TestEachUserHasTheirOwnLanguage(t *testing.T) {
 	s := apptest.NewScenario(t)
 	s.Invite("ada@example.com")
@@ -74,8 +70,6 @@ func TestEachUserHasTheirOwnLanguage(t *testing.T) {
 	s.Sees("Mon, Nov 2")
 }
 
-// Pages before signing in have a switch to Italian that the following pages remember, up
-// to the Language choice.
 func TestPagesBeforeSignInSwitchToItalian(t *testing.T) {
 	s := apptest.NewScenario(t)
 	s.Invite("ada@example.com")
@@ -98,7 +92,6 @@ func TestPagesBeforeSignInSwitchToItalian(t *testing.T) {
 	}
 }
 
-// A Language Dandori doesn't speak is refused, with the choice asked again.
 func TestTheLanguageChoiceRefusesAnotherLanguage(t *testing.T) {
 	h := apptest.Start(t)
 	h.Invite("ada@example.com")
@@ -115,7 +108,6 @@ func TestTheLanguageChoiceRefusesAnotherLanguage(t *testing.T) {
 	}
 }
 
-// A change the Profile refuses comes back with the Language as it was.
 func TestTheProfileRefusesAnotherLanguageKeepingTheUsers(t *testing.T) {
 	h := apptest.Start(t)
 	h.Invite("ada@example.com")
@@ -149,8 +141,6 @@ func TestTheLanguageIsChosenOnce(t *testing.T) {
 	s.Sees("Mon, Nov 2")
 }
 
-// Once the User has added an Ingredient, their Language stays: the Profile refuses a
-// change, keeping the one they have.
 func TestTheLanguageStaysOnceTheUserHasAnIngredient(t *testing.T) {
 	s := apptest.NewScenario(t)
 	s.Invite("ada@example.com")

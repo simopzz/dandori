@@ -12,8 +12,6 @@ import (
 	"testing"
 )
 
-// Every string a page shows has both translations: each Message gives En and It, and a
-// format fills the same verbs in both.
 func TestEveryMessageHasBothTranslations(t *testing.T) {
 	msgs := messages(t)
 	if len(msgs) == 0 {

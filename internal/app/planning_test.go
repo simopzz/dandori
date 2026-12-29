@@ -109,11 +109,6 @@ var fridayFromTheFridge = apptest.Plan{
 	},
 }
 
-// Opening a Cycle lands on the Kitchen Check, listing what the kitchen holds with a Count
-// for each; its button starts a planning Run whose Trace shows, and which ends in a
-// pending Plan Proposal at the top of the Cycle page: each Slot with its Portion, each
-// Prep Session with its Portions' size and its minutes, opening to its Ingredients scaled
-// and where each Portion goes, and the planner's summary.
 func TestPlanningACycleEndsInAPendingPlanProposal(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	s.DraftsPlan(fridayPlan, "Rice bowls for Friday, with yogurt and the lasagne.")
@@ -223,7 +218,6 @@ func TestFreezerSplitsShowUnderTheDeliverysDay(t *testing.T) {
 	s.Sees("Thursday, November 5 To the freezer at put-away chicken breast 400 g")
 }
 
-// A Count made on the Kitchen Check is what the planner is told the kitchen holds.
 func TestACountOnTheKitchenCheckIsWhatThePlannerIsTold(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	s.Model.Script(fakellm.Reply("Nothing to plan."))

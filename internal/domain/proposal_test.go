@@ -59,9 +59,6 @@ func TestAPlanProposalReplacesTheSlotsItLeavesEmpty(t *testing.T) {
 	}
 }
 
-// A Cycle's Plan is what its approved Plan Proposals leave in place, as far as the Cycle
-// lasts, with the freezer splits of the last one approved before its Delivery arrived:
-// one approved after keeps the earlier splits.
 func TestACyclesPlanIsWhatItsApprovedPlanProposalsLeaveInPlace(t *testing.T) {
 	c := cycle(2, "18:00", "20:00", 10)
 	first := cooked(slot(3, domain.Lunch), at(2, "10:00"), 100)

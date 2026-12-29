@@ -8,8 +8,6 @@ import (
 	"github.com/simopzz/dandori/internal/apptest"
 )
 
-// Discarding a spare Portion takes it from the kitchen, as Discarded in its Portion Lot's
-// Movements, and awaits no Plan Proposal. Undo on its Notice gives it back.
 func TestDiscardingASparePortionAwaitsNoPlanProposal(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesWeekend(t, s)
@@ -33,9 +31,6 @@ func TestDiscardingASparePortionAwaitsNoPlanProposal(t *testing.T) {
 	s.Sees("Undone 0 → 1")
 }
 
-// Discarding the Portion the Plan puts in a Slot still to come empties that Slot and
-// awaits a Plan Proposal. Removed from its Movement's sheet, the Slot has it back and
-// nothing awaits.
 func TestDiscardingASlottedPortionAwaitsAPlanProposal(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesWeekend(t, s)
@@ -81,7 +76,6 @@ func TestDiscardingAPortionTheUpcomingPlanPutsInASlotMarksIt(t *testing.T) {
 	s.Sees("What carries over into this Cycle has changed since it was planned. Plan it again.")
 }
 
-// A discard replaces the Plan Proposal waiting, which names it.
 func TestADiscardReplacesThePendingPlanProposal(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	plansFriday(s, "Rice bowls for Friday.")
@@ -91,9 +85,6 @@ func TestADiscardReplacesThePendingPlanProposal(t *testing.T) {
 	s.Sees("Its Plan Proposal was replaced by discarding lasagne.")
 }
 
-// The discard form posts as htmx and as a plain browser: how many left blank, or more
-// than the Lot holds, is refused on its field; a discard answers htmx with the Notice and
-// what the page lists again.
 func TestTheDiscardFormPostsAsHTMXAndPlain(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	query := s.LinkQuery("Discard lasagne in the freezer")
@@ -129,7 +120,6 @@ func TestTheDiscardFormPostsAsHTMXAndPlain(t *testing.T) {
 	s.Sees("Freezer lasagne × 3")
 }
 
-// A discard is removed for seven days after it, then refused, with a reason.
 func TestADiscardOlderThanSevenDaysIsntRemoved(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	s.Discards("Discard lasagne in the freezer", "1", "")

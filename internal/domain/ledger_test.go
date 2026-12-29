@@ -48,7 +48,6 @@ func TestParseQuantity(t *testing.T) {
 	}
 }
 
-// A quantity reads back as it was typed, with no decimal place unless it has one.
 func TestAQuantityIsANumber(t *testing.T) {
 	cases := []struct {
 		q    domain.Quantity
@@ -93,13 +92,10 @@ var (
 	eggFridge   = domain.StockKey{IngredientID: 2, Location: domain.Fridge}
 )
 
-// counted is a Count at `hour` of `key`, which believed it held `believed` and was
-// told `stated`.
 func counted(hour int, key domain.StockKey, believed, stated domain.Quantity) domain.Movement {
 	return domain.Movement{At: onMonday(hour), StockKey: key, Change: stated - believed, Cause: domain.Counted, Believed: believed, Stated: stated}
 }
 
-// moved is a move at `hour` of `moved` from `key` to another Storage Location.
 func moved(hour int, key domain.StockKey, to domain.StorageLocation, moved domain.Quantity) domain.Movement {
 	return domain.Movement{At: onMonday(hour), StockKey: key, To: to, Change: moved, Cause: domain.Moved}
 }

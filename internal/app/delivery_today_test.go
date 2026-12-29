@@ -54,7 +54,6 @@ func TestADeliveryDueStandsInForTheReminderToOrderIt(t *testing.T) {
 	s.DoesNotSee("Order the next Delivery")
 }
 
-// The line is told in the User's Language.
 func TestTodaySaysADeliveryIsDueInItalian(t *testing.T) {
 	s := plannerOf(t, "ada@example.com")
 	s.OpensCycle(friday)

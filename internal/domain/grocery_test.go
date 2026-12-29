@@ -7,16 +7,11 @@ import (
 	"github.com/simopzz/dandori/internal/domain"
 )
 
-// onion and salt are Ingredients to shop for: one counted in pieces, one a Staple.
 var (
 	onion = domain.Ingredient{ID: 11, Name: "onion", Unit: domain.Pieces, UsualLocation: domain.Pantry}
 	salt  = domain.Ingredient{ID: 12, Name: "salt", Unit: domain.Grams, UsualLocation: domain.Pantry, Staple: true}
 )
 
-// The Grocery List of a Plan against the Kitchen Forecast is, per Ingredient, what its
-// Prep Sessions need minus what the forecast holds of it in every Storage Location,
-// freezer included, listed only above zero, in name order, rounded up to whole units.
-// Staples are never lines: those the Plan uses are named apart, once each.
 func TestTheGroceryListOfAPlan(t *testing.T) {
 	plan := func(sessions ...domain.PrepSession) domain.Plan { return domain.Plan{PrepSessions: sessions} }
 	held := func(ing domain.Ingredient, loc domain.StorageLocation, v float64) map[domain.StockKey]domain.Quantity {
@@ -57,10 +52,6 @@ func TestTheGroceryListOfAPlan(t *testing.T) {
 	}
 }
 
-// Putting a Delivery away places each Grocery List line in its Ingredient's usual Storage
-// Location; a freezer split sends that much of it to the freezer and the rest to the
-// usual place, never more than the line brings; a split of an Ingredient the list doesn't
-// buy puts nothing away.
 func TestPuttingADeliveryAway(t *testing.T) {
 	line := func(ing domain.Ingredient, v float64) domain.GroceryLine {
 		return domain.GroceryLine{Ingredient: ing, Quantity: domain.QuantityOf(v)}

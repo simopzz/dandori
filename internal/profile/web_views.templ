@@ -319,7 +319,6 @@ templ mealOutEstimateField(label, hint web.Message, field string, f MealOutForm)
 	}
 }
 
-// dietaryRestrictionsForm shows each list one food per line.
 templ dietaryRestrictionsForm(f DietaryRestrictionsForm) {
 	@sectionForm(dietaryRestrictionsSection) {
 		@web.Hint() {

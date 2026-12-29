@@ -66,7 +66,7 @@ func twinStates(m CastMember, ids twinIDs) []State {
 		{m, "/recipe-drafts/" + ids.recipeDraftID, "The pasted Recipe Draft, pending: its new Ingredients to confirm.", in(seenNewInDraft), nil, ""},
 		{m, "/recipes/paste", "Pasting a recipe.", "", nil, ""},
 		{m, "/runs", "Every Run: planning Runs and parses, one failed.", "", nil, ""},
-		{m, "/runs/" + ids.firstRunID, "The planning Run of the first Cycle, three weeks ago: what the model thought, folded, before its first tool call.", "", nil, ""},
+		{m, "/runs/" + ids.firstRunID, "The planning Run of the first Cycle, four weeks ago: what the model thought, folded, before its first tool call.", "", nil, ""},
 		{m, "/runs/" + ids.rejectedRunID, "The planning Run whose Plan Proposal was rejected with a Planning Note.", "", nil, ""},
 		{m, "/runs/" + ids.failedRunID, "A parse that failed, the model unreachable.", in(seenFailed), nil, ""},
 		{m, "/runs/" + ids.waitingPasteRunID, "The parse of the pasted Recipe Draft, offered at the end of its conversation.", in(seenRecipeReady), nil, ""},

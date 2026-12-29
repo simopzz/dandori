@@ -55,7 +55,6 @@ func TestALogLineInASpanCarriesItsIDs(t *testing.T) {
 	}
 }
 
-// A line logged outside any span is logged as before, without ids.
 func TestALogLineOutsideASpanHasNoIDs(t *testing.T) {
 	var stderr bytes.Buffer
 	telemetry.Logger(&stderr, nil).Info("serving", "addr", "127.0.0.1:8080")

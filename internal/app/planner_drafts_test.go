@@ -71,10 +71,6 @@ func plansMisoSalmon(t *testing.T, s *apptest.Scenario) {
 	s.Sees("Status Succeeded")
 }
 
-// The planner's Recipe Draft shows on its Plan Proposal: a line naming it and its new
-// Ingredients, opening to its Ingredients, each new one marked with its proposed values,
-// and its steps; the Slot it fills and its Prep Session say it is a new Recipe. It is
-// never among the User's Recipe Drafts, nor in the Recipe Library.
 func TestAPlannersRecipeDraftShowsOnThePlanProposalOnly(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	plansMisoSalmon(t, s)
@@ -105,8 +101,6 @@ func TestAPlannersRecipeDraftShowsOnThePlanProposalOnly(t *testing.T) {
 	s.DoesNotSee("Recipe Draft")
 }
 
-// Approving the Plan Proposal adds its Recipe Draft to the Recipe Library as drafted,
-// with its new Ingredients, and the Plan then cooks it as any Recipe.
 func TestApprovingAPlanProposalAcceptsItsRecipeDraft(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	plansMisoSalmon(t, s)
@@ -139,8 +133,6 @@ func TestApprovingAPlanProposalAcceptsItsRecipeDraft(t *testing.T) {
 	}
 }
 
-// Rejecting the Plan Proposal discards its Recipe Draft: nothing reaches the Recipe
-// Library or the Ingredients, and it no longer opens.
 func TestRejectingAPlanProposalDiscardsItsRecipeDraft(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	plansMisoSalmon(t, s)
@@ -190,8 +182,6 @@ func TestDraftRecipeProblemsGoBackToTheModel(t *testing.T) {
 	s.Sees("salmon New 75 g")
 }
 
-// Deleting a Recipe that a pending Plan Proposal, and then a Plan, prepares is refused,
-// saying why, as a plain post and from its sheet; the Recipe stays in the Recipe Library.
 func TestDeletingARecipeInAPlanIsRefused(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	plansFriday(s, "Rice bowls for Friday.")

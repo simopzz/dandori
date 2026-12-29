@@ -134,7 +134,6 @@ var (
 
 var msgSlotOn = web.Message{En: "%s on %s", It: "%s di %s"}
 
-// causeNames tell a Movement's cause, which the Kitchen Ledger stores as data.
 var causeNames = map[domain.Cause]web.Message{
 	domain.Counted:            {En: "Counted", It: "Contato"},
 	domain.MarkedStaple:       {En: "Marked a Staple", It: "Segnato come Base"},

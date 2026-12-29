@@ -41,7 +41,6 @@ func TestANewUserHasNoTargets(t *testing.T) {
 	}
 }
 
-// Saved Targets are shown back, confirmed, and planning no longer asks for them.
 func TestTargetsAreSavedAndShownBack(t *testing.T) {
 	s := profileOf(t, "ada@example.com")
 	s.SavesTargets(targets)
@@ -141,7 +140,6 @@ func TestTheTargetsSectionAnswersHTMXWithItself(t *testing.T) {
 	}
 }
 
-// Each User sees only their own Targets.
 func TestEachUserHasTheirOwnTargets(t *testing.T) {
 	s := profileOf(t, "ada@example.com")
 	s.SavesTargets(targets)

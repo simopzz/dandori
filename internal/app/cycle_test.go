@@ -44,7 +44,6 @@ func TestOpeningACycleShowsItUpcoming(t *testing.T) {
 	s.Sees("Tentative")
 }
 
-// An end date typed is the Cycle's.
 func TestACycleEndsOnTheDateTyped(t *testing.T) {
 	s := plannerOf(t, "ada@example.com")
 	c := thursday
@@ -100,7 +99,6 @@ func TestOpeningACycleIsRefusedWhileOneIsUpcoming(t *testing.T) {
 	s.DoesNotSee("Delivery Sat, Nov 7")
 }
 
-// Opening a Cycle needs the Targets, and the form says so with a link to set them.
 func TestOpeningACycleIsRefusedWithoutTargets(t *testing.T) {
 	s := profileOf(t, "ada@example.com")
 	s.Open("/plan/open")
@@ -152,7 +150,6 @@ func TestDroppingTheUpcomingCycle(t *testing.T) {
 	s.SeesNotice("Cycle opened.")
 }
 
-// A Cycle whose Delivery has arrived can't be dropped.
 func TestACycleWhoseDeliveryArrivedCantBeDropped(t *testing.T) {
 	s := plannerOf(t, "ada@example.com")
 	s.OpensCycle(thursday)
@@ -205,7 +202,6 @@ func TestTodayOffersToOpenACycle(t *testing.T) {
 	s.DoesNotSee("Open a Cycle")
 }
 
-// Two Users never see each other's Cycles, and one can't drop the other's.
 func TestTwoUsersNeverSeeEachOthersCycles(t *testing.T) {
 	s := plannerOf(t, "ada@example.com")
 	s.OpensCycle(thursday)

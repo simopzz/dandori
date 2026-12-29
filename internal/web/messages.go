@@ -162,7 +162,6 @@ func SlotKindChoices(ctx context.Context) []Choice {
 	return choices
 }
 
-// ApplianceKindChoices are in the list's order.
 func ApplianceKindChoices(ctx context.Context) []Choice {
 	return kindChoices(ctx, domain.ApplianceKinds, ApplianceKindNames)
 }
@@ -201,7 +200,6 @@ var unitQuantities = map[domain.Unit]Message{
 	domain.PortionUnit: {En: "%s", It: "%s"},
 }
 
-// msgOnePiece is one piece, which alone isn't plural.
 var msgOnePiece = Message{En: "1 piece", It: "1 pezzo"}
 
 func Quantity(ctx context.Context, q domain.Quantity, unit domain.Unit) string {
