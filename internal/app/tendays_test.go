@@ -2,7 +2,6 @@ package app_test
 
 import (
 	"fmt"
-	"math"
 	"slices"
 	"strings"
 	"testing"
@@ -482,13 +481,13 @@ func TestBrowserOpensAPlansGridAtTheChosenDay(t *testing.T) {
 		t.Fatalf("wait for the page to load: %v", err)
 	}
 	// Two frames past load, so a late refit of the grid would have moved it already.
-	gap, err := b.Evaluate(`() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done(
+	gap, err := b.Evaluate(`() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done(Math.round(
 		document.querySelector("#plan-grid thead .grid-chosen").getBoundingClientRect().left
-		- document.querySelector("#plan-grid .grid-corner").getBoundingClientRect().right))))`)
+		- document.querySelector("#plan-grid .grid-corner").getBoundingClientRect().right)))))`)
 	if err != nil {
 		t.Fatalf("read where the chosen day is: %v", err)
 	}
-	if g, _ := gap.(float64); math.Abs(g) > 2 {
+	if g, ok := gap.(int); !ok || g < -2 || g > 2 {
 		t.Errorf("the chosen day's column starts %vpx after the Slot column, want 0", gap)
 	}
 	// One box round the column: its sides down every cell, a top only on its head.
