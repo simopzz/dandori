@@ -150,6 +150,7 @@ func TestTodayOffersTheNextCycleUnderAPlanProposalWaiting(t *testing.T) {
 // page: waiting to be planned, with its Delivery date, being planned, failed, or, led by
 // it while there is no Plan, a Plan Proposal waiting, straight to the Plan Proposal.
 func TestTodaySaysHowPlanningTheNextCycleStands(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name  string
 		plans func(t *testing.T, s *apptest.Scenario)

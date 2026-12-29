@@ -221,6 +221,7 @@ func TestTheRunsPageNamesARunByItsFirstLineCutWhenLong(t *testing.T) {
 // where Ada was, with the fold still open and focused, and offers the Recipe Draft at
 // its end.
 func TestBrowserARunThatEndsKeepsTheReadersPlaceAndOffersItsRecipeDraft(t *testing.T) {
+	t.Parallel()
 	for _, width := range []int{390, 1280} {
 		t.Run(fmt.Sprint(width), func(t *testing.T) {
 			runEndsAsAdaReads(t, width)
@@ -300,6 +301,7 @@ func runEndsAsAdaReads(t *testing.T, width int) {
 }
 
 func TestAParseRunOffersItsRecipeDraftWhileItWaits(t *testing.T) {
+	t.Parallel()
 	for _, l := range []struct{ language, line, button, draft, discard string }{
 		{"English", "The Recipe is ready to check.", "Check the Recipe", "a Recipe Draft", "Discard"},
 		{"Italiano", "La Ricetta è pronta da controllare.", "Controlla la Ricetta", "una Bozza di Ricetta", "Scarta"},
@@ -334,6 +336,7 @@ func TestAFailedRunOffersNothingToCheck(t *testing.T) {
 }
 
 func TestAPlanningRunOffersItsPlanProposalUntilItIsDecided(t *testing.T) {
+	t.Parallel()
 	const line, button = "The new Plan is ready for you to decide.", "See the Plan Proposal"
 	for _, decision := range []string{"approve", "reject"} {
 		t.Run(decision, func(t *testing.T) {

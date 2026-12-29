@@ -557,6 +557,7 @@ func TestADemoCookieForAKitchenGoneLeadsEveryPageToTheClearedPage(t *testing.T) 
 func isLent(got apptest.Response) bool { return got.StatusCode == http.StatusOK && got.Path == "/" }
 
 func TestAThirdDemoKitchenIsNotLentToOneAddress(t *testing.T) {
+	t.Parallel()
 	for name, tc := range map[string]struct{ first, second, third, elsewhere string }{
 		"IPv4":    {"203.0.113.7", "203.0.113.7", "203.0.113.7", "203.0.113.8"},
 		"IPv6 64": {"2001:db8:0:1::7", "2001:db8:0:1:ffff::8", "2001:db8:0:1::9", "2001:db8:0:2::7"},

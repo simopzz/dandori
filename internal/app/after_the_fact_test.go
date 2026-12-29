@@ -98,6 +98,7 @@ var nextYogurt = apptest.Plan{PrepSessions: yogurtSetOut([]string{"2026-11-07", 
 // Slot, removing the Meal Out takes it away, and only then the Plan awaits a Plan
 // Proposal. Bowls counted since stay as counted, and the Plan awaits nothing.
 func TestADeviationOnAClosedCyclesSlot(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		name    string
 		counted bool

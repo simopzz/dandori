@@ -53,6 +53,7 @@ func TestTheMealOutEstimateIsSavedWithFibreAndSugarGivenOrUnknown(t *testing.T) 
 // A required value missing or negative, or a value not whole, is refused on its field,
 // saving nothing, with what was typed kept.
 func TestARefusedMealOutValueIsRefusedOnItsField(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name   string
 		change func(*apptest.MealOutEstimateFormValues)

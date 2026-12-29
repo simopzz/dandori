@@ -67,6 +67,7 @@ func TestTargetsAreSavedAndShownBack(t *testing.T) {
 // Each refused value is refused on its own field, saving nothing, with the rest of what
 // was typed kept.
 func TestEachRefusedTargetIsRefusedOnItsField(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name   string
 		change func(*apptest.TargetsFormValues)

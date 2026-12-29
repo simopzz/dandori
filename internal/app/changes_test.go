@@ -163,6 +163,7 @@ func TestAPlanProposalMarksTheFreezerSplitsItChanges(t *testing.T) {
 // Through a browser: a Plan Proposal changes the size of every Prep Session of a Recipe,
 // up to the last day's, and the Delivery's freezer splits.
 func TestBrowserKeepsAPlansMarksInsideTheirCells(t *testing.T) {
+	t.Parallel()
 	smaller := withFreezerSplit(tenDayPlan, "chicken breast", 300)
 	smaller.PrepSessions = slices.Clone(tenDayPlan.PrepSessions)
 	for i := range smaller.PrepSessions {

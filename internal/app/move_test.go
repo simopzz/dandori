@@ -90,6 +90,7 @@ func TestMovingPartOfAPiece(t *testing.T) {
 // A move is refused on the field, keeping what was typed and leaving the kitchen as
 // it was.
 func TestARefusedMove(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name, quantity, why string
 	}{
@@ -136,6 +137,7 @@ func TestCountingFirstLetsAMoveThrough(t *testing.T) {
 
 // A move needs a target, which is another Storage Location.
 func TestAMoveNeedsAnotherStorageLocation(t *testing.T) {
+	t.Parallel()
 	for name, to := range map[string]string{"none": "", "not one": "cellar", "where it is": "pantry"} {
 		t.Run(name, func(t *testing.T) {
 			s := kitchenWith(t, rice)

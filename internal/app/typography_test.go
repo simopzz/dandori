@@ -9,6 +9,7 @@ import (
 // The type floor on a phone, in English and Italian: the bottom tabs, a Profile FieldRow
 // and the Recipe form's Ingredient grid still fit the screen.
 func TestBrowserTypeFloorFitsAPhone(t *testing.T) {
+	t.Parallel()
 	for _, lang := range []string{"English", "Italiano"} {
 		t.Run(lang, func(t *testing.T) {
 			h := apptest.Start(t)

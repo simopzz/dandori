@@ -252,6 +252,7 @@ func TestBrowserOpensADayOfATenDayPlanProposal(t *testing.T) {
 // Plan Proposal doesn't scroll sideways, its grid scrolling in its own box; at 1440px
 // Approve is in the first view, and the day panel stays in view as the page scrolls.
 func TestBrowserATenDayPlanProposalFitsAPhoneAndKeepsApproveInView(t *testing.T) {
+	t.Parallel()
 	typed := map[string]apptest.CycleFormValues{
 		"English":  tenDays,
 		"Italiano": {DeliveryOn: "05/11/2026", DeliveryFrom: "10:00", DeliveryTo: "12:00", Ends: "14/11/2026"},
@@ -364,6 +365,7 @@ func TestBrowserShowsAnApprovedTenDayPlanFromToday(t *testing.T) {
 // Through a browser: at 390px, in either Language and with every fold open, an approved
 // ten-day Plan doesn't scroll sideways.
 func TestBrowserAnApprovedTenDayPlanFitsAPhone(t *testing.T) {
+	t.Parallel()
 	typed := map[string]apptest.CycleFormValues{
 		"English":  tenDays,
 		"Italiano": {DeliveryOn: "05/11/2026", DeliveryFrom: "10:00", DeliveryTo: "12:00", Ends: "14/11/2026"},
@@ -395,6 +397,7 @@ func TestBrowserAnApprovedTenDayPlanFitsAPhone(t *testing.T) {
 // view over it, a day cut at its edge among them. Pressing a count slides the grid to
 // those days, until none are left that way; a window that fits them all shows no count.
 func TestBrowserCountsTheDaysOutOfViewInAPlansGrid(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		language string
 		typed    apptest.CycleFormValues

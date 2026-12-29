@@ -57,6 +57,7 @@ func TestANotFoundPageSignedInKeepsTheTabs(t *testing.T) {
 // on a route for the signed-in and at an address no route takes: the session is renewed
 // as any page renews it.
 func TestANotFoundPageKeepsTheTabsOnAnExpiredSession(t *testing.T) {
+	t.Parallel()
 	for _, path := range []string{"/recipes/99999", "/nowhere"} {
 		t.Run(path, func(t *testing.T) {
 			h := apptest.Start(t)
@@ -78,6 +79,7 @@ func TestANotFoundPageKeepsTheTabsOnAnExpiredSession(t *testing.T) {
 
 // A 404 speaks the signed-in User's Language, not the one this browser was switched to.
 func TestANotFoundPageSpeaksTheUsersLanguage(t *testing.T) {
+	t.Parallel()
 	for _, path := range []string{"/recipes/99999", "/nowhere"} {
 		t.Run(path, func(t *testing.T) {
 			h := apptest.Start(t)

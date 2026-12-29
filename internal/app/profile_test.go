@@ -9,6 +9,7 @@ import (
 // Each Profile section saves on its own. Its button shows only Save, and its accessible
 // name says what it saves, in the User's Language.
 func TestEachProfileSectionsButtonNamesIt(t *testing.T) {
+	t.Parallel()
 	shows := map[string]string{"English": "Save", "Italiano": "Salva"}
 	want := map[string]map[string]string{
 		"English": {

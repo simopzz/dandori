@@ -57,6 +57,7 @@ func TestBrowserTheTopBarIsSlim(t *testing.T) {
 // before signing in and after, in English and Italian: nothing is above a page's title,
 // and its first Section's rule lands on a line of the grid.
 func TestBrowserTheDatelineIsInTheRail(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct{ language, recipes string }{
 		{"English", "レシピ · Wed, May 19"},
 		{"Italiano", "レシピ · Mer 19 Mag"},

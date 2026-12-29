@@ -49,6 +49,7 @@ func TestTheCyclePageWithACurrentAndAnUpcomingCycle(t *testing.T) {
 // The upcoming Cycle's link says how planning it stands, so a Plan Proposal waiting, a
 // planning Run going or one failed is never hidden behind the current Cycle.
 func TestTheUpcomingCyclesLinkSaysHowPlanningItStands(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name  string
 		plans func(t *testing.T, s *apptest.Scenario)

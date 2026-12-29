@@ -501,6 +501,7 @@ func TestBrowserAPageThatIsASheetElsewhereLeadsBack(t *testing.T) {
 // foot, clear of its title and Close, in both Languages, and its Close and Undo can be
 // pressed. A keyboard over the sheet's foot lifts it.
 func TestBrowserANoticeSitsAtTheFootOfASheetOnAPhone(t *testing.T) {
+	t.Parallel()
 	for _, l := range []struct{ language, code, skip, undo, closeNotice, closeSheet string }{
 		{"English", "en", "Skip this Slot", "Undo", "Close notice", "Close"},
 		{"Italiano", "it", "Salta questo Pasto", "Annulla", "Chiudi avviso", "Chiudi"},

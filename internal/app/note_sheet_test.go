@@ -183,6 +183,7 @@ func TestBrowserARefusedApprovalOpensRejectSayingWhy(t *testing.T) {
 // The note is clamped to two lines: one is whole at both widths, the other cut at
 // 390px alone.
 func TestBrowserOffersThePlannersNoteOnlyWhenItIsCutShort(t *testing.T) {
+	t.Parallel()
 	for _, tt := range []struct {
 		summary    string
 		cutOnPhone bool

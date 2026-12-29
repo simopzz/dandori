@@ -56,6 +56,7 @@ func TestACycleEndsOnTheDateTyped(t *testing.T) {
 
 // Each refusal is on its own field, opening nothing, with what was typed kept.
 func TestOpeningACycleRefusesEachFieldOnItsOwn(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name   string
 		change func(*apptest.CycleFormValues)

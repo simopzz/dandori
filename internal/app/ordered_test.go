@@ -46,6 +46,7 @@ func TestMarkingTheDeliveryOrderedFixesTheGroceryList(t *testing.T) {
 // while a Plan Proposal of it is pending, and while a planning Run of it is going; the
 // Delivery stays tentative.
 func TestMarkingOrderedIsRefusedUntilThePlanIsDecided(t *testing.T) {
+	t.Parallel()
 	t.Run("no Plan", func(t *testing.T) {
 		s := plannerOf(t, "ada@example.com")
 		s.OpensCycle(friday)

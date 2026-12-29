@@ -114,6 +114,7 @@ func TestThePlanReplacedDoesntComeBackAtTheLastSlot(t *testing.T) {
 // A Plan Proposal starting at a Slot with a Deviation can be approved until its first
 // Slot to fill: planned around tonight's dinner out, until tomorrow's breakfast.
 func TestAPlanProposalStartingAtADeviationIsApprovedUntilItsFirstSlotToFill(t *testing.T) {
+	t.Parallel()
 	friday := []string{"2026-11-06 breakfast", "2026-11-06 lunch", "2026-11-06 snack", "2026-11-06 dinner"}
 	for _, tt := range []struct {
 		at       string
@@ -304,6 +305,7 @@ func TestADeviationReplacesThePendingPlanProposal(t *testing.T) {
 // A Deviation on the current Cycle ends what is pending or going on either Cycle, one on
 // the upcoming Cycle only the upcoming one's, and one between Cycles neither.
 func TestADeviationEndsPlanningByItsCycle(t *testing.T) {
+	t.Parallel()
 	const (
 		current  = sundaysLunch
 		upcoming = "/plan/slots/2026-11-12/lunch/deviation"
