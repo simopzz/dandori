@@ -190,11 +190,11 @@ func browserLanguage(r *http.Request) domain.Language {
 // It falls back to the first.
 var languageMatcher = language.NewMatcher([]language.Tag{language.English, language.Italian})
 
-// Languages serves `next` in the Language the pages were switched to, or the browser's
-// until they are. A request with ?lang= switches them: it is remembered, and the page
-// opens again without it. A signed-in User's own Language, once chosen, replaces it
-// further in.
-func Languages(next http.Handler) http.Handler {
+// InBrowserLanguage serves `next` in the Language the pages were switched to, or the
+// browser's until they are. A request with ?lang= switches them: it is remembered, and
+// the page opens again without it. A signed-in User's own Language, once chosen, replaces
+// it further in.
+func InBrowserLanguage(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()
 		if q.Has(languageParam) {

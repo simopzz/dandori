@@ -358,7 +358,7 @@ type server struct {
 // the demo" page to a browser lent none.
 func (d *Demo) Handler(app App, log *slog.Logger) http.Handler {
 	s := server{Demo: d, app: app, log: log}
-	pages := web.Languages(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	pages := web.InBrowserLanguage(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// The kitchen's id on every request would tell a Visitor's path.
 		ctx := telemetry.WithUserUnnamed(r.Context())
 		r = r.WithContext(web.WithRulesAnswering(web.WithDemo(ctx)))
@@ -395,7 +395,7 @@ func (d *Demo) Handler(app App, log *slog.Logger) http.Handler {
 		}
 	}))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// Out here, web.Languages' own redirects carry it too.
+		// Out here, web.InBrowserLanguage's own redirects carry it too.
 		w.Header().Set("X-Robots-Tag", "noindex")
 		pages.ServeHTTP(w, r)
 	})
