@@ -53,10 +53,13 @@ func loadDeviations(ctx context.Context, q db.Querier, zone *time.Location, wher
 	if err != nil {
 		return nil, err
 	}
-	var discards, swapPortions []int64
+	var discards, swaps, swapPortions []int64
 	for _, d := range deviations {
 		if d.Kind == domain.Discarded {
 			discards = append(discards, d.ID)
+		}
+		if d.Kind == domain.Swapped {
+			swaps = append(swaps, d.ID)
 		}
 		if d.SwapPortion != nil {
 			swapPortions = append(swapPortions, d.SwapPortion.ID)
@@ -82,13 +85,13 @@ func loadDeviations(ctx context.Context, q db.Querier, zone *time.Location, wher
 			}
 		}
 	}
-	if !slices.ContainsFunc(deviations, func(d domain.Deviation) bool { return d.Kind == domain.Swapped }) {
+	if len(swaps) == 0 {
 		return deviations, nil
 	}
+	// By id, not by `where` again: a swap logged since the first query would match it.
 	rows, _ = q.Query(ctx, `
-		SELECT i.deviation_id, coalesce(i.ingredient_id, 0), i.name, i.unit, i.quantity
-		FROM deviation_stock_item i JOIN deviation d ON d.id = i.deviation_id
-		WHERE `+where+` ORDER BY i.deviation_id, i.position`, args...)
+		SELECT deviation_id, coalesce(ingredient_id, 0), name, unit, quantity
+		FROM deviation_stock_item WHERE deviation_id = ANY($1) ORDER BY deviation_id, position`, swaps)
 	type item struct {
 		deviationID int64
 		domain.RecipeIngredient
