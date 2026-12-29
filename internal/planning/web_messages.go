@@ -54,13 +54,8 @@ var (
 	}
 	msgSeeCycle     = web.Message{En: "See the Cycle", It: "Vedi il Ciclo"}
 	msgPlanProposal = web.Message{En: "Plan Proposal", It: "Proposta di Piano"}
-	msgPortions     = web.Message{En: "%s: %d Portions", It: "%s: %d Porzioni"}
-	msgOnePortion   = web.Message{En: "%s: 1 Portion", It: "%s: 1 Porzione"}
-	msgPortionsAt   = web.Message{En: "%s: %d Portions at %s", It: "%s: %d Porzioni a %s"}
-	msgOnePortionAt = web.Message{En: "%s: 1 Portion at %s", It: "%s: 1 Porzione a %s"}
 	msgSize         = web.Message{En: "%s×", It: "%s×"}
 	msgNameOn       = web.Message{En: "%s on %s", It: "%s di %s"}
-	msgMinutes      = web.Message{En: "%d active of %d minutes", It: "%d attivi su %d minuti"}
 	msgNoSlot       = web.Message{En: "No Slot", It: "Nessun Pasto"}
 	msgSlots        = web.Message{En: "Slots", It: "Pasti"}
 	msgPrepSessions = web.Message{En: "Prep Sessions", It: "Sessioni di preparazione"}

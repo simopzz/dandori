@@ -219,7 +219,6 @@ func editing(ing domain.Ingredient, edit EditForm) EditForm {
 	if edit.NutritionValues == nil {
 		edit.AddForm = editFormOf(ing).AddForm
 	}
-	edit.ID = ing.ID
 	return edit
 }
 

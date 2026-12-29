@@ -137,8 +137,7 @@ an `ex`. An icon placed before words anywhere else joins that rule.
 for what is worth weighing, `repeat` for a Portion eaten back to back,
 `package` (the Kitchen's crate) for a Portion left unused, a soft line linking the
 Kitchen searched for it, `snowflake` for one
-made for after the Cycle and for the freezer splits at put-away, `scale` for the
-days more than 25% off a Target, `book-open` for a new Recipe, and `list` for
+made for after the Cycle and for the freezer splits at put-away, `book-open` for a new Recipe, and `list` for
 the Grocery List. A reminder on Today leads with the icon of the page it links
 to, its tab's: `calendar` (Cycle) for opening a Cycle and for how planning one
 stands, `list` for ordering the next Delivery from its Grocery List, `user`
@@ -183,9 +182,8 @@ instead. A new kind of line gets its own icon here before it lands on a page.
   content straight under it, as a board. They aren't numbered: their order
   carries nothing. In a form, use `FieldGroup`, its fieldset twin.
 - **The heading ladder** is three steps and no more: the page's `h1` is its
-  `PageHeader`, an `h2` a `Section`, an `h3` a `Group`. Below a `Group`,
-  content is `Rows`, captioned by a `RowsHead` where a Group holds more than
-  one list.
+  `PageHeader`, an `h2` a `Section`, an `h3` a part of one. Below an `h3`,
+  content is `Rows`, captioned by a `RowsHead` where there is more than one list.
 - **Lists are `Rows`**: the board's lines, separated by hairlines over the grid, the
   name first in 600, quantities in tabular numbers.
 - **Tables** carry each column's unit and Target in its head ("Protein, g" over
@@ -203,7 +201,7 @@ instead. A new kind of line gets its own icon here before it lands on a page.
 - **How a row says it opens**, the same everywhere: a name that goes
   somewhere is underlined, as a link, whether to a page or a sheet (a sheet
   has a page of its own without JS); what opens inside the row (`EditRow`,
-  `FoldRow`, `Disclosure`, `Fold`, `Group`) has a chevron instead. A board whose
+  `FoldRow`, `Disclosure`) has a chevron instead. A board whose
   every line opens (`LineRows`: the Kitchen, the Recipes, the Grocery List)
   underlines a name on hover only; on Today's, where some lines don't, what a
   line opens is underlined at rest.
@@ -405,8 +403,6 @@ elements themselves.
 | `ScriptHint()` | A `Hint` that shows only where the rule-based model answers Runs and says so, which is the demo, saying what there isn't real: under a Run's facts, in the note sheet, by the Planning Brief and the recipe to paste. |
 | `Empty()` | What a list or a page says when it has nothing in it: it says what would be here, why it isn't, and links the one action that fills it. Today, before it has a Plan, says so large over the next step's button instead, then each thing planning still needs, a link named for its action. |
 | `Disclosure(summary, open)` | A group of a page's content a click away (the add form above the Ingredients side sheet's list): a quiet summary line with a chevron, closed until opened, or open when it holds what the User is at, such as a refused form. |
-| `Fold(summary, hasBody)` | A line that opens in place to show what it holds: a chevron at its start points right while closed and down while open, and it starts closed. When not `hasBody` it is the line alone, aligned with its neighbours. |
-| `Group(title, meta, open)` | A part of a `Section` that folds: a `<details>` whose summary is an `h3`, `title`, with `meta`, a component or nil, under it (a soft line) and a chevron at the end, over a 1px ink rule, weaker than a Section's and stronger than a row's hairline (a day of a Plan). Closed unless it holds what the User is at, such as a refused form. It holds `Rows`, never a deeper heading. |
 | `RowsHead(label)` | A small soft caption over a `Rows`, on a 1px ink line (a day's Slots, then its Prep Sessions). |
 | `Rows()` | A list of `Row`s, `EditRow`s or `FoldRow`s. |
 | `LineRows()` | A board's lines: a list of `LineRow`s. |
@@ -488,7 +484,7 @@ alert), and `section` gives a group a `Section`'s spacing without its heading.
 Base elements (`input`, `select`, `textarea`, `table`, `dl`, `h1`–`h3`, lists)
 are styled once in `app.css`: every text input, select and textarea a square
 2px ink box (`--radius` 0) on white, a refused one's box a step heavier and VOID red, the
-dense grids' cells included; a read-only textarea as tall as its text, on the page's ground; tables ruled like rows, `dl` as a two-column list
+dense grids' cells included; a read-only textarea as tall as its text, on the page's ground; `dl` as a two-column list
 of facts.
 
 Five feature-shaped components, and Today's and the Plan's, live in `app.css` because nothing else needs
@@ -732,7 +728,7 @@ log's last line, that the Run ended. A Run that failed or was cancelled offers n
 - **Don't** restyle base elements for one feature (`.profile input`,
   `.stock-form select`): change the base style or add a component.
 - **Don't** mark a soft Target miss red, or hatch it: fill its cell yellow.
-- **Don't** nest a heading under a `Group`, or write a nutritional value
+- **Don't** nest a heading under an `h3`, or write a nutritional value
   without `Amount`.
 - **Don't** add rounded corners, shadows, gradients that blend, a second
   grotesque, or an icon font.

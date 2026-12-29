@@ -30,9 +30,8 @@ const plainWordsFolder = "../landing/"
 // nameSense are names that use an avoided word in its ordinary sense, not as the term the
 // glossary avoids it for.
 var nameSense = map[string]string{
-	"Schedule":            "starting the app's scheduler, not a Plan",
-	"goneToTodayIfChosen": "the verb, not a Stock Item left in the kitchen",
-	"settings":            "the test server's own settings, not the Profile",
+	"Schedule": "starting the app's scheduler, not a Plan",
+	"settings": "the test server's own settings, not the Profile",
 	"TestStartupMigratesTheDatabaseBeforeServing": "serving HTTP, not a Portion",
 	"NormaliseFoods":                                    "any list of foods, not the Dietary Restrictions",
 	"TestATypedListOfFoodsIsNormalised":                 "any list of foods, not the Dietary Restrictions",

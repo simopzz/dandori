@@ -100,7 +100,7 @@ templ runList(now time.Time, shown []listedRun, kinds []KindPage, f runsFilter) 
 			for _, r := range shown {
 				<li class="run-line">
 					<time class="run-line-when" datetime={ r.StartedAt.Format(time.RFC3339) }>{ web.DateTime(ctx, now, r.StartedAt.In(now.Location())) }</time>
-					<div class="run-line-what">
+					<div>
 						<a class="run-line-title" href={ templ.SafeURL(runURL(r.ID)) }>{ r.About.Title }</a>
 						{{ kind := web.T(ctx, kindName(kinds, r.Kind)) }}
 						if kind != r.About.Title || len(r.About.Outputs) > 0 {

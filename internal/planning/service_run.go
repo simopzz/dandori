@@ -44,13 +44,10 @@ const (
 	planChanges
 )
 
-// checkTurn locks planning, so two Runs can't both find it their turn. It is ErrPlanned
-// for a first Plan of a Cycle with one, ErrNoPlan for changes to one with none, and
-// ErrBusy while a Run is going or a Plan Proposal pending for any Cycle.
+// checkTurn is under the planning lock, so two Runs can't both find it their turn. It is
+// ErrPlanned for a first Plan of a Cycle with one, ErrNoPlan for changes to one with
+// none, and ErrBusy while a Run is going or a Plan Proposal pending for any Cycle.
 func checkTurn(ctx context.Context, tx pgx.Tx, cycleID, runID int64, wants planAsk) error {
-	if err := lockPlanning(ctx, tx); err != nil {
-		return err
-	}
 	planned, err := hasPlan(ctx, tx, cycleID)
 	if err != nil {
 		return err

@@ -26,13 +26,6 @@ func TestATimeIsWrittenInTheLanguage(t *testing.T) {
 			t.Errorf("%d in Italian = %q, want %q", tt.at, got, tt.it)
 		}
 	}
-	at := time.Date(2026, 11, 2, 13, 0, 5, 0, time.UTC)
-	if got := domain.FormatTime(domain.English, at, true); got != "1:00:05 pm" {
-		t.Errorf("English with seconds = %q", got)
-	}
-	if got := domain.FormatTime(domain.Italian, at, true); got != "13:00:05" {
-		t.Errorf("Italian with seconds = %q", got)
-	}
 }
 
 func TestATimeIsReadInEitherForm(t *testing.T) {

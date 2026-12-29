@@ -1826,6 +1826,8 @@ func postDeviation(id string, f deviationForm, then string, kind domain.Deviatio
 	})
 }
 
-func slotName(ctx context.Context, s domain.Slot) string { return eatenAt(ctx, &s) }
+func slotName(ctx context.Context, s domain.Slot) string {
+	return web.Tf(ctx, msgNameOn, web.Capitalised(web.T(ctx, web.SlotKindNames[s.Kind])), web.Date(ctx, s.On))
+}
 
 var _ = templruntime.GeneratedTemplate

@@ -303,7 +303,7 @@ Hanken Grotesk (variable 100–900, self-hosted, `font-display: optional`, prelo
 - **Display**: the monumental next time on Today, after an "@" at 0.7 of its size on the digits' baseline, in Signal Orange, 14rem from 900px. Its figures are proportional, as a tabular 1 leaves a gap this large. In a column narrower than its widest ("@ 10:00 pm") it shrinks to fit. It has no other use.
 - **Headline**: a page's only `h1`, balanced.
 - **Title**: a Section's heading over its 2px rule, and a sheet's title.
-- **Subtitle**: a Group's `h3`, the last heading step.
+- **Subtitle**: an `h3` in a Section, the last heading step.
 - **Body**: everything else. A row's title is set at 600. A hint is soft ink at 0.875rem, the floor.
 - **Label**: field labels, tab names, table heads (at 700).
 - **Dateline**: the page's Japanese name (at 0.875rem, untracked) and today's short date, in capitals on one line (`台所 · MON, DEC 7`). It sits in the shell, never over a title: under the wordmark in the rail, and in the phone's top bar.
@@ -331,7 +331,7 @@ Breakpoints: 640px (a component leaves its phone layout: board lines, a row's ac
 
 ## Shapes
 
-Every corner is square, including the icons. Line weight sets rank: a 2px ink rule for a heading, a box, an edge or a stamp; a 1px ink line for a Group or a rows caption; a 1px grey hairline between rows. A dashed line means not yet sure. A double line means sent back, or destructive. Icons sit on a 20×20 grid with a 2-unit square-ended stroke, in straight lines on whole units, with squares where circles would be. The only patterns are hard-stop lines: the grid and the busy stripes.
+Every corner is square, including the icons. Line weight sets rank: a 2px ink rule for a heading, a box, an edge or a stamp; a 1px ink line for a rows caption; a 1px grey hairline between rows. A dashed line means not yet sure. A double line means sent back, or destructive. Icons sit on a 20×20 grid with a 2-unit square-ended stroke, in straight lines on whole units, with squares where circles would be. The only patterns are hard-stop lines: the grid and the busy stripes.
 
 ## Components
 
@@ -356,12 +356,10 @@ Each form has one ink block. Every other action is underlined words.
 - **Row:** a hairline-separated line at least 44px tall: the title at 600, the figure in soft ink, details as a soft 0.875rem second line. From 640px an action ends the first line.
 - **Meta line:** details joined by a middle dot keep the dot with the words before it (a no-break space before "·"), so a wrapped line never starts with the dot.
 - **Edit row:** opens in place, boxed in a 2px ink rule while open, its summary on a dashed hairline. Its chevron turns over 0.15s.
-- **Group:** an `h3` that folds, over a 1px ink rule.
 - **Figures:** equal-width tabular columns under a soft head line naming the value and unit over its Target.
 - **Fold row:** a row that opens in place to read, unboxed, its chevron turning.
 - **Rows head:** a small 700 caption over a list, on a 1px ink line.
 - **Disclosure:** a group a click away, its summary a quiet 600 line on a hairline with a chevron that turns over when open.
-- **Fold:** a line that opens in place, its 0.75rem chevron pointing right while closed; the body lines up after the chevron.
 
 ### Fields
 - **Style:** a 2px ink box, the label 4px above at 600 0.875rem, then a hint in soft ink, which carries the unit.
@@ -485,6 +483,6 @@ A bar before what fills the Slot, with the Slot's name for a screen reader. A Sl
 - **Don't** use a Slot colour as decoration, or without the Slot's name.
 - **Don't** add rounded corners, drop shadows, blending gradients, a second grotesque, or an icon font.
 - **Don't** build cards: rows and sections on the grid replace them.
-- **Don't** nest a heading under a Group (the ladder is `h1`, `h2`, `h3`).
+- **Don't** nest a heading under an `h3` (the ladder is `h1`, `h2`, `h3`).
 - **Don't** carry state by hue alone.
 - **Don't** put an eyebrow or kicker over a title, a Section, a sheet or a row.

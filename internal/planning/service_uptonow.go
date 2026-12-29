@@ -60,7 +60,7 @@ func (s *Service) upToNow(ctx context.Context, now time.Time, beat bool) error {
 				return err
 			}
 		}
-		if _, err := ledger.SaveBroughtUpTo(ctx, tx, now, beat); err != nil {
+		if err := ledger.SaveBroughtUpTo(ctx, tx, now, beat); err != nil {
 			return err
 		}
 		if due || passed {

@@ -27,10 +27,6 @@ func dropURL(cycleID int64) templ.SafeURL {
 	return templ.SafeURL(fmt.Sprintf("/plan/cycles/%d/drop", cycleID))
 }
 
-func window(ctx context.Context, d domain.Delivery) string {
-	return web.Tf(ctx, msgWindow, web.Date(ctx, d.On), web.TimeOfDay(ctx, d.From), web.TimeOfDay(ctx, d.To))
-}
-
 type cycleView struct {
 	Cycle    *domain.Cycle
 	Planning CyclePlanning
@@ -385,29 +381,6 @@ templ kcalProtein(n domain.NutritionWithFloors) {
 	{ " " + web.T(ctx, msgProteinWord) }
 }
 
-templ prepSession(ps domain.PrepSession) {
-	@web.FoldRow(prepSessionLine(ps)) {
-		@web.RowsHead(web.T(ctx, msgIngredients))
-		@web.IngredientRows(ps.Ingredients())
-		@web.RowsHead(web.T(ctx, msgPortionsHead))
-		@web.Rows() {
-			for _, pp := range ps.Portions {
-				@web.Row() {
-					<span class="row-title">{ eatenAt(ctx, pp.Slot) }</span>
-					<span class="row-meta">{ web.Capitalised(web.T(ctx, web.InLocations[pp.Location])) }</span>
-				}
-			}
-		}
-	}
-}
-
-templ prepSessionLine(ps domain.PrepSession) {
-	<span class="row-title">{ portionsOf(ctx, ps) }</span>
-	if ps.Recipe != nil {
-		<span class="row-meta">{ web.Tf(ctx, msgMinutes, ps.Recipe.ActiveMinutes, ps.Recipe.TotalMinutes) }</span>
-	}
-}
-
 // sizeOrBlank is blank for 0: a Portion not made by a Prep Session of a Recipe.
 func sizeOrBlank(ctx context.Context, s float64) string {
 	if s == 0 {
@@ -417,26 +390,6 @@ func sizeOrBlank(ctx context.Context, s float64) string {
 }
 
 func size(ctx context.Context, s float64) string { return web.Tf(ctx, msgSize, web.Number(ctx, s)) }
-
-func portionsOf(ctx context.Context, ps domain.PrepSession) string {
-	n := len(ps.Portions)
-	switch {
-	case ps.Recipe == nil && n == 1:
-		return web.Tf(ctx, msgOnePortion, ps.Name())
-	case ps.Recipe == nil:
-		return web.Tf(ctx, msgPortions, ps.Name(), n)
-	case n == 1:
-		return web.Tf(ctx, msgOnePortionAt, ps.Name(), size(ctx, ps.Size))
-	}
-	return web.Tf(ctx, msgPortionsAt, ps.Name(), n, size(ctx, ps.Size))
-}
-
-func eatenAt(ctx context.Context, s *domain.Slot) string {
-	if s == nil {
-		return web.T(ctx, msgNoSlot)
-	}
-	return web.Tf(ctx, msgNameOn, web.Capitalised(web.T(ctx, web.SlotKindNames[s.Kind])), web.Date(ctx, s.On))
-}
 
 // filledSlot's Prep Session is nil for a Portion already in the kitchen.
 type filledSlot struct {

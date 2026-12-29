@@ -44,8 +44,6 @@ var icons = map[string]string{
 	"arrow-right": "M3 10h13 M11 5l5 5-5 5",
 	// Kitchen: a crate, its lid and its label.
 	"package": "M3 7h14v10H3z M2 4h16v3H2z M8 11h4",
-	// Catalog: a shopping basket.
-	"shopping-basket": "M2 8h16l-2 9H4z M6 8l3-5 M14 8l-3-5",
 	// The Grocery List: a list, a box before each line.
 	"list": "M3 5h1v1H3z M8 5h9 M3 10h1v1H3z M8 10h9 M3 15h1v1H3z M8 15h9",
 	// A Count: tally marks, struck through.
@@ -75,9 +73,7 @@ var icons = map[string]string{
 	"meal-out": "M3 3h8v14H3z M8 10h10 M15 7l3 3-3 3",
 	// A Slot skipped: an empty plate, struck through.
 	"skipped": "M3 3h14v14H3z M3 17L17 3",
-	// A day more than 25% off its Targets: a beam tipped on its post.
-	"scale": "M10 5v12 M6 17h8 M3 9l14-5 M2 13h4 M14 9h4",
-	"plus":  "M10 3v14 M3 10h14",
+	"plus":    "M10 3v14 M3 10h14",
 	// Clearing a filter: a cross.
 	"x": "M4 4l12 12 M16 4L4 16",
 	// A search: a square glass and its handle.
