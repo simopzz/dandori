@@ -14,6 +14,7 @@ import (
 	"math/big"
 	"net/http"
 	"net/url"
+	"slices"
 	"sync"
 	"time"
 
@@ -84,6 +85,13 @@ func (e *apiError) Error() string { return fmt.Sprintf("supabase auth: %d %s", e
 func refused(err error) bool {
 	apiErr, ok := errors.AsType[*apiError](err)
 	return ok && apiErr.Status < http.StatusInternalServerError
+}
+
+// tokenRefused leaves out the 4xx that say nothing of the token sent: a wrong API key, a
+// timeout and a rate limit, which every User shares as Supabase counts by address.
+func tokenRefused(err error) bool {
+	apiErr, ok := errors.AsType[*apiError](err)
+	return ok && refused(err) && !slices.Contains([]int{http.StatusUnauthorized, http.StatusRequestTimeout, http.StatusTooManyRequests}, apiErr.Status)
 }
 
 // sendMagicLink never creates a User: an email that wasn't invited is refused. An invited
