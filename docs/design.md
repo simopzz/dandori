@@ -271,7 +271,7 @@ wrong: a refusal stays on its field, and a failure is an `Alert`.
 - **How a page gives one**: a plain post answers with
   `web.RedirectWithNotice(w, r, path, text)`, and the page it lands on shows it
   once (a cookie the `web.NoticeShownOnce` middleware reads and forgets once a page
-  renders, not on a redirect), without JS too; reloading that page doesn't
+  renders, not on a redirect or a static file), without JS too; reloading that page doesn't
   show it again. An htmx answer wraps its fragment in
   `web.FragmentWithNotice(fragment, text)` (an `<hx-partial>` into `#notices`),
   or passes no fragment to only confirm. A page that confirms with no write, such
