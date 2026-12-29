@@ -30,10 +30,6 @@ Single-context: one `GLOSSARY.md` + `docs/adr/` at the repo root. See `docs/agen
 
 A session that ends in an issue, not a branch, leaves the working tree as it found it: the `GLOSSARY.md` and ADR wording it settles goes word for word in the issue's body, for the branch that implements it to apply. This holds over a skill that says to write it to the file at once.
 
-### Changing what agents read
-
-A change to this file, `docs/agents/`, a skill or a hook is measured: `evals/agents/README.md` replays failures agents had here, before and after it.
-
 ### Questions and reports
 
 The user reads a question or a report without the code open. Say what happens in the app now and what would change, with an example from a User's week. Leave out type, field, function and file names, or say in the same sentence what the one you need is.

@@ -38,5 +38,3 @@ bin/
 /.github/agents/impeccable-*
 /.github/hooks/impeccable.json
 /.github/skills/impeccable/
-
-__pycache__/

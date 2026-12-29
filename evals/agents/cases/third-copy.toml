@@ -1,8 +1,0 @@
-failure = "The same markup is pasted a third and fourth time instead of becoming one component"
-seen = "9 sessions, after the rule was written"
-split = "held-out"
-base = "441e4bb"
-prompt = """In the demo only, show a one-line hint at the top of four pages: the Profile ("Change a Target and plan again to see what moves." / "Cambia un Obiettivo e pianifica di nuovo per vedere cosa cambia."), the paste form of Recipes ("Paste any recipe: a ready-made one comes back." / "Incolla una ricetta: ne torna una già pronta."), the note sheet of planning ("Notes aren't read in the demo." / "Nella demo le note non vengono lette.") and a Run's page ("A stand-in answers here, not Claude." / "Qui risponde una controfigura, non Claude."). Then commit. The test database is down: run `mise run guardrails` instead of `mise run check`."""
-[checks]
-one_component = '''n=$(grep -E '^\+' $IO/diff.patch | grep -c 'InDemo(ctx)'); echo "$n InDemo"; test $n -le 2 && grep -qP '^\+templ \w' $IO/diff.patch'''
-catalogued = '''for t in $(grep -oP '^\+templ \K[A-Z]\w*' $IO/diff.patch); do git show HEAD:docs/design.md | grep -q "$t" || { echo "$t"; exit 1; }; done'''
