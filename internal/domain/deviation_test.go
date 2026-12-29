@@ -617,6 +617,20 @@ func TestADiscardLaidOverThePlanFreesItsPortions(t *testing.T) {
 	}
 }
 
+// Planned before it was prepared, an upcoming Cycle's Plan holds the Portion by its
+// PlannedID, while the Deviation names it as the Kitchen does: 12, prepared from 2.
+func TestADeviationFreesTheSlotOfAPortionPlannedBeforeItWasPrepared(t *testing.T) {
+	plan := domain.Plan{UnslottedPortions: []domain.UnslottedPortion{{PortionID: domain.PlannedID(2), Slot: slot(7, domain.Dinner)}}}
+	for name, d := range map[string]domain.Deviation{
+		"discarded": {Kind: domain.Discarded, DiscardedPortionIDs: []int64{12}},
+		"swapped":   {Kind: domain.Swapped, Slot: slot(6, domain.Lunch), SwapPortion: &domain.Portion{ID: 12}},
+	} {
+		if got := domain.WithDeviations([]domain.Deviation{d}, map[int64]int64{2: 12}, plan)[0].UnslottedPortions; len(got) != 0 {
+			t.Errorf("%s, the Portion still fills %+v", name, got)
+		}
+	}
+}
+
 // The Plan relies on a discard that takes a Portion a Slot still to come needs, not on
 // one of spare Portions, and never on removing one: that gives the Plan back what it had.
 func TestThePlanReliesOnADiscard(t *testing.T) {

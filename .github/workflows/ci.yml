@@ -142,12 +142,15 @@ jobs:
           path: *browser-cache
           key: ${{ steps.cache.outputs.cache-primary-key }}
 
-  # Whether a push to main changes what a deploy ships (scripts/ships.sh). Docs alone
-  # deploy nothing. A push whose base isn't in the history, such as a force push,
-  # deploys, as does a run started by hand.
+  # Whether main changed what a deploy ships (scripts/ships.sh) since the last push whose
+  # run succeeded: one whose checks or deploy failed is still to ship. With no such push
+  # in the history, or a run started by hand, it deploys.
   changes:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
     outputs:
       deploy: ${{ steps.diff.outputs.deploy }}
     steps:
@@ -156,11 +159,12 @@ jobs:
           fetch-depth: 0
       - id: diff
         env:
-          BEFORE: ${{ github.event.before }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           deploy=true
-          if [ "$GITHUB_EVENT_NAME" = push ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
-            scripts/ships.sh "$BEFORE" "$GITHUB_SHA" || deploy=false
+          shipped=$(gh run list --workflow ci.yml --branch main --event push --status success --limit 1 --json headSha --jq '.[].headSha')
+          if [ "$GITHUB_EVENT_NAME" = push ] && git cat-file -e "$shipped^{commit}" 2>/dev/null; then
+            scripts/ships.sh "$shipped" "$GITHUB_SHA" || deploy=false
           fi
           echo "deploy=$deploy" | tee -a "$GITHUB_OUTPUT"
 

@@ -252,7 +252,7 @@ templ editForm(ing domain.Ingredient, f EditForm, q string, hasMovements, inShee
 					@web.FieldError(web.Tf(ctx, msgDidYouMean, f.SuggestedName))
 				}
 			</div>
-			@ingredientFields(f.AddForm)
+			@ingredientFields(editFormID(ing.ID), f.AddForm)
 			@stapleCheck(f.Staple)
 			if hasMovements {
 				@web.TextLink(templ.Attributes{"href": movementsURL(ing)}) {
@@ -315,6 +315,8 @@ func ingredientURL(id int64, rest string) string {
 	return "/ingredients/" + strconv.FormatInt(id, 10) + rest
 }
 
+const addFormID = "ingredient-add"
+
 func editFormID(id int64) string { return "ingredient-edit-" + strconv.FormatInt(id, 10) }
 
 // Added to count, addForm's answer is an HX-Location to the count sheet under this one:
@@ -323,7 +325,7 @@ func editFormID(id int64) string { return "ingredient-edit-" + strconv.FormatInt
 templ addForm(f AddForm, inSheet bool) {
 	<form
 		novalidate
-		id="ingredient-add"
+		id={ addFormID }
 		method="post"
 		action="/ingredients"
 		{ web.SheetSwap(sheetID, "/ingredients", inSheet)... }
@@ -353,7 +355,7 @@ templ addForm(f AddForm, inSheet bool) {
 					@suggestion(f.Name, f.SuggestedName)
 				</div>
 			</div>
-			@ingredientFields(f)
+			@ingredientFields(addFormID, f)
 			@stapleCheck(f.Staple)
 			@web.Actions() {
 				@web.Button(templ.Attributes{"type": "submit"}) {
@@ -364,16 +366,19 @@ templ addForm(f AddForm, inSheet bool) {
 	</form>
 }
 
-templ ingredientFields(f AddForm) {
+// ingredientFields' ids begin with `formID`, as the edit form opens over a page holding
+// the add form.
+templ ingredientFields(formID string, f AddForm) {
+	{{ usualID, useFromFrozenID := formID+"-usual", formID+"-use-from-frozen" }}
 	@web.FieldRow() {
 		@web.Field(web.T(ctx, msgUnit), "", f.Errs["unit"]) {
 			@web.Select("unit", web.T(ctx, msgChoose), unitChoices(ctx), f.Unit, f.Errs["unit"], templ.Attributes{"required": true})
 		}
-		@web.FieldInfo(web.T(ctx, msgUsual), web.T(ctx, msgUsualInfo), "", f.Errs["usual"], "usual") {
-			@web.Select("usual", web.T(ctx, msgChoose), locationChoices(ctx), f.UsualLocation, f.Errs["usual"], usualAttrs())
+		@web.FieldInfo(web.T(ctx, msgUsual), web.T(ctx, msgUsualInfo), "", f.Errs["usual"], usualID) {
+			@web.Select("usual", web.T(ctx, msgChoose), locationChoices(ctx), f.UsualLocation, f.Errs["usual"], usualAttrs(usualID))
 		}
-		@web.FieldInfoCheck(web.T(ctx, msgUseFromFrozen), web.T(ctx, msgUseFromFrozenInfo), f.Errs["use_from_frozen"], "use_from_frozen") {
-			<input id="use_from_frozen" type="checkbox" name="use_from_frozen" value="on" checked?={ f.UseFromFrozen } disabled?={ f.UsualLocation != string(domain.Freezer) }/>
+		@web.FieldInfoCheck(web.T(ctx, msgUseFromFrozen), web.T(ctx, msgUseFromFrozenInfo), f.Errs["use_from_frozen"], useFromFrozenID) {
+			<input id={ useFromFrozenID } type="checkbox" name="use_from_frozen" value="on" checked?={ f.UseFromFrozen } disabled?={ f.UsualLocation != string(domain.Freezer) }/>
 		}
 	}
 	@web.Hint() {
@@ -399,9 +404,9 @@ func locationChoices(ctx context.Context) []web.Choice {
 }
 
 // usualAttrs make it required, and take use-from-frozen away unless it is the freezer.
-func usualAttrs() templ.Attributes {
+func usualAttrs(id string) templ.Attributes {
 	a := freezerOnly("use_from_frozen")
-	a["id"], a["required"] = "usual", true
+	a["id"], a["required"] = id, true
 	return a
 }
 

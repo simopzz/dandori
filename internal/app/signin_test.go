@@ -239,3 +239,34 @@ func TestAJWKSWithNoUsableKeyFails(t *testing.T) {
 		t.Errorf("the app logged no unavailable signing keys:\n%s", logged)
 	}
 }
+
+func TestARateLimitSignsNoOneOut(t *testing.T) {
+	h := apptest.Start(t)
+	h.Invite("ada@example.com")
+	h.SignUp(t, "ada@example.com")
+	h.Clock.Set(h.Clock.Now().Add(2 * time.Hour)) // past the hour the access token lasts
+
+	h.Auth.RateLimit(true)
+	if page := h.Get(t, "/"); page.Path != "/" || page.StatusCode != http.StatusInternalServerError {
+		t.Errorf("refreshing past the rate limit landed on %s with status %d, want / with 500", page.Path, page.StatusCode)
+	}
+	h.Auth.RateLimit(false)
+	if page := h.Get(t, "/"); page.Path != "/" || page.StatusCode != http.StatusOK {
+		t.Errorf("once the limit passed, / landed on %s with status %d, want / with 200", page.Path, page.StatusCode)
+	}
+}
+
+func TestARateLimitLeavesAMagicLinkGood(t *testing.T) {
+	h := apptest.Start(t)
+	h.Invite("ada@example.com")
+	link := h.Auth.LastLink(t, "ada@example.com")
+
+	h.Auth.RateLimit(true)
+	if page := h.OpenLink(t, link); page.StatusCode != http.StatusInternalServerError {
+		t.Errorf("redeeming past the rate limit answered %d, want 500, not that the link is bad", page.StatusCode)
+	}
+	h.Auth.RateLimit(false)
+	if page := h.OpenLink(t, link); page.StatusCode != http.StatusOK {
+		t.Errorf("redeeming once the limit passed answered %d, want 200", page.StatusCode)
+	}
+}

@@ -69,7 +69,7 @@ type evalRun struct {
 	Judgement *judgement         `json:"judgement,omitempty"`
 	JudgeErr  string             `json:"judge_error,omitempty"`
 	Scores    *plateScores       `json:"scores,omitempty"`
-	Measures  map[string]float64 `json:"measures,omitempty"`
+	Measures  map[string]measure `json:"measures,omitempty"`
 }
 
 type evalMiss struct {
@@ -323,18 +323,18 @@ func (r *evalRun) eaten() []evalPortion {
 }
 
 // measures are the Run's numbers the report ranges over, by name.
-func (r *evalRun) measures(model string) map[string]float64 {
-	m := map[string]float64{"run failed": 0, "cost ($)": runCost(model, r.Usage)}
+func (r *evalRun) measures(model string) map[string]measure {
+	m := map[string]measure{"run failed": 0, "cost ($)": runCost(model, r.Usage)}
 	if r.Status != runs.Succeeded {
 		m["run failed"] = 1
 		return m
 	}
-	m["Recipes drafted"] = float64(r.Drafts)
+	m["Recipes drafted"] = measure(r.Drafts)
 	var active float64
 	for _, s := range r.Sessions {
 		active += s.ActiveMinutes
 	}
-	m["active minutes a day"] = active / evalCycleDays
+	m["active minutes a day"] = measure(active / evalCycleDays)
 	for _, miss := range r.Misses {
 		m[missMeasure+strings.TrimSpace(miss.Rule+" "+miss.Target)]++
 	}
@@ -351,18 +351,18 @@ func (r *evalRun) measures(model string) map[string]float64 {
 		for _, d := range r.Days {
 			sum += target.amount(d.Nutrition.Nutrition).Value
 		}
-		m["daily "+target.name] = sum / float64(len(r.Days))
+		m["daily "+target.name] = measure(sum / float64(len(r.Days)))
 	}
 	if s := r.Scores; s != nil {
 		for _, g := range mainGroups {
-			m[g+" meals per 7 days"] = s.PerSevenDays[g]
+			m[g+" meals per 7 days"] = measure(s.PerSevenDays[g])
 		}
 		m["vegetable share of the plate"] = s.VegetableShare
 		m["whole-grain share of grains"] = s.WholeGrainShare
 	}
 	if j := r.Judgement; j != nil {
 		for _, c := range rubric {
-			m["judge: "+c.name] = float64(j.score(c.name))
+			m["judge: "+c.name] = measure(j.score(c.name))
 		}
 	}
 	return m
@@ -382,16 +382,16 @@ var claudePrices = map[string]struct{ input, output, cacheRead float64 }{
 }
 
 // runCost is NaN for a `model` without a price: add it to claudePrices.
-func runCost(model string, usage []agent.Usage) float64 {
+func runCost(model string, usage []agent.Usage) measure {
 	p, ok := claudePrices[model]
 	if !ok {
-		return math.NaN()
+		return measure(math.NaN())
 	}
 	var cost float64
 	for _, u := range usage {
 		cost += float64(u.Input)*p.input + float64(u.Output)*p.output + float64(u.CacheRead)*p.cacheRead + float64(u.CacheWrite)*p.input*1.25
 	}
-	return cost / 1e6
+	return measure(cost / 1e6)
 }
 
 // effortLLM sends every request at `effort`, so the eval tries another effort without the

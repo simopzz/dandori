@@ -1,11 +1,16 @@
 package app_test
 
 import (
+	"context"
 	"net/http"
 	"regexp"
 	"strings"
+	"sync/atomic"
 	"testing"
 
+	sdktrace "go.opentelemetry.io/otel/sdk/trace"
+
+	"github.com/simopzz/dandori/internal/app"
 	"github.com/simopzz/dandori/internal/apptest"
 )
 
@@ -133,3 +138,50 @@ func TestSwapFormsPostAsHTMXAndPlain(t *testing.T) {
 		}
 	}
 }
+
+// Each statement of a read sees what was committed before it, so a swap logged on another
+// device can land between a page's Deviations and their Stock Items. The page still
+// shows, as it was before that swap.
+func TestAPageOpensWhileASwapIsChanged(t *testing.T) {
+	var beforeStockItems spanHook
+	s := plannerWithKitchen(t, "ada@example.com", apptest.WithConfig(func(c *app.Config) {
+		c.TracerProvider = sdktrace.NewTracerProvider(sdktrace.WithSpanProcessor(&beforeStockItems))
+	}))
+	approvesWeekend(t, s)
+	s.At("Fri 14:00")
+	s.Open(fridaysLunch)
+	rice := optionFor(t, s.Page().Body, "ing_0", "rice (g)")
+	s.SubmitsWith("log-swap-stock", map[string]string{"ing_0": rice, "qty_0": "100"})
+	s.Open(fridaysLunch)
+	changed := false
+	beforeStockItems.set(func() {
+		changed = true
+		s.SubmitsWith("log-swap-stock", map[string]string{"ing_0": rice, "qty_0": "150"})
+	})
+
+	if page := s.Get(t, "/"); page.StatusCode != http.StatusOK {
+		t.Errorf("Today answered %d while the swap was changed, want 200", page.StatusCode)
+	}
+	if !changed {
+		t.Fatal("the swap wasn't changed while Today was read")
+	}
+}
+
+// spanHook runs a function once, as the next query of the swaps' Stock Items starts.
+type spanHook struct{ run atomic.Pointer[func()] }
+
+func (h *spanHook) set(run func()) { h.run.Store(&run) }
+
+func (h *spanHook) OnStart(_ context.Context, s sdktrace.ReadWriteSpan) {
+	for _, a := range s.Attributes() {
+		if strings.Contains(a.Value.String(), "FROM deviation_stock_item") {
+			if run := h.run.Swap(nil); run != nil {
+				(*run)()
+			}
+		}
+	}
+}
+
+func (*spanHook) OnEnd(sdktrace.ReadOnlySpan)      {}
+func (*spanHook) Shutdown(context.Context) error   { return nil }
+func (*spanHook) ForceFlush(context.Context) error { return nil }

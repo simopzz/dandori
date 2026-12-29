@@ -928,6 +928,11 @@ func TestBrowserEditsAndDeletesInTheSideSheet(t *testing.T) {
 		return opened
 	}
 	edit := opens("rice")
+	for _, label := range []string{"Usually kept in", "Use from frozen"} {
+		if err := expect.Locator(edit.GetByLabel(label, playwright.LocatorGetByLabelOptions{Exact: new(true)})).ToBeVisible(); err != nil {
+			t.Errorf("%q labels no field of rice's sheet: %v", label, err)
+		}
+	}
 	// By its input's name, as the label of a refused field also says why.
 	name := edit.Locator("input[name=name]")
 	if err := name.Fill("brown rice"); err != nil {

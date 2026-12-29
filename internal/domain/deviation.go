@@ -176,13 +176,18 @@ func DeviationAt(deviations []Deviation, s Slot) *Deviation {
 // they were.
 func WithDeviations(deviations []Deviation, portionIDByPlannedID map[int64]int64, plans ...Plan) []Plan {
 	marked := func(s Slot) bool { return DeviationAt(deviations, s) != nil }
-	swapped := map[int64]bool{} // the Portions swaps ate and discards took, by id
+	swapped := map[int64]bool{} // the Portions swaps ate and discards took, by id and by PlannedID
 	for _, d := range deviations {
 		if d.SwapPortion != nil {
 			swapped[d.SwapPortion.ID] = true
 		}
 		for _, id := range d.DiscardedPortionIDs {
 			swapped[id] = true
+		}
+	}
+	for plannedID, id := range portionIDByPlannedID {
+		if swapped[id] {
+			swapped[PlannedID(plannedID)] = true
 		}
 	}
 	// A Prep Session already prepared stays, the Deviation on its Slot logged after it,

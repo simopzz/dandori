@@ -48,6 +48,7 @@ type FakeAuth struct {
 	traceparents []string // the traceparent headers the app sent, which it shouldn't
 
 	signingKeyDropped bool
+	rateLimited       bool
 }
 
 type link struct{ email, linkType string }
@@ -75,8 +76,8 @@ func (f *FakeAuth) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /auth/v1/.well-known/jwks.json", f.jwks)
 	mux.HandleFunc("POST /auth/v1/otp", f.withKey(f.otp))
-	mux.HandleFunc("POST /auth/v1/verify", f.withKey(f.verify))
-	mux.HandleFunc("POST /auth/v1/token", f.withKey(f.token))
+	mux.HandleFunc("POST /auth/v1/verify", f.withKey(f.withinRateLimit(f.verify)))
+	mux.HandleFunc("POST /auth/v1/token", f.withKey(f.withinRateLimit(f.token)))
 	mux.HandleFunc("POST /auth/v1/logout", f.withKey(f.logout))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if tp := r.Header.Get("traceparent"); tp != "" {
@@ -164,6 +165,26 @@ func (f *FakeAuth) withKey(h http.HandlerFunc) http.HandlerFunc {
 		}
 		h(w, r)
 	}
+}
+
+func (f *FakeAuth) withinRateLimit(h http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		f.mu.Lock()
+		limited := f.rateLimited
+		f.mu.Unlock()
+		if limited {
+			apiError(w, http.StatusTooManyRequests, "over_request_rate_limit")
+			return
+		}
+		h(w, r)
+	}
+}
+
+// RateLimit has it refuse to redeem a link or refresh a session while `limited`.
+func (f *FakeAuth) RateLimit(limited bool) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.rateLimited = limited
 }
 
 func (f *FakeAuth) otp(w http.ResponseWriter, r *http.Request) {
