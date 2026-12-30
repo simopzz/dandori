@@ -252,7 +252,7 @@ func TestACurrentReplanTakingWhatCarriesOverLeavesTheUpcomingPlanOutOfDate(t *te
 	s.Sees("Out of date") // on the link to the upcoming Cycle
 
 	s.Open("/")
-	s.Sees("What carries over changed: plan the next Cycle again")
+	s.Sees("What carries over changed: plan the upcoming Cycle again")
 	s.DoesNotSee("Order the next Delivery")
 	s.Open("/plan/cycles/2")
 	s.Sees("What carries over into this Cycle has changed since it was planned. Plan it again.")
@@ -270,7 +270,7 @@ func TestACurrentReplanTakingWhatCarriesOverLeavesTheUpcomingPlanOutOfDate(t *te
 	s.Settle()
 	lastPromptHolds(t, s, []string{"Plan every Slot from breakfast on Mon 9 Nov on.", "because what carries over into the Cycle changed", "<note>\nKeep the lasagne.\n</note>"})
 	s.Open("/")
-	s.DoesNotSee("plan the next Cycle again") // a Plan Proposal is waiting
+	s.DoesNotSee("plan the upcoming Cycle again") // a Plan Proposal is waiting
 	s.Open("/plan/cycles/2")
 	s.RejectsPlanProposal("")
 	s.Sees("Plan it again.")

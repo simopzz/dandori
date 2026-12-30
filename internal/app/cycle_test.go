@@ -184,7 +184,7 @@ func TestTodayOffersToOpenACycle(t *testing.T) {
 	s.OpensCycle(thursday)
 	s.Open("/")
 	s.DoesNotSee("Open a Cycle")
-	s.Sees("The next Cycle is waiting to be planned")
+	s.Sees("The upcoming Cycle is waiting to be planned")
 	s.At("Thu 20:00")
 	s.Open("/")
 	s.DoesNotSee("Open a Cycle")

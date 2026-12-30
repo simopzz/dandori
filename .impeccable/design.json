@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-23T21:44:12+00:00",
+  "generatedAt": "2026-12-30T18:40:53+00:00",
   "title": "Design System: Dandori",
   "seededFrom": {
     "world": "crouwel-grid-specimen",
@@ -327,7 +327,7 @@
     "typographyMeta": {
       "display": {
         "displayName": "Monumental",
-        "purpose": "The next time on Today, in Signal Orange; 7.5rem on a phone, 14rem from 900px."
+        "purpose": "The next time on Today, in Signal Orange; 7.5rem on a phone, 10rem from 900px."
       },
       "headline": {
         "displayName": "Page Title",
@@ -342,8 +342,8 @@
         "purpose": "A Section's heading over its 2px ink rule; a sheet's title."
       },
       "subtitle": {
-        "displayName": "Group Heading",
-        "purpose": "A Group's h3, the last heading step."
+        "displayName": "Subtitle",
+        "purpose": "An h3 in a Section, the last heading step."
       },
       "body": {
         "displayName": "Body",
@@ -355,7 +355,7 @@
       },
       "stamp": {
         "displayName": "Stamp",
-        "purpose": "A Stamp's word, bold capitals; the only size under the floor."
+        "purpose": "A Stamp's word, bold capitals; with the dateline, the only size under the floor."
       },
       "mono": {
         "displayName": "Mono",
@@ -460,8 +460,8 @@
       "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "The one block of ink per form; lifted ink under the pointer.",
-      "html": "<button class=\"ds-btn\">Save</button>",
+      "description": "The one block of ink in view; lifted ink under the pointer.",
+      "html": "<button class=\"ds-btn\">Save Targets</button>",
       "css": ".ds-btn{display:inline-flex;align-items:center;justify-content:center;font-family: var(--font-body);font-weight:600;font-size:1rem;background:var(--color-fill,#111);color:var(--color-on-fill,#fff);border:2px solid var(--color-fill,#111);border-radius:0;min-height:2.75rem;padding:0 1.5rem;cursor:pointer;transition:background-color .15s}.ds-btn:hover{background:var(--color-fill-hover,#3b3b3b);border-color:var(--color-fill-hover,#3b3b3b)}.ds-btn:focus-visible{outline:3px solid var(--color-text,#111);outline-offset:2px}.ds-btn:active{translate:0 1px}"
     },
     {
@@ -471,6 +471,14 @@
       "description": "Every secondary action: underlined ink words; a destructive one double-underlined, never red.",
       "html": "<button class=\"ds-btn-text\">Change</button> <button class=\"ds-btn-text ds-danger\">Delete</button>",
       "css": ".ds-btn-text{font-family: var(--font-body);font-size:1rem;font-weight:600;background:none;border:0;padding:0 .5rem;min-height:2.75rem;cursor:pointer;color:var(--color-text,#111);text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:.2em}.ds-btn-text:hover{text-decoration-thickness:3px}.ds-btn-text:focus-visible{outline:3px solid var(--color-text,#111);outline-offset:2px}.ds-danger{text-decoration-style:double}"
+    },
+    {
+      "name": "Add Button",
+      "kind": "button",
+      "refersTo": "fab",
+      "description": "A page's one add action, fixed at the bottom right: an icon then what it adds, never a bare plus. The chevron segment opens the menu that chooses another.",
+      "html": "<div class=\"ds-add\"><button class=\"ds-fab\"><svg class=\"ds-icon\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"square\" aria-hidden=\"true\"><path d=\"M4 4h12v14H4z M7 2h6v3H7z M7 9h6 M7 13h6\"/></svg>Paste a recipe</button><button class=\"ds-fab ds-more\" aria-label=\"Choose what to add\"><svg class=\"ds-chevron\" viewBox=\"0 0 20 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"square\" aria-hidden=\"true\"><path d=\"M5 8l5 5 5-5\"/></svg></button></div>",
+      "css": ".ds-add{display:inline-flex}.ds-fab{display:flex;align-items:baseline;justify-content:center;gap:.5rem;height:3.5rem;padding:0 1rem;line-height:3.5rem;font-family: var(--font-body);font-size:1rem;font-weight:600;background:var(--color-fill,#111);color:var(--color-on-fill,#fff);border:0;border-radius:0;cursor:pointer;transition:background-color .15s}.ds-fab:hover{background:var(--color-fill-hover,#3b3b3b)}.ds-fab:active{background:var(--color-fill-hover,#3b3b3b)}.ds-fab:focus-visible{outline:3px solid var(--color-text,#111);outline-offset:2px}.ds-icon{width:1.25rem;height:1.25rem;flex:none;translate:0 calc(.625rem - .5ex)}.ds-more{align-items:center;width:2.75rem;padding:0;border-left:1px solid var(--color-on-fill,#fff)}.ds-chevron{width:1rem;height:1rem}"
     },
     {
       "name": "Field",
@@ -484,8 +492,8 @@
       "name": "Stamps",
       "kind": "chip",
       "refersTo": "stamp",
-      "description": "State printed as a word in a 2px square: plain in ink for a fact, dashed for not yet sure, reversed in ink for success, red for VOID alone.",
-      "html": "<span class=\"ds-stamp\">Waiting for you</span> <span class=\"ds-stamp ds-dashed\">Assumed</span> <span class=\"ds-stamp\">Changed</span> <span class=\"ds-stamp ds-dashed\">Tentative</span> <span class=\"ds-stamp ds-sent\">Sent back</span> <span class=\"ds-stamp ds-ok\">Succeeded</span> <span class=\"ds-stamp ds-void\">Void</span>",
+      "description": "State printed as a word in a 2px square: plain in ink for a fact, dashed for not yet sure, reversed in ink for a good verdict, red for VOID alone.",
+      "html": "<span class=\"ds-stamp\">Waiting for you</span> <span class=\"ds-stamp ds-dashed\">Assumed</span> <span class=\"ds-stamp\">Changed</span> <span class=\"ds-stamp ds-dashed\">Tentative</span> <span class=\"ds-stamp ds-sent\">Sent back</span> <span class=\"ds-stamp ds-ok\">Approved</span> <span class=\"ds-stamp ds-void\">Void</span>",
       "css": ".ds-stamp{display:inline-block;padding:.125rem .375rem;border:2px solid var(--color-text,#111);background:var(--color-surface,#fff);color:var(--color-text,#111);font-family: var(--font-body);font-weight:800;font-size:.75rem;line-height:1.25;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}.ds-dashed{border-style:dashed;border-color:var(--color-text-soft,#595959);color:var(--color-text-soft,#595959)}.ds-sent{border-style:double;border-width:4px;padding-block:0}.ds-ok{background:var(--color-fill,#111);border-color:var(--color-fill,#111);color:var(--color-on-fill,#fff)}.ds-void{background:var(--color-void,#c03);border-color:var(--color-void,#c03);color:var(--color-on-fill,#fff)}"
     },
     {
@@ -501,8 +509,8 @@
       "kind": "card",
       "refersTo": "section",
       "description": "A heading on a 2px ink rule, hairline rows straight under it, each led by its Slot key: the board, in place of cards.",
-      "html": "<section class=\"ds-sec\"><h2 class=\"ds-sh\">Later today</h2><ul class=\"ds-rows\"><li class=\"ds-row\"><span class=\"ds-key\" style=\"--k:var(--color-slot-lunch,#00b37a)\"></span><span class=\"ds-t\">Chicken rice bowl</span><span class=\"ds-f\">494 kcal</span><span class=\"ds-stamp2\">Assumed</span></li><li class=\"ds-row\"><span class=\"ds-key\" style=\"--k:var(--color-slot-dinner,#3a4bff)\"></span><span class=\"ds-t\">Lentil stew</span><span class=\"ds-f\">610 kcal</span></li><li class=\"ds-row ds-miss\"><span class=\"ds-key\" style=\"--k:var(--color-slot-snack,#8a3ffc)\"></span><span class=\"ds-t\">Yoghurt</span><span class=\"ds-f\">under Target</span></li></ul></section>",
-      "css": ".ds-sec{font-family: var(--font-body);background-image:linear-gradient(var(--color-grid,#ececec) 1px,transparent 1px),linear-gradient(90deg,var(--color-grid,#ececec) 1px,transparent 1px);background-size:1.5rem 1.5rem;padding:1.5rem}.ds-sh{font-weight:800;font-size:1.5rem;line-height:1.15;letter-spacing:-.015em;margin:0;padding-bottom:.5rem;border-bottom:2px solid var(--color-rule,#111)}.ds-rows{list-style:none;margin:0;padding:0}.ds-row{display:flex;align-items:center;gap:1rem;min-height:2.75rem;padding:.75rem 0;border-bottom:1px solid var(--color-hairline,#bdbdbd);font-variant-numeric:tabular-nums}.ds-key{width:.375rem;height:1.75rem;background:var(--k)}.ds-t{flex:1;font-weight:600}.ds-f{color:var(--color-text-soft,#595959)}.ds-miss .ds-f{padding:0 .375rem;background:var(--color-miss,#fdf2b0)}.ds-stamp2{padding:.125rem .375rem;border:2px dashed var(--color-text-soft,#595959);color:var(--color-text-soft,#595959);font-weight:800;font-size:.75rem;letter-spacing:.08em;text-transform:uppercase}"
+      "html": "<section class=\"ds-sec\"><h2 class=\"ds-sh\">Fridge</h2><ul class=\"ds-rows\"><li class=\"ds-row\"><span class=\"ds-key\" style=\"--k:var(--color-slot-lunch,#00b37a)\"></span><span class=\"ds-t\">Chicken rice bowl</span><span class=\"ds-f\">× 2</span></li><li class=\"ds-row\"><span class=\"ds-key\" style=\"--k:var(--color-slot-dinner,#3a4bff)\"></span><span class=\"ds-t\">Lentil stew</span><span class=\"ds-f\">× 1</span></li></ul></section>",
+      "css": ".ds-sec{font-family: var(--font-body);background-image:linear-gradient(var(--color-grid,#ececec) 1px,transparent 1px),linear-gradient(90deg,var(--color-grid,#ececec) 1px,transparent 1px);background-size:1.5rem 1.5rem;padding:1.5rem}.ds-sh{font-weight:800;font-size:1.5rem;line-height:1.15;letter-spacing:-.015em;margin:0;padding-bottom:.5rem;border-bottom:2px solid var(--color-rule,#111)}.ds-rows{list-style:none;margin:0;padding:0}.ds-row{display:flex;align-items:center;gap:1rem;min-height:2.75rem;padding:.75rem 0;border-bottom:1px solid var(--color-hairline,#bdbdbd);font-variant-numeric:tabular-nums}.ds-key{width:.375rem;height:1.75rem;background:var(--k)}.ds-t{flex:1;font-weight:600}.ds-f{color:var(--color-text-soft,#595959)}"
     },
     {
       "name": "Segmented Choice",
@@ -540,17 +548,17 @@
       "name": "Proposal Band",
       "kind": "card",
       "refersTo": "proposal-band",
-      "description": "A pending Plan Proposal reversed into an ink band: a Stamp drawn white on ink, the note clamped to two lines, Approve reversed again to a white block.",
-      "html": "<section class=\"ds-band\"><h2>Plan Proposal <span class=\"ds-bstamp\">Waiting for you</span></h2><p class=\"ds-note\">Rotates chicken rice bowl, turkey chilli and bolognese, cooking every other day with one batch.</p><div class=\"ds-acts\"><button class=\"ds-approve\">Approve</button> <button class=\"ds-reject\">Reject…</button></div></section>",
-      "css": ".ds-band{display:grid;gap:.5rem;padding:1rem 1.5rem;background:#111;color:#fff;max-width:28rem}.ds-band h2{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem;margin:0;font-size:1.25rem;font-weight:800}.ds-bstamp{border:2px solid #fff;padding:.125rem .375rem;font-size:.75rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase}.ds-note{margin:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.ds-acts{display:flex;gap:1.5rem;align-items:center}.ds-approve{background:#fff;color:#111;border:2px solid #fff;border-radius:0;height:2.75rem;padding:0 1.5rem;font:inherit;font-weight:600;cursor:pointer}.ds-approve:hover{background:#ececec;border-color:#ececec}.ds-approve:active{transform:translateY(1px)}.ds-approve:focus-visible,.ds-reject:focus-visible{outline:3px solid #fff;outline-offset:2px}.ds-reject{background:none;border:0;color:#fff;font:inherit;font-weight:600;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:.2em;height:2.75rem;cursor:pointer}.ds-reject:hover{text-decoration-thickness:3px}"
+      "description": "A pending Plan Proposal reversed into an ink band: the note clamped to two lines, Approve reversed again to a white block.",
+      "html": "<section class=\"ds-band\"><h2>Plan Proposal</h2><p class=\"ds-note\">Rotates chicken rice bowl, turkey chilli and bolognese, cooking every other day with one batch.</p><div class=\"ds-acts\"><button class=\"ds-approve\">Approve</button> <button class=\"ds-reject\">Reject…</button></div></section>",
+      "css": ".ds-band{display:grid;gap:.5rem;padding:1rem 1.5rem;background:#111;color:#fff;max-width:28rem}.ds-band h2{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem;margin:0;font-size:1.25rem;font-weight:800}.ds-note{margin:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.ds-acts{display:flex;gap:1.5rem;align-items:center}.ds-approve{background:#fff;color:#111;border:2px solid #fff;border-radius:0;height:2.75rem;padding:0 1.5rem;font:inherit;font-weight:600;cursor:pointer}.ds-approve:hover{background:#ececec;border-color:#ececec}.ds-approve:active{transform:translateY(1px)}.ds-approve:focus-visible,.ds-reject:focus-visible{outline:3px solid #fff;outline-offset:2px}.ds-reject{background:none;border:0;color:#fff;font:inherit;font-weight:600;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:.2em;height:2.75rem;cursor:pointer}.ds-reject:hover{text-decoration-thickness:3px}"
     },
     {
       "name": "Run Facts Band",
       "kind": "card",
       "refersTo": "run-facts",
       "description": "A Run's page opens with one band ruled in 2px ink: Status | Took | It made, the last taking the rest, its things linked and stamped with what became of them.",
-      "html": "<dl class=\"ds-facts\"><div><dt>Status</dt><dd><span class=\"ds-stamp ds-ok\">Succeeded</span></dd></div><div><dt>Took</dt><dd>48 s</dd></div><div class=\"ds-made\"><dt>It made</dt><dd><a href=\"#\">a Plan Proposal</a> <span class=\"ds-stamp\">Waiting for you</span> and a Recipe Draft: <a href=\"#\">Miso salmon</a></dd></div></dl>",
-      "css": ".ds-facts{display:grid;grid-template-columns:auto auto minmax(0,1fr);margin:0;border:2px solid #111;background:#fff;color:#111;max-width:44rem}.ds-facts>div{padding:.5rem .75rem;min-width:0}.ds-facts>div+div{border-left:2px solid #111}.ds-facts dt{font-size:.875rem;font-weight:700}.ds-facts dd{margin:0;font-size:1.25rem;font-weight:700;line-height:1.3}.ds-facts a{color:inherit;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:.2em}.ds-facts a:hover{text-decoration-thickness:3px}.ds-facts a:focus-visible{outline:3px solid #111;outline-offset:2px}.ds-stamp{display:inline-block;vertical-align:.2em;padding:.125rem .375rem;border:2px solid #111;background:#fff;font-size:.75rem;font-weight:800;line-height:1.25;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}.ds-ok{background:#111;color:#fff}"
+      "html": "<dl class=\"ds-facts\"><div><dt>Status</dt><dd>Succeeded</dd></div><div><dt>Took</dt><dd>48 s</dd></div><div class=\"ds-made\"><dt>It made</dt><dd><a href=\"#\">a Plan Proposal</a> <span class=\"ds-stamp\">Waiting for you</span> and a Recipe Draft: <a href=\"#\">Miso salmon</a></dd></div></dl>",
+      "css": ".ds-facts{display:grid;grid-template-columns:auto auto minmax(0,1fr);margin:0;border:2px solid #111;background:#fff;color:#111;max-width:44rem}.ds-facts>div{padding:.5rem .75rem;min-width:0}.ds-facts>div+div{border-left:2px solid #111}.ds-facts dt{font-size:.875rem;font-weight:700}.ds-facts dd{margin:0;font-size:1.25rem;font-weight:700;line-height:1.3}.ds-facts a{color:inherit;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:.2em}.ds-facts a:hover{text-decoration-thickness:3px}.ds-facts a:focus-visible{outline:3px solid #111;outline-offset:2px}.ds-stamp{display:inline-block;vertical-align:.2em;padding:.125rem .375rem;border:2px solid #111;background:#fff;font-size:.75rem;font-weight:800;line-height:1.25;letter-spacing:.08em;text-transform:uppercase;white-space:nowrap}"
     },
     {
       "name": "Run Conversation",
@@ -618,8 +626,8 @@
       "**Do** let the grid, rules and hairlines separate things, all straight on the ground.",
       "**Do** line big things up with the grid cell.",
       "**Do** reverse the current thing (tab, chosen segment, primary button) into an ink block.",
-      "**Do** print a state as a Stamp, its word in the User's Language.",
-      "**Do** give each form one primary ink button. Every other action is underlined text.",
+      "**Do** print a state worth acting on as a Stamp, its word in the User's Language.",
+      "**Do** keep to one primary ink button in view. Every other action is underlined text.",
       "**Do** write every colour as a token in the `:root` block of `internal/web/static/app.css`.",
       "**Do** give a table too wide for the column a ruled box of its own that scrolls sideways, its label column sticky.",
       "**Do** reverse a primary button to a white block when it sits on an ink band."
@@ -631,7 +639,7 @@
       "**Don't** use a Slot colour as decoration, or without the Slot's name.",
       "**Don't** add rounded corners, drop shadows, blending gradients, a second grotesque, or an icon font.",
       "**Don't** build cards: rows and sections on the grid replace them.",
-      "**Don't** nest a heading under a Group (the ladder is `h1`, `h2`, `h3`).",
+      "**Don't** nest a heading under an `h3` (the ladder is `h1`, `h2`, `h3`).",
       "**Don't** carry state by hue alone.",
       "**Don't** put an eyebrow or kicker over a title, a Section, a sheet or a row."
     ]
@@ -639,6 +647,6 @@
   "designMdFingerprint": {
     "algorithm": "sha256",
     "normalization": "lf-v1",
-    "digest": "867ba70966fdb58cff0d38bea9776110313ee120132a6b54b3950804686ab5e2"
+    "digest": "e263b094cf5fc06446ac84e3609b39a9628c18e9c107bc2353d25967a37e7fcd"
   }
 }

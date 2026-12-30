@@ -57,10 +57,7 @@ templ cycleHeader(now time.Time, v cycleView, actions, status templ.Component) {
 templ deliveryLine(now time.Time, c domain.Cycle) {
 	<p class="lede cycle-meta">
 		if c.Delivery.ArrivedBy(now) {
-			@web.Stamp(web.StampPlain) {
-				{ web.T(ctx, msgDeliveredStamp) }
-			}
-			{ " " + web.Tf(ctx, msgOnDay, web.ShortDate(ctx, c.Delivery.On)) }
+			{ web.T(ctx, msgDelivered) + " " + web.Tf(ctx, msgOnDay, web.ShortDate(ctx, c.Delivery.On)) }
 		} else {
 			if c.Delivery.State == domain.Tentative {
 				@web.Stamp(web.StampTentative) {

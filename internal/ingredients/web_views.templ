@@ -94,7 +94,12 @@ templ page(today time.Time, ings []domain.Ingredient, view sheetView) {
 		<div id={ web.SheetBodyID(sheetID) }>
 			@listing(ings, view)
 		</div>
-		@web.AddButton([]web.AddChoice{{Title: web.T(ctx, msgAddIngredient), Href: "/ingredients/new"}})
+		if len(ings) == 0 && view.Q == "" {
+			@web.TextLink(templ.Attributes{"href": "/ingredients/new"}) {
+				{ web.T(ctx, msgAddIngredient) }
+			}
+		}
+		@web.AddButton([]web.AddChoice{{Title: web.T(ctx, msgAddIngredient), Icon: "plus", Href: "/ingredients/new"}})
 		@ingredientSheets()
 	}
 }
@@ -135,7 +140,7 @@ templ sheetBody(ings []domain.Ingredient, view sheetView) {
 
 // listing is listed again after each edit, for what the search says then.
 templ listing(ings []domain.Ingredient, view sheetView) {
-	@web.Section(web.T(ctx, msgYourIngredients)) {
+	<div class="section">
 		@searchForm(view.Q)
 		<div
 			id={ listID }
@@ -146,7 +151,7 @@ templ listing(ings []domain.Ingredient, view sheetView) {
 		>
 			@list(ings, view.Q)
 		</div>
-	}
+	</div>
 }
 
 const listID = "ingredient-list"
@@ -353,7 +358,7 @@ templ addForm(f AddForm, inSheet bool) {
 			@stapleCheck(f.Staple)
 			@web.Actions() {
 				@web.Button(templ.Attributes{"type": "submit"}) {
-					{ web.T(ctx, msgAdd) }
+					{ web.T(ctx, msgAddIngredient) }
 				}
 			}
 		</div>

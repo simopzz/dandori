@@ -20,8 +20,8 @@ func weekendYogurt(except ...string) apptest.Plan {
 	return apptest.Plan{PrepSessions: yogurtSetOut([]string{"2026-11-06", "2026-11-07", "2026-11-08"}, except...)}
 }
 
-// plansAround submits Plan around it on the Cycle page, with the model scripted to
-// propose `plan`, and waits for its planning Run.
+// plansAround submits Plan around the changes on the Cycle page, with the model scripted
+// to propose `plan`, and waits for its planning Run.
 func plansAround(s *apptest.Scenario, plan apptest.Plan) {
 	s.DraftsPlan(plan, "Around it.")
 	s.Open("/plan")
@@ -141,8 +141,9 @@ func TestAPlanProposalStartingAtADeviationIsApprovedUntilItsFirstSlotToFill(t *t
 	}
 }
 
-// With a Deviation on every Slot of the Cycle, Plan around it proposes a Plan that fills
-// none of them; approved, nothing awaits any more, and a day skipped whole eats 0.
+// With a Deviation on every Slot of the Cycle, Plan around the changes proposes a Plan
+// that fills none of them; approved, nothing awaits any more, and a day skipped whole
+// eats 0.
 func TestPlanningAroundADeviationOnEverySlot(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesFriday(t, s)
@@ -160,8 +161,8 @@ func TestPlanningAroundADeviationOnEverySlot(t *testing.T) {
 }
 
 // A Deviation the Plan relied on awaits a Plan Proposal: the Cycle's page, Today and the
-// Grocery List say so. Plan around it starts a planning Run with no Planning Note; a
-// rejection without one leaves the Deviations awaiting, and approving clears them.
+// Grocery List say so. Planning around it needs no Planning Note; a rejection without one
+// leaves the Deviations awaiting, and approving clears them.
 func TestReportedChangesAwaitAPlanProposal(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	approvesWeekend(t, s)
@@ -172,7 +173,7 @@ func TestReportedChangesAwaitAPlanProposal(t *testing.T) {
 	skips(s, sundaysLunch)
 	s.Sees("2 reported changes await a Plan Proposal.")
 	s.Open("/")
-	s.Sees("2 reported changes await a Plan Proposal for the next Cycle Delivery Thu, Nov 5 Plan around it")
+	s.Sees("2 reported changes await a Plan Proposal for the upcoming Cycle Delivery Thu, Nov 5 Plan around the changes")
 	s.DoesNotSee("Order the next Delivery")
 	s.Open("/plan/cycles/1/grocery-list")
 	s.Sees("This list follows a Plan that is out of date")
@@ -184,7 +185,7 @@ func TestReportedChangesAwaitAPlanProposal(t *testing.T) {
 
 	s.At("Fri 12:00")
 	s.Open("/")
-	s.Sees("2 reported changes await a Plan Proposal Plan around it")
+	s.Sees("2 reported changes await a Plan Proposal Plan around the changes")
 	fromLunch := weekendYogurt("2026-11-06 breakfast", "2026-11-06 dinner", "2026-11-08 lunch")
 	s.Open("/kitchen")
 	s.Counts("yogurt", "fridge", "5000", "")
@@ -198,7 +199,7 @@ func TestReportedChangesAwaitAPlanProposal(t *testing.T) {
 	s.DoesNotSee("reported changes await")
 	s.RejectsPlanProposal("")
 	s.Sees("2 reported changes await a Plan Proposal.")
-	s.Sees("Plan around it")
+	s.Sees("Plan around the changes")
 
 	s.DraftsPlan(fromLunch, "Yogurt again.")
 	s.Open("/")
@@ -297,7 +298,7 @@ func TestADeviationReplacesThePendingPlanProposal(t *testing.T) {
 	proposes(dinner)
 	s.Open(fridaysDinner)
 	s.Submits("log-meal-out")
-	s.Sees("Waiting for you")
+	s.Sees("Plan Proposal Only yogurt.")
 }
 
 // A Deviation on the current Cycle ends what is pending or going on either Cycle, one on
@@ -373,15 +374,15 @@ func TestADeviationChangingWhatCarriesOverLeavesTheUpcomingPlanOutOfDate(t *test
 	s.Submits("log-meal-out")
 	s.Sees("Out of date")
 	s.Open("/")
-	s.Sees("2 reported changes await a Plan Proposal Plan around it")
-	s.Sees("What carries over changed: plan the next Cycle again")
+	s.Sees("2 reported changes await a Plan Proposal Plan around the changes")
+	s.Sees("What carries over changed: plan the upcoming Cycle again")
 
 	// Both on one Cycle: each says so, with the one action.
 	s.Open("/plan/slots/2026-11-10/lunch/deviation")
 	s.Submits("log-skipped")
 	s.Sees("What carries over into this Cycle has changed since it was planned.")
 	s.Sees("1 reported change awaits a Plan Proposal.")
-	s.Sees("Plan around it")
+	s.Sees("Plan around the changes")
 	s.DoesNotSee("Plan again")
 }
 

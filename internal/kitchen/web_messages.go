@@ -10,8 +10,8 @@ import (
 var (
 	msgKitchen      = web.Message{En: "Kitchen", It: "Cucina"}
 	msgEmptyKitchen = web.Message{
-		En: "Nothing in your kitchen yet. Count what you have, or add an Ingredient to start.",
-		It: "Ancora niente nella tua cucina. Conta quello che hai, o aggiungi un Ingrediente per cominciare.",
+		En: "Nothing in your kitchen yet.",
+		It: "Ancora niente nella tua cucina.",
 	}
 	msgSearchKitchen = web.Message{En: "Search your kitchen", It: "Cerca nella tua cucina"}
 	msgNothingLike   = web.Message{En: "Nothing in your kitchen is like %s.", It: "Niente nella tua cucina somiglia a %s."}
@@ -20,13 +20,14 @@ var (
 	msgUpToDateOn    = web.Message{En: "Kitchen up to date as of %s, %s", It: "Cucina aggiornata %s alle %s"}
 
 	msgCount          = web.Message{En: "Count", It: "Conta"}
+	msgCountKitchen   = web.Message{En: "Count your kitchen", It: "Conta la tua cucina"}
 	msgCounted        = web.Message{En: "Counted %s: %s %s.", It: "Contato %s: %s %s."}
 	msgCountedAt      = web.Message{En: "counted at %s", It: "contato alle %s"}
 	msgCountedOn      = web.Message{En: "counted on %s", It: "contato %s"}
 	msgSearch         = web.Message{En: "Search your Ingredients", It: "Cerca tra i tuoi Ingredienti"}
 	msgNoMatch        = web.Message{En: "No Ingredient is like %s.", It: "Nessun Ingrediente somiglia a %s."}
 	msgNothingToCount = web.Message{En: "No Ingredients to count yet.", It: "Ancora nessun Ingrediente da contare."}
-	msgWhere          = web.Message{En: "Where it is, and what Dandori believes is there", It: "Dov'è, e quanto Dandori crede che ce ne sia"}
+	msgWhere          = web.Message{En: "Where it is", It: "Dov'è"}
 	msgHolds          = web.Message{En: "%s %s", It: "%s %s"}
 	msgStated         = web.Message{En: "How much is there", It: "Quanto ce n'è"}
 	msgNote           = web.Message{En: "Note", It: "Nota"}
@@ -36,7 +37,7 @@ var (
 	msgMove              = web.Message{En: "Move", It: "Sposta"}
 	msgMoved             = web.Message{En: "Moved %s of %s %s.", It: "Spostato: %s di %s %s."}
 	msgMoveQuantity      = web.Message{En: "How much to move", It: "Quanto spostare"}
-	msgMoveWhere         = web.Message{En: "Where it goes, and what Dandori believes is there", It: "Dove va, e quanto Dandori crede che ce ne sia"}
+	msgMoveWhere         = web.Message{En: "Where it goes", It: "Dove va"}
 	msgChooseDestination = web.Message{En: "Choose where it goes.", It: "Scegli dove va."}
 	msgMoreThanHeld      = web.Message{
 		En: "Dandori believes only %s is here. If there is more, count it first.",
@@ -60,7 +61,6 @@ var (
 		En: "Per Portion.",
 		It: "Per Porzione.",
 	}
-	msgAdd        = web.Message{En: "Add", It: "Aggiungi"}
 	msgPerPortion = web.Message{En: "per Portion", It: "per Porzione"}
 
 	msgLotHolds             = web.Message{En: "This Portion Lot holds %d.", It: "Questo Lotto di Porzioni ne contiene %d."}

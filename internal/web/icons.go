@@ -62,8 +62,6 @@ var icons = map[string]string{
 	"changed": "M6 6h8v8H6z M8 8h4v4H8z M10 10v0",
 	// A Portion eaten back to back: two arrows, there and back.
 	"repeat": "M3 7h13 M13 4l3 3-3 3 M17 13H4 M7 10l-3 3 3 3",
-	// A Portion made for after the Cycle: a snowflake, as it waits in the freezer.
-	"snowflake": "M10 2v16 M3 6l14 8 M3 14l14-8 M8 3l2 2 2-2 M8 17l2-2 2 2",
 	// A Slot that takes cooking time, in the Plan's grid: a flame, its tip high on the
 	// right, a lower tongue on the left, a small one inside at its foot.
 	"flame": "M6 18h8l2-4v-4l-5-8v5L8 5l-4 6v3z M8 18v-3l2-3 2 3v3",
@@ -80,38 +78,4 @@ var icons = map[string]string{
 	"search": "M3 3h9v9H3z M12 12l5 5",
 	// Profile: a head over shoulders.
 	"user": "M7 3h6v6H7z M3 17v-4h14v4",
-	// The kinds of appliance (domain.ApplianceKinds), each named by its code. An oven:
-	// knobs over its door's window.
-	"oven": "M3 3h14v14H3z M3 7h14 M6 10h8v4H6z M6 5h1 M10 5h1",
-	// A hob: two rings of burners over the top.
-	"hob": "M2 7h16v10H2z M5 10h3v3H5z M12 10h3v3h-3z",
-	// A microwave: its window and buttons.
-	"microwave": "M2 4h16v12H2z M5 7h7v6H5z M15 7v1 M15 11v1",
-	// An air fryer: its basket drawer, handle out.
-	"air_fryer": "M4 3h12v14H4z M4 9h12 M8 13h4",
-	// A pressure cooker: its valve on a locked lid, handles out.
-	"pressure_cooker": "M4 8h12v9H4z M3 6h14 M1 10h3 M16 10h3 M10 3v3",
-	// A slow cooker: a low pot with a lid, on its feet.
-	"slow_cooker": "M3 8h14v7H3z M2 6h16 M9 4h2 M5 15v2 M15 15v2",
-	// A blender: a jug on its base.
-	"blender": "M6 3h8l-1 9H7z M5 12h10v5H5z",
-	// A food processor: a bowl with its blade, on a base.
-	"food_processor": "M4 3h12v8H4z M7 8l6-2 M4 13h12v4H4z",
-	// A stand mixer: its head over the bowl.
-	"stand_mixer": "M3 3h11v4H3z M14 3v14 M5 17h12 M5 10h7l-1 5H6z",
-	// A grill: a griddle's ridges, its handle out.
-	"grill": "M2 5h12v12H2z M5 8v6 M8 8v6 M11 8v6 M14 11h4",
-	// A toaster: two slices up, its lever at the side.
-	"toaster": "M3 9h14v8H3z M6 4h3v5 M11 4h3v5 M17 12h1",
-	// A steamer: steam over a stacked basket.
-	"steamer": "M3 10h14v7H3z M3 13h14 M7 3v4 M10 3v4 M13 3v4",
-	// The kinds of Slot (domain.SlotKinds), each named by its code. A cup of
-	// coffee, steaming.
-	"breakfast": "M3 9h11v8H3z M14 11h3v4h-3 M7 3v3 M10 3v3",
-	// A fork and a knife.
-	"lunch": "M6 2v16 M3 2v5h6V2 M14 2h2v8h-2 M14 2v16",
-	// An apple, its stalk and leaf.
-	"snack": "M4 7h12v10H4z M10 7V3 M10 4l3-2",
-	// A cloche over a plate.
-	"dinner": "M2 16h16 M4 13h12v-3l-3-3H7l-3 3z M10 4v3",
 }

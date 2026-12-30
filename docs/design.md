@@ -78,7 +78,8 @@ board row), or its place on the hours (the strip, which repeats the named board 
 it), so a User who can't tell two Slot colours apart still reads every Slot.
 
 **State is printed words, not hue**: a `Stamp` (see below) says ASSUMED,
-CHANGED, TENTATIVE, SUCCEEDED, SENT BACK or VOID.
+CHANGED, TENTATIVE, SENT BACK or VOID. An ordinary state, such as a Run that
+succeeded or a Delivery that came, is plain words or none.
 
 **The Slot colours** belong to the Slots: a `SlotKey`, a block on a day's strip,
 a Plan's row key. Never decoration. The `slot-breakfast` … `slot-prep` classes
@@ -87,7 +88,7 @@ set `--slot-colour` for any element that draws one.
 Type: one grotesque, **Hanken Grotesk** (variable, SIL OFL), self-hosted in
 `static/fonts`, at a real scale: `--text-xs` 0.75rem (the dateline and stamps,
 in capitals) through `--text-3xl` 3rem (a page's title on desktop), and
-`--text-display` for the monumental (7.5rem on a phone, 14rem on desktop).
+`--text-display` for the monumental (7.5rem on a phone, 10rem on desktop).
 Numerals are tabular everywhere. 段取り and the dateline's kanji fall through to
 **Zen Kaku Gothic New** 700, subset to the kana and kanji the pages show
 (`web.go` says how to fetch it again with new ones). The grotesque is
@@ -128,16 +129,14 @@ tag) is 10 or 12px.
 **An icon before words sits on the middle of their lowercase letters**, not on
 the middle of their line nor of their capitals: most of what follows an icon is
 lowercase, and an icon centred higher reads as sitting high. One rule in
-`app.css` places it, for a `Row` led by its icon and a `TextLink` led by one:
+`app.css` places it, for a `Row`, a `TextLink` and an `AddButton`'s choice led by one:
 the line aligns on baselines and the icon moves down half its height less half
 an `ex`. An icon placed before words anywhere else joins that rule.
 
 **A kind of line has a fixed icon**, its meaning in words beside it or
 `sr-only`, the same on every page: `under` (▼), `over` (▲) and `changed` (■)
 for what is worth weighing, `repeat` for a Portion eaten back to back,
-`package` (the Kitchen's crate) for a Portion left unused, a soft line linking the
-Kitchen searched for it, `snowflake` for one
-made for after the Cycle and for the freezer splits at put-away, `book-open` for a new Recipe, and `list` for
+`book-open` for a new Recipe, and `list` for
 the Grocery List. A reminder on Today leads with the icon of the page it links
 to, its tab's: `calendar` (Cycle) for opening a Cycle and for how planning one
 stands, `list` for ordering the next Delivery from its Grocery List, `user`
@@ -428,13 +427,13 @@ elements themselves.
 | `WholeNumberField(label, name, min, value, err)` | A `Field` for how many (the Portions counted, moved or discarded), which takes the focus as its form opens. |
 | `CellField(label, err)` | A `Field` in a grid whose column heads name it; the label shows only on a phone. |
 | `Check(label, hint)` | A checkbox, the child, before its label (marking an Ingredient a Staple); the whole line is its target. Every checkbox is a square in 2px ink, reversed with a white check when ticked. |
-| `Checks(legend, hint, name, choices, ticked, err)` | Ticking any of a fixed list of kinds (the kinds of Slot or of appliance a Recipe takes): one `Check` per `Choice`, in as many columns as the width allows, each with its icon when the `Choice` names one, as every kind does. `web.SlotKindChoices` and `web.ApplianceKindChoices` give the lists. |
+| `Checks(legend, hint, name, choices, ticked, err)` | Ticking any of a fixed list of kinds (the kinds of Slot or of appliance a Recipe takes): one `Check` per `Choice`, in as many columns as the width allows, a kind of Slot led by its colour. `web.SlotKindChoices` and `web.ApplianceKindChoices` give the lists. |
 | `Select(name, none, choices, selected, err, attrs)` | Picking one of a list too long for a `Segmented` (a unit, a Storage Location, an Ingredient, a Portion Lot), inside a `Field`: a `<select>` led by `none`, the option picking nothing, with one option per `Choice`. `attrs` add its id, `required`, or what it does as it changes. Never write the `<select>` and its options out by hand. |
 | `FieldError(err)` | An error outside a `Field`, e.g. for a whole list. |
 | `FieldRow()` | A few short `Field`s side by side, wrapping on a phone. Their controls line up even when one label wraps onto two lines. |
 | `Actions()` | The row of buttons ending a form; the primary one first. |
 | `ActionsApart()` | An `Actions` with one more action that isn't part of the form, at the far end of the row, always in the same place (the Count form's `Movements`). |
-| `Button(attrs)` | The primary action of a form, a block of ink, a step lighter under the pointer. One per form. On a page of forms each saved on its own, as the Profile's sections are, each shows Save and has an accessible name that says what it saves (`aria-label="Save Targets"`), so none reads as saving the page and a screen reader tells them apart. The name starts with what the button shows, so voice control's "click Save" still finds it. |
+| `Button(attrs)` | The primary action of a form, a block of ink, a step lighter under the pointer. At most one in view; its words name what it does ("Save Ingredient", "Read the recipe"), never a bare Save or Add. On a page of forms each saved on its own, as the Profile's sections are, each ends in a `TextButton` that says what it saves ("Save appliances"), and only the one the User must fill first has a `Button`: the Targets, until they are saved. |
 | `TextButton(attrs)` | A secondary action, underlined text. Its target is wider than its text, which, alone, still lines up with the column; beside another, the two keep their targets apart. With `disabled` and `aria-disabled="true"` it is an action shown but unavailable for now (Today's put-away Count and Move before the Delivery arrives): soft ink, no underline, standing where its link will. |
 | `TextButtonFold(label, open)` | Details, or a step of a sheet's form, that open in place with a chevron (a Run's Technical details). In `Actions` beside a `Button`, it opens onto a line of its own. Closed unless it holds what the User is at, such as a refused form. A secondary action of a page that needs something first opens a sheet instead, so the page doesn't move: a `TextButton` ending in "…" with `commandfor` an `AddSheet` (Reject…, Ask for changes…). |
 | `TextLink(attrs)` | A secondary action that writes nothing, looking like a `TextButton`. Unlike one in a form, it isn't what Enter presses. It may lead with an `Icon` when it is a page's way to a page of its own (the Cycle page's Grocery List), the icon on the middle of its words' lowercase letters. |
@@ -451,10 +450,10 @@ elements themselves.
 | `ButtonLink(attrs)` | A `Button` that is a link: a state's one step forward when it only goes to another page (Open a Cycle, Plan the Cycle). Dropping sits apart after it, in `ActionsApart`. |
 | `Changed()` | What a Plan Proposal changes of the Plan it replaces, worth weighing: a CHANGED `Stamp`, after a changed day's, Slot's, Prep Session's or freezer split's title. Not in the Plan's grid, where a day is narrower than its word: there the `changed` icon says it. |
 | `FilterChip(label, clearLabel, clear)` | What a list is narrowed by (the Library filtered by an Ingredient), `label` in plain words in a 2px ink square on white, and an `x` cross that links to `clear`, the list unfiltered, `clearLabel` its `sr-only` words. Not a Stamp: it names a filter, not a state. |
-| `Stamp(kind)` | A state printed in bold capitals in a 2px square, the children its word in the User's Language, agreeing with what it stamps (a Delivery *provvisoria*, a Run *riuscita*): `StampPlain` in ink, a fact neither unsure nor a verdict (a Delivery ORDERED, a Plan Proposal WAITING FOR YOU); `StampAssumed` and `StampTentative` dashed in soft ink, as not yet sure; `StampChanged` in ink; `StampSentBack` a double ink line; `StampSucceeded` reversed in ink; `StampVoid` reversed in VOID red, a failure or a broken hard rule. The word is the state: never colour alone. |
+| `Stamp(kind)` | A state printed in bold capitals in a 2px square, the children its word in the User's Language, agreeing with what it stamps (a Delivery *provvisoria*, a Run *fallita*): `StampPlain` in ink, a fact neither unsure nor a verdict (a Delivery ORDERED, a Plan Proposal a Run made WAITING FOR YOU); `StampAssumed` and `StampTentative` dashed in soft ink, as not yet sure; `StampChanged` in ink; `StampSentBack` a double ink line; `StampSucceeded` reversed in ink; `StampVoid` reversed in VOID red, a failure or a broken hard rule. The word is the state: never colour alone. Not for an ordinary state, nor one the heading or the buttons beside it already say. |
 | `SlotKey(kind)` | A Slot's colour as a bar, its name for a screen reader, before what fills the Slot on a board row or a Plan's row (`SlotLine` leads with the bar, decorative there as its name is shown). A thaw or a Prep Session on a strip uses the `slot-thaw` and `slot-prep` classes. |
 | `SlotBar(kind)` | A Slot's colour as a bar, decorative, beside the Slot's name in words (a Portion Lot's next Slot on the Kitchen page); an empty `kind` is an empty bar outlined in Row Hairline, filling no Slot. |
-| `AddButton(choices)` | A page's primary add action, one per page: a square ink `+` opening the sheet of the first `AddChoice`. One choice is a plain `+`. With more, the `+` shows the icon of what it adds, and a chevron joined to it opens a menu (a native popover of radios, so it needs no JS) that chooses another: choosing changes what the `+` adds and opens nothing, so the `+` always says what it will do. On a phone a page with one ends far enough below it for its last row to scroll clear of it. The first choice is the most frequent, and a new page starts on it again. An `AddChoice` whose sheet doesn't hold its body gives `Src` and `Href`, as a `SideSheetLink` does. One with only `Href` is a link to a page, for a form too long for a sheet. A page leads with what the User comes to find, its list; its add forms open from the `+` (paste and write on the Recipe Library), not above it. |
+| `AddButton(choices)` | A page's primary add action, one per page: a block of ink showing the icon and Title of the first `AddChoice`, whose sheet it opens. With more than one, a chevron joined to it opens a menu (a native popover of radios, so it needs no JS) that chooses another: choosing changes what the button adds and opens nothing. An empty list repeats its choices as `TextLink`s under what is missing. On a phone a page with one ends far enough below it for its last row to scroll clear of it. The first choice is the most frequent, and a new page starts on it again. An `AddChoice` whose sheet doesn't hold its body gives `Src` and `Href`, as a `SideSheetLink` does. One with only `Href` is a link to a page, for a form too long for a sheet. A page leads with what the User comes to find, its list; its add forms open from the button (paste and write on the Recipe Library), not above it. |
 | `AddSheet(id, title, open)` | The sheet of an add form: from the bottom on a phone, from the right on desktop, over the veil, as every sheet is. Every add form is one, whichever choice of the `AddButton` opens it. Every sheet is modal, a `<dialog>` opened with `showModal()`: the page behind it is inert and holds still, Tab stays in it, and a tap on the veil or Esc closes it, the top one where one sheet is open over another. A sheet taller than the screen scrolls itself, and only itself. Once the User has typed or chosen in its form since it opened, or since its last save for a sheet that keeps working (the Count), a tap on the veil leaves it open with what they typed; typing in a search box doesn't count. Esc and Close still close it, discarding the changes. Pass `open` when the form was rejected: it reopens with focus on the first field marked `aria-invalid`. |
 | `SideSheet(id, title)` | A sheet of content any page can open without leaving it (the Ingredients): from the right, the screen's full height and up to 60% of its width, on desktop; from the bottom on a phone, as `AddSheet`'s; over the same veil, and modal as every sheet is, keeping a changed form on a tap on the veil (see `AddSheet`). Its body is empty until opened. A page renders it once, then opens it with `SideSheetLink`s. One sheet pattern holds for every sheet: a sheet holding a `RemoveStep` is the one exception, a dialog in the middle of the screen, as a destructive confirmation is the one thing that interrupts. |
 | `TitledSideSheet(id)` | A `SideSheet` named after what it opened on: each body swapped into it begins with its `SheetHead(id, title)`, the title on a 2px rule with Close at the end (a Stock Item's or a Portion Lot's sheet, "rice · Pantry"). |
@@ -465,7 +464,7 @@ elements themselves.
 | `SideSheetLink(id, href, src)` | Opens the sheet `id`, loading its `SheetBody` from `src`, a fragment, and focuses its field marked `autofocus`, or else its first. Without htmx it is a plain link to `href`, a page of the same content. Placed inside another sheet, it opens over that sheet, which stays open beneath it. |
 | `SideSheetLinkWith(id, href, src, attrs)` | A `SideSheetLink` with more attributes, such as an `hx-include` adding to `src` what the page around it says at that moment. |
 | `SheetButtonLink(id, href, src)` | A `SideSheetLink` drawn as a `Button`: a sheet's one step forward that opens another sheet, as a Stock Item's Count from its sheet. |
-| `SheetTextLink(id, href, src)` | A `SideSheetLink` drawn as a `TextButton`: a secondary action that opens a sheet, as Today's "It went otherwise…". |
+| `SheetTextLink(id, href, src)` | A `SideSheetLink` drawn as a `TextButton`: a secondary action that opens a sheet, as Today's "Report a change…". |
 | `SheetRowLink(class, id, href, src)` | A `SideSheetLink` that is a whole row's line, laid out by `class`: a row that opens the sheet of what it lists (the Kitchen's `line stock-line`). A link to a sheet already open beneath the one it is in closes its own, going back to that sheet. |
 | `SheetRowLinkWith(class, id, href, src, attrs)` | A `SheetRowLink` with more attributes, such as the demo guide's mark. |
 | `Version()` | The commit the app was built from, short: the foot of the Profile and of the landing page. |
@@ -497,7 +496,7 @@ reader at every width. The note shows only while its kind is ticked; hidden, it
 still posts; the Recipe form (`ingredient-grid`, `ingredient-heads`, `ingredient-row`, `quantity-input`, `ingredient-details`, `draft-steps`), and `cycle-switch`, the link from a Cycle to the other open one at the end of
 its actions, its Stamp wrapping under its dates where it doesn't fit. Today adds four, its own: the `no-plan` heading, what is missing
 while the User has no Plan, large over its next step, or that their Plan Proposal is ready, over
-Review it; the `hero`, the next time monumental in
+Review the Plan Proposal; the `hero`, the next time monumental in
 orange (`hero-time`, the one display use, an "@" before it at 0.7 of its size, so it doesn't
 read as the time now; the line shrinks to fit a column narrower than it, its "am" or "pm" small after it), with what it is and when in
 orange capitals (`hero-when`) under it, first in the markup so a screen reader
@@ -521,10 +520,10 @@ used, then the Portions, never mixed. So "Since you last looked" lists only what
 doesn't show: the days before, and thaws. A
 Deviation reads in the Portion's place, "Meal Out · 1000 kcal" or "Skipped", and
 a Slot without either "Nothing planned". Under the board comes what awaits the User, a
-Delivery due and the reminders, one of the next Cycle with its Delivery date, and then what
+Delivery due and the reminders, one of the upcoming Cycle with its Delivery date, and then what
 they only look up: the put-away and "Since you last looked". The reminder that a Plan needs a new Plan
 Proposal ends with Plan again, a `TextButton` that starts planning at once, and the one
-that reported changes await one with Plan around it.
+that reported changes await one with Plan around the changes.
 
 The Plan adds four of its own. The `plan-board` holds the Cycle's grid, its
 legend and what follows them beside the day panel, a `PanelSheet`, from 1440px,
@@ -571,10 +570,10 @@ Recipe as written, none for a Recipe Draft. One logged
 so is a row of its own under the Prep Sessions, its name and "Not prepared", opening the
 same sheet. That sheet lists, as a `FieldGroup` each, the Slots that ate one of its
 Portions, each a `Segmented` Meal Out or Skipped over the Meal Out's fields, under one
-Log not prepared; logged, it stays open on it as an `item-held`, pointing to Add Portions
+Log not prepared; logged, it stays open on what that did, pointing to Add Portions
 and the Kitchen for what was cooked instead, with Remove. The
 `proposal-band` is a pending Plan Proposal in an ink band above the grid: its
-parts top to bottom on one left edge at every width: its title with WAITING FOR YOU, the
+parts top to bottom on one left edge at every width: its title, the
 planner's note clamped to two lines until read whole, "Read the planner's note" only when
 they cut it short (`d-planner-note` measures it; without JS it is always there), which
 days it changes and its Recipe Drafts, then Approve, a white block on the ink, and Reject….
@@ -583,7 +582,7 @@ The note sheet, one per page, is where a Planning Note is written, so asking for
 deciding on one moves nothing on the page: the hint, the note, its button, then, set apart
 and in regular weight, the Cycle's earlier notes. A button that plans at once and its "Add
 a note…" wrap as one (`plan-now`). Reject… opens it as "Reject this Plan", Ask for changes… with its
-note required, and "Add a note…" from beside Plan around it or Plan again, each a `Button`
+note required, and "Add a note…" from beside Plan around the changes or Plan again, each a `Button`
 that plans at once with no note, on the Cycle's page and, for Plan again, on the failed
 Run's. A refused note comes back with the sheet open and the note as typed, as a refused
 Approve opens the rejection; as the sheet covers the page's `Alert`, it opens on the same
@@ -595,10 +594,10 @@ failed: on the link to its Cycle, then leading a line that says why above its gr
 one above Mark ordered on its Grocery List. Plan again takes Ask for changes' place.
 Reported changes awaiting a Plan Proposal are CHANGES REPORTED, a plain `Stamp` in the
 same places, leading how many there are above the grid; the Grocery List calls its Plan
-out of date. Plan around it then takes Ask for changes' and Plan again's place.
+out of date. Plan around the changes then takes Ask for changes' and Plan again's place.
 
-The Grocery List adds its own. Its header is the Cycle's: the Delivery's Stamp
-and line, Back to the Cycle on the same line. `grocery` holds its Sections,
+The Grocery List adds its own. Its header is the Cycle's: the Delivery's
+line, Back to the Cycle on the same line. `grocery` holds its Sections,
 fourteen cells wide from 900px. Its board lines are `line`s, each a
 `grocery-line`: the name, then the quantity, as wide as it is, both the checkbox and
 it on the first line of a name that wraps. While the Delivery is tentative a
@@ -608,7 +607,9 @@ name struck through. Once it is ordered the checkboxes and the hint go; once it
 arrives the Section is "In the Delivery". A Staple's line has where it is usually kept as
 its `line-where`.
 
-The Profile adds its own. Each kind of Slot's time field is a `field-label-keyed`, its
+The Profile adds its own. Once food is written in the Language, its Section states it with
+no choice; saving the first exclusion or allergy, or clearing the last, swaps that Section
+too. Each kind of Slot's time field is a `field-label-keyed`, its
 label led by its `SlotKey` 1rem tall, two by two on a phone. From 1200px `page-contents` is the `SideColumn`
 beside the sections, six cells wide (`.profile .side-columns`), a `RowsHead` over a link
 to each section, 600 on hairlines; narrower, the `SideColumn` is hidden
@@ -654,7 +655,7 @@ Ingredients again.
 The Runs pages add their own. The Runs page's `run-search` sets the search beside
 the kind of Run, as `SegmentedLinks`, and `run-lines` are its board lines of fixed
 columns: when a Run started, its title over its kind and what it made, then its status
-`Stamp`, when going under the title on a phone. A Run's page opens with `run-facts`, one
+`Stamp` unless it succeeded, when going under the title on a phone. A Run's page opens with `run-facts`, one
 band ruled in ink, a cell each for its status, how long it took and what it made, linked
 and stamped with what became of it, a thing with no page of its own naming its items
 (what it made on a line of its own on a phone); `run-actions` under it holds Technical
@@ -667,7 +668,7 @@ columns under its `conversation-heads`, the model's on the left and Dandori's on
 right, held at the top as it scrolls: each `say` a square block, the model's flat in the
 grid's grey, Dandori's white in a 2px ink rule led by its Stamp (DRAFTED, CHECKED, STORED,
 SENT BACK, BREAKS RULES in VOID); a line of the Run's own (a retry, why it failed, its end
-stamped with its status) runs across both on a hairline. What a message tells verbatim is a small `Details`
+stamped with its status unless it succeeded) runs across both on a hairline. What a message tells verbatim is a small `Details`
 link away, its target reaching 44px without growing the line. What the model thought in a
 turn is a note on its side, no block: "Thought for 2:28", a link of the same kind, opening
 to the summary in soft ink. A Run going ends in `conversation-now`: first
@@ -721,9 +722,10 @@ log's last line, that the Run ended. A Run that failed or was cancelled offers n
   heading, hairlines between rows, all over the grid; not cards.
 - **Do** keep orange for next / now, red for VOID, yellow for a Target missed,
   and the Slot colours for the Slots.
-- **Do** give every form one primary `Button`; everything else is a
+- **Do** keep to one primary `Button` in view; everything else is a
   `TextButton` or `DestructiveButton`.
-- **Do** print a state as a `Stamp`.
+- **Do** print a state worth acting on as a `Stamp`, and an ordinary one as plain
+  words or nothing.
 - **Don't** write a colour value outside the token block, or in a template.
 - **Don't** restyle base elements for one feature (`.profile input`,
   `.stock-form select`): change the base style or add a component.

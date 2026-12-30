@@ -151,7 +151,7 @@ const whenParsed = (start, signal) => {
 			section.querySelector("[aria-invalid=true]")?.focus();
 	});
 
-	// The AddButton's menu of choices closes on a choice and leaves focus on the + it made,
+	// The AddButton's menu of choices closes on a choice and leaves focus on the button it chose,
 	// which sits in the fab-group at the same place as its option in the menu.
 	document.addEventListener("change", (e) => {
 		const menu = e.target.closest(".fab-menu");

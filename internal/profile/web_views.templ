@@ -9,8 +9,10 @@ import (
 	"github.com/simopzz/dandori/internal/web"
 )
 
+// LanguageForm's Stays is whether the Language can't change now.
 type LanguageForm struct {
 	Language domain.Language
+	Stays    bool
 	Err      web.Message
 }
 
@@ -136,12 +138,7 @@ templ contents() {
 }
 
 templ profileSections(email string, forms profileForms) {
-	@sectionForm(languageSection) {
-		@web.Segmented("", "language", web.LanguageChoices(ctx), string(forms.Language.Language), web.T(ctx, forms.Language.Err))
-		@web.Hint() {
-			{ web.T(ctx, msgChooseHint) }
-		}
-	}
+	@languageForm(forms.Language)
 	@web.SectionBody(slotTimesSection.id) {
 		@slotTimesForm(forms.SlotTimes)
 	}
@@ -193,10 +190,49 @@ templ profileSections(email string, forms profileForms) {
 	@web.Version()
 }
 
-// sectionForm's htmx swaps its SectionBody unless `s` reloads the page. The button shows
-// Save, and its accessible name names the section, so six Saves don't read as one saving
-// the page and a screen reader tells them apart.
+// languageForm is no form once the Language stays: SetLanguage would refuse every change.
+templ languageForm(f LanguageForm) {
+	if f.Stays {
+		<div id={ languageSection.anchor() }>
+			@web.Section(web.T(ctx, languageSection.legend)) {
+				<p>{ web.T(ctx, web.LanguageNames[f.Language]) }</p>
+				if f.Err != (web.Message{}) {
+					@web.FieldError(web.T(ctx, f.Err))
+				} else {
+					@web.Hint() {
+						{ web.T(ctx, msgLanguageStays) }
+					}
+				}
+			}
+		</div>
+	} else {
+		@sectionForm(languageSection) {
+			@web.Segmented("", "language", web.LanguageChoices(ctx), string(f.Language), web.T(ctx, f.Err))
+			@web.Hint() {
+				{ web.T(ctx, msgLanguageHint) }
+			}
+		}
+	}
+}
+
+// savedDietaryRestrictions brings the Language's section along: the first food written
+// makes the Language stay, and the last one cleared frees it.
+templ savedDietaryRestrictions(f DietaryRestrictionsForm, language LanguageForm) {
+	@dietaryRestrictionsForm(f)
+	<hx-partial hx-target={ "#" + languageSection.anchor() } hx-swap="outerHTML">
+		@languageForm(language)
+	</hx-partial>
+}
+
+// sectionForm's htmx swaps its SectionBody unless `s` reloads the page.
 templ sectionForm(s section) {
+	@sectionFormWith(s, web.TextButton(templ.Attributes{"type": "submit"})) {
+		{ children... }
+	}
+}
+
+// sectionFormWith's `save` is the button that saves it, which says what `s` saves.
+templ sectionFormWith(s section, save templ.Component) {
 	<form
 		novalidate
 		id={ "profile-" + s.id }
@@ -212,8 +248,8 @@ templ sectionForm(s section) {
 			<div class="stack">
 				{ children... }
 				@web.Actions() {
-					@web.Button(templ.Attributes{"type": "submit", "aria-label": web.T(ctx, s.save)}) {
-						{ web.T(ctx, msgSave) }
+					@save {
+						{ web.T(ctx, s.save) }
 					}
 				}
 			</div>
@@ -221,9 +257,18 @@ templ sectionForm(s section) {
 	</form>
 }
 
-// targetsForm says planning needs the Targets until the User has saved them.
+func targetsSave(saved bool) templ.Component {
+	attrs := templ.Attributes{"type": "submit"}
+	if saved {
+		return web.TextButton(attrs)
+	}
+	return web.Button(attrs)
+}
+
+// targetsForm says planning needs the Targets until the User has saved them, and its save
+// is the page's one filled button until then.
 templ targetsForm(f TargetsForm) {
-	@sectionForm(targetsSection) {
+	@sectionFormWith(targetsSection, targetsSave(f.Saved)) {
 		if !f.Saved {
 			@web.Hint() {
 				{ web.T(ctx, msgTargetsNeeded) }
@@ -351,7 +396,6 @@ templ appliancesForm(owned domain.Appliances) {
 				<div class="appliance-line">
 					@web.Check(web.Capitalised(web.T(ctx, web.ApplianceKindNames[k])), "") {
 						<input type="checkbox" name="appliances" value={ string(k) } checked?={ isOwned }/>
-						@web.Icon(string(k))
 					}
 					// Shown only while its appliance is ticked; what it holds posts
 					// either way.

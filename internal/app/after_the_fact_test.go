@@ -16,14 +16,14 @@ func seesBowlMovements(s *apptest.Scenario, text string) {
 	s.Sees(text)
 }
 
-// linkAfter is where the first "It went otherwise…" after `text` on the page leads.
+// linkAfter is where the first "Report a change…" after `text` on the page leads.
 func linkAfter(t *testing.T, s *apptest.Scenario, text string) string {
 	t.Helper()
 	_, after, ok := strings.Cut(s.Page().Body, text)
 	if !ok {
 		t.Fatalf("the page doesn't show %q", text)
 	}
-	return apptest.Link(t, after, "It went otherwise…")
+	return apptest.Link(t, after, "Report a change…")
 }
 
 // A Meal Out logged from what Dandori assumed, on the dinner that cooked, holds its Rice
@@ -38,7 +38,7 @@ func TestAMealOutAfterTheFactHoldsThePortionAgain(t *testing.T) {
 	s.Sees("8:00 pm Rice bowl Dinner assumed")
 	s.Follows("Report a change: dinner")
 	s.Sees("Assumed Used rice 300 g Portions 3 prepared, 1 eaten, 2 kept")
-	s.Sees("it goes back in the kitchen, without a Slot")
+	s.Sees("A Portion Dandori assumed you ate here goes back in the kitchen")
 	s.SubmitsWith("log-meal-out", map[string]string{"kcal": "1300"})
 	s.SeesNotice("Meal Out logged for dinner on Fri, Nov 6.")
 	s.Sees("8:00 pm Meal Out · 1300 kcal Dinner Rice bowl")
@@ -225,7 +225,7 @@ func TestBrowserCorrectsWhatWasAssumed(t *testing.T) {
 		{"Log a Meal Out", "Meal Out · 1000 kcal; Rice bowl prepared, 3 kept", "assumed-meal-out"},
 		{"Remove", "Rice bowl prepared, 1 eaten, 2 kept", "assumed-removed"},
 	} {
-		link := dinner.GetByText("It went otherwise…")
+		link := dinner.GetByText("Report a change…")
 		if open, err := link.IsVisible(); err != nil {
 			t.Fatal(err)
 		} else if !open {
@@ -234,7 +234,7 @@ func TestBrowserCorrectsWhatWasAssumed(t *testing.T) {
 			}
 		}
 		if err := link.Click(); err != nil {
-			t.Fatalf("press It went otherwise…: %v", err)
+			t.Fatalf("press Report a change…: %v", err)
 		}
 		if err := sheet.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: step.button}).Click(); err != nil {
 			t.Fatalf("press %s: %v", step.button, err)

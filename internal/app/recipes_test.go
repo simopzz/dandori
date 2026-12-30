@@ -227,9 +227,7 @@ func TestARecipeFixesTheLanguage(t *testing.T) {
 	r.Ingredients = []apptest.RecipeIngredientFormValues{tofu()}
 	s.WritesRecipe(r)
 
-	s.Open("/profile")
-	s.ChangesLanguage("Italiano")
-	s.IsRefused()
+	s.TheLanguageStays()
 }
 
 // A Recipe's kinds of appliance are shown in the User's Language, on its page and on its
@@ -495,8 +493,8 @@ func TestBrowserTheFloatingPlusOpensTheRecipeForm(t *testing.T) {
 	b.Open(t, "/recipes")
 	expect := playwright.NewPlaywrightAssertions()
 
-	if err := expect.Locator(b.GetByRole("link", playwright.PageGetByRoleOptions{Name: "Paste a recipe"})).ToBeVisible(); err != nil {
-		t.Errorf("the + doesn't start on Paste: %v", err)
+	if err := expect.Locator(b.Locator(`a.fab:has-text("Paste a recipe")`)).ToBeVisible(); err != nil {
+		t.Errorf("the add button doesn't start on Paste: %v", err)
 	}
 	if err := b.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Choose what to add"}).Click(); err != nil {
 		t.Fatalf("open what to add: %v", err)
@@ -504,8 +502,8 @@ func TestBrowserTheFloatingPlusOpensTheRecipeForm(t *testing.T) {
 	if err := b.GetByRole("radio", playwright.PageGetByRoleOptions{Name: "Write a Recipe"}).Click(); err != nil {
 		t.Fatalf("choose Write: %v", err)
 	}
-	if err := b.Locator(`a.fab[aria-label="Write a Recipe"]`).Click(); err != nil {
-		t.Fatalf("press the +: %v", err)
+	if err := b.Locator(`a.fab:has-text("Write a Recipe")`).Click(); err != nil {
+		t.Fatalf("press the add button: %v", err)
 	}
 	b.IsAt(t, "/recipes/new")
 }
@@ -1054,16 +1052,16 @@ func TestBrowserTheAddButtonsReachTheirFormsWithoutJS(t *testing.T) {
 	expect := playwright.NewPlaywrightAssertions()
 
 	b.Open(t, "/recipes")
-	if err := b.GetByRole("link", playwright.PageGetByRoleOptions{Name: "Paste a recipe"}).Click(); err != nil {
+	if err := b.Locator(`a.fab:has-text("Paste a recipe")`).Click(); err != nil {
 		t.Fatalf("press Paste: %v", err)
 	}
 	b.IsAt(t, "/recipes/paste")
-	if err := expect.Locator(b.GetByLabel("Paste a recipe")).ToBeVisible(); err != nil {
+	if err := expect.Locator(b.GetByLabel("Text")).ToBeVisible(); err != nil {
 		t.Errorf("Paste doesn't reach the paste form: %v", err)
 	}
 
 	b.Open(t, "/ingredients")
-	if err := b.GetByRole("link", playwright.PageGetByRoleOptions{Name: "Add an Ingredient"}).Click(); err != nil {
+	if err := b.Locator(`a.fab:has-text("Add an Ingredient")`).Click(); err != nil {
 		t.Fatalf("press Add: %v", err)
 	}
 	b.IsAt(t, "/ingredients/new")

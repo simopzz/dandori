@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/cookiejar"
+	"net/url"
 	"slices"
 	"strings"
 	"testing"
@@ -141,6 +142,25 @@ func (s *Scenario) ChoosesLanguage(name string) {
 	s.t.Helper()
 	s.page = s.ChooseLanguage(s.t, s.page, name)
 	s.record(fmt.Sprintf("chooses %s: %d %s", name, s.page.StatusCode, s.page.Path))
+}
+
+// TheLanguageStays checks that the Profile offers no change of Language, and refuses one
+// posted anyway, as from a page opened before.
+func (s *Scenario) TheLanguageStays() {
+	s.t.Helper()
+	const stays = "You have already written food in this Language, so it stays."
+	s.Open("/profile")
+	s.Sees(stays)
+	if strings.Contains(s.page.Body, `name="language"`) {
+		s.t.Errorf("the Profile offers a Language that stays:\n%s", s.page.Body)
+	}
+	s.page = s.PostForm(s.t, "/profile/language", url.Values{"language": {"it"}})
+	s.record(fmt.Sprintf("posts a change of Language: %d %s", s.page.StatusCode, s.page.Path))
+	s.IsRefused()
+	s.Sees(stays)
+	if !strings.Contains(s.page.Body, `class="field-error"`) {
+		s.t.Error("the refused change of Language doesn't read as an error")
+	}
 }
 
 // ChangesLanguage needs the Profile open.

@@ -103,7 +103,7 @@ func TestNotPreparedOnAPrepSessionTheUpcomingPlanCountsOnMarksIt(t *testing.T) {
 	s.Submits("log-not-prepared")
 	s.SeesNotice("Rice bowl on Fri, Nov 6 not prepared.")
 	s.Open("/")
-	s.Sees("What carries over changed: plan the next Cycle again")
+	s.Sees("What carries over changed: plan the upcoming Cycle again")
 }
 
 // The not-prepared form posts as htmx and as a plain browser: a Slot left unsaid is

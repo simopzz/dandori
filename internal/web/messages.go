@@ -167,7 +167,7 @@ func ApplianceKindChoices(ctx context.Context) []Choice {
 func kindChoices[K ~string](ctx context.Context, all []K, names map[K]Message) []Choice {
 	choices := make([]Choice, len(all))
 	for i, k := range all {
-		choices[i] = Choice{Value: string(k), Label: T(ctx, names[k]), Icon: string(k)}
+		choices[i] = Choice{Value: string(k), Label: T(ctx, names[k])}
 	}
 	return choices
 }

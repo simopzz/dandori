@@ -37,13 +37,13 @@ type twinIDs struct {
 func twinStates(m CastMember, ids twinIDs) []State {
 	in := func(w words) string { return w.in(m.Language) }
 	return []State{
-		{m, "/", "Today at lunch, which is now; dinner later. Tuesday's breakfast logged not prepared; reported changes await a Plan Proposal; the next Cycle's Plan Proposal waits.", "", nil, ""},
+		{m, "/", "Today at lunch, which is now; dinner later. Tuesday's breakfast logged not prepared; reported changes await a Plan Proposal; the upcoming Cycle's Plan Proposal waits.", "", nil, ""},
 		{m, "/plan", "The current Cycle half-way: delivered on Sunday and planned from its lunch, so Sunday's figures are soft and not judged; a Meal Out on Monday's dinner, Tuesday's breakfast skipped and not prepared, Thursday's lunch and Saturday's dinner a dash with nothing planned; a flame on each Slot that cooks; the chicken with rice of Sunday's lunch, Sunday's dinner and Monday's lunch eaten back to back, a repeat icon in each cell's marks; Misses in the grid, Portion Lots left unused.", in(seenMealOut), nil, ""},
 		{m, "/plan/cycles/" + ids.currentCycleID + "?day=2026-11-23", "Monday open in the day panel: its dinner a Meal Out.", in(seenMealOut), nil, ""},
 		{m, "/plan/cycles/" + ids.currentCycleID + "?day=2026-11-24", "Tuesday open in the day panel: its breakfast's Prep Session not prepared.", in(seenNotPrepared), nil, ""},
 		{m, "/plan/cycles/" + ids.currentCycleID + "/grocery-list", "The current Cycle's Grocery List, ordered and delivered.", "", nil, ""},
-		{m, "/plan/cycles/" + ids.nextCycleID, "The next Cycle, its Delivery tentative, with a pending Plan Proposal: Approve, Reject….", in(regularSummaries[5]), nil, ""},
-		{m, "/plan/cycles/" + ids.nextCycleID + "/grocery-list", "The next Cycle's Grocery List, to mark ordered.", "", nil, ""},
+		{m, "/plan/cycles/" + ids.nextCycleID, "The upcoming Cycle, its Delivery tentative, with a pending Plan Proposal: Approve, Reject….", in(regularSummaries[5]), nil, ""},
+		{m, "/plan/cycles/" + ids.nextCycleID + "/grocery-list", "The upcoming Cycle's Grocery List, to mark ordered.", "", nil, ""},
 		{m, "/plan/slots/2026-11-23/dinner/deviation", "Monday's dinner, its Meal Out logged ahead.", "", nil, ""},
 		{m, "/plan/slots/2026-11-25/lunch/deviation/sheet?from=today", "The sheet reporting a change to the lunch just eaten, opened from Today: what was assumed there, used apart from its Portions.", in(seenAssumedPortions), []string{"/"}, ""},
 		{m, "/plan/slots/2026-11-26/dinner/deviation/sheet", "The sheet reporting a change to Thursday's dinner, still to come.", "", []string{"/plan/cycles/" + ids.currentCycleID + "?day=2026-11-26"}, ""},
@@ -71,7 +71,7 @@ func twinStates(m CastMember, ids twinIDs) []State {
 		{m, "/runs/" + ids.rejectedRunID, "The planning Run whose Plan Proposal was rejected with a Planning Note.", "", nil, ""},
 		{m, "/runs/" + ids.failedRunID, "A parse that failed, the model unreachable.", in(seenFailed), nil, ""},
 		{m, "/runs/" + ids.waitingPasteRunID, "The parse of the pasted Recipe Draft, offered at the end of its conversation.", in(seenRecipeReady), nil, ""},
-		{m, "/runs/" + ids.nextCyclePlanRunID, "The planning Run of the next Cycle's pending Plan Proposal, offered at the end of its conversation.", in(seenPlanReady), nil, ""},
+		{m, "/runs/" + ids.nextCyclePlanRunID, "The planning Run of the upcoming Cycle's pending Plan Proposal, offered at the end of its conversation.", in(seenPlanReady), nil, ""},
 		{m, "/profile", "Every form filled: Targets, appliances, foods, the Meal Out estimate, Slot times, the Planning Brief.", in(regularBrief), nil, ""},
 	}
 }
@@ -116,6 +116,7 @@ var States = slices.Concat(
 		{LanguageChosen, "/kitchen", "An empty kitchen.", "", nil, ""},
 		{LanguageChosen, "/ingredients", "No Ingredients.", "", nil, ""},
 		{LanguageChosen, "/recipes", "An empty Recipe Library.", "", nil, ""},
+		{LanguageChosen, "/profile", "Nothing saved: the Language still a choice, Save Targets the filled button.", "", nil, ""},
 
 		{NoSession, "/", "The landing page: one Wednesday, hour by hour, with the pictures `mise run shots` takes.", "Start cooking at 6:55.", nil, ""},
 		{NoSession, "/sign-in", "Signing in, or trying the demo.", "Try the demo", nil, ""},
@@ -144,10 +145,10 @@ var States = slices.Concat(
 		{Recounted, "/", "The current Cycle's Plan to plan again, after the Count.", "plan the current Cycle again", nil, ""},
 		{Recounted, "/plan", "The current Cycle's Plan out of date: Plan again plans at once, Add a note… opens its sheet.", "Out of date", nil, ""},
 		{Recounted, "/plan", "The sheet planning again with a Planning Note, with no earlier one.", "Plan again", nil, "Add a note…"},
-		{Recounted, "/plan/cycles/25", "The next Cycle, with no Plan, its planning Run failed: Plan again, Add a note….", "Planning failed", nil, ""},
-		{Recounted, "/plan/cycles/25", "The sheet planning it again with a Planning Note.", "A note tells it what to change", nil, "Add a note…"},
+		{Recounted, "/plan/cycles/25", "The upcoming Cycle, with no Plan, its planning Run failed: Plan again, Add a note….", "Planning failed", nil, ""},
+		{Recounted, "/plan/cycles/25", "The sheet planning it again with a Planning Note.", "A note tells Dandori what to change", nil, "Add a note…"},
 		{Recounted, "/runs/70", "That failed planning Run, its page offering Plan again as the Cycle's does.", "Plan again", nil, ""},
-		{Recounted, "/runs/70", "The same sheet, opened from the Run's page.", "A note tells it what to change", nil, "Add a note…"},
+		{Recounted, "/runs/70", "The same sheet, opened from the Run's page.", "A note tells Dandori what to change", nil, "Add a note…"},
 
 		{Noted, "/plan/cycles/19", "The current Cycle, a Meal Out logged ahead on Friday's breakfast: the reported change awaits a Plan Proposal.", "1 reported change awaits a Plan Proposal", nil, ""},
 		{Noted, "/plan/cycles/19", "8 earlier Planning Notes, one a single unbroken 300-character line, under the form planning around the Meal Out, in its sheet.", stressNotes[3], nil, "Add a note…"},

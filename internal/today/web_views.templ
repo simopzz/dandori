@@ -99,7 +99,7 @@ templ noPlan(d DayView) {
 			<h2 class="no-plan">{ web.T(ctx, msgProposalReady) }</h2>
 			@web.Actions() {
 				@web.ButtonLink(templ.Attributes{"href": string(planning.ReminderURL(d.PlanningReminders[waiting]))}) {
-					{ web.T(ctx, msgReviewIt) }
+					{ web.T(ctx, msgReviewProposal) }
 				}
 			}
 		} else {

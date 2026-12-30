@@ -58,7 +58,7 @@ func TestCountingOrMovingAPortionNoSlotNeedsChangesNothingOfPlanning(t *testing.
 	s.DoesNotSee("replaced")
 	s.Open("/")
 	s.DoesNotSee("plan the current Cycle again")
-	s.DoesNotSee("plan the next Cycle again")
+	s.DoesNotSee("plan the upcoming Cycle again")
 }
 
 // Counting down the lasagne only the upcoming Plan eats, on Tuesday's dinner, leaves that
@@ -73,7 +73,7 @@ func TestCountingDownWhatOnlyTheUpcomingPlanEatsMarksIt(t *testing.T) {
 	s.CountsPortions(countLasagne, "0", "")
 	s.SeesNotice("Counted lasagne: 0 in the freezer.")
 	s.Open("/")
-	s.Sees("What carries over changed: plan the next Cycle again")
+	s.Sees("What carries over changed: plan the upcoming Cycle again")
 	s.DoesNotSee("plan the current Cycle again")
 	s.Open("/plan/cycles/2")
 	s.Sees("What carries over into this Cycle has changed since it was planned. Plan it again.")

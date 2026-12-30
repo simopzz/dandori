@@ -110,7 +110,7 @@ func TestTheDemoLendsAKitchenOnlyFromItsButton(t *testing.T) {
 	if today.StatusCode != http.StatusOK || today.Path != "/" {
 		t.Fatalf("Try the demo landed on %s with %d", today.Path, today.StatusCode)
 	}
-	if text := apptest.Text(today.Body); !strings.Contains(text, "A Plan Proposal for the next Cycle is waiting") {
+	if text := apptest.Text(today.Body); !strings.Contains(text, "A Plan Proposal for the upcoming Cycle is waiting") {
 		t.Errorf("Try the demo in English landed on a page without the story's pending Plan Proposal:\n%s", text)
 	}
 
@@ -128,7 +128,7 @@ func TestTheSameBrowserComesBackToItsOwnDemoKitchen(t *testing.T) {
 		t.Error("the browser lent a kitchen came back to the demo's entry, not its kitchen")
 	}
 	// The same browser presses the button again, in the other Language.
-	if again := tryTheDemo(t, h, h.Client, "it"); !strings.Contains(apptest.Text(again.Body), "A Plan Proposal for the next Cycle is waiting") {
+	if again := tryTheDemo(t, h, h.Client, "it"); !strings.Contains(apptest.Text(again.Body), "A Plan Proposal for the upcoming Cycle is waiting") {
 		t.Errorf("pressing Try the demo again left the browser's own English kitchen:\n%s", apptest.Text(again.Body))
 	}
 	if second := tryTheDemo(t, h, another(t, h), "en"); second.StatusCode != http.StatusOK {
@@ -314,7 +314,7 @@ func TestStartAgainStopsTheKitchensRunAndEndsItsSignIn(t *testing.T) {
 	s.Open("/profile")
 	s.Submits("start-again")
 	s.IsAt("/")
-	s.Sees("A Plan Proposal for the next Cycle is waiting")
+	s.Sees("A Plan Proposal for the upcoming Cycle is waiting")
 
 	select {
 	case <-model.stopped:
@@ -360,7 +360,7 @@ func TestADemoRunThatFailsOffersToStartAgain(t *testing.T) {
 	s.Sees("Failed")
 	s.Submits("start-again")
 	s.IsAt("/")
-	s.Sees("A Plan Proposal for the next Cycle is waiting")
+	s.Sees("A Plan Proposal for the upcoming Cycle is waiting")
 }
 
 // visitorsExclusion is what a Visitor saves on the Profile, changing their kitchen.
@@ -408,7 +408,7 @@ func TestADemoKitchenIsKeptWhileUsedAndPutBackAnHourAfter(t *testing.T) {
 	changeKitchen(t, h, visitor)
 
 	h.DemoRealClock.Set(start.Add(50 * time.Minute))
-	if got := get(t, h, visitor, "/"); !strings.Contains(got.Body, "A Plan Proposal for the next Cycle is waiting") {
+	if got := get(t, h, visitor, "/"); !strings.Contains(got.Body, "A Plan Proposal for the upcoming Cycle is waiting") {
 		t.Fatalf("the Visitor back after 50 minutes lost their kitchen:\n%s", apptest.Text(got.Body))
 	}
 	h.DemoRealClock.Set(start.Add(100 * time.Minute))
@@ -456,7 +456,7 @@ func TestPastItsMaxDatabaseSizeTheDemoWipesItAndPlaysAgain(t *testing.T) {
 		t.Errorf("the Visitor of before the restart got %d:\n%s", got.StatusCode, apptest.Text(got.Body))
 	}
 	next := another(t, h)
-	if today := tryTheDemo(t, h, next, "en"); !strings.Contains(apptest.Text(today.Body), "A Plan Proposal for the next Cycle is waiting") {
+	if today := tryTheDemo(t, h, next, "en"); !strings.Contains(apptest.Text(today.Body), "A Plan Proposal for the upcoming Cycle is waiting") {
 		t.Errorf("a kitchen lent after the restart answered %d without the story's Plan Proposal:\n%s", today.StatusCode, apptest.Text(today.Body))
 	}
 	if profilePageShowsTheChange(t, h, next) {
@@ -516,7 +516,7 @@ func TestWithEveryKitchenTakenTheOneLeftLongestGoesAfterTenMinutes(t *testing.T)
 	if got := get(t, h, first, "/"); got.StatusCode != http.StatusGone || !strings.Contains(apptest.Text(got.Body), "someone else") {
 		t.Errorf("the Visitor whose kitchen was taken over got %d:\n%s", got.StatusCode, apptest.Text(got.Body))
 	}
-	if got := get(t, h, second, "/"); !strings.Contains(got.Body, "A Plan Proposal for the next Cycle is waiting") {
+	if got := get(t, h, second, "/"); !strings.Contains(got.Body, "A Plan Proposal for the upcoming Cycle is waiting") {
 		t.Errorf("the Visitor left 10 minutes, not the longest, lost their kitchen:\n%s", apptest.Text(got.Body))
 	}
 }
@@ -576,7 +576,7 @@ func TestAThirdDemoKitchenIsNotLentToOneAddress(t *testing.T) {
 			// The first browser moves to another network, its cookie kept.
 			moved := anotherAt(t, h, "192.0.2.1")
 			moved.Jar = first.Jar
-			if got := tryTheDemo(t, h, moved, "it"); !strings.Contains(got.Body, "A Plan Proposal for the next Cycle is waiting") {
+			if got := tryTheDemo(t, h, moved, "it"); !strings.Contains(got.Body, "A Plan Proposal for the upcoming Cycle is waiting") {
 				t.Errorf("the browser that kept its cookie got %d, not its own English kitchen", got.StatusCode)
 			}
 			if got := post(t, h, moved, "/demo/start-again", nil); !isLent(got) {
@@ -656,7 +656,7 @@ func TestAnAddressOverItsLimitExchangesItsKitchenForOneInTheLanguageAskedFor(t *
 	}
 
 	post(t, h, elsewhere, "/demo/leave", nil)
-	if got := tryTheDemo(t, h, third, "en"); !strings.Contains(got.Body, "A Plan Proposal for the next Cycle is waiting") {
+	if got := tryTheDemo(t, h, third, "en"); !strings.Contains(got.Body, "A Plan Proposal for the upcoming Cycle is waiting") {
 		t.Fatalf("asking for a free English kitchen in exchange answered %d", got.StatusCode)
 	}
 	if storedProfileHasTheChange(t, h, "00000000-0000-4000-9000-000000000002") {

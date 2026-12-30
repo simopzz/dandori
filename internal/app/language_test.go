@@ -10,8 +10,6 @@ import (
 	"github.com/simopzz/dandori/internal/apptest"
 )
 
-const msgLanguageStays = "You have already written Ingredients, Recipes, Recipe Drafts, Portions, exclusions or allergies in this Language, so it stays."
-
 func TestTheFirstSignInAsksForTheLanguage(t *testing.T) {
 	s := apptest.NewScenario(t)
 	s.Invite("ada@example.com")
@@ -144,10 +142,7 @@ func TestTheLanguageIsChosenOnce(t *testing.T) {
 func TestTheLanguageStaysOnceTheUserHasAnIngredient(t *testing.T) {
 	s := kitchenWith(t, egg)
 
-	s.Open("/profile")
-	s.ChangesLanguage("Italiano")
-	s.IsRefused()
-	s.Sees(msgLanguageStays)
+	s.TheLanguageStays()
 	s.Open("/")
 	s.Sees("Mon, Nov 2")
 }

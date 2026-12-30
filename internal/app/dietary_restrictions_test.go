@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/mxschmitt/playwright-go"
+
 	"github.com/simopzz/dandori/internal/apptest"
 )
 
@@ -55,12 +57,38 @@ func TestTheLanguageStaysOnceAnExclusionOrAnAllergyIsWritten(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			s := profileOf(t, "ada@example.com")
 			s.SavesDietaryRestrictions(c.exclusions, c.allergies)
-			s.ChangesLanguage("Italiano")
-			s.IsRefused()
-			s.Sees(msgLanguageStays)
+			s.TheLanguageStays()
 			s.Open("/profile")
 			s.Sees("Exclusions and allergies")
 		})
+	}
+}
+
+// Each section saves without a reload, so the Language's must follow on the page open.
+func TestBrowserTheLanguageStaysAsSoonAsAnAllergyIsSaved(t *testing.T) {
+	b := signedUpBrowser(t)
+	b.Open(t, "/profile")
+	expect := playwright.NewPlaywrightAssertions()
+	language := b.Locator("#profile-language")
+	choice := language.Locator("input[name=language]")
+	saves := func(allergies string) {
+		t.Helper()
+		if err := b.Locator("textarea[name=allergies]").Fill(allergies); err != nil {
+			t.Fatalf("type the allergies: %v", err)
+		}
+		b.Click(t, "Save exclusions and allergies")
+	}
+
+	saves("peanuts")
+	if err := expect.Locator(language).ToContainText("so it stays"); err != nil {
+		t.Errorf("the Language isn't stated as staying: %v", err)
+	}
+	if err := expect.Locator(choice).ToHaveCount(0); err != nil {
+		t.Errorf("a Language that stays is still offered: %v", err)
+	}
+	saves("")
+	if err := expect.Locator(choice).ToHaveCount(2); err != nil {
+		t.Errorf("with the last allergy cleared, the Language isn't offered again: %v", err)
 	}
 }
 

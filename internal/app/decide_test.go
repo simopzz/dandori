@@ -421,7 +421,7 @@ func TestBrowserPlanAgainPlansInOnePressOrWithANote(t *testing.T) {
 	lastPromptHolds(t, s, []string{"<note>\nNo lasagne.\n</note>"})
 }
 
-const planAgainHint = "Dandori plans again, with or without a note. A note tells it what to change."
+const planAgainHint = "A note tells Dandori what to change."
 
 func before(body, a, b string) bool {
 	i, j := strings.Index(body, a), strings.Index(body, b)

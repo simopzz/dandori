@@ -218,7 +218,7 @@ func TestAModelFailureWorthRetryingShowsInTheTraceAndTheRunSucceeds(t *testing.T
 	s.PastesRecipe(pastedLasagne)
 	s.Sees("Status Succeeded")
 	s.Sees("Asking the model again (1 of 3), after waiting 1 ms Details overloaded (529)")
-	s.Sees("Succeeded Ended at 12:00 am")
+	s.Sees("Ended at 12:00 am")
 }
 
 func TestARunPastTheTurnLimitFailsSayingSo(t *testing.T) {
@@ -545,24 +545,24 @@ func TestARecipeDraftShowsOnlyOnceItsRunHasEnded(t *testing.T) {
 func pastesInTheSheet(t *testing.T, b *apptest.Browser, text string) {
 	t.Helper()
 	b.Open(t, "/recipes")
-	if err := b.Locator(`a.fab[aria-label="Paste a recipe"]`).Click(); err != nil {
-		t.Fatalf("press the +: %v", err)
+	if err := b.Locator(`a.fab:has-text("Paste a recipe")`).Click(); err != nil {
+		t.Fatalf("press the add button: %v", err)
 	}
-	field := b.GetByRole("dialog", playwright.PageGetByRoleOptions{Name: "Paste a recipe"}).GetByLabel("Paste a recipe")
+	field := b.GetByRole("dialog", playwright.PageGetByRoleOptions{Name: "Paste a recipe"}).GetByLabel("Text")
 	if err := playwright.NewPlaywrightAssertions().Locator(field).ToBeFocused(); err != nil {
 		t.Errorf("the paste sheet doesn't focus its field: %v", err)
 	}
 	if err := field.Fill(text); err != nil {
 		t.Fatalf("paste: %v", err)
 	}
-	b.Click(t, "Read it")
+	b.Click(t, "Read the recipe")
 }
 
 func TestBrowserAPasteRefusedInTheSheetStaysInIt(t *testing.T) {
 	b := signedUpBrowser(t)
 	pastesInTheSheet(t, b, "   ")
 	sheet := b.GetByRole("dialog", playwright.PageGetByRoleOptions{Name: "Paste a recipe"})
-	field := sheet.GetByLabel("Paste a recipe")
+	field := sheet.GetByLabel("Text")
 	expect := playwright.NewPlaywrightAssertions()
 	if err := expect.Locator(field).ToHaveAttribute("aria-invalid", "true"); err != nil {
 		t.Fatalf("the refused paste isn't marked aria-invalid: %v", err)

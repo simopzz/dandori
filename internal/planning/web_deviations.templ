@@ -365,7 +365,7 @@ templ swapForms(f deviationForm, inSheet bool) {
 					@web.Select("lot", web.T(ctx, msgPickPortion), lotChoices(ctx, f.Swap.Lots), f.Swap.Lot, f.Swap.Errs["lot"], nil)
 				}
 				@web.Actions() {
-					@web.Button(templ.Attributes{"type": "submit"}) {
+					@web.TextButton(templ.Attributes{"type": "submit"}) {
 						{ web.T(ctx, msgSwapForPortion) }
 					}
 				}
@@ -382,7 +382,7 @@ templ swapForms(f deviationForm, inSheet bool) {
 				}
 			}
 			@web.Actions() {
-				@web.Button(templ.Attributes{"type": "submit"}) {
+				@web.TextButton(templ.Attributes{"type": "submit"}) {
 					{ web.T(ctx, msgSwapForStock) }
 				}
 				@web.TextButton(templ.Attributes{"type": "submit", "name": "add", "value": "line"}) {

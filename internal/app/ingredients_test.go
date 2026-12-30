@@ -767,7 +767,7 @@ func TestTheIngredientsSheetEditsAndDeletesInPlace(t *testing.T) {
 	_, src = apptest.IngredientLinks(t, s.HTMXGet(t, "/ingredients/list").Body, "egg")
 	del = deleteStep(t, s, s.HTMXGet(t, src).Body, "egg")
 	deleted := s.HTMXPostForm(t, del.Action, del.Values)
-	if shown := fragment("deleting egg", deleted, http.StatusOK); strings.Contains(shown, "egg 70") || !strings.Contains(shown, "Your Ingredients") {
+	if shown := fragment("deleting egg", deleted, http.StatusOK); strings.Contains(shown, "egg 70") || !strings.Contains(shown, "Add an Ingredient") {
 		t.Errorf("the Ingredients after deleting egg show: %s", shown)
 	}
 	if notices := apptest.Notices(t, deleted.Body); !slices.Equal(notices, []string{"Deleted egg."}) {
@@ -867,7 +867,7 @@ func TestBrowserEditsAndDeletesInTheSideSheet(t *testing.T) {
 	if err := name.Fill("brown rice"); err != nil {
 		t.Fatalf("rename rice: %v", err)
 	}
-	if err := edit.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Save"}).Click(); err != nil {
+	if err := edit.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Save Ingredient"}).Click(); err != nil {
 		t.Fatalf("save rice: %v", err)
 	}
 	b.SeesNotice(t, "Saved brown rice.")
@@ -897,7 +897,7 @@ func TestBrowserEditsAndDeletesInTheSideSheet(t *testing.T) {
 	if _, err := name.Evaluate("e => e.form.noValidate = true", nil); err != nil {
 		t.Fatalf("let the browser post blanks: %v", err)
 	}
-	if err := edit.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Save"}).Click(); err != nil {
+	if err := edit.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Save Ingredient"}).Click(); err != nil {
 		t.Fatalf("save brown rice blank: %v", err)
 	}
 	if err := expect.Locator(edit).ToContainText("Give it a name."); err != nil {
@@ -962,7 +962,7 @@ func TestBrowserEditsAndDeletesOnAnIngredientsPage(t *testing.T) {
 	if err := b.Locator("main input[name=kcal]").Fill("360"); err != nil {
 		t.Fatalf("change rice's calories: %v", err)
 	}
-	b.Click(t, "Save")
+	b.Click(t, "Save Ingredient")
 	b.IsAt(t, "/ingredients")
 	b.SeesNotice(t, "Saved rice.")
 	b.Sees(t, "360 kcal")
@@ -1289,7 +1289,7 @@ func TestBrowserAnEditOutOfTheSearchFocusesIt(t *testing.T) {
 	if err := edit.Locator("input[name=name]").Fill("beans"); err != nil {
 		t.Fatalf("rename rice: %v", err)
 	}
-	if err := edit.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Save"}).Click(); err != nil {
+	if err := edit.GetByRole("button", playwright.LocatorGetByRoleOptions{Name: "Save Ingredient"}).Click(); err != nil {
 		t.Fatalf("save beans: %v", err)
 	}
 	b.SeesNotice(t, "Saved beans.")

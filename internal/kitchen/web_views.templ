@@ -47,7 +47,7 @@ templ page(now time.Time, contents Contents, f CountForm, q string) {
 		</div>
 		@liveContents(now, contents, q)
 		@web.AddButton([]web.AddChoice{
-			{Sheet: countSheetID, Title: web.T(ctx, msgCount), Icon: "tally"},
+			{Sheet: countSheetID, Title: web.T(ctx, msgCountKitchen), Icon: "tally"},
 			{Sheet: portionsSheetID, Title: web.T(ctx, msgAddPortions), Icon: "bowl", Href: "/kitchen/portions", Src: "/kitchen/portions/sheet"},
 		})
 		@web.AddSheet(countSheetID, web.T(ctx, msgCount), false) {
@@ -183,6 +183,16 @@ templ contentsList(now time.Time, contents Contents, q string) {
 				{ web.T(ctx, msgEmptyKitchen) }
 			} else {
 				{ web.Tf(ctx, msgNothingLike, q) }
+			}
+		}
+		if q == "" {
+			@web.Actions() {
+				@web.SheetTextLink(countSheetID, "/kitchen/count", "/kitchen/count/sheet") {
+					{ web.T(ctx, msgCountKitchen) }
+				}
+				@web.SheetTextLink(portionsSheetID, "/kitchen/portions", "/kitchen/portions/sheet") {
+					{ web.T(ctx, msgAddPortions) }
+				}
 			}
 		}
 	}
@@ -582,7 +592,7 @@ templ portionsForm(f PortionsForm, inSheet bool) {
 			@noteField(f.Note)
 			@web.Actions() {
 				@web.Button(templ.Attributes{"type": "submit"}) {
-					{ web.T(ctx, msgAdd) }
+					{ web.T(ctx, msgAddPortions) }
 				}
 			}
 		</div>

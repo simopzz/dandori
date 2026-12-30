@@ -88,10 +88,9 @@ var statusNames = map[Status]web.Message{
 }
 
 // statusStamps are the Stamp each status of a Run prints: a failure is VOID, a Run going
-// is not yet sure.
+// is not yet sure. A Run that succeeded, as most do, prints none.
 var statusStamps = map[Status]web.StampKind{
 	Going:     web.StampTentative,
-	Succeeded: web.StampSucceeded,
 	Failed:    web.StampVoid,
 	Cancelled: web.StampPlain,
 }

@@ -14,7 +14,7 @@ func TestANewKitchenPageSaysHowToStart(t *testing.T) {
 
 	s.Open("/kitchen")
 	s.Sees("Kitchen")
-	s.Sees("Nothing in your kitchen yet. Count what you have, or add an Ingredient to start.")
+	s.Sees("Nothing in your kitchen yet. Count your kitchen")
 	s.Follows("Ingredients")
 	s.IsAt("/ingredients")
 	s.Sees("No Ingredients yet.")

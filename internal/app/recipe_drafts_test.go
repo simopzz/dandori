@@ -77,7 +77,7 @@ func TestAParseRunIsNamedByTheRecipeItsDraftWasAddedAs(t *testing.T) {
 		t.Errorf("the Run links its Recipe as %q, want %q", got, recipe)
 	}
 	s.Open("/runs?q=ragù")
-	s.Sees("Ragù Reading a Recipe Made a Recipe Draft Succeeded")
+	s.Sees("Ragù Reading a Recipe Made a Recipe Draft")
 
 	s.Open(recipe + "/delete")
 	s.Submits("remove-step")
@@ -326,7 +326,7 @@ func TestRecipeDraftsToCheckAreListedFirstOnTheRecipeLibrary(t *testing.T) {
 	s.PastesRecipe("Curry for 4")
 
 	s.Open("/recipes")
-	s.Sees("Recipe Drafts to check Curry read Wed, Nov 4 Waiting for you Lasagne read Mon, Nov 2 Waiting for you Recipes Search Total Per Portion Lunch , Dinner Rice bowl")
+	s.Sees("Recipe Drafts to check Curry read Wed, Nov 4 Lasagne read Mon, Nov 2 Recipes Search Total Per Portion Lunch , Dinner Rice bowl")
 	s.Follows("Lasagne")
 	s.Sees("Recipe Draft What you pasted")
 	s.Submits("recipe-form")
@@ -347,10 +347,7 @@ func TestARecipeDraftFixesTheLanguage(t *testing.T) {
 	s.Model.Script(fakellm.CallTool("submit_recipe", sub), fakellm.Reply("Done."))
 	s.PastesRecipe(pastedLasagne)
 
-	s.Open("/profile")
-	s.ChangesLanguage("Italiano")
-	s.IsRefused()
-	s.Sees(msgLanguageStays)
+	s.TheLanguageStays()
 }
 
 func draftHolds(t *testing.T, s *apptest.Scenario, want map[string]string) {
@@ -378,7 +375,7 @@ func TestBrowserDiscardsARecipeDraftWithoutJS(t *testing.T) {
 	if err := b.Locator(`#paste-form [name="text"]`).Fill(pastedLasagne); err != nil {
 		t.Fatalf("paste: %v", err)
 	}
-	b.Click(t, "Read it")
+	b.Click(t, "Read the recipe")
 	b.LandsAt(t, regexp.MustCompile(`/runs/[^/]+$`))
 	h.Settle()
 
