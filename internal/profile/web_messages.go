@@ -12,6 +12,10 @@ var (
 		It: "Dandori la parla in ogni pagina, e ci scrive ogni Ingrediente e Ricetta.",
 	}
 	msgChooseHint = web.Message{
+		En: "You can change it on your Profile until you write your first food in it.",
+		It: "Puoi cambiarla nel tuo Profilo finché non ci scrivi il tuo primo alimento.",
+	}
+	msgLanguageHint = web.Message{
 		En: "You can change it until you write your first food in it.",
 		It: "Puoi cambiarla finché non ci scrivi il tuo primo alimento.",
 	}

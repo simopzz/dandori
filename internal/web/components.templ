@@ -835,10 +835,9 @@ templ noticePartial(n floatingNotice) {
 	</hx-partial>
 }
 
-// AddChoice is one thing a page's floating button adds, in the sheet Sheet, titled Title
-// and drawn as Icon. Src is the fragment that sheet's SheetBody loads as it opens, and
-// Href the page of it without htmx; a sheet that already holds its body has neither. One
-// with no Sheet is a link to the page Href, for a form too long for a sheet.
+// AddChoice is one thing a page's floating button adds, in the sheet Sheet. Src is the
+// fragment that sheet loads as it opens and Href its page without htmx, neither for a
+// sheet that holds its body. With no Sheet it is a link to the page Href.
 type AddChoice struct {
 	Sheet, Title, Icon string
 	Href, Src          templ.SafeURL

@@ -221,11 +221,11 @@ func TestBrowserAddsPortionsInTheSheet(t *testing.T) {
 	if err := expect.Locator(choice).ToBeHidden(); err != nil {
 		t.Errorf("choosing doesn't close the menu: %v", err)
 	}
-	count := b.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Count", Exact: playwright.Bool(true)})
+	count := b.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Count your kitchen"})
 	if err := expect.Locator(count).ToBeHidden(); err != nil {
 		t.Errorf("the add button still counts: %v", err)
 	}
-	plus := b.GetByRole("link", playwright.PageGetByRoleOptions{Name: "Add Portions"})
+	plus := b.Locator(".fab-choice", playwright.PageLocatorOptions{HasText: "Add Portions"})
 	if err := expect.Locator(plus).ToBeFocused(); err != nil {
 		t.Errorf("choosing doesn't leave focus on the add button: %v", err)
 	}

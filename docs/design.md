@@ -129,7 +129,7 @@ tag) is 10 or 12px.
 **An icon before words sits on the middle of their lowercase letters**, not on
 the middle of their line nor of their capitals: most of what follows an icon is
 lowercase, and an icon centred higher reads as sitting high. One rule in
-`app.css` places it, for a `Row` led by its icon and a `TextLink` led by one:
+`app.css` places it, for a `Row`, a `TextLink` and an `AddButton`'s choice led by one:
 the line aligns on baselines and the icon moves down half its height less half
 an `ex`. An icon placed before words anywhere else joins that rule.
 
@@ -607,7 +607,9 @@ name struck through. Once it is ordered the checkboxes and the hint go; once it
 arrives the Section is "In the Delivery". A Staple's line has where it is usually kept as
 its `line-where`.
 
-The Profile adds its own. Each kind of Slot's time field is a `field-label-keyed`, its
+The Profile adds its own. Once food is written in the Language, its Section states it with
+no choice; saving the first exclusion or allergy, or clearing the last, swaps that Section
+too. Each kind of Slot's time field is a `field-label-keyed`, its
 label led by its `SlotKey` 1rem tall, two by two on a phone. From 1200px `page-contents` is the `SideColumn`
 beside the sections, six cells wide (`.profile .side-columns`), a `RowsHead` over a link
 to each section, 600 on hairlines; narrower, the `SideColumn` is hidden

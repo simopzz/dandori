@@ -142,9 +142,13 @@ func (h Handlers) refuseLanguage(w http.ResponseWriter, r *http.Request, why htt
 	})
 }
 
+func (h Handlers) savedLanguageForm(ctx context.Context) (LanguageForm, error) {
+	stays, err := h.Service.LanguageStays(ctx)
+	return LanguageForm{Language: web.LanguageOf(ctx), Stays: stays}, err
+}
+
 func (h Handlers) savedForms(ctx context.Context) (f profileForms, err error) {
-	f.Language = LanguageForm{Language: web.LanguageOf(ctx)}
-	if f.Language.Stays, err = h.Service.LanguageStays(ctx); err != nil {
+	if f.Language, err = h.savedLanguageForm(ctx); err != nil {
 		return f, err
 	}
 	p, err := h.Service.Profile(ctx)
@@ -329,7 +333,12 @@ func (h Handlers) SaveDietaryRestrictions(w http.ResponseWriter, r *http.Request
 		httpx.ServerError(w, r, h.Log, "save the User's exclusions and allergies", err)
 		return
 	}
-	h.answerSaved(w, r, dietaryRestrictionsForm(DietaryRestrictionsForm{Exclusions: exclusions, Allergies: allergies}))
+	language, err := h.savedLanguageForm(ctx)
+	if err != nil {
+		httpx.ServerError(w, r, h.Log, "load whether the User's Language stays", err)
+		return
+	}
+	h.answerSaved(w, r, savedDietaryRestrictions(DietaryRestrictionsForm{Exclusions: exclusions, Allergies: allergies}, language))
 }
 
 func (h Handlers) SaveAppliances(w http.ResponseWriter, r *http.Request) {

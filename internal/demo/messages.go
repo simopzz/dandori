@@ -89,7 +89,7 @@ var (
 	msgOpenCycle    = web.Message{En: "Open the Cycle", It: "Apri il Ciclo"}
 	msgPressFriday  = web.Message{En: "Press Friday's dinner in the grid.", It: "Premi la cena di venerdì nella griglia."}
 	msgYourFriday   = web.Message{En: "This is your Friday.", It: "Questo è il tuo venerdì."}
-	msgPressSlot    = web.Message{En: "Press its dinner to say it goes otherwise.", It: "Premi la cena per dire che andrà diversamente."}
+	msgPressSlot    = web.Message{En: "Press its dinner to report a change.", It: "Premi la cena per segnalare una modifica."}
 	msgSayMealOut   = web.Message{En: "Say you're out that evening.", It: "Segna che ceni fuori."}
 	msgPressMealOut = web.Message{
 		En: "Press “Log a Meal Out”. The numbers are your usual guess, fine as they are.",

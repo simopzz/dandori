@@ -209,10 +209,19 @@ templ languageForm(f LanguageForm) {
 		@sectionForm(languageSection) {
 			@web.Segmented("", "language", web.LanguageChoices(ctx), string(f.Language), web.T(ctx, f.Err))
 			@web.Hint() {
-				{ web.T(ctx, msgChooseHint) }
+				{ web.T(ctx, msgLanguageHint) }
 			}
 		}
 	}
+}
+
+// savedDietaryRestrictions brings the Language's section along: the first food written
+// makes the Language stay, and the last one cleared frees it.
+templ savedDietaryRestrictions(f DietaryRestrictionsForm, language LanguageForm) {
+	@dietaryRestrictionsForm(f)
+	<hx-partial hx-target={ "#" + languageSection.anchor() } hx-swap="outerHTML">
+		@languageForm(language)
+	</hx-partial>
 }
 
 // sectionForm's htmx swaps its SectionBody unless `s` reloads the page.
