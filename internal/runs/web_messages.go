@@ -6,7 +6,6 @@ import (
 )
 
 var (
-	msgRunTitle = web.Message{En: "%s · Dandori", It: "%s · Dandori"}
 	msgRuns     = web.Message{En: "Runs", It: "Run"}
 	msgNoRuns   = web.Message{En: "No Runs yet.", It: "Ancora nessuna Run."}
 	msgNoMatch  = web.Message{En: "No Run matches.", It: "Nessuna Run corrisponde."}

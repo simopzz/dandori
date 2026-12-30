@@ -71,20 +71,25 @@ func cycleURL(id int64) templ.SafeURL { return templ.SafeURL(fmt.Sprintf("/plan/
 // A Deviation logged or removed refreshes what stands above the grid.
 const cycleTopID = "cycle-top"
 
-templ cycleTop() {
+templ cycleTop(now time.Time, v cycleView, actions, status templ.Component) {
 	<div id={ cycleTopID }>
+		@cycleHeader(now, v, actions, status)
+		@decisionAlert(v.Refusal)
 		{ children... }
 	</div>
 }
 
 templ cyclePage(now time.Time, v cycleView) {
-	@web.Layout(web.T(ctx, msgCycleTitle), web.CycleTab) {
+	@web.Layout(web.T(ctx, msgCycle), web.CycleTab) {
 		if v.Cycle != nil && v.Planning.PendingProposal != nil {
 			@proposalPage(now, v)
 		} else if v.Cycle != nil && v.Planning.Plan != nil {
 			@planPage(now, v)
 		} else {
 			@cycleBody(now, v)
+		}
+		if v.droppable() {
+			@web.SideSheet(dropSheetID, web.T(ctx, msgDropCycle))
 		}
 	}
 }
@@ -136,7 +141,7 @@ templ planningTag(p CyclePlanning) {
 		case PlanningFailed:
 			{ " " }
 			@web.Stamp(web.StampVoid) {
-				{ web.T(ctx, msgFailedTag) }
+				{ web.T(ctx, msgStampFailed) }
 			}
 		case ChangesAwaiting:
 			{ " " }
@@ -196,9 +201,7 @@ templ cycleBody(now time.Time, v cycleView) {
 		</div>
 	} else {
 		{{ c, p := *v.Cycle, v.Planning }}
-		@cycleTop() {
-			@cycleHeader(now, v, nil, nil)
-			@decisionAlert(v.Refusal)
+		@cycleTop(now, v, nil, nil) {
 			if a, ok := v.noteAsk(); ok {
 				@noteSheet(a, v.noteSheetState(ctx, a))
 			}
@@ -232,9 +235,6 @@ templ cycleBody(now time.Time, v cycleView) {
 			</div>
 		}
 		@planBoard(c, gridOf(c, PlanProposalView{}, nil, p.Slots, now, v.Day), v.DayAsked)
-		if v.droppable() {
-			@web.SideSheet(dropSheetID, web.T(ctx, msgDropCycle))
-		}
 	}
 }
 
@@ -346,7 +346,7 @@ func kitchenCheckURL(cycleID int64) templ.SafeURL {
 }
 
 templ kitchenCheckPage(now time.Time, c domain.Cycle, contents kitchen.Contents, refusal error) {
-	@web.Layout(web.T(ctx, msgCheckTitle), web.CycleTab) {
+	@web.Layout(web.T(ctx, msgKitchenCheck), web.CycleTab) {
 		@web.PageHeaderBeside("献立", web.T(ctx, msgKitchenCheck), dates(ctx, c), now) {
 			<div class="cycle-head">
 				<p class="lede">{ web.Tf(ctx, msgCheckHint, web.Date(ctx, c.Delivery.On)) }</p>
@@ -376,9 +376,9 @@ templ kcalProtein(n domain.NutritionWithFloors) {
 	{{ kcal, _ := n.Of(domain.TargetKcal) }}
 	{{ protein, floor := n.Of(domain.TargetProtein) }}
 	{{ kcal.Value, protein.Value = math.Round(kcal.Value), math.Round(protein.Value) }}
-	@web.Amount(kcal, false, web.T(ctx, msgKcalUnit))
+	@web.Amount(kcal, false, web.T(ctx, web.KcalUnit))
 	{ " · " }
-	@web.Amount(protein, floor, web.T(ctx, msgGramsUnit))
+	@web.Amount(protein, floor, web.T(ctx, web.GramsUnit))
 	{ " " + web.T(ctx, msgProteinWord) }
 }
 
@@ -450,7 +450,7 @@ func filledDays(c domain.Cycle, p PlanProposalView) []filledDay {
 }
 
 templ openPage(now time.Time, f OpenForm) {
-	@web.Layout(web.T(ctx, msgOpenCycleTitle), web.CycleTab) {
+	@web.Layout(web.T(ctx, msgOpenCycle), web.CycleTab) {
 		@web.PageHeader("献立", web.T(ctx, msgOpenCycle), now)
 		<form novalidate id="open-cycle" class="stack section" method="post" action="/plan">
 			@refusalAlert(f.Refusal, f.Upcoming)
@@ -487,7 +487,7 @@ templ refusalAlert(err error, upcoming *domain.Cycle) {
 
 // dropPage is for a browser without htmx.
 templ dropPage(now time.Time, c domain.Cycle) {
-	@web.Layout(web.T(ctx, msgCycleTitle), web.CycleTab) {
+	@web.Layout(web.T(ctx, msgCycle), web.CycleTab) {
 		@web.PageHeaderBeside("献立", web.T(ctx, msgDropCycle), dates(ctx, c), now)
 		@dropStep(c, cycleURL(c.ID))
 	}

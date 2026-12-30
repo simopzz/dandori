@@ -191,7 +191,7 @@ func runsPage(now time.Time, shown []listedRun, kinds []KindPage, f runsFilter) 
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = web.Layout(web.Tf(ctx, msgRunTitle, web.T(ctx, msgRuns)), web.RunsTab).Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = web.Layout(web.T(ctx, msgRuns), web.RunsTab).Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1049,7 +1049,7 @@ func runPage(now time.Time, r Run, k KindPage, about Description, tryAgainURL st
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = web.Layout(web.Tf(ctx, msgRunTitle, about.Title), cmp.Or(k.Tab, web.RunsTab)).Render(templ.WithChildren(ctx, templ_7745c5c3_Var31), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = web.Layout(about.Title, cmp.Or(k.Tab, web.RunsTab)).Render(templ.WithChildren(ctx, templ_7745c5c3_Var31), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -2734,12 +2734,12 @@ func answerOf(k KindPage, ev agent.TraceEvent) ToolAnswer {
 		return t.Answers(ev.Text, refused)
 	}
 	if refused {
-		return ToolAnswer{Stamp: web.StampSentBack, Word: msgSentBack, Line: messageLine(msgRefused)}
+		return ToolAnswer{Stamp: web.StampSentBack, Word: msgSentBack, Line: MessageLine(msgRefused)}
 	}
-	return ToolAnswer{Stamp: web.StampPlain, Word: msgAnsweredWord, Line: messageLine(msgAnswered)}
+	return ToolAnswer{Stamp: web.StampPlain, Word: msgAnsweredWord, Line: MessageLine(msgAnswered)}
 }
 
-func messageLine(m web.Message) templ.Component {
+func MessageLine(m web.Message) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {

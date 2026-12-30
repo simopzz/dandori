@@ -18,7 +18,7 @@ const pasteSheetID = "paste"
 // library's search shows once there is something to search. Filtered by an Ingredient, it
 // is under a chip naming it that clears it.
 templ library(now time.Time, drafts []PastedRecipeDraft, recipes []domain.Recipe, search LibrarySearch) {
-	@web.Layout(web.T(ctx, msgRecipesTitle), web.RecipesTab) {
+	@web.Layout(web.T(ctx, msgRecipes), web.RecipesTab) {
 		@web.PageHeader("レシピ", web.T(ctx, msgRecipes), now)
 		if len(drafts) > 0 {
 			@web.Section(web.T(ctx, msgRecipeDraftsToCheck)) {
@@ -61,7 +61,7 @@ templ library(now time.Time, drafts []PastedRecipeDraft, recipes []domain.Recipe
 
 // pastePage is for a browser without htmx, and for a paste refused.
 templ pastePage(now time.Time, f PasteForm) {
-	@web.Layout(web.T(ctx, msgPasteTitle), web.RecipesTab) {
+	@web.Layout(web.T(ctx, msgPaste), web.RecipesTab) {
 		@web.PageHeader("レシピ", web.T(ctx, msgPaste), now)
 		@pasteForm(f, false)
 	}
@@ -104,7 +104,7 @@ templ recipeList(recipes []domain.Recipe, search LibrarySearch) {
 						<span class="recipe-line-name">{ rec.Name }</span>
 						<span class="recipe-line-minutes">{ " " + web.Tf(ctx, msgMinutes, rec.TotalMinutes) }</span>
 						<span class="recipe-line-kcal">
-							{ " " + web.AmountText(ctx, rec.NutritionPerPortion().Kcal, false, web.T(ctx, msgKcalUnit)) }
+							{ " " + web.AmountText(ctx, rec.NutritionPerPortion().Kcal, false, web.T(ctx, web.KcalUnit)) }
 							<span class="recipe-line-per">{ " " + web.T(ctx, msgPerPortionLower) }</span>
 						</span>
 					</a>
@@ -148,7 +148,7 @@ func kindNames[K comparable](ctx context.Context, kinds []K, names map[K]web.Mes
 }
 
 templ recipePage(now time.Time, rec domain.Recipe) {
-	@web.Layout(web.Tf(ctx, msgRecipeTitle, rec.Name), web.RecipesTab) {
+	@web.Layout(rec.Name, web.RecipesTab) {
 		@web.PageHeader("レシピ", rec.Name, now) {
 			<p class="lede">
 				@web.TextLink(templ.Attributes{"href": URL(rec.ID) + "/edit"}) {
@@ -190,12 +190,12 @@ func newIngredientNutrition(ing domain.Ingredient) templ.Component {
 // know them, and a dash a screen reader says is unknown when none does.
 templ perPortion(n domain.NutritionWithFloors) {
 	<dl class="nutrition-figures">
-		@nutritionFigure(msgCalories, web.T(ctx, msgKcalUnit), n.Kcal, false)
-		@nutritionFigure(msgProtein, web.T(ctx, msgGramsUnit), n.Protein, false)
-		@nutritionFigure(msgCarbs, web.T(ctx, msgGramsUnit), n.Carbs, false)
-		@nutritionFigure(msgFat, web.T(ctx, msgGramsUnit), n.Fat, false)
-		@nutritionFigure(msgFibre, web.T(ctx, msgGramsUnit), n.Fibre, n.FibreFloor)
-		@nutritionFigure(msgSugar, web.T(ctx, msgGramsUnit), n.Sugar, n.SugarFloor)
+		@nutritionFigure(msgCalories, web.T(ctx, web.KcalUnit), n.Kcal, false)
+		@nutritionFigure(msgProtein, web.T(ctx, web.GramsUnit), n.Protein, false)
+		@nutritionFigure(msgCarbs, web.T(ctx, web.GramsUnit), n.Carbs, false)
+		@nutritionFigure(msgFat, web.T(ctx, web.GramsUnit), n.Fat, false)
+		@nutritionFigure(msgFibre, web.T(ctx, web.GramsUnit), n.Fibre, n.FibreFloor)
+		@nutritionFigure(msgSugar, web.T(ctx, web.GramsUnit), n.Sugar, n.SugarFloor)
 	</dl>
 }
 
@@ -212,7 +212,7 @@ templ nutritionFigure(name web.Message, unit string, a domain.Amount, floor bool
 }
 
 templ formPage(now time.Time, f RecipeForm) {
-	@web.Layout(web.T(ctx, f.Title), web.RecipesTab) {
+	@web.Layout(web.T(ctx, f.Heading), web.RecipesTab) {
 		@web.PageHeader("レシピ", web.T(ctx, f.Heading), now)
 		if f.PastedText != "" {
 			@web.Disclosure(web.T(ctx, msgWhatYouPasted), false) {
@@ -236,7 +236,7 @@ type removal struct {
 
 // removePage is for a browser without htmx.
 templ removePage(now time.Time, r removal) {
-	@web.Layout(web.Tf(ctx, msgRecipeTitle, web.T(ctx, r.Title)), web.RecipesTab) {
+	@web.Layout(web.T(ctx, r.Title), web.RecipesTab) {
 		@web.PageHeader("レシピ", web.T(ctx, r.Title), now)
 		@removeStep(r, templ.SafeURL(r.Back))
 	}

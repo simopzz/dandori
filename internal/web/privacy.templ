@@ -9,7 +9,7 @@ import (
 // is kept of a signed-in User. Its figures are the Grafana Cloud
 // stack's: docs/agents/grafana.md.
 templ PrivacyPage(today time.Time) {
-	@Layout(T(ctx, msgPrivacyPageTitle), OnPrivacy) {
+	@Layout(T(ctx, Privacy), OnPrivacy) {
 		@LanguageSwitch(&url.URL{Path: "/privacy"})
 		@PageHeader("個人", T(ctx, Privacy), today) {
 			<p class="lede">{ T(ctx, msgPrivacyLede) }</p>

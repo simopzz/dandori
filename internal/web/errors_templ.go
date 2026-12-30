@@ -34,16 +34,16 @@ func ErrorKindOf(status int) ErrorKind {
 }
 
 type errorPage struct {
-	ja                      string
-	pageTitle, title, stamp Message
-	stampKind               StampKind
-	lede                    Message
+	ja           string
+	title, stamp Message
+	stampKind    StampKind
+	lede         Message
 }
 
 var errorPages = map[ErrorKind]errorPage{
-	NotFound: {ja: "不在", pageTitle: msgNotFoundPageTitle, title: msgNotFoundTitle, stamp: msgNotFoundStamp, stampKind: StampPlain, lede: msgNotFoundLede},
-	Refused:  {ja: "不可", pageTitle: msgRefusedPageTitle, title: msgRefusedTitle, stamp: msgRefusedStamp, stampKind: StampSentBack, lede: msgRefusedLede},
-	Failed:   {ja: "故障", pageTitle: msgFailedPageTitle, title: msgFailedTitle, stamp: msgFailedStamp, stampKind: StampVoid, lede: msgFailedLede},
+	NotFound: {ja: "不在", title: msgNotFoundTitle, stamp: msgNotFoundStamp, stampKind: StampPlain, lede: msgNotFoundLede},
+	Refused:  {ja: "不可", title: msgRefusedTitle, stamp: msgRefusedStamp, stampKind: StampSentBack, lede: msgRefusedLede},
+	Failed:   {ja: "故障", title: msgFailedTitle, stamp: msgFailedStamp, stampKind: StampVoid, lede: msgFailedLede},
 }
 
 // The shell keeps its tabs only once the User's Language is `chosen`: until then each
@@ -293,7 +293,7 @@ func ErrorPage(kind ErrorKind, status int, signedIn, chosen bool, trace string, 
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = Layout(T(ctx, p.pageTitle), shellOf(signedIn && chosen)).Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = Layout(T(ctx, p.title), shellOf(signedIn && chosen)).Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

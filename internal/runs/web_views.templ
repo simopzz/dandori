@@ -28,7 +28,7 @@ func (r Run) lastSeq() int {
 const runListID = "run-list"
 
 templ runsPage(now time.Time, shown []listedRun, kinds []KindPage, f runsFilter) {
-	@web.Layout(web.Tf(ctx, msgRunTitle, web.T(ctx, msgRuns)), web.RunsTab) {
+	@web.Layout(web.T(ctx, msgRuns), web.RunsTab) {
 		@web.PageHeader("実行", web.T(ctx, msgRuns), now)
 		<div class="section run-search">
 			@web.ListSearch("run-search", "/runs", "/runs/list", runListID, web.T(ctx, msgSearch)) {
@@ -156,7 +156,7 @@ func headline(asked string) string {
 // it morphs into itself fetched again: a plain swap would lose the reader's focus
 // and folds.
 templ runPage(now time.Time, r Run, k KindPage, about Description, tryAgainURL string, more templ.Component) {
-	@web.Layout(web.Tf(ctx, msgRunTitle, about.Title), cmp.Or(k.Tab, web.RunsTab)) {
+	@web.Layout(about.Title, cmp.Or(k.Tab, web.RunsTab)) {
 		@web.PageHeader("実行", about.Title, now)
 		@runFacts(now, r, about)
 		@web.ScriptHint() {
@@ -639,12 +639,12 @@ func answerOf(k KindPage, ev agent.TraceEvent) ToolAnswer {
 		return t.Answers(ev.Text, refused)
 	}
 	if refused {
-		return ToolAnswer{Stamp: web.StampSentBack, Word: msgSentBack, Line: messageLine(msgRefused)}
+		return ToolAnswer{Stamp: web.StampSentBack, Word: msgSentBack, Line: MessageLine(msgRefused)}
 	}
-	return ToolAnswer{Stamp: web.StampPlain, Word: msgAnsweredWord, Line: messageLine(msgAnswered)}
+	return ToolAnswer{Stamp: web.StampPlain, Word: msgAnsweredWord, Line: MessageLine(msgAnswered)}
 }
 
-templ messageLine(m web.Message) {
+templ MessageLine(m web.Message) {
 	{ web.T(ctx, m) }
 }
 

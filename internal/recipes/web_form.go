@@ -35,9 +35,9 @@ type IngredientRow struct {
 type RecipeForm struct {
 	// ID is the Recipe being edited, or 0 for a new one. RecipeDraftID is the Recipe
 	// Draft the new one is checked from, or 0.
-	ID, RecipeDraftID      int64
-	Action                 string
-	Title, Heading, Submit web.Message
+	ID, RecipeDraftID int64
+	Action            string
+	Heading, Submit   web.Message
 	// RemoveStep is "" for a new Recipe.
 	RemoveStep                                  string
 	Remove, RemoveTitle                         web.Message
@@ -90,13 +90,13 @@ func recipeDraftForm(ctx context.Context, id int64, rec domain.Recipe, known []d
 }
 
 func newForm(f RecipeForm) RecipeForm {
-	f.Action, f.Title, f.Heading, f.Submit = "/recipes", msgWriteTitle, msgWrite, msgSave
+	f.Action, f.Heading, f.Submit = "/recipes", msgWrite, msgSave
 	switch {
 	case f.ID != 0:
-		f.Action, f.Title, f.Heading = URL(f.ID), msgEditTitle, msgEditHeading
+		f.Action, f.Heading = URL(f.ID), msgEditHeading
 		f.RemoveStep, f.Remove, f.RemoveTitle = URL(f.ID)+"/delete", msgDelete, msgDeleteRecipe
 	case f.RecipeDraftID != 0:
-		f.Action, f.Title, f.Heading, f.Submit = recipeDraftURL(f.RecipeDraftID), msgRecipeDraftTitle, msgRecipeDraftName, msgAccept
+		f.Action, f.Heading, f.Submit = recipeDraftURL(f.RecipeDraftID), msgRecipeDraftName, msgAccept
 		f.RemoveStep, f.Remove, f.RemoveTitle = recipeDraftURL(f.RecipeDraftID)+"/discard", msgDiscard, msgDiscardDraft
 	}
 	if len(f.Ingredients) == 0 {

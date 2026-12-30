@@ -8,9 +8,7 @@ import (
 
 templ planPage(now time.Time, v cycleView) {
 	{{ c, p := *v.Cycle, *v.Planning.Plan }}
-	@cycleTop() {
-		@cycleHeader(now, v, cycleActions(v), planStatus(v))
-		@decisionAlert(v.Refusal)
+	@cycleTop(now, v, cycleActions(v), planStatus(v)) {
 		if v.Planning.FailedRun != nil && v.Planning.GoingRunID == 0 {
 			@failedAlert(v.Planning.FailedRun.ID, v.Failure)
 		}
@@ -21,9 +19,6 @@ templ planPage(now time.Time, v cycleView) {
 	@planBoard(c, withPrepSessionsStatus(gridOf(c, p, nil, v.Planning.Slots, now, v.Day), v.Planning), v.DayAsked) {
 		@otherMisses(p)
 		@dropLink(v)
-	}
-	if v.droppable() {
-		@web.SideSheet(dropSheetID, web.T(ctx, msgDropCycle))
 	}
 }
 

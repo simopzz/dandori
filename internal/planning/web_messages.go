@@ -7,19 +7,16 @@ import (
 )
 
 var (
-	msgCycle          = web.Message{En: "Cycle", It: "Ciclo"}
-	msgNamedPageTitle = web.Message{En: "%s · Dandori", It: "%s · Dandori"}
-	msgCycleTitle     = web.Message{En: "Cycle · Dandori", It: "Ciclo · Dandori"}
-	msgDelivery       = web.Message{En: "Delivery", It: "Consegna"}
-	msgWindow         = web.Message{En: "%s, %s to %s", It: "%s, dalle %s alle %s"}
-	msgEndDate        = web.Message{En: "End date", It: "Data di fine"}
-	msgNoCycle        = web.Message{
+	msgCycle    = web.Message{En: "Cycle", It: "Ciclo"}
+	msgDelivery = web.Message{En: "Delivery", It: "Consegna"}
+	msgWindow   = web.Message{En: "%s, %s to %s", It: "%s, dalle %s alle %s"}
+	msgEndDate  = web.Message{En: "End date", It: "Data di fine"}
+	msgNoCycle  = web.Message{
 		En: "No Cycle is upcoming. Open one to plan the stretch your next Delivery has to last.",
 		It: "Nessun Ciclo in arrivo. Aprine uno per pianificare il periodo che la prossima Consegna deve coprire.",
 	}
-	msgOpenCycle      = web.Message{En: "Open a Cycle", It: "Apri un Ciclo"}
-	msgOpenCycleTitle = web.Message{En: "Open a Cycle · Dandori", It: "Apri un Ciclo · Dandori"}
-	msgOpenHint       = web.Message{
+	msgOpenCycle = web.Message{En: "Open a Cycle", It: "Apri un Ciclo"}
+	msgOpenHint  = web.Message{
 		En: "A Cycle lasts until its end date: ten days after its Delivery unless you choose another, up to 14.",
 		It: "Un Ciclo dura fino alla data di fine: dieci giorni dopo la Consegna, se non ne scegli un'altra, fino a 14.",
 	}
@@ -42,7 +39,6 @@ var (
 var (
 	msgPlanCycle    = web.Message{En: "Plan the Cycle", It: "Pianifica il Ciclo"}
 	msgKitchenCheck = web.Message{En: "Kitchen Check", It: "Controllo della cucina"}
-	msgCheckTitle   = web.Message{En: "Kitchen Check · Dandori", It: "Controllo della cucina · Dandori"}
 	msgCheckHint    = web.Message{
 		En: "The Cycle of the Delivery on %s is planned from what the kitchen holds now. Count what has drifted, then plan.",
 		It: "Il Ciclo della Consegna di %s è pianificato da ciò che la cucina contiene ora. Conta ciò che è cambiato, poi pianifica.",
@@ -62,7 +58,6 @@ var (
 	msgToFreezer    = web.Message{En: "To the freezer at put-away", It: "Nel congelatore quando riponi la Consegna"}
 	msgIngredients  = web.Message{En: "Ingredients", It: "Ingredienti"}
 	msgPortionsHead = web.Message{En: "Portions", It: "Porzioni"}
-	msgKcalUnit     = web.Message{En: "kcal", It: "kcal"}
 
 	msgNothingToFreezer = web.Message{En: "Nothing to the freezer", It: "Niente nel congelatore"}
 
@@ -150,7 +145,6 @@ var (
 	msgCurrentDates       = web.Message{En: "Current Cycle · %s", It: "Ciclo in corso · %s"}
 	msgUpcomingDates      = web.Message{En: "Upcoming Cycle · %s", It: "Prossimo ciclo · %s"}
 	msgProposalWaitingTag = web.Message{En: "Plan Proposal waiting", It: "Proposta di Piano in attesa"}
-	msgFailedTag          = web.Message{En: "Failed", It: "Fallita"} // as the Runs pages say it
 )
 
 var (
@@ -218,7 +212,6 @@ var (
 	msgRange     = web.Message{En: "%s–%s", It: "%s–%s"}
 	msgAtLeast   = web.Message{En: "at least", It: "almeno"}
 	msgAtMost    = web.Message{En: "at most", It: "al massimo"}
-	msgGramsUnit = web.Message{En: "g", It: "g"}
 	msgUnderWord = web.Message{En: "under", It: "sotto"}
 	msgOverWord  = web.Message{En: "over", It: "sopra"}
 )
@@ -263,7 +256,6 @@ var (
 	msgOnDay            = web.Message{En: "on %s", It: "il %s"}
 	msgInTheKitchen     = web.Message{En: "already in the kitchen", It: "già in cucina"}
 	msgCookedThatDay    = web.Message{En: "cooked", It: "cucinata"}
-	msgCookedOn         = web.Message{En: "from %s, %s", It: "da %s, %s"}
 	msgEatenLater       = web.Message{En: "Eaten later", It: "Mangiate più avanti"}
 	msgPortionsSized    = web.Message{En: "%d at %s", It: "%d da %s"}
 	msgTotalActive      = web.Message{En: "%d min · %d active", It: "%d min · %d attivi"}
@@ -303,9 +295,8 @@ var (
 )
 
 var (
-	msgGroceryList      = web.Message{En: "Grocery List", It: "Lista della spesa"}
-	msgGroceryListTitle = web.Message{En: "Grocery List · Dandori", It: "Lista della spesa · Dandori"}
-	msgGroceryHint      = web.Message{
+	msgGroceryList = web.Message{En: "Grocery List", It: "Lista della spesa"}
+	msgGroceryHint = web.Message{
 		En: "What the Plan needs beyond what the kitchen will hold when the Delivery arrives. Tick each line as you fill the cart.",
 		It: "Ciò che serve al Piano oltre a quanto la cucina avrà all'arrivo della Consegna. Spunta ogni riga mentre riempi il carrello.",
 	}
@@ -402,7 +393,6 @@ var (
 var (
 	msgMealOutKcal      = web.Message{En: "Meal Out · %s kcal", It: "Pasto Fuori · %s kcal"}
 	msgNothingPlanned   = web.Message{En: "Nothing planned", It: "Niente di pianificato"}
-	msgDeviationTitle   = web.Message{En: "Report a change · Dandori", It: "Segnala una modifica · Dandori"}
 	msgDeviation        = web.Message{En: "Report a change", It: "Segnala una modifica"}
 	msgOpenToLog        = web.Message{En: "Report a change: %s", It: "Segnala una modifica: %s"}
 	msgOpenDeviation    = web.Message{En: "Change what you reported: %s", It: "Modifica ciò che hai segnalato: %s"}
@@ -448,11 +438,10 @@ var (
 )
 
 var (
-	msgDiscard      = web.Message{En: "Discard", It: "Butta"}
-	msgDiscardTitle = web.Message{En: "Discard · Dandori", It: "Butta · Dandori"}
-	msgDiscardLot   = web.Message{En: "Discard %s", It: "Butta %s"}
-	msgDiscardOf    = web.Message{En: "Discard of %s", It: "Scarto di %s"}
-	msgDiscardHint  = web.Message{
+	msgDiscard     = web.Message{En: "Discard", It: "Butta"}
+	msgDiscardLot  = web.Message{En: "Discard %s", It: "Butta %s"}
+	msgDiscardOf   = web.Message{En: "Discard of %s", It: "Scarto di %s"}
+	msgDiscardHint = web.Message{
 		En: "This Portion Lot holds %d. Those with no Slot go first, then the one with the latest.",
 		It: "Questo Lotto di Porzioni ne contiene %d. Vanno prima quelle senza Pasto, poi quella col Pasto più lontano.",
 	}
@@ -497,11 +486,10 @@ var deviationNames = map[domain.DeviationKind]web.Message{
 }
 
 var (
-	msgNameNotPrepared      = web.Message{En: "%s not prepared", It: "%s non preparato"}
-	msgNotPreparedPageTitle = web.Message{En: "Not prepared · Dandori", It: "Non preparato · Dandori"}
-	msgNotPrepared          = web.Message{En: "Not prepared", It: "Non preparato"}
-	msgNotPreparedOpen      = web.Message{En: "Not prepared…", It: "Non preparato…"}
-	msgNotPreparedFacts     = web.Message{
+	msgNameNotPrepared  = web.Message{En: "%s not prepared", It: "%s non preparato"}
+	msgNotPrepared      = web.Message{En: "Not prepared", It: "Non preparato"}
+	msgNotPreparedOpen  = web.Message{En: "Not prepared…", It: "Non preparato…"}
+	msgNotPreparedFacts = web.Message{
 		En: "What it used up is back in the kitchen, and its Portions are gone.",
 		It: "Ciò che ha usato è di nuovo in cucina, e le sue Porzioni non ci sono più.",
 	}

@@ -83,8 +83,9 @@ templ Document(title string, headTags templ.Component) {
 	</html>
 }
 
+// Layout names the app after `title` in the browser's tab.
 templ Layout(title string, current Tab) {
-	@Document(title, templ.NopComponent) {
+	@Document(title+" · Dandori", templ.NopComponent) {
 		<header class="topbar">
 			@Wordmark(nil)
 		</header>

@@ -22,7 +22,7 @@ func discardURL(id int64, then string) templ.SafeURL {
 
 // discardFormPage is for a browser without htmx.
 templ discardFormPage(now time.Time, f discardForm) {
-	@web.Layout(web.T(ctx, msgDiscardTitle), web.KitchenTab) {
+	@web.Layout(web.T(ctx, msgDiscard), web.KitchenTab) {
 		@web.PageHeader("台所", web.T(ctx, msgDiscard), now)
 		<div id={ web.SheetBodyID(kitchen.DiscardSheetID) }>
 			@discardFormBody(f, false)
@@ -50,20 +50,7 @@ templ discardFormBody(f discardForm, inSheet bool) {
 			@web.Hint() {
 				{ web.Tf(ctx, msgDiscardHint, f.Lot.Count()) }
 			}
-			@web.Field(web.T(ctx, msgDiscardHowMany), "", f.Errs["quantity"]) {
-				<input
-					type="number"
-					inputmode="numeric"
-					min="1"
-					step="1"
-					name="quantity"
-					value={ f.HowMany }
-					required
-					autocomplete="off"
-					autofocus
-					{ web.InvalidAttrs(f.Errs["quantity"])... }
-				/>
-			}
+			@web.WholeNumberField(web.T(ctx, msgDiscardHowMany), "quantity", "1", f.HowMany, f.Errs["quantity"])
 			@web.Field(web.T(ctx, msgNote), web.T(ctx, msgOptional), "") {
 				<input name="note" value={ f.Note } autocomplete="off"/>
 			}
@@ -78,7 +65,7 @@ templ discardFormBody(f discardForm, inSheet bool) {
 
 // discardPage is for a browser without htmx.
 templ discardPage(now time.Time, d Discard, refusal error) {
-	@web.Layout(web.T(ctx, msgDiscardTitle), web.KitchenTab) {
+	@web.Layout(web.T(ctx, msgDiscard), web.KitchenTab) {
 		@web.PageHeaderBeside("台所", web.T(ctx, msgDiscard), d.LotName, now) {
 			@web.TextLink(templ.Attributes{"href": "/kitchen"}) {
 				{ web.T(ctx, msgBackToKitchen) }

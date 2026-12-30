@@ -36,7 +36,7 @@ templ deleteSheet() {
 
 // deletePage is for a browser without htmx: confirmed, it lands on the Ingredients page.
 templ deletePage(today time.Time, ing domain.Ingredient, q string) {
-	@web.Layout(web.T(ctx, msgIngredientsTitle), web.KitchenTab) {
+	@web.Layout(web.T(ctx, msgIngredients), web.KitchenTab) {
 		@web.PageHeader("食材", web.T(ctx, msgDeleteIngredient), today)
 		@web.RemoveStep(web.Tf(ctx, msgDeleteAsk, ing.Name), web.T(ctx, msgDelete), templ.SafeURL(ingredientURL(ing.ID, "/delete")), templ.SafeURL(searchURL(q)), nil) {
 			<input type="hidden" name="q" value={ q }/>
@@ -93,7 +93,7 @@ templ AddLink(name string) {
 
 // page is for a browser without htmx.
 templ page(today time.Time, ings []domain.Ingredient, view sheetView) {
-	@web.Layout(web.T(ctx, msgIngredientsTitle), web.KitchenTab) {
+	@web.Layout(web.T(ctx, msgIngredients), web.KitchenTab) {
 		@web.PageHeader("食材", web.T(ctx, msgIngredients), today)
 		<div id={ web.SheetBodyID(sheetID) }>
 			@listing(ings, view)
@@ -105,7 +105,7 @@ templ page(today time.Time, ings []domain.Ingredient, view sheetView) {
 
 // ingredientPage is for a browser without htmx, and a line opened in a tab of its own.
 templ ingredientPage(today time.Time, ing domain.Ingredient, f EditForm, q string, hasMovements bool) {
-	@web.Layout(web.T(ctx, msgIngredientsTitle), web.KitchenTab) {
+	@web.Layout(web.T(ctx, msgIngredients), web.KitchenTab) {
 		@web.PageHeaderBeside("食材", ing.Name, web.T(ctx, StorageLocationNames[ing.UsualLocation]), today)
 		<div id={ web.SheetBodyID(ingredientSheetID) }>
 			@editForm(ing, f, q, hasMovements, false)
@@ -121,7 +121,7 @@ templ ingredientBody(ing domain.Ingredient, f EditForm, q string, hasMovements b
 
 // addPage is for a browser without htmx.
 templ addPage(today time.Time, f AddForm) {
-	@web.Layout(web.T(ctx, msgAddTitle), web.KitchenTab) {
+	@web.Layout(web.T(ctx, msgAddIngredient), web.KitchenTab) {
 		@web.PageHeader("食材", web.T(ctx, msgAddIngredient), today)
 		<div id={ web.SheetBodyID(sheetID) }>
 			@addForm(f, false)
@@ -199,7 +199,7 @@ templ ingredientLine(ing domain.Ingredient) {
 	</span>
 	<span class="line-quantity">
 		{ " " }
-		@web.Amount(ing.Nutrition.Kcal, false, web.T(ctx, msgKcalUnit))
+		@web.Amount(ing.Nutrition.Kcal, false, web.T(ctx, web.KcalUnit))
 		<span class="ingredient-per">{ " " + web.T(ctx, perUnit[ing.Unit]) }</span>
 	</span>
 	<span class="line-details">{ " " + web.T(ctx, StorageLocationNames[ing.UsualLocation]) }</span>
@@ -507,7 +507,7 @@ var nutrientNames = map[string]web.Message{
 }
 
 var nutrientHints = map[string]web.Message{
-	"kcal": msgKcalUnit, "protein": msgGramsUnit, "carbs": msgGramsUnit, "fat": msgGramsUnit,
+	"kcal": web.KcalUnit, "protein": web.GramsUnit, "carbs": web.GramsUnit, "fat": web.GramsUnit,
 	"fibre": msgFibreHint, "sugar": msgSugarHint,
 }
 
@@ -519,12 +519,12 @@ templ IngredientNutritionFacts(ing domain.Ingredient) {
 templ NutritionFacts(per string, n domain.Nutrition) {
 	<span>
 		{ per + ": " }
-		@web.Amount(n.Kcal, false, web.T(ctx, msgKcalUnit))
+		@web.Amount(n.Kcal, false, web.T(ctx, web.KcalUnit))
 	</span>
 	for _, g := range gramFacts(n) {
 		<span>
 			{ web.T(ctx, g.name) + " " }
-			@web.Amount(g.amount, false, web.T(ctx, msgGramsUnit))
+			@web.Amount(g.amount, false, web.T(ctx, web.GramsUnit))
 		</span>
 	}
 }

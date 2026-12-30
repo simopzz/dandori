@@ -9,7 +9,6 @@ import (
 
 var (
 	msgKitchen      = web.Message{En: "Kitchen", It: "Cucina"}
-	msgKitchenTitle = web.Message{En: "Kitchen · Dandori", It: "Cucina · Dandori"}
 	msgEmptyKitchen = web.Message{
 		En: "Nothing in your kitchen yet. Count what you have, or add an Ingredient to start.",
 		It: "Ancora niente nella tua cucina. Conta quello che hai, o aggiungi un Ingrediente per cominciare.",
@@ -21,7 +20,6 @@ var (
 	msgUpToDateOn    = web.Message{En: "Kitchen up to date as of %s, %s", It: "Cucina aggiornata %s alle %s"}
 
 	msgCount          = web.Message{En: "Count", It: "Conta"}
-	msgCountTitle     = web.Message{En: "Count · Dandori", It: "Conta · Dandori"}
 	msgCounted        = web.Message{En: "Counted %s: %s %s.", It: "Contato %s: %s %s."}
 	msgCountedAt      = web.Message{En: "counted at %s", It: "contato alle %s"}
 	msgCountedOn      = web.Message{En: "counted on %s", It: "contato %s"}
@@ -36,7 +34,6 @@ var (
 	msgAnother        = web.Message{En: "Choose another", It: "Scegline un altro"}
 
 	msgMove              = web.Message{En: "Move", It: "Sposta"}
-	msgMoveTitle         = web.Message{En: "Move · Dandori", It: "Sposta · Dandori"}
 	msgMoved             = web.Message{En: "Moved %s of %s %s.", It: "Spostato: %s di %s %s."}
 	msgMoveQuantity      = web.Message{En: "How much to move", It: "Quanto spostare"}
 	msgMoveWhere         = web.Message{En: "Where it goes, and what Dandori believes is there", It: "Dove va, e quanto Dandori crede che ce ne sia"}
@@ -47,7 +44,6 @@ var (
 	}
 
 	msgMovements      = web.Message{En: "Movements", It: "Movimenti"}
-	msgMovementsTitle = web.Message{En: "Movements · Dandori", It: "Movimenti · Dandori"}
 	msgMovementsWhere = web.Message{En: "Movements, by where it is kept", It: "Movimenti, per dove si tiene"}
 	msgLocations      = web.Message{En: "Where it is kept", It: "Dove si tiene"}
 	msgNoMovements    = web.Message{En: "No Movements here yet.", It: "Ancora nessun Movimento qui."}
@@ -55,7 +51,6 @@ var (
 	msgBeforeAfter    = web.Message{En: "%s → %s", It: "%s → %s"}
 
 	msgAddPortions         = web.Message{En: "Add Portions", It: "Aggiungi Porzioni"}
-	msgAddPortionsTitle    = web.Message{En: "Add Portions · Dandori", It: "Aggiungi Porzioni · Dandori"}
 	msgAddedPortions       = web.Message{En: "Added %s × %d %s.", It: "Aggiunto: %s × %d %s."}
 	msgPortionName         = web.Message{En: "Name", It: "Nome"}
 	msgPortionNameRequired = web.Message{En: "Give it a name.", It: "Dagli un nome."}

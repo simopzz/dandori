@@ -23,7 +23,7 @@ var (
 )
 
 templ signInPage(today time.Time, f SignInForm) {
-	@web.Layout(web.T(ctx, msgSignInTitle), web.SignedOut) {
+	@web.Layout(web.T(ctx, msgSignIn), web.SignedOut) {
 		@web.LanguageSwitch(signInURL)
 		@web.PageHeader("入口", web.T(ctx, msgSignIn), today) {
 			<p class="lede">{ web.T(ctx, msgByInvitation) }</p>
@@ -46,9 +46,7 @@ templ signInPage(today time.Time, f SignInForm) {
 					value={ f.Email }
 					required
 					autocomplete="email"
-					if f.EmailErr != (web.Message{}) {
-						aria-invalid="true"
-					}
+					{ web.InvalidAttrs(web.T(ctx, f.EmailErr))... }
 				/>
 			}
 			@web.Actions() {
@@ -64,7 +62,7 @@ templ signInPage(today time.Time, f SignInForm) {
 }
 
 templ linkSentPage(today time.Time) {
-	@web.Layout(web.T(ctx, msgCheckTitle), web.SignedOut) {
+	@web.Layout(web.T(ctx, msgCheckEmail), web.SignedOut) {
 		@web.LanguageSwitch(sentURL)
 		@web.PageHeader("入口", web.T(ctx, msgCheckEmail), today) {
 			<p class="lede">{ web.T(ctx, msgLinkOnItsWay) }</p>
@@ -81,7 +79,7 @@ templ linkSentPage(today time.Time) {
 // confirmPage asks for one click before redeeming a magic link, so a mail scanner opening
 // the link can't use it up. Switching Language keeps `link`.
 templ confirmPage(link *url.URL, today time.Time, tokenHash, linkType string) {
-	@web.Layout(web.T(ctx, msgSignInTitle), web.SignedOut) {
+	@web.Layout(web.T(ctx, msgSignIn), web.SignedOut) {
 		@web.LanguageSwitch(link)
 		@web.PageHeader("入口", web.T(ctx, msgSignIn), today)
 		<form novalidate id="confirm" class="stack" method="post" action="/auth/confirm">

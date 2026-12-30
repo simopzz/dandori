@@ -7,7 +7,6 @@ import (
 
 var (
 	msgChooseLanguage = web.Message{En: "Choose your Language", It: "Scegli la tua lingua"}
-	msgChooseTitle    = web.Message{En: "Language · Dandori", It: "Lingua · Dandori"}
 	msgChooseLede     = web.Message{
 		En: "Dandori speaks it on every page, and writes every Ingredient and Recipe in it.",
 		It: "Dandori la parla in ogni pagina, e ci scrive ogni Ingrediente e Ricetta.",
@@ -29,9 +28,8 @@ var (
 		En: "A recipe is being read in this Language, so it stays until that ends.",
 		It: "Una ricetta è in lettura in questa lingua, quindi resta questa finché non finisce.",
 	}
-	msgProfile      = web.Message{En: "Profile", It: "Profilo"}
-	msgProfileTitle = web.Message{En: "Profile · Dandori", It: "Profilo · Dandori"}
-	msgSaved        = web.Message{En: "Profile saved.", It: "Profilo salvato."}
+	msgProfile = web.Message{En: "Profile", It: "Profilo"}
+	msgSaved   = web.Message{En: "Profile saved.", It: "Profilo salvato."}
 	// Each section's Save names it: each is saved on its own.
 	msgSave                    = web.Message{En: "Save", It: "Salva"}
 	msgSaveLanguage            = web.Message{En: "Save Language", It: "Salva la Lingua"}
@@ -69,8 +67,6 @@ var (
 	}
 	msgCarbs     = web.Message{En: "Carbs", It: "Carboidrati"}
 	msgFat       = web.Message{En: "Fat", It: "Grassi"}
-	msgKcalUnit  = web.Message{En: "kcal", It: "kcal"}
-	msgGrams     = web.Message{En: "g", It: "g"}
 	msgFibreHint = web.Message{En: "g, optional", It: "g, facoltative"}
 	msgSugarHint = web.Message{En: "g, optional", It: "g, facoltativi"}
 	// Each "optional" agrees with its field's label in Italian.

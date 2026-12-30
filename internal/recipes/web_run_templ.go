@@ -65,12 +65,12 @@ func recipeToolLines(asks, saved web.Message) runs.ToolLines {
 		Asks: func(input string) templ.Component { return asksRecipe(asks, input) },
 		Answers: func(answer string, refused bool) runs.ToolAnswer {
 			if !refused {
-				return runs.ToolAnswer{Stamp: web.StampPlain, Word: msgDraftedWord, Line: messageLine(saved)}
+				return runs.ToolAnswer{Stamp: web.StampPlain, Word: msgDraftedWord, Line: runs.MessageLine(saved)}
 			}
 			if n := problemCount(answer); n > 0 {
 				return runs.ToolAnswer{Stamp: web.StampSentBack, Word: msgSentBackWord, Line: problemsLine(n)}
 			}
-			return runs.ToolAnswer{Stamp: web.StampSentBack, Word: msgSentBackWord, Line: messageLine(msgRecipeUnread)}
+			return runs.ToolAnswer{Stamp: web.StampSentBack, Word: msgSentBackWord, Line: runs.MessageLine(msgRecipeUnread)}
 		},
 	}
 }
@@ -208,40 +208,6 @@ func problemsLine(n int) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-		}
-		return nil
-	})
-}
-
-func messageLine(m web.Message) templ.Component {
-	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
-		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
-		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
-			return templ_7745c5c3_CtxErr
-		}
-		templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
-		if !templ_7745c5c3_IsBuffer {
-			defer func() {
-				templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
-				if templ_7745c5c3_Err == nil {
-					templ_7745c5c3_Err = templ_7745c5c3_BufErr
-				}
-			}()
-		}
-		ctx = templ.InitializeContext(ctx)
-		templ_7745c5c3_Var8 := templ.GetChildren(ctx)
-		if templ_7745c5c3_Var8 == nil {
-			templ_7745c5c3_Var8 = templ.NopComponent
-		}
-		ctx = templ.ClearChildren(ctx)
-		var templ_7745c5c3_Var9 string
-		templ_7745c5c3_Var9, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, m))
-		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/recipes/web_run.templ`, Line: 115, Col: 16}
-		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var9))
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
 		}
 		return nil
 	})

@@ -16,7 +16,7 @@ import (
 
 // page leads with what planning needs instead while the User has no Plan.
 templ page(now time.Time, d DayView) {
-	@web.Layout(web.T(ctx, msgTodayTitle), web.TodayTab) {
+	@web.Layout(web.T(ctx, msgToday), web.TodayTab) {
 		<div id={ todayID } hx-get={ refreshURL(now, d.AssumedMovements.Since) } { refreshTriggers... }>
 			@content(now, d)
 		</div>

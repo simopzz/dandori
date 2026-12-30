@@ -34,7 +34,7 @@ const searchID = "kitchen-search"
 
 // page's Count sheet is cleared each time it closes.
 templ page(now time.Time, contents Contents, f CountForm, q string) {
-	@web.Layout(web.T(ctx, msgKitchenTitle), web.KitchenTab) {
+	@web.Layout(web.T(ctx, msgKitchen), web.KitchenTab) {
 		@web.PageHeader("台所", web.T(ctx, msgKitchen), now) {
 			<p class="lede">
 				@ingredients.SheetLink()
@@ -165,7 +165,7 @@ templ backField(back Back) {
 
 // countPage is for a browser without htmx.
 templ countPage(now time.Time, f CountForm) {
-	@web.Layout(web.T(ctx, msgCountTitle), web.KitchenTab) {
+	@web.Layout(web.T(ctx, msgCount), web.KitchenTab) {
 		@web.PageHeader("台所", web.T(ctx, msgCount), now)
 		<div id={ web.SheetBodyID(countSheetID) }>
 			@countBody(f, false)
@@ -206,15 +206,12 @@ templ groupLines(now time.Time, contents Contents, group locationGroup) {
 		for _, p := range group.portions {
 			@web.LineRow() {
 				@web.SheetRowLink("line stock-line", movementsSheetID, lotURL("/kitchen/portions/movements", p), lotURL("/kitchen/portions/movements/sheet", p)) {
-					if next, ok := contents.NextSlot(p); ok {
-						@web.SlotBar(next.Kind)
-						<span class="line-name">{ p.Name }</span>
-						<span class="line-quantity">{ " " + web.Tf(ctx, web.TimesCount, p.Count()) }</span>
+					{{ next, ok := contents.NextSlot(p) }}
+					@web.SlotBar(next.Kind)
+					<span class="line-name">{ p.Name }</span>
+					<span class="line-quantity">{ " " + web.Tf(ctx, web.TimesCount, p.Count()) }</span>
+					if ok {
 						<span class="line-details">{ " " + nextSlotText(ctx, next) }</span>
-					} else {
-						@web.SlotBar("")
-						<span class="line-name">{ p.Name }</span>
-						<span class="line-quantity">{ " " + web.Tf(ctx, web.TimesCount, p.Count()) }</span>
 					}
 				}
 			}
@@ -272,7 +269,7 @@ func stockItemURL(path string, ingredientID int64, location domain.StorageLocati
 
 // movementsPage is for a browser without htmx, and a reload or a link.
 templ movementsPage(now time.Time, item StockItemMovements) {
-	@web.Layout(web.T(ctx, msgMovementsTitle), web.KitchenTab) {
+	@web.Layout(web.T(ctx, msgMovements), web.KitchenTab) {
 		@web.PageHeader("台所", web.T(ctx, msgMovements), now)
 		@movementsBody(now, item, false)
 		@StockItemSheets()
@@ -465,24 +462,9 @@ templ countForm(f CountForm, inSheet bool) {
 		@backField(f.Back)
 		@web.FieldGroupAction("count-ingredient", f.Ingredient.Name, chooseAnother()) {
 			<div class="stack">
-				@web.Segmented(web.T(ctx, msgWhere), "location", locationChoices(ctx, f), string(f.Location), f.Errs["location"])
-				@web.Field(web.T(ctx, msgStated), web.T(ctx, ingredients.QuantityUnitNames[f.Ingredient.Unit]), f.Errs["stated"]) {
-					<input
-						type="number"
-						inputmode="decimal"
-						min="0"
-						step={ quantityStep(f.Ingredient.Unit) }
-						name="stated"
-						value={ f.Stated }
-						required
-						autocomplete="off"
-						autofocus
-						{ web.InvalidAttrs(f.Errs["stated"])... }
-					/>
-				}
-				@web.Field(web.T(ctx, msgNote), web.T(ctx, msgOptional), "") {
-					<input name="note" value={ f.Note } autocomplete="off"/>
-				}
+				@web.Segmented(web.T(ctx, msgWhere), "location", locationChoicesWithHeld(ctx, f.Believed, f.Ingredient.Unit, ""), string(f.Location), f.Errs["location"])
+				@quantityField(web.T(ctx, msgStated), "stated", f.Ingredient.Unit, f.Stated, f.Errs["stated"])
+				@noteField(f.Note)
 				@web.ActionsApart() {
 					@web.Button(templ.Attributes{"type": "submit"}) {
 						{ web.T(ctx, msgCount) }
@@ -511,15 +493,38 @@ func anotherLink() templ.Attributes {
 	}
 }
 
-func locationChoices(ctx context.Context, f CountForm) []web.Choice {
-	choices := make([]web.Choice, len(domain.StorageLocations))
-	for i, l := range domain.StorageLocations {
-		choices[i] = web.Choice{
-			Value: string(l),
-			Label: web.Tf(ctx, msgHolds, web.T(ctx, ingredients.StorageLocationNames[l]), web.Quantity(ctx, f.Believed[l], f.Ingredient.Unit)),
-		}
+// locationChoicesWithHeld labels each Storage Location but `except` with what `believed`
+// says it holds.
+func locationChoicesWithHeld(ctx context.Context, believed map[domain.StorageLocation]domain.Quantity, unit domain.Unit, except domain.StorageLocation) []web.Choice {
+	choices := locationChoices(ctx, except)
+	for i, c := range choices {
+		choices[i].Label = web.Tf(ctx, msgHolds, c.Label, web.Quantity(ctx, believed[domain.StorageLocation(c.Value)], unit))
 	}
 	return choices
+}
+
+// quantityField takes the focus as its form opens.
+templ quantityField(label, name string, unit domain.Unit, value, err string) {
+	@web.Field(label, web.T(ctx, ingredients.QuantityUnitNames[unit]), err) {
+		<input
+			type="number"
+			inputmode="decimal"
+			min="0"
+			step={ quantityStep(unit) }
+			name={ name }
+			value={ value }
+			required
+			autocomplete="off"
+			autofocus
+			{ web.InvalidAttrs(err)... }
+		/>
+	}
+}
+
+templ noteField(note string) {
+	@web.Field(web.T(ctx, msgNote), web.T(ctx, msgOptional), "") {
+		<input name="note" value={ note } autocomplete="off"/>
+	}
 }
 
 func quantityStep(unit domain.Unit) string {
@@ -531,7 +536,7 @@ func quantityStep(unit domain.Unit) string {
 
 // portionsPage is for a browser without htmx.
 templ portionsPage(now time.Time, f PortionsForm) {
-	@web.Layout(web.T(ctx, msgAddPortionsTitle), web.KitchenTab) {
+	@web.Layout(web.T(ctx, msgAddPortions), web.KitchenTab) {
 		@web.PageHeader("台所", web.T(ctx, msgAddPortions), now)
 		@web.ErrorSummary(f.refusedFields(ctx))
 		<div id={ web.SheetBodyID(portionsSheetID) }>
@@ -569,14 +574,12 @@ templ portionsForm(f PortionsForm, inSheet bool) {
 					{ web.InvalidAttrs(f.Errs["how_many"])... }
 				/>
 			}
-			@web.Segmented(web.T(ctx, msgPortionWhere), "location", portionLocations(ctx, ""), string(f.Location), f.Errs["location"])
+			@web.Segmented(web.T(ctx, msgPortionWhere), "location", locationChoices(ctx, ""), string(f.Location), f.Errs["location"])
 			@web.Hint() {
 				{ web.T(ctx, msgPortionValuesHint) }
 			}
 			@ingredients.NutritionFields(f.Nutrition, true)
-			@web.Field(web.T(ctx, msgNote), web.T(ctx, msgOptional), "") {
-				<input name="note" value={ f.Note } autocomplete="off"/>
-			}
+			@noteField(f.Note)
 			@web.Actions() {
 				@web.Button(templ.Attributes{"type": "submit"}) {
 					{ web.T(ctx, msgAdd) }
@@ -586,7 +589,7 @@ templ portionsForm(f PortionsForm, inSheet bool) {
 	</form>
 }
 
-func portionLocations(ctx context.Context, except domain.StorageLocation) []web.Choice {
+func locationChoices(ctx context.Context, except domain.StorageLocation) []web.Choice {
 	var choices []web.Choice
 	for _, l := range domain.StorageLocations {
 		if l != except {
@@ -653,7 +656,7 @@ func movementsURL(m domain.Movement) func(suffix string) templ.SafeURL {
 
 // lotMovementsPage is for a browser without htmx, and a reload or a link.
 templ lotMovementsPage(now time.Time, item LotMovements) {
-	@web.Layout(web.T(ctx, msgMovementsTitle), web.KitchenTab) {
+	@web.Layout(web.T(ctx, msgMovements), web.KitchenTab) {
 		@web.PageHeader("台所", web.T(ctx, msgMovements), now)
 		@lotMovementsBody(now, item, false)
 		@StockItemSheets()
@@ -700,7 +703,7 @@ templ lotMovementsBody(now time.Time, item LotMovements, inSheet bool) {
 
 // portionCountPage is for a browser without htmx.
 templ portionCountPage(now time.Time, f PortionLotForm) {
-	@web.Layout(web.T(ctx, msgCountTitle), web.KitchenTab) {
+	@web.Layout(web.T(ctx, msgCount), web.KitchenTab) {
 		@web.PageHeader("台所", web.T(ctx, msgCount), now)
 		<div id={ web.SheetBodyID(countSheetID) }>
 			@portionCountForm(f, false)
@@ -723,10 +726,8 @@ templ portionCountForm(f PortionLotForm, inSheet bool) {
 				@web.Hint() {
 					{ web.Tf(ctx, msgLotHolds, f.Lot.Count()) }
 				}
-				@wholeNumberField(web.T(ctx, msgHowMany), "stated", "0", f.HowMany, f.Errs["stated"])
-				@web.Field(web.T(ctx, msgNote), web.T(ctx, msgOptional), "") {
-					<input name="note" value={ f.Note } autocomplete="off"/>
-				}
+				@web.WholeNumberField(web.T(ctx, msgHowMany), "stated", "0", f.HowMany, f.Errs["stated"])
+				@noteField(f.Note)
 				@web.Actions() {
 					@web.Button(templ.Attributes{"type": "submit"}) {
 						{ web.T(ctx, msgCount) }
@@ -737,26 +738,9 @@ templ portionCountForm(f PortionLotForm, inSheet bool) {
 	</form>
 }
 
-templ wholeNumberField(label, name, min, value, err string) {
-	@web.Field(label, "", err) {
-		<input
-			type="number"
-			inputmode="numeric"
-			min={ min }
-			step="1"
-			name={ name }
-			value={ value }
-			required
-			autocomplete="off"
-			autofocus
-			{ web.InvalidAttrs(err)... }
-		/>
-	}
-}
-
 // portionMovePage is for a browser without htmx.
 templ portionMovePage(now time.Time, f PortionLotForm) {
-	@web.Layout(web.T(ctx, msgMoveTitle), web.KitchenTab) {
+	@web.Layout(web.T(ctx, msgMove), web.KitchenTab) {
 		@web.PageHeader("台所", web.T(ctx, msgMove), now)
 		<div id={ web.SheetBodyID(moveSheetID) }>
 			@portionMoveForm(f, false)
@@ -778,11 +762,9 @@ templ portionMoveForm(f PortionLotForm, inSheet bool) {
 		<input type="hidden" name="location" value={ string(f.Lot.Location) }/>
 		@web.FieldGroup(web.Tf(ctx, msgHeldIn, f.Lot.Name, web.T(ctx, ingredients.StorageLocationNames[f.Lot.Location])), "") {
 			<div class="stack">
-				@wholeNumberField(web.T(ctx, msgMovePortionsQuantity), "quantity", "1", f.HowMany, f.Errs["quantity"])
-				@web.Segmented(web.T(ctx, msgPortionWhere), "to", portionLocations(ctx, f.Lot.Location), f.To, f.Errs["to"])
-				@web.Field(web.T(ctx, msgNote), web.T(ctx, msgOptional), "") {
-					<input name="note" value={ f.Note } autocomplete="off"/>
-				}
+				@web.WholeNumberField(web.T(ctx, msgMovePortionsQuantity), "quantity", "1", f.HowMany, f.Errs["quantity"])
+				@web.Segmented(web.T(ctx, msgPortionWhere), "to", locationChoices(ctx, f.Lot.Location), f.To, f.Errs["to"])
+				@noteField(f.Note)
 				@web.Actions() {
 					@web.Button(templ.Attributes{"type": "submit"}) {
 						{ web.T(ctx, msgMove) }
@@ -795,7 +777,7 @@ templ portionMoveForm(f PortionLotForm, inSheet bool) {
 
 // movePage is for a browser without htmx.
 templ movePage(now time.Time, f MoveForm) {
-	@web.Layout(web.T(ctx, msgMoveTitle), web.KitchenTab) {
+	@web.Layout(web.T(ctx, msgMove), web.KitchenTab) {
 		@web.PageHeader("台所", web.T(ctx, msgMove), now)
 		<div id={ web.SheetBodyID(moveSheetID) }>
 			@moveForm(f, false)
@@ -817,24 +799,9 @@ templ moveForm(f MoveForm, inSheet bool) {
 		@backField(f.Back)
 		@web.FieldGroup(web.Tf(ctx, msgHeldIn, f.Ingredient.Name, web.T(ctx, ingredients.StorageLocationNames[f.From])), "") {
 			<div class="stack">
-				@web.Field(web.T(ctx, msgMoveQuantity), web.T(ctx, ingredients.QuantityUnitNames[f.Ingredient.Unit]), f.Errs["quantity"]) {
-					<input
-						type="number"
-						inputmode="decimal"
-						min="0"
-						step={ quantityStep(f.Ingredient.Unit) }
-						name="quantity"
-						value={ f.Quantity }
-						required
-						autocomplete="off"
-						autofocus
-						{ web.InvalidAttrs(f.Errs["quantity"])... }
-					/>
-				}
-				@web.Segmented(web.T(ctx, msgMoveWhere), "to", destinationChoices(ctx, f), string(f.To), f.Errs["to"])
-				@web.Field(web.T(ctx, msgNote), web.T(ctx, msgOptional), "") {
-					<input name="note" value={ f.Note } autocomplete="off"/>
-				}
+				@quantityField(web.T(ctx, msgMoveQuantity), "quantity", f.Ingredient.Unit, f.Quantity, f.Errs["quantity"])
+				@web.Segmented(web.T(ctx, msgMoveWhere), "to", locationChoicesWithHeld(ctx, f.Believed, f.Ingredient.Unit, f.From), string(f.To), f.Errs["to"])
+				@noteField(f.Note)
 				@web.Actions() {
 					@web.Button(templ.Attributes{"type": "submit"}) {
 						{ web.T(ctx, msgMove) }
@@ -843,19 +810,6 @@ templ moveForm(f MoveForm, inSheet bool) {
 			</div>
 		}
 	</form>
-}
-
-func destinationChoices(ctx context.Context, f MoveForm) []web.Choice {
-	var choices []web.Choice
-	for _, l := range domain.StorageLocations {
-		if l != f.From {
-			choices = append(choices, web.Choice{
-				Value: string(l),
-				Label: web.Tf(ctx, msgHolds, web.T(ctx, ingredients.StorageLocationNames[l]), web.Quantity(ctx, f.Believed[l], f.Ingredient.Unit)),
-			})
-		}
-	}
-	return choices
 }
 
 // LastBeat's date is in `now`'s zone, left out when it was today. Before the first beat

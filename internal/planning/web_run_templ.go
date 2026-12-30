@@ -203,7 +203,7 @@ func answersCheckPlan(answer string, refused bool) runs.ToolAnswer {
 	var id int
 	switch {
 	case refused && strings.Contains(answer, "budget"):
-		return runs.ToolAnswer{Stamp: web.StampSentBack, Word: msgSentBackWord, Line: line(msgNoChecksLeft)}
+		return runs.ToolAnswer{Stamp: web.StampSentBack, Word: msgSentBackWord, Line: runs.MessageLine(msgNoChecksLeft)}
 	case refused:
 		return runs.ToolAnswer{Stamp: web.StampSentBack, Word: msgSentBackWord, Line: counted(msgPlanOneToFix, msgPlanToFix, countAfter(answer, "check it again:", "- "))}
 	case scan(answer, "Draft %d keeps every hard rule.", &id):
@@ -216,7 +216,7 @@ func answersCheckPlan(answer string, refused bool) runs.ToolAnswer {
 	case scan(answer, "Draft %d breaks these hard rules:", &id):
 		return runs.ToolAnswer{Stamp: web.StampVoid, Word: msgBreaksWord, Line: breaksLine(id, countAfter(answer, "breaks these hard rules:", "- "))}
 	}
-	return runs.ToolAnswer{Stamp: web.StampPlain, Word: msgCheckedWord, Line: line(msgChecked)}
+	return runs.ToolAnswer{Stamp: web.StampPlain, Word: msgCheckedWord, Line: runs.MessageLine(msgChecked)}
 }
 
 func asksSubmitPlan(input string) templ.Component {
@@ -265,15 +265,15 @@ func answersSubmitPlan(answer string, refused bool) runs.ToolAnswer {
 	var id int
 	switch {
 	case !refused:
-		return runs.ToolAnswer{Stamp: web.StampSucceeded, Word: msgStoredWord, Line: line(msgStoredAsProposal)}
+		return runs.ToolAnswer{Stamp: web.StampSucceeded, Word: msgStoredWord, Line: runs.MessageLine(msgStoredAsProposal)}
 	case scan(answer, "draft %d breaks these hard rules", &id):
 		return runs.ToolAnswer{Stamp: web.StampVoid, Word: msgBreaksWord, Line: breaksLine(id, countAfter(answer, "breaks these hard rules", "- "))}
 	case scan(answer, "there is no draft %d", &id):
 		return runs.ToolAnswer{Stamp: web.StampSentBack, Word: msgSentBackWord, Line: linef(msgNoDraftPlan, id)}
 	case strings.Contains(answer, "already stored"):
-		return runs.ToolAnswer{Stamp: web.StampSentBack, Word: msgSentBackWord, Line: line(msgAlreadyStored)}
+		return runs.ToolAnswer{Stamp: web.StampSentBack, Word: msgSentBackWord, Line: runs.MessageLine(msgAlreadyStored)}
 	}
-	return runs.ToolAnswer{Stamp: web.StampSentBack, Word: msgSentBackWord, Line: line(msgNotStored)}
+	return runs.ToolAnswer{Stamp: web.StampSentBack, Word: msgSentBackWord, Line: runs.MessageLine(msgNotStored)}
 }
 
 func scan(answer, format string, args ...any) bool {
@@ -309,12 +309,12 @@ func breaksLine(id, n int) templ.Component {
 
 func counted(one, many web.Message, n int) templ.Component {
 	if n == 1 {
-		return line(one)
+		return runs.MessageLine(one)
 	}
 	return linef(many, n)
 }
 
-func line(m web.Message) templ.Component {
+func linef(m web.Message, args ...any) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -336,45 +336,11 @@ func line(m web.Message) templ.Component {
 		}
 		ctx = templ.ClearChildren(ctx)
 		var templ_7745c5c3_Var9 string
-		templ_7745c5c3_Var9, templ_7745c5c3_Err = templ.JoinStringErrs(web.T(ctx, m))
+		templ_7745c5c3_Var9, templ_7745c5c3_Err = templ.JoinStringErrs(web.Tf(ctx, m, args...))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_run.templ`, Line: 226, Col: 16}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_run.templ`, Line: 226, Col: 26}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var9))
-		if templ_7745c5c3_Err != nil {
-			return templ_7745c5c3_Err
-		}
-		return nil
-	})
-}
-
-func linef(m web.Message, args ...any) templ.Component {
-	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
-		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
-		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
-			return templ_7745c5c3_CtxErr
-		}
-		templ_7745c5c3_Buffer, templ_7745c5c3_IsBuffer := templruntime.GetBuffer(templ_7745c5c3_W)
-		if !templ_7745c5c3_IsBuffer {
-			defer func() {
-				templ_7745c5c3_BufErr := templruntime.ReleaseBuffer(templ_7745c5c3_Buffer)
-				if templ_7745c5c3_Err == nil {
-					templ_7745c5c3_Err = templ_7745c5c3_BufErr
-				}
-			}()
-		}
-		ctx = templ.InitializeContext(ctx)
-		templ_7745c5c3_Var10 := templ.GetChildren(ctx)
-		if templ_7745c5c3_Var10 == nil {
-			templ_7745c5c3_Var10 = templ.NopComponent
-		}
-		ctx = templ.ClearChildren(ctx)
-		var templ_7745c5c3_Var11 string
-		templ_7745c5c3_Var11, templ_7745c5c3_Err = templ.JoinStringErrs(web.Tf(ctx, m, args...))
-		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_run.templ`, Line: 230, Col: 26}
-		}
-		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var11))
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

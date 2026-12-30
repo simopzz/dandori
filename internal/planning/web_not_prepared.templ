@@ -55,7 +55,7 @@ func notPreparedTitle(ctx context.Context, sh PrepSessionStatus) string {
 
 // notPreparedPage is for a browser without htmx.
 templ notPreparedPage(now time.Time, f notPreparedForm) {
-	@web.Layout(web.T(ctx, msgNotPreparedPageTitle), web.CycleTab) {
+	@web.Layout(web.T(ctx, msgNotPrepared), web.CycleTab) {
 		@web.PageHeaderBeside("献立", web.T(ctx, msgNotPrepared), notPreparedTitle(ctx, f.PrepSessionStatus), now) {
 			@backLink(f.From, f.backURL())
 		}

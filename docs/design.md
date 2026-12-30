@@ -390,7 +390,7 @@ elements themselves.
 | --- | --- |
 | `Document(title, headTags)` | The html every full page is in, its head included, with no shell: for `Layout`, and the landing page. `headTags` are its tags for search engines and shared links; only the landing page has any, and in the demo every page has the demo's. |
 | `PreviewCard(title, description)` | The `og:` and `twitter:` tags of a page's preview where its link is shared, with the social preview picture: the landing page's and the demo's. |
-| `Layout(title, tab)` | Every full page of the app. Renders the head and the shell, whose tabs a page before signing in and choosing a Language (`SignedOut`) leaves out. |
+| `Layout(title, tab)` | Every full page of the app. The browser's tab shows `title` before "· Dandori". Renders the head and the shell, whose tabs a page before signing in and choosing a Language (`SignedOut`) leaves out. |
 | `PageHeader(ja, title, today)` | The top of every page; `today` is the app's clock's time, which the dateline shows as the date. Children, if any, are a `<p class="lede">` under the title. |
 | `PageHeaderUnseen(ja, title, today)` | A `PageHeader` whose title only a screen reader reads, for a page whose first content says what it is: Today, led by its next time. |
 | `PageHeaderBeside(ja, title, beside, today)` | A `PageHeader` whose title has `beside` after it, in the body face and smaller, what the page is of ("Cycle · Thu, Nov 5 – Sat, Nov 14"); where it doesn't fit it goes under the title, without its dot. |
@@ -426,6 +426,7 @@ elements themselves.
 | `ListSearch(id, action, listURL, listID, label)` | A `SearchField` in a form that swaps the list as the User types and opens `action` searched without htmx, the input the child. |
 | `TimeField(label, name, value, err)` | A `Field` for a time of day (a Slot time, a Delivery window), typed in either 24- or 12-hour form and shown in the Language's (`web.TimeOfDay`); never a native `type="time"`, which follows the browser's locale. |
 | `DateField(label, hint, name, value, err)` | A `Field` for a day, shown in the Language's order (`domain.FormatDate`); never a native `type="date"`. `hint` follows the label: a day that may be left blank says `optional`, and isn't `required`. |
+| `WholeNumberField(label, name, min, value, err)` | A `Field` for how many (the Portions counted, moved or discarded), which takes the focus as its form opens. |
 | `CellField(label, err)` | A `Field` in a grid whose column heads name it; the label shows only on a phone. |
 | `Check(label, hint)` | A checkbox, the child, before its label (marking an Ingredient a Staple); the whole line is its target. Every checkbox is a square in 2px ink, reversed with a white check when ticked. |
 | `Checks(legend, hint, name, choices, ticked, err)` | Ticking any of a fixed list of kinds (the kinds of Slot or of appliance a Recipe takes): one `Check` per `Choice`, in as many columns as the width allows, each with its icon when the `Choice` names one, as every kind does. `web.SlotKindChoices` and `web.ApplianceKindChoices` give the lists. |

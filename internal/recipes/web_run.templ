@@ -57,12 +57,12 @@ func recipeToolLines(asks, saved web.Message) runs.ToolLines {
 		Asks: func(input string) templ.Component { return asksRecipe(asks, input) },
 		Answers: func(answer string, refused bool) runs.ToolAnswer {
 			if !refused {
-				return runs.ToolAnswer{Stamp: web.StampPlain, Word: msgDraftedWord, Line: messageLine(saved)}
+				return runs.ToolAnswer{Stamp: web.StampPlain, Word: msgDraftedWord, Line: runs.MessageLine(saved)}
 			}
 			if n := problemCount(answer); n > 0 {
 				return runs.ToolAnswer{Stamp: web.StampSentBack, Word: msgSentBackWord, Line: problemsLine(n)}
 			}
-			return runs.ToolAnswer{Stamp: web.StampSentBack, Word: msgSentBackWord, Line: messageLine(msgRecipeUnread)}
+			return runs.ToolAnswer{Stamp: web.StampSentBack, Word: msgSentBackWord, Line: runs.MessageLine(msgRecipeUnread)}
 		},
 	}
 }
@@ -109,8 +109,4 @@ templ problemsLine(n int) {
 	} else {
 		{ web.Tf(ctx, msgRecipeToFix, n) }
 	}
-}
-
-templ messageLine(m web.Message) {
-	{ web.T(ctx, m) }
 }

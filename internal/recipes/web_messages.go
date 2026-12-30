@@ -8,7 +8,6 @@ import (
 
 var (
 	msgRecipes      = web.Message{En: "Recipes", It: "Ricette"}
-	msgRecipesTitle = web.Message{En: "Recipes · Dandori", It: "Ricette · Dandori"}
 	msgNoRecipes    = web.Message{En: "No Recipes yet.", It: "Ancora nessuna Ricetta."}
 	msgSearch       = web.Message{En: "Search", It: "Cerca"}
 	msgNoMatch      = web.Message{En: "No Recipe is like %s.", It: "Nessuna Ricetta somiglia a %s."}
@@ -16,14 +15,11 @@ var (
 	msgShowAll      = web.Message{En: "Show every Recipe", It: "Mostra tutte le Ricette"}
 	msgNoneLists    = web.Message{En: "No Recipe lists %s.", It: "Nessuna Ricetta usa %s."}
 	msgWrite        = web.Message{En: "Write a Recipe", It: "Scrivi una Ricetta"}
-	msgWriteTitle   = web.Message{En: "Write a Recipe · Dandori", It: "Scrivi una Ricetta · Dandori"}
-	msgRecipeTitle  = web.Message{En: "%s · Dandori", It: "%s · Dandori"}
 	msgAdded        = web.Message{En: "Added %s to the Recipe Library.", It: "%s aggiunta al Ricettario."}
 	msgSave         = web.Message{En: "Save Recipe", It: "Salva la Ricetta"}
 	msgSaved        = web.Message{En: "Saved %s.", It: "Salvata: %s."}
 	msgEdit         = web.Message{En: "Edit", It: "Modifica"}
 	msgEditHeading  = web.Message{En: "Edit a Recipe", It: "Modifica una Ricetta"}
-	msgEditTitle    = web.Message{En: "Edit a Recipe · Dandori", It: "Modifica una Ricetta · Dandori"}
 	msgDelete       = web.Message{En: "Delete", It: "Elimina"}
 	msgDeleted      = web.Message{En: "Deleted %s.", It: "Eliminata: %s."}
 	msgDeleteRecipe = web.Message{En: "Delete the Recipe", It: "Elimina la Ricetta"}
@@ -31,7 +27,6 @@ var (
 	msgInPlan       = web.Message{En: "%s is in a Plan or a Plan Proposal, so it can't be deleted.", It: "%s è in un Piano o in una Proposta di Piano, quindi non si può eliminare."}
 
 	msgPaste          = web.Message{En: "Paste a recipe", It: "Incolla una ricetta"}
-	msgPasteTitle     = web.Message{En: "Paste a recipe · Dandori", It: "Incolla una ricetta · Dandori"}
 	msgPasteHint      = web.Message{En: "in any language", It: "in qualsiasi lingua"}
 	msgRead           = web.Message{En: "Read it", It: "Leggila"}
 	msgOnlyTheExample = web.Message{
@@ -46,7 +41,6 @@ var (
 	msgPasteTooLong        = web.Message{En: "Paste at most %s characters; this is %s.", It: "Incolla al massimo %s caratteri; questa ne ha %s."}
 	msgParseKind           = web.Message{En: "Reading a Recipe", It: "Lettura di una Ricetta"}
 	msgRecipeDraftName     = web.Message{En: "Recipe Draft", It: "Bozza di Ricetta"}
-	msgRecipeDraftTitle    = web.Message{En: "Recipe Draft · Dandori", It: "Bozza di Ricetta · Dandori"}
 	msgWhatYouPasted       = web.Message{En: "What you pasted", It: "Cosa hai incollato"}
 	msgAccept              = web.Message{En: "Add to the Recipe Library", It: "Aggiungi al Ricettario"}
 	msgDiscard             = web.Message{En: "Discard", It: "Scarta"}
@@ -100,12 +94,10 @@ var (
 	msgSlotKindsRequired = web.Message{En: "Choose at least one kind of Slot.", It: "Scegli almeno un tipo di Pasto."}
 	msgNoIngredients     = web.Message{En: "List at least one Ingredient.", It: "Elenca almeno un Ingrediente."}
 
-	msgMinutes  = web.Message{En: "%d min", It: "%d min"}
-	msgKcalUnit = web.Message{En: "kcal", It: "kcal"}
+	msgMinutes = web.Message{En: "%d min", It: "%d min"}
 	// msgPerPortionLower follows a Library line's calories, where the column's head
 	// doesn't name what they are per.
 	msgPerPortionLower = web.Message{En: "per Portion", It: "per Porzione"}
-	msgGramsUnit       = web.Message{En: "g", It: "g"}
 	msgCalories        = web.Message{En: "calories", It: "calorie"}
 	msgProtein         = web.Message{En: "protein", It: "proteine"}
 	msgCarbs           = web.Message{En: "carbs", It: "carboidrati"}
