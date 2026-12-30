@@ -297,7 +297,7 @@ func library(now time.Time, drafts []PastedRecipeDraft, recipes []domain.Recipe,
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = web.Layout(web.T(ctx, msgRecipesTitle), web.RecipesTab).Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = web.Layout(web.T(ctx, msgRecipes), web.RecipesTab).Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -349,7 +349,7 @@ func pastePage(now time.Time, f PasteForm) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = web.Layout(web.T(ctx, msgPasteTitle), web.RecipesTab).Render(templ.WithChildren(ctx, templ_7745c5c3_Var16), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = web.Layout(web.T(ctx, msgPaste), web.RecipesTab).Render(templ.WithChildren(ctx, templ_7745c5c3_Var16), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -632,9 +632,9 @@ func recipeList(recipes []domain.Recipe, search LibrarySearch) templ.Component {
 							return templ_7745c5c3_Err
 						}
 						var templ_7745c5c3_Var34 string
-						templ_7745c5c3_Var34, templ_7745c5c3_Err = templ.JoinStringErrs(" " + web.AmountText(ctx, rec.NutritionPerPortion().Kcal, false, web.T(ctx, msgKcalUnit)))
+						templ_7745c5c3_Var34, templ_7745c5c3_Err = templ.JoinStringErrs(" " + web.AmountText(ctx, rec.NutritionPerPortion().Kcal, false, web.T(ctx, web.KcalUnit)))
 						if templ_7745c5c3_Err != nil {
-							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/recipes/web_views.templ`, Line: 107, Col: 98}
+							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/recipes/web_views.templ`, Line: 107, Col: 99}
 						}
 						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var34))
 						if templ_7745c5c3_Err != nil {
@@ -930,7 +930,7 @@ func recipePage(now time.Time, rec domain.Recipe) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = web.Layout(web.Tf(ctx, msgRecipeTitle, rec.Name), web.RecipesTab).Render(templ.WithChildren(ctx, templ_7745c5c3_Var41), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = web.Layout(rec.Name, web.RecipesTab).Render(templ.WithChildren(ctx, templ_7745c5c3_Var41), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1024,27 +1024,27 @@ func perPortion(n domain.NutritionWithFloors) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = nutritionFigure(msgCalories, web.T(ctx, msgKcalUnit), n.Kcal, false).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = nutritionFigure(msgCalories, web.T(ctx, web.KcalUnit), n.Kcal, false).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = nutritionFigure(msgProtein, web.T(ctx, msgGramsUnit), n.Protein, false).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = nutritionFigure(msgProtein, web.T(ctx, web.GramsUnit), n.Protein, false).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = nutritionFigure(msgCarbs, web.T(ctx, msgGramsUnit), n.Carbs, false).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = nutritionFigure(msgCarbs, web.T(ctx, web.GramsUnit), n.Carbs, false).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = nutritionFigure(msgFat, web.T(ctx, msgGramsUnit), n.Fat, false).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = nutritionFigure(msgFat, web.T(ctx, web.GramsUnit), n.Fat, false).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = nutritionFigure(msgFibre, web.T(ctx, msgGramsUnit), n.Fibre, n.FibreFloor).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = nutritionFigure(msgFibre, web.T(ctx, web.GramsUnit), n.Fibre, n.FibreFloor).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = nutritionFigure(msgSugar, web.T(ctx, msgGramsUnit), n.Sugar, n.SugarFloor).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = nutritionFigure(msgSugar, web.T(ctx, web.GramsUnit), n.Sugar, n.SugarFloor).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1190,7 +1190,7 @@ func formPage(now time.Time, f RecipeForm) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = web.Layout(web.T(ctx, f.Title), web.RecipesTab).Render(templ.WithChildren(ctx, templ_7745c5c3_Var54), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = web.Layout(web.T(ctx, f.Heading), web.RecipesTab).Render(templ.WithChildren(ctx, templ_7745c5c3_Var54), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1253,7 +1253,7 @@ func removePage(now time.Time, r removal) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = web.Layout(web.Tf(ctx, msgRecipeTitle, web.T(ctx, r.Title)), web.RecipesTab).Render(templ.WithChildren(ctx, templ_7745c5c3_Var57), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = web.Layout(web.T(ctx, r.Title), web.RecipesTab).Render(templ.WithChildren(ctx, templ_7745c5c3_Var57), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

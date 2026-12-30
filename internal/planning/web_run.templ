@@ -141,7 +141,7 @@ func answersCheckPlan(answer string, refused bool) runs.ToolAnswer {
 	var id int
 	switch {
 	case refused && strings.Contains(answer, "budget"):
-		return runs.ToolAnswer{Stamp: web.StampSentBack, Word: msgSentBackWord, Line: line(msgNoChecksLeft)}
+		return runs.ToolAnswer{Stamp: web.StampSentBack, Word: msgSentBackWord, Line: runs.MessageLine(msgNoChecksLeft)}
 	case refused:
 		return runs.ToolAnswer{Stamp: web.StampSentBack, Word: msgSentBackWord, Line: counted(msgPlanOneToFix, msgPlanToFix, countAfter(answer, "check it again:", "- "))}
 	case scan(answer, "Draft %d keeps every hard rule.", &id):
@@ -154,7 +154,7 @@ func answersCheckPlan(answer string, refused bool) runs.ToolAnswer {
 	case scan(answer, "Draft %d breaks these hard rules:", &id):
 		return runs.ToolAnswer{Stamp: web.StampVoid, Word: msgBreaksWord, Line: breaksLine(id, countAfter(answer, "breaks these hard rules:", "- "))}
 	}
-	return runs.ToolAnswer{Stamp: web.StampPlain, Word: msgCheckedWord, Line: line(msgChecked)}
+	return runs.ToolAnswer{Stamp: web.StampPlain, Word: msgCheckedWord, Line: runs.MessageLine(msgChecked)}
 }
 
 templ asksSubmitPlan(input string) {
@@ -173,15 +173,15 @@ func answersSubmitPlan(answer string, refused bool) runs.ToolAnswer {
 	var id int
 	switch {
 	case !refused:
-		return runs.ToolAnswer{Stamp: web.StampSucceeded, Word: msgStoredWord, Line: line(msgStoredAsProposal)}
+		return runs.ToolAnswer{Stamp: web.StampSucceeded, Word: msgStoredWord, Line: runs.MessageLine(msgStoredAsProposal)}
 	case scan(answer, "draft %d breaks these hard rules", &id):
 		return runs.ToolAnswer{Stamp: web.StampVoid, Word: msgBreaksWord, Line: breaksLine(id, countAfter(answer, "breaks these hard rules", "- "))}
 	case scan(answer, "there is no draft %d", &id):
 		return runs.ToolAnswer{Stamp: web.StampSentBack, Word: msgSentBackWord, Line: linef(msgNoDraftPlan, id)}
 	case strings.Contains(answer, "already stored"):
-		return runs.ToolAnswer{Stamp: web.StampSentBack, Word: msgSentBackWord, Line: line(msgAlreadyStored)}
+		return runs.ToolAnswer{Stamp: web.StampSentBack, Word: msgSentBackWord, Line: runs.MessageLine(msgAlreadyStored)}
 	}
-	return runs.ToolAnswer{Stamp: web.StampSentBack, Word: msgSentBackWord, Line: line(msgNotStored)}
+	return runs.ToolAnswer{Stamp: web.StampSentBack, Word: msgSentBackWord, Line: runs.MessageLine(msgNotStored)}
 }
 
 func scan(answer, format string, args ...any) bool {
@@ -217,13 +217,9 @@ func breaksLine(id, n int) templ.Component {
 
 func counted(one, many web.Message, n int) templ.Component {
 	if n == 1 {
-		return line(one)
+		return runs.MessageLine(one)
 	}
 	return linef(many, n)
-}
-
-templ line(m web.Message) {
-	{ web.T(ctx, m) }
 }
 
 templ linef(m web.Message, args ...any) {

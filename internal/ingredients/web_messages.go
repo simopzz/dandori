@@ -7,9 +7,7 @@ import (
 
 var (
 	msgIngredients       = web.Message{En: "Ingredients", It: "Ingredienti"}
-	msgIngredientsTitle  = web.Message{En: "Ingredients · Dandori", It: "Ingredienti · Dandori"}
 	msgAddIngredient     = web.Message{En: "Add an Ingredient", It: "Aggiungi un Ingrediente"}
-	msgAddTitle          = web.Message{En: "Add an Ingredient · Dandori", It: "Aggiungi un Ingrediente · Dandori"}
 	msgYourIngredients   = web.Message{En: "Your Ingredients", It: "I tuoi Ingredienti"}
 	msgNoIngredients     = web.Message{En: "No Ingredients yet.", It: "Ancora nessun Ingrediente."}
 	msgAdded             = web.Message{En: "Added %s.", It: "Aggiunto: %s."}
@@ -32,8 +30,6 @@ var (
 	msgFat                   = web.Message{En: "Fat", It: "Grassi"}
 	msgFibre                 = web.Message{En: "Fibre", It: "Fibre"}
 	msgSugar                 = web.Message{En: "Sugar", It: "Zuccheri"}
-	msgKcalUnit              = web.Message{En: "kcal", It: "kcal"}
-	msgGramsUnit             = web.Message{En: "g", It: "g"}
 	// msgFibreHint and msgSugarHint are fibre's and sugar's units, saying they may be
 	// left blank, wherever they are typed.
 	msgFibreHint    = web.Message{En: "g, optional", It: "g, facoltative"}

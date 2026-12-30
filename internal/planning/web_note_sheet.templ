@@ -119,9 +119,7 @@ templ noteSheet(a noteAsk, n noteSheetState) {
 					rows="3"
 					autofocus
 					required?={ a.noteRequired }
-					if n.err != "" {
-						aria-invalid="true"
-					}
+					{ web.InvalidAttrs(n.err)... }
 				>{ n.typed }</textarea>
 			}
 			@web.Actions() {

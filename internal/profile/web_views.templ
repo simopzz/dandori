@@ -19,7 +19,7 @@ var languageChoiceURL = &url.URL{Path: "/language"}
 // languageChoicePage comes before anything else at a User's first sign-in. It switches
 // Language like the pages before it.
 templ languageChoicePage(today time.Time, f LanguageForm) {
-	@web.Layout(web.T(ctx, msgChooseTitle), web.SignedOut) {
+	@web.Layout(web.T(ctx, msgLanguage), web.SignedOut) {
 		@web.LanguageSwitch(languageChoiceURL)
 		@web.PageHeader("言語", web.T(ctx, msgChooseLanguage), today) {
 			<p class="lede">{ web.T(ctx, msgChooseLede) }</p>
@@ -107,7 +107,7 @@ var (
 )
 
 templ profilePage(today time.Time, email string, forms profileForms) {
-	@web.Layout(web.T(ctx, msgProfileTitle), web.ProfileTab) {
+	@web.Layout(web.T(ctx, msgProfile), web.ProfileTab) {
 		@web.PageHeader("設定", web.T(ctx, msgProfile), today)
 		<div class="profile">
 			@web.SideColumn(contents()) {
@@ -254,9 +254,7 @@ templ targetField(label, hint web.Message, field string, f TargetsForm) {
 			value={ f.Values[field] }
 			required
 			autocomplete="off"
-			if f.Errs[field] != "" {
-				aria-invalid="true"
-			}
+			{ web.InvalidAttrs(f.Errs[field])... }
 		/>
 	}
 }
@@ -288,12 +286,12 @@ templ mealOutEstimateForm(f MealOutForm) {
 // MealOutFields are the Profile's estimate's, and those of a Meal Out being logged.
 templ MealOutFields(f MealOutForm) {
 	@web.FieldRow() {
-		@mealOutEstimateField(msgKcal, msgKcalUnit, domain.MealOutKcal, f)
-		@mealOutEstimateField(msgProtein, msgGrams, domain.MealOutProtein, f)
-		@mealOutEstimateField(msgCarbs, msgGrams, domain.MealOutCarbs, f)
+		@mealOutEstimateField(msgKcal, web.KcalUnit, domain.MealOutKcal, f)
+		@mealOutEstimateField(msgProtein, web.GramsUnit, domain.MealOutProtein, f)
+		@mealOutEstimateField(msgCarbs, web.GramsUnit, domain.MealOutCarbs, f)
 	}
 	@web.FieldRow() {
-		@mealOutEstimateField(msgFat, msgGrams, domain.MealOutFat, f)
+		@mealOutEstimateField(msgFat, web.GramsUnit, domain.MealOutFat, f)
 		@mealOutEstimateField(msgFibre, msgFibreHint, domain.MealOutFibre, f)
 		@mealOutEstimateField(msgSugar, msgSugarHint, domain.MealOutSugar, f)
 	}
@@ -312,9 +310,7 @@ templ mealOutEstimateField(label, hint web.Message, field string, f MealOutForm)
 			value={ f.NutritionValues[field] }
 			required?={ domain.MealOutRequired(field) }
 			autocomplete="off"
-			if err != "" {
-				aria-invalid="true"
-			}
+			{ web.InvalidAttrs(err)... }
 		/>
 	}
 }

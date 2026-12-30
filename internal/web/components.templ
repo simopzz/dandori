@@ -510,9 +510,7 @@ templ timeInput(name, value, err string) {
 		name={ name }
 		value={ value }
 		placeholder={ TimeOfDay(ctx, 13*60) }
-		if err != "" {
-			aria-invalid="true"
-		}
+		{ InvalidAttrs(err)... }
 	/>
 }
 
@@ -528,9 +526,25 @@ templ DateField(label, hint, name, value, err string) {
 			name={ name }
 			value={ value }
 			placeholder={ domain.FormatDate(LanguageOf(ctx), time.Date(2026, 11, 2, 0, 0, 0, 0, time.UTC)) }
-			if err != "" {
-				aria-invalid="true"
-			}
+			{ InvalidAttrs(err)... }
+		/>
+	}
+}
+
+// WholeNumberField takes the focus as its form opens.
+templ WholeNumberField(label, name, min, value, err string) {
+	@Field(label, "", err) {
+		<input
+			type="number"
+			inputmode="numeric"
+			min={ min }
+			step="1"
+			name={ name }
+			value={ value }
+			required
+			autocomplete="off"
+			autofocus
+			{ InvalidAttrs(err)... }
 		/>
 	}
 }
@@ -575,9 +589,7 @@ templ Checks(legend, hint, name string, choices []Choice, ticked []string, err s
 						name={ name }
 						value={ c.Value }
 						checked?={ slices.Contains(ticked, c.Value) }
-						if err != "" {
-							aria-invalid="true"
-						}
+						{ InvalidAttrs(err)... }
 						if err != "" && i == 0 {
 							id={ name }
 						}
@@ -748,9 +760,7 @@ templ Segmented(legend, name string, choices []Choice, selected, err string) {
 						value={ c.Value }
 						required
 						checked?={ selected == c.Value }
-						if err != "" {
-							aria-invalid="true"
-						}
+						{ InvalidAttrs(err)... }
 						if err != "" && i == 0 {
 							id={ name }
 						}
@@ -1063,13 +1073,7 @@ templ sheetLink(class, id string, href, src templ.SafeURL, attrs templ.Attribute
 // opening the sheet with PanelSheetOpens; it holds an h2 with the id `id`-title, which
 // names it. `open` opens it as the page loads below 1440px.
 templ PanelSheet(id string, open bool) {
-	<dialog
-		id={ id }
-		class="sheet panel-sheet"
-		closedby="any"
-		aria-labelledby={ id + "-title" }
-		data-open?={ open }
-	>
+	@sheet(id, "sheet panel-sheet", "", open) {
 		<div class="sheet-head">
 			@TextButton(GuideMarked(ctx, GuideCloseDay, templ.Attributes{"type": "button", "commandfor": id, "command": "close"})) {
 				{ T(ctx, msgClose) }
@@ -1078,7 +1082,7 @@ templ PanelSheet(id string, open bool) {
 		<div id={ SheetBodyID(id) } class="sheet-body">
 			{ children... }
 		</div>
-	</dialog>
+	}
 }
 
 // PanelSheetOpens opens the sheet only below 1440px, the width from which it stands open,

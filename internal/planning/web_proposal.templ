@@ -14,9 +14,7 @@ import (
 templ proposalPage(now time.Time, v cycleView) {
 	{{ c, p := *v.Cycle, *v.Planning.PendingProposal }}
 	{{ ds := proposalDays(c, p) }}
-	@cycleTop() {
-		@cycleHeader(now, v, cycleActions(v), nil)
-		@decisionAlert(v.Refusal)
+	@cycleTop(now, v, cycleActions(v), nil) {
 		@proposalBand(p, ds, currentGuideMark(v.upcoming(), web.GuideApprove))
 		if a, ok := v.noteAsk(); ok {
 			@noteSheet(a, v.noteSheetState(ctx, a))
@@ -25,9 +23,6 @@ templ proposalPage(now time.Time, v cycleView) {
 	@planBoard(c, gridOf(c, p, v.Planning.Plan, v.Planning.Slots, now, v.Day), v.DayAsked) {
 		@otherMisses(p)
 		@dropLink(v)
-	}
-	if v.droppable() {
-		@web.SideSheet(dropSheetID, web.T(ctx, msgDropCycle))
 	}
 	@web.SideSheet(draftSheetID, web.T(ctx, msgNewRecipe))
 }
@@ -124,7 +119,7 @@ func newIngredients(ctx context.Context, rec domain.Recipe) string {
 
 // draftPage is for a browser without htmx.
 templ draftPage(now time.Time, rec domain.Recipe, cycleID int64) {
-	@web.Layout(web.Tf(ctx, msgNamedPageTitle, web.T(ctx, msgNewRecipe)), web.CycleTab) {
+	@web.Layout(web.T(ctx, msgNewRecipe), web.CycleTab) {
 		@web.PageHeader("献立", web.T(ctx, msgNewRecipe), now) {
 			<p class="lede">
 				@web.TextLink(templ.Attributes{"href": string(cycleURL(cycleID))}) {
@@ -268,7 +263,7 @@ func source(ctx context.Context, f filledSlot, on time.Time) string {
 	case f.prepSession.Slot.On.Equal(on):
 		return web.T(ctx, msgCookedThatDay)
 	}
-	return web.Tf(ctx, msgCookedOn, web.ShortDate(ctx, f.prepSession.Slot.On), web.T(ctx, web.InLocations[f.storageLocation]))
+	return web.Tf(ctx, msgFromEarlier, web.ShortDate(ctx, f.prepSession.Slot.On), web.T(ctx, web.InLocations[f.storageLocation]))
 }
 
 templ recipePrepSessionRow(ps domain.PrepSession, title string, changed bool, from deviationOrigin) {

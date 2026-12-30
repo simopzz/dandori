@@ -4,7 +4,6 @@ import "github.com/simopzz/dandori/internal/web"
 
 var (
 	msgSignIn       = web.Message{En: "Sign in", It: "Accedi"}
-	msgSignInTitle  = web.Message{En: "Sign in · Dandori", It: "Accedi · Dandori"}
 	msgByInvitation = web.Message{
 		En: "Dandori is by invitation. Sign in with the email you were invited with.",
 		It: "Dandori è su invito. Accedi con l'email a cui è arrivato l'invito.",
@@ -21,7 +20,6 @@ var (
 	msgNotAnEmail   = web.Message{En: "Enter the email you were invited with.", It: "Inserisci l'email a cui è arrivato l'invito."}
 	msgSendLink     = web.Message{En: "Email me a sign-in link", It: "Inviami un link di accesso"}
 	msgCheckEmail   = web.Message{En: "Check your email", It: "Controlla la tua email"}
-	msgCheckTitle   = web.Message{En: "Check your email · Dandori", It: "Controlla la tua email · Dandori"}
 	msgLinkOnItsWay = web.Message{
 		En: "If that email was invited, a sign-in link is on its way.",
 		It: "Se quell'email è stata invitata, un link di accesso è in arrivo.",

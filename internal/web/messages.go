@@ -31,8 +31,7 @@ var (
 )
 
 var (
-	msgPrivacyPageTitle = Message{En: "Privacy · Dandori", It: "Privacy · Dandori"}
-	msgPrivacyLede      = Message{
+	msgPrivacyLede = Message{
 		En: "What Dandori's front page and its demo record when you visit them.",
 		It: "Cosa registrano la pagina iniziale di Dandori e la sua demo quando le visiti.",
 	}
@@ -67,6 +66,8 @@ var (
 var (
 	Privacy    = Message{En: "Privacy", It: "Privacy"}
 	TryTheDemo = Message{En: "Try the demo", It: "Prova la demo"}
+	KcalUnit   = Message{En: "kcal", It: "kcal"}
+	GramsUnit  = Message{En: "g", It: "g"}
 	msgVersion = Message{En: "Version %s", It: "Versione %s"}
 )
 
@@ -84,24 +85,21 @@ var (
 )
 
 var (
-	msgNotFoundTitle     = Message{En: "Nothing here", It: "Qui non c'è niente"}
-	msgNotFoundPageTitle = Message{En: "Nothing here · Dandori", It: "Qui non c'è niente · Dandori"}
-	msgNotFoundStamp     = Message{En: "Not found", It: "Non trovato"}
-	msgNotFoundLede      = Message{
+	msgNotFoundTitle = Message{En: "Nothing here", It: "Qui non c'è niente"}
+	msgNotFoundStamp = Message{En: "Not found", It: "Non trovato"}
+	msgNotFoundLede  = Message{
 		En: "Nothing in your Dandori is at this address. What it led to may have been deleted, or the link may be mistyped.",
 		It: "Nel tuo Dandori non c'è niente a questo indirizzo. Quello a cui portava potrebbe essere stato eliminato, o il link potrebbe essere sbagliato.",
 	}
-	msgRefusedTitle     = Message{En: "Refused", It: "Rifiutato"}
-	msgRefusedPageTitle = Message{En: "Refused · Dandori", It: "Rifiutato · Dandori"}
-	msgRefusedStamp     = Message{En: "Sent back", It: "Rimandato"}
-	msgRefusedLede      = Message{
+	msgRefusedTitle = Message{En: "Refused", It: "Rifiutato"}
+	msgRefusedStamp = Message{En: "Sent back", It: "Rimandato"}
+	msgRefusedLede  = Message{
 		En: "Dandori can't take this request as it was sent, so nothing was saved. Go back, reload the page and try again.",
 		It: "Dandori non può accettare questa richiesta così com'è stata inviata, quindi non è stato salvato niente. Torna indietro, ricarica la pagina e riprova.",
 	}
-	msgFailedTitle     = Message{En: "Something went wrong", It: "Qualcosa è andato storto"}
-	msgFailedPageTitle = Message{En: "Something went wrong · Dandori", It: "Qualcosa è andato storto · Dandori"}
-	msgFailedStamp     = Message{En: "Failed", It: "Fallito"}
-	msgFailedLede      = Message{
+	msgFailedTitle = Message{En: "Something went wrong", It: "Qualcosa è andato storto"}
+	msgFailedStamp = Message{En: "Failed", It: "Fallito"}
+	msgFailedLede  = Message{
 		En: "Dandori failed to answer this request. Try again in a moment.",
 		It: "Dandori non è riuscito a rispondere a questa richiesta. Riprova tra poco.",
 	}

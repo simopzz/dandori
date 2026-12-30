@@ -190,7 +190,7 @@ templ backLink(from deviationOrigin, href string) {
 
 // deviationPage is for a browser without htmx.
 templ deviationPage(now time.Time, f deviationForm) {
-	@web.Layout(web.T(ctx, msgDeviationTitle), web.CycleTab) {
+	@web.Layout(web.T(ctx, msgDeviation), web.CycleTab) {
 		@web.PageHeaderBeside("献立", web.T(ctx, msgDeviation), slotName(ctx, f.Slot), now) {
 			@backLink(f.From, f.backURL())
 		}
