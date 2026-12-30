@@ -299,7 +299,6 @@ func (p Plan) SoftMisses(held []PortionLot, kept Plan) []Miss {
 		}
 		ms = append(ms, backToBack(ps.Name(), eats)...)
 	}
-	var unused []Miss
 	for _, lot := range held {
 		// An earlier Cycle's, held by PlannedID too, are carried into this one.
 		if slices.ContainsFunc(kept.PrepSessions, func(ps PrepSession) bool {
@@ -314,10 +313,10 @@ func (p Plan) SoftMisses(held []PortionLot, kept Plan) []Miss {
 			}
 		}
 		if left > 0 {
-			unused = append(unused, Miss{Rule: RuleUnusedPortion, Name: lot.Name, Location: lot.Location, UnusedCount: left, Held: lot.Count()})
+			ms = append(ms, Miss{Rule: RuleUnusedPortion, Name: lot.Name, Location: lot.Location, UnusedCount: left, Held: lot.Count()})
 		}
 	}
-	return append(ms, unused...)
+	return ms
 }
 
 // eating is Placed by the Plan judged, not by one it keeps.

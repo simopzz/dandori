@@ -346,27 +346,16 @@ templ Amount(a domain.Amount, atLeast bool, unit string) {
 	}
 }
 
-func AmountText(ctx context.Context, a domain.Amount, atLeast bool, unit string) string {
+func AmountText(ctx context.Context, a domain.Amount, unit string) string {
 	if !a.Known {
 		return "–"
 	}
-	s := Number(ctx, a.Value)
-	if atLeast {
-		s += "+"
-	}
-	return strings.TrimSpace(s + " " + unit)
+	return strings.TrimSpace(Number(ctx, a.Value) + " " + unit)
 }
 
 templ EditRow(open bool, summary templ.Component) {
-	@EditRowIn("", open, summary) {
-		{ children... }
-	}
-}
-
-// Opening an EditRowIn closes `group`'s open one.
-templ EditRowIn(group string, open bool, summary templ.Component) {
 	<li class="row">
-		<details { detailsAttributes(group, open)... }>
+		<details open?={ open }>
 			<summary>
 				@summary
 				<span class="row-edit">
@@ -379,14 +368,6 @@ templ EditRowIn(group string, open bool, summary templ.Component) {
 			</div>
 		</details>
 	</li>
-}
-
-func detailsAttributes(group string, open bool) templ.Attributes {
-	a := templ.Attributes{"open": open}
-	if group != "" {
-		a["name"] = group
-	}
-	return a
 }
 
 templ Field(label, hint, err string) {
@@ -402,14 +383,11 @@ templ Field(label, hint, err string) {
 	</label>
 }
 
-templ FieldInfo(label, tooltip, hint, err, controlID string) {
+templ FieldInfo(label, tooltip, err, controlID string) {
 	<div class="field">
 		<span class="field-label">
 			<label for={ controlID }>{ label }</label>
 			@FieldInfoMark(tooltip)
-			if hint != "" {
-				<span class="field-hint">({ hint })</span>
-			}
 		</span>
 		{ children... }
 		@FieldError(err)

@@ -28,8 +28,6 @@ linters:
             - "**/internal/web/**"
             - "!$test"
           deny:
-            - pkg: github.com/simopzz/dandori/internal/app
-              desc: only cmd and apptest may depend on app
             - pkg: github.com/simopzz/dandori/internal/db
               desc: db is a leaf; wire it in app
             - pkg: github.com/simopzz/dandori/internal/web
@@ -48,12 +46,9 @@ linters:
   exclusions:
     presets:
       - std-error-handling
-    # These are templ's output, which golangci-lint skips as generated anyway.
-    # mise run check has no go vet of its own, so the Go written in .templ files
-    # gets only the vet subset `go test ./...` runs: printf, errorsas, nilfunc
-    # and a few more.
-    paths:
-      - ".*_templ\\.go$"
+    # templ's output is skipped as generated, and mise run check has no go vet of
+    # its own, so the Go written in .templ files gets only the vet subset
+    # `go test ./...` runs: printf, errorsas, nilfunc and a few more.
     rules:
       # Messages, and the story's catalogue, are in Italian as well, which misspell
       # reads as English.

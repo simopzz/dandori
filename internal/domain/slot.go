@@ -135,12 +135,7 @@ func DaySlotsAt(now time.Time, times SlotTimesByDay) DaySlots {
 		}
 	}
 	if !started {
-		for i, s := range slots {
-			if s.At(times).After(now) {
-				first = i
-				break
-			}
-		}
+		first = slices.IndexFunc(slots, func(s Slot) bool { return s.At(times).After(now) })
 	}
 	ds := DaySlots{First: slots[first], FirstHasStarted: started}
 	for _, s := range slots[first+1:] {

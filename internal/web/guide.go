@@ -2,6 +2,7 @@ package web
 
 import (
 	"context"
+	"maps"
 
 	"github.com/a-h/templ"
 
@@ -75,9 +76,7 @@ func GuideMarked(ctx context.Context, mark GuideMark, attrs templ.Attributes) te
 		return attrs
 	}
 	marked := templ.Attributes{"data-guide": string(mark)}
-	for name, value := range attrs {
-		marked[name] = value
-	}
+	maps.Copy(marked, attrs)
 	return marked
 }
 

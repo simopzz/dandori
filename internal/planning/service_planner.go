@@ -430,20 +430,15 @@ func parenthesised(note string) string {
 // planningRun holds what domain.Judge judges its draft Plans by. It leaves its Plan
 // Proposal to be stored only as the Run is stored succeeded.
 type planningRun struct {
-	cycle       domain.Cycle
-	from        domain.Slot
-	profile     domain.Profile
-	cyclePlan   domain.Plan
-	deviations  []domain.Deviation
-	lots        []domain.PortionLot
-	stock       map[domain.StockKey]domain.Quantity
-	earlier     []domain.SlotNutrition
-	now         func() time.Time
-	library     []domain.Recipe
-	ingredients []domain.Ingredient
-	zone        *time.Location
-	checks      int
-	leave       func(ctx context.Context, plan domain.Plan, v domain.PlanVerdict, summary string, recipeDrafts []*recipes.ProposalRecipeDraft)
+	cycle   domain.Cycle
+	from    domain.Slot
+	profile domain.Profile
+	kitchen cycleKitchen
+	earlier []domain.SlotNutrition
+	now     func() time.Time
+	zone    *time.Location
+	checks  int
+	leave   func(ctx context.Context, plan domain.Plan, v domain.PlanVerdict, summary string, recipeDrafts []*recipes.ProposalRecipeDraft)
 
 	recipeDrafts []*recipes.ProposalRecipeDraft // the Recipe Drafts, the first id -1, the next -2
 	draftPlans   []domain.Plan
@@ -509,7 +504,7 @@ func (pr *planningRun) check(_ context.Context, input json.RawMessage) (string, 
 }
 
 func (pr *planningRun) judge(plan domain.Plan) domain.PlanVerdict {
-	return domain.Judge(plan, pr.cycle, pr.from, pr.profile, pr.cyclePlan, pr.deviations, pr.lots, pr.stock, pr.earlier, pr.now())
+	return domain.Judge(plan, pr.cycle, pr.from, pr.profile, pr.kitchen.cyclePlan, pr.kitchen.deviations, pr.kitchen.lots, pr.kitchen.stock, pr.earlier, pr.now())
 }
 
 func (pr *planningRun) describeVerdict(v domain.PlanVerdict) string {
@@ -585,7 +580,7 @@ func (pr *planningRun) submit(_ context.Context, input json.RawMessage) (string,
 }
 
 func (pr *planningRun) draftRecipe(l domain.Language, input json.RawMessage) (string, error) {
-	d, err := recipes.ReadProposalRecipeDraft(l, pr.ingredients, pr.library, input)
+	d, err := recipes.ReadProposalRecipeDraft(l, pr.kitchen.ingredients, pr.kitchen.library, input)
 	if err != nil {
 		return "", err
 	}
@@ -710,15 +705,15 @@ func (pr *planningRun) read(input json.RawMessage) (domain.Plan, []string) {
 		return domain.Slot{On: day, Kind: kind}
 	}
 	recipes := map[int64]*domain.Recipe{}
-	for i := range pr.library {
-		recipes[pr.library[i].ID] = &pr.library[i]
+	for i := range pr.kitchen.library {
+		recipes[pr.kitchen.library[i].ID] = &pr.kitchen.library[i]
 	}
 	for i, recipeDraft := range pr.recipeDrafts {
 		recipes[draftID(i)] = &recipeDraft.Recipe
 	}
 	ingredients := map[int64]*domain.Ingredient{}
-	for i := range pr.ingredients {
-		ingredients[pr.ingredients[i].ID] = &pr.ingredients[i]
+	for i := range pr.kitchen.ingredients {
+		ingredients[pr.kitchen.ingredients[i].ID] = &pr.kitchen.ingredients[i]
 	}
 	var plan domain.Plan
 	for i, in := range d.PrepSessions {

@@ -17,10 +17,6 @@ import (
 // holds the rest.
 const refusedNotPrepared httpx.Refusal = "not prepared refused"
 
-// notPreparedTriggers is what an answer to not prepared logged or removed triggers: the
-// page lists the Plan and the kitchen again.
-const notPreparedTriggers = DeviationSaved + ", " + kitchen.MovementSaved
-
 // notPreparedFormOf answers `r` itself, `ok` false, for a Prep Session with none
 // prepared, or on a failure.
 func (h Handlers) notPreparedFormOf(w http.ResponseWriter, r *http.Request) (f notPreparedForm, ok bool) {
@@ -141,7 +137,7 @@ func (h Handlers) notPreparedSaved(w http.ResponseWriter, r *http.Request, f not
 	}
 	f.PrepSessionStatus, f.SlotDeviations = sh, nil
 	a := web.Answer{
-		Trigger:    notPreparedTriggers,
+		Trigger:    DeviationSaved + ", " + kitchen.MovementSaved,
 		Notice:     web.Tf(ctx, said, f.Name, web.ShortDate(ctx, f.Slot.On)),
 		RedirectTo: f.From.dayURL(status.OpenCycleID, sh.Slot.On),
 		Fragment:   notPreparedSheetBody(f),

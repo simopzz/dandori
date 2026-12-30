@@ -1,7 +1,6 @@
 package planning
 
 import (
-	"cmp"
 	"strconv"
 	"time"
 
@@ -64,7 +63,7 @@ templ discardFormBody(f discardForm, inSheet bool) {
 }
 
 // discardPage is for a browser without htmx.
-templ discardPage(now time.Time, d Discard, refusal error) {
+templ discardPage(now time.Time, d Discard) {
 	@web.Layout(web.T(ctx, msgDiscard), web.KitchenTab) {
 		@web.PageHeaderBeside("台所", web.T(ctx, msgDiscard), d.LotName, now) {
 			@web.TextLink(templ.Attributes{"href": "/kitchen"}) {
@@ -72,19 +71,19 @@ templ discardPage(now time.Time, d Discard, refusal error) {
 			}
 		}
 		<div id={ web.SheetBodyID(kitchen.DiscardSheetID) }>
-			@discardBody(now, d, refusal, false)
+			@discardBody(now, d, false)
 		</div>
 	}
 }
 
-templ discardSheetBody(now time.Time, d Discard, refusal error) {
+templ discardSheetBody(now time.Time, d Discard) {
 	@web.SheetHead(kitchen.DiscardSheetID, web.Tf(ctx, msgDiscardOf, d.LotName))
-	@discardBody(now, d, refusal, true)
+	@discardBody(now, d, true)
 }
 
-templ discardBody(now time.Time, d Discard, refusal error, inSheet bool) {
+templ discardBody(now time.Time, d Discard, inSheet bool) {
 	<div class="stack">
-		if msg, ok := alertOf(discardRefusals, cmp.Or(refusal, d.RefusalToRemove(now))); ok {
+		if msg, ok := alertOf(discardRefusals, d.RefusalToRemove(now)); ok {
 			@web.Alert() {
 				<p>{ web.T(ctx, msg) }</p>
 			}

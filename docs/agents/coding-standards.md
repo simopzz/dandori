@@ -202,7 +202,7 @@ and the review says what each reads as without its doc comment.
   *Protects: a call site says what happens to what.*
 - **A name that holds an id says whose**: `PortionID`, never `Portion` for
   an `int64`, nor a bare `id` only the comment explains
-  (`KitchenLedger.IngredientHeldAt(at, id)` takes an `ingredientID`). A bare
+  (`KitchenLedger.IngredientHeldAtWrite(now, id)` takes an `ingredientID`). A bare
   `id` stays where the function and its receiver already say whose it is.
   *Protects: an id is never read as the thing it points at.*
 - **A concept the code names has a glossary term, or a Go name built from

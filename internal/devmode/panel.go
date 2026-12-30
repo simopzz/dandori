@@ -5,6 +5,7 @@ import (
 	_ "embed"
 	"html/template"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -24,7 +25,7 @@ const panelAsCookie = "dandori_dev_as"
 func SwitchUser(next http.Handler, f *story.FakeAuth) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		email := r.FormValue("email")
-		if !invited(f, email) {
+		if !slices.Contains(f.Invitees(), email) {
 			http.Error(w, email+" is not invited", http.StatusNotFound)
 			return
 		}
@@ -39,15 +40,6 @@ func SwitchUser(next http.Handler, f *story.FakeAuth) http.HandlerFunc {
 		http.SetCookie(w, &http.Cookie{Name: panelAsCookie, Value: email, Path: "/", HttpOnly: true, SameSite: http.SameSiteLaxMode})
 		http.Redirect(w, r, "/", http.StatusSeeOther)
 	}
-}
-
-func invited(f *story.FakeAuth, email string) bool {
-	for _, e := range f.Invitees() {
-		if e == email {
-			return true
-		}
-	}
-	return false
 }
 
 // WithPanel adds the panel only to an HTML page that closes its body. Anything else, a

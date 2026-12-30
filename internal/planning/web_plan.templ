@@ -64,7 +64,7 @@ templ dropLink(v cycleView) {
 }
 
 templ cycleActions(v cycleView) {
-	if v.hasGroceryList() {
+	if v.Planning.Plan != nil {
 		@web.TextLink(templ.Attributes{"href": string(groceryURL(v.Cycle.ID))}) {
 			@web.Icon("list")
 			{ web.T(ctx, msgGroceryList) }

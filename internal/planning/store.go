@@ -117,19 +117,17 @@ func markOrdered(ctx context.Context, q db.Querier, cycleID int64, at time.Time,
 }
 
 // putAway fixes the Grocery List as `lines` only if the Delivery wasn't marked ordered.
-// It is false, writing nothing, if it was put away already.
-func putAway(ctx context.Context, q db.Querier, cycleID int64, at time.Time, lines []domain.GroceryLine) (bool, error) {
+// It writes nothing if it was put away already.
+func putAway(ctx context.Context, q db.Querier, cycleID int64, at time.Time, lines []domain.GroceryLine) error {
 	var ordered bool
 	err := q.QueryRow(ctx, `UPDATE cycle SET put_away_at = $2 WHERE id = $1 AND put_away_at IS NULL RETURNING ordered_at IS NOT NULL`, cycleID, at).Scan(&ordered)
-	switch {
-	case errors.Is(err, pgx.ErrNoRows):
-		return false, nil
-	case err != nil:
-		return false, err
-	case ordered:
-		return true, nil
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
 	}
-	return true, saveGroceryLines(ctx, q, cycleID, lines)
+	if err != nil || ordered {
+		return err
+	}
+	return saveGroceryLines(ctx, q, cycleID, lines)
 }
 
 func saveGroceryLines(ctx context.Context, q db.Querier, cycleID int64, lines []domain.GroceryLine) error {
@@ -322,14 +320,14 @@ type storedSession struct {
 }
 
 // proposalColumns are what scanProposal reads of a plan_proposal pp and its cycle_run cr.
-const proposalColumns = `pp.id, pp.status, pp.summary, cr.first_on, cr.first_kind, pp.last_on, pp.last_kind, pp.targets, pp.misses, pp.days, pp.decided_at`
+const proposalColumns = `cr.cycle_id, pp.id, pp.status, pp.summary, cr.first_on, cr.first_kind, pp.last_on, pp.last_kind, pp.targets, pp.misses, pp.days, pp.decided_at`
 
 // scanProposal leaves out the Plan.
-func scanProposal(row pgx.Row, zone *time.Location) (p domain.PlanProposal, err error) {
+func scanProposal(row pgx.Row, zone *time.Location) (p domain.PlanProposal, cycleID int64, err error) {
 	var decided *time.Time
-	err = row.Scan(&p.ID, &p.Status, &p.Summary, &p.FirstSlot.On, &p.FirstSlot.Kind, &p.LastSlot.On, &p.LastSlot.Kind, &p.Targets, &p.Verdict.Misses, &p.Verdict.Days, &decided)
+	err = row.Scan(&cycleID, &p.ID, &p.Status, &p.Summary, &p.FirstSlot.On, &p.FirstSlot.Kind, &p.LastSlot.On, &p.LastSlot.Kind, &p.Targets, &p.Verdict.Misses, &p.Verdict.Days, &decided)
 	if err != nil {
-		return p, err
+		return p, 0, err
 	}
 	if decided != nil {
 		p.DecidedAt = *decided
@@ -338,12 +336,12 @@ func scanProposal(row pgx.Row, zone *time.Location) (p domain.PlanProposal, err 
 	for i := range p.Verdict.Days {
 		p.Verdict.Days[i].On = domain.MidnightIn(p.Verdict.Days[i].On, zone)
 	}
-	return p, nil
+	return p, cycleID, nil
 }
 
 // loadPendingProposal is nil when the Cycle has none pending.
 func loadPendingProposal(ctx context.Context, q db.Querier, cycleID int64, r resolver, l domain.Language, zone *time.Location) (*domain.PlanProposal, []recipes.ProposalRecipeDraft, error) {
-	p, err := scanProposal(q.QueryRow(ctx, `
+	p, _, err := scanProposal(q.QueryRow(ctx, `
 		SELECT `+proposalColumns+` FROM plan_proposal pp JOIN cycle_run cr ON cr.run_id = pp.run_id
 		WHERE cr.cycle_id = $1 AND pp.status = $2`, cycleID, domain.Pending), zone)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -393,29 +391,23 @@ func loadRejectedPlan(ctx context.Context, q db.Querier, cycleID int64, r resolv
 // `from`, filled or not, with the Cycle each plans in the same order.
 func loadApprovedProposals(ctx context.Context, q db.Querier, from time.Time, r resolver, zone *time.Location) (approved []domain.PlanProposal, cycleIDs []int64, err error) {
 	rows, err := q.Query(ctx, `
-		SELECT pp.id, cr.cycle_id FROM plan_proposal pp JOIN cycle_run cr ON cr.run_id = pp.run_id
+		SELECT `+proposalColumns+` FROM plan_proposal pp JOIN cycle_run cr ON cr.run_id = pp.run_id
 		WHERE pp.status = $1 AND pp.last_on >= $2 ORDER BY pp.id`, domain.Approved, from.Format(time.DateOnly))
 	if err != nil {
 		return nil, nil, err
 	}
-	var proposalID, cycleID int64
-	var ids []int64
-	if _, err := pgx.ForEachRow(rows, []any{&proposalID, &cycleID}, func() error {
-		ids, cycleIDs = append(ids, proposalID), append(cycleIDs, cycleID)
-		return nil
-	}); err != nil {
+	approved, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (domain.PlanProposal, error) {
+		p, cycleID, err := scanProposal(row, zone)
+		cycleIDs = append(cycleIDs, cycleID)
+		return p, err
+	})
+	if err != nil {
 		return nil, nil, err
 	}
-	for _, proposalID := range ids {
-		p, err := scanProposal(q.QueryRow(ctx, `
-			SELECT `+proposalColumns+` FROM plan_proposal pp JOIN cycle_run cr ON cr.run_id = pp.run_id WHERE pp.id = $1`, proposalID), zone)
-		if err != nil {
+	for i := range approved {
+		if approved[i].Plan, err = loadPlan(ctx, q, approved[i].ID, r, zone); err != nil {
 			return nil, nil, err
 		}
-		if p.Plan, err = loadPlan(ctx, q, proposalID, r, zone); err != nil {
-			return nil, nil, err
-		}
-		approved = append(approved, p)
 	}
 	return approved, cycleIDs, nil
 }

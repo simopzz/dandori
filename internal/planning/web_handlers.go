@@ -30,9 +30,6 @@ const (
 	refusedSwap    httpx.Refusal = "swap refused"
 )
 
-// cycleFields are in the form's order.
-var cycleFields = []string{domain.CycleDelivery, domain.CycleFrom, domain.CycleTo, domain.CycleEnds}
-
 type Handlers struct {
 	Service *Service
 	Kitchen *kitchen.Service
@@ -349,7 +346,7 @@ func (h Handlers) linkUpcoming(ctx context.Context, now time.Time, f *OpenForm) 
 func (h Handlers) Open(w http.ResponseWriter, r *http.Request) {
 	ctx, now := r.Context(), h.Clock.Now()
 	typed := map[string]string{}
-	for _, field := range cycleFields {
+	for _, field := range []string{domain.CycleDelivery, domain.CycleFrom, domain.CycleTo, domain.CycleEnds} {
 		typed[field] = r.PostFormValue(field)
 	}
 	id, problems, err := h.Service.Open(ctx, web.LanguageOf(ctx), typed, now)

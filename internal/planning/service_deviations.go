@@ -150,7 +150,6 @@ func (s *Service) LogDeviation(ctx context.Context, slot domain.Slot, kind domai
 // logged on `slot`.
 func (s *Service) LogSwap(ctx context.Context, slot domain.Slot, lot *domain.LotKey, lines []domain.SwapLine) (ended EndedPlanning, problems map[string]domain.Problem, err error) {
 	e := domain.Deviation{Slot: slot, Kind: domain.Swapped}
-	swapLot := lot
 	if lot != nil {
 		problems = map[string]domain.Problem{}
 		if slices.ContainsFunc(lines, func(l domain.SwapLine) bool { return !l.Blank() }) {
@@ -158,7 +157,7 @@ func (s *Service) LogSwap(ctx context.Context, slot domain.Slot, lot *domain.Lot
 		}
 	}
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		if swapLot == nil {
+		if lot == nil {
 			known, err := ingredients.LoadIngredients(ctx, tx)
 			e.SwapItems, problems = domain.ParseSwapItems(known, lines)
 			e.Nutrition = domain.SwapNutrition(e.SwapItems)
@@ -175,7 +174,7 @@ func (s *Service) LogSwap(ctx context.Context, slot domain.Slot, lot *domain.Lot
 	if err != nil {
 		return NothingEnded, nil, err
 	}
-	ended, err = s.changeDeviation(ctx, slot, swapLot, func(se DeviationStatus) (*domain.Deviation, bool, error) {
+	ended, err = s.changeDeviation(ctx, slot, lot, func(se DeviationStatus) (*domain.Deviation, bool, error) {
 		switch err := se.RefusalToLog(); {
 		case err != nil:
 			return nil, false, err
@@ -236,28 +235,13 @@ func (s *Service) SwapChoices(ctx context.Context, slot domain.Slot) (lots []dom
 	return lots, known, err
 }
 
-// RemoveDeviation gives the Slot back to the Plan. It is ErrSlotTooOld or ErrLoggedAhead
-// when it can't.
-func (s *Service) RemoveDeviation(ctx context.Context, slot domain.Slot) (EndedPlanning, error) {
-	return s.removeDeviation(ctx, slot, func(DeviationStatus) error { return nil })
-}
-
-// UndoDeviation removes the Deviation `deviationID` only: once it no longer stands on
-// `slot`, it is ErrChangedSince. That relies on a changed Deviation having a new
-// id (saveDeviationChange).
-func (s *Service) UndoDeviation(ctx context.Context, slot domain.Slot, deviationID int64) (EndedPlanning, error) {
-	return s.removeDeviation(ctx, slot, func(se DeviationStatus) error {
-		if se.Deviation == nil || se.Deviation.ID != deviationID {
-			return ErrChangedSince
-		}
-		return nil
-	})
-}
-
-func (s *Service) removeDeviation(ctx context.Context, slot domain.Slot, refusal func(DeviationStatus) error) (EndedPlanning, error) {
+// RemoveDeviation gives the Slot back to the Plan, or is ErrSlotTooOld or ErrLoggedAhead.
+// With an `onlyID`, it is ErrChangedSince once that Deviation no longer stands: a changed
+// one has a new id (saveDeviationChange).
+func (s *Service) RemoveDeviation(ctx context.Context, slot domain.Slot, onlyID int64) (EndedPlanning, error) {
 	return s.changeDeviation(ctx, slot, nil, func(se DeviationStatus) (*domain.Deviation, bool, error) {
-		if err := refusal(se); err != nil {
-			return nil, false, err
+		if onlyID != 0 && (se.Deviation == nil || se.Deviation.ID != onlyID) {
+			return nil, false, ErrChangedSince
 		}
 		return nil, se.Deviation != nil, se.RefusalToRemove()
 	})

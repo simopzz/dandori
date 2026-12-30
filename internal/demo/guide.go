@@ -117,14 +117,8 @@ func (s server) withGuide(r *http.Request, ln loan) *http.Request {
 
 // stepReached is the first for a cookie missing or naming no step.
 func stepReached(r *http.Request) guideStep {
-	c, err := r.Cookie(guideStepCookie)
-	if err != nil {
-		return sayOut
-	}
-	for _, step := range []guideStep{askAPlan, watchRun, decide, storyEnd} {
-		if c.Value == string(step) {
-			return step
-		}
+	if c, err := r.Cookie(guideStepCookie); err == nil && slices.Contains([]guideStep{askAPlan, watchRun, decide, storyEnd}, guideStep(c.Value)) {
+		return guideStep(c.Value)
 	}
 	return sayOut
 }

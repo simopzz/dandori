@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"html"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/simopzz/dandori/internal/htmlpage"
@@ -87,7 +88,7 @@ func fridayOutStates(m CastMember, currentCycleID, planRunID string) []State {
 	}
 }
 
-var States = concat(
+var States = slices.Concat(
 	twinStates(Regular, twinIDs{
 		currentCycleID: "13", nextCycleID: "20", discardID: "17", notPreparedSessionID: "305", lunchSessionID: "310",
 		recipeDraftID: "1", recipeID: "3", chickenID: "6", riceID: "10", firstRunID: "1", rejectedRunID: "17", failedRunID: "9", waitingPasteRunID: "36", nextCyclePlanRunID: "40",
@@ -196,14 +197,6 @@ func (s State) check(page string) error {
 		return fmt.Errorf("doesn't show %q in the sheet %q opens", s.Sees, s.SheetButton)
 	}
 	return nil
-}
-
-func concat(lists ...[]State) []State {
-	var all []State
-	for _, l := range lists {
-		all = append(all, l...)
-	}
-	return all
 }
 
 // CheckStates fails with every page that doesn't answer 200 or doesn't show what it Sees,

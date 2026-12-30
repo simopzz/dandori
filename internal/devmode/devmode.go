@@ -118,12 +118,10 @@ func Mailbox(f *story.FakeAuth) http.HandlerFunc {
 		if links == nil {
 			links = []string{}
 		}
-		if f.SiteURL != "" {
-			// The links lead to the app as this request reached it, so the driver's
-			// browser signs in on the same host.
-			for i, link := range links {
-				links[i] = strings.Replace(link, f.SiteURL, "http://"+r.Host, 1)
-			}
+		// The links lead to the app as this request reached it, so the driver's browser
+		// signs in on the same host.
+		for i, link := range links {
+			links[i] = strings.Replace(link, f.SiteURL, "http://"+r.Host, 1)
 		}
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(links)

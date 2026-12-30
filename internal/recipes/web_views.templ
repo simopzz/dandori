@@ -104,7 +104,7 @@ templ recipeList(recipes []domain.Recipe, search LibrarySearch) {
 						<span class="recipe-line-name">{ rec.Name }</span>
 						<span class="recipe-line-minutes">{ " " + web.Tf(ctx, msgMinutes, rec.TotalMinutes) }</span>
 						<span class="recipe-line-kcal">
-							{ " " + web.AmountText(ctx, rec.NutritionPerPortion().Kcal, false, web.T(ctx, web.KcalUnit)) }
+							{ " " + web.AmountText(ctx, rec.NutritionPerPortion().Kcal, web.T(ctx, web.KcalUnit)) }
 							<span class="recipe-line-per">{ " " + web.T(ctx, msgPerPortionLower) }</span>
 						</span>
 					</a>

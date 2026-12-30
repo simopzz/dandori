@@ -48,22 +48,18 @@ templ deletePage(today time.Time, ing domain.Ingredient, q string) {
 // of `ing`; refused, it closes and says why in the sheet of `ing`. Opened `overPage`,
 // over the Ingredient's page, which has neither, it posts as a page instead.
 templ deleteBody(ing domain.Ingredient, q string, overPage bool) {
-	@web.RemoveStep(web.Tf(ctx, msgDeleteAsk, ing.Name), web.T(ctx, msgDelete), templ.SafeURL(ingredientURL(ing.ID, "/delete")), "", deleteAttrs(ing.ID, overPage)) {
+	@web.RemoveStep(web.Tf(ctx, msgDeleteAsk, ing.Name), web.T(ctx, msgDelete), templ.SafeURL(ingredientURL(ing.ID, "/delete")), "", deleteSwap(ing.ID, overPage)) {
 		<input type="hidden" name="q" value={ q }/>
 	}
 }
 
-func deleteAttrs(id int64, overPage bool) templ.Attributes {
+// deleteSwap closes the Ingredient's sheet and hands the focus to the search, as what
+// opened the step went with it (web_views.js); a refusal swaps the Ingredient's sheet
+// instead, where it says why. It is nil `overPage`, which has neither.
+func deleteSwap(id int64, overPage bool) templ.Attributes {
 	if overPage {
 		return nil
 	}
-	return deleteSwap(id)
-}
-
-// deleteSwap closes the Ingredient's sheet and hands the focus to the search, as what
-// opened the step went with it (web_views.js); a refusal swaps the Ingredient's sheet
-// instead, where it says why.
-func deleteSwap(id int64) templ.Attributes {
 	return templ.Attributes{
 		"hx-post":               ingredientURL(id, "/delete"),
 		"hx-target":             "#" + web.SheetBodyID(sheetID),
@@ -372,7 +368,7 @@ templ ingredientFields(formID string, f AddForm) {
 		@web.Field(web.T(ctx, msgUnit), "", f.Errs["unit"]) {
 			@web.Select("unit", web.T(ctx, msgChoose), unitChoices(ctx), f.Unit, f.Errs["unit"], templ.Attributes{"required": true})
 		}
-		@web.FieldInfo(web.T(ctx, msgUsual), web.T(ctx, msgUsualInfo), "", f.Errs["usual"], usualID) {
+		@web.FieldInfo(web.T(ctx, msgUsual), web.T(ctx, msgUsualInfo), f.Errs["usual"], usualID) {
 			@web.Select("usual", web.T(ctx, msgChoose), locationChoices(ctx), f.UsualLocation, f.Errs["usual"], usualAttrs(usualID))
 		}
 		@web.FieldInfoCheck(web.T(ctx, msgUseFromFrozen), web.T(ctx, msgUseFromFrozenInfo), f.Errs["use_from_frozen"], useFromFrozenID) {
@@ -435,7 +431,7 @@ templ NewIngredientFields(named func(string) string, ing NewIngredientForm) {
 		@web.Field(web.T(ctx, msgUnit), "", ing.Errs["unit"]) {
 			@web.Select(named("unit"), web.T(ctx, msgChoose), unitChoices(ctx), ing.Unit, ing.Errs["unit"], withAttrs(named("unit"), ing.Focus, ing.UnitAttrs))
 		}
-		@web.FieldInfo(web.T(ctx, msgUsual), web.T(ctx, msgUsualInfo), "", ing.Errs["usual"], named("usual")) {
+		@web.FieldInfo(web.T(ctx, msgUsual), web.T(ctx, msgUsualInfo), ing.Errs["usual"], named("usual")) {
 			@web.Select(named("usual"), web.T(ctx, msgChoose), locationChoices(ctx), ing.UsualLocation, ing.Errs["usual"], withAttrs(named("usual"), false, ing.UsualLocationAttrs, freezerOnly(named("use_from_frozen"))))
 		}
 		@web.FieldInfoCheck(web.T(ctx, msgUseFromFrozen), web.T(ctx, msgUseFromFrozenInfo), ing.Errs["use_from_frozen"], named("use_from_frozen")) {

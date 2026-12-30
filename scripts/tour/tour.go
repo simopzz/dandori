@@ -353,13 +353,8 @@ func screenshot(page playwright.Page, file string, whole bool, problem func(stri
 		if err != nil {
 			return err
 		}
-		var h int
-		switch v := height.(type) {
-		case int:
-			h = v
-		case float64:
-			h = int(v)
-		default:
+		h, ok := height.(int)
+		if !ok {
 			return fmt.Errorf("the page's height is %v", height)
 		}
 		if h > tallest {

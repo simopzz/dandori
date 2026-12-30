@@ -187,11 +187,7 @@ func (h Handlers) countAdded(w http.ResponseWriter, r *http.Request, id int64) {
 		http.Redirect(w, r, countURL+query, http.StatusSeeOther)
 		return
 	}
-	location, err := json.Marshal(map[string]string{"path": countURL + "/sheet" + query, "target": countSheetBody, "swap": "innerHTML", "push": "false"})
-	if err != nil {
-		httpx.ServerError(w, r, h.Log, "go to the Count", err)
-		return
-	}
+	location, _ := json.Marshal(map[string]string{"path": countURL + "/sheet" + query, "target": countSheetBody, "swap": "innerHTML", "push": "false"})
 	w.Header().Set("HX-Location", string(location))
 }
 

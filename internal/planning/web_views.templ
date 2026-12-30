@@ -40,8 +40,6 @@ type cycleView struct {
 	now      time.Time
 }
 
-func (v cycleView) hasGroceryList() bool { return v.Cycle != nil && v.Planning.Plan != nil }
-
 func (v cycleView) upcoming() bool { return v.Cycle != nil && !v.Cycle.Delivery.ArrivedBy(v.now) }
 
 // currentGuideMark is `mark` for the current Cycle, whose planning the demo's guide
@@ -206,23 +204,21 @@ templ cycleBody(now time.Time, v cycleView) {
 				@noteSheet(a, v.noteSheetState(ctx, a))
 			}
 			<div class="section">
-				if p.FailedRun != nil && p.GoingRunID == 0 && p.PendingProposal == nil && p.Plan == nil {
+				if p.FailedRun != nil && p.GoingRunID == 0 {
 					@failedAlert(p.FailedRun.ID, v.Failure)
 				}
 				@web.ActionsApart() {
 					<div class="actions">
 						if p.GoingRunID != 0 {
 							@beingPlanned(v)
-						} else if p.PendingProposal == nil && p.Plan == nil {
-							if a, ok := v.noteAsk(); ok {
-								@planNow(a)
-								@web.TextLink(templ.Attributes{"href": string(kitchenCheckURL(c.ID))}) {
-									{ web.T(ctx, msgCheckKitchenFirst) }
-								}
-							} else {
-								@web.ButtonLink(templ.Attributes{"href": string(kitchenCheckURL(c.ID))}) {
-									{ web.T(ctx, msgPlanCycle) }
-								}
+						} else if a, ok := v.noteAsk(); ok {
+							@planNow(a)
+							@web.TextLink(templ.Attributes{"href": string(kitchenCheckURL(c.ID))}) {
+								{ web.T(ctx, msgCheckKitchenFirst) }
+							}
+						} else {
+							@web.ButtonLink(templ.Attributes{"href": string(kitchenCheckURL(c.ID))}) {
+								{ web.T(ctx, msgPlanCycle) }
 							}
 						}
 					</div>

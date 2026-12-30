@@ -58,20 +58,17 @@ func (d *Dev) Route(configured agent.LLM) agent.LLM {
 
 func (d *Dev) PlaysStory() bool { return d.playsStory }
 
-// SeedStory plays the story in the background on `app`, the handler without the dev
-// routes, and logs when it is seeded or failed. `settle` waits for every Run going to
-// end. Call it once serving, after Route: the story signs its cast in through the fake
-// Auth the server serves.
+// SeedStory plays the story on `app`, the handler without the dev routes. `settle` waits
+// for every Run going to end. Call it once serving, after Route: the story signs its cast
+// in through the fake Auth the server serves.
 func (d *Dev) SeedStory(ctx context.Context, app http.Handler, settle func(), log *slog.Logger) {
 	if !d.playsStory {
 		return
 	}
-	go func() {
-		stage := story.Stage{App: app, Clock: d.Clock, Auth: d.Auth, Model: d.model, Settle: settle}
-		if err := story.Play(ctx, stage); err != nil {
-			log.Error("the dev story failed", "err", err)
-			return
-		}
-		log.Info("the dev story is seeded", "now", d.Clock.Now())
-	}()
+	stage := story.Stage{App: app, Clock: d.Clock, Auth: d.Auth, Model: d.model, Settle: settle}
+	if err := story.Play(ctx, stage); err != nil {
+		log.Error("the dev story failed", "err", err)
+		return
+	}
+	log.Info("the dev story is seeded", "now", d.Clock.Now())
 }

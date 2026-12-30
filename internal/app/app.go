@@ -5,7 +5,6 @@ package app
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -78,9 +77,6 @@ type App struct {
 // New fails rather than serve on a database it can't use: Docker Compose restarts it, and
 // a deploy that never comes up healthy fails.
 func New(ctx context.Context, cfg Config, log *slog.Logger) (*App, error) {
-	if cfg.Clock == nil {
-		return nil, errors.New("app.Config has no Clock")
-	}
 	spans := cfg.TracerProvider
 	if spans == nil {
 		spans = noop.NewTracerProvider()

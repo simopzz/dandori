@@ -126,10 +126,10 @@ func (h Handlers) showDiscard(w http.ResponseWriter, r *http.Request, sheet bool
 	}
 	now := h.Clock.Now()
 	if sheet {
-		httpx.Render(w, r, h.Log, http.StatusOK, discardSheetBody(now, d, nil))
+		httpx.Render(w, r, h.Log, http.StatusOK, discardSheetBody(now, d))
 		return
 	}
-	httpx.Render(w, r, h.Log, http.StatusOK, discardPage(now, d, nil))
+	httpx.Render(w, r, h.Log, http.StatusOK, discardPage(now, d))
 }
 
 func (h Handlers) RemoveDiscard(w http.ResponseWriter, r *http.Request) {
@@ -147,7 +147,7 @@ func (h Handlers) RemoveDiscard(w http.ResponseWriter, r *http.Request) {
 		if rf, ok := h.refusalOf(w, r, discardRefusals, err, "remove a discard"); ok {
 			httpx.Refused(r, rf.reason, nil)
 			now := h.Clock.Now()
-			web.Answer{Status: http.StatusUnprocessableEntity, Page: discardPage(now, d, err), Fragment: discardSheetBody(now, d, err)}.Write(w, r, h.Log)
+			web.Answer{Status: http.StatusUnprocessableEntity, Page: discardPage(now, d), Fragment: discardSheetBody(now, d)}.Write(w, r, h.Log)
 		}
 		return
 	}

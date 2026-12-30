@@ -117,16 +117,15 @@ func gridOf(c domain.Cycle, shown PlanProposalView, earlier *PlanProposalView, s
 		gd.cells = cellsOf(gd, func(name string) bool { return repeats[k+" "+name] })
 		g.days = append(g.days, gd)
 	}
-	for i := range g.days[:max(len(g.days)-1, 0)] {
+	for i := range g.days[:len(g.days)-1] {
 		g.days[i].thawsTonight = g.days[i+1].thaws
 	}
 	// The last evening's are for the day after the Cycle: no column of its own
 	// holds them.
-	if n := len(g.days); n > 0 {
-		for _, th := range shown.Thaws {
-			if dayKey(th.Slot().On) > dayKey(c.Ends) {
-				g.days[n-1].thawsTonight = append(g.days[n-1].thawsTonight, th)
-			}
+	last := &g.days[len(g.days)-1]
+	for _, th := range shown.Thaws {
+		if dayKey(th.Slot().On) > dayKey(c.Ends) {
+			last.thawsTonight = append(last.thawsTonight, th)
 		}
 	}
 	if judged := domain.JudgedDays(shown.Verdict.Days); len(judged) > 0 {
@@ -181,9 +180,6 @@ func daySlots(d gridDay, slots []CycleSlot, first domain.Slot, earlier bool) []d
 // chooseDay falls back to the first from `today` on that lists a Slot, then the first
 // that does, then the first.
 func chooseDay(days []gridDay, asked time.Time, today string) time.Time {
-	if len(days) == 0 {
-		return time.Time{}
-	}
 	for _, d := range days {
 		if dayKey(d.On) == dayKey(asked) {
 			return d.On
@@ -206,9 +202,7 @@ func cellsOf(d gridDay, repeated func(name string) bool) map[domain.SlotKind]gri
 	}
 	for _, s := range d.slots {
 		c := cells[s.Kind]
-		if s.Deviation != nil {
-			c.deviation = s.Deviation
-		}
+		c.deviation = s.Deviation
 		// A day planned lists its Slots with nothing planned, as the day panel does.
 		c.empty = !c.filled && s.Deviation == nil && len(d.filledSlots) > 0
 		cells[s.Kind] = c
@@ -410,7 +404,7 @@ templ gridFit(g cycleGrid) {
 				</th>
 				for _, d := range g.days {
 					if d.FilledSlots > 0 {
-						@fitCell(d, target, dayMissed(g.targets, d.PlanDay), g.chosen, "grid-figure")
+						@fitCell(d, target, dayMissed(g.targets, d.PlanDay), g.chosen)
 					} else {
 						<td class={ dayClasses(d, g.chosen, "") }></td>
 					}
@@ -445,7 +439,7 @@ func dayClasses(d gridDay, chosen time.Time, class string) string {
 	if d.past || d.before {
 		cls += " grid-soft"
 	}
-	if !d.On.IsZero() && d.On.Equal(chosen) {
+	if d.On.Equal(chosen) {
 		cls += " grid-chosen"
 	}
 	return cls
@@ -492,11 +486,11 @@ templ gridCellOf(cycleID int64, d gridDay, kind domain.SlotKind, chosen time.Tim
 	</td>
 }
 
-templ fitCell(d gridDay, target domain.TargetKind, missed func(domain.TargetKind) (bool, bool), chosen time.Time, class string) {
+templ fitCell(d gridDay, target domain.TargetKind, missed func(domain.TargetKind) (bool, bool), chosen time.Time) {
 	{{ a, floor := d.Nutrition.Of(target) }}
 	{{ a.Value = math.Round(a.Value) }}
 	{{ off, under := missed(target) }}
-	{{ cls := dayClasses(d, chosen, class) }}
+	{{ cls := dayClasses(d, chosen, "grid-figure") }}
 	if off {
 		{{ cls += " grid-miss" }}
 	}
@@ -683,7 +677,7 @@ templ proposalBand(p PlanProposalView, ds []proposalDay, approveMark web.GuideMa
 		if first, last, ok := changedDays(ds); ok {
 			<p class="band-line">
 				@web.Changed()
-				{ " " + web.Tf(ctx, msgChangesFrom, dayRange(ctx, changedRange(first, last))) }
+				{ " " + web.Tf(ctx, msgChangesFrom, dayRange(ctx, first, last)) }
 			</p>
 		}
 		for _, d := range p.RecipeDrafts {

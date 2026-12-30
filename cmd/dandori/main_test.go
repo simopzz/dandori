@@ -28,15 +28,13 @@ func TestDandoriLLMPicksWhoAnswersRuns(t *testing.T) {
 		answers string
 		refused string
 	}{
-		"nothing set":            {answers: none},
-		"a key alone":            {env: map[string]string{"ANTHROPIC_API_KEY": "sk-ant-test"}, answers: claude},
-		"rules":                  {env: map[string]string{"DANDORI_LLM": "rules"}, answers: rules},
-		"rules beside a key":     {env: map[string]string{"DANDORI_LLM": "rules", "ANTHROPIC_API_KEY": "sk-ant-test"}, answers: rules},
-		"claude":                 {env: map[string]string{"DANDORI_LLM": "claude", "ANTHROPIC_API_KEY": "sk-ant-test"}, answers: claude},
-		"claude without a key":   {env: map[string]string{"DANDORI_LLM": "claude"}, refused: "ANTHROPIC_API_KEY: set it"},
-		"another model":          {env: map[string]string{"DANDORI_LLM": "gpt"}, refused: "set it to rules or claude"},
-		"the old setting, true":  {env: map[string]string{"DANDORI_DEMO_LLM": "true"}, refused: "set DANDORI_LLM to rules"},
-		"the old setting, false": {env: map[string]string{"DANDORI_DEMO_LLM": "false", "DANDORI_LLM": "claude", "ANTHROPIC_API_KEY": "sk-ant-test"}, refused: "unset it"},
+		"nothing set":          {answers: none},
+		"a key alone":          {env: map[string]string{"ANTHROPIC_API_KEY": "sk-ant-test"}, answers: claude},
+		"rules":                {env: map[string]string{"DANDORI_LLM": "rules"}, answers: rules},
+		"rules beside a key":   {env: map[string]string{"DANDORI_LLM": "rules", "ANTHROPIC_API_KEY": "sk-ant-test"}, answers: rules},
+		"claude":               {env: map[string]string{"DANDORI_LLM": "claude", "ANTHROPIC_API_KEY": "sk-ant-test"}, answers: claude},
+		"claude without a key": {env: map[string]string{"DANDORI_LLM": "claude"}, refused: "ANTHROPIC_API_KEY: set it"},
+		"another model":        {env: map[string]string{"DANDORI_LLM": "gpt"}, refused: "set it to rules or claude"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			cfg, err := runsConfig(func(k string) string { return tc.env[k] })

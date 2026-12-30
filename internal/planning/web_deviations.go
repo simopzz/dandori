@@ -199,19 +199,11 @@ func (h Handlers) RemoveDeviation(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	var (
-		ended EndedPlanning
-		err   error
-	)
 	onlyID, ok := undoneDeviationID(w, r)
 	if !ok {
 		return
 	}
-	if onlyID != 0 {
-		ended, err = h.Service.UndoDeviation(r.Context(), slot, onlyID)
-	} else {
-		ended, err = h.Service.RemoveDeviation(r.Context(), slot)
-	}
+	ended, err := h.Service.RemoveDeviation(r.Context(), slot, onlyID)
 	if err != nil {
 		h.deviationRefused(w, r, slot, "remove a Deviation", err, refusedMealOut, nil)
 		return

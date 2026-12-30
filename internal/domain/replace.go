@@ -65,8 +65,7 @@ func (p Plan) place(up UnslottedPortion) bool {
 	for _, ps := range p.PrepSessions {
 		for i, pp := range ps.Portions {
 			if pp.ID != 0 && PlannedID(pp.ID) == up.PortionID {
-				at := up.Slot
-				ps.Portions[i].Slot = &at
+				ps.Portions[i].Slot = &up.Slot
 				return true
 			}
 		}

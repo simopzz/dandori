@@ -234,15 +234,13 @@ func TestThinkingIsSummarizedAndPassedOnAsItStreams(t *testing.T) {
 	if th, _ := (*got)[0].body["thinking"].(map[string]any); th["type"] != "adaptive" || th["display"] != "summarized" {
 		t.Errorf("thinking = %v, want adaptive and summarized", (*got)[0].body["thinking"])
 	}
-	thought, written := agent.Sign{Kind: agent.SignThought}, agent.Sign{Kind: agent.SignWritten}
+	written := agent.Sign{Kind: agent.SignWritten}
 	want := []agent.Sign{
 		{Kind: agent.SignThought, Text: "**Reading**\n\n"}, {Kind: agent.SignThought, Text: "Four portions."},
-		thought, // a second thinking block, a paragraph apart
+		{Kind: agent.SignThought, Text: "\n\n"}, // a second thinking block, a paragraph apart
 		{Kind: agent.SignThought, Text: "Then the steps."},
 		written, written, written, written,
 	}
-	thought.Text = "\n\n"
-	want[2] = thought
 	if !slices.Equal(heard, want) {
 		t.Errorf("heard %q, want %q", heard, want)
 	}

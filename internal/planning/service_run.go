@@ -157,14 +157,12 @@ func (s *Service) start(ctx context.Context, c domain.Cycle, from domain.Slot, n
 	if err != nil {
 		return 0, err
 	}
-	library, ingredients, portions, cyclePlan := k.library, k.ingredients, k.portions, k.cyclePlan
-	earlier := k.approved.SlotNutrition(portions)
 	if note != "" {
 		notes = append([]string{note}, notes...)
 	}
 	pr := planningRun{
-		cycle: c, from: slots[0], profile: p, cyclePlan: cyclePlan, deviations: k.deviations, lots: k.lots, stock: k.stock, earlier: earlier, now: s.clock.Now,
-		library: library, ingredients: ingredients, checks: s.checks, zone: now.Location(),
+		cycle: c, from: slots[0], profile: p, kitchen: k, earlier: k.approved.SlotNutrition(k.portions), now: s.clock.Now,
+		checks: s.checks, zone: now.Location(),
 		leave: func(ctx context.Context, plan domain.Plan, v domain.PlanVerdict, summary string, recipeDrafts []*recipes.ProposalRecipeDraft) {
 			runID := runs.IDFrom(ctx)
 			s.runs.LeaveOnSuccess(ctx, func(ctx context.Context, tx pgx.Tx) error {
@@ -173,11 +171,11 @@ func (s *Service) start(ctx context.Context, c domain.Cycle, from domain.Slot, n
 		},
 	}
 	told := k
-	_, told.lots = cyclePlan.KeptAndFreed(slots[0], slots[len(slots)-1], k.lots)
+	_, told.lots = k.cyclePlan.KeptAndFreed(slots[0], slots[len(slots)-1], k.lots)
 	rejected.UnslottedPortions = k.unslottedPortionsNow(rejected.UnslottedPortions, told.lots)
 	prompt := planPrompt(c, p, slots, brief, notes, now, told, rejected)
 	asked, _, _ := strings.Cut(prompt, "\n")
-	return s.runs.Start(ctx, planningKind, asked, pr.brief(p.Language, stablePrompt(p, library, ingredients), prompt), func(tx pgx.Tx, runID int64) error {
+	return s.runs.Start(ctx, planningKind, asked, pr.brief(p.Language, stablePrompt(p, k.library, k.ingredients), prompt), func(tx pgx.Tx, runID int64) error {
 		// The planning lock first, as in Drop, so a reject and a drop never deadlock.
 		if err := lockPlanning(ctx, tx); err != nil {
 			return err
