@@ -48,12 +48,12 @@ Success is a User who eats to their Targets across a Cycle and only corrects wha
 
 - The name **Dandori** and its meaning, 段取り: arranging a task so it runs smoothly.
 - The glossary's domain terms appear in the UI as they are.
-- Nothing else is binding. The README banner art (`assets/banner.png`), the current visual world (`docs/design.md`) and the current voice may all be replaced in a redesign.
+- Nothing else is binding. The README banner art (`assets/banner.svg`), the current visual world (`docs/design.md`) and the current voice may all be replaced in a redesign.
 
 ## Evidence on Hand
 
 - Product docs: `README.md`, `vision.md`, `GLOSSARY.md`, `docs/adr/`.
-- Assets: `assets/banner.png`, and PWA icons in `internal/web/static/`.
+- Assets: `assets/banner.svg`, and PWA icons in `internal/web/static/`.
 - There are no testimonials, user counts, press or pricing. None may be invented.
 
 ## Product Principles
