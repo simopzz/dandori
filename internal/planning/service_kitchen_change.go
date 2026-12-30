@@ -66,11 +66,11 @@ func (k *kitchenChange) write(ctx context.Context, written func(kitchen.LedgerWr
 // changedKitchen has the Kitchen Ledger and the Deviations as written since `k.before`.
 func (k *kitchenChange) changedKitchen(ctx context.Context) (domain.KitchenNow, error) {
 	a := k.before.kitchen
-	movements, err := ledger.LoadMovements(ctx, k.tx, k.now.Location())
+	l, err := ledger.LoadLedger(ctx, k.tx, k.now.Location())
 	if err != nil {
 		return a, err
 	}
-	a.Ledger = domain.NewLedger(movements)
+	a.Ledger = l
 	a.Deviations, err = LoadDeviations(ctx, k.tx, k.now.Location())
 	return a, err
 }

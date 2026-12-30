@@ -94,20 +94,12 @@ func deviationStatusOf(slot domain.Slot, deviations []domain.Deviation, cycles [
 	return s
 }
 
-func (s *Service) DeviationStatusAt(ctx context.Context, slot domain.Slot, now time.Time) (se DeviationStatus, err error) {
-	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
-		se, err = loadDeviationStatus(ctx, tx, slot, now)
-		return err
-	})
-	return se, err
+func (s *Service) DeviationStatusAt(ctx context.Context, slot domain.Slot, now time.Time) (DeviationStatus, error) {
+	return db.ValueAsUser(ctx, s.pool, func(tx pgx.Tx) (DeviationStatus, error) { return loadDeviationStatus(ctx, tx, slot, now) })
 }
 
-func (s *Service) AssumedMovementsSince(ctx context.Context, since, now time.Time) (a AssumedMovements, err error) {
-	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
-		a, err = LoadAssumedMovements(ctx, tx, since, now)
-		return err
-	})
-	return a, err
+func (s *Service) AssumedMovementsSince(ctx context.Context, since, now time.Time) (AssumedMovements, error) {
+	return db.ValueAsUser(ctx, s.pool, func(tx pgx.Tx) (AssumedMovements, error) { return LoadAssumedMovements(ctx, tx, since, now) })
 }
 
 // One without a Cycle or a Deviation may have no Profile: their Slot is in no Cycle.
@@ -229,7 +221,7 @@ func (s *Service) SwapChoices(ctx context.Context, slot domain.Slot) (lots []dom
 		if d := domain.DeviationAt(deviations, slot); d != nil {
 			standingID = d.ID
 		}
-		movements, err := ledger.LoadMovements(ctx, tx, slot.On.Location())
+		l, err := ledger.LoadLedger(ctx, tx, slot.On.Location())
 		if err != nil {
 			return err
 		}
@@ -237,7 +229,7 @@ func (s *Service) SwapChoices(ctx context.Context, slot domain.Slot) (lots []dom
 		if err != nil {
 			return err
 		}
-		l := domain.NewLedger(movements).LedgerBeforeSwap(portions, slot, standingID)
+		l = l.LedgerBeforeSwap(portions, slot, standingID)
 		lots = domain.PortionLots(portions, l.SwappableAt(slot.At(times), s.clock.Now()))
 		return nil
 	})
@@ -321,12 +313,8 @@ func (k *kitchenChange) saveDeviationChange(ctx context.Context, c deviationOnSl
 	if err != nil {
 		return err
 	}
-	why := reportedChange{Slot: c.Slot, Removed: logged == nil}
-	if logged != nil {
-		why.Kind = logged.Kind
-	} else {
-		why.Kind = se.Deviation.Kind
-	}
+	changed := cmp.Or(logged, se.Deviation)
+	why := reportedChange{Kind: changed.Kind, Slot: c.Slot, Removed: logged == nil}
 	before, held := t.kitchen.Ledger.PortionLocationsAt(now), after.Ledger.PortionLocationsAt(now)
 	change := domain.DeviationChange{Slot: c.Slot, Removed: logged == nil, Changed: logged != nil && se.Deviation != nil}
 	switch {
@@ -335,7 +323,6 @@ func (k *kitchenChange) saveDeviationChange(ctx context.Context, c deviationOnSl
 	case !change.Changed:
 		change.PortionIDs = t.fillingPortionIDs(c.Slot, cycleID)
 	}
-	changed := cmp.Or(logged, se.Deviation)
 	// One changed for another keeps whether the one before awaited.
 	if (!change.Changed || changed.AwaitsCycleID == 0) && t.reliesOn(change, cycleID, now) {
 		if err := markAwaits(ctx, k.tx, changed.ID, cycleID); err != nil {
@@ -406,8 +393,7 @@ func (k *kitchenChange) correctLedger(ctx context.Context, c deviationOnSlot) (d
 			return domain.KitchenLedger{}, err
 		}
 	}
-	movements, err := ledger.LoadMovements(ctx, k.tx, k.now.Location())
-	return domain.NewLedger(movements), err
+	return ledger.LoadLedger(ctx, k.tx, k.now.Location())
 }
 
 // eatSwapped eats the swap's Stock Items or, with a `swapLot`, a Portion of it as the

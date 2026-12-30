@@ -24,7 +24,7 @@ const notPreparedTriggers = DeviationSaved + ", " + kitchen.MovementSaved
 // notPreparedFormOf answers `r` itself, `ok` false, for a Prep Session with none
 // prepared, or on a failure.
 func (h Handlers) notPreparedFormOf(w http.ResponseWriter, r *http.Request) (f notPreparedForm, ok bool) {
-	id, ok := pathID(w, r)
+	id, ok := httpx.PathID(w, r)
 	if !ok {
 		return f, false
 	}
@@ -146,9 +146,7 @@ func (h Handlers) notPreparedSaved(w http.ResponseWriter, r *http.Request, f not
 		RedirectTo: f.From.dayURL(status.OpenCycleID, sh.Slot.On),
 		Fragment:   notPreparedSheetBody(f),
 	}
-	if m, ok := endedPlanningMessages[ended]; ok {
-		a.Notice += " " + web.T(ctx, m)
-	}
+	a.Notice += endedText(r, ended)
 	if logged && f.Deviation != nil && f.RefusalToRemove() == nil {
 		a.NoticeAction = &web.NoticeAction{
 			Label:  web.T(ctx, msgUndoDeviation),

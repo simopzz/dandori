@@ -163,8 +163,6 @@ func amount(problems map[string]string, field string, v *float64) domain.Amount 
 	return a
 }
 
-var languageNames = map[domain.Language]string{domain.English: "English", domain.Italian: "Italian"}
-
 // parseSystem is the parse Run's system prompt, the same for every User and paste but for
 // %[1]s, the name of the User's Language, so it is cached.
 const parseSystem = `You turn recipe text the user pasted into a structured Recipe for their Recipe Library.
@@ -224,15 +222,7 @@ var submitRecipeSchema = json.RawMessage(fmt.Sprintf(`{
     }
   },
   "required": ["name", "portions", "active_minutes", "total_minutes", "slot_kinds", "appliances", "steps", "ingredients"]
-}`, enumOf(domain.SlotKinds), enumOf(domain.ApplianceKinds)))
-
-func enumOf[K ~string](kinds []K) []byte {
-	b, err := json.Marshal(kinds)
-	if err != nil {
-		panic(err) // a slice of strings always marshals
-	}
-	return b
-}
+}`, agent.EnumOf(domain.SlotKinds), agent.EnumOf(domain.ApplianceKinds)))
 
 // parseBrief tells the model to reuse `known`, the User's Ingredients.
 func (s *Service) parseBrief(l domain.Language, text string, known []domain.Ingredient) agent.Brief {
@@ -247,7 +237,7 @@ func (s *Service) parseBrief(l domain.Language, text string, known []domain.Ingr
 	fmt.Fprintf(&prompt, "\nRecipe text:\n<recipe>\n%s\n</recipe>", text)
 
 	return agent.Brief{
-		System: fmt.Sprintf(parseSystem, languageNames[l]),
+		System: fmt.Sprintf(parseSystem, l.EnglishName()),
 		Prompt: prompt.String(),
 		Effort: parseEffort,
 		CheckFinalText: func(ctx context.Context, said string) error {

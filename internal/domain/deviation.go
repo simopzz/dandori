@@ -244,15 +244,7 @@ func splitsWithDeviations(p Plan, goes func(PrepSession) bool) []FreezerSplit {
 		return p.FreezerSplits
 	}
 	latest := slices.Clone(p.PrepSessions)
-	slices.SortStableFunc(latest, func(a, b PrepSession) int {
-		switch {
-		case b.Slot.Before(a.Slot):
-			return -1
-		case a.Slot.Before(b.Slot):
-			return 1
-		}
-		return 0
-	})
+	slices.SortStableFunc(latest, func(a, b PrepSession) int { return b.Slot.Compare(a.Slot) })
 	splits := slices.Clone(p.FreezerSplits)
 	for i := range splits {
 		left := splits[i].Quantity

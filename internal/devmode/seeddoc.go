@@ -1,11 +1,11 @@
 package devmode
 
 import (
+	"cmp"
 	"fmt"
 	"strings"
 	"time"
 
-	"github.com/simopzz/dandori/internal/domain"
 	"github.com/simopzz/dandori/internal/story"
 )
 
@@ -58,8 +58,7 @@ Another command that plays the story, such as a recording, takes its server, clo
 |---|---|---|
 `)
 	for _, m := range story.Cast {
-		l := map[domain.Language]string{domain.English: "English", domain.Italian: "Italian", "": "not chosen"}[m.Language]
-		fmt.Fprintf(&b, "| `%s` | %s | %s |\n", m.Email, l, m.Where)
+		fmt.Fprintf(&b, "| `%s` | %s | %s |\n", m.Email, cmp.Or(m.Language.EnglishName(), "not chosen"), m.Where)
 	}
 	b.WriteString(`
 ## The states

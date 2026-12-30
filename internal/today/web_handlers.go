@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/simopzz/dandori/internal/clock"
+	"github.com/simopzz/dandori/internal/domain"
 	"github.com/simopzz/dandori/internal/httpx"
 )
 
@@ -30,7 +31,7 @@ func (h Handlers) Show(w http.ResponseWriter, r *http.Request) {
 	now := h.Clock.Now()
 	since, _ := unixParam(r, assumedSinceParam)
 	rendered, refresh := unixParam(r, renderedParam)
-	if refresh && now.Sub(rendered) < time.Minute && sameDay(rendered.In(now.Location()), now) {
+	if refresh && now.Sub(rendered) < time.Minute && domain.SameDay(rendered.In(now.Location()), now) {
 		w.WriteHeader(http.StatusNoContent)
 		return
 	}
@@ -48,12 +49,6 @@ func unixParam(r *http.Request, name string) (time.Time, bool) {
 		return time.Time{}, false
 	}
 	return time.Unix(seconds, 0), true
-}
-
-func sameDay(a, b time.Time) bool {
-	ay, am, ad := a.Date()
-	by, bm, bd := b.Date()
-	return ay == by && am == bm && ad == bd
 }
 
 // ShowDeliveryPutAway is nothing once Today shows none.

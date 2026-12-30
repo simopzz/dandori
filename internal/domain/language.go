@@ -10,6 +10,11 @@ const (
 
 var Languages = []Language{English, Italian}
 
+// EnglishName is empty for no Language.
+func (l Language) EnglishName() string {
+	return map[Language]string{English: "English", Italian: "Italian"}[l]
+}
+
 func ParseLanguage(code string) (Language, bool) {
 	for _, l := range Languages {
 		if string(l) == code {

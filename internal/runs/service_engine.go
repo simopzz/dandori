@@ -215,9 +215,8 @@ func (e *Engine) execute(ctx context.Context, tr *liveRun, b agent.Brief) {
 	if err != nil && status == Succeeded && tr.leaveOnSuccess != nil { // what it left can't be stored: it fails
 		status, reason = Failed, agent.Crashed
 		tr.Emit(agent.TraceEvent{Kind: agent.RunFailed, FailureReason: reason, Text: err.Error()})
-		err = db.AsUser(storeCtx, e.pool, func(tx pgx.Tx) (err error) {
-			stored, err = setStatus(storeCtx, tx, tr.runID, status, e.clock.Now())
-			return err
+		stored, err = db.ValueAsUser(storeCtx, e.pool, func(tx pgx.Tx) (bool, error) {
+			return setStatus(storeCtx, tx, tr.runID, status, e.clock.Now())
 		})
 	}
 	if err != nil {
@@ -312,20 +311,12 @@ func (e *Engine) Status(ctx context.Context, id int64) (kind Kind, status Status
 }
 
 // List is newest first, without Traces.
-func (e *Engine) List(ctx context.Context) (list []Run, err error) {
-	err = db.AsUser(ctx, e.pool, func(tx pgx.Tx) (err error) {
-		list, err = listRuns(ctx, tx)
-		return err
-	})
-	return list, err
+func (e *Engine) List(ctx context.Context) ([]Run, error) {
+	return db.ValueAsUser(ctx, e.pool, func(tx pgx.Tx) ([]Run, error) { return listRuns(ctx, tx) })
 }
 
-func (e *Engine) TraceAfter(ctx context.Context, id int64, afterSeq int) (traceEvents []StoredTraceEvent, err error) {
-	err = db.AsUser(ctx, e.pool, func(tx pgx.Tx) (err error) {
-		traceEvents, err = loadTrace(ctx, tx, id, afterSeq)
-		return err
-	})
-	return traceEvents, err
+func (e *Engine) TraceAfter(ctx context.Context, id int64, afterSeq int) ([]StoredTraceEvent, error) {
+	return db.ValueAsUser(ctx, e.pool, func(tx pgx.Tx) ([]StoredTraceEvent, error) { return loadTrace(ctx, tx, id, afterSeq) })
 }
 
 // RunUpdate is a Trace Event as it is stored, or nil, and what the Run is doing after it.

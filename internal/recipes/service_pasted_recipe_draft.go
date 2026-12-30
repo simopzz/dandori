@@ -66,12 +66,7 @@ func (s *Service) saveRecipeDraft(ctx context.Context, runID int64, p unresolved
 
 // RecipeDraftIDOf is ErrNoRecipeDraft if the Run left none.
 func (s *Service) RecipeDraftIDOf(ctx context.Context, runID int64) (int64, error) {
-	var id int64
-	err := db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
-		id, err = loadRecipeDraftID(ctx, tx, runID)
-		return err
-	})
-	return id, err
+	return db.ValueAsUser(ctx, s.pool, func(tx pgx.Tx) (int64, error) { return loadRecipeDraftID(ctx, tx, runID) })
 }
 
 // FindRecipeDraft resolves each Ingredient by name to the User's. It is ErrNoRecipeDraft
@@ -115,12 +110,7 @@ type PastedRecipeDraft struct {
 
 // PastedRecipeDrafts are those whose Runs have succeeded, newest first.
 func (s *Service) PastedRecipeDrafts(ctx context.Context) ([]PastedRecipeDraft, error) {
-	var drafts []PastedRecipeDraft
-	err := db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
-		drafts, err = loadPastedRecipeDrafts(ctx, tx)
-		return err
-	})
-	return drafts, err
+	return db.ValueAsUser(ctx, s.pool, func(tx pgx.Tx) ([]PastedRecipeDraft, error) { return loadPastedRecipeDrafts(ctx, tx) })
 }
 
 // AcceptRecipeDraft adds `rec`, which has no Problems, as Add does and deletes the Recipe
@@ -177,10 +167,6 @@ type RunRecipeDraft struct {
 
 // RecipeDraftsOfRuns are by their Run's id, of those that succeeded: while each waits,
 // and once it has been added or discarded.
-func (s *Service) RecipeDraftsOfRuns(ctx context.Context, runIDs []int64) (drafts map[int64]RunRecipeDraft, err error) {
-	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
-		drafts, err = loadRecipeDraftsOfRuns(ctx, tx, runIDs)
-		return err
-	})
-	return drafts, err
+func (s *Service) RecipeDraftsOfRuns(ctx context.Context, runIDs []int64) (map[int64]RunRecipeDraft, error) {
+	return db.ValueAsUser(ctx, s.pool, func(tx pgx.Tx) (map[int64]RunRecipeDraft, error) { return loadRecipeDraftsOfRuns(ctx, tx, runIDs) })
 }

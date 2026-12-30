@@ -46,9 +46,7 @@ func AssumedMovementsByDay(ms []Movement, deviations []Deviation) []AssumedMovem
 		}
 	}
 	slices.SortStableFunc(rows, func(a, b AssumedMovementsAtSlot) int {
-		return cmp.Or(a.Slot.On.Compare(b.Slot.On),
-			cmp.Compare(slices.Index(SlotKinds, a.Slot.Kind), slices.Index(SlotKinds, b.Slot.Kind)),
-			cmp.Compare(boolInt(a.AreThaws), boolInt(b.AreThaws)))
+		return cmp.Or(a.Slot.Compare(b.Slot), cmp.Compare(boolInt(a.AreThaws), boolInt(b.AreThaws)))
 	})
 	var days []AssumedMovementsDay
 	for _, r := range rows {

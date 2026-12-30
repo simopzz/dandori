@@ -123,15 +123,14 @@ const (
 // after the Delivery's.
 func ParseCycle(l Language, typed map[string]string, now time.Time) (Cycle, map[string]Problem) {
 	problems := map[string]Problem{}
-	y, m, d := now.Date()
-	today := time.Date(y, m, d, 0, 0, 0, 0, now.Location())
+	today := MidnightIn(now, now.Location())
 	date := func(field string) time.Time {
 		t, problem := ParseDate(l, typed[field])
 		if problem != "" {
 			problems[field] = problem
 			return time.Time{}
 		}
-		return time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, now.Location())
+		return MidnightIn(t, now.Location())
 	}
 	clock := func(field string) TimeOfDay {
 		t, problem := ParseTimeOfDay(typed[field])

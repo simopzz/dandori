@@ -48,23 +48,15 @@ func (s *Service) Language(ctx context.Context) (l domain.Language, ok bool, err
 }
 
 // The User has a SlotTimesChange once they have chosen their Language.
-func (s *Service) SlotTimesChange(ctx context.Context) (t domain.SlotTimesChange, err error) {
-	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		t, err = LoadSlotTimesChange(ctx, tx)
-		return err
-	})
-	return t, err
+func (s *Service) SlotTimesChange(ctx context.Context) (domain.SlotTimesChange, error) {
+	return db.ValueAsUser(ctx, s.pool, func(tx pgx.Tx) (domain.SlotTimesChange, error) { return LoadSlotTimesChange(ctx, tx) })
 }
 
 // SlotTimesChangeWaits reports whether a change waits for the next day: once the User has
 // a Cycle, whose Slots of today keep their times. Before, nothing is planned, and a
 // change applies at once.
-func (s *Service) SlotTimesChangeWaits(ctx context.Context) (changeWaits bool, err error) {
-	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		changeWaits, err = s.hasCycle(ctx, tx)
-		return err
-	})
-	return changeWaits, err
+func (s *Service) SlotTimesChangeWaits(ctx context.Context) (bool, error) {
+	return db.ValueAsUser(ctx, s.pool, func(tx pgx.Tx) (bool, error) { return s.hasCycle(ctx, tx) })
 }
 
 // SetSlotTimes saves from tomorrow when `changeWaits`. With a field refused it saves
@@ -84,12 +76,8 @@ func (s *Service) SetSlotTimes(ctx context.Context, typed map[string]string) (t 
 }
 
 // Targets is only the tolerance until the User saves theirs (Targets.Saved).
-func (s *Service) Targets(ctx context.Context) (t domain.Targets, err error) {
-	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		t, err = LoadTargets(ctx, tx)
-		return err
-	})
-	return t, err
+func (s *Service) Targets(ctx context.Context) (domain.Targets, error) {
+	return db.ValueAsUser(ctx, s.pool, func(tx pgx.Tx) (domain.Targets, error) { return LoadTargets(ctx, tx) })
 }
 
 // With a field refused, SetTargets saves nothing and is the problem with each.
@@ -117,12 +105,8 @@ func (s *Service) SetDietaryRestrictions(ctx context.Context, typedExclusions, t
 }
 
 // PlanningBrief is empty until the User writes one.
-func (s *Service) PlanningBrief(ctx context.Context) (brief string, err error) {
-	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		brief, err = loadPlanningBrief(ctx, tx)
-		return err
-	})
-	return brief, err
+func (s *Service) PlanningBrief(ctx context.Context) (string, error) {
+	return db.ValueAsUser(ctx, s.pool, func(tx pgx.Tx) (string, error) { return loadPlanningBrief(ctx, tx) })
 }
 
 // SetPlanningBrief is what it saved: each line ending in a bare newline, and the whole

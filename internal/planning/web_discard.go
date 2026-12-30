@@ -3,8 +3,6 @@ package planning
 import (
 	"errors"
 	"net/http"
-	"slices"
-	"strconv"
 
 	"github.com/simopzz/dandori/internal/domain"
 	"github.com/simopzz/dandori/internal/httpx"
@@ -19,12 +17,6 @@ const refusedDiscard httpx.Refusal = "discard refused"
 // discardSaved is what an answer to a discard logged or removed triggers: the page lists
 // the kitchen and the Plan again, and the sheet closes.
 const discardSaved = kitchen.MovementSaved + ", " + DeviationSaved + ", " + web.CloseSheet
-
-func askedLot(portion, location string) (_ domain.LotKey, ok bool) {
-	id, err := strconv.ParseInt(portion, 10, 64)
-	key := domain.LotKey{PortionID: id, Location: domain.StorageLocation(location)}
-	return key, err == nil && id > 0 && slices.Contains(domain.StorageLocations, key.Location)
-}
 
 // ShowDiscardForm is for a browser without htmx.
 func (h Handlers) ShowDiscardForm(w http.ResponseWriter, r *http.Request) {
@@ -49,9 +41,8 @@ func (h Handlers) showDiscardForm(w http.ResponseWriter, r *http.Request, sheet 
 
 // discardFormOf answers `r` itself, `ok` false, for no such Lot or on a failure.
 func (h Handlers) discardFormOf(w http.ResponseWriter, r *http.Request, portion, location string) (f discardForm, ok bool) {
-	key, ok := askedLot(portion, location)
+	key, ok := kitchen.AskedLotKey(w, r, portion, location)
 	if !ok {
-		http.NotFound(w, r)
 		return f, false
 	}
 	lot, err := h.Kitchen.PortionLot(r.Context(), h.Clock.Now(), key)
@@ -69,9 +60,8 @@ func (h Handlers) discardFormOf(w http.ResponseWriter, r *http.Request, portion,
 func (h Handlers) LogDiscard(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	portion, location := r.PostFormValue("portion"), r.PostFormValue("location")
-	key, ok := askedLot(portion, location)
+	key, ok := kitchen.AskedLotKey(w, r, portion, location)
 	if !ok {
-		http.NotFound(w, r)
 		return
 	}
 	typed, note := r.PostFormValue("quantity"), r.PostFormValue("note")
@@ -109,9 +99,7 @@ func (h Handlers) LogDiscard(w http.ResponseWriter, r *http.Request) {
 			URL:   string(discardURL(d.Deviation.ID, "/remove")),
 		},
 	}
-	if m, ok := endedPlanningMessages[ended]; ok {
-		a.Notice += " " + web.T(ctx, m)
-	}
+	a.Notice += endedText(r, ended)
 	a.Write(w, r, h.Log)
 }
 
@@ -123,7 +111,7 @@ func (h Handlers) ShowDiscardSheet(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h Handlers) showDiscard(w http.ResponseWriter, r *http.Request, sheet bool) {
-	id, ok := pathID(w, r)
+	id, ok := httpx.PathID(w, r)
 	if !ok {
 		return
 	}
@@ -145,7 +133,7 @@ func (h Handlers) showDiscard(w http.ResponseWriter, r *http.Request, sheet bool
 }
 
 func (h Handlers) RemoveDiscard(w http.ResponseWriter, r *http.Request) {
-	id, ok := pathID(w, r)
+	id, ok := httpx.PathID(w, r)
 	if !ok {
 		return
 	}
@@ -164,8 +152,6 @@ func (h Handlers) RemoveDiscard(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a := web.Answer{Trigger: discardSaved, Notice: web.Tf(ctx, msgDiscardRemoved, d.LotName), RedirectTo: "/kitchen"}
-	if m, ok := endedPlanningMessages[ended]; ok {
-		a.Notice += " " + web.T(ctx, m)
-	}
+	a.Notice += endedText(r, ended)
 	a.Write(w, r, h.Log)
 }

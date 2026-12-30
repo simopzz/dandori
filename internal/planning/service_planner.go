@@ -33,8 +33,6 @@ const brokeHardRules agent.FailureReason = "broke_hard_rules"
 // lowCareBrief is the Planning Brief the planner follows when the User's is empty.
 const lowCareBrief = "Low-care Recipes, about 15 active minutes."
 
-var languageNames = map[domain.Language]string{domain.English: "English", domain.Italian: "Italian"}
-
 // plannerSystem is the planning Run's system prompt, the same for every User and Cycle,
 // so it is cached; %[1]d is how many Plans breaking a hard rule fail the Run.
 var plannerSystem = fmt.Sprintf(`You plan a Cycle of the user's meals: the stretch one supermarket Delivery has to last. You check drafts of its Plan, then submit one, which the user approves or rejects.
@@ -148,7 +146,7 @@ func planPrompt(c domain.Cycle, p domain.Profile, planned []domain.Slot, brief s
 	fmt.Fprintf(&b, "Plan the Cycle whose Delivery comes on %s, %s to %s, ending on %s.\n",
 		c.Delivery.On.Format(longDate), c.Delivery.From, c.Delivery.To, c.Ends.Format(longDate))
 	fmt.Fprintf(&b, "Its Slots run from %s to %s. Plan every Slot from %s on.\n", slots[0], slots[len(slots)-1], from)
-	fmt.Fprintf(&b, "Today is %s. The user's Language is %s.\n", now.Format(longDate), languageNames[p.Language])
+	fmt.Fprintf(&b, "Today is %s. The user's Language is %s.\n", now.Format(longDate), p.Language.EnglishName())
 
 	var toPlan []domain.Deviation
 	for _, d := range k.deviations {
@@ -562,7 +560,7 @@ func (pr *planningRun) describeVerdict(v domain.PlanVerdict) string {
 
 func (pr *planningRun) submit(_ context.Context, input json.RawMessage) (string, error) {
 	if pr.chosen != nil {
-		return "", fmt.Errorf("a Plan Proposal is already stored: end your turn with a short summary of it, in %s", languageNames[pr.profile.Language])
+		return "", fmt.Errorf("a Plan Proposal is already stored: end your turn with a short summary of it, in %s", pr.profile.Language.EnglishName())
 	}
 	var in struct {
 		DraftID int `json:"draft_id"`
@@ -577,7 +575,7 @@ func (pr *planningRun) submit(_ context.Context, input json.RawMessage) (string,
 		pr.chosen, pr.verdict = &plan, v
 		// The Language again where the summary is asked for: told only up front, it can
 		// come back in English.
-		return fmt.Sprintf("Draft %d is stored as the Plan Proposal for the user. End your turn with a short summary of it, in %s.", in.DraftID, languageNames[pr.profile.Language]), nil
+		return fmt.Sprintf("Draft %d is stored as the Plan Proposal for the user. End your turn with a short summary of it, in %s.", in.DraftID, pr.profile.Language.EnglishName()), nil
 	}
 	pr.broken = append(pr.broken, fmt.Sprintf("Draft %d:\n%s", in.DraftID, listViolations(vs)))
 	if len(pr.broken) >= attempts {
@@ -671,15 +669,7 @@ var draftPlanSchema = json.RawMessage(fmt.Sprintf(`{
     }
   },
   "required": ["prep_sessions"]
-}`, enumOf(domain.SlotKinds), domain.MinSize, domain.MaxSize))
-
-func enumOf[K ~string](kinds []K) []byte {
-	b, err := json.Marshal(kinds)
-	if err != nil {
-		panic(err) // a slice of strings always marshals
-	}
-	return b
-}
+}`, agent.EnumOf(domain.SlotKinds), domain.MinSize, domain.MaxSize))
 
 type draftPlan struct {
 	PrepSessions []struct {

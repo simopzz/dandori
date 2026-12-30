@@ -61,12 +61,8 @@ func (t timeline) approvedPlan() domain.Plan {
 
 func (t timeline) forecast() domain.KitchenForecast { return domain.Forecast(t.kitchen) }
 
-func (s *Service) timeline(ctx context.Context, now time.Time) (t timeline, err error) {
-	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
-		t, err = loadTimeline(ctx, tx, now)
-		return err
-	})
-	return t, err
+func (s *Service) timeline(ctx context.Context, now time.Time) (timeline, error) {
+	return db.ValueAsUser(ctx, s.pool, func(tx pgx.Tx) (timeline, error) { return loadTimeline(ctx, tx, now) })
 }
 
 func loadTimeline(ctx context.Context, q db.Querier, now time.Time) (t timeline, err error) {
@@ -113,25 +109,17 @@ func loadTimeline(ctx context.Context, q db.Querier, now time.Time) (t timeline,
 	if t.kitchen.Deviations, err = LoadDeviations(ctx, q, now.Location()); err != nil {
 		return t, err
 	}
-	movements, err := ledger.LoadMovements(ctx, q, now.Location())
-	if err != nil {
+	if t.kitchen.Ledger, err = ledger.LoadLedger(ctx, q, now.Location()); err != nil {
 		return t, err
 	}
-	t.kitchen.Ledger, t.kitchen.Ingredients = domain.NewLedger(movements), t.ingredients
+	t.kitchen.Ingredients = t.ingredients
 	if t.kitchen.PortionIDByPlannedID, err = ledger.LoadPortionIDByPlannedID(ctx, q); err != nil {
 		return t, err
 	}
 	if t.kitchen.Portions, err = ledger.LoadPortions(ctx, q); err != nil {
 		return t, err
 	}
-	for i, status := range domain.CycleStatuses(t.cycles, now) {
-		switch status {
-		case domain.Current:
-			t.current = &t.cycles[i]
-		case domain.Upcoming:
-			t.upcoming = &t.cycles[i]
-		}
-	}
+	t.current, t.upcoming = openCyclesOf(t.cycles, now)
 	t.status = map[int64]PlanningStatus{}
 	for _, c := range []*domain.Cycle{t.current, t.upcoming} {
 		if c == nil {

@@ -197,8 +197,8 @@ func (h Handlers) AddPortions(w http.ResponseWriter, r *http.Request) {
 	}.Write(w, r, h.Log)
 }
 
-// askedLot answers `r` itself, `ok` false, when it asks for none.
-func askedLot(w http.ResponseWriter, r *http.Request, portion, location string) (_ domain.LotKey, ok bool) {
+// AskedLotKey answers `r` itself, `ok` false, when it asks for none.
+func AskedLotKey(w http.ResponseWriter, r *http.Request, portion, location string) (_ domain.LotKey, ok bool) {
 	id, err := strconv.ParseInt(portion, 10, 64)
 	key := domain.LotKey{PortionID: id, Location: domain.StorageLocation(location)}
 	if err != nil || !slices.Contains(domain.StorageLocations, key.Location) {
@@ -210,7 +210,7 @@ func askedLot(w http.ResponseWriter, r *http.Request, portion, location string) 
 
 // lotMovements answers `r` itself, and is nil, for no such Portion, or on a failure.
 func (h Handlers) lotMovements(w http.ResponseWriter, r *http.Request) *LotMovements {
-	key, ok := askedLot(w, r, r.URL.Query().Get("portion"), r.URL.Query().Get("location"))
+	key, ok := AskedLotKey(w, r, r.URL.Query().Get("portion"), r.URL.Query().Get("location"))
 	if !ok {
 		return nil
 	}
@@ -240,7 +240,7 @@ func (h Handlers) ShowLotMovementsSheet(w http.ResponseWriter, r *http.Request) 
 // A Lot holding none can't be counted or moved: startLotForm then answers `r` itself and
 // is nil, as on a failure.
 func (h Handlers) startLotForm(w http.ResponseWriter, r *http.Request) *PortionLotForm {
-	key, ok := askedLot(w, r, r.URL.Query().Get("portion"), r.URL.Query().Get("location"))
+	key, ok := AskedLotKey(w, r, r.URL.Query().Get("portion"), r.URL.Query().Get("location"))
 	if !ok {
 		return nil
 	}

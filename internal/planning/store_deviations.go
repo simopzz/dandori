@@ -38,7 +38,7 @@ func loadDeviations(ctx context.Context, q db.Querier, zone *time.Location, wher
 			return domain.Known(float64(v.Int32))
 		}
 		if on != nil {
-			e.Slot.On = inZone(*on, zone)
+			e.Slot.On = domain.MidnightIn(*on, zone)
 		}
 		e.LoggedAt = e.LoggedAt.In(zone)
 		e.Nutrition.Nutrition = domain.Nutrition{
@@ -172,15 +172,6 @@ func loadDiscard(ctx context.Context, q db.Querier, id int64, zone *time.Locatio
 	return found[0], removedAt, true, nil
 }
 
-// removeDiscard removes only a discard that stands, reporting whether it did, and leaves
-// it awaiting no Plan Proposal.
-func removeDiscard(ctx context.Context, q db.Querier, id int64, now time.Time) (bool, error) {
-	tag, err := q.Exec(ctx, `
-		UPDATE deviation SET removed_at = $2, awaits_cycle_id = NULL
-		WHERE id = $1 AND kind = $3 AND removed_at IS NULL`, id, now, domain.Discarded)
-	return tag.RowsAffected() == 1, err
-}
-
 // markAwaits records that the signed-in User's Deviation `deviationID`, or its removal
 // once removed, awaits a Plan Proposal of the Cycle `cycleID`.
 func markAwaits(ctx context.Context, q db.Querier, deviationID, cycleID int64) error {
@@ -199,11 +190,11 @@ func clearAwaiting(ctx context.Context, q db.Querier, proposalID int64) error {
 	return err
 }
 
-// removeNotPrepared removes only one that stands, and leaves it awaiting no
-// Plan Proposal.
-func removeNotPrepared(ctx context.Context, q db.Querier, id int64, now time.Time) error {
+// removeNoSlotDeviation removes only a Deviation of `kind` that stands, and leaves it
+// awaiting no Plan Proposal.
+func removeNoSlotDeviation(ctx context.Context, q db.Querier, id int64, kind domain.DeviationKind, now time.Time) error {
 	_, err := q.Exec(ctx, `
 		UPDATE deviation SET removed_at = $2, awaits_cycle_id = NULL
-		WHERE id = $1 AND kind = $3 AND removed_at IS NULL`, id, now, domain.NotPrepared)
+		WHERE id = $1 AND kind = $3 AND removed_at IS NULL`, id, now, kind)
 	return err
 }

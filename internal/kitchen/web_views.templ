@@ -380,7 +380,7 @@ func movementsLink(item StockItemMovements, location domain.StorageLocation, inS
 
 // countedText's date is in `now`'s zone, left out when it was today.
 func countedText(ctx context.Context, now, countedAt time.Time) string {
-	if y, m, d := countedAt.Date(); y == now.Year() && m == now.Month() && d == now.Day() {
+	if domain.SameDay(countedAt, now) {
 		return web.Tf(ctx, msgCountedAt, web.Time(ctx, countedAt))
 	}
 	return web.Tf(ctx, msgCountedOn, web.DateTime(ctx, now, countedAt))
@@ -869,7 +869,7 @@ templ LastBeat(now, lastBeat time.Time, everBeaten bool) {
 }
 
 func lastBeatText(ctx context.Context, now, lastBeat time.Time) string {
-	if y, m, d := lastBeat.Date(); y == now.Year() && m == now.Month() && d == now.Day() {
+	if domain.SameDay(lastBeat, now) {
 		return web.Tf(ctx, msgUpToDateAt, web.Time(ctx, lastBeat))
 	}
 	return web.Tf(ctx, msgUpToDateOn, web.Date(ctx, lastBeat), web.Time(ctx, lastBeat))

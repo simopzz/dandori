@@ -53,11 +53,7 @@ func findOrderable(ctx context.Context, tx pgx.Tx, id int64, now time.Time) (dom
 // upcoming or current, and ErrArrived, ErrProposalPending, ErrBeingPlanned or ErrNoPlan
 // as each says. Once marked, it changes nothing.
 func (s *Service) MarkOrdered(ctx context.Context, cycleID int64, now time.Time) error {
-	var c domain.Cycle
-	err := db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
-		c, err = findOrderable(ctx, tx, cycleID, now)
-		return err
-	})
+	c, err := db.ValueAsUser(ctx, s.pool, func(tx pgx.Tx) (domain.Cycle, error) { return findOrderable(ctx, tx, cycleID, now) })
 	if err != nil || c.Delivery.State == domain.Ordered {
 		return err
 	}

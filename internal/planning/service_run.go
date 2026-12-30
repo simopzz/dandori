@@ -217,11 +217,7 @@ func (s *Service) PlanAgain(ctx context.Context, cycleID int64, note string, now
 	if err != nil {
 		return 0, err
 	}
-	var last lastRun
-	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
-		last, err = loadLastRun(ctx, tx, cycleID, now.Location())
-		return err
-	})
+	last, err := db.ValueAsUser(ctx, s.pool, func(tx pgx.Tx) (lastRun, error) { return loadLastRun(ctx, tx, cycleID, now.Location()) })
 	if err != nil {
 		return 0, err
 	}

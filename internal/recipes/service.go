@@ -46,12 +46,8 @@ func New(pool *pgxpool.Pool, ings *ingredients.Service, engine *runs.Engine) *Se
 // Add adds `rec`, which has no Problems, with its new Ingredients, all or nothing. A name
 // another of the User's Recipes has is a *NameTakenError. A new Ingredient the User has
 // added since the form was read comes back as the *ingredients.NameTakenError it is.
-func (s *Service) Add(ctx context.Context, l domain.Language, rec domain.Recipe) (id int64, err error) {
-	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
-		id, err = addIn(ctx, tx, l, rec)
-		return err
-	})
-	return id, err
+func (s *Service) Add(ctx context.Context, l domain.Language, rec domain.Recipe) (int64, error) {
+	return db.ValueAsUser(ctx, s.pool, func(tx pgx.Tx) (int64, error) { return addIn(ctx, tx, l, rec) })
 }
 
 func addIn(ctx context.Context, q db.Querier, l domain.Language, rec domain.Recipe) (int64, error) {
@@ -102,10 +98,7 @@ func (s *Service) Edit(ctx context.Context, l domain.Language, id int64, rec dom
 // its `name`, for one a Plan or a Plan Proposal prepares, which the database refuses
 // at commit.
 func (s *Service) Delete(ctx context.Context, id int64) (name string, err error) {
-	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		name, err = deleteRecipe(ctx, tx, id)
-		return err
-	})
+	name, err = db.ValueAsUser(ctx, s.pool, func(tx pgx.Tx) (string, error) { return deleteRecipe(ctx, tx, id) })
 	if refusal := db.RefusalOf(err, refusals); refusal != nil {
 		return name, refusal
 	}
@@ -138,11 +131,7 @@ type LibrarySearch struct {
 
 // Search finds by name, most alike first, or all of them by name for a blank Query.
 func (s *Service) Search(ctx context.Context, search LibrarySearch) ([]domain.Recipe, error) {
-	var recipes []domain.Recipe
-	err := db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
-		recipes, err = loadRecipes(ctx, tx, nil)
-		return err
-	})
+	recipes, err := db.ValueAsUser(ctx, s.pool, func(tx pgx.Tx) ([]domain.Recipe, error) { return loadRecipes(ctx, tx, nil) })
 	if err != nil {
 		return nil, err
 	}
@@ -183,11 +172,7 @@ func (s *Service) FindIngredient(ctx context.Context, id int64) (*domain.Ingredi
 
 // Find is ErrNoRecipe for none.
 func (s *Service) Find(ctx context.Context, id int64) (domain.Recipe, error) {
-	var recipes []domain.Recipe
-	err := db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
-		recipes, err = loadRecipes(ctx, tx, &id)
-		return err
-	})
+	recipes, err := db.ValueAsUser(ctx, s.pool, func(tx pgx.Tx) ([]domain.Recipe, error) { return loadRecipes(ctx, tx, &id) })
 	if err != nil {
 		return domain.Recipe{}, err
 	}

@@ -354,12 +354,7 @@ func (p Plan) LotsForAfterCycle() []PortionLot {
 	for _, ps := range p.PrepSessions {
 		ps.Portions = slices.DeleteFunc(slices.Clone(ps.Portions), func(pp PlannedPortion) bool { return pp.Freed })
 		for _, lot := range ps.UnslottedLots() {
-			i := slices.IndexFunc(made, lot.alike)
-			if i < 0 {
-				made = append(made, lot)
-				continue
-			}
-			made[i].IDs = append(made[i].IDs, lot.IDs...)
+			made = joinLot(made, lot)
 		}
 	}
 	return made

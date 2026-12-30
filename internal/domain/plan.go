@@ -23,26 +23,34 @@ type Plan struct {
 // Until is `p` cut at `until`, when the next Cycle's Delivery arrives: Portions prepared
 // by then and eaten later carry over without a Slot. `p` is left as it was.
 func (p Plan) Until(until time.Time, times SlotTimesByDay) Plan {
-	after := func(s Slot) bool { return s.At(times).After(until) }
-	cut := Plan{FreezerSplits: p.FreezerSplits}
+	cut := p.withoutSlots(func(s Slot) bool { return s.At(times).After(until) })
+	cut.FreezerSplits = p.FreezerSplits
+	return cut
+}
+
+// withoutSlots is `p` with no Prep Session or Portion at the Slots `gone` says, and no
+// freezer splits: a Portion prepared at another Slot is left without one. `p` is left as
+// it was.
+func (p Plan) withoutSlots(gone func(Slot) bool) Plan {
+	var left Plan
 	for _, ps := range p.PrepSessions {
-		if after(ps.Slot) {
+		if gone(ps.Slot) {
 			continue
 		}
 		ps.Portions = slices.Clone(ps.Portions)
 		for i, pp := range ps.Portions {
-			if pp.Slot != nil && after(*pp.Slot) {
+			if pp.Slot != nil && gone(*pp.Slot) {
 				ps.Portions[i].Slot = nil
 			}
 		}
-		cut.PrepSessions = append(cut.PrepSessions, ps)
+		left.PrepSessions = append(left.PrepSessions, ps)
 	}
 	for _, k := range p.UnslottedPortions {
-		if !after(k.Slot) {
-			cut.UnslottedPortions = append(cut.UnslottedPortions, k)
+		if !gone(k.Slot) {
+			left.UnslottedPortions = append(left.UnslottedPortions, k)
 		}
 	}
-	return cut
+	return left
 }
 
 // PrepSession prepares Recipe, its Portions all of Size, or, with no Recipe, sets out
@@ -58,7 +66,7 @@ type PrepSession struct {
 }
 
 // PlannedPortion's ID is 0 in a draft. Its Slot is nil when it carries over, or when
-// Freed: a Deviation emptied the Slot it filled (WithDeviations).
+// Freed: a Deviation withoutSlots the Slot it filled (WithDeviations).
 type PlannedPortion struct {
 	ID       int64
 	Location StorageLocation

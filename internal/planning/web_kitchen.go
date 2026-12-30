@@ -4,15 +4,15 @@ import (
 	"net/http"
 
 	"github.com/simopzz/dandori/internal/domain"
+	"github.com/simopzz/dandori/internal/kitchen"
 	"github.com/simopzz/dandori/internal/web"
 )
 
 // CountPortions answers as kitchen.Handlers.AnswerPortionCount does, its Notice saying
 // what of planning it ended.
 func (h Handlers) CountPortions(w http.ResponseWriter, r *http.Request) {
-	key, ok := askedLot(r.PostFormValue("portion"), r.PostFormValue("location"))
+	key, ok := kitchen.AskedLotKey(w, r, r.PostFormValue("portion"), r.PostFormValue("location"))
 	if !ok {
-		http.NotFound(w, r)
 		return
 	}
 	rec, ended, err := h.Service.CountPortions(r.Context(), key, r.PostFormValue("stated"), r.PostFormValue("note"))
@@ -20,9 +20,8 @@ func (h Handlers) CountPortions(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h Handlers) MovePortions(w http.ResponseWriter, r *http.Request) {
-	key, ok := askedLot(r.PostFormValue("portion"), r.PostFormValue("location"))
+	key, ok := kitchen.AskedLotKey(w, r, r.PostFormValue("portion"), r.PostFormValue("location"))
 	if !ok {
-		http.NotFound(w, r)
 		return
 	}
 	to := domain.StorageLocation(r.PostFormValue("to"))

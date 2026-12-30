@@ -69,8 +69,7 @@ func (s *Service) visitAndAssumedMovements(ctx context.Context, assumedSince, no
 				return err
 			}
 		}
-		y, m, d := now.Date()
-		since, kept := time.Date(y, m, d, 0, 0, 0, 0, now.Location()), time.Time{}
+		since, kept := domain.MidnightIn(now, now.Location()), time.Time{}
 		if ok && previousVisit.Before(since) {
 			since, kept = previousVisit, previousVisit
 		}
@@ -87,8 +86,7 @@ func (s *Service) visitAndAssumedMovements(ctx context.Context, assumedSince, no
 // passedSlots are the Slots of `now`'s day before `first`, the Slot now or next: all of
 // them once `first` is tomorrow's, none while it is still yesterday's dinner.
 func passedSlots(now time.Time, first domain.Slot) []domain.Slot {
-	y, m, d := now.Date()
-	today := time.Date(y, m, d, 0, 0, 0, 0, now.Location())
+	today := domain.MidnightIn(now, now.Location())
 	var passed []domain.Slot
 	for _, k := range domain.SlotKinds {
 		s := domain.Slot{On: today, Kind: k}
@@ -133,11 +131,8 @@ func (s *Service) setUpSteps(ctx context.Context, now time.Time) (steps []SetUpS
 	if len(held.StockItems) == 0 && len(held.Portions) == 0 {
 		steps = append(steps, CountKitchen)
 	}
-	var recipeCount int
-	if err := db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
-		recipeCount, err = recipes.CountRecipes(ctx, tx)
-		return err
-	}); err != nil {
+	recipeCount, err := db.ValueAsUser(ctx, s.pool, func(tx pgx.Tx) (int, error) { return recipes.CountRecipes(ctx, tx) })
+	if err != nil {
 		return nil, err
 	}
 	if recipeCount == 0 {

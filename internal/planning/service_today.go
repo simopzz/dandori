@@ -45,7 +45,7 @@ func (a AssumedMovements) slotMovements(slot domain.Slot) *domain.AssumedMovemen
 func (a AssumedMovements) EarlierDaysAndThaws(now time.Time) AssumedMovements {
 	var days []domain.AssumedMovementsDay
 	for _, day := range a.Days {
-		if sameDay(day.On, now) {
+		if domain.SameDay(day.On, now) {
 			day.Rows = slices.DeleteFunc(slices.Clone(day.Rows), func(r domain.AssumedMovementsAtSlot) bool { return !r.AreThaws })
 		}
 		if len(day.Rows) > 0 {
@@ -80,12 +80,6 @@ type FilledSlot struct {
 func (f FilledSlot) cookedThen() bool {
 	ps := f.PortionPrepSession
 	return ps != nil && ps.Recipe != nil && ps.Slot.Equal(f.Slot)
-}
-
-func sameDay(a, b time.Time) bool {
-	ay, am, ad := a.Date()
-	by, bm, bd := b.Date()
-	return ay == by && am == bm && ad == bd
 }
 
 type TodayPrepSession struct {
@@ -200,8 +194,7 @@ func (t timeline) filledSlotsAt(now time.Time, slots []domain.Slot) (filled []Fi
 	if len(t.cycles) == 0 {
 		return filled, nil
 	}
-	y, m, d := now.Date()
-	today := time.Date(y, m, d, 0, 0, 0, 0, now.Location())
+	today := domain.MidnightIn(now, now.Location())
 	k := t.kitchen
 	through := domain.Slot{On: today, Kind: domain.Dinner}.At(k.Times)
 	for _, slot := range slots {

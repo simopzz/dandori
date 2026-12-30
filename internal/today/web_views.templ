@@ -45,8 +45,7 @@ const pageVisible = "document.visibilityState == 'visible'"
 // the start of `now`'s day while `assumedSince` is zero.
 func refreshURL(now, assumedSince time.Time) string {
 	if assumedSince.IsZero() {
-		y, m, d := now.Date()
-		assumedSince = time.Date(y, m, d, 0, 0, 0, 0, now.Location())
+		assumedSince = domain.MidnightIn(now, now.Location())
 	}
 	return "/?" + url.Values{
 		assumedSinceParam: {strconv.FormatInt(assumedSince.Unix(), 10)},
