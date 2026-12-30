@@ -29,11 +29,8 @@ type Config struct {
 	// LLM answers every Run; without one, every Run fails for agent.NoModel.
 	LLM   agent.LLM
 	Model string
-	// Retries are only of failures worth retrying; Backoff is the first wait.
-	Retries int
+	// Backoff is the first wait before asking a failing model again.
 	Backoff time.Duration
-	// MaxTurns bounds the requests to the model in one Run.
-	MaxTurns int
 }
 
 type Kind string
@@ -89,9 +86,7 @@ const DefaultModel = "claude-opus-5-5"
 // a span made by `tp`.
 func New(pool *pgxpool.Pool, c clock.Clock, cfg Config, tp oteltrace.TracerProvider, log *slog.Logger) *Engine {
 	cfg.Model = cmp.Or(cfg.Model, DefaultModel)
-	cfg.Retries = cmp.Or(cfg.Retries, 3)
 	cfg.Backoff = cmp.Or(cfg.Backoff, 2*time.Second)
-	cfg.MaxTurns = cmp.Or(cfg.MaxTurns, 50)
 	ctx, cancel := context.WithCancel(context.Background())
 	tracer := tp.Tracer("github.com/simopzz/dandori/internal/runs")
 	return &Engine{pool: pool, clock: c, cfg: cfg, tracer: tracer, log: log, ctx: ctx, cancel: cancel, live: map[int64]*liveRun{}}
@@ -377,7 +372,7 @@ func (e *Engine) carryOut(ctx context.Context, tr agent.Trace, b agent.Brief) (e
 	if e.cfg.LLM == nil {
 		return &agent.Failure{Reason: agent.NoModel}
 	}
-	loop := agent.Loop{LLM: tracedLLM{e.cfg.LLM, e.tracer, e.log}, Model: e.cfg.Model, Retries: e.cfg.Retries, Backoff: e.cfg.Backoff, MaxTurns: e.cfg.MaxTurns}
+	loop := agent.Loop{LLM: tracedLLM{e.cfg.LLM, e.tracer, e.log}, Model: e.cfg.Model, Retries: 3, Backoff: e.cfg.Backoff, MaxTurns: 50}
 	return loop.Run(ctx, b, tr)
 }
 

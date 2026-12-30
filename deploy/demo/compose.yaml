@@ -16,7 +16,6 @@ services:
       DANDORI_DEMO_KITCHENS: 30
       DANDORI_DEMO_KITCHENS_PER_ADDRESS: 2
       DANDORI_DEMO_MAX_DATABASE_MB: 1024
-      DANDORI_LLM: rules
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:?}
       OTEL_EXPORTER_OTLP_HEADERS: ${DEMO_OTEL_EXPORTER_OTLP_HEADERS:?}
       # The alert rules select prod, so nothing a Visitor does sets one off.

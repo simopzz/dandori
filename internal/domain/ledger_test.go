@@ -169,14 +169,6 @@ func TestTheLedgerAddsUpToAMoment(t *testing.T) {
 			t.Errorf("rice at 12:00 was last counted at %s, want 11:00", got.Format("15:04"))
 		}
 	})
-
-	t.Run("what each Storage Location holds of one Ingredient", func(t *testing.T) {
-		got := l.IngredientHeldAt(onMonday(12), 1)
-		want := map[domain.StorageLocation]domain.Quantity{domain.Pantry: 4500, domain.Freezer: 2000}
-		if len(got) != len(want) || got[domain.Pantry] != want[domain.Pantry] || got[domain.Freezer] != want[domain.Freezer] {
-			t.Errorf("rice at 12:00 is held %v, want %v", got, want)
-		}
-	})
 }
 
 // A move is one Movement that takes its quantity from one Stock Item and gives it to
@@ -440,7 +432,7 @@ func TestWhatTheKitchenHoldsForAWrite(t *testing.T) {
 	})
 
 	t.Run("an Ingredient is held as a later Movement left it", func(t *testing.T) {
-		l := domain.NewLedger([]domain.Movement{counted(9, riceFridge, 0, 8000), moved(11, riceFridge, domain.Freezer, 3000)})
+		l := domain.NewLedger([]domain.Movement{counted(9, riceFridge, 0, 8000), counted(9, eggFridge, 0, 60), moved(11, riceFridge, domain.Freezer, 3000)})
 		want := map[domain.StorageLocation]domain.Quantity{domain.Fridge: 5000, domain.Freezer: 3000}
 		if got := l.IngredientHeldAtWrite(onMonday(10), 1); !reflect.DeepEqual(got, want) {
 			t.Errorf("rice is held %v, want %v", got, want)

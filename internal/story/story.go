@@ -163,7 +163,7 @@ func playStory(ctx context.Context, st Stage, twinMembers []CastMember, everyone
 	for i, w := range weeks {
 		p.at(w.opens)
 		for _, a := range twins {
-			id := a.plans(w.delivery, "10:00", "12:00", w.ends, regularSummaries[i].in(a.language), 1)
+			id := a.plans(w.delivery, "10:00", "12:00", w.ends, regularSummaries[i].in(a.language))
 			a.approves(id)
 			a.marksOrdered(id)
 		}
@@ -188,7 +188,7 @@ func playStory(ctx context.Context, st Stage, twinMembers []CastMember, everyone
 		// has where to move Friday's.
 		a.logs("2026-11-28", "dinner", "log-meal-out")
 		a.do(func() error { return a.plansFromCheck(id, regularSummaries[3].in(a.language), 1) })
-		a.rejects(id, regularNote.in(a.language), regularSummaries[4].in(a.language), 1)
+		a.rejects(id, regularNote.in(a.language), regularSummaries[4].in(a.language))
 		a.approves(id)
 		a.marksOrdered(id)
 	}
@@ -196,14 +196,14 @@ func playStory(ctx context.Context, st Stage, twinMembers []CastMember, everyone
 	delivered.signsUp()
 	delivered.readiesKitchen()
 	delivered.breakfastsPreparedOn = "2026-11-25"
-	deliveredCycle := delivered.plans("2026-11-24", "18:00", "20:00", "2026-11-30", "Rice bowls for the week, with oats every morning.", 1)
+	deliveredCycle := delivered.plans("2026-11-24", "18:00", "20:00", "2026-11-30", "Rice bowls for the week, with oats every morning.")
 	delivered.approves(deliveredCycle)
 	recounted.signsUp()
 	recounted.readiesKitchen()
-	recounted.approves(recounted.plans("2026-11-22", "10:00", "12:00", "2026-11-28", "Rice bowls for the week.", 1))
+	recounted.approves(recounted.plans("2026-11-22", "10:00", "12:00", "2026-11-28", "Rice bowls for the week."))
 	noted.signsUp()
 	noted.readiesKitchen()
-	notedCurrent := noted.plans("2026-11-22", "10:00", "12:00", "2026-11-28", "A first go at your week.", 1)
+	notedCurrent := noted.plans("2026-11-22", "10:00", "12:00", "2026-11-28", "A first go at your week.")
 	noted.rejectsAtLength(notedCurrent)
 	noted.approves(notedCurrent)
 	p.at("2026-11-20 18:00")
@@ -231,7 +231,7 @@ func playStory(ctx context.Context, st Stage, twinMembers []CastMember, everyone
 	}
 	p.at("2026-11-25 09:00")
 	for _, a := range twins {
-		a.plans("2026-11-29", "10:00", "12:00", "2026-12-05", regularSummaries[5].in(a.language), 1)
+		a.plans("2026-11-29", "10:00", "12:00", "2026-12-05", regularSummaries[5].in(a.language))
 	}
 	p.at("2026-11-25 10:00")
 	stress.plansAndRejectsAtLength()
@@ -240,9 +240,9 @@ func playStory(ctx context.Context, st Stage, twinMembers []CastMember, everyone
 	ready.readiesKitchen()
 	p.at("2026-11-25 11:30")
 	chosen.signsUp()
-	recountedUpcoming := recounted.plans("2026-11-29", "10:00", "12:00", "2026-12-05", "The week after.", 1)
+	recountedUpcoming := recounted.plans("2026-11-29", "10:00", "12:00", "2026-12-05", "The week after.")
 	recounted.countsAPortionLotToNothing("", domain.Fridge)
-	notedUpcoming := noted.plans("2026-11-29", "10:00", "12:00", "2026-12-05", "A first go at the week after.", 1)
+	notedUpcoming := noted.plans("2026-11-29", "10:00", "12:00", "2026-12-05", "A first go at the week after.")
 	noted.rejectsAtLength(notedUpcoming)
 	noted.approves(notedUpcoming)
 	// A breakfast: a lunch's or a dinner's would change what carries over, and the
@@ -252,10 +252,10 @@ func playStory(ctx context.Context, st Stage, twinMembers []CastMember, everyone
 	replanned.setsUpProfile()
 	replanned.addsIngredients(regularIngredients)
 	replanned.writesRecipes(regularRecipes, regularIngredients)
-	replannedCycle := replanned.plans("2026-11-29", "10:00", "12:00", "2026-12-05", regularSummaries[0].in(replanned.language), 1)
+	replannedCycle := replanned.plans("2026-11-29", "10:00", "12:00", "2026-12-05", regularSummaries[0].in(replanned.language))
 	replanned.approves(replannedCycle)
 	replanned.logs("2026-11-30", "dinner", "log-meal-out")
-	replanned.plansAround(replannedCycle, replannedSummary.in(replanned.language), 1)
+	replanned.plansAround(replannedCycle, replannedSummary.in(replanned.language))
 	p.at("2026-11-25 12:25")
 	recounted.failsToPlan(recountedUpcoming)
 	p.at(storyNow)
@@ -419,11 +419,11 @@ func (a *actor) typedDate(on string) string {
 
 var cyclePath = regexp.MustCompile(`^/plan/cycles/(\d+)`)
 
-// plans plans the Cycle from its Kitchen Check into a pending Plan Proposal summed up as
-// `summary`, its Recipes at `size`.
-func (a *actor) plans(delivery, from, to, ends, summary string, size float64) (cycleID string) {
+// plans plans the Cycle from its Kitchen Check into a pending Plan Proposal summed up
+// as `summary`.
+func (a *actor) plans(delivery, from, to, ends, summary string) (cycleID string) {
 	cycleID = a.opensCycle(delivery, from, to, ends)
-	a.do(func() error { return a.plansFromCheck(cycleID, summary, size) })
+	a.do(func() error { return a.plansFromCheck(cycleID, summary, 1) })
 	return cycleID
 }
 
@@ -504,18 +504,17 @@ func (a *actor) approves(cycleID string) {
 	})
 }
 
-// rejects plans the Cycle again into a Plan Proposal summed up as `summary`, its Recipes
-// at `size`.
-func (a *actor) rejects(cycleID, note, summary string, size float64) {
+// rejects plans the Cycle again into a Plan Proposal summed up as `summary`.
+func (a *actor) rejects(cycleID, note, summary string) {
 	a.do(func() error {
-		return a.plansBy("", "reject", url.Values{"note": {note}}, cycleID, a.storyPlan(summary, size))
+		return a.plansBy("", "reject", url.Values{"note": {note}}, cycleID, a.storyPlan(summary, 1))
 	})
 }
 
 // plansAround plans the Cycle around its reported changes into a Plan Proposal summed up
-// as `summary`, its Recipes at `size`.
-func (a *actor) plansAround(cycleID, summary string, size float64) {
-	a.do(func() error { return a.plansBy("", "plan-around-it", nil, cycleID, a.storyPlan(summary, size)) })
+// as `summary`.
+func (a *actor) plansAround(cycleID, summary string) {
+	a.do(func() error { return a.plansBy("", "plan-around-it", nil, cycleID, a.storyPlan(summary, 1)) })
 }
 
 func (a *actor) marksOrdered(cycleID string) {
@@ -683,7 +682,7 @@ func (a *actor) signsUpStressed() {
 // rejectsAtLength leaves the ninth Plan Proposal pending.
 func (a *actor) rejectsAtLength(cycleID string) {
 	for i, note := range stressNotes {
-		a.rejects(cycleID, note, fmt.Sprintf("Draft %d, as your notes ask.", i+2), 1)
+		a.rejects(cycleID, note, fmt.Sprintf("Draft %d, as your notes ask.", i+2))
 	}
 }
 
@@ -692,7 +691,7 @@ func (a *actor) rejectsAtLength(cycleID string) {
 // again, and fills a whole day with Deviations, the first replacing the tenth. The last
 // Plan Proposal is of small Portions, which miss the Targets every day.
 func (a *actor) plansAndRejectsAtLength() {
-	id := a.plans("2026-11-29", "10:00", "12:00", "2026-12-05", "A first go at your week.", 1)
+	id := a.plans("2026-11-29", "10:00", "12:00", "2026-12-05", "A first go at your week.")
 	a.rejectsAtLength(id)
 	a.logs("2026-11-30", "dinner", "log-meal-out")
 	a.do(func() error { return a.plansFromCheck(id, "Around the Meal Out on Monday.", 1) })

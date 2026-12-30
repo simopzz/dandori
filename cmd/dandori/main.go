@@ -33,6 +33,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -68,14 +69,14 @@ func run(log *slog.Logger, args []string) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	addr := envOr("DANDORI_ADDR", "127.0.0.1:8080")
+	addr := cmp.Or(os.Getenv("DANDORI_ADDR"), "127.0.0.1:8080")
 	cmd := "serve"
 	if len(args) > 0 {
 		cmd = args[0]
 	}
 	switch cmd {
 	case "serve":
-		loc, err := time.LoadLocation(envOr("DANDORI_TIMEZONE", clock.DefaultZone))
+		loc, err := time.LoadLocation(cmp.Or(os.Getenv("DANDORI_TIMEZONE"), clock.DefaultZone))
 		if err != nil {
 			return fmt.Errorf("DANDORI_TIMEZONE: %w", err)
 		}
@@ -133,9 +134,6 @@ func run(log *slog.Logger, args []string) error {
 // runsConfig is who answers Runs, as DANDORI_LLM says: no LLM when it is unset and there
 // is no key for Claude.
 func runsConfig(getenv func(string) string) (runs.Config, error) {
-	if getenv("DANDORI_DEMO_LLM") != "" {
-		return runs.Config{}, errors.New("DANDORI_DEMO_LLM is now DANDORI_LLM: unset it, and set DANDORI_LLM to rules for true, or to claude for false")
-	}
 	llm, key := getenv("DANDORI_LLM"), getenv("ANTHROPIC_API_KEY")
 	switch {
 	case llm == "rules":
@@ -227,13 +225,6 @@ func healthcheck(ctx context.Context, addr string) error {
 		return fmt.Errorf("health check answered %s", res.Status)
 	}
 	return nil
-}
-
-func envOr(key, fallback string) string {
-	if v := os.Getenv(key); v != "" {
-		return v
-	}
-	return fallback
 }
 
 // reachable turns a wildcard `host`, which a server listens on but no one dials, into the

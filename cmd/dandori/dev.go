@@ -36,9 +36,6 @@ func serveDev(ctx context.Context, log *slog.Logger, cfg app.Config, addr string
 }
 
 func baseURL(addr net.Addr) string {
-	host, port, err := net.SplitHostPort(addr.String())
-	if err != nil {
-		return "http://" + addr.String()
-	}
+	host, port, _ := net.SplitHostPort(addr.String()) // a listener's always has a port
 	return "http://" + net.JoinHostPort(reachable(host), port)
 }

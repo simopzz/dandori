@@ -20,15 +20,10 @@ func (t TimeOfDay) String() string { return fmt.Sprintf("%02d:%02d", t/60, t%60)
 
 // FormatTime writes "13:00" in Italian, "1:00 pm" in English.
 func FormatTime(l Language, t time.Time) string {
-	h, m, _ := t.Clock()
 	if l == Italian {
-		return fmt.Sprintf("%02d:%02d", h, m)
+		return t.Format("15:04")
 	}
-	suffix := "am"
-	if h >= 12 {
-		suffix = "pm"
-	}
-	return fmt.Sprintf("%d:%02d %s", (h+11)%12+1, m, suffix)
+	return t.Format("3:04 pm")
 }
 
 func (t TimeOfDay) In(l Language) string {
@@ -49,10 +44,7 @@ func ParseTimeOfDay(typed string) (TimeOfDay, Problem) {
 		return 0, NotATime
 	}
 	h, _ := strconv.Atoi(m[1])
-	min := 0
-	if m[2] != "" {
-		min, _ = strconv.Atoi(m[2])
-	}
+	min, _ := strconv.Atoi(m[2]) // 0 when left out
 	if m[3] != "" {
 		if h < 1 || h > 12 {
 			return 0, NotATime
@@ -76,7 +68,7 @@ func FormatDate(l Language, day time.Time) string {
 	return day.Format("01/02/2006")
 }
 
-var typedDate = regexp.MustCompile(`^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$`)
+var dateSeparators = strings.NewReplacer(".", "/", "-", "/")
 
 // ParseDate reads the day and month in `l`'s order, with any of / . - between them, as a
 // day at midnight UTC.
@@ -85,19 +77,12 @@ func ParseDate(l Language, typed string) (time.Time, Problem) {
 	if typed == "" {
 		return time.Time{}, Required
 	}
-	m := typedDate.FindStringSubmatch(typed)
-	if m == nil {
-		return time.Time{}, NotADate
+	layout := "1/2/2006"
+	if l == Italian {
+		layout = "2/1/2006"
 	}
-	a, _ := strconv.Atoi(m[1])
-	b, _ := strconv.Atoi(m[2])
-	y, _ := strconv.Atoi(m[3])
-	day, month := a, b
-	if l != Italian {
-		day, month = b, a
-	}
-	d := time.Date(y, time.Month(month), day, 0, 0, 0, 0, time.UTC)
-	if d.Day() != day || int(d.Month()) != month { // time.Date rolls 31 Nov over
+	d, err := time.Parse(layout, dateSeparators.Replace(typed))
+	if err != nil {
 		return time.Time{}, NotADate
 	}
 	return d, ""

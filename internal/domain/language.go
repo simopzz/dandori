@@ -24,8 +24,8 @@ func ParseLanguage(code string) (Language, bool) {
 	return "", false
 }
 
-// FoodTerms counts those a User has written. A feature that brings one adds its count
-// here and to Any.
+// FoodTerms counts those a User has written. A feature that brings one adds its
+// count here.
 type FoodTerms struct {
 	Ingredients  int
 	Portions     int
@@ -35,10 +35,6 @@ type FoodTerms struct {
 	Allergies    int
 }
 
-func (f FoodTerms) Any() bool {
-	return f.Ingredients > 0 || f.Portions > 0 || f.Recipes > 0 || f.RecipeDrafts > 0 || f.Exclusions > 0 || f.Allergies > 0
-}
-
 // LanguageCanChange is true only until the User has written a Food Term: an Ingredient is
 // identified by its name, so mixing languages would split one food in two.
-func LanguageCanChange(f FoodTerms) bool { return !f.Any() }
+func LanguageCanChange(f FoodTerms) bool { return f == FoodTerms{} }

@@ -6,12 +6,12 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"net/url"
 	"strings"
 	"sync"
 	"time"
+	"uuid"
 
 	"github.com/golang-jwt/jwt/v5"
 
@@ -91,11 +91,7 @@ func (f *FakeAuth) Handler() http.Handler {
 
 // Invite is as from Supabase's dashboard: `email` can sign in from then on, and its
 // mailbox gets an invitation linking to the app.
-func (f *FakeAuth) Invite(email string) { f.invite(email, "") }
-
-// InviteAs invites `email` as the User `userID`, which the app signs in as, as for the
-// User of a database built under real Supabase.
-func (f *FakeAuth) InviteAs(email, userID string) { f.invite(email, userID) }
+func (f *FakeAuth) Invite(email string) { f.InviteAs(email, "") }
 
 // Confirm marks an invited User as having redeemed a link before.
 func (f *FakeAuth) Confirm(email string) {
@@ -104,8 +100,10 @@ func (f *FakeAuth) Confirm(email string) {
 	f.confirmed[email] = true
 }
 
-// invite makes a User of its own when `userID` is empty.
-func (f *FakeAuth) invite(email, userID string) {
+// InviteAs invites `email` as the User `userID`, which the app signs in as, as for the
+// User of a database built under real Supabase. An empty `userID` makes a User of
+// its own.
+func (f *FakeAuth) InviteAs(email, userID string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if _, ok := f.userIDs[email]; !ok {
@@ -115,7 +113,7 @@ func (f *FakeAuth) invite(email, userID string) {
 	case userID != "":
 		f.userIDs[email] = userID
 	case f.userIDs[email] == "":
-		f.userIDs[email] = randomUUID()
+		f.userIDs[email] = uuid.NewV4().String()
 	}
 	f.sendLink(email, f.SiteURL+"/auth/confirm", "invite")
 }
@@ -152,7 +150,7 @@ func (f *FakeAuth) Traceparents() []string {
 
 // sendLink writes the link as Supabase's email templates for Dandori do.
 func (f *FakeAuth) sendLink(email, redirectTo, linkType string) {
-	hash := randomToken()
+	hash := rand.Text()
 	f.links[hash] = link{email: email, linkType: linkType}
 	f.emailedLinks[email] = append(f.emailedLinks[email], redirectTo+"?"+url.Values{"token_hash": {hash}, "type": {linkType}}.Encode())
 }
@@ -231,7 +229,7 @@ func (f *FakeAuth) verify(w http.ResponseWriter, r *http.Request) {
 	}
 	delete(f.links, body.TokenHash)
 	f.confirmed[l.email] = true
-	writeJSON(w, f.newSession(fakeSession{email: l.email, sessionID: randomUUID()}))
+	writeJSON(w, f.newSession(fakeSession{email: l.email, sessionID: uuid.NewV4().String()}))
 }
 
 func (f *FakeAuth) token(w http.ResponseWriter, r *http.Request) {
@@ -278,7 +276,7 @@ func (f *FakeAuth) Forge(email string, method jwt.SigningMethod, key any, change
 	if key == nil {
 		key = f.key
 	}
-	return f.accessToken(fakeSession{email: email, sessionID: randomUUID()}, method, key, change)
+	return f.accessToken(fakeSession{email: email, sessionID: uuid.NewV4().String()}, method, key, change)
 }
 
 // accessToken lasts an hour.
@@ -310,7 +308,7 @@ func (f *FakeAuth) accessToken(sess fakeSession, method jwt.SigningMethod, key a
 func (f *FakeAuth) newSession(sess fakeSession) map[string]any {
 	userID, email := f.userIDs[sess.email], sess.email
 	access := f.accessToken(sess, jwt.SigningMethodES256, f.key, nil)
-	refresh := randomToken()
+	refresh := rand.Text()
 	f.sessions[refresh] = sess
 	return map[string]any{
 		"access_token":  access,
@@ -360,18 +358,4 @@ func apiError(w http.ResponseWriter, status int, code string) {
 func writeJSON(w http.ResponseWriter, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(v)
-}
-
-func randomToken() string {
-	b := make([]byte, 16)
-	rand.Read(b)
-	return fmt.Sprintf("%x", b)
-}
-
-func randomUUID() string {
-	b := make([]byte, 16)
-	rand.Read(b)
-	b[6] = b[6]&0x0f | 0x40
-	b[8] = b[8]&0x3f | 0x80
-	return fmt.Sprintf("%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:])
 }

@@ -63,14 +63,13 @@ type DayView struct {
 func (s *Service) visitAndAssumedMovements(ctx context.Context, assumedSince, now time.Time, visit bool) (a planning.AssumedMovements, err error) {
 	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
 		var previousVisit time.Time
-		var ok bool
 		if visit {
-			if previousVisit, ok, err = recordVisit(ctx, tx, now); err != nil {
+			if previousVisit, err = recordVisit(ctx, tx, now); err != nil {
 				return err
 			}
 		}
 		since, kept := domain.MidnightIn(now, now.Location()), time.Time{}
-		if ok && previousVisit.Before(since) {
+		if !previousVisit.IsZero() && previousVisit.Before(since) {
 			since, kept = previousVisit, previousVisit
 		}
 		if !assumedSince.IsZero() && assumedSince.Before(since) {

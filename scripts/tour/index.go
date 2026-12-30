@@ -2,7 +2,6 @@ package main
 
 import (
 	"html/template"
-	"net/url"
 	"os"
 	"regexp"
 	"strings"
@@ -61,9 +60,7 @@ func pagePattern(path string) string {
 	var params []string
 	for pair := range strings.SplitSeq(query, "&") {
 		k, v, _ := strings.Cut(pair, "=")
-		if v, err := url.QueryUnescape(v); err == nil {
-			params = append(params, k+"="+general(v))
-		}
+		params = append(params, k+"="+general(v))
 	}
 	return p + "?" + strings.Join(params, "&")
 }

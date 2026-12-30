@@ -422,9 +422,6 @@ func (h Handlers) save(w http.ResponseWriter, r *http.Request, id, recipeDraftID
 			for _, row := range f.Ingredients {
 				for _, rowErrs := range []map[string]string{row.Errs, row.Ingredient.Errs, row.Ingredient.Nutrition.Errs} {
 					for field := range rowErrs {
-						if errs == nil {
-							errs = map[string]string{}
-						}
 						errs["ingredient "+field] = ""
 					}
 				}

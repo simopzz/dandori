@@ -82,13 +82,6 @@ templ deliveryLine(now time.Time, c domain.Cycle) {
 	</p>
 }
 
-func changedRange(first, last time.Time) []domain.PlanDay {
-	if first.Equal(last) {
-		return []domain.PlanDay{{On: first}}
-	}
-	return []domain.PlanDay{{On: first}, {On: last}}
-}
-
 func changedDays(ds []proposalDay) (first, last time.Time, ok bool) {
 	for _, d := range ds {
 		if d.changed {
@@ -142,11 +135,11 @@ templ decision(p PlanProposalView, approveMark web.GuideMark) {
 	}
 }
 
-func dayRange(ctx context.Context, r []domain.PlanDay) string {
-	if len(r) == 1 {
-		return web.ShortDate(ctx, r[0].On)
+func dayRange(ctx context.Context, first, last time.Time) string {
+	if first.Equal(last) {
+		return web.ShortDate(ctx, first)
 	}
-	return web.Tf(ctx, msgDates, web.ShortDate(ctx, r[0].On), web.ShortDate(ctx, r[len(r)-1].On))
+	return web.Tf(ctx, msgDates, web.ShortDate(ctx, first), web.ShortDate(ctx, last))
 }
 
 type proposalDay struct {
@@ -219,7 +212,7 @@ templ dayBody(d gridDay) {
 		@web.Rows() {
 			for i, ps := range d.prepSessions {
 				if ofRecipe(ps) {
-					@recipePrepSessionRow(ps, ps.Name(), d.changedPrepSessions[i], fromPlan)
+					@recipePrepSessionRow(ps, d.changedPrepSessions[i])
 				} else if d.canLogNotPrepared[ps.ID] {
 					@notPreparedRow(ps, web.T(ctx, msgNotPreparedOpen))
 				}
@@ -266,10 +259,10 @@ func source(ctx context.Context, f filledSlot, on time.Time) string {
 	return web.Tf(ctx, msgFromEarlier, web.ShortDate(ctx, f.prepSession.Slot.On), web.T(ctx, web.InLocations[f.storageLocation]))
 }
 
-templ recipePrepSessionRow(ps domain.PrepSession, title string, changed bool, from deviationOrigin) {
+templ recipePrepSessionRow(ps domain.PrepSession, changed bool) {
 	@web.LineRow() {
-		@web.SheetRowLink("row-static", prepSessionSheetID, prepSessionURL(ps.ID, "", from), prepSessionURL(ps.ID, "/sheet", from)) {
-			@web.RowTitle(title, ps.Recipe.IsDraft(), web.T(ctx, msgNewRecipeSource), changed)
+		@web.SheetRowLink("row-static", prepSessionSheetID, prepSessionURL(ps.ID, "", fromPlan), prepSessionURL(ps.ID, "/sheet", fromPlan)) {
+			@web.RowTitle(ps.Name(), ps.Recipe.IsDraft(), web.T(ctx, msgNewRecipeSource), changed)
 			<span class="row-figure">{ web.Tf(ctx, msgPortionsSized, len(ps.Portions), size(ctx, ps.Size)) }</span>
 			<span class="row-meta">{ web.Tf(ctx, msgTotalActive, ps.Recipe.TotalMinutes, ps.Recipe.ActiveMinutes) }</span>
 			@prepSessionIcon()

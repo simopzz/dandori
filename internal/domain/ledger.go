@@ -331,20 +331,16 @@ func (h heldPortions) add(m Movement) {
 	}
 }
 
-// IngredientHeldAt has no entry for a Storage Location no Movement of it has reached.
-func (l KitchenLedger) IngredientHeldAt(at time.Time, ingredientID int64) map[StorageLocation]Quantity {
+// IngredientHeldAtWrite is as a Movement written at `now` finds it (writeAt), with no
+// entry for a Storage Location no Movement of it has reached.
+func (l KitchenLedger) IngredientHeldAtWrite(now time.Time, ingredientID int64) map[StorageLocation]Quantity {
 	held := make(map[StorageLocation]Quantity, len(StorageLocations))
-	for key, item := range l.StockItemsAt(at) {
+	for key, item := range l.StockItemsAt(l.writeAt(now)) {
 		if key.IngredientID == ingredientID {
 			held[key.Location] = item.Held
 		}
 	}
 	return held
-}
-
-// IngredientHeldAtWrite is as a Movement written at `now` finds it (writeAt).
-func (l KitchenLedger) IngredientHeldAtWrite(now time.Time, ingredientID int64) map[StorageLocation]Quantity {
-	return l.IngredientHeldAt(l.writeAt(now), ingredientID)
 }
 
 // Movements are those that touched `key`, in order. HeldBefore a Count, or a Staple's

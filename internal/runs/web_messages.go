@@ -50,7 +50,6 @@ var (
 	msgDandori      = web.Message{En: "Dandori", It: "Dandori"}
 	msgSeeWhatISent = web.Message{En: "See what I sent", It: "Guarda cosa ho inviato"}
 	msgDetails      = web.Message{En: "Details", It: "Dettagli"}
-	msgOpening      = web.Message{En: "Here is what to do, and what you need for it.", It: "Ecco cosa fare, e quello che ti serve."}
 	msgWorking      = web.Message{En: "The model is working", It: "Il modello sta lavorando"}
 	msgThoughtFor   = web.Message{En: "Thought for %s", It: "Ha ragionato per %s"}
 	// msgThought stands for msgThoughtFor in the demo, whose clock stands still.

@@ -205,16 +205,16 @@ func answersCheckPlan(answer string, refused bool) runs.ToolAnswer {
 	case refused && strings.Contains(answer, "budget"):
 		return runs.ToolAnswer{Stamp: web.StampSentBack, Word: msgSentBackWord, Line: runs.MessageLine(msgNoChecksLeft)}
 	case refused:
-		return runs.ToolAnswer{Stamp: web.StampSentBack, Word: msgSentBackWord, Line: counted(msgPlanOneToFix, msgPlanToFix, countAfter(answer, "check it again:", "- "))}
+		return runs.ToolAnswer{Stamp: web.StampSentBack, Word: msgSentBackWord, Line: counted(msgPlanOneToFix, msgPlanToFix, countAfter(answer, "check it again:"))}
 	case scan(answer, "Draft %d keeps every hard rule.", &id):
-		if n := countAfter(answer, "Soft rules it breaks", "- "); n == 1 {
+		if n := countAfter(answer, "Soft rules it breaks"); n == 1 {
 			return runs.ToolAnswer{Stamp: web.StampSucceeded, Word: msgCheckedWord, Line: linef(msgKeepsHardRulesMissesOne, id)}
 		} else if n > 1 {
 			return runs.ToolAnswer{Stamp: web.StampSucceeded, Word: msgCheckedWord, Line: linef(msgKeepsHardRulesMisses, id, n)}
 		}
 		return runs.ToolAnswer{Stamp: web.StampSucceeded, Word: msgCheckedWord, Line: linef(msgKeepsHardRules, id)}
 	case scan(answer, "Draft %d breaks these hard rules:", &id):
-		return runs.ToolAnswer{Stamp: web.StampVoid, Word: msgBreaksWord, Line: breaksLine(id, countAfter(answer, "breaks these hard rules:", "- "))}
+		return runs.ToolAnswer{Stamp: web.StampVoid, Word: msgBreaksWord, Line: breaksLine(id, countAfter(answer, "breaks these hard rules:"))}
 	}
 	return runs.ToolAnswer{Stamp: web.StampPlain, Word: msgCheckedWord, Line: runs.MessageLine(msgChecked)}
 }
@@ -267,7 +267,7 @@ func answersSubmitPlan(answer string, refused bool) runs.ToolAnswer {
 	case !refused:
 		return runs.ToolAnswer{Stamp: web.StampSucceeded, Word: msgStoredWord, Line: runs.MessageLine(msgStoredAsProposal)}
 	case scan(answer, "draft %d breaks these hard rules", &id):
-		return runs.ToolAnswer{Stamp: web.StampVoid, Word: msgBreaksWord, Line: breaksLine(id, countAfter(answer, "breaks these hard rules", "- "))}
+		return runs.ToolAnswer{Stamp: web.StampVoid, Word: msgBreaksWord, Line: breaksLine(id, countAfter(answer, "breaks these hard rules"))}
 	case scan(answer, "there is no draft %d", &id):
 		return runs.ToolAnswer{Stamp: web.StampSentBack, Word: msgSentBackWord, Line: linef(msgNoDraftPlan, id)}
 	case strings.Contains(answer, "already stored"):
@@ -281,10 +281,9 @@ func scan(answer, format string, args ...any) bool {
 	return err == nil && n == len(args)
 }
 
-// countAfter is how many lines of `answer` after the line holding `heading` start with
-// `prefix`, up to the first that doesn't, or how many there are at all when `prefix` is
-// "": the problems a tool lists under a heading.
-func countAfter(answer, heading, prefix string) int {
+// countAfter is how many problems a tool lists in `answer` under `heading`: the lines
+// right after it that each start with a dash.
+func countAfter(answer, heading string) int {
 	_, rest, ok := strings.Cut(answer, heading)
 	if !ok {
 		return 0
@@ -292,7 +291,7 @@ func countAfter(answer, heading, prefix string) int {
 	lines := strings.Split(rest, "\n")[1:]
 	n := 0
 	for _, l := range lines {
-		if strings.TrimSpace(l) == "" || !strings.HasPrefix(l, prefix) {
+		if !strings.HasPrefix(l, "- ") {
 			break
 		}
 		n++
@@ -338,7 +337,7 @@ func linef(m web.Message, args ...any) templ.Component {
 		var templ_7745c5c3_Var9 string
 		templ_7745c5c3_Var9, templ_7745c5c3_Err = templ.JoinStringErrs(web.Tf(ctx, m, args...))
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_run.templ`, Line: 226, Col: 26}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/planning/web_run.templ`, Line: 225, Col: 26}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var9))
 		if templ_7745c5c3_Err != nil {

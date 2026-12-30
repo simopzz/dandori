@@ -109,12 +109,7 @@ func startPlaywrightTrace(t testing.TB, browserContext playwright.BrowserContext
 	}
 	name := filepath.Join(dir, playwrightTraces.next(t.Name()))
 	tracing := browserContext.Tracing()
-	err := tracing.Start(playwright.TracingStartOptions{
-		Title:       playwright.String(t.Name()),
-		Snapshots:   playwright.Bool(false),
-		Screenshots: playwright.Bool(false),
-		Sources:     playwright.Bool(false),
-	})
+	err := tracing.Start(playwright.TracingStartOptions{Title: playwright.String(t.Name())})
 	if err != nil {
 		t.Fatalf("start the trace: %v", err)
 	}
