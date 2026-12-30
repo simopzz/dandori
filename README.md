@@ -1,5 +1,5 @@
 <h1 align="center">
-  <img src="assets/banner.png" alt="Dandori 段取り" width="100%">
+  <img src="assets/banner.svg" alt="Dandori 段取り" width="100%">
 </h1>
 
 *Dandori* (段取り) is the Japanese art of arranging a task so it runs smoothly. This is a meal-planning co-pilot for a few invited Users, each one person cooking for themselves: it plans batch-cooked meals, tracks what is in the kitchen, adapts when the schedule changes, and fills an online supermarket cart.
@@ -21,6 +21,20 @@ Milestone M1 is done: one real Cycle, from Ingredients, the Kitchen Ledger and R
 ## Stack
 
 Go, [templ](https://templ.guide) and htmx, PostgreSQL with pgvector (on Supabase), and Claude.
+
+## How it's built
+
+<p align="center">
+  <img src="assets/how-its-built.svg" width="680" alt="One Plan, in six steps. The User asks: “Plan the week’s meals.” Claude drafts: chilli for Friday’s lunch. Dandori checks: it isn’t cooked until dinner. Claude fixes: soup on Friday, chilli on Sunday. The User approves: only now does the Plan change. The kitchen follows: on Friday, beans out, chilli in.">
+</p>
+
+**The model proposes, code checks.** Claude drafts the Plan. Dandori's own code adds up each day's nutrition and lists each rule the draft breaks, such as a Portion eaten before it is cooked or a Recipe that needs an oven the User doesn't have. A draft that breaks one goes back to Claude, and is never offered to the User. Nutrition targets are different: Dandori aims at them, shows a miss, and lets the User decide. In the public demo a script stands in for the AI model; the checks are the real ones.
+
+**The agent loop is written by hand.** There is no agent framework: a short loop calls the model, runs the tools it asks for and hands back the results. Each of those steps is stored and streamed to the page as it happens, so a Run can be watched live and read again afterwards, including one that failed.
+
+**The kitchen is a ledger.** Dandori never stores "450 g of yogurt" as a number to overwrite. It stores every change, with its time, its cause and whether the User reported it or Dandori assumed it from the Plan, and adds them up. A correction is one more change, and the database role that acts for a User can't edit or delete an old one. So "why does the fridge hold 450 g?" always has an answer.
+
+**Prompt changes are measured.** An eval has the real model plan the same kitchens several times, then scores the Plans on nutrition, food groups, cooking time and cost. A model from another AI company judges what code can't, such as whether the meals are appealing. The report gives each score as a range over those Runs, because the same prompt never gives the same Plan twice.
 
 ## Running it
 
