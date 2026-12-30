@@ -172,6 +172,6 @@ func (s *Service) Reject(ctx context.Context, proposalID int64, note string, now
 }
 
 // CycleOfProposal finds a Plan Proposal whatever its status.
-func (s *Service) CycleOfProposal(ctx context.Context, id int64) (int64, error) {
+func (s *Service) CycleOfProposal(ctx context.Context, id int64) (cycleID int64, err error) {
 	return db.ValueAsUser(ctx, s.pool, func(tx pgx.Tx) (int64, error) { return cycleOfProposal(ctx, tx, id) })
 }

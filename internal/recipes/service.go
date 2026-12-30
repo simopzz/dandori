@@ -98,10 +98,7 @@ func (s *Service) Edit(ctx context.Context, l domain.Language, id int64, rec dom
 // its `name`, for one a Plan or a Plan Proposal prepares, which the database refuses
 // at commit.
 func (s *Service) Delete(ctx context.Context, id int64) (name string, err error) {
-	err = db.AsUser(ctx, s.pool, func(tx pgx.Tx) error {
-		name, err = deleteRecipe(ctx, tx, id)
-		return err
-	})
+	name, err = db.ValueAsUser(ctx, s.pool, func(tx pgx.Tx) (string, error) { return deleteRecipe(ctx, tx, id) })
 	if refusal := db.RefusalOf(err, refusals); refusal != nil {
 		return name, refusal
 	}

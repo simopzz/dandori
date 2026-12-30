@@ -29,11 +29,11 @@ func loadOpenCycles(ctx context.Context, q db.Querier, now time.Time) (current, 
 	if err != nil {
 		return nil, nil, err
 	}
-	current, upcoming = openOf(cycles, now)
+	current, upcoming = openCyclesOf(cycles, now)
 	return current, upcoming, nil
 }
 
-func openOf(cycles []domain.Cycle, now time.Time) (current, upcoming *domain.Cycle) {
+func openCyclesOf(cycles []domain.Cycle, now time.Time) (current, upcoming *domain.Cycle) {
 	for i, status := range domain.CycleStatuses(cycles, now) {
 		switch status {
 		case domain.Current:
@@ -618,27 +618,27 @@ func loadLastRun(ctx context.Context, q db.Querier, cycleID int64, zone *time.Lo
 	return last, err
 }
 
-// scanID is `missing` when `row` is none.
-func scanID(row pgx.Row, missing error) (id int64, err error) {
+// scanID is `errNoRow` when `row` is none.
+func scanID(row pgx.Row, errNoRow error) (id int64, err error) {
 	err = row.Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return 0, missing
+		return 0, errNoRow
 	}
 	return id, err
 }
 
 // cycleOfRun is ErrNoCycle when `runID` plans none.
-func cycleOfRun(ctx context.Context, q db.Querier, runID int64) (int64, error) {
+func cycleOfRun(ctx context.Context, q db.Querier, runID int64) (cycleID int64, err error) {
 	return scanID(q.QueryRow(ctx, `SELECT cycle_id FROM cycle_run WHERE run_id = $1`, runID), ErrNoCycle)
 }
 
 // cycleOfProposal is ErrNoProposal when the User has no such Plan Proposal.
-func cycleOfProposal(ctx context.Context, q db.Querier, id int64) (int64, error) {
+func cycleOfProposal(ctx context.Context, q db.Querier, id int64) (cycleID int64, err error) {
 	return scanID(q.QueryRow(ctx, `SELECT cr.cycle_id FROM plan_proposal pp JOIN cycle_run cr ON cr.run_id = pp.run_id WHERE pp.id = $1`, id), ErrNoProposal)
 }
 
 // cycleOfPrepSession is ErrNoPrepSession when the User has no such Prep Session.
-func cycleOfPrepSession(ctx context.Context, q db.Querier, id int64) (int64, error) {
+func cycleOfPrepSession(ctx context.Context, q db.Querier, id int64) (cycleID int64, err error) {
 	return scanID(q.QueryRow(ctx, `
 		SELECT cr.cycle_id FROM prep_session s JOIN plan_proposal pp ON pp.id = s.plan_proposal_id
 		JOIN cycle_run cr ON cr.run_id = pp.run_id WHERE s.id = $1`, id), ErrNoPrepSession)

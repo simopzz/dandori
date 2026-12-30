@@ -215,9 +215,8 @@ func (e *Engine) execute(ctx context.Context, tr *liveRun, b agent.Brief) {
 	if err != nil && status == Succeeded && tr.leaveOnSuccess != nil { // what it left can't be stored: it fails
 		status, reason = Failed, agent.Crashed
 		tr.Emit(agent.TraceEvent{Kind: agent.RunFailed, FailureReason: reason, Text: err.Error()})
-		err = db.AsUser(storeCtx, e.pool, func(tx pgx.Tx) (err error) {
-			stored, err = setStatus(storeCtx, tx, tr.runID, status, e.clock.Now())
-			return err
+		stored, err = db.ValueAsUser(storeCtx, e.pool, func(tx pgx.Tx) (bool, error) {
+			return setStatus(storeCtx, tx, tr.runID, status, e.clock.Now())
 		})
 	}
 	if err != nil {

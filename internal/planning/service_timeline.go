@@ -119,7 +119,7 @@ func loadTimeline(ctx context.Context, q db.Querier, now time.Time) (t timeline,
 	if t.kitchen.Portions, err = ledger.LoadPortions(ctx, q); err != nil {
 		return t, err
 	}
-	t.current, t.upcoming = openOf(t.cycles, now)
+	t.current, t.upcoming = openCyclesOf(t.cycles, now)
 	t.status = map[int64]PlanningStatus{}
 	for _, c := range []*domain.Cycle{t.current, t.upcoming} {
 		if c == nil {

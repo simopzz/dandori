@@ -121,7 +121,7 @@ func (s *Service) RemoveDiscard(ctx context.Context, id int64) (d Discard, ended
 		if err := d.RefusalToRemove(k.now); err != nil {
 			return err
 		}
-		if err := removeOffSlot(ctx, k.tx, id, domain.Discarded, k.now); err != nil {
+		if err := removeNoSlotDeviation(ctx, k.tx, id, domain.Discarded, k.now); err != nil {
 			return err
 		}
 		err = k.write(ctx, func(w kitchen.LedgerWrite) ([]domain.Movement, error) {

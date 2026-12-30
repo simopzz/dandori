@@ -196,7 +196,7 @@ func (s *Service) RemoveNotPrepared(ctx context.Context, prepSessionID, onlyID i
 		if err := sh.RefusalToRemove(); err != nil {
 			return err
 		}
-		if err := removeOffSlot(ctx, k.tx, sh.Deviation.ID, domain.NotPrepared, k.now); err != nil {
+		if err := removeNoSlotDeviation(ctx, k.tx, sh.Deviation.ID, domain.NotPrepared, k.now); err != nil {
 			return err
 		}
 		err = k.write(ctx, func(w kitchen.LedgerWrite) ([]domain.Movement, error) {

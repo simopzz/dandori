@@ -11,7 +11,7 @@ import (
 // CountPortions answers as kitchen.Handlers.AnswerPortionCount does, its Notice saying
 // what of planning it ended.
 func (h Handlers) CountPortions(w http.ResponseWriter, r *http.Request) {
-	key, ok := kitchen.AskedLot(w, r, r.PostFormValue("portion"), r.PostFormValue("location"))
+	key, ok := kitchen.AskedLotKey(w, r, r.PostFormValue("portion"), r.PostFormValue("location"))
 	if !ok {
 		return
 	}
@@ -20,7 +20,7 @@ func (h Handlers) CountPortions(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h Handlers) MovePortions(w http.ResponseWriter, r *http.Request) {
-	key, ok := kitchen.AskedLot(w, r, r.PostFormValue("portion"), r.PostFormValue("location"))
+	key, ok := kitchen.AskedLotKey(w, r, r.PostFormValue("portion"), r.PostFormValue("location"))
 	if !ok {
 		return
 	}

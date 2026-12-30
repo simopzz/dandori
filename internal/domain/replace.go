@@ -10,7 +10,7 @@ import (
 // those kept in one, then those not prepared yet that a Prep Session kept before `first`
 // leaves without one, by PlannedID. `p` is left as it was.
 func (p Plan) KeptAndFreed(first, last Slot, unslottedLots []PortionLot) (kept Plan, freeLots []PortionLot) {
-	kept = p.emptied(func(s Slot) bool { return !s.Before(first) && !last.Before(s) })
+	kept = p.withoutSlots(func(s Slot) bool { return !s.Before(first) && !last.Before(s) })
 	// One prepared goes by PlannedID too, so that `p` eats it at its new Slot, but by its
 	// own id once Freed: the Slot it was Freed from keeps it, should the Deviation
 	// be removed.
@@ -77,10 +77,11 @@ func (p Plan) place(up UnslottedPortion) bool {
 // UnslottedLots is a Portion Lot per Storage Location, by PlannedID.
 func (ps PrepSession) UnslottedLots() []PortionLot {
 	var byLocation []PortionLot
+	nutrition := ps.NutritionPerPortion().Nutrition
 	for _, pp := range ps.Portions {
 		if pp.Slot == nil {
 			byLocation = joinLot(byLocation, PortionLot{
-				Name: ps.Name(), Nutrition: ps.NutritionPerPortion().Nutrition, Location: pp.Location, IDs: []int64{PlannedID(pp.ID)},
+				Name: ps.Name(), Nutrition: nutrition, Location: pp.Location, IDs: []int64{PlannedID(pp.ID)},
 			})
 		}
 	}

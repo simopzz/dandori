@@ -190,9 +190,9 @@ func clearAwaiting(ctx context.Context, q db.Querier, proposalID int64) error {
 	return err
 }
 
-// removeOffSlot removes only a Deviation of `kind` that stands, and leaves it awaiting no
-// Plan Proposal.
-func removeOffSlot(ctx context.Context, q db.Querier, id int64, kind domain.DeviationKind, now time.Time) error {
+// removeNoSlotDeviation removes only a Deviation of `kind` that stands, and leaves it
+// awaiting no Plan Proposal.
+func removeNoSlotDeviation(ctx context.Context, q db.Querier, id int64, kind domain.DeviationKind, now time.Time) error {
 	_, err := q.Exec(ctx, `
 		UPDATE deviation SET removed_at = $2, awaits_cycle_id = NULL
 		WHERE id = $1 AND kind = $3 AND removed_at IS NULL`, id, now, kind)

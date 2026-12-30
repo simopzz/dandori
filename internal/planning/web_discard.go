@@ -41,7 +41,7 @@ func (h Handlers) showDiscardForm(w http.ResponseWriter, r *http.Request, sheet 
 
 // discardFormOf answers `r` itself, `ok` false, for no such Lot or on a failure.
 func (h Handlers) discardFormOf(w http.ResponseWriter, r *http.Request, portion, location string) (f discardForm, ok bool) {
-	key, ok := kitchen.AskedLot(w, r, portion, location)
+	key, ok := kitchen.AskedLotKey(w, r, portion, location)
 	if !ok {
 		return f, false
 	}
@@ -60,7 +60,7 @@ func (h Handlers) discardFormOf(w http.ResponseWriter, r *http.Request, portion,
 func (h Handlers) LogDiscard(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	portion, location := r.PostFormValue("portion"), r.PostFormValue("location")
-	key, ok := kitchen.AskedLot(w, r, portion, location)
+	key, ok := kitchen.AskedLotKey(w, r, portion, location)
 	if !ok {
 		return
 	}

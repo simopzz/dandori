@@ -10,7 +10,7 @@ const (
 
 var Languages = []Language{English, Italian}
 
-// EnglishName is `l` as a prompt names it to the model.
+// EnglishName is empty for no Language.
 func (l Language) EnglishName() string {
 	return map[Language]string{English: "English", Italian: "Italian"}[l]
 }
