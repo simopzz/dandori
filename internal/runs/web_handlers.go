@@ -95,9 +95,9 @@ type Handlers struct {
 	Log    *slog.Logger
 }
 
-// page is nothing for a kind no feature tells of.
-func (h Handlers) page(k Kind) KindPage {
-	for _, p := range h.Kinds {
+// kindPageOf is nothing for a kind no feature tells of.
+func kindPageOf(kinds []KindPage, k Kind) KindPage {
+	for _, p := range kinds {
 		if p.Kind == k {
 			return p
 		}
@@ -120,7 +120,7 @@ func (h Handlers) Show(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	kind := h.page(run.Kind)
+	kind := kindPageOf(h.Kinds, run.Kind)
 	about, err := h.describe(ctx, []Run{run})
 	if err != nil {
 		httpx.ServerError(w, r, h.Log, "tell what the Run made", err)
@@ -151,7 +151,7 @@ func (h Handlers) describe(ctx context.Context, list []Run) (map[int64]Descripti
 	}
 	about := make(map[int64]Description, len(list))
 	for k, rs := range byKind {
-		if p := h.page(k); p.Describe != nil {
+		if p := kindPageOf(h.Kinds, k); p.Describe != nil {
 			told, err := p.Describe(ctx, rs)
 			if err != nil {
 				return nil, err
@@ -161,7 +161,7 @@ func (h Handlers) describe(ctx context.Context, list []Run) (map[int64]Descripti
 	}
 	for _, r := range list {
 		if d := about[r.ID]; d.Title == "" {
-			d.Title = cmp.Or(headline(r.AskedText), web.T(ctx, h.page(r.Kind).Name))
+			d.Title = cmp.Or(headline(r.AskedText), web.T(ctx, kindPageOf(h.Kinds, r.Kind).Name))
 			about[r.ID] = d
 		}
 	}
@@ -256,7 +256,7 @@ func (h Handlers) Cancel(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	http.Redirect(w, r, runURL(id), http.StatusSeeOther)
+	http.Redirect(w, r, URL(id), http.StatusSeeOther)
 }
 
 // Stream sends the stored Trace Events after the last the browser has (Last-Event-ID,
@@ -274,7 +274,7 @@ func (h Handlers) Stream(w http.ResponseWriter, r *http.Request) {
 		httpx.ServerError(w, r, h.Log, "load the Run", err)
 		return
 	}
-	kind := h.page(k)
+	kind := kindPageOf(h.Kinds, k)
 	if !found {
 		http.NotFound(w, r)
 		return

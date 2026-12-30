@@ -11,6 +11,7 @@ import (
 	"github.com/simopzz/dandori/internal/domain"
 	"github.com/simopzz/dandori/internal/kitchen"
 	"github.com/simopzz/dandori/internal/recipes"
+	"github.com/simopzz/dandori/internal/runs"
 	"github.com/simopzz/dandori/internal/web"
 )
 
@@ -240,7 +241,7 @@ templ cycleBody(now time.Time, v cycleView) {
 templ failedAlert(runID int64, failure string) {
 	@web.Alert() {
 		<p>{ web.Tf(ctx, msgFailed, failure) }</p>
-		<a href={ templ.SafeURL(fmt.Sprintf("/runs/%d", runID)) }>{ web.T(ctx, msgSeeTrace) }</a>
+		<a href={ templ.SafeURL(runs.URL(runID)) }>{ web.T(ctx, msgSeeTrace) }</a>
 		@web.StartAgain("start-again")
 	}
 }
@@ -249,7 +250,7 @@ templ beingPlanned(v cycleView) {
 	@web.Stamp(web.StampTentative) {
 		{ web.T(ctx, msgBeingPlannedTag) }
 	}
-	@web.TextLink(web.GuideMarked(ctx, currentGuideMark(v.upcoming(), web.GuideProgress), templ.Attributes{"href": fmt.Sprintf("/runs/%d", v.Planning.GoingRunID)})) {
+	@web.TextLink(web.GuideMarked(ctx, currentGuideMark(v.upcoming(), web.GuideProgress), templ.Attributes{"href": runs.URL(v.Planning.GoingRunID)})) {
 		{ web.T(ctx, msgSeeProgress) }
 	}
 }

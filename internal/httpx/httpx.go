@@ -17,7 +17,12 @@ import (
 
 // PathID answers 404 if {id} is not a number.
 func PathID(w http.ResponseWriter, r *http.Request) (int64, bool) {
-	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	return ParseID(w, r, r.PathValue("id"))
+}
+
+// ParseID answers 404 if `typed` is not a number.
+func ParseID(w http.ResponseWriter, r *http.Request, typed string) (int64, bool) {
+	id, err := strconv.ParseInt(typed, 10, 64)
 	if err != nil {
 		http.NotFound(w, r)
 		return 0, false
@@ -64,6 +69,14 @@ func Render(w http.ResponseWriter, r *http.Request, log *slog.Logger, status int
 // IsHTTPS counts Caddy's X-Forwarded-Proto.
 func IsHTTPS(r *http.Request) bool {
 	return r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https"
+}
+
+// Cookie lasts the browser's session with `maxAge` 0, and is deleted with -1.
+func Cookie(r *http.Request, name, value string, maxAge int) *http.Cookie {
+	return &http.Cookie{
+		Name: name, Value: value, Path: "/", MaxAge: maxAge,
+		HttpOnly: true, Secure: IsHTTPS(r), SameSite: http.SameSiteLaxMode,
+	}
 }
 
 // ServerError answers 500 without the details but with the span's trace id, for a report

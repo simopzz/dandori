@@ -74,7 +74,7 @@ func formOf(ctx context.Context, rec domain.Recipe, known []domain.Ingredient) R
 		}
 		if ri.Ingredient.IsNew() { // a Recipe Draft's new Ingredient, its proposed values shown to confirm
 			row.NewIngredient, row.Ingredient = true, ingredients.NewIngredientFormOf(ri.Ingredient)
-			row.SuggestedName, _ = domain.ClosestIngredientName(web.LanguageOf(ctx), ri.Ingredient.Name, namesOf(known))
+			row.SuggestedName, _ = domain.ClosestIngredientName(web.LanguageOf(ctx), ri.Ingredient.Name, ingredients.NamesOf(known))
 		} else if ri.Quantity == 0 { // a Recipe Draft's row known since in another unit
 			row.Quantity, row.UnitChangedMessage = "", unitChangedMessage(ctx, ri.Ingredient.Unit)
 		}
@@ -108,23 +108,6 @@ func newForm(f RecipeForm) RecipeForm {
 	return f
 }
 
-// byName is keyed by what identifies an Ingredient for a User speaking `l`.
-func byName(l domain.Language, known []domain.Ingredient) map[string]domain.Ingredient {
-	m := make(map[string]domain.Ingredient, len(known))
-	for _, ing := range known {
-		m[domain.NormaliseIngredientName(l, ing.Name)] = ing
-	}
-	return m
-}
-
-func namesOf(known []domain.Ingredient) []string {
-	names := make([]string, len(known))
-	for i, ing := range known {
-		names[i] = ing.Name
-	}
-	return names
-}
-
 // Dandori won't convert a quantity to `unit`: unitChangedMessage asks for it again.
 func unitChangedMessage(ctx context.Context, unit domain.Unit) string {
 	return web.Tf(ctx, msgUnitChanged, web.T(ctx, ingredients.QuantityUnitNames[unit]))
@@ -140,7 +123,7 @@ func readRow(ctx context.Context, form url.Values, i int, known map[string]domai
 	l := web.LanguageOf(ctx)
 	in := func(field string) string { return strings.TrimSpace(form.Get(rowField(field, i))) }
 	row = IngredientRow{Name: in("name"), Quantity: in("quantity"), Errs: map[string]string{}}
-	names := namesOf(slices.Collect(maps.Values(known)))
+	names := ingredients.NamesOf(slices.Collect(maps.Values(known)))
 	if _, ok := known[domain.NormaliseIngredientName(l, in("pick"))]; ok {
 		row.Name = in("pick")
 	}

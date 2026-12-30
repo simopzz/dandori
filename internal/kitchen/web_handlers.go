@@ -79,9 +79,8 @@ func (h Handlers) ShowMovementsSheet(w http.ResponseWriter, r *http.Request) {
 // stockItemMovements answers `r` itself, and is nil, for no such Ingredient or Storage
 // Location, or on a failure.
 func (h Handlers) stockItemMovements(w http.ResponseWriter, r *http.Request) *StockItemMovements {
-	id, err := strconv.ParseInt(r.URL.Query().Get("ingredient"), 10, 64)
-	if err != nil {
-		http.NotFound(w, r)
+	id, ok := httpx.ParseID(w, r, r.URL.Query().Get("ingredient"))
+	if !ok {
 		return nil
 	}
 	location := domain.StorageLocation(r.URL.Query().Get("location"))
@@ -129,9 +128,8 @@ func (h Handlers) ShowCountList(w http.ResponseWriter, r *http.Request) {
 // sheet stays open for the next one. A plain post lands on the Count page.
 func (h Handlers) Count(w http.ResponseWriter, r *http.Request) {
 	ctx, now := r.Context(), h.Clock.Now()
-	id, err := strconv.ParseInt(r.PostFormValue("ingredient"), 10, 64)
-	if err != nil {
-		http.NotFound(w, r)
+	id, ok := httpx.ParseID(w, r, r.PostFormValue("ingredient"))
+	if !ok {
 		return
 	}
 	rec, err := h.Service.Count(ctx, now, id, domain.StorageLocation(r.PostFormValue("location")), r.PostFormValue("stated"), r.PostFormValue("note"))
@@ -357,9 +355,8 @@ func (h Handlers) ShowMoveSheet(w http.ResponseWriter, r *http.Request) {
 // startMove starts the move with all the Stock Item holds. One holding nothing can't be
 // moved: startMove then answers `r` itself and is nil, as on a failure.
 func (h Handlers) startMove(w http.ResponseWriter, r *http.Request) *MoveForm {
-	id, err := strconv.ParseInt(r.URL.Query().Get("ingredient"), 10, 64)
-	if err != nil {
-		http.NotFound(w, r)
+	id, ok := httpx.ParseID(w, r, r.URL.Query().Get("ingredient"))
+	if !ok {
 		return nil
 	}
 	stock, err := h.Service.IngredientStock(r.Context(), h.Clock.Now(), id)
@@ -380,9 +377,8 @@ func (h Handlers) startMove(w http.ResponseWriter, r *http.Request) *MoveForm {
 
 func (h Handlers) Move(w http.ResponseWriter, r *http.Request) {
 	ctx, now := r.Context(), h.Clock.Now()
-	id, err := strconv.ParseInt(r.PostFormValue("ingredient"), 10, 64)
-	if err != nil {
-		http.NotFound(w, r)
+	id, ok := httpx.ParseID(w, r, r.PostFormValue("ingredient"))
+	if !ok {
 		return
 	}
 	from := domain.StorageLocation(r.PostFormValue("location"))

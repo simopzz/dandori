@@ -111,7 +111,7 @@ func (h Handlers) Paste(w http.ResponseWriter, r *http.Request) {
 		httpx.ServerError(w, r, h.Log, "start a parse Run", err)
 		return
 	}
-	web.Answer{RedirectTo: "/runs/" + strconv.FormatInt(id, 10)}.Write(w, r, h.Log)
+	web.Answer{RedirectTo: runs.URL(id)}.Write(w, r, h.Log)
 }
 
 func (h Handlers) ShowRecipeDraft(w http.ResponseWriter, r *http.Request) {

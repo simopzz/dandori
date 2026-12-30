@@ -35,18 +35,10 @@ type floatingNotice struct {
 func redirectWithNotice(w http.ResponseWriter, r *http.Request, path string, n floatingNotice) {
 	if n.Text != "" {
 		if b, err := json.Marshal(n); err == nil {
-			http.SetCookie(w, noticeCookieOf(r, base64.RawURLEncoding.EncodeToString(b), 0))
+			http.SetCookie(w, httpx.Cookie(r, noticeCookie, base64.RawURLEncoding.EncodeToString(b), 0))
 		}
 	}
 	http.Redirect(w, r, path, http.StatusSeeOther)
-}
-
-// noticeCookieOf with `maxAge` -1 deletes the cookie.
-func noticeCookieOf(r *http.Request, value string, maxAge int) *http.Cookie {
-	return &http.Cookie{
-		Name: noticeCookie, Value: value, Path: "/", MaxAge: maxAge,
-		HttpOnly: true, Secure: httpx.IsHTTPS(r), SameSite: http.SameSiteLaxMode,
-	}
 }
 
 // NoticeShownOnce forgets the floating Notice once the page it lands on renders. A
@@ -80,7 +72,7 @@ func (f *forgetsNotice) WriteHeader(status int) {
 		f.wroteHeader = true
 		isRedirect := status >= 300 && status < 400
 		if !isRedirect && strings.HasPrefix(f.Header().Get("Content-Type"), "text/html") {
-			http.SetCookie(f.ResponseWriter, noticeCookieOf(f.r, "", -1))
+			http.SetCookie(f.ResponseWriter, httpx.Cookie(f.r, noticeCookie, "", -1))
 		}
 	}
 	f.ResponseWriter.WriteHeader(status)

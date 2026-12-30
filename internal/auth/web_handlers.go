@@ -141,25 +141,13 @@ func cookieTokens(r *http.Request) (Tokens, bool) {
 }
 
 func keepSession(w http.ResponseWriter, r *http.Request, t Tokens) {
-	http.SetCookie(w, cookie(r, AccessCookie, t.Access, sessionAge))
-	http.SetCookie(w, cookie(r, refreshCookie, t.Refresh, sessionAge))
+	http.SetCookie(w, httpx.Cookie(r, AccessCookie, t.Access, sessionAge))
+	http.SetCookie(w, httpx.Cookie(r, refreshCookie, t.Refresh, sessionAge))
 }
 
 func ClearSession(w http.ResponseWriter, r *http.Request) {
-	http.SetCookie(w, cookie(r, AccessCookie, "", -1))
-	http.SetCookie(w, cookie(r, refreshCookie, "", -1))
-}
-
-func cookie(r *http.Request, name, value string, maxAge int) *http.Cookie {
-	return &http.Cookie{
-		Name:     name,
-		Value:    value,
-		Path:     "/",
-		MaxAge:   maxAge,
-		HttpOnly: true,
-		Secure:   httpx.IsHTTPS(r),
-		SameSite: http.SameSiteLaxMode,
-	}
+	http.SetCookie(w, httpx.Cookie(r, AccessCookie, "", -1))
+	http.SetCookie(w, httpx.Cookie(r, refreshCookie, "", -1))
 }
 
 // origin is what a magic link leads back to. Supabase Auth sends links only to its

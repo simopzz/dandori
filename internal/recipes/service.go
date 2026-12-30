@@ -156,14 +156,7 @@ func (s *Service) FindIngredient(ctx context.Context, id int64) (*domain.Ingredi
 	if id == 0 {
 		return nil, nil
 	}
-	var (
-		ing domain.Ingredient
-		ok  bool
-	)
-	err := db.AsUser(ctx, s.pool, func(tx pgx.Tx) (err error) {
-		ing, ok, err = ingredients.LoadIngredient(ctx, tx, id)
-		return err
-	})
+	ing, ok, err := s.ingredients.Find(ctx, id)
 	if err != nil || !ok {
 		return nil, err
 	}

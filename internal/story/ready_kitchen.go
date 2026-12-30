@@ -3,45 +3,33 @@ package story
 import (
 	"context"
 	"errors"
-	"fmt"
 	"net/http"
 	"net/url"
+
+	"github.com/simopzz/dandori/internal/domain"
 )
 
-// seedIngredient isn't counted when `stated` is "".
-type seedIngredient struct {
-	name, usual, kcal, protein, carbs, fat, stated string
-}
-
-// The seed's kitchen is in whole numbers, which every Language's forms read the same.
 var (
-	seedIngredients = []seedIngredient{
-		{"rice", "pantry", "350", "7", "78", "1", "800"},
-		{"oats", "pantry", "380", "13", "60", "7", "500"},
-		{"chicken breast", "fridge", "120", "23", "0", "3", ""},
-		{"broccoli", "fridge", "34", "3", "7", "0", ""},
-		{"yogurt", "fridge", "60", "10", "4", "0", ""},
+	seedIngredients = []storyIngredient{
+		{name: words{en: "rice"}, unit: domain.Grams, usual: domain.Pantry, kcal: "350", protein: "7", carbs: "78", fat: "1", counted: "800"},
+		{name: words{en: "oats"}, unit: domain.Grams, usual: domain.Pantry, kcal: "380", protein: "13", carbs: "60", fat: "7", counted: "500"},
+		{name: words{en: "chicken breast"}, unit: domain.Grams, usual: domain.Fridge, kcal: "120", protein: "23", carbs: "0", fat: "3"},
+		{name: words{en: "broccoli"}, unit: domain.Grams, usual: domain.Fridge, kcal: "34", protein: "3", carbs: "7", fat: "0"},
+		{name: words{en: "yogurt"}, unit: domain.Grams, usual: domain.Fridge, kcal: "60", protein: "10", carbs: "4", fat: "0"},
 	}
-	seedRecipes = []url.Values{
-		recipe("Chicken rice bowl", []string{"lunch", "dinner"}, []string{"chicken breast", "300", "rice", "160", "broccoli", "200"},
-			"Cook the rice.", "Grill the chicken.", "Steam the broccoli."),
-		recipe("Overnight oats", []string{"breakfast"}, []string{"oats", "100", "yogurt", "300"},
-			"Mix the oats into the yogurt and leave them in the fridge overnight."),
+	seedRecipes = []storyRecipe{
+		{
+			name: words{en: "Chicken rice bowl"}, portions: "2", active: "15", total: "30", slots: []string{"lunch", "dinner"}, appliances: []string{"hob"},
+			rows:  []recipeRow{{"chicken breast", "300"}, {"rice", "160"}, {"broccoli", "200"}},
+			steps: []words{{en: "Cook the rice."}, {en: "Grill the chicken."}, {en: "Steam the broccoli."}},
+		},
+		{
+			name: words{en: "Overnight oats"}, portions: "2", active: "15", total: "30", slots: []string{"breakfast"}, appliances: []string{"hob"},
+			rows:  []recipeRow{{"oats", "100"}, {"yogurt", "300"}},
+			steps: []words{{en: "Mix the oats into the yogurt and leave them in the fridge overnight."}},
+		},
 	}
 )
-
-// recipe's `ingredientQuantities` are each an Ingredient's name then its quantity.
-func recipe(name string, slots, ingredientQuantities []string, steps ...string) url.Values {
-	f := url.Values{
-		"name": {name}, "portions": {"2"}, "active": {"15"}, "total": {"30"},
-		"slots": slots, "appliances": {"hob"}, "steps": steps,
-	}
-	for i := 0; i < len(ingredientQuantities); i += 2 {
-		f.Set(fmt.Sprintf("ing_name_%d", i/2), ingredientQuantities[i])
-		f.Set(fmt.Sprintf("ing_quantity_%d", i/2), ingredientQuantities[i+1])
-	}
-	return f
-}
 
 // ErrNotSignedUp is a User who hasn't signed in and chosen a Language.
 var ErrNotSignedUp = errors.New("sign in and choose a Language first")
@@ -70,14 +58,11 @@ func readyKitchen(v *browser) error {
 		return err
 	}
 	for _, ing := range seedIngredients {
-		added, err := v.post("/ingredients", url.Values{
-			"name": {ing.name}, "unit": {"g"}, "usual": {ing.usual},
-			"kcal": {ing.kcal}, "protein": {ing.protein}, "carbs": {ing.carbs}, "fat": {ing.fat}, "counting": {"1"},
-		})
+		added, err := v.post("/ingredients", ing.form(domain.English))
 		if err != nil {
 			return err
 		}
-		if ing.stated == "" {
+		if ing.counted == "" {
 			continue
 		}
 		// Added to count, it redirects to its Count, which names its id.
@@ -85,13 +70,13 @@ func readyKitchen(v *browser) error {
 		if err != nil {
 			return err
 		}
-		count := url.Values{"ingredient": {to.Query().Get("ingredient")}, "location": {ing.usual}, "stated": {ing.stated}}
+		count := url.Values{"ingredient": {to.Query().Get("ingredient")}, "location": {string(ing.usual)}, "stated": {ing.counted}}
 		if _, err := v.post("/kitchen/count", count); err != nil {
 			return err
 		}
 	}
-	for _, f := range seedRecipes {
-		if _, err := v.post("/recipes", f); err != nil {
+	for _, r := range seedRecipes {
+		if _, err := v.post("/recipes", r.form(domain.English, seedIngredients)); err != nil {
 			return err
 		}
 	}

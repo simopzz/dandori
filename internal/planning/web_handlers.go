@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"log/slog"
 	"net/http"
 	"time"
@@ -200,7 +199,7 @@ func (h Handlers) Reject(w http.ResponseWriter, r *http.Request) {
 // answerRunStarted leads to the planning Run the request started, which the demo counts.
 func (h Handlers) answerRunStarted(w http.ResponseWriter, r *http.Request, runID int64) {
 	web.CountDemoMilestone(r.Context(), web.DemoRunStarted)
-	web.Answer{RedirectTo: fmt.Sprintf("/runs/%d", runID)}.Write(w, r, h.Log)
+	web.Answer{RedirectTo: runs.URL(runID)}.Write(w, r, h.Log)
 }
 
 func (h Handlers) PlanAgain(w http.ResponseWriter, r *http.Request) {
