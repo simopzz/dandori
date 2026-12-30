@@ -90,7 +90,7 @@ func AddIn(ctx context.Context, q db.Querier, l domain.Language, ing domain.Ingr
 	if err != nil || added {
 		return id, err
 	}
-	existing, err := loadNameOf(ctx, q, normalised)
+	existing, err := loadOtherNameOf(ctx, q, 0, normalised)
 	if err != nil {
 		return 0, err
 	}
@@ -199,7 +199,7 @@ func (s *Service) Suggest(ctx context.Context, l domain.Language, name string) (
 
 // closeTo leaves out one that is the same food, and is "" for none.
 func closeTo(l domain.Language, name string, known []domain.Ingredient) string {
-	closest, ok := domain.ClosestIngredientName(l, name, names(known))
+	closest, ok := domain.ClosestIngredientName(l, name, NamesOf(known))
 	if !ok || domain.NormaliseIngredientName(l, closest) == domain.NormaliseIngredientName(l, name) {
 		return ""
 	}
@@ -244,13 +244,13 @@ func (s *Service) FindWithMovements(ctx context.Context, id int64) (ing domain.I
 
 func search(query string, ings []domain.Ingredient) []domain.Ingredient {
 	var found []domain.Ingredient
-	for _, i := range domain.SearchNames(query, names(ings)) {
+	for _, i := range domain.SearchNames(query, NamesOf(ings)) {
 		found = append(found, ings[i])
 	}
 	return found
 }
 
-func names(ings []domain.Ingredient) []string {
+func NamesOf(ings []domain.Ingredient) []string {
 	ns := make([]string, len(ings))
 	for i, ing := range ings {
 		ns[i] = ing.Name

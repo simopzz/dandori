@@ -35,12 +35,6 @@ func saveIngredient(ctx context.Context, q db.Querier, ing domain.Ingredient, no
 	return id, err == nil, err
 }
 
-func loadNameOf(ctx context.Context, q db.Querier, normalised string) (string, error) {
-	var name string
-	err := q.QueryRow(ctx, `SELECT name FROM ingredient WHERE normalised_name = $1`, normalised).Scan(&name)
-	return name, err
-}
-
 // ingredientColumns are the columns scanIngredient reads, in its order.
 const ingredientColumns = `id, name, unit, kcal, protein, carbs, fat, fibre, sugar, storage_location, use_from_frozen, staple`
 

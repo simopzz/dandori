@@ -219,15 +219,7 @@ func InBrowserLanguage(next http.Handler) http.Handler {
 
 // KeepLanguage is for when no User is signed in.
 func KeepLanguage(w http.ResponseWriter, r *http.Request, l domain.Language) {
-	http.SetCookie(w, &http.Cookie{
-		Name:     languageCookie,
-		Value:    string(l),
-		Path:     "/",
-		MaxAge:   400 * 24 * 60 * 60,
-		HttpOnly: true,
-		Secure:   httpx.IsHTTPS(r),
-		SameSite: http.SameSiteLaxMode,
-	})
+	http.SetCookie(w, httpx.Cookie(r, languageCookie, string(l), 400*24*60*60))
 }
 
 func switchURL(u *url.URL, l domain.Language) templ.SafeURL {

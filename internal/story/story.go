@@ -414,10 +414,7 @@ func (a *actor) typedDate(on string) string {
 	if err != nil {
 		panic(err)
 	}
-	if a.language == domain.Italian {
-		return d.Format("02/01/2006")
-	}
-	return d.Format("01/02/2006")
+	return domain.FormatDate(a.language, d)
 }
 
 var cyclePath = regexp.MustCompile(`^/plan/cycles/(\d+)`)
@@ -655,11 +652,9 @@ func (a *actor) paste(text string, steps ...fakellm.Step) (string, error) {
 func (a *actor) pastes(text string) {
 	a.do(func() error {
 		a.play.st.Model.QueueModel(a.member.ID, rulellm.LLM{}, 2)
-		if _, err := a.browser.submit("/recipes/paste", "paste-form", url.Values{"text": {text}}); err != nil {
-			return err
-		}
+		_, err := a.paste(text)
 		a.settles()
-		return nil
+		return err
 	})
 }
 

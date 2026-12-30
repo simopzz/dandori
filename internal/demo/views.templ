@@ -9,11 +9,6 @@ import (
 	"github.com/simopzz/dandori/internal/web"
 )
 
-type startingLine struct {
-	Language    domain.Language
-	Title, Text string
-}
-
 var entryURL = &url.URL{Path: "/"}
 
 // pageLanguageFirst is every Language, the page's first: its button is the primary one.
@@ -34,10 +29,10 @@ func tryIn(l domain.Language) templ.Attributes {
 
 // startingPage is in every Language at once, the page's own first: no Language is
 // chosen yet.
-templ startingPage(today, end time.Time, lines []startingLine) {
+templ startingPage(today, end time.Time) {
 	@web.Layout(web.T(ctx, msgStartingTitle), web.SignedOut) {
-		@web.PageHeader("準備", lines[0].Title, today) {
-			<p class="lede">{ lines[0].Text }</p>
+		@web.PageHeader("準備", web.T(ctx, msgStarting), today) {
+			<p class="lede">{ web.T(ctx, msgStartingText) }</p>
 		}
 		<div class="section">
 			<p class="live-line">
@@ -45,10 +40,11 @@ templ startingPage(today, end time.Time, lines []startingLine) {
 				<span>{ web.Tf(ctx, msgStoryReached, web.ShortDate(ctx, today), web.ShortDate(ctx, end)) }</span>
 			</p>
 		</div>
-		for _, l := range lines[1:] {
-			<div lang={ string(l.Language) }>
-				@web.Section(l.Title) {
-					<p class="lede">{ l.Text }</p>
+		for _, l := range pageLanguageFirst(ctx)[1:] {
+			{{ inLanguage := web.WithLanguage(ctx, l) }}
+			<div lang={ string(l) }>
+				@web.Section(web.T(inLanguage, msgStarting)) {
+					<p class="lede">{ web.T(inLanguage, msgStartingText) }</p>
 				}
 			</div>
 		}

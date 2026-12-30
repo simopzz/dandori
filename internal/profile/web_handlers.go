@@ -215,10 +215,7 @@ func (h Handlers) SaveTargets(w http.ResponseWriter, r *http.Request) {
 		h.answerSaved(w, r, targetsForm(shownTargets(t)))
 		return
 	}
-	errs := map[string]string{}
-	for field, problem := range problems {
-		errs[field] = web.T(ctx, web.ProblemMessage(problem, numberProblems))
-	}
+	errs := numberErrs(ctx, problems)
 	h.answerRefused(w, r, refusedTargets, errs, func(f *profileForms) templ.Component {
 		f.Targets = TargetsForm{Values: typed, Errs: errs, Saved: f.Targets.Saved}
 		return targetsForm(f.Targets)
@@ -273,7 +270,7 @@ func (h Handlers) SaveMealOutEstimate(w http.ResponseWriter, r *http.Request) {
 		h.answerSaved(w, r, mealOutEstimateForm(MealOutFormOf(n, "")))
 		return
 	}
-	h.answerRefused(w, r, refusedMealOut, mealOutErrs(ctx, problems), func(f *profileForms) templ.Component {
+	h.answerRefused(w, r, refusedMealOut, numberErrs(ctx, problems), func(f *profileForms) templ.Component {
 		typed.Problems = problems
 		f.MealOutEstimate = typed
 		return mealOutEstimateForm(f.MealOutEstimate)
@@ -306,16 +303,16 @@ func PostedMealOut(r *http.Request, prefix string) MealOutForm {
 	return MealOutForm{NutritionValues: values, Prefix: prefix}
 }
 
-func mealOutErrs(ctx context.Context, problems map[string]domain.Problem) map[string]string {
+func numberErrs(ctx context.Context, problems map[string]domain.Problem) map[string]string {
 	errs := map[string]string{}
 	for field, problem := range problems {
-		errs[field] = mealOutErr(ctx, problem)
+		errs[field] = numberErr(ctx, problem)
 	}
 	return errs
 }
 
-// mealOutErr is "" with no Problem.
-func mealOutErr(ctx context.Context, problem domain.Problem) string {
+// numberErr is "" with no Problem.
+func numberErr(ctx context.Context, problem domain.Problem) string {
 	if problem == "" {
 		return ""
 	}

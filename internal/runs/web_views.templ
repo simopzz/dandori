@@ -15,7 +15,7 @@ import (
 	"github.com/simopzz/dandori/internal/web"
 )
 
-func runURL(id int64) string { return fmt.Sprintf("/runs/%d", id) }
+func URL(id int64) string { return fmt.Sprintf("/runs/%d", id) }
 
 // lastSeq is 0 for none.
 func (r Run) lastSeq() int {
@@ -101,8 +101,8 @@ templ runList(now time.Time, shown []listedRun, kinds []KindPage, f runsFilter) 
 				<li class="run-line">
 					<time class="run-line-when" datetime={ r.StartedAt.Format(time.RFC3339) }>{ web.DateTime(ctx, now, r.StartedAt.In(now.Location())) }</time>
 					<div>
-						<a class="run-line-title" href={ templ.SafeURL(runURL(r.ID)) }>{ r.About.Title }</a>
-						{{ kind := web.T(ctx, kindName(kinds, r.Kind)) }}
+						<a class="run-line-title" href={ templ.SafeURL(URL(r.ID)) }>{ r.About.Title }</a>
+						{{ kind := web.T(ctx, kindPageOf(kinds, r.Kind).Name) }}
 						if kind != r.About.Title || len(r.About.Outputs) > 0 {
 							<span class="run-line-meta">
 								// The kind, unless the title already is the kind's name.
@@ -120,15 +120,6 @@ templ runList(now time.Time, shown []listedRun, kinds []KindPage, f runsFilter) 
 			}
 		</ol>
 	}
-}
-
-func kindName(kinds []KindPage, k Kind) web.Message {
-	for _, p := range kinds {
-		if p.Kind == k {
-			return p.Name
-		}
-	}
-	return web.Message{En: string(k), It: string(k)}
 }
 
 func outputsText(ctx context.Context, outputs []Output) string {
@@ -191,11 +182,11 @@ templ runPage(now time.Time, r Run, k KindPage, about Description, tryAgainURL s
 			}
 			if r.Status == Going {
 				<noscript>
-					@web.TextLink(templ.Attributes{"href": runURL(r.ID)}) {
+					@web.TextLink(templ.Attributes{"href": URL(r.ID)}) {
 						{ web.T(ctx, msgSeeFurther) }
 					}
 				</noscript>
-				<form novalidate id="cancel-run" method="post" action={ templ.SafeURL(runURL(r.ID) + "/cancel") }>
+				<form novalidate id="cancel-run" method="post" action={ templ.SafeURL(URL(r.ID) + "/cancel") }>
 					@web.DestructiveButton(templ.Attributes{"type": "submit"}) {
 						{ web.T(ctx, msgCancel) }
 					}
@@ -210,7 +201,7 @@ templ runPage(now time.Time, r Run, k KindPage, about Description, tryAgainURL s
 			</p>
 			<div
 				if r.Status == Going {
-					hx-get={ runURL(r.ID) }
+					hx-get={ URL(r.ID) }
 					hx-trigger="end"
 					hx-target="body"
 					hx-swap="innerMorph"
@@ -222,7 +213,7 @@ templ runPage(now time.Time, r Run, k KindPage, about Description, tryAgainURL s
 					// its last line, that it ended, unsaid.
 					role="log"
 					if r.Status == Going {
-						hx-sse:connect={ fmt.Sprintf("%s/events?after=%d", runURL(r.ID), r.lastSeq()) }
+						hx-sse:connect={ fmt.Sprintf("%s/events?after=%d", URL(r.ID), r.lastSeq()) }
 						hx-swap="beforeend"
 						hx-sse:close="end"
 					}

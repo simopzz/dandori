@@ -54,6 +54,15 @@ type proposedIngredient struct {
 	Staple        bool                   `json:"staple"`
 }
 
+// byName is keyed by what identifies an Ingredient for a User speaking `l`.
+func byName(l domain.Language, known []domain.Ingredient) map[string]domain.Ingredient {
+	m := make(map[string]domain.Ingredient, len(known))
+	for _, ing := range known {
+		m[domain.NormaliseIngredientName(l, ing.Name)] = ing
+	}
+	return m
+}
+
 // recipe resolves each Ingredient by name to the one of `known` it is, or else makes it
 // new with the values proposed. `problems` are by field path, as the model is told.
 func (p unresolvedRecipe) recipe(l domain.Language, known []domain.Ingredient) (rec domain.Recipe, problems map[string]string) {
@@ -70,13 +79,10 @@ func (p unresolvedRecipe) recipe(l domain.Language, known []domain.Ingredient) (
 		problems["appliances"] = unknown
 	}
 	unresolved := map[int]bool{} // rows whose own problems would only repeat why
-	byName := map[string]domain.Ingredient{}
-	for _, ing := range known {
-		byName[domain.NormaliseIngredientName(l, ing.Name)] = ing
-	}
+	knownByName := byName(l, known)
 	for i, pi := range p.Ingredients {
 		at := fmt.Sprintf("ingredients.%d", i)
-		ing, isKnown := byName[domain.NormaliseIngredientName(l, pi.Name)]
+		ing, isKnown := knownByName[domain.NormaliseIngredientName(l, pi.Name)]
 		switch {
 		case isKnown && pi.Unit != ing.Unit:
 			problems[at+".unit"] = fmt.Sprintf("%s is a known Ingredient measured in %s; give its quantity in %s", ing.Name, ing.Unit, ing.Unit)

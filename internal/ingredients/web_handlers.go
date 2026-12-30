@@ -343,12 +343,7 @@ func (h Handlers) Delete(w http.ResponseWriter, r *http.Request) {
 	h.answerWrite(w, r, web.Answer{Notice: web.Tf(ctx, msgDeleted, name), Trigger: IngredientSaved + ", " + web.CloseSheet, RedirectTo: searchURL(q)}, sheetView{Q: q})
 }
 
-func searchURL(q string) string {
-	if q == "" {
-		return "/ingredients"
-	}
-	return "/ingredients?q=" + url.QueryEscape(q)
-}
+func searchURL(q string) string { return withQ("/ingredients", q) }
 
 type sheetView struct {
 	Add AddForm

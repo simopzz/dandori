@@ -327,9 +327,7 @@ func (s server) putBackAndFree(ctx context.Context, ln loan) {
 		s.log.ErrorContext(ctx, "put back a Demo Kitchen its Visitor left", "err", err)
 		return
 	}
-	s.mu.Lock()
-	delete(s.lent, ln.token)
-	s.mu.Unlock()
+	s.free(ln)
 }
 
 func saveCopy(ctx context.Context, databaseURL string) error {
@@ -392,7 +390,7 @@ func (d *Demo) Handler(app App, log *slog.Logger) http.Handler {
 				return
 			}
 			if (r.Method == http.MethodGet || r.Method == http.MethodHead) && p == "/" {
-				s.entry(w, r)
+				httpx.Render(w, r, s.log, http.StatusOK, entryPage(s.Clock.Now()))
 				return
 			}
 			http.Redirect(w, r, "/", http.StatusSeeOther)
@@ -553,14 +551,10 @@ func (s server) signInto(w http.ResponseWriter, r *http.Request, ln loan) bool {
 	s.mu.Lock()
 	s.lent[ln.token] = l
 	s.mu.Unlock()
-	http.SetCookie(w, demoCookie(r, ln.token, maxAge))
+	http.SetCookie(w, httpx.Cookie(r, cookieName, ln.token, maxAge))
 	resetGuide(w)
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 	return true
-}
-
-func demoCookie(r *http.Request, token string, maxAge int) *http.Cookie {
-	return &http.Cookie{Name: cookieName, Value: token, Path: "/", MaxAge: maxAge, HttpOnly: true, Secure: httpx.IsHTTPS(r), SameSite: http.SameSiteLaxMode}
 }
 
 func resetGuide(w http.ResponseWriter) {
@@ -661,7 +655,7 @@ func (s server) leave(w http.ResponseWriter, r *http.Request) {
 	}
 	s.free(ln)
 	auth.ClearSession(w, r)
-	http.SetCookie(w, demoCookie(r, "", -1))
+	http.SetCookie(w, httpx.Cookie(r, cookieName, "", -1))
 	resetGuide(w)
 	// htmx can't follow a redirect to another site.
 	if httpx.IsHTMX(r) {
@@ -808,23 +802,6 @@ func (d *Demo) starting(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Refresh", secs)
 	w.Header().Set("Retry-After", secs)
 	w.WriteHeader(http.StatusServiceUnavailable)
-	var lines []startingLine
-	for _, l := range domain.Languages {
-		lc := web.WithLanguage(r.Context(), l)
-		line := startingLine{Language: l, Title: web.T(lc, msgStarting), Text: web.T(lc, msgStartingText)}
-		if l == web.LanguageOf(r.Context()) {
-			lines = append([]startingLine{line}, lines...)
-		} else {
-			lines = append(lines, line)
-		}
-	}
 	now := d.Clock.Now()
-	_ = startingPage(now, story.Now(now.Location()), lines).Render(r.Context(), w)
-}
-
-func (s server) entry(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	if err := entryPage(s.Clock.Now()).Render(r.Context(), w); err != nil {
-		httpx.ServerError(w, r, s.log, "render the demo's entry", err)
-	}
+	_ = startingPage(now, story.Now(now.Location())).Render(r.Context(), w)
 }
