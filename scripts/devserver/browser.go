@@ -70,6 +70,28 @@ func SignIn(browser playwright.Browser, base, email string, options playwright.B
 	return ctx, nil
 }
 
+// SetClock moves the server's clock to `at`, a local time as 2026-11-25T15:00, once the
+// beat on the way is done.
+func SetClock(ctx playwright.BrowserContext, base, at string) error {
+	resp, err := ctx.Request().Post(base+"/_test/clock", playwright.APIRequestContextPostOptions{Form: map[string]any{"now": at}})
+	if err != nil {
+		return fmt.Errorf("move the clock to %s: %w", at, err)
+	}
+	if resp.Status() != http.StatusNoContent {
+		return fmt.Errorf("move the clock to %s: the clock switch answered %d", at, resp.Status())
+	}
+	return nil
+}
+
+// Open fails unless `path` answers as itself.
+func Open(page playwright.Page, base, path string) error {
+	resp, err := page.Goto(base + path)
+	if err == nil && (!resp.Ok() || page.URL() != base+path) {
+		err = fmt.Errorf("GET %s answered %d at %s", path, resp.Status(), page.URL())
+	}
+	return err
+}
+
 // Settle takes the dev panel away and waits for fonts and for the animations that end: a
 // Run going spins for ever.
 func Settle(page playwright.Page) error {

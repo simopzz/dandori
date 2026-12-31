@@ -15,12 +15,13 @@ var readsTheTime = regexp.MustCompile(`\btime\.(Now|Since|Until)\b`)
 
 var readsRealTime = regexp.MustCompile(`\bclock\.Real\b`)
 
-// realTimeReaders are the only code, tests aside, given real time: production's clock,
-// and the demo's lending, which counts how long a Visitor has been away while the demo's
-// own clock stands still.
+// realTimeReaders are the only code, tests aside, given real time: production's clock;
+// the demo's lending, which counts how long a Visitor has been away while the demo's own
+// clock stands still; and the video's camera, which times the frames of a Run going.
 var realTimeReaders = map[string]bool{
-	filepath.Join("..", "..", "cmd", "dandori", "main.go"): true,
-	filepath.Join("..", "..", "cmd", "dandori", "demo.go"): true,
+	filepath.Join("..", "..", "cmd", "dandori", "main.go"):     true,
+	filepath.Join("..", "..", "cmd", "dandori", "demo.go"):     true,
+	filepath.Join("..", "..", "scripts", "video", "camera.go"): true,
 }
 
 // Time is an input (ADR-0014): nothing outside this package reads the machine's time, in
@@ -49,7 +50,7 @@ func TestOnlyTheClockReadsTheTime(t *testing.T) {
 				t.Errorf("%s line %d reads the machine's time; take a clock.Clock: %s", path, i+1, strings.TrimSpace(line))
 			}
 			if readsRealTime.MatchString(line) && !realTimeReaders[path] && !strings.HasSuffix(path, "_test.go") {
-				t.Errorf("%s line %d gives real time to code other than production's clock and the demo's lending: %s", path, i+1, strings.TrimSpace(line))
+				t.Errorf("%s line %d gives real time to code other than realTimeReaders: %s", path, i+1, strings.TrimSpace(line))
 			}
 		}
 		return nil
