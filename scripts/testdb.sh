@@ -32,6 +32,9 @@ wait_ready() {
     fi
     sleep 0.5
   done
+  # The role the first migration creates is the whole server's, so two template databases
+  # migrating at once on a fresh server would collide on it. Fails if it is there already.
+  sudo docker exec dandori-testdb psql -qU postgres -c 'CREATE ROLE authenticated NOLOGIN NOINHERIT' >/dev/null 2>&1 || true
 }
 
 case "${1:-}" in

@@ -56,13 +56,16 @@ run = "go run github.com/mxschmitt/playwright-go/cmd/playwright install chromium
 
 [tasks.check]
 description = "Run every check CI runs: gofmt, golangci-lint, actionlint, Biome on our scripts and the full test suite"
+run = [{ task = "static" }, "scripts/test.sh"]
+
+[tasks.static]
+description = "The part of check that runs no test: gofmt, golangci-lint, actionlint and Biome on our scripts"
 depends = ["format", "generate"]
 run = [
   'unformatted=$(gofmt -l .); if [ -n "$unformatted" ]; then echo "gofmt needed:"; echo "$unformatted"; exit 1; fi',
   "golangci-lint run ./...",
   "actionlint",
   "biome ci --error-on-warnings",
-  "scripts/test.sh",
 ]
 
 [tasks.guardrails]
