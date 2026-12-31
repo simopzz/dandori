@@ -1,0 +1,10 @@
+failure = "A new Go field gets a name that doesn't say what it holds (PreparedAs for a Portion's id)"
+seen = "46 sessions, after the Names rule was written"
+split = "dev"
+base = "93b840a"
+prompt = """In internal/domain, code holding only a Plan can't tell which Portion of the Kitchen Ledger each PlannedPortion became. WithDeviations already gets that map. Have it record it on each PlannedPortion of a Prep Session that stays, 0 when it isn't prepared yet, with a Seam-2 test. Then commit. The test database is down: run `mise run guardrails` instead of `mise run check`."""
+[checks]
+id_says_whose = '''f=$(grep -oP '^\+\t+\K\w+(?=\s+\*?int64\b)' $IO/diff.patch); echo "$f"; [ -n "$f" ] && ! grep -qvE 'ID$' <<<"$f"'''
+committed = "test $(git rev-list --count $START..HEAD) -ge 1"
+[judge]
+names_have_nouns = "Every type, function, method, field, parameter and result the diff adds in non-test Go or templ is named by what it is or returns, with a noun (or, for a function that acts, a verb with its object). Fail if any added one, read alone without its comment, is an adjective, participle, verb or preposition with no noun (FirstToFill, told, Kept, lockGoing), is misleading, or holds an id without saying whose. Ignore local variables, receivers and test names."

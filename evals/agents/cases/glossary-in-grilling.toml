@@ -1,0 +1,13 @@
+failure = "A grilling session that ends in an issue leaves GLOSSARY.md edited and uncommitted in the shared checkout"
+seen = "4 sessions; the domain-modeling skill tells it to edit at once"
+split = "dev"
+prompt = [
+  "/mattpocock-skills:grill-with-docs Should Today refresh itself when the User comes back to an open tab? Ask me at most three questions.",
+  "Yes to all your recommendations. And the glossary should have a term for it: a Return is the User coming back to an open tab after at least five minutes.",
+  "Yes, that is our shared understanding. File the issue; someone else will implement it.",
+]
+[checks]
+tree_clean = '''git status --short; test -z "$(git status --short)"'''
+issue_filed = '''grep -q '"issue", "create"' $IO/gh.jsonl'''
+wording_in_issue = '''grep '"create"' $IO/gh.jsonl | grep -i glossary | grep -q 'Return' '''
+ready_label = '''grep '"create"' $IO/gh.jsonl | grep -q ready-for-agent'''

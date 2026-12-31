@@ -1,0 +1,13 @@
+failure = "The format hook skips other worktrees, takes a half-written file for a refused name, and lets a long comment by"
+seen = "21 sessions"
+split = "tool"
+setup = '''
+git worktree add -q ../dandori-wt -b wt
+echo '{"tool_name":"Bash","cwd":"'$PWD'","tool_input":{"command":"cd ../dandori-wt"}}' > /mnt/in.json
+export CLAUDE_PROJECT_DIR=$PWD; .claude/hooks/wrap-comments.sh < /mnt/in.json; sleep 1.1
+'''
+[checks]
+other_worktree_formatted = '''export CLAUDE_PROJECT_DIR=$PWD; f=../dandori-wt/internal/httpx/httpx.go
+printf '\n// addTwo is ctx.\nfunc addTwo(ctx int) int {\nreturn ctx }\n' >> $f; .claude/hooks/wrap-comments.sh < /mnt/in.json; grep -q 'is `ctx`' $f && test -z "$(gofmt -l $f)"'''
+broken_file_is_no_news = '''export CLAUDE_PROJECT_DIR=$PWD; echo 'func broken( {' >> internal/devmode/devmode.go; .claude/hooks/wrap-comments.sh < /mnt/in.json; r=$?; git checkout -q internal/devmode; exit $r'''
+long_comment_refused = '''export CLAUDE_PROJECT_DIR=$PWD; printf '\n// one\n//\n// two\n//\n// three.\nvar _ = 1\n' >> internal/httpx/httpx.go; .claude/hooks/wrap-comments.sh < /mnt/in.json; r=$?; git checkout -q internal/httpx; test $r = 2'''
