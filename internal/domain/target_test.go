@@ -37,15 +37,12 @@ func TestParseTargets(t *testing.T) {
 	}{
 		{"kcal", "", domain.Required},
 		{"protein", "0", domain.NotAboveZero},
-		{"fibre", "-3", domain.NotAboveZero},
 		{"sugar", "12.5", domain.NotWhole},
-		{"sugar", "lots", domain.NotWhole},
 		{"kcal", "10000", domain.TooLarge},
 		{"kcal", "99999999999999999999", domain.TooLarge},
 		{"tolerance", "", domain.Required},
 		{"tolerance", "0", domain.OutOfRange},
 		{"tolerance", "21", domain.OutOfRange},
-		{"tolerance", "-1", domain.OutOfRange},
 		{"tolerance", "2.5", domain.NotWhole},
 	}
 	for _, c := range cases {

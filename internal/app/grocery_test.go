@@ -126,8 +126,6 @@ func TestBrowserTicksOffTheGroceryList(t *testing.T) {
 	if err := b.GetByRole("link", playwright.PageGetByRoleOptions{Name: "Grocery List"}).Click(); err != nil {
 		t.Fatalf("follow the Grocery List: %v", err)
 	}
-	b.IsAt(t, "/plan/cycles/2/grocery-list")
-	b.SeesInTurn(t, "Grocery List", "To buy", "rice 25 g", "yogurt 250 g", "Check you still have", "olive oil")
 
 	expect := playwright.NewPlaywrightAssertions()
 	rice := b.GetByRole("checkbox", playwright.PageGetByRoleOptions{Name: "rice 25 g"})

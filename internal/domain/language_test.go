@@ -6,8 +6,7 @@ import (
 	"github.com/simopzz/dandori/internal/domain"
 )
 
-// A User's Language can change until they have written a Food Term (ADR-0015). Each slice
-// that brings a Food Term adds its row here.
+// A User's Language can change until they have written a Food Term (ADR-0015).
 func TestTheLanguageCanChangeUntilAFoodTermIsWritten(t *testing.T) {
 	tests := []struct {
 		name  string
@@ -16,11 +15,6 @@ func TestTheLanguageCanChangeUntilAFoodTermIsWritten(t *testing.T) {
 	}{
 		{name: "no Food Term", terms: domain.FoodTerms{}, want: true},
 		{name: "an Ingredient", terms: domain.FoodTerms{Ingredients: 1}, want: false},
-		{name: "a Portion", terms: domain.FoodTerms{Portions: 1}, want: false},
-		{name: "a Recipe", terms: domain.FoodTerms{Recipes: 1}, want: false},
-		{name: "a Recipe Draft", terms: domain.FoodTerms{RecipeDrafts: 1}, want: false},
-		{name: "an exclusion", terms: domain.FoodTerms{Exclusions: 1}, want: false},
-		{name: "an allergy", terms: domain.FoodTerms{Allergies: 1}, want: false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

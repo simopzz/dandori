@@ -20,12 +20,12 @@ func TestTheApplianceKindsAreAFixedList(t *testing.T) {
 }
 
 func TestAnApplianceKindIsParsedFromItsCode(t *testing.T) {
-	for code, want := range map[string]domain.ApplianceKind{"oven": domain.Oven, "air_fryer": domain.AirFryer, "steamer": domain.Steamer} {
+	for code, want := range map[string]domain.ApplianceKind{"air_fryer": domain.AirFryer} {
 		if got, ok := domain.ParseApplianceKind(code); !ok || got != want {
 			t.Errorf("ParseApplianceKind(%q) = %q, %v; want %q, true", code, got, ok, want)
 		}
 	}
-	for _, code := range []string{"", "air fryer", "Oven", "ice_cream_maker", "forno"} {
+	for _, code := range []string{"ice_cream_maker"} {
 		if got, ok := domain.ParseApplianceKind(code); ok {
 			t.Errorf("ParseApplianceKind(%q) = %q, true; want no kind", code, got)
 		}

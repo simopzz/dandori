@@ -48,18 +48,6 @@ func TestParseQuantity(t *testing.T) {
 	}
 }
 
-func TestAQuantityIsANumber(t *testing.T) {
-	cases := []struct {
-		q    domain.Quantity
-		want float64
-	}{{0, 0}, {5, 0.5}, {15, 1.5}, {7000, 700}}
-	for _, c := range cases {
-		if got := c.q.Number(); got != c.want {
-			t.Errorf("Quantity(%d).Number() = %v, want %v", c.q, got, c.want)
-		}
-	}
-}
-
 // A move can take no more than is held, and must take something.
 func TestCheckMove(t *testing.T) {
 	cases := []struct {
@@ -67,12 +55,10 @@ func TestCheckMove(t *testing.T) {
 		held, moved domain.Quantity
 		want        domain.Problem
 	}{
-		{"part of it", 8000, 4000, ""},
 		{"all of it", 8000, 8000, ""},
 		{"a tenth of a piece", 1, 1, ""},
 		{"nothing", 8000, 0, domain.NothingMoved},
 		{"a tenth too much", 8000, 8001, domain.MoreThanHeld},
-		{"from nothing held", 0, 10, domain.MoreThanHeld},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

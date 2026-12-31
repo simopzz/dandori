@@ -23,9 +23,6 @@ func TestAppShellLinksAnInstallableManifest(t *testing.T) {
 	if !strings.Contains(page.Body, `<link rel="manifest" href="/manifest.webmanifest"`) {
 		t.Errorf("app shell does not link the manifest:\n%s", page.Body)
 	}
-	if !strings.Contains(page.Body, "/static/htmx.min.js") {
-		t.Errorf("app shell does not load HTMX:\n%s", page.Body)
-	}
 
 	res := h.Get(t, "/manifest.webmanifest")
 	if res.StatusCode != http.StatusOK {

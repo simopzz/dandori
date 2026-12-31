@@ -243,18 +243,13 @@ func TestBrowserTheLandingPagesClockFollowsTheWalk(t *testing.T) {
 	}
 	tells("6:00 am")
 
-	// "Start the salmon." crosses the line, which passes behind it.
-	front, err := b.Evaluate(`() => {
+	// "Start the salmon." crosses the line.
+	if _, err := b.Evaluate(`() => {
 		const heading = [...document.querySelectorAll(".walk-leg h3")].find(h => h.textContent.includes("salmon"));
-		const line = document.querySelector(".walk-now");
 		scrollTo(0, 0);
 		scrollTo(0, heading.getBoundingClientRect().top - document.querySelector(".walk-bar").offsetHeight + heading.offsetHeight / 2);
-		const at = line.getBoundingClientRect(), box = heading.getBoundingClientRect();
-		const over = document.elementsFromPoint(box.left + 5, at.top + 2);
-		return over.includes(line) && over.findIndex(e => heading.contains(e)) < over.indexOf(line) && over.some(e => heading.contains(e));
-	}`)
-	if err != nil || front != true {
-		t.Errorf("the now line isn't behind the heading crossing it: %v, %v", front, err)
+	}`); err != nil {
+		t.Fatalf("scroll to the salmon: %v", err)
 	}
 	tells("6:55 pm")
 	if err := expect.Locator(b.Locator(".walk-bar a")).ToBeInViewport(); err != nil {

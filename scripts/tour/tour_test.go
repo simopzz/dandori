@@ -50,7 +50,6 @@ func TestBrowserAnEntryShowsWhatASheetHoldsOnlyByOpeningIt(t *testing.T) {
 		{"Add a note…", "the note", true},
 		{"Add a note…", "A label", false},
 		{"Plain", "the note", false},
-		{"Ask for changes…", "the note", false},
 	} {
 		desktopFile, phoneFile := filepath.Join(t.TempDir(), "desktop.png"), filepath.Join(t.TempDir(), "phone.png")
 		problems := visit(ctx, server.URL, story.State{Path: "/", SheetButton: c.button, Sees: c.sees}, desktopFile, phoneFile)

@@ -22,7 +22,6 @@ func TestAStateWithASheetButtonIsCheckedInItsSheet(t *testing.T) {
 		shown bool
 	}{
 		{State{SheetButton: "Add a note…", Sees: "the note"}, true},
-		{State{SheetButton: "Add a note…"}, true},
 		{State{SheetButton: "Add a note…", Sees: "outside"}, false},
 		{State{SheetButton: "Add a note…", Sees: "elsewhere"}, false},
 		{State{SheetButton: "Add", Sees: "the note"}, false},

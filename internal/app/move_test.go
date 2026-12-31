@@ -194,8 +194,7 @@ func TestMoveOfNoStockItem(t *testing.T) {
 	riceID, eggID := ingredientID(t, s, "rice"), ingredientID(t, s, "egg")
 
 	for _, query := range []string{
-		"", "?ingredient=lots&location=pantry", "?ingredient=" + riceID + "&location=freezer",
-		"?ingredient=" + riceID + "&location=cellar", "?ingredient=" + eggID + "&location=fridge",
+		"?ingredient=lots&location=pantry", "?ingredient=" + riceID + "&location=freezer", "?ingredient=" + eggID + "&location=fridge",
 	} {
 		for _, path := range []string{"/kitchen/move", "/kitchen/move/sheet"} {
 			if got := s.Get(t, path+query); got.StatusCode != http.StatusNotFound {

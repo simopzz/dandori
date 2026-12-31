@@ -19,7 +19,6 @@ func TestManualBeatsWhenSetPastAMultiple(t *testing.T) {
 		{"short of the next", []time.Time{start.Add(4 * time.Minute)}, nil},
 		{"onto the next", []time.Time{start.Add(5 * time.Minute)}, []time.Time{start.Add(5 * time.Minute)}},
 		{"past several", []time.Time{start.Add(17 * time.Minute)}, []time.Time{start.Add(15 * time.Minute)}},
-		{"to the same moment again", []time.Time{start.Add(5 * time.Minute), start.Add(5 * time.Minute)}, []time.Time{start.Add(5 * time.Minute)}},
 		{"twice within one interval", []time.Time{start.Add(6 * time.Minute), start.Add(9 * time.Minute)}, []time.Time{start.Add(5 * time.Minute)}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

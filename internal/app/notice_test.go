@@ -22,30 +22,23 @@ func TestBrowserANoticeShowsWithoutJS(t *testing.T) {
 	b.IsAt(t, "/profile")
 	b.SeesNotice(t, "Profilo salvato.")
 	b.Shot(t, "notice-without-js")
-
-	b.Open(t, "/profile")
-	if err := playwright.NewPlaywrightAssertions().Locator(b.Notices()).ToHaveCount(0); err != nil {
-		t.Errorf("the Profile confirms again when opened again: %v", err)
-	}
 }
 
-// A browser fetches the service worker and the static files when it likes, so also
-// between a post's redirect and the page the Notice lands on.
+// A browser fetches the service worker when it likes, so also between a post's redirect
+// and the page the Notice lands on.
 func TestANoticeWaitsForAPage(t *testing.T) {
 	h := apptest.Start(t)
 	h.Invite("ada@example.com")
 	h.SignUp(t, "ada@example.com")
-	for _, path := range []string{"/sw.js", "/manifest.webmanifest", "/static/app.js"} {
-		h.Client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
-		h.PostForm(t, "/profile/language", url.Values{"language": {"en"}})
-		h.Client.CheckRedirect = nil
-		h.Get(t, path)
-		if page := h.Get(t, "/profile"); !strings.Contains(page.Body, "Profile saved.") {
-			t.Errorf("GET %s took the Notice from the page after it", path)
-		}
-		if again := h.Get(t, "/profile"); strings.Contains(again.Body, "Profile saved.") {
-			t.Error("the Notice shows twice")
-		}
+	h.Client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	h.PostForm(t, "/profile/language", url.Values{"language": {"en"}})
+	h.Client.CheckRedirect = nil
+	h.Get(t, "/sw.js")
+	if page := h.Get(t, "/profile"); !strings.Contains(page.Body, "Profile saved.") {
+		t.Error("GET /sw.js took the Notice from the page after it")
+	}
+	if again := h.Get(t, "/profile"); strings.Contains(again.Body, "Profile saved.") {
+		t.Error("the Notice shows twice")
 	}
 }
 

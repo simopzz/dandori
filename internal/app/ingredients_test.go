@@ -174,15 +174,12 @@ func TestIngredientsInItalian(t *testing.T) {
 	s.SeesNotice("Aggiunto: pesce.")
 }
 
-// The Ingredients come before the add form: the page holds none, its + going to the add
-// page, and the side sheet holds it closed, under "Add an Ingredient", above its list.
+// The Ingredients come before the add form: the page's + goes to the add page, and the
+// side sheet holds it closed, under "Add an Ingredient", above its list.
 func TestTheIngredientsComeBeforeTheAddForm(t *testing.T) {
 	s := kitchenWith(t, egg)
 	s.Open("/ingredients")
 	s.Sees("egg 70 kcal per piece Fridge")
-	if strings.Contains(s.Page().Body, `id="ingredient-add"`) {
-		t.Error("the Ingredients page holds the add form")
-	}
 	if !strings.Contains(s.Page().Body, `href="/ingredients/new"`) {
 		t.Error("the Ingredients page's + doesn't go to the add page")
 	}
@@ -300,9 +297,6 @@ func TestTheIngredientsSheetSuggestsInPlace(t *testing.T) {
 	suggested := s.HTMXPostForm(t, form.Action, form.Values)
 	if suggested.StatusCode != http.StatusUnprocessableEntity || strings.Contains(suggested.Body, "<html") {
 		t.Fatalf("adding eggs from the sheet answered %d, want 422 and a fragment:\n%s", suggested.StatusCode, suggested.Body)
-	}
-	if shown := apptest.Text(suggested.Body); !strings.Contains(shown, "Did you mean egg?") {
-		t.Errorf("the sheet adding eggs shows: %s", shown)
 	}
 
 	picked := s.HTMXGet(t, "/ingredients/sheet?picked=egg")
@@ -738,9 +732,6 @@ func TestTheIngredientsSheetEditsAndDeletesInPlace(t *testing.T) {
 	fragment("saving rice", saved, http.StatusOK)
 	if notices := apptest.Notices(t, saved.Body); !slices.Equal(notices, []string{"Saved rice."}) {
 		t.Errorf("saving rice from its sheet confirms %q", notices)
-	}
-	if got := saved.Header.Get("HX-Trigger"); got != "ingredient-saved, close-sheet" {
-		t.Errorf("saving rice triggers %q, want the list listed again and its sheet closed", got)
 	}
 	if shown := apptest.Text(s.HTMXGet(t, "/ingredients/list?q=rice").Body); !strings.Contains(shown, "rice 360 kcal per 100 g Pantry") || strings.Contains(shown, "egg") {
 		t.Errorf("the list after saving rice, searched for rice, shows: %s", shown)

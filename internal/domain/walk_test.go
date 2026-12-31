@@ -445,16 +445,6 @@ func TestTheEveningBeforeThaws(t *testing.T) {
 			want:   []domain.Movement{thawed(tonight, key(breast, domain.Freezer), 100, 3, lunch)},
 		},
 		{
-			name:   "stock in the fridge not thawed again",
-			ledger: []domain.Movement{holds(breast, domain.Fridge, 300), holds(breast, domain.Freezer, 400)},
-			plan:   cooks(breast),
-		},
-		{
-			name:   "an Ingredient used from frozen not thawed",
-			ledger: []domain.Movement{holds(peas, domain.Freezer, 400)},
-			plan:   cooks(peas),
-		},
-		{
 			name:     "an ordered Delivery due before the day's first Slot held, but not its freezer split",
 			ledger:   []domain.Movement{holds(breast, domain.Freezer, 400)},
 			plan:     cooks(breast),

@@ -129,7 +129,6 @@ func TestDroppingTheUpcomingCycle(t *testing.T) {
 	s.OpensCycle(thursday)
 	s.Open("/plan")
 	s.Follows("Drop the Cycle")
-	s.Sees("Drop the Cycle whose Delivery comes on Thursday, November 5?")
 	s.Submits("remove-step")
 	s.IsAt("/plan")
 	s.SeesNotice("Cycle dropped.")

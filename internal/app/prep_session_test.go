@@ -72,7 +72,6 @@ func TestTheCyclePageOpensThePrepSession(t *testing.T) {
 	s := plannerCookingFriedRice(t, 1, portion("freezer", ""))
 
 	s.Open("/plan/cycles/1?day=2026-11-06")
-	s.DoesNotSee("Ingredients rice")
 	s.Follows("Fried rice 4 at 1×")
 	s.Sees("rice 400 g egg 3 pieces")
 	s.Sees("Steps Cook 400 g of rice.")

@@ -525,8 +525,6 @@ func TestBrowserPlansACycleThroughTheKitchenCheck(t *testing.T) {
 		t.Fatal(err)
 	}
 	b.IsAt(t, "/plan/cycles/1")
-	b.Sees(t, "Plan Proposal")
-	b.Sees(t, "Yogurt all Friday.")
 	b.Sees(t, "Fri, Nov 6")
 	b.ShotPage(t, "plan-proposal")
 

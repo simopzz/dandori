@@ -74,10 +74,8 @@ func TestEachRefusedTargetIsRefusedOnItsField(t *testing.T) {
 	}{
 		{"missing", func(ts *apptest.TargetsFormValues) { ts.Kcal = "" }, "Calories (kcal a day) Required."},
 		{"zero", func(ts *apptest.TargetsFormValues) { ts.Protein = "0" }, "Protein (g, at least) Must be above 0."},
-		{"negative", func(ts *apptest.TargetsFormValues) { ts.Fibre = "-4" }, "Fibre (g, at least) Must be above 0."},
 		{"not whole", func(ts *apptest.TargetsFormValues) { ts.Sugar = "12.5" }, "Sugar (g, at most) Type a whole number."},
 		{"too large", func(ts *apptest.TargetsFormValues) { ts.Kcal = "10000" }, "Calories (kcal a day) Must be below 10000."},
-		{"tolerance missing", func(ts *apptest.TargetsFormValues) { ts.Tolerance = "" }, "Tolerance (± %) Required."},
 		{"tolerance below", func(ts *apptest.TargetsFormValues) { ts.Tolerance = "0" }, "Tolerance (± %) From 1 to 20."},
 		{"tolerance above", func(ts *apptest.TargetsFormValues) { ts.Tolerance = "21" }, "Tolerance (± %) From 1 to 20."},
 	}

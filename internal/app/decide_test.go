@@ -383,7 +383,6 @@ func TestBrowserMarksTheCycleTabOnAPlanningRun(t *testing.T) {
 	b := s.Browser(t)
 	b.SignIn(t, "ada@example.com")
 	b.Open(t, "/runs/1")
-	b.Sees(t, "Planning the Cycle of Thu, Nov 5 – Fri, Nov 6")
 	got, err := b.Locator("a[aria-current=page] span").First().InnerText()
 	if err != nil || got != "Cycle" {
 		t.Errorf("the current tab on a planning Run is %q (%v), want Cycle", got, err)

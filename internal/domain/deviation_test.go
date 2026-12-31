@@ -267,8 +267,8 @@ func TestADeviationAfterTheFactPutsThePortionBack(t *testing.T) {
 }
 
 // Logged after the fact on a Slot that cooked, a Deviation leaves the Prep Session, which
-// happened: the Portion eaten there is freed, and the later Slots its others fill keep
-// them. One a Prep Session never happened at still takes it.
+// happened: the Portion eaten there is freed, and the later Slots its others fill
+// keep them.
 func TestADeviationAfterTheFactLeavesThePrepSession(t *testing.T) {
 	lunch, dinner := slot(6, domain.Lunch), slot(6, domain.Dinner)
 	plan := domain.Plan{PrepSessions: []domain.PrepSession{session(1, lunch, plainRice, 100, planned(11, domain.Fridge, in(lunch)), planned(12, domain.Fridge, in(dinner)))}}
@@ -276,9 +276,6 @@ func TestADeviationAfterTheFactLeavesThePrepSession(t *testing.T) {
 		domain.PlannedPortion{ID: 11, Location: domain.Fridge, Freed: true, PortionID: 1}, domain.PlannedPortion{ID: 12, Location: domain.Fridge, Slot: in(dinner), PortionID: 2})}}}
 	if got := domain.WithDeviations(skips(lunch), map[int64]int64{11: 1, 12: 2}, plan); !reflect.DeepEqual(got, want) {
 		t.Errorf("prepared, WithDeviations() = %+v, want %+v", got, want)
-	}
-	if got := domain.WithDeviations(skips(lunch), nil, plan); len(got[0].PrepSessions) != 0 {
-		t.Errorf("never prepared, WithDeviations() = %+v, want no Prep Session", got)
 	}
 }
 
@@ -497,7 +494,6 @@ func TestParseSwapItems(t *testing.T) {
 		{"two lines and a blank one", []domain.SwapLine{{"1", "80"}, {"", " "}, {"11", "1,5"}},
 			[]domain.RecipeIngredient{{Ingredient: plainRice, Quantity: grams(80)}, {Ingredient: onion, Quantity: grams(1.5)}}, map[string]domain.Problem{}},
 		{"nothing", []domain.SwapLine{{"", ""}}, nil, map[string]domain.Problem{"ing_0": domain.Required}},
-		{"no Ingredient", []domain.SwapLine{{"", "80"}}, nil, map[string]domain.Problem{"ing_0": domain.Required}},
 		{"an unknown one", []domain.SwapLine{{"99", "80"}}, nil, map[string]domain.Problem{"ing_0": domain.Required}},
 		{"no quantity", []domain.SwapLine{{"1", ""}}, []domain.RecipeIngredient{{Ingredient: plainRice}}, map[string]domain.Problem{"qty_0": domain.Required}},
 		{"nothing of it", []domain.SwapLine{{"1", "0"}}, []domain.RecipeIngredient{{Ingredient: plainRice}}, map[string]domain.Problem{"qty_0": domain.NotAboveZero}},

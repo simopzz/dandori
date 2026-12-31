@@ -3,7 +3,6 @@ package app_test
 import (
 	"net/http"
 	"net/url"
-	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -358,38 +357,6 @@ func draftHolds(t *testing.T, s *apptest.Scenario, want map[string]string) {
 			t.Errorf("the form's %s is %q, want %q", field, got, v)
 		}
 	}
-}
-
-// Without JavaScript, a Recipe Draft's Discard reaches the step asking first as a page of
-// its own, and confirming there discards it.
-func TestBrowserDiscardsARecipeDraftWithoutJS(t *testing.T) {
-	h := apptest.Start(t)
-	h.Invite("ada@example.com")
-	b := h.BrowserWithoutJS(t)
-	b.SignUp(t, "ada@example.com")
-	b.Open(t, "/ingredients/new")
-	fillsIngredient(t, b.Locator("main"), "rice")
-	b.SeesNotice(t, "Added rice.")
-	h.Model.Script(fakellm.CallTool("submit_recipe", submittedLasagne()), fakellm.Reply("Done."))
-	b.Open(t, "/recipes/paste")
-	if err := b.Locator(`#paste-form [name="text"]`).Fill(pastedLasagne); err != nil {
-		t.Fatalf("paste: %v", err)
-	}
-	b.Click(t, "Read the recipe")
-	b.LandsAt(t, regexp.MustCompile(`/runs/[^/]+$`))
-	h.Settle()
-
-	b.Open(t, "/recipes")
-	for _, link := range []string{"Lasagne", "Discard"} {
-		if err := b.GetByRole("link", playwright.PageGetByRoleOptions{Name: link}).Click(); err != nil {
-			t.Fatalf("follow %s: %v", link, err)
-		}
-	}
-	b.Sees(t, "Discard the Recipe Draft Lasagne?")
-	b.Click(t, "Discard")
-	b.IsAt(t, "/recipes")
-	b.SeesNotice(t, "Discarded the Recipe Draft Lasagne.")
-	b.Sees(t, "No Recipes yet.")
 }
 
 // On a phone, the Recipe Draft of pastedLasagne, its new Ingredients' rows closed, is

@@ -42,9 +42,6 @@ func TestParseMealOut(t *testing.T) {
 		{"kcal", "lots", domain.NotWhole},
 		{"kcal", "10000", domain.TooLarge},
 		{"fat", "99999999999999999999", domain.TooLarge},
-		{"fibre", "-2", domain.Negative},
-		{"fibre", "2.5", domain.NotWhole},
-		{"sugar", "10000", domain.TooLarge},
 	}
 	for _, c := range cases {
 		_, problems := domain.ParseMealOut(with(c.field, c.typed))

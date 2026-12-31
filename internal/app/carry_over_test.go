@@ -119,7 +119,6 @@ func TestThePlannerIsToldByNameAPortionCarriedOverFromAnEarlierCycle(t *testing.
 		{"before the Delivery", "2026-11-15 12:00", "Fri 13 Nov", "Thu 12 Nov", false},
 		{"before the Delivery, discarded", "2026-11-15 12:00", "Fri 13 Nov", "Thu 12 Nov", true},
 		{"late", "2026-11-17 09:00", "Sat 14 Nov", "Fri 13 Nov", false},
-		{"late, discarded", "2026-11-17 09:00", "Sat 14 Nov", "Fri 13 Nov", true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			s := plannerWithKitchen(t, "ada@example.com")

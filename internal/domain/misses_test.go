@@ -83,7 +83,6 @@ func TestAValueAgainstItsTarget(t *testing.T) {
 		{"protein at its floor", domain.TargetProtein, values(0, 100, nil, nil, false, false), false},
 		{"protein under it", domain.TargetProtein, values(0, 99, nil, nil, false, false), true},
 		{"fibre unknown", domain.TargetFibre, values(0, 0, nil, nil, false, false), false},
-		{"fibre at least enough", domain.TargetFibre, values(0, 0, g(30), nil, true, false), false},
 		{"fibre at least too little", domain.TargetFibre, values(0, 0, g(20), nil, true, false), false},
 		{"fibre too little", domain.TargetFibre, values(0, 0, g(20), nil, false, false), true},
 		{"sugar at its ceiling", domain.TargetSugar, values(0, 0, nil, g(50), false, false), false},

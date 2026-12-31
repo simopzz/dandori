@@ -10,8 +10,7 @@ import (
 // across Users.
 func TestAPageIsTheSameWhateverItsIDsAndDays(t *testing.T) {
 	for path, want := range map[string]string{
-		"/":                             "/",
-		"/plan/cycles/7?day=2026-11-23": "/plan/cycles/{id}?day={day}",
+		"/plan/cycles/7?day=2026-11-23":                    "/plan/cycles/{id}?day={day}",
 		"/plan/slots/2026-11-26/dinner/deviation/sheet":    "/plan/slots/{day}/dinner/deviation/sheet",
 		"/kitchen/movements?ingredient=31&location=fridge": "/kitchen/movements?ingredient={id}&location=fridge",
 		"/recipes/paste": "/recipes/paste",

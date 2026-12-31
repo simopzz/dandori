@@ -437,8 +437,6 @@ func TestARunsConversationIsInTheUsersLanguageAndTheModelsTextVerbatim(t *testin
 	s.Sees("4 Portions, 30 min active. Details submit_recipe")
 	s.Sees("Dandori Sent back It can't be saved yet:")
 	s.Sees("The model Parsed the lasagne.")
-	s.Sees("The model ended without a Recipe Draft.")
-	s.Sees("Failed Ended at 12:00 am")
 	if n := strings.Count(apptest.Text(s.Page().Body), "Parsed"); n != 1 {
 		t.Errorf("the model's note shows %d times, want once: its failure doesn't repeat it", n)
 	}

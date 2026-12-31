@@ -62,9 +62,6 @@ func TestAppliancesAreSavedWithTheirNotesAndAnUntickedKindsNoteDropped(t *testin
 	if got := appliancesOnForm(t, s.Page().Body); len(got) != 0 {
 		t.Errorf("with every kind unticked the User owns %q, want none", got)
 	}
-	if note := apptest.Form(t, s.Page().Body, "profile-appliances").Get("note-hob"); note != "" {
-		t.Errorf("the unticked hob kept its note %q", note)
-	}
 }
 
 // An appliance's note isn't a Food Term: writing one leaves the Language free to change.

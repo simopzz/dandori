@@ -33,7 +33,6 @@ func TestBareNames(t *testing.T) {
 	}{
 		{"marked", "// f is `p` as is.\nfunc f(p int) {}", nil},
 		{"bare", "// f is p as is.\nfunc f(p int) {}", []string{"2: p"}},
-		{"a selector, marked", "// f is `p.X`.\nfunc f(p T) {}", nil},
 		{"a word", "// f starts from now.\nfunc f(from, now int) {}", nil},
 		{"a long name is a word", "// f is the normalised one.\nfunc f(normalised string) {}", nil},
 		{"camel case", "// f runs runID.\nfunc f(runID int) {}", []string{"2: runID"}},

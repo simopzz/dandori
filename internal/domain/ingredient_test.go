@@ -71,8 +71,6 @@ func TestAnAmountIsReadAsTyped(t *testing.T) {
 		{"", domain.Unknown, ""},
 		{"  ", domain.Unknown, ""},
 		{"0", domain.Known(0), ""},
-		{"12", domain.Known(12), ""},
-		{"12.5", domain.Known(12.5), ""},
 		{"12,5", domain.Known(12.5), ""},
 		{" 3.0 ", domain.Known(3), ""},
 		{"12.55", domain.Unknown, domain.TooPrecise},

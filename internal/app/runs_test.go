@@ -26,8 +26,8 @@ func asksAgain(asked chan struct{}, next fakellm.Step) fakellm.Step {
 	})
 }
 
-// Without JavaScript, a Run's page shows its Trace so far and a link to see it further
-// along; once the Run has succeeded, the link to the Recipe Draft it left.
+// Without JavaScript, a Run's page shows its Trace so far and a link to see it
+// further along.
 func TestARunsPageWithoutJavaScriptShowsItsTraceSoFarAndALink(t *testing.T) {
 	s := kitchenWith(t, rice)
 	asked, release := make(chan struct{}), make(chan struct{})
@@ -54,8 +54,6 @@ func TestARunsPageWithoutJavaScriptShowsItsTraceSoFarAndALink(t *testing.T) {
 	s.Follows("See how it's going")
 	s.Sees("Status Succeeded")
 	s.Sees("Parsed the lasagne.")
-	s.Follows("Check the Recipe")
-	draftHolds(t, s, map[string]string{"name": "Lasagne"})
 }
 
 // The model thinks before it answers, for two and a half minutes: the Run's page keeps

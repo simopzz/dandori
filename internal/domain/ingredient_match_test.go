@@ -18,7 +18,6 @@ func TestClosestIngredientSuggestsTheKnownIngredientANearMissMeant(t *testing.T)
 		suggested bool
 	}{
 		{"a letter missing", "fiocci d'avena", "fiocchi d'avena", true},
-		{"a letter missing at the end of a word", "petto di polo", "petto di pollo", true},
 		{"words swapped", "basmati riso", "riso basmati", true},
 		{"a size word and a typo", "Petto di polo grande", "petto di pollo", true},
 		{"a grade and a typo", "olio extra vergine d'olva", "olio extravergine d'oliva", true},

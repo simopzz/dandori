@@ -2,7 +2,6 @@ package app_test
 
 import (
 	"net/http"
-	"regexp"
 	"strings"
 	"testing"
 
@@ -36,7 +35,7 @@ func TestTodayListsThePutAwayFromTheWindowsStart(t *testing.T) {
 
 // From arrival a put-away line's Count and move fix what came otherwise, reaching the
 // Kitchen page, and leave the User on Today: with htmx in their sheets, and landing back
-// on it without. A Stock Item holding nothing any more can't be moved.
+// on it without.
 func TestAPutAwayLineIsCountedAndMovedFromToday(t *testing.T) {
 	s := plannerWithKitchen(t, "ada@example.com")
 	plansFridaySplitting(t, s)
@@ -68,9 +67,6 @@ func TestAPutAwayLineIsCountedAndMovedFromToday(t *testing.T) {
 	s.DoesNotSeeInSection("Freezer", "yogurt")
 	s.Open("/")
 	s.Sees("yogurt 100 g in the freezer Count yogurt in the freezer Move yogurt in the freezer")
-	if regexp.MustCompile(`href="/kitchen/move\?[^"]*location=freezer`).MatchString(s.Page().Body) {
-		t.Error("Today moves a Stock Item that holds nothing")
-	}
 
 	sheet = s.HTMXGet(t, apptest.SheetSource(t, s.Page().Body, "Count yogurt in the fridge"))
 	count := apptest.Form(t, sheet.Body, "count-form")

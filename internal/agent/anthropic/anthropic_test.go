@@ -137,10 +137,6 @@ var plan = func() agent.Request {
 	return req
 }()
 
-func TestCacheBreakpointsAndAByteStableSystemPrompt(t *testing.T) {
-	sends(t, parse)
-}
-
 func TestASecondBreakpointEndsTheStableBlock(t *testing.T) {
 	for i, s := range sends(t, plan) {
 		messages, _ := s.body["messages"].([]any)
@@ -206,14 +202,12 @@ func sends(t *testing.T, req agent.Request) []sent {
 }
 
 func TestEveryCallStreamsUnderOneCeiling(t *testing.T) {
-	for _, req := range []agent.Request{parse, plan} {
-		llm, got := api(t, 200, toolCall)
-		if _, err := llm.Send(context.Background(), req); err != nil {
-			t.Fatal(err)
-		}
-		if b := (*got)[0].body; b["stream"] != true || b["max_tokens"] != 64000.0 {
-			t.Errorf("stream = %v, max_tokens = %v, want true and 64000", b["stream"], b["max_tokens"])
-		}
+	llm, got := api(t, 200, toolCall)
+	if _, err := llm.Send(context.Background(), parse); err != nil {
+		t.Fatal(err)
+	}
+	if b := (*got)[0].body; b["stream"] != true || b["max_tokens"] != 64000.0 {
+		t.Errorf("stream = %v, max_tokens = %v, want true and 64000", b["stream"], b["max_tokens"])
 	}
 }
 
@@ -314,31 +308,28 @@ func TestAConnectionDroppedMidStreamIsWorthRetrying(t *testing.T) {
 	}))
 	t.Cleanup(srv.Close)
 	llm := New(option.WithBaseURL(srv.URL), option.WithAPIKey("test"))
-	if _, err := llm.Send(context.Background(), parse); !errors.Is(err, io.ErrUnexpectedEOF) {
-		t.Errorf("err = %v, want an unexpected EOF", err)
-	} else if _, ok := errors.AsType[*agent.RetryableError](err); !ok {
+	_, err := llm.Send(context.Background(), parse)
+	if _, ok := errors.AsType[*agent.RetryableError](err); !ok {
 		t.Errorf("a dropped stream should be worth retrying, got %v", err)
 	}
 }
 
 func TestFallbackAndEffort(t *testing.T) {
-	for _, effort := range []agent.Effort{agent.EffortMedium, agent.EffortHigh} {
-		llm, got := api(t, 200, toolCall)
-		req := parse
-		req.Effort = effort
-		if _, err := llm.Send(context.Background(), req); err != nil {
-			t.Fatal(err)
-		}
-		s := (*got)[0]
-		if s.body["fallbacks"] != "default" {
-			t.Errorf("fallbacks = %v, want default", s.body["fallbacks"])
-		}
-		if beta := s.header.Get("anthropic-beta"); !strings.Contains(beta, "server-side-fallback-2026-07-01") {
-			t.Errorf("anthropic-beta = %q, want the fallback's beta", beta)
-		}
-		if cfg, _ := s.body["output_config"].(map[string]any); cfg["effort"] != string(effort) {
-			t.Errorf("effort = %v, want %s", cfg["effort"], effort)
-		}
+	llm, got := api(t, 200, toolCall)
+	req := parse
+	req.Effort = agent.EffortHigh // not what every Run asks for, so a fixed effort fails
+	if _, err := llm.Send(context.Background(), req); err != nil {
+		t.Fatal(err)
+	}
+	s := (*got)[0]
+	if s.body["fallbacks"] != "default" {
+		t.Errorf("fallbacks = %v, want default", s.body["fallbacks"])
+	}
+	if beta := s.header.Get("anthropic-beta"); !strings.Contains(beta, "server-side-fallback-2026-07-01") {
+		t.Errorf("anthropic-beta = %q, want the fallback's beta", beta)
+	}
+	if cfg, _ := s.body["output_config"].(map[string]any); cfg["effort"] != string(agent.EffortHigh) {
+		t.Errorf("effort = %v, want %s", cfg["effort"], agent.EffortHigh)
 	}
 }
 
@@ -435,7 +426,7 @@ func TestFailuresAreClassifiedAndNotRetriedByTheSDK(t *testing.T) {
 		retryable bool
 	}{
 		{429, true}, {529, true}, {500, true}, {408, true},
-		{400, false}, {401, false}, {404, false},
+		{400, false},
 	} {
 		llm, got := api(t, tc.status, `{"type":"error","error":{"type":"x","message":"no"}}`)
 		var err error

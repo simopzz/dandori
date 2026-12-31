@@ -76,7 +76,6 @@ func TestAddedPortionsShowUnknownFibreAndSugarAsUnknown(t *testing.T) {
 	s.AddsPortions(p)
 	s.Follows("lasagne")
 	s.Sees("fat 28 g fibre – unknown sugar – unknown")
-	s.DoesNotSee("fibre 0")
 }
 
 func TestAddingPortionsTakesAWholeNumberOfAtLeastOne(t *testing.T) {

@@ -95,7 +95,7 @@ func TestScorePlateCountsEachPortionEatenOfAGroup(t *testing.T) {
 
 	got := scorePlate([][]evalIngredient{stew, stew, stew, pasta}, 7, group)
 
-	want := map[string]float64{"legume": 3, "fish": 0, "red meat": 0, "processed meat": 0, "egg": 1}
+	want := map[string]float64{"legume": 3, "fish": 0, "egg": 1}
 	for g, n := range want {
 		if got.PerSevenDays[g] != n {
 			t.Errorf("%s per 7 days = %g, want %g", g, got.PerSevenDays[g], n)

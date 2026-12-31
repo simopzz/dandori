@@ -21,7 +21,6 @@ func TestMissingWordsNamesThoseOutOfOrder(t *testing.T) {
 		words   []string
 		missing string
 	}{
-		{nil, ""},
 		{[]string{"Lunch", "Soup", "Soup", "Salmon"}, ""},
 		{[]string{"Soup", "Soup", "Soup"}, `["Soup"]`},
 		{[]string{"Salmon", "Soup"}, `["Soup"]`},

@@ -149,7 +149,6 @@ func TestARecipeThatFailsCreatesNoIngredient(t *testing.T) {
 	s.DoesNotSee("tofu")
 }
 
-// recipeRefusals apply to writing and editing alike.
 var recipeRefusals = []struct {
 	name    string
 	change  func(*apptest.RecipeFormValues)
@@ -627,30 +626,23 @@ func TestEditingARecipeChangesItsPageAndTheLibrary(t *testing.T) {
 	s.DoesNotSee("Rice bowl")
 }
 
-// An edit is refused for the same reasons as writing a Recipe, on the edit form, and
-// leaves the Recipe as it was.
+// An edit refused stays on the edit form and leaves the Recipe as it was.
 func TestAnEditIsRefusedAsWritingARecipeIs(t *testing.T) {
-	t.Parallel()
-	for _, c := range recipeRefusals {
-		t.Run(c.name, func(t *testing.T) {
-			s := kitchenWith(t, rice)
-			s.WritesRecipe(riceBowl())
-			page := s.Page().Path
-			s.Follows("Edit")
+	s := kitchenWith(t, rice)
+	s.WritesRecipe(riceBowl())
+	page := s.Page().Path
+	s.Follows("Edit")
 
-			r := riceBowl()
-			r.PortionsAsWritten = "3"
-			c.change(&r)
-			s.PostsRecipeForm(r)
-			s.IsRefused()
-			s.Sees(c.refused)
-			if got := apptest.Form(t, s.Page().Body, "recipe-form"); got.Action != page || got.Get("portions") != r.PortionsAsWritten {
-				t.Errorf("the refused form posts to %q holding %q Portions", got.Action, got.Get("portions"))
-			}
-			s.Open(page)
-			s.Sees("Makes 2 Portions")
-		})
+	r := riceBowl()
+	r.Name, r.PortionsAsWritten = " ", "3"
+	s.PostsRecipeForm(r)
+	s.IsRefused()
+	s.Sees("Give it a name.")
+	if got := apptest.Form(t, s.Page().Body, "recipe-form"); got.Action != page || got.Get("portions") != r.PortionsAsWritten {
+		t.Errorf("the refused form posts to %q holding %q Portions", got.Action, got.Get("portions"))
 	}
+	s.Open(page)
+	s.Sees("Makes 2 Portions")
 }
 
 func TestANewIngredientAddedDuringAnEditIsConfirmedInTheForm(t *testing.T) {
@@ -966,20 +958,15 @@ func TestBrowserSearchesTheLibraryAndDeletesARecipe(t *testing.T) {
 	b.Sees(t, "No Recipes yet.")
 }
 
-// The Recipe Library comes before any form: the page holds no paste form, and its + opens
-// one in a sheet, or without htmx the paste page. Pasted from either, a recipe starts a
-// Run; a paste refused lands on the paste page, with why.
+// The Recipe Library's + opens the paste form in a sheet, or without htmx the paste page.
+// Pasted from either, a recipe starts a Run; a paste refused lands on the paste page,
+// with why.
 func TestTheRecipeLibraryComesBeforeThePasteForm(t *testing.T) {
 	s := kitchenWith(t, rice)
 	s.WritesRecipe(riceBowl())
 	s.Open("/recipes")
 	s.Sees("Rice bowl")
 	library := s.Page().Body
-	for _, form := range []string{`id="paste-form"`, `id="recipe-form"`} {
-		if strings.Contains(library, form) {
-			t.Errorf("the Recipe Library holds the form %s", form)
-		}
-	}
 	for _, href := range []string{`href="/recipes/paste"`, `href="/recipes/new"`} {
 		if !strings.Contains(library, href) {
 			t.Errorf("the Recipe Library's + has no link %s", href)

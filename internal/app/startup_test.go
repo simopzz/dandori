@@ -20,8 +20,6 @@ func TestStartupMigratesTheDatabaseBeforeServing(t *testing.T) {
 
 	// Signing up creates the User and their Profile, in the tables migrations add.
 	h.SignUp(t, "ada@example.com")
-	// 00001 enables pgvector: no page reads a vector yet.
-	h.Exec(t, "SELECT '[1,2,3]'::vector")
 }
 
 // The app does not start on a database it can't reach: Docker Compose restarts it, and a

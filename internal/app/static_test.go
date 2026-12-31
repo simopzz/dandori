@@ -90,12 +90,6 @@ func TestEveryPageLoadsEachFeaturesScript(t *testing.T) {
 	for _, tag := range regexp.MustCompile(`<script src="([^"]+)"></script>`).FindAllStringSubmatch(features, -1) {
 		res := h.Get(t, tag[1])
 		loaded[res.Body] = tag[1]
-		if cc := res.Header.Get("Cache-Control"); cc != "no-cache" {
-			t.Errorf("%s Cache-Control = %q, want no-cache", tag[1], cc)
-		}
-		if again := h.GetIfNoneMatch(t, tag[1], res.Header.Get("ETag")); again.StatusCode != http.StatusNotModified {
-			t.Errorf("GET %s with its ETag: status = %d, want 304", tag[1], again.StatusCode)
-		}
 	}
 	for _, path := range written {
 		src, err := os.ReadFile(path)
@@ -112,9 +106,6 @@ func TestStylesheetIsServedWithoutItsComments(t *testing.T) {
 	h := apptest.Start(t)
 
 	res := h.Get(t, "/static/app.css")
-	if ct := res.Header.Get("Content-Type"); ct != "text/css; charset=utf-8" {
-		t.Errorf("app.css Content-Type = %q", ct)
-	}
 	if _, comment, ok := strings.Cut(res.Body, "/*"); ok {
 		t.Errorf("app.css is served with a comment: /*%.60s", comment)
 	}

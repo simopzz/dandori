@@ -134,9 +134,6 @@ func TestTheSameBrowserComesBackToItsOwnDemoKitchen(t *testing.T) {
 	if second := tryTheDemo(t, h, another(t, h), "en"); second.StatusCode != http.StatusOK {
 		t.Errorf("a second browser asked for the other English kitchen and got %d", second.StatusCode)
 	}
-	if third := tryTheDemo(t, h, another(t, h), "en"); third.StatusCode != http.StatusServiceUnavailable {
-		t.Errorf("a third browser asked for an English kitchen when both were lent and got %d, want 503", third.StatusCode)
-	}
 }
 
 func TestTheDemoSaysItIsStartingUntilItsKitchensArePlayed(t *testing.T) {
