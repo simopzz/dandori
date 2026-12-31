@@ -5,27 +5,27 @@ import (
 )
 
 type shot struct {
-	// offCamera is nil unless the User does something before the clock moves to `at`.
-	offCamera func(c *camera)
+	// offCameraSteps is nil unless the User does something before the clock moves
+	// to `at`.
+	offCameraSteps func(c *camera)
 	// at is "" for the time of the shot before.
 	at string
 	// timeLabel is "" for the day and hour of the clock.
 	timeLabel string
 	caption   string
 	length    time.Duration
-	// film is nil for the closing card. Its holds make up `length`.
+	// film is nil for the closing card. Its steps make up `length`.
 	film func(c *camera)
 }
 
 const (
-	fridaySheet      = "/plan?day=2026-11-27"
-	fridayDinnerLink = `#plan-day a[href="/plan/slots/2026-11-27/dinner/deviation"]`
-	approveButton    = "#approve button"
-	runConversation  = ".conversation-heads"
-	thawRow          = "#today-plan .row:has(.slot-thaw)"
+	fridaySheetPath      = "/plan?day=2026-11-27"
+	fridayDinnerLink     = `#plan-day a[href="/plan/slots/2026-11-27/dinner/deviation"]`
+	approveButton        = "#approve button"
+	conversationSelector = ".conversation-heads"
+	thawRow              = "#today-plan .row:has(.slot-thaw)"
 )
 
-// storyboard is issue 691's, with the words its later comments and issue 748 settled.
 var storyboard = []shot{
 	{
 		at: "2026-11-25T12:30", caption: "Dandori tells you what to eat, and when to start cooking.", length: 5 * time.Second,
@@ -44,7 +44,7 @@ var storyboard = []shot{
 	{
 		caption: "Eating out on Friday? Say so.", length: 5 * time.Second,
 		film: func(c *camera) {
-			c.open(fridaySheet)
+			c.open(fridaySheetPath)
 			c.click(fridayDinnerLink)
 			c.tap("#log-meal-out button", 2*time.Second, "Dinner on Friday, November 27", "Log a Meal Out")
 			c.hold(3*time.Second, "Friday, November 27", "Meal Out", "Dinner", "Meal Out logged for dinner on Fri, Nov 27.")
@@ -55,7 +55,7 @@ var storyboard = []shot{
 		film: func(c *camera) {
 			c.open("/plan")
 			c.click("#plan-around-it button")
-			c.follow(runConversation, 2500*time.Millisecond, 3500*time.Millisecond,
+			c.filmUntilShown(conversationSelector, 2500*time.Millisecond, 3500*time.Millisecond,
 				"Lasagne from the freezer goes to Thursday's lunch.", "Check this draft Plan", "keeps every hard rule", "The model is working")
 		},
 	},
@@ -63,10 +63,10 @@ var storyboard = []shot{
 		timeLabel: "A little later", caption: "Nothing changes until you approve it.", length: 6 * time.Second,
 		film: func(c *camera) {
 			c.open("/plan")
-			c.waitForProposal()
+			c.reloadUntilPlanProposal()
 			c.tap(approveButton, 4*time.Second, "Plan Proposal", "Changes from the Plan: Thu, Nov 26 – Sat, Nov 28", "Approve")
 			c.waitUntilGone(approveButton)
-			c.hold(2*time.Second, "Cycle", "Ask for changes…")
+			c.hold(2*time.Second, "Cycle", "Ask for changes…", "Lunch", "Lasagne")
 		},
 	},
 	{
@@ -81,14 +81,14 @@ var storyboard = []shot{
 	{
 		// Friday's Meal Out sent the upcoming Cycle back to be planned, and Sunday's shot
 		// needs its Plan.
-		offCamera: func(c *camera) {
+		offCameraSteps: func(c *camera) {
 			c.moveClock("2026-11-26T09:00")
 			c.open("/plan")
 			c.click(`a:has-text("Upcoming Cycle")`)
 			c.click(`a:text-is("Plan the Cycle")`)
 			c.click("#plan-cycle [type=submit]")
 			c.click(`a:text-is("Open the Cycle")`)
-			c.waitForProposal()
+			c.reloadUntilPlanProposal()
 			c.click(approveButton)
 			c.waitUntilGone(approveButton)
 		},

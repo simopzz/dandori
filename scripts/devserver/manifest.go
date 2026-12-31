@@ -45,7 +45,7 @@ func git(args ...string) (string, error) {
 }
 
 // RecordCommit keeps the manifest's other entries.
-func RecordCommit(pictured string, at Commit) error {
+func RecordCommit(manifestEntry string, commit Commit) error {
 	content, err := os.ReadFile(ManifestFile)
 	if err != nil {
 		return err
@@ -54,7 +54,7 @@ func RecordCommit(pictured string, at Commit) error {
 	if err := json.Unmarshal(content, &manifest); err != nil {
 		return fmt.Errorf("%s: %w", ManifestFile, err)
 	}
-	manifest[pictured] = at
+	manifest[manifestEntry] = commit
 	if content, err = json.MarshalIndent(manifest, "", "  "); err != nil {
 		return err
 	}
