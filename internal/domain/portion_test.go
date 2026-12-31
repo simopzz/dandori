@@ -195,6 +195,9 @@ func TestParsePortionCount(t *testing.T) {
 			t.Errorf("ParsePortionCount(%q) = %v, %v; want %v, %q", c.typed, got, problems, c.want, c.problem)
 		}
 	}
+	if _, problems := domain.ParsePortionCount("garage", "1"); problems["location"] != domain.Required {
+		t.Errorf("a place that isn't a Storage Location: %v", problems)
+	}
 }
 
 // A Count keeps what was believed and stated. Counting down takes those without a Slot,

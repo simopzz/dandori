@@ -315,21 +315,23 @@ func TestAConnectionDroppedMidStreamIsWorthRetrying(t *testing.T) {
 }
 
 func TestFallbackAndEffort(t *testing.T) {
-	llm, got := api(t, 200, toolCall)
-	req := parse
-	req.Effort = agent.EffortHigh // not what every Run asks for, so a fixed effort fails
-	if _, err := llm.Send(context.Background(), req); err != nil {
-		t.Fatal(err)
-	}
-	s := (*got)[0]
-	if s.body["fallbacks"] != "default" {
-		t.Errorf("fallbacks = %v, want default", s.body["fallbacks"])
-	}
-	if beta := s.header.Get("anthropic-beta"); !strings.Contains(beta, "server-side-fallback-2026-07-01") {
-		t.Errorf("anthropic-beta = %q, want the fallback's beta", beta)
-	}
-	if cfg, _ := s.body["output_config"].(map[string]any); cfg["effort"] != string(agent.EffortHigh) {
-		t.Errorf("effort = %v, want %s", cfg["effort"], agent.EffortHigh)
+	for _, effort := range []agent.Effort{agent.EffortMedium, agent.EffortHigh} {
+		llm, got := api(t, 200, toolCall)
+		req := parse
+		req.Effort = effort
+		if _, err := llm.Send(context.Background(), req); err != nil {
+			t.Fatal(err)
+		}
+		s := (*got)[0]
+		if s.body["fallbacks"] != "default" {
+			t.Errorf("fallbacks = %v, want default", s.body["fallbacks"])
+		}
+		if beta := s.header.Get("anthropic-beta"); !strings.Contains(beta, "server-side-fallback-2026-07-01") {
+			t.Errorf("anthropic-beta = %q, want the fallback's beta", beta)
+		}
+		if cfg, _ := s.body["output_config"].(map[string]any); cfg["effort"] != string(effort) {
+			t.Errorf("effort = %v, want %s", cfg["effort"], effort)
+		}
 	}
 }
 
@@ -426,7 +428,7 @@ func TestFailuresAreClassifiedAndNotRetriedByTheSDK(t *testing.T) {
 		retryable bool
 	}{
 		{429, true}, {529, true}, {500, true}, {408, true},
-		{400, false},
+		{400, false}, {401, false}, {404, false},
 	} {
 		llm, got := api(t, tc.status, `{"type":"error","error":{"type":"x","message":"no"}}`)
 		var err error

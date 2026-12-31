@@ -9,26 +9,14 @@ on:
 
 jobs:
   # Everything mise run check runs but the browser tests, which run beside it in
-  # browser: CI's critical path is the slowest of them (#539). internal/app and its
-  # Postgres keep a runner's four cores busy, so each job's tests are split over two: the
-  # second skips what the first runs, so no test is in neither. Shard 1 lints too.
-  tests:
+  # browser: CI's critical path is the slower of the two (#539).
+  check:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - shard: 1
-            run: mise run check
-            flags: -run ^Test[A-M] -skip ^TestBrowser
-          - shard: 2
-            run: scripts/test.sh
-            flags: -skip ^TestBrowser|^Test[A-M]
     # The test database's start writes its log here, which "Test database is up"
     # shows. Fixed paths: the runner context isn't available at job level.
     env:
       TESTDB_LOG: /tmp/testdb.log
-      DANDORI_TEST_FLAGS: ${{ matrix.flags }}
+      DANDORI_TEST_FLAGS: -skip ^TestBrowser
     steps:
       - uses: actions/checkout@v7
       # The test database as it runs locally, started first and in the background, so
@@ -76,41 +64,19 @@ jobs:
       # No Chromium here: CI sets CI=true, so a test that opens a browser without
       # TestBrowser in its name fails rather than skips.
       - name: Check
-        run: ${{ matrix.run }}
-      # Each save would otherwise carry every build before it for 5 days, and restoring that
-      # took longer than building. Go marks an entry it uses, at most an hour late, so what
-      # is older than this run went unused in it.
-      - name: Drop the build cache's stale entries
-        if: &save-caches matrix.shard == 1 && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && steps.cache.outputs.cache-hit != 'true'
-        run: &trim-cache find ~/.cache/go-build -type f -mmin +90 -delete
+        run: mise run check
       # Only after every step passed. A rerun of the same commit already has its key.
       - name: Save the caches
-        if: *save-caches
+        if: &save-caches github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && steps.cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
           path: *check-cache
           key: ${{ steps.cache.outputs.cache-primary-key }}
 
-  # The one check main's ruleset requires: every shard of tests passed.
-  check:
-    if: always()
-    needs: tests
-    runs-on: ubuntu-latest
-    steps:
-      - run: '[ "${{ needs.tests.result }}" = success ]'
-
-  # The browser tests (docs/agents/testing.md), as mise run check would run them. The
-  # templ code they build is the committed one, which tests checks is up to date.
+  # The browser tests (docs/agents/testing.md), as check would run them. The
+  # templ code they build is the committed one, which check checks is up to date.
   browser:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - shard: 1
-            flags: -run ^TestBrowser[A-M]
-          - shard: 2
-            flags: -run ^TestBrowser -skip ^TestBrowser[A-M]
     # The test run writes a verbose log here (scripts/test.sh), which "Browser tests
     # ran" reads, and the test database's start its own. A browser test that fails
     # saves its trace and HAR in DANDORI_TRACES, which "Upload the failed tests'
@@ -119,14 +85,14 @@ jobs:
       DANDORI_TEST_LOG: /tmp/dandori-test.log
       TESTDB_LOG: /tmp/testdb.log
       DANDORI_TRACES: /tmp/dandori-traces
-      DANDORI_TEST_FLAGS: ${{ matrix.flags }}
+      DANDORI_TEST_FLAGS: -run ^TestBrowser
     steps:
       - uses: actions/checkout@v7
-      # As in tests, its image pull overlapping the cache restore and the Chromium
+      # As in check, its image pull overlapping the cache restore and the Chromium
       # install.
       - name: Start the test database
         run: *testdb-start
-      # As tests's caches, under a key of their own.
+      # As check's caches, under a key of their own.
       - id: cache
         uses: actions/cache/restore@v6
         with:
@@ -165,13 +131,10 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: traces-${{ matrix.shard }}
+          name: traces
           path: ${{ env.DANDORI_TRACES }}
           retention-days: 14
           if-no-files-found: ignore
-      - name: Drop the build cache's stale entries
-        if: *save-caches
-        run: *trim-cache
       - name: Save the caches
         if: *save-caches
         uses: actions/cache/save@v6

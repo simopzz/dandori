@@ -5,9 +5,8 @@ CREATE EXTENSION IF NOT EXISTS vector;
 -- Users share nothing (ADR-0015), and row-level security enforces it: each User's queries
 -- run as Supabase's authenticated role, with the User's id as the sub of
 -- request.jwt.claims, the setting Supabase's auth.uid() reads too (db.AsUser). Supabase
--- has the role; a plain Postgres, such as the tests', gets it here. Roles belong to the
--- whole server, so two databases migrated at once can both create it: the second then fails
--- with unique_violation.
+-- has the role; a plain Postgres, such as the tests', gets it here. Two databases
+-- migrated at once can both create it, which fails with unique_violation.
 -- +goose StatementBegin
 DO $$
 BEGIN
