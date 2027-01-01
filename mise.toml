@@ -65,6 +65,7 @@ run = [
   'unformatted=$(gofmt -l .); if [ -n "$unformatted" ]; then echo "gofmt needed:"; echo "$unformatted"; exit 1; fi',
   "golangci-lint run ./...",
   "actionlint",
+  "shellcheck deploy/*.sh",
   "biome ci --error-on-warnings",
 ]
 
@@ -76,6 +77,7 @@ run = [
   'git diff --quiet -- "*_templ.go" || { echo "templ output changed: add the *_templ.go files"; git diff --stat -- "*_templ.go"; exit 1; }',
   "golangci-lint run ./...",
   "actionlint",
+  "shellcheck deploy/*.sh",
   "biome ci --error-on-warnings",
   "go test -count=1 ./internal/web ./internal/clock ./internal/kitchen ./internal/story ./internal/devmode ./internal/demo ./cmd/dandori ./scripts/wrap ./scripts/names",
 ]

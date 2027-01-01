@@ -229,7 +229,9 @@ jobs:
       contents: read
       packages: read
     env:
-      IMAGE: ghcr.io/${{ github.repository }}:${{ github.sha }}
+      DANDORI_IMAGE: ghcr.io/${{ github.repository }}:${{ github.sha }}
+      HOST: deploy@${{ secrets.DEPLOY_HOST }}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${{ secrets.OTEL_EXPORTER_OTLP_ENDPOINT }}
     steps:
       - uses: actions/checkout@v7
       # Skips the rest when a later commit on main changes what ships: that commit
@@ -254,12 +256,10 @@ jobs:
       - name: Deploy
         if: steps.tip.outputs.skip != 'true'
         env:
-          HOST: deploy@${{ secrets.DEPLOY_HOST }}
           DANDORI_DOMAIN: ${{ vars.DANDORI_DOMAIN }}
           DANDORI_DATABASE_URL: ${{ secrets.DANDORI_DATABASE_URL }}
           DANDORI_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           DANDORI_SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
-          OTEL_EXPORTER_OTLP_ENDPOINT: ${{ secrets.OTEL_EXPORTER_OTLP_ENDPOINT }}
           OTEL_EXPORTER_OTLP_HEADERS: ${{ secrets.OTEL_EXPORTER_OTLP_HEADERS }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           # Optional: unset, the app uses its default model.
@@ -271,18 +271,7 @@ jobs:
           DANDORI_PYROSCOPE_USER: ${{ secrets.DANDORI_PYROSCOPE_USER }}
           DANDORI_PYROSCOPE_TOKEN: ${{ secrets.DANDORI_PYROSCOPE_TOKEN }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          scp deploy/compose.yaml deploy/Caddyfile "$HOST:/srv/dandori/"
-          printf "DANDORI_IMAGE='%s'\nDANDORI_DOMAIN='%s'\nDANDORI_DATABASE_URL='%s'\nDANDORI_SUPABASE_URL='%s'\nDANDORI_SUPABASE_PUBLISHABLE_KEY='%s'\nOTEL_EXPORTER_OTLP_ENDPOINT='%s'\nOTEL_EXPORTER_OTLP_HEADERS='%s'\nANTHROPIC_API_KEY='%s'\nDANDORI_MODEL='%s'\nDANDORI_FARO_URL='%s'\nDANDORI_PYROSCOPE_URL='%s'\nDANDORI_PYROSCOPE_USER='%s'\nDANDORI_PYROSCOPE_TOKEN='%s'\n" \
-            "$IMAGE" "$DANDORI_DOMAIN" "$DANDORI_DATABASE_URL" "$DANDORI_SUPABASE_URL" "$DANDORI_SUPABASE_PUBLISHABLE_KEY" \
-            "$OTEL_EXPORTER_OTLP_ENDPOINT" "$OTEL_EXPORTER_OTLP_HEADERS" "$ANTHROPIC_API_KEY" "$DANDORI_MODEL" "$DANDORI_FARO_URL" \
-            "$DANDORI_PYROSCOPE_URL" "$DANDORI_PYROSCOPE_USER" "$DANDORI_PYROSCOPE_TOKEN" \
-            | ssh "$HOST" 'umask 077 && cat > /srv/dandori/.env'
-          printf '%s' "$GHCR_TOKEN" | ssh "$HOST" "docker login ghcr.io -u '${{ github.actor }}' --password-stdin"
-          ssh "$HOST" 'cd /srv/dandori && docker compose pull && docker compose up -d --wait --wait-timeout 120 --remove-orphans'
-          # Compose doesn't restart Caddy for a changed Caddyfile.
-          ssh "$HOST" 'cd /srv/dandori && docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile'
-          ssh "$HOST" 'docker logout ghcr.io; docker image prune -af'
+        run: deploy/deploy.sh app
       - name: The page is served over TLS
         if: steps.tip.outputs.skip != 'true'
         run: curl -fsS --retry 10 --retry-delay 6 --retry-all-errors "https://${{ vars.DANDORI_DOMAIN }}/healthz"
@@ -292,18 +281,8 @@ jobs:
       - name: Deploy the demo
         if: steps.tip.outputs.skip != 'true'
         env:
-          HOST: deploy@${{ secrets.DEPLOY_HOST }}
-          OTEL_EXPORTER_OTLP_ENDPOINT: ${{ secrets.OTEL_EXPORTER_OTLP_ENDPOINT }}
           DEMO_OTEL_EXPORTER_OTLP_HEADERS: ${{ secrets.DEMO_OTEL_EXPORTER_OTLP_HEADERS }}
-        run: |
-          ssh "$HOST" 'mkdir -p /srv/dandori/demo'
-          scp deploy/demo/compose.yaml "$HOST:/srv/dandori/demo/"
-          printf "DANDORI_IMAGE='%s'\nOTEL_EXPORTER_OTLP_ENDPOINT='%s'\nDEMO_OTEL_EXPORTER_OTLP_HEADERS='%s'\n" \
-            "$IMAGE" "$OTEL_EXPORTER_OTLP_ENDPOINT" "$DEMO_OTEL_EXPORTER_OTLP_HEADERS" \
-            | ssh "$HOST" 'umask 077 && cat > /srv/dandori/demo/.env'
-          # It prints nothing while the story plays, and the runner's network drops an idle connection.
-          ssh -o ServerAliveInterval=30 "$HOST" 'cd /srv/dandori/demo && docker compose up -d --wait --wait-timeout 600 --remove-orphans'
-          ssh "$HOST" 'docker image prune -af'
+        run: deploy/deploy.sh demo
       - name: The demo is served over TLS
         if: steps.tip.outputs.skip != 'true'
         run: curl -fsS --retry 10 --retry-delay 6 --retry-all-errors "https://demo.${{ vars.DANDORI_DOMAIN }}/healthz"
