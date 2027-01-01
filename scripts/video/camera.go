@@ -1,17 +1,8 @@
 package main
 
 import (
-	"bytes"
-	"encoding/base64"
 	"errors"
 	"fmt"
-	"html"
-	"io"
-	"math"
-	"os"
-	"os/exec"
-	"path/filepath"
-	"strconv"
 	"time"
 
 	"github.com/mxschmitt/playwright-go"
@@ -27,14 +18,18 @@ type width struct {
 	window     playwright.Size
 	bandHeight int
 	pixelRatio float64
+	// closeUp is the most times larger a close-up shows the app.
+	closeUp float64
+	// touch has a fingertip for a pointer: on the screen only as it goes to press.
+	touch bool
 	// addr is its own server's, as recording changes the kitchen. Neither is mise run
 	// dev's, so that server can stay up.
 	addr string
 }
 
 var widths = []width{
-	{"desktop", playwright.Size{Width: 1280, Height: 800}, 160, 1.5, "127.0.0.1:8097"},
-	{"phone", playwright.Size{Width: 390, Height: 740}, 140, 2, "127.0.0.1:8087"},
+	{"desktop", playwright.Size{Width: 1024, Height: 640}, 128, 1.875, 1.6, false, "127.0.0.1:8097"},
+	{"phone", playwright.Size{Width: 390, Height: 740}, 140, 2, 1.3, true, "127.0.0.1:8087"},
 }
 
 // machineClock times the filming; the server's own clock stands still.
@@ -42,35 +37,65 @@ var machineClock = clock.Real(time.UTC)
 
 const (
 	framesPerSecond = 30
+	glideDuration   = 700 * time.Millisecond
+	zoomDuration    = 700 * time.Millisecond
 	scrollDuration  = 800 * time.Millisecond
-	// tapCircleDuration is how long before a tap its circle shows.
-	tapCircleDuration = 700 * time.Millisecond
+	pressDuration   = 300 * time.Millisecond
+	// answerDuration is how long after a press the app's own movement is filmed: a sheet
+	// slides in for 220 ms.
+	answerDuration = 300 * time.Millisecond
+	// answerSpeed slows that movement down, as a screenshot takes longer than a frame.
+	answerSpeed = 0.1
 	// changeTimeout is how long an element or a Plan Proposal has to come, wordsTimeout
 	// how long an open page has to show its words.
 	changeTimeout = 20 * time.Second
 	wordsTimeout  = 5 * time.Second
+	// barHeight is the most the phone's top bar and tabs cover at each end of the window.
+	barHeight = 72
 )
 
-type frame struct {
-	file   string
+type point struct{ x, y float64 }
+
+// view is the part of the app's window on the stage: its top left corner, and how many
+// times larger it shows.
+type view struct {
+	point
+	scale float64
+}
+
+// scene is what one frame shows: a picture of the app, and what the stage adds to it.
+type scene struct {
+	timeLabel, caption string
+	picture            []byte
+	view               view
+	pointer            point
+	// pointerShown goes from 0, unseen, to 1.
+	pointerShown float64
+	// pressed is how far through a press the pointer is, from 0 to 1.
+	pressed float64
+}
+
+type sceneFrame struct {
+	scene  scene
 	length time.Duration
 }
 
-// camera films the app's page on the stage, a page of our own that adds the caption and
-// the tap circle. Its steps do nothing after its first error.
+// camera films the app's page as scenes, for the stage to draw once the app is done: a
+// Run goes on while the camera works. Its steps do nothing after its first error.
 type camera struct {
-	base      string
-	width     width
-	appPage   playwright.Page
-	stagePage playwright.Page
-	framesDir string
-	frames    []frame
-	err       error
+	base    string
+	width   width
+	appPage playwright.Page
+	appCDP  playwright.CDPSession
+	scene   scene
+	frames  []sceneFrame
+	err     error
 }
 
-func newCamera(browser playwright.Browser, base string, w width, framesDir string) (*camera, error) {
+func newCamera(browser playwright.Browser, base string, w width) (*camera, error) {
 	appContext, err := devserver.SignIn(browser, base, story.Regular.Email, playwright.BrowserNewContextOptions{
-		Viewport: &w.window, DeviceScaleFactor: &w.pixelRatio,
+		// So that close-ups are sharp.
+		Viewport: &w.window, DeviceScaleFactor: playwright.Float(w.pixelRatio * w.closeUp),
 	})
 	if err != nil {
 		return nil, err
@@ -82,20 +107,18 @@ func newCamera(browser playwright.Browser, base string, w width, framesDir strin
 	`)}); err != nil {
 		return nil, err
 	}
-	c := &camera{base: base, width: w, framesDir: framesDir}
+	c := &camera{base: base, width: w, scene: scene{
+		view: view{scale: 1}, pointer: point{float64(w.window.Width) * 0.6, float64(w.window.Height) * 0.8},
+	}}
 	if c.appPage, err = appContext.NewPage(); err != nil {
 		return nil, err
 	}
 	c.appPage.SetDefaultTimeout(float64(changeTimeout.Milliseconds()))
-	c.stagePage, err = browser.NewPage(playwright.BrowserNewPageOptions{
-		Viewport:          &playwright.Size{Width: w.window.Width, Height: w.window.Height + w.bandHeight},
-		DeviceScaleFactor: &w.pixelRatio,
-	})
-	if err != nil {
+	if c.appCDP, err = appContext.NewCDPSession(c.appPage); err != nil {
 		return nil, err
 	}
-	// The stage's fonts and tokens are the app's, which only its own origin may load.
-	return c, devserver.Open(c.stagePage, base, "/static/app.css")
+	_, err = c.appCDP.Send("Animation.enable", nil)
+	return c, err
 }
 
 func (c *camera) doUnlessFailed(step func() error) {
@@ -105,41 +128,16 @@ func (c *camera) doUnlessFailed(step func() error) {
 }
 
 func (c *camera) shoot(s shot) error {
-	if s.offCameraSteps != nil {
-		s.offCameraSteps(c)
-	}
 	if s.at != "" {
 		c.moveClock(s.at)
 	}
-	before := c.filmedLength()
-	if s.film == nil {
-		c.doUnlessFailed(func() error { return c.stagePage.SetContent(closingCardHTML(s.caption)) })
-		c.doUnlessFailed(func() error { return c.filmStage(s.length) })
-		return c.err
-	}
-	c.doUnlessFailed(func() error {
-		label, err := c.timeLabel(s)
-		if err != nil {
-			return err
-		}
-		return c.stagePage.SetContent(captionedStageHTML(c.width, label, s.caption))
+	c.doUnlessFailed(func() (err error) {
+		c.scene.caption = s.caption
+		c.scene.timeLabel, err = c.timeLabel(s)
+		return err
 	})
 	s.film(c)
-	c.doUnlessFailed(func() error {
-		if got := c.filmedLength() - before; got.Round(time.Millisecond) != s.length {
-			return fmt.Errorf("it lasts %v, not %v", got, s.length)
-		}
-		return nil
-	})
 	return c.err
-}
-
-func (c *camera) filmedLength() time.Duration {
-	var d time.Duration
-	for _, f := range c.frames {
-		d += f.length
-	}
-	return d
 }
 
 // timeLabel reads the server's clock, so the label can't say another time than the page.
@@ -147,7 +145,7 @@ func (c *camera) timeLabel(s shot) (string, error) {
 	if s.timeLabel != "" {
 		return s.timeLabel, nil
 	}
-	now, err := devserver.Clock(c.stagePage.Context().Browser(), c.base)
+	now, err := devserver.Clock(c.appPage.Context().Browser(), c.base)
 	if err != nil {
 		return "", err
 	}
@@ -159,19 +157,20 @@ func (c *camera) moveClock(at string) {
 	c.doUnlessFailed(func() error { return devserver.SetClock(c.appPage.Context(), c.base, at) })
 }
 
+// open cuts to a page, shown whole and with no pointer until it next moves.
 func (c *camera) open(path string) {
-	c.doUnlessFailed(func() error { return devserver.Open(c.appPage, c.base, path) })
-}
-
-// click waits for a sheet to stop sliding in: Playwright scrolls to what is off
-// the screen.
-func (c *camera) click(selector string) {
 	c.doUnlessFailed(func() error {
-		if err := devserver.Settle(c.appPage); err != nil {
+		c.scene.view, c.scene.pointerShown = view{scale: 1}, 0
+		// Else what comes under the pointer looks hovered.
+		if err := c.appPage.Mouse().Move(0, 0); err != nil {
 			return err
 		}
-		return c.appPage.Locator(selector).First().Click()
+		return devserver.Open(c.appPage, c.base, path)
 	})
+}
+
+func (c *camera) clickOffCamera(selector string) {
+	c.doUnlessFailed(func() error { return c.appPage.Locator(selector).First().Click() })
 }
 
 func (c *camera) waitUntilGone(selector string) {
@@ -199,7 +198,7 @@ func (c *camera) reloadUntilPlanProposal() {
 	})
 }
 
-// hold films the page still, once it shows `words`.
+// hold films the page still, once the view shows `words`.
 func (c *camera) hold(length time.Duration, words ...string) {
 	c.doUnlessFailed(func() error {
 		if err := c.waitForWords(words); err != nil {
@@ -209,72 +208,192 @@ func (c *camera) hold(length time.Duration, words ...string) {
 	})
 }
 
-// tap films the page still, then with a circle on the button it then presses.
-func (c *camera) tap(selector string, length time.Duration, words ...string) {
-	c.hold(length-tapCircleDuration, words...)
+// closeUpOn films the view closing in on an element, which stays whole.
+func (c *camera) closeUpOn(selector string) {
 	c.doUnlessFailed(func() error {
-		button := c.appPage.Locator(selector).First()
-		box, err := button.BoundingBox()
+		box, err := c.boxOf(selector)
 		if err != nil {
 			return err
 		}
-		if _, err := c.stagePage.Evaluate(`([x, y]) => {
-			const circle = document.getElementById("tap");
-			circle.style.left = x + "px";
-			circle.style.top = y + "px";
-			circle.hidden = false;
-		}`, []float64{box.X + box.Width/2, box.Y + box.Height/2}); err != nil {
-			return err
+		const margin = 16
+		width, height := float64(c.width.window.Width), float64(c.width.window.Height)
+		scale := max(1, min(c.width.closeUp, width/(box.Width+2*margin), height/(box.Height+2*margin)))
+		// In the middle, as near as the window's edges let it be.
+		from := func(start, size, whole float64) float64 {
+			shown := whole / scale
+			return min(max(start-(shown-size)/2, 0), whole-shown)
 		}
-		if err := c.filmPage(tapCircleDuration); err != nil {
-			return err
-		}
-		if _, err := c.stagePage.Evaluate(`() => { document.getElementById("tap").hidden = true }`); err != nil {
-			return err
-		}
-		if err := button.Click(); err != nil {
-			return err
-		}
-		// Else what comes under the pointer looks hovered.
-		return c.appPage.Mouse().Move(0, 0)
+		return c.moveView(view{point{from(box.X, box.Width, width), from(box.Y, box.Height, height)}, scale})
 	})
+}
+
+func (c *camera) pullBack() {
+	c.doUnlessFailed(func() error { return c.moveView(view{scale: 1}) })
+}
+
+func (c *camera) moveView(to view) error {
+	if err := c.showPage(); err != nil {
+		return err
+	}
+	from := c.scene.view
+	c.animate(zoomDuration, func(done float64) {
+		c.scene.view = view{between(from.point, to.point, done), from.scale + (to.scale-from.scale)*done}
+	})
+	return nil
+}
+
+// pointAt films the mouse pointing something out, which a fingertip would cover.
+func (c *camera) pointAt(selector string) {
+	if !c.width.touch {
+		c.glideTo(selector)
+	}
+}
+
+// glideTo films the pointer going to an element, which must be on the screen.
+func (c *camera) glideTo(selector string) {
+	c.doUnlessFailed(func() error {
+		if err := devserver.Settle(c.appPage); err != nil {
+			return err
+		}
+		box, err := c.boxOf(selector)
+		if err != nil {
+			return err
+		}
+		if err := c.showPage(); err != nil {
+			return err
+		}
+		from, to := c.scene.pointer, point{box.X + min(box.Width/2, 90), box.Y + box.Height/2}
+		c.animate(glideDuration, func(done float64) {
+			c.scene.pointer = between(from, to, done)
+			c.scene.pointerShown = max(c.scene.pointerShown, min(1, 3*done))
+		})
+		return c.appPage.Mouse().Move(to.x, to.y)
+	})
+}
+
+// press films the pointer going to an element and pressing it, and the app's answer.
+func (c *camera) press(selector string) {
+	c.glideTo(selector)
+	c.doUnlessFailed(func() error {
+		if err := c.showPage(); err != nil {
+			return err
+		}
+		c.animate(pressDuration, func(done float64) { c.scene.pressed = done })
+		c.scene.pressed = 0
+		if c.width.touch {
+			c.scene.pointerShown = 0
+		}
+		if err := c.setAppSpeed(answerSpeed); err != nil {
+			return err
+		}
+		if err := c.appPage.Mouse().Click(c.scene.pointer.x, c.scene.pointer.y); err != nil {
+			return err
+		}
+		start := machineClock.Now()
+		var moments []moment
+		for machineClock.Now().Sub(start).Seconds()*answerSpeed < answerDuration.Seconds() {
+			m, err := c.takeMoment()
+			if err != nil {
+				return err
+			}
+			moments = append(moments, m)
+		}
+		moments[0].at = start
+		if err := c.setAppSpeed(1); err != nil {
+			return err
+		}
+		realDuration := time.Duration(float64(answerDuration) / answerSpeed)
+		c.filmMoments(moments, start, start.Add(realDuration), answerSpeed)
+		return nil
+	})
+}
+
+func (c *camera) setAppSpeed(speed float64) error {
+	_, err := c.appCDP.Send("Animation.setPlaybackRate", map[string]any{"playbackRate": speed})
+	return err
+}
+
+func (c *camera) boxOf(selector string) (*playwright.Rect, error) {
+	box, err := c.appPage.Locator(selector).First().BoundingBox()
+	if err == nil && box == nil {
+		err = fmt.Errorf("%s isn't on the page", selector)
+	}
+	return box, err
 }
 
 // scrollTo films the page scrolling until the element's top is at `topFraction`, a part
 // of the window's from its top.
 func (c *camera) scrollTo(selector string, topFraction float64) {
 	c.doUnlessFailed(func() error {
-		distance, err := c.appPage.Locator(selector).First().Evaluate(`(e, topFraction) => {
+		fromTo, err := c.appPage.Locator(selector).First().Evaluate(`(e, topFraction) => {
 			const end = document.documentElement.scrollHeight - innerHeight;
-			return Math.min(e.getBoundingClientRect().top - innerHeight * topFraction, end - scrollY);
+			const top = scrollY + e.getBoundingClientRect().top - innerHeight * topFraction;
+			return [scrollY, Math.max(0, Math.min(top, end))];
 		}`, topFraction)
 		if err != nil {
 			return err
 		}
-		const steps = int(scrollDuration * framesPerSecond / time.Second)
-		for i := range steps {
-			if _, err := c.appPage.Evaluate(`([distance, done]) => {
-				window.scrollStart ??= scrollY;
-				scrollTo({ top: window.scrollStart + distance * done * done * (3 - 2 * done), behavior: "instant" });
-			}`, []any{distance, float64(i+1) / float64(steps)}); err != nil {
-				return err
+		c.animate(scrollDuration, func(done float64) {
+			if err == nil {
+				_, err = c.appPage.Evaluate(`([[from, to], done]) => scrollTo({ top: from + (to - from) * done, behavior: "instant" })`, []any{fromTo, done})
 			}
-			if err := c.filmPage(scrollDuration / time.Duration(steps)); err != nil {
-				return err
+			if err == nil {
+				err = c.showPage()
 			}
-		}
-		return nil
+		})
+		return err
 	})
+}
+
+// animate films each frame of `length` once `change` has changed the scene, `done` easing
+// from 0 to 1.
+func (c *camera) animate(length time.Duration, change func(done float64)) {
+	steps := int(length * framesPerSecond / time.Second)
+	for i := range steps {
+		t := float64(i+1) / float64(steps)
+		change(t * t * (3 - 2*t))
+		c.filmScene(length / time.Duration(steps))
+	}
+}
+
+func between(from, to point, done float64) point {
+	return point{from.x + (to.x-from.x)*done, from.y + (to.y-from.y)*done}
+}
+
+type moment struct {
+	at      time.Time
+	picture []byte
+}
+
+func (c *camera) takeMoment() (moment, error) {
+	at := machineClock.Now()
+	picture, err := c.appPage.Screenshot()
+	return moment{at, picture}, err
+}
+
+// filmMoments films what the page showed between two times, at `speed` times the
+// real one.
+func (c *camera) filmMoments(moments []moment, from, to time.Time, speed float64) {
+	for i, m := range moments {
+		start, end := m.at, to
+		if i+1 < len(moments) && moments[i+1].at.Before(to) {
+			end = moments[i+1].at
+		}
+		if start.Before(from) {
+			start = from
+		}
+		if !end.After(start) {
+			continue
+		}
+		c.scene.picture = m.picture
+		c.filmScene(time.Duration(float64(end.Sub(start)) * speed))
+	}
 }
 
 // filmUntilShown films the page as it changes, `anchor` at its top, from `leadIn` before
 // it shows `words` until `tail` after.
 func (c *camera) filmUntilShown(anchor string, leadIn, tail time.Duration, words ...string) {
 	c.doUnlessFailed(func() error {
-		type moment struct {
-			at      time.Time
-			picture []byte
-		}
 		if err := c.appPage.Locator(anchor).WaitFor(); err != nil {
 			return err
 		}
@@ -284,11 +403,10 @@ func (c *camera) filmUntilShown(anchor string, leadIn, tail time.Duration, words
 		var moments []moment
 		var shownAt time.Time
 		for start := machineClock.Now(); shownAt.IsZero() || machineClock.Now().Sub(shownAt) < tail; {
-			if _, err := c.appPage.Locator(anchor).Evaluate(`(e) => {
-				// The phone's top bar and tabs lie over 72px at each end.
-				if (e.parentElement.getBoundingClientRect().bottom > innerHeight - 72)
-					scrollBy({ top: e.getBoundingClientRect().top - 72, behavior: "instant" });
-			}`, nil); err != nil {
+			if _, err := c.appPage.Locator(anchor).Evaluate(`(e, barHeight) => {
+				if (e.parentElement.getBoundingClientRect().bottom > innerHeight - barHeight)
+					scrollBy({ top: e.getBoundingClientRect().top - barHeight, behavior: "instant" });
+			}`, barHeight); err != nil {
 				return err
 			}
 			if shownAt.IsZero() {
@@ -299,36 +417,21 @@ func (c *camera) filmUntilShown(anchor string, leadIn, tail time.Duration, words
 					return missing
 				}
 			}
-			at := machineClock.Now()
-			picture, err := c.appPage.Screenshot()
+			m, err := c.takeMoment()
 			if err != nil {
 				return err
 			}
-			moments = append(moments, moment{at, picture})
+			moments = append(moments, m)
 		}
 		// The last frame must still show them: a Run that has ended says it took 0 s.
 		if err := c.missingWords(words); err != nil {
 			return err
 		}
-		from, to := shownAt.Add(-leadIn), shownAt.Add(tail)
+		from := shownAt.Add(-leadIn)
 		if moments[0].at.After(from) {
 			return fmt.Errorf("it shows its words %v after it opens, before the %v to film first", shownAt.Sub(moments[0].at), leadIn)
 		}
-		for i, m := range moments {
-			end := to
-			if i+1 < len(moments) && moments[i+1].at.Before(to) {
-				end = moments[i+1].at
-			}
-			start := m.at
-			if start.Before(from) {
-				start = from
-			}
-			if end.After(start) {
-				if err := c.filmPicture(m.picture, end.Sub(start)); err != nil {
-					return err
-				}
-			}
-		}
+		c.filmMoments(moments, from, shownAt.Add(tail), 1)
 		return nil
 	})
 }
@@ -349,111 +452,27 @@ func (c *camera) waitForWords(words []string) error {
 }
 
 func (c *camera) missingWords(words []string) error {
-	window := playwright.Rect{Width: float64(c.width.window.Width), Height: float64(c.width.window.Height)}
-	shown, err := devserver.TextIn(c.appPage, window, false)
+	v := c.scene.view
+	shown, err := devserver.TextIn(c.appPage, playwright.Rect{
+		X: v.x, Y: v.y,
+		Width: float64(c.width.window.Width) / v.scale, Height: float64(c.width.window.Height) / v.scale,
+	}, false)
 	return errors.Join(err, devserver.MissingWords(shown, words))
 }
 
 func (c *camera) filmPage(length time.Duration) error {
+	err := c.showPage()
+	c.filmScene(length)
+	return err
+}
+
+// showPage puts the page as it is now in the scene.
+func (c *camera) showPage() error {
 	picture, err := c.appPage.Screenshot()
-	if err != nil {
-		return err
-	}
-	return c.filmPicture(picture, length)
+	c.scene.picture = picture
+	return err
 }
 
-func (c *camera) filmPicture(picture []byte, length time.Duration) error {
-	if _, err := c.stagePage.Evaluate(`async (src) => {
-		const app = document.getElementById("app");
-		app.src = src;
-		await app.decode();
-	}`, "data:image/png;base64,"+base64.StdEncoding.EncodeToString(picture)); err != nil {
-		return err
-	}
-	return c.filmStage(length)
-}
-
-func (c *camera) filmStage(length time.Duration) error {
-	if _, err := c.stagePage.Evaluate(`() => document.fonts.ready`); err != nil {
-		return err
-	}
-	file := filepath.Join(c.framesDir, fmt.Sprintf("%04d.png", len(c.frames)))
-	if _, err := c.stagePage.Screenshot(playwright.PageScreenshotOptions{Path: &file}); err != nil {
-		return err
-	}
-	c.frames = append(c.frames, frame{file, length})
-	return nil
-}
-
-// The app's own Hanken Grotesk is font-display optional, so a stage could miss it.
-const stageStyle = `<link rel="stylesheet" href="/static/app.css"><style>
-	@font-face { font-family: Caption; font-weight: 100 900; font-display: block; src: url(/static/fonts/hanken-grotesk-latin.woff2) }
-	body { margin: 0; min-height: 0; background: var(--color-fill); color: var(--color-on-fill); font-family: Caption }
-	#band { box-sizing: border-box; display: flex; align-items: center }
-	#band > p { margin: 0 }
-	#time { color: var(--color-next); font-weight: 800; white-space: nowrap; flex: none }
-	#caption { font-weight: 700; line-height: 1.2; text-wrap: balance }
-	.desktop { padding: 0 48px; gap: 48px }
-	.desktop > #time { width: 410px; font-size: 60px }
-	.desktop > #caption { font-size: 40px }
-	.phone { padding: 20px 16px 0; flex-direction: column; align-items: start !important; gap: 4px }
-	.phone > #time { font-size: 32px; line-height: 1.1 }
-	.phone > #caption { font-size: 23px }
-	#screen { position: relative }
-	#app { display: block; width: 100% }
-	#tap { position: absolute; width: 48px; height: 48px; margin: -24px; border-radius: 50%; background: var(--color-next); opacity: 0.6 }
-</style>`
-
-func captionedStageHTML(w width, timeLabel, caption string) string {
-	return stageStyle + fmt.Sprintf(`<div id="band" class="%s" style="height: %dpx"><p id="time">%s</p><p id="caption">%s</p></div>
-		<div id="screen"><img id="app"><div id="tap" hidden></div></div>`, w.name, w.bandHeight, html.EscapeString(timeLabel), html.EscapeString(caption))
-}
-
-func closingCardHTML(caption string) string {
-	return stageStyle + fmt.Sprintf(`<div style="height: 100vh; box-sizing: border-box; padding: 8vw; display: flex; flex-direction: column; justify-content: center; gap: 24px">
-		<p style="margin: 0; font-size: 14vw; line-height: 1; font-weight: 800">Dandori</p>
-		<p style="margin: 0; font-size: max(24px, 3.6vw); font-weight: 700; text-wrap: balance">%s</p></div>`, html.EscapeString(caption))
-}
-
-// encodeMP4 gives ffmpeg each frame as many times as it lasts: its list of files with
-// durations gets the last one's wrong.
-func encodeMP4(frames []frame, mp4 string) error {
-	cmd := exec.Command("ffmpeg", "-v", "error",
-		"-f", "image2pipe", "-c:v", "png", "-framerate", strconv.Itoa(framesPerSecond), "-i", "-",
-		"-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p",
-		"-c:v", "libx264", "-crf", "20", "-preset", "slow",
-		"-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709",
-		"-movflags", "+faststart", mp4)
-	var problems bytes.Buffer
-	cmd.Stderr = &problems
-	in, err := cmd.StdinPipe()
-	if err != nil {
-		return err
-	}
-	if err := cmd.Start(); err != nil {
-		return err
-	}
-	if err := errors.Join(writeFrames(in, frames), in.Close(), cmd.Wait()); err != nil {
-		return fmt.Errorf("ffmpeg: %w\n%s", err, problems.String())
-	}
-	return nil
-}
-
-func writeFrames(w io.Writer, frames []frame) error {
-	var end time.Duration
-	written := 0
-	for _, f := range frames {
-		picture, err := os.ReadFile(f.file)
-		if err != nil {
-			return err
-		}
-		end += f.length
-		// Rounded from the start, so that no rounding adds up.
-		for ; written < int(math.Round(end.Seconds()*framesPerSecond)); written++ {
-			if _, err := w.Write(picture); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
+func (c *camera) filmScene(length time.Duration) {
+	c.frames = append(c.frames, sceneFrame{c.scene, length})
 }

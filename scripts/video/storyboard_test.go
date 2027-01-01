@@ -8,16 +8,6 @@ import (
 	"time"
 )
 
-func TestTheStoryboardLastsUnderAMinute(t *testing.T) {
-	var length time.Duration
-	for _, s := range storyboard {
-		length += s.length
-	}
-	if length >= time.Minute {
-		t.Errorf("the video lasts %v", length)
-	}
-}
-
 // A third of a second is 10 frames, and three of 1/90 s share one.
 func TestWriteFramesRepeatsEachForItsLength(t *testing.T) {
 	var frames []frame

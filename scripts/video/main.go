@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"sync"
+	"time"
 
 	"github.com/simopzz/dandori/scripts/devserver"
 )
@@ -95,7 +96,8 @@ func record(w width, framesDir, mp4 string) error {
 	if err := os.MkdirAll(framesDir, 0o755); err != nil {
 		return err
 	}
-	c, err := newCamera(browser, "http://"+w.addr, w, framesDir)
+	base := "http://" + w.addr
+	c, err := newCamera(browser, base, w)
 	if err != nil {
 		return err
 	}
@@ -105,5 +107,17 @@ func record(w width, framesDir, mp4 string) error {
 			return fmt.Errorf("shot %d, %q: %w", i+1, s.caption, err)
 		}
 	}
-	return encodeMP4(c.frames, mp4)
+	fmt.Printf("%s: drawing %d frames…\n", w.name, len(c.frames))
+	frames, err := drawFrames(browser, base, w, c.frames, framesDir)
+	if err != nil {
+		return err
+	}
+	var length time.Duration
+	for _, f := range frames {
+		length += f.length
+	}
+	if length >= time.Minute {
+		return fmt.Errorf("the video lasts %v, where the landing page says under a minute", length)
+	}
+	return encodeMP4(frames, mp4)
 }

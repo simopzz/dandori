@@ -52,12 +52,12 @@ It changes nothing it doesn't have to: it signs in through ` + "`/_test/as`" + `
 
 ## The landing page's video
 
-` + "`mise run video`" + ` records the video, silent and captioned in English, in about a minute: the regular User's kitchen from Wednesday to Monday, in the shots of ` + "`storyboard`" + ` in ` + "`scripts/video/storyboard.go`" + `. It writes ` + "`.video/dandori-<short hash>-desktop.mp4`" + ` and ` + "`-phone.mp4`" + `, which git ignores, for the owner to watch. It starts two freshly seeded servers of its own, on ports 8097 and 8087, so ` + "`mise run shots`" + ` can't run beside it. It needs ` + "`ffmpeg`" + `, and no Run asks a paid model.
+` + "`mise run video`" + ` records the video, silent and captioned in English, in about two minutes: a dinner out changes the regular User's week, in the shots of ` + "`storyboard`" + ` in ` + "`scripts/video/storyboard.go`" + `. It writes ` + "`.video/dandori-<short hash>-desktop.mp4`" + ` and ` + "`-phone.mp4`" + `, which git ignores, for the owner to watch. It starts two freshly seeded servers of its own, on ports 8097 and 8087, so ` + "`mise run shots`" + ` can't run beside it. It needs ` + "`ffmpeg`" + `, and no Run asks a paid model.
 
 - **Commit first**: it refuses a checkout with changes, as the files' names and ` + "`manifest.json`" + `, beside the pictures, carry the commit. Then commit the manifest.
 - **To try a change**: ` + "`mise run video -- -trial <folder>`" + ` works on any checkout and leaves the manifest as it is.
 - **When it fails**: it names the shot and the words its screen doesn't show, and writes nothing. Change the shot's caption and words, or the story.
-- **What the recording adds**: the band with the time and the caption, and the circle on a tap, are on a page of the command's own around a picture of the app's (` + "`scripts/video/camera.go`" + `).
+- **What the recording adds**: the band with the time and the caption, the pointer and the close-ups are on a page of the command's own around pictures of the app's (` + "`scripts/video/stage.go`" + `). ` + "`scripts/video/camera.go`" + ` takes those pictures first, so a slow drawing can't miss a Run.
 
 Both commands take their server, clock and sign-in from ` + "`scripts/devserver`" + `, for another that plays the story to use.
 
