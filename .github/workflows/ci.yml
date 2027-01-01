@@ -65,9 +65,15 @@ jobs:
       # TestBrowser in its name fails rather than skips.
       - name: Check
         run: mise run check
+      # Go keeps an unused entry for five days, so the cache would grow with each run on
+      # main. Using an entry renews its time if that is over an hour old: past 70 minutes,
+      # which leaves the job ten to run, it went unused.
+      - name: Drop the build cache this run didn't use
+        if: &save-caches github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && steps.cache.outputs.cache-hit != 'true'
+        run: &prune-build-cache find ~/.cache/go-build -mindepth 2 -maxdepth 2 -mmin +70 -exec rm -rf {} +
       # Only after every step passed. A rerun of the same commit already has its key.
       - name: Save the caches
-        if: &save-caches github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && steps.cache.outputs.cache-hit != 'true'
+        if: *save-caches
         uses: actions/cache/save@v6
         with:
           path: *check-cache
@@ -135,6 +141,9 @@ jobs:
           path: ${{ env.DANDORI_TRACES }}
           retention-days: 14
           if-no-files-found: ignore
+      - name: Drop the build cache this run didn't use
+        if: *save-caches
+        run: *prune-build-cache
       - name: Save the caches
         if: *save-caches
         uses: actions/cache/save@v6
