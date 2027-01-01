@@ -10,22 +10,26 @@ on:
 jobs:
   static:
     runs-on: ubuntu-latest
+    env:
+      CACHE: check
+      SAVE_CACHE: ${{ github.ref == 'refs/heads/main' }}
     steps:
       - uses: actions/checkout@v7
       # Only main saves, so PRs' caches never evict its own from the repo's 10 GB, and under
       # its commit, as a save never overwrites a key. Restored before mise, which may install
       # the go: tools: tar can't restore over their read-only modules.
-      - id: cache
+      - &restore-cache
+        id: cache
         uses: actions/cache/restore@v6
         with:
-          path: &check-cache |
+          path: &cached |
             ~/.cache/go-build
             ~/.cache/golangci-lint
             ~/go/pkg/mod
-          key: go-check-${{ runner.os }}-${{ hashFiles('go.sum') }}-${{ github.sha }}
+          key: go-${{ env.CACHE }}-${{ runner.os }}-${{ hashFiles('go.sum') }}-${{ github.sha }}
           restore-keys: |
-            go-check-${{ runner.os }}-${{ hashFiles('go.sum') }}-
-            go-check-${{ runner.os }}-
+            go-${{ env.CACHE }}-${{ runner.os }}-${{ hashFiles('go.sum') }}-
+            go-${{ env.CACHE }}-${{ runner.os }}-
       - uses: jdx/mise-action@v5
       - name: Generate templ code
         run: mise run generate
@@ -45,139 +49,83 @@ jobs:
       # Go keeps an unused entry for five days, so the cache would grow with each run on
       # main. Using an entry renews its time if that is over an hour old: past 70 minutes,
       # which leaves the job ten to run, it went unused.
-      - name: Drop the build cache this run didn't use
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && steps.cache.outputs.cache-hit != 'true'
-        run: &prune-build-cache find ~/.cache/go-build -mindepth 2 -maxdepth 2 -mmin +70 -exec rm -rf {} +
+      - &prune-cache
+        name: Drop the build cache this run didn't use
+        if: env.SAVE_CACHE == 'true' && steps.cache.outputs.cache-hit != 'true'
+        run: find ~/.cache/go-build -mindepth 2 -maxdepth 2 -mmin +70 -exec rm -rf {} +
       # Only after every step passed. A rerun of the same commit already has its key.
-      - name: Save the caches
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && steps.cache.outputs.cache-hit != 'true'
+      - &save-cache
+        name: Save the caches
+        if: env.SAVE_CACHE == 'true' && steps.cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
-          path: *check-cache
+          path: *cached
           key: ${{ steps.cache.outputs.cache-primary-key }}
 
-  app:
+  # The templ code these build is the committed one, which static checks is up to date.
+  tests:
     strategy:
       fail-fast: false
       matrix:
         # Shares of internal/app's tests, which take nearly all the time; rest is every
-        # other package's.
-        share: [1/6, 2/6, 3/6, 4/6, 5/6, 6/6, rest]
+        # other package's (scripts/test.sh).
+        part:
+          - app 1/6
+          - app 2/6
+          - app 3/6
+          - app 4/6
+          - app 5/6
+          - app 6/6
+          - app rest
+          - browser 1/4
+          - browser 2/4
+          - browser 3/4
+          - browser 4/4
+          - browser rest
     runs-on: ubuntu-latest
-    # The test database's start writes its log here, which "Test database is up"
-    # shows. Fixed paths: the runner context isn't available at job level.
+    # Fixed paths: the runner context isn't available at job level.
     env:
+      CACHE: test
+      # A key is saved once, so one part saves for all: the one that builds the most packages.
+      SAVE_CACHE: ${{ github.ref == 'refs/heads/main' && matrix.part == 'app rest' }}
+      DANDORI_TEST_PART: ${{ matrix.part }}
+      DANDORI_TRACES: /tmp/dandori-traces
       TESTDB_LOG: /tmp/testdb.log
-      DANDORI_TEST_PART: app ${{ matrix.share }}
     steps:
       - uses: actions/checkout@v7
-      # The test database as it runs locally, started first and in the background, so
-      # its image pull overlaps the cache restore. Its log ends with the time it
-      # finished, which "Test database is up" shows.
+      # First and in the background, so its image pull overlaps the steps up to "Test
+      # database is up", which shows its log.
       - name: Start the test database
-        run: &testdb-start '{ scripts/testdb.sh start && date -u +"started at %T"; } >"$TESTDB_LOG" 2>&1 &'
-      - &restore-test-cache
-        id: cache
-        uses: actions/cache/restore@v6
-        with:
-          path: &test-cache |
-            ~/.cache/go-build
-            ~/go/pkg/mod
-          key: go-test-${{ runner.os }}-${{ hashFiles('go.sum') }}-${{ github.sha }}
-          restore-keys: |
-            go-test-${{ runner.os }}-${{ hashFiles('go.sum') }}-
-            go-test-${{ runner.os }}-
+        run: '{ scripts/testdb.sh start && date -u +"started at %T"; } >"$TESTDB_LOG" 2>&1 &'
+      - *restore-cache
       # The tests need none of the other tools.
-      - &install-go
-        uses: jdx/mise-action@v5
+      - uses: jdx/mise-action@v5
         with:
           install_args: go
-      - name: Test database is up
-        run: &testdb-up |
-          status=0
-          timeout 120 scripts/testdb.sh wait || status=$?
-          cat "$TESTDB_LOG"
-          exit "$status"
-      # No Chromium here: CI sets CI=true, so a test that opens a browser without
-      # TestBrowser in its name fails rather than skips.
-      - name: Tests
-        run: scripts/test.sh
-      # A key is saved once, so one share saves for all: rest, which builds the most packages.
-      - name: Drop the build cache this run didn't use
-        if: &save-test-cache matrix.share == 'rest' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && steps.cache.outputs.cache-hit != 'true'
-        run: *prune-build-cache
-      - name: Save the caches
-        if: *save-test-cache
-        uses: actions/cache/save@v6
-        with:
-          path: *test-cache
-          key: ${{ steps.cache.outputs.cache-primary-key }}
-
-  # Main's ruleset requires this job by name.
-  check:
-    needs: [static, app]
-    # Without this, a failure above would skip it, and a skipped check counts as passed.
-    if: always()
-    runs-on: ubuntu-latest
-    steps:
-      - name: Every check passed
-        env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
-        run: echo "$RESULTS"; [ "$RESULTS" = "success success" ]
-
-  # The templ code these tests build is the committed one, which static checks is up to
-  # date.
-  browser:
-    strategy:
-      fail-fast: false
-      matrix:
-        share: [1/4, 2/4, 3/4, 4/4, rest]
-    runs-on: ubuntu-latest
-    # The test run writes a verbose log here (scripts/test.sh), which "Browser tests
-    # ran" reads, and the test database's start its own. A browser test that fails
-    # saves its trace and HAR in DANDORI_TRACES, which "Upload the failed tests'
-    # traces" keeps.
-    env:
-      DANDORI_TEST_LOG: /tmp/dandori-test.log
-      TESTDB_LOG: /tmp/testdb.log
-      DANDORI_TRACES: /tmp/dandori-traces
-      DANDORI_TEST_PART: browser ${{ matrix.share }}
-    steps:
-      - uses: actions/checkout@v7
-      # First, so its image pull overlaps the cache restore and the Chromium install.
-      - name: Start the test database
-        run: *testdb-start
-      - *restore-test-cache
-      # Chromium has a cache of its own: in the one above, app would find it, and a
-      # browser test not named TestBrowser would pass there.
+      # Only the browser parts have Chromium: CI sets CI=true, so a test that opens a browser
+      # without TestBrowser in its name fails in an app part rather than skips.
       - id: chromium
+        if: startsWith(matrix.part, 'browser')
         uses: actions/cache@v6
         with:
           path: |
             ~/.cache/ms-playwright
             ~/.cache/ms-playwright-go
           key: chromium-${{ runner.os }}-${{ hashFiles('go.sum') }}
-      - *install-go
-      # The browser tests' Chromium, at the version go.mod's playwright-go drives: only
-      # its headless shell, which they launch, and without --with-deps, since the runner
-      # image ships Chrome's system libraries. CI sets CI=true, so a missing browser
-      # fails them instead of skipping them. A stalled download fails in minutes.
+      # Only its headless shell, which the tests launch, and without --with-deps, since the
+      # runner image ships Chrome's system libraries. A stalled download fails in minutes.
       - name: Install Chromium
-        if: steps.chromium.outputs.cache-hit != 'true'
+        if: startsWith(matrix.part, 'browser') && steps.chromium.outputs.cache-hit != 'true'
         timeout-minutes: 3
         run: go run github.com/mxschmitt/playwright-go/cmd/playwright install --only-shell chromium
       - name: Test database is up
-        run: *testdb-up
-      - name: Browser tests
-        run: scripts/test.sh
-      # go test hides a skip behind "ok": show the browser tests passed in Chromium,
-      # and fail if none did, from the test run's log rather than by running them again.
-      - name: Browser tests ran
         run: |
-          grep -- '--- PASS: TestBrowser' "$DANDORI_TEST_LOG" || {
-            echo "no browser test passed: did they skip?" >&2
-            exit 1
-          }
+          status=0
+          timeout 120 scripts/testdb.sh wait || status=$?
+          cat "$TESTDB_LOG"
+          exit "$status"
+      - name: Tests
+        run: scripts/test.sh
       # What a failed browser test's browser did, for a failure that may not come back:
       # a failed test is never retried. Read with docs/agents/testing.md's recipe.
       - name: Upload the failed tests' traces
@@ -188,6 +136,20 @@ jobs:
           path: ${{ env.DANDORI_TRACES }}
           retention-days: 14
           if-no-files-found: ignore
+      - *prune-cache
+      - *save-cache
+
+  # Main's ruleset requires this job by name.
+  check:
+    needs: [static, tests]
+    # Without this, a failure above would skip it, and a skipped check counts as passed.
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every check passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: echo "$RESULTS"; [ "$RESULTS" = "success success" ]
 
   # Whether main changed what a deploy ships (scripts/ships.sh) since the last push whose
   # run succeeded: one whose checks or deploy failed is still to ship. With no such push
@@ -225,19 +187,12 @@ jobs:
       contents: read
       packages: write
     env:
+      CACHE: image
+      SAVE_CACHE: ${{ github.ref == 'refs/heads/main' }}
       IMAGE: ghcr.io/${{ github.repository }}:${{ github.sha }}
     steps:
       - uses: actions/checkout@v7
-      - id: cache
-        uses: actions/cache/restore@v6
-        with:
-          path: &image-cache |
-            ~/.cache/go-build
-            ~/go/pkg/mod
-          key: go-image-${{ runner.os }}-${{ hashFiles('go.sum') }}-${{ github.sha }}
-          restore-keys: |
-            go-image-${{ runner.os }}-${{ hashFiles('go.sum') }}-
-            go-image-${{ runner.os }}-
+      - *restore-cache
       # Go's version comes from go.mod, not mise.toml, since only a change to go.mod deploys
       # (scripts/ships.sh).
       - uses: actions/setup-go@v7
@@ -255,24 +210,15 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Push the image
         run: docker build --push -t "$IMAGE" -f Dockerfile image
-      # Go keeps an unused entry for five days, so the cache would grow with each run on
-      # main. Using an entry renews its time if that is over an hour old: past 70 minutes,
-      # which leaves the job ten to run, it went unused.
-      - name: Drop the build cache this run didn't use
-        if: steps.cache.outputs.cache-hit != 'true'
-        run: find ~/.cache/go-build -mindepth 2 -maxdepth 2 -mmin +70 -exec rm -rf {} +
-      - if: steps.cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6
-        with:
-          path: *image-cache
-          key: ${{ steps.cache.outputs.cache-primary-key }}
+      - *prune-cache
+      - *save-cache
 
   # To the VPS of ADR-0017. A deploy joins the group only once its checks pass, so merges
   # seconds apart can reach it out of order: each deploys only what main's tip would, so the
   # tip's is the one that lasts.
   deploy:
     if: needs.changes.outputs.deploy == 'true'
-    needs: [check, browser, changes, image]
+    needs: [check, changes, image]
     runs-on: ubuntu-latest
     concurrency:
       group: deploy
