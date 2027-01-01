@@ -55,11 +55,11 @@ description = "Install the Chromium the browser tests drive"
 run = "go run github.com/mxschmitt/playwright-go/cmd/playwright install chromium"
 
 [tasks.check]
-description = "Run every check CI runs: gofmt, golangci-lint, actionlint, Biome on our scripts and the full test suite"
+description = "Run every check CI runs: gofmt, golangci-lint, actionlint, ShellCheck on deploy/, Biome on our scripts and the full test suite"
 run = [{ task = "static" }, "scripts/test.sh"]
 
 [tasks.static]
-description = "The part of check that runs no test: gofmt, golangci-lint, actionlint and Biome on our scripts"
+description = "The part of check that runs no test: gofmt, golangci-lint, actionlint, ShellCheck on deploy/ and Biome on our scripts"
 depends = ["format", "generate"]
 run = [
   'unformatted=$(gofmt -l .); if [ -n "$unformatted" ]; then echo "gofmt needed:"; echo "$unformatted"; exit 1; fi',
@@ -70,7 +70,7 @@ run = [
 ]
 
 [tasks.guardrails]
-description = "Run the checks that need no database, in seconds: gofmt, templ output up to date, golangci-lint, actionlint, Biome on our scripts and the guardrail tests"
+description = "Run the checks that need no database, in seconds: gofmt, templ output up to date, golangci-lint, actionlint, ShellCheck on deploy/, Biome on our scripts and the guardrail tests"
 depends = ["format", "generate"]
 run = [
   'unformatted=$(gofmt -l .); if [ -n "$unformatted" ]; then echo "gofmt needed:"; echo "$unformatted"; exit 1; fi',

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploys $DANDORI_IMAGE to $HOST over SSH, as ci.yml's deploy job does:
+# Deploys $DANDORI_IMAGE to $HOST over SSH:
 #   app    production, which pulls the image from GHCR
 #   demo   the public demo (ADR-0026), once app has pulled the image
 # The values each one's .env takes come from the environment.
