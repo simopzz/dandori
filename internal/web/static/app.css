@@ -245,9 +245,8 @@ code { font-family: var(--font-mono); font-size: var(--text-sm); }
 /* ── shared components ────────────────────────────────────────────────── */
 
 /* Words for a screen reader alone. A CellField's label and a Recipe line's "per Portion"
-   are so only where a column's head says them, and show on a phone; the name of a step the
-   demo's guide isn't at is so only on a phone; the landing page's video's story shows
-   when the video can't play. */
+   show on a phone, where no column's head says them; the name of a step the demo's guide
+   isn't at shows on desktop; the video's story shows when the video can't play. */
 .sr-only,
 .cell-label,
 .recipe-line-per,
@@ -2766,7 +2765,7 @@ body:has(.guide details[open] [data-for="next-cycle"]:not([hidden])) [data-guide
 .landing-video { display: grid; gap: var(--space-3); align-content: start; }
 
 .landing-video[data-playable] .video-unavailable,
-.landing-video:not([data-playable]) :is(.video-play, .video-length) { display: none; }
+.landing-video:not([data-playable]) :is(.video-play, .video-format) { display: none; }
 
 .video-screen { position: relative; }
 
@@ -2778,8 +2777,11 @@ body:has(.guide details[open] [data-for="next-cycle"]:not([hidden])) [data-guide
   .video-play:hover > span { background: var(--color-fill-hover); }
 }
 
-/* In the still's box, so that nothing moves: ink fills what the video's shape leaves. */
-.video-screen > video:not([hidden]) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: var(--color-fill); }
+/* In the still's box, so that nothing moves. The still shows through until there is a
+   frame; then ink fills what the video's shape leaves. */
+.video-screen > video:not([hidden]) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+
+.video-screen > video[data-loaded] { background: var(--color-fill); }
 
 .video-unavailable { font-weight: 700; }
 

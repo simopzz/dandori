@@ -311,7 +311,7 @@ ones, not the glossary's, and its Messages are the only ones the glossary's guar
   of Today.
 - `landing-video` (`d-video`) is that still under a play button as large as it. Pressed, the
   phone's or the desktop's video takes the still's box, with the browser's controls and the
-  focus: nothing of it is fetched before. Its story as text is for a screen reader alone,
+  focus: nothing of it is fetched before, and the still shows until its first frame. Its story as text is for a screen reader alone,
   until the video fails: then the still stays, and the story shows under it after a line
   saying the video isn't available. Without script that is how it starts.
 - `walk` is a `walk-band` for each Slot, and for the cooking before dinner, in its colour,

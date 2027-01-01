@@ -15,7 +15,6 @@ import (
 	"github.com/simopzz/dandori/scripts/devserver"
 )
 
-// The landing page tells the video's story to those who can't see it.
 func TestTheLandingPageHasTheCaptionsWithTheirTimes(t *testing.T) {
 	var page strings.Builder
 	if err := landing.Page().Render(web.WithLanguage(t.Context(), domain.English), &page); err != nil {

@@ -22,8 +22,8 @@ var (
 	lunch       = moment{msgWednesday, 12*60 + 30}
 	invitation  = moment{msgWednesday, 15 * 60}
 	snack       = moment{msgWednesday, 16*60 + 30}
-	cooking     = moment{msgWednesday, 18*60 + 55}
 	videoStart  = moment{msgWednesday, 18 * 60}
+	cooking     = moment{msgWednesday, 18*60 + 55}
 	dinner      = moment{msgWednesday, 19*60 + 30}
 	nextMorning = moment{msgThursday, 9 * 60}
 	nextLunch   = moment{msgThursday, 12*60 + 30}

@@ -219,7 +219,7 @@ func TestTheLandingPagesPicturesHaveAltTextAndAreServed(t *testing.T) {
 }
 
 const (
-	videosAnywhere   = "https://media.dandori.simopzz.com/**"
+	videoURLPattern  = "https://media.dandori.simopzz.com/**"
 	videoUnavailable = "The video isn't available."
 	storysFirstLine  = "Wednesday, 6:00 pm: Dandori plans your meals and tells you when to start cooking."
 )
@@ -258,7 +258,7 @@ func TestBrowserTheVideoIsFetchedOnlyOncePressedAtTheScreensWidth(t *testing.T) 
 			fetched, done := make(chan string, 10), make(chan struct{})
 			t.Cleanup(func() { close(done) })
 			// Held, as Playwright's Chromium can't decode an MP4.
-			if err := b.Route(videosAnywhere, func(r playwright.Route) {
+			if err := b.Route(videoURLPattern, func(r playwright.Route) {
 				fetched <- r.Request().URL()
 				<-done
 				_ = r.Abort()
@@ -284,9 +284,10 @@ func TestBrowserTheVideoIsFetchedOnlyOncePressedAtTheScreensWidth(t *testing.T) 
 			case <-time.After(5 * time.Second):
 				t.Fatal("pressing play fetched no video")
 			}
-			waitsFor(t, b, "the video, with its controls and the keyboard's focus", `(() => {
+			waitsFor(t, b, "the video over its still, with its controls and the keyboard's focus", `(() => {
 				const video = document.activeElement;
-				return video.matches("video[controls]") && video.checkVisibility() && !video.paused;
+				return video.matches("video[controls]") && video.checkVisibility() && !video.paused
+					&& getComputedStyle(video).backgroundColor === "rgba(0, 0, 0, 0)";
 			})()`)
 		})
 	}
@@ -295,7 +296,7 @@ func TestBrowserTheVideoIsFetchedOnlyOncePressedAtTheScreensWidth(t *testing.T) 
 func TestBrowserAVideoThatCannotLoadLeavesItsStillAndItsStory(t *testing.T) {
 	h := apptest.Start(t)
 	b := h.Browser(t)
-	if err := b.Route(videosAnywhere, func(r playwright.Route) { _ = r.Abort() }); err != nil {
+	if err := b.Route(videoURLPattern, func(r playwright.Route) { _ = r.Abort() }); err != nil {
 		t.Fatal(err)
 	}
 	openSized(t, b, "/", 1280, 800)
@@ -635,11 +636,11 @@ func TestBrowserAResizedWindowKeepsItsPlaceInTheDay(t *testing.T) {
 	}
 }
 
-func TestBrowserTabBringsEachLinkOfTheLandingPageIntoView(t *testing.T) {
+func TestBrowserTabBringsEachLinkAndButtonOfTheLandingPageIntoView(t *testing.T) {
 	h := apptest.Start(t)
 	b := h.Browser(t)
 	openSized(t, b, "/", 1280, 800)
-	links, err := b.Locator(".landing :is(a, button)").Count()
+	stops, err := b.Locator(".landing :is(a, button)").Count()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -650,16 +651,16 @@ func TestBrowserTabBringsEachLinkOfTheLandingPageIntoView(t *testing.T) {
 				t.Fatal(err)
 			}
 			waitsFor(t, b, fmt.Sprintf("%s %d of %d", key, i+1, times), `(() => {
-				const link = document.activeElement, box = link.getBoundingClientRect();
-				return link.matches(".landing :is(a, button)") && box.top >= 0 && box.bottom <= innerHeight && box.left >= 0 && box.right <= innerWidth;
+				const stop = document.activeElement, box = stop.getBoundingClientRect();
+				return stop.matches(".landing :is(a, button)") && box.top >= 0 && box.bottom <= innerHeight && box.left >= 0 && box.right <= innerWidth;
 			})()`)
 		}
 	}
-	tab("Tab", links)
+	tab("Tab", stops)
 	if evaluate(t, b, `document.activeElement === [...document.querySelectorAll(".landing :is(a, button)")].at(-1)`) != true {
 		t.Error("Tab doesn't end on the last link")
 	}
-	tab("Shift+Tab", links-1)
+	tab("Shift+Tab", stops-1)
 }
 
 // As find-in-page does, which scrolls the lane and knows nothing of the page's

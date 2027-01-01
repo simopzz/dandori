@@ -107,7 +107,7 @@ customElements.define(
 	"d-video",
 	class extends HTMLElement {
 		connectedCallback() {
-			// Before the first paint.
+			// Before the first paint, or the story would flash.
 			this.toggleAttribute("data-playable", true);
 			whenParsed(() => {
 				const play = this.querySelector(".video-play");
@@ -122,7 +122,11 @@ customElements.define(
 					// A failure comes as an error event too.
 					video.play().catch(() => {});
 				});
+				video.addEventListener("loadeddata", () =>
+					video.toggleAttribute("data-loaded", true),
+				);
 				video.addEventListener("error", () => {
+					if (document.fullscreenElement) document.exitFullscreen();
 					const focused = document.activeElement === video;
 					video.hidden = true;
 					this.toggleAttribute("data-playable", false);

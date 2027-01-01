@@ -24,7 +24,7 @@ var (
 var (
 	msgPlayVideo   = web.Message{En: "Play the video", It: "Guarda il video"}
 	msgVideo       = web.Message{En: "A video of Dandori", It: "Un video di Dandori"}
-	msgVideoLength = web.Message{
+	msgVideoFormat = web.Message{
 		En: "Under a minute, silent, with captions.",
 		It: "Meno di un minuto, senza audio, con didascalie in inglese.",
 	}

@@ -67,8 +67,8 @@ templ opening() {
 	</section>
 }
 
-// Its words are laid out for a browser that can't play it: web_landing.js sets
-// data-playable while it might.
+// It starts as when the video can't play, which is how it stays without script:
+// web_landing.js sets data-playable until the video fails.
 templ video() {
 	<d-video class="landing-video" data-desktop={ videoURL("desktop") } data-phone={ videoURL("phone") }>
 		<div class="video-screen">
@@ -80,7 +80,7 @@ templ video() {
 			</button>
 			<video controls playsinline hidden aria-label={ web.T(ctx, msgVideo) }></video>
 		</div>
-		<p class="landing-note"><span class="video-length">{ web.T(ctx, msgVideoLength) }</span> { web.T(ctx, msgScreensAreReal) }</p>
+		<p class="landing-note"><span class="video-format">{ web.T(ctx, msgVideoFormat) }</span> { web.T(ctx, msgScreensAreReal) }</p>
 		<div class="video-story" tabindex="-1">
 			<p class="video-unavailable">{ web.T(ctx, msgVideoUnavailable) }</p>
 			<ol aria-label={ web.T(ctx, msgVideosStory) }>
