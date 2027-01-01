@@ -128,17 +128,17 @@ jobs:
       - *prune-cache
       - *save-cache
 
-  # Main's ruleset requires this job by name.
+  # The one job main's ruleset waits for before a merge: renamed, it would block every PR.
   check:
     needs: [static, tests]
     # Without this, a failure above would skip it, and a skipped check counts as passed.
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - name: Every check passed
+      - name: Every job above passed
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
-        run: echo "$RESULTS"; [ "$RESULTS" = "success success" ]
+          JOBS: ${{ toJSON(needs) }}
+        run: jq -e 'all(.result == "success")' <<<"$JOBS"
 
   # Whether main changed what a deploy ships (scripts/ships.sh) since the last push whose
   # run succeeded: one whose checks or deploy failed is still to ship. With no such push
