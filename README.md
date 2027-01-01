@@ -2,27 +2,28 @@
   <img src="assets/banner.svg" alt="Dandori 段取り" width="100%">
 </h1>
 
-*Dandori* (段取り) is the Japanese art of arranging a task so it runs smoothly. This is a meal-planning co-pilot for a few invited Users, each one person cooking for themselves: it plans batch-cooked meals, tracks what is in the kitchen, adapts when the schedule changes, and fills an online supermarket cart.
+Dandori plans your week of meals around one grocery run. Every day it tells you what to eat, what to cook and when to start, and when something changes, it replans.
 
-## Idea
+**[Try the demo](https://demo.dandori.simopzz.com)** · **[See the tour](https://dandori.simopzz.com)**
 
-- **Cook once, eat three times.** A dinner yields three portions: one eaten now, one as lunch two days later, one for the freezer.
-- **Plan per delivery.** Planning covers one grocery delivery at a time (a Cycle), to keep delivery costs down.
-- **Today tells you what to do.** What to eat next, when to start cooking, what to thaw tonight. What Dandori assumed happened is there to correct.
-- **The agent proposes, you approve.** Changes to the plan, such as a meal out, only take effect once you accept them, and every agent run has a live trace of its steps.
-- **Nothing is bought for you.** There is no checkout.
+Registrations are closed, but the demo is open to anyone. To ask for an invite, get in touch at [simopzz.dev](https://simopzz.dev).
 
-What it's for and where it's going is in [vision.md](vision.md); the terminology is in [GLOSSARY.md](GLOSSARY.md) and design decisions are in [docs/adr](docs/adr).
+<a href="https://dandori.simopzz.com">
+  <img src="assets/today.webp" width="100%" alt="Dandori's Today page on a desktop and a phone, at 12:30 pm: lunch now is red lentil soup, above a strip of the day's meals and their times. Dinner is salmon with potatoes and peas at 7:30 pm, start at 6:55 pm.">
+</a>
 
-## Status
+## What it does
 
-Milestone M1 is done: one real Cycle, from Ingredients, the Kitchen Ledger and Recipes through planning and the Grocery List to the Plan over time and Deviations. Invited Users sign in at [dandori.simopzz.com](https://dandori.simopzz.com), deployed on every merge to `main`. Next is M2: Cart Fill through a browser extension, and the Kitchen Check before planning. This is the second codebase (see [ADR-0014](docs/adr/0014-v2-is-a-new-codebase.md)); the first is kept at the tag `v1`.
+- **It plans the week around one grocery run.** You get a plan for every meal, and one list of what to buy for it.
+- **You cook once and eat several times.** Wednesday's soup comes back for Friday's lunch, and a lasagne waits in the freezer for a day you don't cook.
+- **Today tells you what to do.** Dinner is at 7:30, so start the salmon at 6:55, and take tomorrow's lunch out of the freezer tonight. Dandori assumes the day goes to plan, so you only correct what didn't.
+- **It adapts when plans change.** Say you're eating out on Friday, and Dandori suggests how to use the food that was planned: Friday's chilli moves to Saturday.
 
-## Stack
-
-Go, [templ](https://templ.guide) and htmx, PostgreSQL with pgvector (on Supabase), and Claude.
+Claude drafts the plan and Dandori's own code checks it, but nothing changes until you approve it, and it never buys anything.
 
 ## How it's built
+
+Dandori is written in Go, with templ and htmx for the pages, PostgreSQL for the data and Claude as the AI model.
 
 <p align="center">
   <img src="assets/how-its-built.svg" width="680" alt="One Plan, in six steps. The User asks: “Plan the week’s meals.” Claude drafts: chilli for Friday’s lunch. Dandori checks: it isn’t cooked until dinner. Claude fixes: soup on Friday, chilli on Sunday. The User approves: only now does the Plan change. The kitchen follows: on Friday, beans out, chilli in.">
@@ -48,3 +49,9 @@ mise run dev           # serves on http://127.0.0.1:8080
 `mise run dev` starts a local Postgres in Docker (`mise run devdb`) and runs the app against it, never against `DANDORI_DATABASE_URL`, so a branch's migrations stay off production. Its data is kept between runs; `sudo docker rm -f dandori-devdb && sudo docker volume rm dandori-devdb` starts it over. Signing in still goes through the real Supabase Auth.
 
 Other tasks: `mise run build`, `mise run lint`, and `mise run testdb` followed by `mise run test` for the full suite (the tests need a disposable Postgres, started with Docker).
+
+## Read more
+
+What Dandori is for and where it's going is in [vision.md](vision.md), its terms are in [GLOSSARY.md](GLOSSARY.md), and its design decisions are in [docs/adr](docs/adr).
+
+The code is public to read; it has no open-source license.
