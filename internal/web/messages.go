@@ -49,6 +49,10 @@ var (
 		En: "In Grafana Cloud, in Germany, for 14 days. The server also keeps a log of its own errors, without your IP address.",
 		It: "Su Grafana Cloud, in Germania, per 14 giorni. Anche il server tiene un registro dei propri errori, senza il tuo indirizzo IP.",
 	}
+	msgVideoFromCloudflare = Message{
+		En: "The front page's video comes from Cloudflare, which sees your IP address, and only once you press play.",
+		It: "Il video della pagina iniziale arriva da Cloudflare, che vede il tuo indirizzo IP, e solo quando premi play.",
+	}
 	msgWhatYouChange     = Message{En: "What you change in the demo", It: "Quello che cambi nella demo"}
 	msgWhatYouChangeText = Message{
 		En: "It stays in your Demo Kitchen until the kitchen is put back as it was, for good: when you leave or start again, or after you've been away, about an hour at most.",

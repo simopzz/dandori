@@ -36,8 +36,8 @@ func footerLinksTo(t *testing.T, page, href string) bool {
 
 func TestThePrivacyPageAnswersInBothLanguagesWithNoSession(t *testing.T) {
 	h := apptest.Start(t)
-	answersPrivacy(t, "production", h.Get(t, "/privacy"), "What's recorded", "Germany")
-	answersPrivacy(t, "production in Italian", h.Get(t, "/privacy?lang=it"), "Dove, e per quanto", "Germania")
+	answersPrivacy(t, "production", h.Get(t, "/privacy"), "What's recorded", "Germany", "The front page's video comes from Cloudflare")
+	answersPrivacy(t, "production in Italian", h.Get(t, "/privacy?lang=it"), "Dove, e per quanto", "Germania", "Il video della pagina iniziale arriva da Cloudflare")
 	if footerLinksTo(t, h.Get(t, "/sign-in").Body, "/privacy") {
 		t.Error("a page outside the demo has the demo's footer")
 	}

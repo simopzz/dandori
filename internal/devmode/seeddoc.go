@@ -58,6 +58,13 @@ It changes nothing it doesn't have to: it signs in through ` + "`/_test/as`" + `
 - **To try a change**: ` + "`mise run video -- -trial <folder>`" + ` works on any checkout and leaves the manifest as it is.
 - **When it fails**: it names the shot and the words its screen doesn't show, and writes nothing. Change the shot's caption and words, or the story.
 - **What the recording adds**: the band with the time and the caption, the pointer and the close-ups are on a page of the command's own around pictures of the app's (` + "`scripts/video/stage.go`" + `). ` + "`scripts/video/camera.go`" + ` takes those pictures first, so a slow drawing can't miss a Run.
+- **When a caption changes**: the landing page tells the same story as text, in both Languages (` + "`internal/landing/messages.go`" + `). ` + "`TestTheLandingPageHasTheCaptionsWithTheirTimes`" + ` fails until its English matches.
+
+To put a new recording on the landing page:
+
+1. Commit the manifest. The owner watches both files.
+2. The owner runs ` + "`mise run upload-video`" + ` (` + "`scripts/video/upload.sh`" + `), on the machine that recorded them: the key, ` + "`R2_`" + ` in ` + "`.env`" + `, is there only, never in CI or on the server. It sends the files of the manifest's recording to ` + "`https://media.dandori.simopzz.com/`" + ` and prints each address. It refuses a checkout with changes, and leaves a file already in the bucket as it is, saying so: a page rolled back, or an old link, still plays it.
+3. Set ` + "`videoCommit`" + ` in ` + "`internal/landing/landing.go`" + ` to the recording's short hash, and open both addresses before merging.
 
 Both commands take their server, clock and sign-in from ` + "`scripts/devserver`" + `, for another that plays the story to use.
 

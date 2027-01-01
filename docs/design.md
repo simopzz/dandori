@@ -307,7 +307,13 @@ ones, not the glossary's, and its Messages are the only ones the glossary's guar
 
 - `landing-top` holds the wordmark, the `LanguageSwitch`, GitHub and Sign in.
 - `landing-opening`'s `h1` is a strip of its own: when to start cooking on ink, up to dinner
-  on dinner's blue. Under it, what Dandori does, "Try the demo" and a still of Today.
+  on dinner's blue. Under it, what Dandori does, "Try the demo" and the video, over a still
+  of Today.
+- `landing-video` (`d-video`) is that still under a play button as large as it. Pressed, the
+  phone's or the desktop's video takes the still's box, with the browser's controls and the
+  focus: nothing of it is fetched before, and the still shows until its first frame. Its story as text is for a screen reader alone,
+  until the video fails: then the still stays, and the story shows under it after a line
+  saying the video isn't available. Without script that is how it starts.
 - `walk` is a `walk-band` for each Slot, and for the cooking before dinner, in its colour,
   its name filling it from the page's edge. A `walk-leg` under one says what Dandori does
   then: the hour and the idea as an `h3`, with a picture. Snack has none. From 900px the
