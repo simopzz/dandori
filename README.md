@@ -15,15 +15,15 @@ Registrations are closed, but the demo is open to anyone. To ask for an invite, 
 ## What it does
 
 - **It plans the week around one grocery run.** You get a plan for every meal, and one list of what to buy for it.
-- **You cook once and eat several times.** Wednesday's soup comes back for Friday's lunch, and a lasagne waits in the freezer for a day you don't cook.
+- **You cook once and eat several times.** Wednesday's soup comes back for Friday's lunch, and Wednesday's salmon for Saturday's.
 - **Today tells you what to do.** Dinner is at 7:30, so start the salmon at 6:55, and take tomorrow's lunch out of the freezer tonight. Dandori assumes the day goes to plan, so you only correct what didn't.
-- **It adapts when plans change.** Say you're eating out on Friday, and Dandori suggests how to use the food that was planned: Friday's chilli moves to Saturday.
+- **It adapts when plans change.** Say you're eating out on Friday, and Dandori suggests how to use the food that was planned: Friday's chilli moves to Saturday, and a lasagne from the freezer covers Thursday's lunch.
 
-Claude drafts the plan and Dandori's own code checks it, but nothing changes until you approve it, and it never buys anything.
+Claude drafts the plan and Dandori's own code checks it, but your plan stays as it is until you approve the new one, and Dandori never buys anything.
 
 ## How it's built
 
-Dandori is written in Go, with templ and htmx for the pages, PostgreSQL for the data and Claude as the AI model.
+Dandori is written in Go, with templ and htmx for the pages, PostgreSQL (on Supabase) for the data and Claude as the AI model.
 
 <p align="center">
   <img src="assets/how-its-built.svg" width="680" alt="One Plan, in six steps. The User asks: “Plan the week’s meals.” Claude drafts: chilli for Friday’s lunch. Dandori checks: it isn’t cooked until dinner. Claude fixes: soup on Friday, chilli on Sunday. The User approves: only now does the Plan change. The kitchen follows: on Friday, beans out, chilli in.">
@@ -52,6 +52,6 @@ Other tasks: `mise run build`, `mise run lint`, and `mise run testdb` followed b
 
 ## Read more
 
-What Dandori is for and where it's going is in [vision.md](vision.md), its terms are in [GLOSSARY.md](GLOSSARY.md), and its design decisions are in [docs/adr](docs/adr).
+*Dandori* (段取り) means arranging a task so it runs smoothly. What Dandori is for and where it's going is in [vision.md](vision.md), its terms are in [GLOSSARY.md](GLOSSARY.md), and its design decisions are in [docs/adr](docs/adr).
 
 The code is public to read; it has no open-source license.
