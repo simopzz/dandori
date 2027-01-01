@@ -28,6 +28,8 @@ func Icon(name string) templ.Component {
 var icons = map[string]string{
 	// A square around the letter i: field help.
 	"info": "M3 3h14v14H3z M10 9v5 M10 6v0",
+	// The landing page's video: play it.
+	"play": "M6 3v14l10-7z",
 	// Runs: a Run's activity, as bars rising.
 	"activity": "M4 17v-3 M8 17v-6 M12 17v-9 M16 17v-13",
 	// Recipes: an open book, two pages.

@@ -100,3 +100,35 @@ customElements.define(
 		}
 	},
 );
+
+// d-video plays the landing page's video over its still, fetching nothing of it until
+// pressed. One that fails leaves the still, and its story as text.
+customElements.define(
+	"d-video",
+	class extends HTMLElement {
+		connectedCallback() {
+			// Before the first paint.
+			this.toggleAttribute("data-playable", true);
+			whenParsed(() => {
+				const play = this.querySelector(".video-play");
+				const video = this.querySelector("video");
+				play.addEventListener("click", () => {
+					// As the still's: the phone's under 640px.
+					const { phone, desktop } = this.dataset;
+					video.src = matchMedia("(width < 640px)").matches ? phone : desktop;
+					video.hidden = false;
+					video.focus();
+					play.hidden = true;
+					// A failure comes as an error event too.
+					video.play().catch(() => {});
+				});
+				video.addEventListener("error", () => {
+					const focused = document.activeElement === video;
+					video.hidden = true;
+					this.toggleAttribute("data-playable", false);
+					if (focused) this.querySelector(".video-story").focus();
+				});
+			});
+		}
+	},
+);

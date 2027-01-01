@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/mxschmitt/playwright-go"
 	"golang.org/x/net/html"
@@ -213,6 +214,128 @@ func TestTheLandingPagesPicturesHaveAltTextAndAreServed(t *testing.T) {
 					t.Errorf("GET %s answered %d", file, res.StatusCode)
 				}
 			}
+		}
+	}
+}
+
+const (
+	videosAnywhere   = "https://media.dandori.simopzz.com/**"
+	videoUnavailable = "The video isn't available."
+	storysFirstLine  = "Wednesday, 6:00 pm: Dandori plans your meals and tells you when to start cooking."
+)
+
+func TestTheLandingPageTellsTheVideosStoryAsText(t *testing.T) {
+	h := apptest.Start(t)
+	for path, wanted := range map[string][]string{
+		"/?lang=en": {
+			"Under a minute, silent, with captions.",
+			"The screens are from the real app, with made-up data and a script standing in for the AI model.",
+			storysFirstLine, "Thursday, 12:30 pm: Thursday's lunch is ready.",
+		},
+		"/?lang=it": {
+			"Meno di un minuto, senza audio, con didascalie in inglese.",
+			"Le schermate sono dell'app vera, con dati inventati e uno script che fa le veci del modello di IA.",
+			"Mercoledì, 18:00: Dandori organizza i tuoi pasti e ti dice quando metterti ai fornelli.",
+		},
+	} {
+		says := apptest.Text(h.Get(t, path).Body)
+		for _, want := range wanted {
+			if !strings.Contains(says, want) {
+				t.Errorf("%s doesn't say %q", path, want)
+			}
+		}
+	}
+}
+
+func TestBrowserTheVideoIsFetchedOnlyOncePressedAtTheScreensWidth(t *testing.T) {
+	h := apptest.Start(t)
+	for _, c := range []struct {
+		name          string
+		width, height int
+	}{{"desktop", 1280, 800}, {"phone", 390, 844}} {
+		t.Run(c.name, func(t *testing.T) {
+			b := h.Browser(t)
+			fetched, done := make(chan string, 10), make(chan struct{})
+			t.Cleanup(func() { close(done) })
+			// Held, as Playwright's Chromium can't decode an MP4.
+			if err := b.Route(videosAnywhere, func(r playwright.Route) {
+				fetched <- r.Request().URL()
+				<-done
+				_ = r.Abort()
+			}); err != nil {
+				t.Fatal(err)
+			}
+			openSized(t, b, "/", c.width, c.height)
+			evaluate(t, b, `scrollTo(0, document.body.scrollHeight)`)
+			waitsFor(t, b, "at rest", `document.readyState === "complete"`)
+			if len(fetched) > 0 {
+				t.Fatalf("fetched %s before play was pressed", <-fetched)
+			}
+
+			play := b.GetByRole("button", playwright.PageGetByRoleOptions{Name: "Play the video"})
+			if err := play.Press("Enter"); err != nil {
+				t.Fatal(err)
+			}
+			select {
+			case url := <-fetched:
+				if !strings.HasSuffix(url, "-"+c.name+".mp4") {
+					t.Errorf("fetched %s, want the %s one", url, c.name)
+				}
+			case <-time.After(5 * time.Second):
+				t.Fatal("pressing play fetched no video")
+			}
+			waitsFor(t, b, "the video, with its controls and the keyboard's focus", `(() => {
+				const video = document.activeElement;
+				return video.matches("video[controls]") && video.checkVisibility() && !video.paused;
+			})()`)
+		})
+	}
+}
+
+func TestBrowserAVideoThatCannotLoadLeavesItsStillAndItsStory(t *testing.T) {
+	h := apptest.Start(t)
+	b := h.Browser(t)
+	if err := b.Route(videosAnywhere, func(r playwright.Route) { _ = r.Abort() }); err != nil {
+		t.Fatal(err)
+	}
+	openSized(t, b, "/", 1280, 800)
+	expect := playwright.NewPlaywrightAssertions()
+	unavailable := b.GetByText(videoUnavailable)
+	if err := expect.Locator(unavailable).ToBeHidden(); err != nil {
+		t.Errorf("the video is said to be unavailable before play is pressed: %v", err)
+	}
+	b.Click(t, "Play the video")
+	showsVideosStory(t, b)
+	waitsFor(t, b, "the still, and the focus on the story", `(() => {
+		const opening = document.querySelector(".landing-opening");
+		return opening.querySelector("img").checkVisibility() && !opening.querySelector("video").checkVisibility()
+			&& document.activeElement.textContent.includes("The video isn't available.");
+	})()`)
+}
+
+func TestBrowserWithoutJavaScriptTheVideosStoryShows(t *testing.T) {
+	h := apptest.Start(t)
+	b := h.BrowserWithoutJS(t)
+	openSized(t, b, "/", 1280, 800)
+	showsVideosStory(t, b)
+	expect := playwright.NewPlaywrightAssertions()
+	if err := expect.Locator(b.Locator(".landing button")).ToBeHidden(); err != nil {
+		t.Errorf("a play button that can't play shows: %v", err)
+	}
+}
+
+func showsVideosStory(t *testing.T, b *apptest.Browser) {
+	t.Helper()
+	expect := playwright.NewPlaywrightAssertions()
+	for _, line := range []string{videoUnavailable, storysFirstLine} {
+		shown := b.GetByText(line)
+		if err := expect.Locator(shown).ToBeVisible(); err != nil {
+			t.Errorf("%q doesn't show: %v", line, err)
+			continue
+		}
+		// One for a screen reader alone counts as visible.
+		if size := box(t, line, shown); size.Width < 100 {
+			t.Errorf("%q is %v wide", line, size.Width)
 		}
 	}
 }
@@ -516,7 +639,7 @@ func TestBrowserTabBringsEachLinkOfTheLandingPageIntoView(t *testing.T) {
 	h := apptest.Start(t)
 	b := h.Browser(t)
 	openSized(t, b, "/", 1280, 800)
-	links, err := b.Locator(".landing a").Count()
+	links, err := b.Locator(".landing :is(a, button)").Count()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -528,12 +651,12 @@ func TestBrowserTabBringsEachLinkOfTheLandingPageIntoView(t *testing.T) {
 			}
 			waitsFor(t, b, fmt.Sprintf("%s %d of %d", key, i+1, times), `(() => {
 				const link = document.activeElement, box = link.getBoundingClientRect();
-				return link.matches(".landing a") && box.top >= 0 && box.bottom <= innerHeight && box.left >= 0 && box.right <= innerWidth;
+				return link.matches(".landing :is(a, button)") && box.top >= 0 && box.bottom <= innerHeight && box.left >= 0 && box.right <= innerWidth;
 			})()`)
 		}
 	}
 	tab("Tab", links)
-	if evaluate(t, b, `document.activeElement === [...document.querySelectorAll(".landing a")].at(-1)`) != true {
+	if evaluate(t, b, `document.activeElement === [...document.querySelectorAll(".landing :is(a, button)")].at(-1)`) != true {
 		t.Error("Tab doesn't end on the last link")
 	}
 	tab("Shift+Tab", links-1)

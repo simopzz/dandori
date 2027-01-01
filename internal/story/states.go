@@ -118,7 +118,7 @@ var States = slices.Concat(
 		{LanguageChosen, "/recipes", "An empty Recipe Library.", "", nil, ""},
 		{LanguageChosen, "/profile", "Nothing saved: the Language still a choice, Save Targets the filled button.", "", nil, ""},
 
-		{NoSession, "/", "The landing page: one Wednesday, hour by hour, with the pictures `mise run shots` takes.", "Start cooking at 6:55.", nil, ""},
+		{NoSession, "/", "The landing page: one Wednesday, hour by hour, with the pictures `mise run shots` takes and, over the first, the video `mise run video` records.", "Start cooking at 6:55.", nil, ""},
 		{NoSession, "/sign-in", "Signing in, or trying the demo.", "Try the demo", nil, ""},
 
 		{NeverSignedIn, "/privacy", "What the front page and the demo record, with no session needed.", "Grafana Cloud", nil, ""},

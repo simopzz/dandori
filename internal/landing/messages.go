@@ -22,6 +22,36 @@ var (
 )
 
 var (
+	msgPlayVideo   = web.Message{En: "Play the video", It: "Guarda il video"}
+	msgVideo       = web.Message{En: "A video of Dandori", It: "Un video di Dandori"}
+	msgVideoLength = web.Message{
+		En: "Under a minute, silent, with captions.",
+		It: "Meno di un minuto, senza audio, con didascalie in inglese.",
+	}
+	msgScreensAreReal = web.Message{
+		En: "The screens are from the real app, with made-up data and a script standing in for the AI model.",
+		It: "Le schermate sono dell'app vera, con dati inventati e uno script che fa le veci del modello di IA.",
+	}
+	msgVideoUnavailable = web.Message{
+		En: "The video isn't available. This is what it shows:",
+		It: "Il video non è disponibile. Ecco cosa mostra:",
+	}
+	msgVideosStory = web.Message{En: "What the video shows", It: "Cosa mostra il video"}
+)
+
+// The video's captions. TestTheLandingPageHasTheCaptionsWithTheirTimes, in scripts/video,
+// holds the English to the words drawn in it.
+var (
+	msgCaptionPlans      = web.Message{En: "Dandori plans your meals and tells you when to start cooking.", It: "Dandori organizza i tuoi pasti e ti dice quando metterti ai fornelli."}
+	msgCaptionInvitation = web.Message{En: "Friday: friends invite you out. Tell Dandori.", It: "Venerdì gli amici ti invitano a cena. Dillo a Dandori."}
+	msgCaptionDraft      = web.Message{En: "The AI model drafts a new plan. Dandori's own code checks it.", It: "Il modello di IA prepara un nuovo piano. Il codice di Dandori lo controlla."}
+	msgALittleLater      = web.Message{En: "A little later", It: "Poco dopo"}
+	msgCaptionApproval   = web.Message{En: "Nothing changes until you approve it.", It: "Non cambia niente finché non lo approvi."}
+	msgCaptionDefrosting = web.Message{En: "It even reminds you to defrost Thursday's lunch.", It: "Ti ricorda anche di scongelare il pranzo di giovedì."}
+	msgCaptionReady      = web.Message{En: "Thursday's lunch is ready.", It: "Il pranzo di giovedì è pronto."}
+)
+
+var (
 	msgAWednesday = web.Message{En: "Here's how a Wednesday goes.", It: "Ecco come va un mercoledì."}
 	msgWednesday  = web.Message{En: "Wednesday", It: "Mercoledì"}
 	msgThursday   = web.Message{En: "Thursday", It: "Giovedì"}
@@ -89,7 +119,6 @@ var (
 	msgAboutMe  = web.Message{En: "About me", It: "Chi sono"}
 	msgHowBuilt = web.Message{En: "See how it's built", It: "Guarda com'è fatta"}
 	msgTheCode  = web.Message{En: "The code on GitHub", It: "Il codice su GitHub"}
-	msgMadeUp   = web.Message{En: "The screens are from the real app, with made-up data.", It: "Le schermate sono dell'app vera, con dati inventati."}
 )
 
 // Each picture's alternative text. TestThePageSaysWhatItsPicturesShow, in scripts/shots,

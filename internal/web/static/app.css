@@ -246,11 +246,13 @@ code { font-family: var(--font-mono); font-size: var(--text-sm); }
 
 /* Words for a screen reader alone. A CellField's label and a Recipe line's "per Portion"
    are so only where a column's head says them, and show on a phone; the name of a step the
-   demo's guide isn't at is so only on a phone. */
+   demo's guide isn't at is so only on a phone; the landing page's video's story shows
+   when the video can't play. */
 .sr-only,
 .cell-label,
 .recipe-line-per,
-.guide-steps li:not(.guide-now) .guide-step-name {
+.guide-steps li:not(.guide-now) .guide-step-name,
+.landing-video[data-playable] > .video-story {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -2760,6 +2762,28 @@ body:has(.guide details[open] [data-for="next-cycle"]:not([hidden])) [data-guide
 .landing-demo > .btn, .landing-end > .btn { min-height: 4rem; padding-inline: var(--space-6); font-size: var(--text-lg); font-weight: 700; }
 
 .landing-shot > img { display: block; width: 100%; height: auto; border: var(--rule) solid var(--color-rule); background: var(--color-surface); }
+
+.landing-video { display: grid; gap: var(--space-3); align-content: start; }
+
+.landing-video[data-playable] .video-unavailable,
+.landing-video:not([data-playable]) :is(.video-play, .video-length) { display: none; }
+
+.video-screen { position: relative; }
+
+.video-play:not([hidden]) { position: absolute; inset: 0; display: grid; place-items: center; padding: 0; border: 0; background: none; cursor: pointer; }
+
+.video-play > span { display: grid; place-items: center; width: calc(3 * var(--grid)); height: calc(3 * var(--grid)); --icon: calc(1.5 * var(--grid)); background: var(--color-fill); color: var(--color-on-fill); transition: background-color 0.15s; }
+
+@media (hover: hover) {
+  .video-play:hover > span { background: var(--color-fill-hover); }
+}
+
+/* In the still's box, so that nothing moves: ink fills what the video's shape leaves. */
+.video-screen > video:not([hidden]) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: var(--color-fill); }
+
+.video-unavailable { font-weight: 700; }
+
+.video-story > ol { margin: var(--space-3) 0 0; }
 
 .walk { --walk-bar-height: 4.5rem; --walk-line: 4px; display: block; }
 

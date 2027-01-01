@@ -120,6 +120,10 @@ run = [{ task = "devdb" }, { task = "generate" }, "go run ./scripts/shots"]
 description = "Record the landing page's video at desktop and phone widths into .video/, from freshly seeded servers of its own, failing when a screen no longer shows what its caption says (docs/agents/seed.md; needs ffmpeg); -- -trial <folder> to try it on uncommitted changes"
 run = [{ task = "devdb" }, { task = "generate" }, "go run ./scripts/video"]
 
+[tasks.upload-video]
+description = "Put the last recording, once watched, in the R2 bucket the landing page's video is served from, never replacing a file there (docs/agents/seed.md; needs the R2_ settings in .env)"
+run = "scripts/video/upload.sh"
+
 [tasks.names]
 description = "List every name the diff from a base (default origin/main) adds, and each function it changes, without comments, to judge each name by itself: mise run names [base]"
 run = "go run ./scripts/names"

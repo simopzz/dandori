@@ -63,8 +63,36 @@ templ opening() {
 			</div>
 			<p class="landing-note">{ web.T(ctx, msgPersonalProjectBy) } <a href={ web.ContactURL }>{ owner }</a>, { web.T(ctx, msgEngineer) }.</p>
 		</div>
-		@shot("today", web.T(ctx, altToday), "eager")
+		@video()
 	</section>
+}
+
+// Its words are laid out for a browser that can't play it: web_landing.js sets
+// data-playable while it might.
+templ video() {
+	<d-video class="landing-video" data-desktop={ videoURL("desktop") } data-phone={ videoURL("phone") }>
+		<div class="video-screen">
+			@shot("today", web.T(ctx, altToday), "eager")
+			<button class="video-play" type="button" aria-label={ web.T(ctx, msgPlayVideo) }>
+				<span>
+					@web.Icon("play")
+				</span>
+			</button>
+			<video controls playsinline hidden aria-label={ web.T(ctx, msgVideo) }></video>
+		</div>
+		<p class="landing-note"><span class="video-length">{ web.T(ctx, msgVideoLength) }</span> { web.T(ctx, msgScreensAreReal) }</p>
+		<div class="video-story" tabindex="-1">
+			<p class="video-unavailable">{ web.T(ctx, msgVideoUnavailable) }</p>
+			<ol aria-label={ web.T(ctx, msgVideosStory) }>
+				<li>{ videoStart.dayAndTime(ctx) }: { web.T(ctx, msgCaptionPlans) }</li>
+				<li>{ web.T(ctx, msgCaptionInvitation) }</li>
+				<li>{ web.T(ctx, msgCaptionDraft) }</li>
+				<li>{ web.T(ctx, msgALittleLater) }: { web.T(ctx, msgCaptionApproval) }</li>
+				<li>{ cooking.dayAndTime(ctx) }: { web.T(ctx, msgCaptionDefrosting) }</li>
+				<li>{ nextLunch.dayAndTime(ctx) }: { web.T(ctx, msgCaptionReady) }</li>
+			</ol>
+		</div>
+	</d-video>
 }
 
 // shot's `loading` is the img's attribute: "lazy" for one below the first screen.
@@ -105,7 +133,7 @@ templ walk() {
 					@band(dinner, string(domain.Dinner), web.SlotKindNames[domain.Dinner])
 					@leg(nextMorning, "walk-leg-roles") {
 						<div class="landing-words">
-							<h3><time>{ web.T(ctx, nextMorning.day) }, { nextMorning.time(ctx) }</time> { web.T(ctx, msgYouDecide) }</h3>
+							<h3><time>{ nextMorning.dayAndTime(ctx) }</time> { web.T(ctx, msgYouDecide) }</h3>
 							<p class="landing-note">{ web.T(ctx, msgScriptInTheDemo) }</p>
 						</div>
 						@shot("run", web.T(ctx, altRun), "lazy")
@@ -167,7 +195,6 @@ templ end() {
 		</div>
 		@tryTheDemo()
 		<div class="landing-foot">
-			<p>{ web.T(ctx, msgMadeUp) }</p>
 			<a href="/privacy" { boostOff... }>{ web.T(ctx, web.Privacy) }</a>
 			@web.Version()
 		</div>

@@ -451,6 +451,7 @@ A bar before what fills the Slot, with the Slot's name for a screen reader. A Sl
 
 ### Landing page
 - **Opening:** the h1 in two halves, "Start cooking at 6:55." white on ink and "Dinner's at 7:30." white on dinner's blue, `clamp(min(2rem, 8.2vw), 7.2vw, 5.75rem)`, each inside the page's edge. Under it the lede at 1.25rem, Try the demo as a 4rem tall ink button, and a still of Today in a 2px ink box, beside the words from 900px.
+- **Video:** on the middle of that still, an ink square three grid cells wide with a white outlined play triangle half as wide; the whole still is the button. The video plays in the still's box, ink filling what its shape leaves. Under it one small soft line: its length, and where its screens come from.
 - **Bands:** full-width blocks of a Slot's colour, or a Prep Session's ink, each filled by its name at 800 `clamp(4rem, 18vw, 11rem)`: ink on Breakfast and Lunch, white on the rest, pulled left 0.05em so its first letter stands on the page's edge.
 - **Legs:** between bands, on the grid ground, the hour at 400 over the idea at 800, both `clamp(2rem, 4.4vw, 3.5rem)`, words at 1.25rem, and the picture, its top level with the hour's capitals. The Plan Proposal's leg is ink. The AI's roles are three lines on 2px ink rules, three columns from 900px, each name 800 1.5rem.
 - **Clock's bar:** 4.5rem tall, white under a 2px ink rule, sticky: the page's now, its hour in Signal Orange 800 2.25rem over the day at 700 0.875rem, Try the demo at the end. A 4px orange line along its foot passes behind words and pictures.
