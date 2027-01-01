@@ -14,10 +14,18 @@
 # image's PGDATA up to pg17: from pg18 it moves to /var/lib/postgresql/<major>/docker.
 set -euo pipefail
 
+image=pgvector/pgvector:pg17
+
 start() {
   sudo docker rm -f dandori-testdb >/dev/null 2>&1 || true
+  # A pull from Docker Hub can stall for minutes, so one is dropped after 40 seconds and
+  # tried again. Then docker run pulls with no limit, for a connection that is only slow.
+  for _ in 1 2; do
+    sudo docker image inspect "$image" >/dev/null 2>&1 && break
+    sudo timeout 40 docker pull -q "$image" >/dev/null || echo "the pull of $image failed or took over 40 seconds" >&2
+  done
   sudo docker run -d --rm --name dandori-testdb -e POSTGRES_PASSWORD=postgres \
-    -p 127.0.0.1:5433:5432 --tmpfs /var/lib/postgresql/data pgvector/pgvector:pg17 \
+    -p 127.0.0.1:5433:5432 --tmpfs /var/lib/postgresql/data "$image" \
     -c fsync=off -c synchronous_commit=off -c full_page_writes=off \
     -c max_connections=500 >/dev/null
 }
