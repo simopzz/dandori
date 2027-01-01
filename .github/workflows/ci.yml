@@ -215,14 +215,64 @@ jobs:
           fi
           echo "deploy=$deploy" | tee -a "$GITHUB_OUTPUT"
 
-  # A merge to main that changes what runs deploys once every check passes (ADR-0017):
-  # the image goes to GHCR, and the VPS pulls it. The app migrates its database on
-  # start, and the deploy fails unless it comes up healthy. A deploy joins the group
-  # only once its checks pass, so merges seconds apart can reach it out of order:
-  # each deploys only what main's tip would, so the tip's is the one that lasts.
+  # Built while the checks run, so one whose checks then fail stays in GHCR, where nothing
+  # deploys it. Go runs outside Docker, where its build cache lasts from one run to the next.
+  image:
+    if: needs.changes.outputs.deploy == 'true'
+    needs: changes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/${{ github.repository }}:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: &image-cache |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: go-image-${{ runner.os }}-${{ hashFiles('go.sum') }}-${{ github.sha }}
+          restore-keys: |
+            go-image-${{ runner.os }}-${{ hashFiles('go.sum') }}-
+            go-image-${{ runner.os }}-
+      # Go's version comes from go.mod, not mise.toml, since only a change to go.mod deploys
+      # (scripts/ships.sh).
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Build the binary
+        env:
+          CGO_ENABLED: "0"
+        run: go build -trimpath -buildvcs=false -ldflags="-s -w -X github.com/simopzz/dandori/internal/telemetry.Version=$GITHUB_SHA" -o image/dandori ./cmd/dandori
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Push the image
+        run: docker build --push -t "$IMAGE" -f Dockerfile image
+      # Go keeps an unused entry for five days, so the cache would grow with each run on
+      # main. Using an entry renews its time if that is over an hour old: past 70 minutes,
+      # which leaves the job ten to run, it went unused.
+      - name: Drop the build cache this run didn't use
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: find ~/.cache/go-build -mindepth 2 -maxdepth 2 -mmin +70 -exec rm -rf {} +
+      - if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: *image-cache
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
+  # To the VPS of ADR-0017. A deploy joins the group only once its checks pass, so merges
+  # seconds apart can reach it out of order: each deploys only what main's tip would, so the
+  # tip's is the one that lasts.
   deploy:
     if: needs.changes.outputs.deploy == 'true'
-    needs: [check, browser, changes]
+    needs: [check, browser, changes, image]
     runs-on: ubuntu-latest
     concurrency:
       group: deploy
@@ -231,7 +281,7 @@ jobs:
       queue: max
     permissions:
       contents: read
-      packages: write
+      packages: read
     env:
       IMAGE: ghcr.io/${{ github.repository }}:${{ github.sha }}
     steps:
@@ -245,23 +295,6 @@ jobs:
             echo "Skipped deploying $GITHUB_SHA: main's tip, $(git rev-parse FETCH_HEAD), ships changes after it and deploys them in its own run." >> "$GITHUB_STEP_SUMMARY"
             echo skip=true >> "$GITHUB_OUTPUT"
           fi
-      - if: steps.tip.outputs.skip != 'true'
-        uses: docker/setup-buildx-action@v4
-      - if: steps.tip.outputs.skip != 'true'
-        uses: docker/login-action@v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - if: steps.tip.outputs.skip != 'true'
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          push: true
-          build-args: VERSION=${{ github.sha }}
-          tags: ${{ env.IMAGE }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
       - name: SSH to the server
         if: steps.tip.outputs.skip != 'true'
         env:
