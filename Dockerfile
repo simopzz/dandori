@@ -1,5 +1,4 @@
-# The dandori binary on a distroless base. CI builds it first (ci.yml's image job): the
-# build context is a folder holding only that.
+# The build context is a folder holding only the binary, which ci.yml's image job builds.
 FROM gcr.io/distroless/static-debian12:nonroot
 COPY dandori /dandori
 ENV DANDORI_ADDR=0.0.0.0:8080

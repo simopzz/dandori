@@ -215,9 +215,8 @@ jobs:
           fi
           echo "deploy=$deploy" | tee -a "$GITHUB_OUTPUT"
 
-  # The image a deploy pulls, built while the checks run. One whose checks then fail stays
-  # in GHCR under its commit's tag, which nothing deploys. Go runs outside Docker, where
-  # its build cache lasts from one run to the next.
+  # Built while the checks run, so one whose checks then fail stays in GHCR, where nothing
+  # deploys it. Go runs outside Docker, where its build cache lasts from one run to the next.
   image:
     if: needs.changes.outputs.deploy == 'true'
     needs: changes
@@ -239,7 +238,8 @@ jobs:
           restore-keys: |
             go-image-${{ runner.os }}-${{ hashFiles('go.sum') }}-
             go-image-${{ runner.os }}-
-      # From go.mod, not mise.toml: scripts/ships.sh deploys a change of the first.
+      # Go's version comes from go.mod, not mise.toml, since only a change to go.mod deploys
+      # (scripts/ships.sh).
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
@@ -255,8 +255,9 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Push the image
         run: docker build --push -t "$IMAGE" -f Dockerfile image
-      # What this build didn't read goes: Go refreshes an entry's time on use when it is
-      # over an hour old.
+      # Go keeps an unused entry for five days, so the cache would grow with each run on
+      # main. Using an entry renews its time if that is over an hour old: past 70 minutes,
+      # which leaves the job ten to run, it went unused.
       - name: Drop the build cache this run didn't use
         if: steps.cache.outputs.cache-hit != 'true'
         run: find ~/.cache/go-build -mindepth 2 -maxdepth 2 -mmin +70 -exec rm -rf {} +
@@ -266,11 +267,9 @@ jobs:
           path: *image-cache
           key: ${{ steps.cache.outputs.cache-primary-key }}
 
-  # A merge to main that changes what runs deploys once every check passes (ADR-0017):
-  # the VPS pulls its image from GHCR. The app migrates its database on start, and the
-  # deploy fails unless it comes up healthy. A deploy joins the group only once its checks
-  # pass, so merges seconds apart can reach it out of order: each deploys only what main's
-  # tip would, so the tip's is the one that lasts.
+  # To the VPS of ADR-0017. A deploy joins the group only once its checks pass, so merges
+  # seconds apart can reach it out of order: each deploys only what main's tip would, so the
+  # tip's is the one that lasts.
   deploy:
     if: needs.changes.outputs.deploy == 'true'
     needs: [check, browser, changes, image]
