@@ -2777,11 +2777,8 @@ body:has(.guide details[open] [data-for="next-cycle"]:not([hidden])) [data-guide
   .video-play:hover > span { background: var(--color-fill-hover); }
 }
 
-/* In the still's box, so that nothing moves. The still shows through until there is a
-   frame; then ink fills what the video's shape leaves. */
-.video-screen > video:not([hidden]) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-
-.video-screen > video[data-loaded] { background: var(--color-fill); }
+/* In the still's box, so that nothing moves: ink fills what the video's shape leaves. */
+.video-screen > video:not([hidden]) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: var(--color-fill); }
 
 .video-unavailable { font-weight: 700; }
 

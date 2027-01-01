@@ -116,15 +116,14 @@ customElements.define(
 					// As the still's: the phone's under 640px.
 					const { phone, desktop } = this.dataset;
 					video.src = matchMedia("(width < 640px)").matches ? phone : desktop;
+					// The browser covers the still in grey until the first frame.
+					video.poster = this.querySelector("img").currentSrc;
 					video.hidden = false;
 					video.focus();
 					play.hidden = true;
 					// A failure comes as an error event too.
 					video.play().catch(() => {});
 				});
-				video.addEventListener("loadeddata", () =>
-					video.toggleAttribute("data-loaded", true),
-				);
 				video.addEventListener("error", () => {
 					if (document.fullscreenElement) document.exitFullscreen();
 					const focused = document.activeElement === video;

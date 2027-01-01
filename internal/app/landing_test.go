@@ -284,10 +284,10 @@ func TestBrowserTheVideoIsFetchedOnlyOncePressedAtTheScreensWidth(t *testing.T) 
 			case <-time.After(5 * time.Second):
 				t.Fatal("pressing play fetched no video")
 			}
-			waitsFor(t, b, "the video over its still, with its controls and the keyboard's focus", `(() => {
+			waitsFor(t, b, "the video showing its still, with its controls and the keyboard's focus", `(() => {
 				const video = document.activeElement;
 				return video.matches("video[controls]") && video.checkVisibility() && !video.paused
-					&& getComputedStyle(video).backgroundColor === "rgba(0, 0, 0, 0)";
+					&& video.poster === document.querySelector(".landing-opening img").currentSrc;
 			})()`)
 		})
 	}
