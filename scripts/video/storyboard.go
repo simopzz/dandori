@@ -14,18 +14,18 @@ type shot struct {
 }
 
 const (
-	openStepsButton      = ".hero a.btn"
-	openSheet            = "dialog[open]"
-	cycleTab             = `nav a[href="/plan"]:visible`
-	fridayLink           = `#plan-grid a[href*="day=2026-11-27"]:visible`
-	fridayDinnerLink     = `#plan-day a[href="/plan/slots/2026-11-27/dinner/deviation"]`
-	mealOutButton        = "#log-meal-out button"
-	approveButton        = "#approve button"
-	conversationSelector = ".conversation-heads"
-	planProposal         = "#plan-proposal"
-	checkedLine          = `:text("keeps every hard rule, and misses")`
-	lasagneCell          = `#plan-grid td:has-text("Lasagne"):visible`
-	thawTitle            = "#today-plan .row:has(.slot-thaw) .row-title"
+	openStepsButton   = ".hero a.btn"
+	openSheet         = "dialog[open]"
+	cycleTab          = `nav a[href="/plan"]:visible`
+	fridayLink        = `#plan-grid a[href*="day=2026-11-27"]:visible`
+	fridayDinnerLink  = `#plan-day a[href="/plan/slots/2026-11-27/dinner/deviation"]`
+	mealOutButton     = "#log-meal-out button"
+	approveButton     = "#approve button"
+	conversationHeads = ".conversation-heads"
+	planProposal      = "#plan-proposal"
+	checkedLine       = `:text("keeps every hard rule, and misses")`
+	lasagneCell       = `#plan-grid :text("Lasagne"):visible`
+	thawedPortion     = "#today-plan .row:has(.slot-thaw) .row-meta > span"
 
 	// readingTime is how long what a caption is about stays once nothing moves.
 	readingTime = 2500 * time.Millisecond
@@ -46,9 +46,9 @@ var storyboard = []shot{
 			c.clickOffCamera("#reject [type=submit]")
 			c.waitUntilGone(approveButton)
 			c.open("/")
-			c.hold(1500*time.Millisecond, "6:55", "Salmon with potatoes and peas")
+			c.hold(1500*time.Millisecond, "Prep Session", "6:55", "Salmon with potatoes and peas")
 			c.press(openStepsButton)
-			c.hold(readingTime, "Salmon with potatoes and peas")
+			c.hold(readingTime, "Salmon with potatoes and peas", "Ingredients", "Steps")
 		},
 	},
 	{
@@ -56,7 +56,7 @@ var storyboard = []shot{
 		film: func(c *camera) {
 			c.press(openSheet + ` :text-is("Close")`)
 			c.press(cycleTab)
-			c.hold(700*time.Millisecond, "Cycle")
+			c.hold(700*time.Millisecond, "Delivered on", "Fri")
 			c.press(fridayLink)
 			c.hold(1200*time.Millisecond, "Friday, November 27")
 			c.press(fridayDinnerLink)
@@ -70,7 +70,7 @@ var storyboard = []shot{
 		film: func(c *camera) {
 			c.press(openSheet + ` :text-is("Close")`)
 			c.press("#plan-around-it button")
-			c.filmUntilShown(conversationSelector, 1500*time.Millisecond, time.Second,
+			c.filmUntilShown(conversationHeads, 1500*time.Millisecond, time.Second,
 				"Lasagne from the freezer goes to Thursday's lunch.", "Check this draft Plan", "keeps every hard rule", "The model is working")
 			c.closeUpOn(checkedLine)
 			c.hold(readingTime, "Checked", "keeps every hard rule")
@@ -88,7 +88,7 @@ var storyboard = []shot{
 			c.waitUntilGone(approveButton)
 			c.pullBack()
 			c.pointAt(lasagneCell)
-			c.hold(readingTime, "Cycle", "Lunch", "Lasagne")
+			c.hold(readingTime, "Cycle", "Ask for changes…", "Lunch", "Lasagne")
 		},
 	},
 	{
@@ -96,8 +96,9 @@ var storyboard = []shot{
 		film: func(c *camera) {
 			c.open("/")
 			c.hold(700*time.Millisecond, "Salmon with potatoes and peas")
-			c.scrollTo(thawTitle, 0.5)
-			c.closeUpOn(thawTitle)
+			c.scrollTo(thawedPortion, 0.5)
+			c.closeUpOn(thawedPortion)
+			c.pointAt(thawedPortion)
 			c.hold(readingTime, "Out of the freezer tonight", "Lasagne, for lunch tomorrow")
 		},
 	},

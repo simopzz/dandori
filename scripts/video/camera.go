@@ -18,13 +18,13 @@ type width struct {
 	window     playwright.Size
 	bandHeight int
 	pixelRatio float64
-	// closeUp is the most times larger a close-up shows the app.
-	closeUp float64
-	// touch has a fingertip for a pointer: on the screen only as it goes to press.
-	touch bool
-	// addr is its own server's, as recording changes the kitchen. Neither is mise run
-	// dev's, so that server can stay up.
-	addr string
+	// maxCloseUp is the most times larger a close-up shows the app.
+	maxCloseUp float64
+	// pointerIsFingertip hides the pointer but as it goes to press: it covers words.
+	pointerIsFingertip bool
+	// serverAddr is its own server's, as recording changes the kitchen. Neither is mise
+	// run dev's, so that server can stay up.
+	serverAddr string
 }
 
 var widths = []width{
@@ -69,10 +69,10 @@ type scene struct {
 	picture            []byte
 	view               view
 	pointer            point
-	// pointerShown goes from 0, unseen, to 1.
-	pointerShown float64
-	// pressed is how far through a press the pointer is, from 0 to 1.
-	pressed float64
+	// pointerOpacity goes from 0, unseen, to 1.
+	pointerOpacity float64
+	// pressProgress is how far through a press the pointer is, from 0 to 1.
+	pressProgress float64
 }
 
 type sceneFrame struct {
@@ -95,7 +95,7 @@ type camera struct {
 func newCamera(browser playwright.Browser, base string, w width) (*camera, error) {
 	appContext, err := devserver.SignIn(browser, base, story.Regular.Email, playwright.BrowserNewContextOptions{
 		// So that close-ups are sharp.
-		Viewport: &w.window, DeviceScaleFactor: playwright.Float(w.pixelRatio * w.closeUp),
+		Viewport: &w.window, DeviceScaleFactor: playwright.Float(w.pixelRatio * w.maxCloseUp),
 	})
 	if err != nil {
 		return nil, err
@@ -110,6 +110,9 @@ func newCamera(browser playwright.Browser, base string, w width) (*camera, error
 	c := &camera{base: base, width: w, scene: scene{
 		view: view{scale: 1}, pointer: point{float64(w.window.Width) * 0.6, float64(w.window.Height) * 0.8},
 	}}
+	if !w.pointerIsFingertip {
+		c.scene.pointerOpacity = 1
+	}
 	if c.appPage, err = appContext.NewPage(); err != nil {
 		return nil, err
 	}
@@ -157,14 +160,10 @@ func (c *camera) moveClock(at string) {
 	c.doUnlessFailed(func() error { return devserver.SetClock(c.appPage.Context(), c.base, at) })
 }
 
-// open cuts to a page, shown whole and with no pointer until it next moves.
+// open cuts to a page, shown whole.
 func (c *camera) open(path string) {
 	c.doUnlessFailed(func() error {
-		c.scene.view, c.scene.pointerShown = view{scale: 1}, 0
-		// Else what comes under the pointer looks hovered.
-		if err := c.appPage.Mouse().Move(0, 0); err != nil {
-			return err
-		}
+		c.scene.view = view{scale: 1}
 		return devserver.Open(c.appPage, c.base, path)
 	})
 }
@@ -208,7 +207,8 @@ func (c *camera) hold(length time.Duration, words ...string) {
 	})
 }
 
-// closeUpOn films the view closing in on an element, which stays whole.
+// closeUpOn films the view closing in on an element, whole unless it is larger than
+// the window.
 func (c *camera) closeUpOn(selector string) {
 	c.doUnlessFailed(func() error {
 		box, err := c.boxOf(selector)
@@ -217,7 +217,7 @@ func (c *camera) closeUpOn(selector string) {
 		}
 		const margin = 16
 		width, height := float64(c.width.window.Width), float64(c.width.window.Height)
-		scale := max(1, min(c.width.closeUp, width/(box.Width+2*margin), height/(box.Height+2*margin)))
+		scale := max(1, min(c.width.maxCloseUp, width/(box.Width+2*margin), height/(box.Height+2*margin)))
 		// In the middle, as near as the window's edges let it be.
 		from := func(start, size, whole float64) float64 {
 			shown := whole / scale
@@ -232,7 +232,7 @@ func (c *camera) pullBack() {
 }
 
 func (c *camera) moveView(to view) error {
-	if err := c.showPage(); err != nil {
+	if err := c.picturePage(); err != nil {
 		return err
 	}
 	from := c.scene.view
@@ -244,13 +244,16 @@ func (c *camera) moveView(to view) error {
 
 // pointAt films the mouse pointing something out, which a fingertip would cover.
 func (c *camera) pointAt(selector string) {
-	if !c.width.touch {
-		c.glideTo(selector)
+	if !c.width.pointerIsFingertip {
+		// Its corner, as the arrow covers what is below and to the right of its tip.
+		c.glideTo(selector, func(box *playwright.Rect) point {
+			return point{box.X + box.Width - 6, box.Y + box.Height - 6}
+		})
 	}
 }
 
 // glideTo films the pointer going to an element, which must be on the screen.
-func (c *camera) glideTo(selector string) {
+func (c *camera) glideTo(selector string, aim func(box *playwright.Rect) point) {
 	c.doUnlessFailed(func() error {
 		if err := devserver.Settle(c.appPage); err != nil {
 			return err
@@ -259,13 +262,16 @@ func (c *camera) glideTo(selector string) {
 		if err != nil {
 			return err
 		}
-		if err := c.showPage(); err != nil {
+		if err := c.picturePage(); err != nil {
 			return err
 		}
-		from, to := c.scene.pointer, point{box.X + min(box.Width/2, 90), box.Y + box.Height/2}
+		from, to := c.scene.pointer, aim(box)
+		if to.x < 0 || to.y < 0 || to.x > float64(c.width.window.Width) || to.y > float64(c.width.window.Height) {
+			return fmt.Errorf("%s is off the screen", selector)
+		}
 		c.animate(glideDuration, func(done float64) {
 			c.scene.pointer = between(from, to, done)
-			c.scene.pointerShown = max(c.scene.pointerShown, min(1, 3*done))
+			c.scene.pointerOpacity = max(c.scene.pointerOpacity, min(1, 3*done))
 		})
 		return c.appPage.Mouse().Move(to.x, to.y)
 	})
@@ -273,15 +279,17 @@ func (c *camera) glideTo(selector string) {
 
 // press films the pointer going to an element and pressing it, and the app's answer.
 func (c *camera) press(selector string) {
-	c.glideTo(selector)
+	c.glideTo(selector, func(box *playwright.Rect) point {
+		return point{box.X + min(box.Width/2, 90), box.Y + box.Height/2}
+	})
 	c.doUnlessFailed(func() error {
-		if err := c.showPage(); err != nil {
+		if err := c.picturePage(); err != nil {
 			return err
 		}
-		c.animate(pressDuration, func(done float64) { c.scene.pressed = done })
-		c.scene.pressed = 0
-		if c.width.touch {
-			c.scene.pointerShown = 0
+		c.animate(pressDuration, func(done float64) { c.scene.pressProgress = done })
+		c.scene.pressProgress = 0
+		if c.width.pointerIsFingertip {
+			c.scene.pointerOpacity = 0
 		}
 		if err := c.setAppSpeed(answerSpeed); err != nil {
 			return err
@@ -338,7 +346,7 @@ func (c *camera) scrollTo(selector string, topFraction float64) {
 				_, err = c.appPage.Evaluate(`([[from, to], done]) => scrollTo({ top: from + (to - from) * done, behavior: "instant" })`, []any{fromTo, done})
 			}
 			if err == nil {
-				err = c.showPage()
+				err = c.picturePage()
 			}
 		})
 		return err
@@ -461,13 +469,13 @@ func (c *camera) missingWords(words []string) error {
 }
 
 func (c *camera) filmPage(length time.Duration) error {
-	err := c.showPage()
+	err := c.picturePage()
 	c.filmScene(length)
 	return err
 }
 
-// showPage puts the page as it is now in the scene.
-func (c *camera) showPage() error {
+// picturePage puts the page as it is now in the scene.
+func (c *camera) picturePage() error {
 	picture, err := c.appPage.Screenshot()
 	c.scene.picture = picture
 	return err

@@ -83,7 +83,7 @@ func run(trial string) error {
 
 func record(w width, framesDir, mp4 string) error {
 	fmt.Printf("%s: seeding a server of its own…\n", w.name)
-	stop, err := devserver.StartServer(w.addr)
+	stop, err := devserver.StartServer(w.serverAddr)
 	if err != nil {
 		return err
 	}
@@ -96,7 +96,7 @@ func record(w width, framesDir, mp4 string) error {
 	if err := os.MkdirAll(framesDir, 0o755); err != nil {
 		return err
 	}
-	base := "http://" + w.addr
+	base := "http://" + w.serverAddr
 	c, err := newCamera(browser, base, w)
 	if err != nil {
 		return err
@@ -107,17 +107,17 @@ func record(w width, framesDir, mp4 string) error {
 			return fmt.Errorf("shot %d, %q: %w", i+1, s.caption, err)
 		}
 	}
+	length := closingCardDuration
+	for _, f := range c.frames {
+		length += f.length
+	}
+	if length >= time.Minute {
+		return fmt.Errorf("the video lasts %v, and must stay under a minute", length)
+	}
 	fmt.Printf("%s: drawing %d frames…\n", w.name, len(c.frames))
 	frames, err := drawFrames(browser, base, w, c.frames, framesDir)
 	if err != nil {
 		return err
-	}
-	var length time.Duration
-	for _, f := range frames {
-		length += f.length
-	}
-	if length >= time.Minute {
-		return fmt.Errorf("the video lasts %v, where the landing page says under a minute", length)
 	}
 	return encodeMP4(frames, mp4)
 }

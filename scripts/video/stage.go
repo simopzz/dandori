@@ -20,7 +20,6 @@ import (
 	"github.com/simopzz/dandori/scripts/devserver"
 )
 
-// stagesPerWidth is how many pages draw a video's frames at once.
 const stagesPerWidth = 4
 
 type frame struct {
@@ -90,7 +89,7 @@ func (s *stage) draw(sc scene, file string) error {
 		s.picture = sc.picture
 		picture = "data:image/png;base64," + base64.StdEncoding.EncodeToString(sc.picture)
 	}
-	if _, err := s.page.Evaluate(`async ({ time, caption, picture, left, top, scale, x, y, shown, pressed }) => {
+	if _, err := s.page.Evaluate(`async ({ time, caption, picture, left, top, scale, x, y, opacity, pressed }) => {
 		document.getElementById("time").textContent = time;
 		document.getElementById("caption").textContent = caption;
 		const app = document.getElementById("app");
@@ -101,12 +100,12 @@ func (s *stage) draw(sc scene, file string) error {
 		app.style.transform = "scale(" + scale + ") translate(" + -left + "px, " + -top + "px)";
 		const pointer = document.getElementById("pointer");
 		pointer.style.translate = (x - left) * scale + "px " + (y - top) * scale + "px";
-		pointer.style.opacity = shown;
+		pointer.style.opacity = opacity;
 		pointer.style.setProperty("--pressed", pressed);
 	}`, map[string]any{
 		"time": sc.timeLabel, "caption": sc.caption, "picture": picture,
 		"left": sc.view.x, "top": sc.view.y, "scale": sc.view.scale,
-		"x": sc.pointer.x, "y": sc.pointer.y, "shown": sc.pointerShown, "pressed": sc.pressed,
+		"x": sc.pointer.x, "y": sc.pointer.y, "opacity": sc.pointerOpacity, "pressed": sc.pressProgress,
 	}); err != nil {
 		return err
 	}
