@@ -5,14 +5,11 @@
 package main
 
 import (
-	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"strings"
 
 	"github.com/simopzz/dandori/scripts/devserver"
 )
@@ -34,10 +31,10 @@ func main() {
 }
 
 func run(trial string) error {
-	var taken commit
+	var taken devserver.Commit
 	if trial == "" {
 		var err error
-		if taken, err = cleanCommit(); err != nil {
+		if taken, err = devserver.CleanCommit(landingDir, readmeFile); err != nil {
 			return err
 		}
 	}
@@ -72,11 +69,7 @@ func run(trial string) error {
 		}
 	}
 	if trial == "" {
-		manifest, err := json.MarshalIndent(map[string]commit{"screenshots": taken}, "", "  ")
-		if err != nil {
-			return err
-		}
-		if err := write(filepath.Join(landing, "manifest.json"), append(manifest, '\n')); err != nil {
+		if err := devserver.RecordCommit("screenshots", taken); err != nil {
 			return err
 		}
 	}
@@ -89,33 +82,4 @@ func write(file string, content []byte) error {
 	}
 	fmt.Printf("%4d kB %s\n", len(content)/1000, file)
 	return os.WriteFile(file, content, 0o644)
-}
-
-// commit has its date too, as merging a branch by squash leaves its hash out of main.
-type commit struct {
-	Hash string `json:"commit"`
-	Date string `json:"date"`
-}
-
-// cleanCommit fails when the checkout differs from its commit in anything but the
-// pictures: the manifest would name a commit they weren't taken from.
-func cleanCommit() (commit, error) {
-	changed, err := git("status", "--porcelain", "--", ".", ":!"+landingDir, ":!"+readmeFile)
-	if err != nil {
-		return commit{}, err
-	}
-	if changed != "" {
-		return commit{}, fmt.Errorf("commit first, or try with -trial <folder>: the manifest names the commit the pictures are of, and the checkout has changes:\n%s", changed)
-	}
-	head, err := git("log", "-1", "--format=%H %cs")
-	hash, date, _ := strings.Cut(head, " ")
-	return commit{hash, date}, err
-}
-
-func git(args ...string) (string, error) {
-	out, err := exec.Command("git", args...).Output()
-	if err != nil {
-		return "", fmt.Errorf("git %s: %w", args[0], err)
-	}
-	return strings.TrimRight(string(out), "\n"), nil
 }

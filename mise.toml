@@ -116,6 +116,10 @@ run = "go run ./scripts/tour"
 description = "Retake every picture the landing page and the README show, from a freshly seeded server of its own, failing when a screen no longer shows what the page says of it (docs/agents/seed.md); -- -trial <folder> to try it on uncommitted changes"
 run = [{ task = "devdb" }, { task = "generate" }, "go run ./scripts/shots"]
 
+[tasks.video]
+description = "Record the landing page's video at desktop and phone widths into .video/, from freshly seeded servers of its own, failing when a screen no longer shows what its caption says (docs/agents/seed.md; needs ffmpeg); -- -trial <folder> to try it on uncommitted changes"
+run = [{ task = "devdb" }, { task = "generate" }, "go run ./scripts/video"]
+
 [tasks.names]
 description = "List every name the diff from a base (default origin/main) adds, and each function it changes, without comments, to judge each name by itself: mise run names [base]"
 run = "go run ./scripts/names"

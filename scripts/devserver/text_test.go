@@ -1,0 +1,68 @@
+package devserver
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/mxschmitt/playwright-go"
+
+	"github.com/simopzz/dandori/internal/apptest"
+)
+
+func TestMissingWordsNamesThoseOutOfOrder(t *testing.T) {
+	const shown = "Lunch Soup Lasagne Soup Dinner Salmon"
+	for _, c := range []struct {
+		words   []string
+		missing string
+	}{
+		{nil, ""},
+		{[]string{"Lunch", "Soup", "Soup", "Salmon"}, ""},
+		{[]string{"Soup", "Soup", "Soup"}, `["Soup"]`},
+		{[]string{"Salmon", "Soup"}, `["Soup"]`},
+		{[]string{"Chilli", "Lunch", "Pie"}, `["Chilli" "Pie"]`},
+	} {
+		err := MissingWords(shown, c.words)
+		if (err == nil) != (c.missing == "") || err != nil && !strings.Contains(err.Error(), "doesn't show "+c.missing+",") {
+			t.Errorf("MissingWords(%q) = %v, want %s", c.words, err, c.missing)
+		}
+	}
+}
+
+func TestBrowserTextInIsOnlyWhatThePictureShows(t *testing.T) {
+	browser, stop, err := Browser()
+	if err != nil {
+		apptest.NotInstalled(t, err)
+	}
+	defer stop()
+	page, err := browser.NewPage()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := page.SetContent(`<style>body { margin: 0; font: 16px/20px sans-serif } p { margin: 0; height: 20px }</style>
+		<p>shown <b>bold</b></p>
+		<p style="position: relative">under glass<span style="position: absolute; inset: 0"></span></p>
+		<p style="position: relative">covered<span style="position: absolute; inset: 0; background: white"></span></p>
+		<p style="overflow: hidden; width: 50px"><span style="margin-left: 60px">scrolled</span></p>
+		<details style="height: 20px"><summary></summary>folded</details>
+		<p style="margin-top: 200px">below the crop</p>`); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		height float64
+		cut    bool
+		want   string
+	}{
+		{200, false, "shown bold under glass"},
+		{30, false, "shown bold"},
+		{30, true, "shown bold under glass"},
+		{100, true, "shown bold under glass covered scrolled"},
+	} {
+		got, err := TextIn(page, playwright.Rect{Width: 400, Height: c.height}, c.cut)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got != c.want {
+			t.Errorf("TextIn %gpx, cut %t = %q, want %q", c.height, c.cut, got, c.want)
+		}
+	}
+}

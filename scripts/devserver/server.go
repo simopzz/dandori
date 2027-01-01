@@ -62,7 +62,10 @@ func StartServer(addr string) (stop func(), err error) {
 			last = append(last[max(0, len(last)-9):], line)
 		}
 	}()
+	interrupted := make(chan os.Signal, 1)
 	stop = func() {
+		// Else its handler, with no server left to stop, could exit before another's has.
+		signal.Stop(interrupted)
 		_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGTERM)
 		select {
 		case <-ended:
@@ -74,7 +77,6 @@ func StartServer(addr string) (stop func(), err error) {
 		_ = out.Close()
 	}
 	// Ctrl-C reaches this process only, as the server's group is another.
-	interrupted := make(chan os.Signal, 1)
 	signal.Notify(interrupted, os.Interrupt, syscall.SIGTERM)
 	go func() {
 		<-interrupted
