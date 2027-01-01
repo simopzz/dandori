@@ -69,19 +69,8 @@ jobs:
       matrix:
         # Shares of internal/app's tests, which take nearly all the time; rest is every
         # other package's (scripts/test.sh).
-        part:
-          - app 1/6
-          - app 2/6
-          - app 3/6
-          - app 4/6
-          - app 5/6
-          - app 6/6
-          - app rest
-          - browser 1/4
-          - browser 2/4
-          - browser 3/4
-          - browser 4/4
-          - browser rest
+        part: [app 1/6, app 2/6, app 3/6, app 4/6, app 5/6, app 6/6, app rest,
+               browser 1/4, browser 2/4, browser 3/4, browser 4/4, browser rest]
     runs-on: ubuntu-latest
     # Fixed paths: the runner context isn't available at job level.
     env:
