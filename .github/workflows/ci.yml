@@ -8,20 +8,13 @@ on:
   workflow_dispatch:
 
 jobs:
-  # What mise run check runs, split over jobs that run at once: the linters in static, and
-  # the tests in app and browser, each a share of internal/app's, which take nearly all the
-  # time, or every other package's (scripts/test.sh). check, the job main's ruleset
-  # requires, passes once static and every app job have.
   static:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      # A save never overwrites a key, so each main run saves under its own commit, and
-      # a run restores the latest for its go.sum, else the latest of any. Only main saves
-      # ("Save the caches"), so PRs restore main's, and their own caches never evict main's
-      # from the repo's 10 GB. The test jobs share another, which app's rest saves.
-      # Before mise: when its own cache misses, it installs the go: tools, whose
-      # modules, read-only, would make tar fail to restore over them.
+      # Only main saves, so PRs' caches never evict its own from the repo's 10 GB, and under
+      # its commit, as a save never overwrites a key. Restored before mise, which may install
+      # the go: tools: tar can't restore over their read-only modules.
       - id: cache
         uses: actions/cache/restore@v6
         with:
@@ -67,6 +60,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # Shares of internal/app's tests, which take nearly all the time; rest is every
+        # other package's.
         share: [1/6, 2/6, 3/6, 4/6, 5/6, 6/6, rest]
     runs-on: ubuntu-latest
     # The test database's start writes its log here, which "Test database is up"
@@ -107,6 +102,7 @@ jobs:
       # TestBrowser in its name fails rather than skips.
       - name: Tests
         run: scripts/test.sh
+      # A key is saved once, so one share saves for all: rest, which builds the most packages.
       - name: Drop the build cache this run didn't use
         if: &save-test-cache matrix.share == 'rest' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && steps.cache.outputs.cache-hit != 'true'
         run: *prune-build-cache
@@ -117,6 +113,7 @@ jobs:
           path: *test-cache
           key: ${{ steps.cache.outputs.cache-primary-key }}
 
+  # Main's ruleset requires this job by name.
   check:
     needs: [static, app]
     # Without this, a failure above would skip it, and a skipped check counts as passed.
@@ -128,8 +125,8 @@ jobs:
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: echo "$RESULTS"; [ "$RESULTS" = "success success" ]
 
-  # The browser tests (docs/agents/testing.md), as check would run them. The
-  # templ code they build is the committed one, which static checks is up to date.
+  # The templ code these tests build is the committed one, which static checks is up to
+  # date.
   browser:
     strategy:
       fail-fast: false
@@ -147,8 +144,7 @@ jobs:
       DANDORI_TEST_PART: browser ${{ matrix.share }}
     steps:
       - uses: actions/checkout@v7
-      # As in app, its image pull overlapping the cache restore and the Chromium
-      # install.
+      # First, so its image pull overlaps the cache restore and the Chromium install.
       - name: Start the test database
         run: *testdb-start
       - *restore-test-cache

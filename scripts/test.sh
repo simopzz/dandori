@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
 # Runs the test suite: mise run check's last step. The full suite, unless
-# DANDORI_TEST_PART names a part of it, as each of CI's jobs does. A part is a kind of
-# test, app or browser (those named TestBrowser), and which of that kind it runs:
+# DANDORI_TEST_PART names a part of it: a kind of test, app or browser (those named
+# TestBrowser), and which of that kind:
 #   <kind> 2/6   the second sixth of internal/app's, which take nearly all the time
 #   <kind> rest  every other package's
-# With DANDORI_TEST_LOG set, as CI's browser job sets it, the run is verbose into
-# that file, so a later step can tell the browser tests passed rather than skipped
-# without running them again. The console still shows one line per package, and the
-# whole log if a test fails.
+# With DANDORI_TEST_LOG set, the run is verbose into that file, so a later step can tell
+# the browser tests passed rather than skipped. The console still shows one line per
+# package, and the whole log if a test fails.
 set -euo pipefail
 
 read -r kind share <<<"${DANDORI_TEST_PART:-all}"
