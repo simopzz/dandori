@@ -55,27 +55,29 @@ description = "Install the Chromium the browser tests drive"
 run = "go run github.com/mxschmitt/playwright-go/cmd/playwright install chromium"
 
 [tasks.check]
-description = "Run every check CI runs: gofmt, golangci-lint, actionlint, Biome on our scripts and the full test suite"
+description = "Run every check CI runs: gofmt, golangci-lint, actionlint, ShellCheck on the deploy script, Biome on our scripts and the full test suite"
 run = [{ task = "static" }, "scripts/test.sh"]
 
 [tasks.static]
-description = "The part of check that runs no test: gofmt, golangci-lint, actionlint and Biome on our scripts"
+description = "The part of check that runs no test: gofmt, golangci-lint, actionlint, ShellCheck on the deploy script and Biome on our scripts"
 depends = ["format", "generate"]
 run = [
   'unformatted=$(gofmt -l .); if [ -n "$unformatted" ]; then echo "gofmt needed:"; echo "$unformatted"; exit 1; fi',
   "golangci-lint run ./...",
   "actionlint",
+  "shellcheck deploy/*.sh",
   "biome ci --error-on-warnings",
 ]
 
 [tasks.guardrails]
-description = "Run the checks that need no database, in seconds: gofmt, templ output up to date, golangci-lint, actionlint, Biome on our scripts and the guardrail tests"
+description = "Run the checks that need no database, in seconds: gofmt, templ output up to date, golangci-lint, actionlint, ShellCheck on the deploy script, Biome on our scripts and the guardrail tests"
 depends = ["format", "generate"]
 run = [
   'unformatted=$(gofmt -l .); if [ -n "$unformatted" ]; then echo "gofmt needed:"; echo "$unformatted"; exit 1; fi',
   'git diff --quiet -- "*_templ.go" || { echo "templ output changed: add the *_templ.go files"; git diff --stat -- "*_templ.go"; exit 1; }',
   "golangci-lint run ./...",
   "actionlint",
+  "shellcheck deploy/*.sh",
   "biome ci --error-on-warnings",
   "go test -count=1 ./internal/web ./internal/clock ./internal/kitchen ./internal/story ./internal/devmode ./internal/demo ./cmd/dandori ./scripts/wrap ./scripts/names",
 ]

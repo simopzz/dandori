@@ -4,9 +4,6 @@
 # TestBrowser), and which of that kind:
 #   <kind> 2/6   the second sixth of internal/app's, which take nearly all the time
 #   <kind> rest  every other package's
-# With DANDORI_TEST_LOG set, the run is verbose into that file, so a later step can tell
-# the browser tests passed rather than skipped. The console still shows one line per
-# package, and the whole log if a test fails.
 set -euo pipefail
 
 read -r kind share <<<"${DANDORI_TEST_PART:-all}"
@@ -26,12 +23,4 @@ elif [ "$kind" != all ]; then
   args=(-run "^($tests)\$" ./internal/app)
 fi
 
-if [ -z "${DANDORI_TEST_LOG:-}" ]; then
-  exec go test -count=1 "${args[@]}"
-fi
-
-if go test -count=1 -v "${args[@]}" 2>&1 | tee "$DANDORI_TEST_LOG" | grep --line-buffered -E '^(ok|FAIL|\?)\s'; then
-  exit 0
-fi
-cat "$DANDORI_TEST_LOG"
-exit 1
+go test -count=1 "${args[@]}"
