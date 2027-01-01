@@ -102,8 +102,8 @@ jobs:
       - uses: jdx/mise-action@v5
         with:
           install_args: go
-      # Only the browser parts have Chromium: CI sets CI=true, so a test that opens a browser
-      # without TestBrowser in its name fails in an app part rather than skips.
+      # Only the browser parts have Chromium. CI sets CI=true, so a test that finds none fails
+      # rather than skips: a broken install, or a browser test not named TestBrowser.
       - id: chromium
         if: startsWith(matrix.part, 'browser')
         uses: actions/cache@v6

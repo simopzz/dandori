@@ -4,8 +4,6 @@
 # TestBrowser), and which of that kind:
 #   <kind> 2/6   the second sixth of internal/app's, which take nearly all the time
 #   <kind> rest  every other package's
-# A browser part fails if no test passed: without Chromium they all skip locally, which go
-# test hides behind "ok".
 set -euo pipefail
 
 read -r kind share <<<"${DANDORI_TEST_PART:-all}"
@@ -25,14 +23,4 @@ elif [ "$kind" != all ]; then
   args=(-run "^($tests)\$" ./internal/app)
 fi
 
-if [ "$kind" != browser ]; then
-  exec go test -count=1 "${args[@]}"
-fi
-
-log=$(mktemp)
-trap 'rm -f "$log"' EXIT
-if ! go test -count=1 -v "${args[@]}" 2>&1 | tee "$log" | grep --line-buffered -E '^(ok|FAIL|\?)\s'; then
-  cat "$log"
-  exit 1
-fi
-grep -- '--- PASS: TestBrowser' "$log" || { echo "no browser test passed: did they skip?" >&2; exit 1; }
+go test -count=1 "${args[@]}"
