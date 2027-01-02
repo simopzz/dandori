@@ -78,27 +78,32 @@ func (w planningWords) readsPlan(kept int, empty []domain.Slot) string {
 	return said + " " + fmt.Sprintf(w.in("Left empty: %s.", "Restano vuoti: %s."), strings.Join(names, ", "))
 }
 
+// italianFoodInSlot is "Al pranzo di giovedì: lasagne".
+func (w planningWords) italianFoodInSlot(name string, s domain.Slot) string {
+	return capitalised(w.toSlot(s)) + ": " + uncapitalised(name)
+}
+
 func (w planningWords) cooks(name string, s domain.Slot, stockFixed bool) string {
 	if stockFixed {
 		return w.in(fmt.Sprintf("%s goes %s: the kitchen still holds everything for it.", name, w.toSlot(s)),
-			fmt.Sprintf("%s: %s. In cucina c'è ancora tutto il necessario.", capitalised(w.toSlot(s)), uncapitalised(name)))
+			w.italianFoodInSlot(name, s)+". In cucina c'è ancora tutto il necessario.")
 	}
 	return w.in(fmt.Sprintf("%s goes %s: the Delivery brings what it needs.", name, w.toSlot(s)),
-		fmt.Sprintf("%s: %s. La Consegna porta il necessario.", capitalised(w.toSlot(s)), uncapitalised(name)))
+		w.italianFoodInSlot(name, s)+". La Consegna porta il necessario.")
 }
 
 func (w planningWords) eats(h heldPortion, s domain.Slot) string {
 	if h.location == domain.Freezer {
 		return w.in(fmt.Sprintf("%s from the freezer goes %s.", h.name, w.toSlot(s)),
-			fmt.Sprintf("%s: %s dal congelatore.", capitalised(w.toSlot(s)), uncapitalised(h.name)))
+			w.italianFoodInSlot(h.name, s)+" dal congelatore.")
 	}
 	return w.in(fmt.Sprintf("%s: a Portion already made goes %s.", h.name, w.toSlot(s)),
-		fmt.Sprintf("%s: %s, una Porzione già pronta.", capitalised(w.toSlot(s)), uncapitalised(h.name)))
+		w.italianFoodInSlot(h.name, s)+", una Porzione già pronta.")
 }
 
 func (w planningWords) setsOut(name string, s domain.Slot) string {
 	return w.in(fmt.Sprintf("%s, as it is, goes %s.", capitalised(name), w.toSlot(s)),
-		fmt.Sprintf("%s: %s, al naturale.", capitalised(w.toSlot(s)), uncapitalised(name)))
+		w.italianFoodInSlot(name, s)+", al naturale.")
 }
 
 func (w planningWords) excluded(name string) string {
@@ -133,6 +138,7 @@ func (w planningWords) sumsUp(moves []string) string {
 	return strings.Join(moves, " ") + " " + w.in("Everything else in the Plan stays.", "Il resto del Piano resta com'è.")
 }
 
+// shortcut: "BBQ" becomes "bBQ", keep an acronym's capitals when a demo Recipe has one.
 func uncapitalised(name string) string {
 	r := []rune(name)
 	return strings.ToLower(string(r[:1])) + string(r[1:])
