@@ -8,7 +8,7 @@ import (
 )
 
 // planningWords is what the rules say in the User's Language: what they did, never a
-// model's reasoning. No Italian verb agrees with a dish's name, which may be plural.
+// model's reasoning. No verb agrees with a dish's name, which may be plural.
 type planningWords struct{ language domain.Language }
 
 func (w planningWords) in(en, it string) string {
@@ -57,13 +57,11 @@ func (w planningWords) startsFromAnotherRecipe() string {
 }
 
 func (w planningWords) newRecipe(name string) string {
-	return w.in(fmt.Sprintf("%s is a new Recipe: approving the Plan adds it to the Recipe Library.", name),
-		fmt.Sprintf("Ricetta nuova: %s. Approvando il Piano entra nel Ricettario.", uncapitalised(name)))
+	return fmt.Sprintf(w.in("New Recipe: %s. Approving the Plan adds it to the Recipe Library.", "Ricetta nuova: %s. Approvando il Piano entra nel Ricettario."), uncapitalised(name))
 }
 
 func (w planningWords) noLonger(name string, s domain.Slot) string {
-	slot := capitalised(w.slot(s))
-	return w.in(fmt.Sprintf("%s: no longer %s.", slot, name), fmt.Sprintf("%s: non più %s.", slot, uncapitalised(name)))
+	return fmt.Sprintf(w.in("%s: no longer %s.", "%s: non più %s."), capitalised(w.slot(s)), uncapitalised(name))
 }
 
 func (w planningWords) readsPlan(kept int, empty []domain.Slot) string {
@@ -78,42 +76,35 @@ func (w planningWords) readsPlan(kept int, empty []domain.Slot) string {
 	return said + " " + fmt.Sprintf(w.in("Left empty: %s.", "Restano vuoti: %s."), strings.Join(names, ", "))
 }
 
-// italianFoodInSlot is "Al pranzo di giovedì: lasagne".
-func (w planningWords) italianFoodInSlot(name string, s domain.Slot) string {
-	return capitalised(w.toSlot(s)) + ": " + uncapitalised(name)
+// foodInSlot is "Thursday's lunch: lasagne", or "Al pranzo di giovedì: lasagne".
+func (w planningWords) foodInSlot(name string, s domain.Slot) string {
+	return capitalised(w.in(w.slot(s), w.toSlot(s))) + ": " + uncapitalised(name)
 }
 
 func (w planningWords) cooks(name string, s domain.Slot, stockFixed bool) string {
 	if stockFixed {
-		return w.in(fmt.Sprintf("%s goes %s: the kitchen still holds everything for it.", name, w.toSlot(s)),
-			w.italianFoodInSlot(name, s)+". In cucina c'è ancora tutto il necessario.")
+		return w.foodInSlot(name, s) + w.in(". The kitchen still holds everything needed.", ". In cucina c'è ancora tutto il necessario.")
 	}
-	return w.in(fmt.Sprintf("%s goes %s: the Delivery brings what it needs.", name, w.toSlot(s)),
-		w.italianFoodInSlot(name, s)+". La Consegna porta il necessario.")
+	return w.foodInSlot(name, s) + w.in(". The Delivery brings what's needed.", ". La Consegna porta il necessario.")
 }
 
 func (w planningWords) eats(h heldPortion, s domain.Slot) string {
 	if h.location == domain.Freezer {
-		return w.in(fmt.Sprintf("%s from the freezer goes %s.", h.name, w.toSlot(s)),
-			w.italianFoodInSlot(h.name, s)+" dal congelatore.")
+		return w.foodInSlot(h.name, s) + w.in(" from the freezer.", " dal congelatore.")
 	}
-	return w.in(fmt.Sprintf("%s: a Portion already made goes %s.", h.name, w.toSlot(s)),
-		w.italianFoodInSlot(h.name, s)+", una Porzione già pronta.")
+	return w.foodInSlot(h.name, s) + w.in(", a Portion already made.", ", una Porzione già pronta.")
 }
 
 func (w planningWords) setsOut(name string, s domain.Slot) string {
-	return w.in(fmt.Sprintf("%s, as it is, goes %s.", capitalised(name), w.toSlot(s)),
-		w.italianFoodInSlot(name, s)+", al naturale.")
+	return w.foodInSlot(name, s) + w.in(", with nothing added.", ", al naturale.")
 }
 
 func (w planningWords) excluded(name string) string {
-	return w.in(fmt.Sprintf("%s comes out: the Profile excludes a food in it.", capitalised(name)),
-		fmt.Sprintf("Fuori dal Piano: %s, per un alimento che il Profilo esclude.", uncapitalised(name)))
+	return fmt.Sprintf(w.in("Out of the Plan: %s, for a food the Profile excludes.", "Fuori dal Piano: %s, per un alimento che il Profilo esclude."), uncapitalised(name))
 }
 
 func (w planningWords) cantCook(name string) string {
-	return w.in(fmt.Sprintf("%s comes out: the kitchen can't cook it any more.", capitalised(name)),
-		fmt.Sprintf("Fuori dal Piano: %s, che la cucina non può più preparare.", uncapitalised(name)))
+	return fmt.Sprintf(w.in("Out of the Plan: %s, which the kitchen can't cook any more.", "Fuori dal Piano: %s, che la cucina non può più preparare."), uncapitalised(name))
 }
 
 func (w planningWords) findsNothing(s domain.Slot) string {

@@ -80,7 +80,7 @@ var shots = []shot{
 		name: "run", path: "/runs/", afterMealOut: true,
 		crop: &crop{widthOf: ".conversation", topOf: ".conversation-heads", bottomOf: ".conversation-lines > .say-model:has(> .say-block > .say-line)", margin: 8},
 		words: map[domain.Language][]string{
-			domain.English: {"Lasagne from the freezer goes to Thursday's lunch.", "Turkey chilli goes to Saturday's dinner", "Check this draft Plan"},
+			domain.English: {"Thursday's lunch: lasagne from the freezer.", "Saturday's dinner: turkey chilli.", "Check this draft Plan"},
 			domain.Italian: {"Al pranzo di giovedì: lasagne dal congelatore.", "Alla cena di sabato: zuppa di lenticchie rosse.", "Controlla questa bozza di Piano"},
 		},
 		forbiddenWords: map[domain.Language][]string{
