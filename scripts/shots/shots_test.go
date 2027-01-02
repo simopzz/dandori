@@ -19,7 +19,7 @@ var pictureOnly = map[domain.Language][]string{
 	},
 	domain.Italian: {
 		"Ora · pranzo", "Rifiuta…", "Salmone con patate e piselli", "Pasto Fuori",
-		"Lasagne dal congelatore va al pranzo di giovedì.", "Zuppa di lenticchie rosse va alla cena di sabato", "Controlla questa bozza di Piano",
+		"Al pranzo di giovedì: lasagne dal congelatore.", "Alla cena di sabato: zuppa di lenticchie rosse.", "Controlla questa bozza di Piano",
 	},
 }
 

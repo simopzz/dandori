@@ -209,6 +209,7 @@ func TestTheDemoScriptLeavesOutWhatTheProfileExcludes(t *testing.T) {
 				s.Open("/profile")
 				s.SavesDietaryRestrictions(tt.exclusions, tt.allergies)
 				names := aroundFridaysDinner(t, s, k)
+				s.Sees(k.in("comes out: the Profile excludes a food in it.", ", per un alimento che il Profilo esclude."))
 				for slot, name := range names {
 					for part := range strings.SplitSeq(tt.without, ",") {
 						if strings.Contains(name, part) {
@@ -249,6 +250,7 @@ func TestTheDemoScriptCooksOnlyWithTheAppliancesOwned(t *testing.T) {
 		s.Open("/profile")
 		s.SavesAppliances([]string{"hob"}, nil)
 		aroundFridaysDinner(t, s, k)
+		s.Sees(k.in(salmon+" comes out: the kitchen can't cook it any more.", "Fuori dal Piano: salmone con patate e piselli, che la cucina non può più preparare."))
 		made, _ := planOf(t, s.Harness, k.userID, "pending")
 		// Salmon already in the freezer needs no oven.
 		if slices.ContainsFunc(made, func(p storedPortion) bool { return p.Name == salmon }) {
@@ -300,7 +302,7 @@ func TestTheDemoTellsTheLandingPagesWednesday(t *testing.T) {
 		}
 		s.Sees(k.in(
 			"Lasagne from the freezer goes to Thursday's lunch. Turkey chilli goes to Saturday's dinner: the kitchen still holds everything for it.",
-			"Lasagne dal congelatore va al pranzo di giovedì. Zuppa di lenticchie rosse va alla cena di sabato: in cucina c'è ancora tutto il necessario."))
+			"Al pranzo di giovedì: lasagne dal congelatore. Alla cena di sabato: zuppa di lenticchie rosse. In cucina c'è ancora tutto il necessario."))
 		approvesProposal(s, k)
 		s.Open("/")
 		s.Sees(k.in("Out of the freezer tonight Lasagne, for lunch tomorrow", "Dal congelatore stasera Lasagne, per pranzo di domani"))

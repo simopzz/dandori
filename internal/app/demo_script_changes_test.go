@@ -95,6 +95,9 @@ func TestRejectingTheUpcomingPlanProposalBringsTheReadyMadeRecipe(t *testing.T) 
 		s.RejectsPlanProposal(k.note())
 		third := proposes(t, s, k, upcomingDelivery, upcomingSlots, true)
 		differ(t, second, third)
+		s.Sees(k.in(
+			"Potatoes with spinach, chickpeas and feta is a new Recipe: approving the Plan adds it to the Recipe Library.",
+			"Ricetta nuova: patate con spinaci, ceci e feta. Approvando il Piano entra nel Ricettario."))
 		approvesProposal(s, k)
 		s.Open("/recipes")
 		s.Sees(k.readyMadeName())
@@ -105,7 +108,7 @@ func TestRejectingTheUpcomingPlanProposalBringsTheReadyMadeRecipe(t *testing.T) 
 		run := s.Page().Path
 		s.Settle()
 		s.Open(run)
-		s.DoesNotSee(k.in("is a new Recipe", "è una Ricetta nuova"))
+		s.DoesNotSee(k.in("is a new Recipe", "Ricetta nuova:"))
 		differ(t, third, proposes(t, s, k, upcomingDelivery, upcomingSlots, true))
 	})
 }

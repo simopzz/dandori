@@ -81,7 +81,7 @@ var shots = []shot{
 		crop: &crop{widthOf: ".conversation", topOf: ".conversation-heads", bottomOf: ".conversation-lines > .say-model:has(> .say-block > .say-line)", margin: 8},
 		words: map[domain.Language][]string{
 			domain.English: {"Lasagne from the freezer goes to Thursday's lunch.", "Turkey chilli goes to Saturday's dinner", "Check this draft Plan"},
-			domain.Italian: {"Lasagne dal congelatore va al pranzo di giovedì.", "Zuppa di lenticchie rosse va alla cena di sabato", "Controlla questa bozza di Piano"},
+			domain.Italian: {"Al pranzo di giovedì: lasagne dal congelatore.", "Alla cena di sabato: zuppa di lenticchie rosse.", "Controlla questa bozza di Piano"},
 		},
 		forbiddenWords: map[domain.Language][]string{
 			domain.English: {"Plan Proposal", "soft ones"},
