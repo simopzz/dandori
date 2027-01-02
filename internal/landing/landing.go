@@ -35,7 +35,7 @@ func (m moment) dayAndTime(ctx context.Context) string { return web.T(ctx, m.day
 
 // videoCommit names the recording the page plays, which `mise run upload-video` must have
 // put in the bucket first. Named here, it rolls back with the page.
-const videoCommit = "7bc0b5b"
+const videoCommit = "9e340c4"
 
 func videoURL(width string) string {
 	return "https://media.dandori.simopzz.com/dandori-" + videoCommit + "-" + width + ".mp4"

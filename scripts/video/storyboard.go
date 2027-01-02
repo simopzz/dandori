@@ -71,7 +71,7 @@ var storyboard = []shot{
 			c.press(openSheet + ` :text-is("Close")`)
 			c.press("#plan-around-it button")
 			c.filmUntilShown(conversationHeads, 1500*time.Millisecond, time.Second,
-				"Lasagne from the freezer goes to Thursday's lunch.", "Check this draft Plan", "keeps every hard rule", "The model is working")
+				"Thursday's lunch: lasagne from the freezer.", "Check this draft Plan", "keeps every hard rule", "The model is working")
 			c.closeUpOn(checkedLine)
 			c.hold(readingTime, "Checked", "keeps every hard rule")
 		},

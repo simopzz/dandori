@@ -15,11 +15,11 @@ import (
 var pictureOnly = map[domain.Language][]string{
 	domain.English: {
 		"Now · lunch", "Reject…", "Spinach and feta frittata", "Meal Out",
-		"Lasagne from the freezer goes to Thursday's lunch.", "Turkey chilli goes to Saturday's dinner",
+		"Thursday's lunch: lasagne from the freezer.", "Saturday's dinner: turkey chilli.",
 	},
 	domain.Italian: {
 		"Ora · pranzo", "Rifiuta…", "Salmone con patate e piselli", "Pasto Fuori",
-		"Lasagne dal congelatore va al pranzo di giovedì.", "Zuppa di lenticchie rosse va alla cena di sabato", "Controlla questa bozza di Piano",
+		"Al pranzo di giovedì: lasagne dal congelatore.", "Alla cena di sabato: zuppa di lenticchie rosse.", "Controlla questa bozza di Piano",
 	},
 }
 
