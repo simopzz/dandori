@@ -52,6 +52,6 @@ Other tasks: `mise run build`, `mise run lint`, and `mise run testdb` followed b
 
 ## Read more
 
-*Dandori* (段取り) means arranging a task so it runs smoothly. What Dandori is for and where it's going is in [vision.md](vision.md), its terms are in [GLOSSARY.md](GLOSSARY.md), and its design decisions are in [docs/adr](docs/adr).
+What Dandori is for and where it's going is in [vision.md](vision.md), its terms are in [GLOSSARY.md](GLOSSARY.md), and its design decisions are in [docs/adr](docs/adr).
 
 The code is public to read; it has no open-source license.
